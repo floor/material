@@ -17145,7 +17145,7 @@
             }
           },
           "material": {
-            "value": "LabelLarge",
+            "value": "500",
             "engines": null,
             "resolved": {
               "size": "14px",
@@ -17158,7 +17158,7 @@
             "spec": "drift",
             "compose": "match"
           },
-          "note": "The website specifies LabelLargeProminent (700). The Compose LabelTextFont token uses LabelLarge (500), which the 3.17 default follows. Set --mtrl-drawer-selected-label-weight to 700 to match the website.",
+          "note": "The references differ on weight. The website specifies LabelLargeProminent (700), and the Compose LabelTextFont token specifies LabelLarge (500). The 3.17 default follows Compose. Set --mtrl-drawer-selected-label-weight to 700 to match the website.",
           "issue": null
         }
       ]
