@@ -192,6 +192,24 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheetScaffold.kt#L342"
     }
   },
+  "button-group/button-height/connected/s/density-minus-3": {
+    "reason": "The group follows the 28 dp height of its small buttons at density −3.",
+    "spec": {
+      "value": "28dp",
+      "url": "https://m3.material.io/components/button-groups/specs",
+      "section": "Density",
+      "read": "2026-11-28"
+    }
+  },
+  "button-group/button-height/standard/s/density-minus-3": {
+    "reason": "The group follows the 28 dp height of its small buttons at density −3.",
+    "spec": {
+      "value": "28dp",
+      "url": "https://m3.material.io/components/button-groups/specs",
+      "section": "Density",
+      "read": "2026-11-28"
+    }
+  },
   "button-group/gap/connected": {
     "reason": "The website gives the connected group spacing.",
     "spec": {
@@ -250,7 +268,7 @@
     }
   },
   "button/corner/square-s/selected": {
-    "reason": "This is the selected radius of the small square toggle. The previous radius is retained for the resting small square.",
+    "reason": "The pinned Compose selected-square token takes precedence for the small toggle.",
     "compose": {
       "value": "CornerMedium",
       "file": "ButtonSmallTokens.kt",
@@ -295,9 +313,18 @@
     "reason": "The website applies three 4 dp density steps to the 40 dp button.",
     "spec": {
       "value": "28dp",
-      "url": "https://m3.material.io/m3/pages/grids-spacing/density",
+      "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
       "section": "Density",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
+    }
+  },
+  "button/hit-target-height/filled-s/density-minus-3": {
+    "reason": "The visible button shrinks with density and the hit area remains centred.",
+    "spec": {
+      "value": "48dp minimum",
+      "url": "https://m3.material.io/components/buttons/specs",
+      "section": "Target areas",
+      "read": "2026-11-28"
     }
   },
   "button/icon-label-gap/xs": {
@@ -1742,13 +1769,45 @@
       }
     }
   },
-  "select/option-height/filled/popup-top-layer": {
-    "reason": "The website uses 44 dp for an expressive vertical menu. Compose uses a 48 dp minimum for the baseline dropdown item.",
+  "select/option-height/filled/popup-inline": {
+    "reason": "The inline select shares the baseline dropdown item's 48 dp minimum with the top layer.",
     "spec": {
-      "value": "44dp",
+      "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
+      "section": "Menu (baseline) · Measurements · List item height",
+      "read": "2026-11-28"
+    },
+    "compose": {
+      "value": "48dp",
+      "file": "Menu.kt",
+      "symbol": "DropdownMenuItem",
+      "line": 2166,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
+    }
+  },
+  "select/option-height/filled/popup-top-layer": {
+    "reason": "The M3 baseline menu and Compose DropdownMenuItem both use a 48 dp minimum.",
+    "spec": {
+      "value": "48dp",
+      "url": "https://m3.material.io/components/menus/specs",
+      "section": "Menu (baseline) · Measurements · List item height",
+      "read": "2026-11-28"
+    },
+    "compose": {
+      "value": "48dp",
+      "file": "Menu.kt",
+      "symbol": "DropdownMenuItem",
+      "line": 2166,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
+    }
+  },
+  "select/option-height/outlined/popup-inline": {
+    "reason": "The inline select shares the baseline dropdown item's 48 dp minimum with the top layer.",
+    "spec": {
+      "value": "48dp",
+      "url": "https://m3.material.io/components/menus/specs",
+      "section": "Menu (baseline) · Measurements · List item height",
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "48dp",
@@ -1759,12 +1818,12 @@
     }
   },
   "select/option-height/outlined/popup-top-layer": {
-    "reason": "The website uses 44 dp for an expressive vertical menu. Compose uses a 48 dp minimum for the baseline dropdown item.",
+    "reason": "The M3 baseline menu and Compose DropdownMenuItem both use a 48 dp minimum.",
     "spec": {
-      "value": "44dp",
+      "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
+      "section": "Menu (baseline) · Measurements · List item height",
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "48dp",
@@ -2029,30 +2088,66 @@
     }
   },
   "split-button/height/filled-m/density-minus-1": {
-    "reason": "The website density step is 4 dp from the 56 dp base. The release has no density scale input.",
+    "reason": "An explicit density reduces the 56 dp default by 4 dp per step.",
     "spec": {
       "value": "52dp",
       "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
       "section": "Density",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/height/filled-m/density-minus-2": {
-    "reason": "The website density step is 4 dp from the 56 dp base. The release has no density scale input.",
+    "reason": "An explicit density reduces the 56 dp default by 4 dp per step.",
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
       "section": "Density",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/height/filled-m/density-minus-3": {
-    "reason": "The website density step is 4 dp from the 56 dp base. The release has no density scale input.",
+    "reason": "An explicit density reduces the 56 dp default by 4 dp per step.",
     "spec": {
       "value": "44dp",
       "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
       "section": "Density",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
+    }
+  },
+  "split-button/hit-target-height/filled-s-leading": {
+    "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+    "spec": {
+      "value": "48dp minimum",
+      "url": "https://m3.material.io/components/buttons/specs",
+      "section": "Target areas",
+      "read": "2026-11-28"
+    }
+  },
+  "split-button/hit-target-height/filled-s-trailing": {
+    "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+    "spec": {
+      "value": "48dp minimum",
+      "url": "https://m3.material.io/components/buttons/specs",
+      "section": "Target areas",
+      "read": "2026-11-28"
+    }
+  },
+  "split-button/hit-target-height/filled-xs-leading": {
+    "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+    "spec": {
+      "value": "48dp minimum",
+      "url": "https://m3.material.io/components/buttons/specs",
+      "section": "Target areas",
+      "read": "2026-11-28"
+    }
+  },
+  "split-button/hit-target-height/filled-xs-trailing": {
+    "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+    "spec": {
+      "value": "48dp minimum",
+      "url": "https://m3.material.io/components/buttons/specs",
+      "section": "Target areas",
+      "read": "2026-11-28"
     }
   },
   "split-button/menu-icon-offset/filled-l/rest": {
@@ -2462,9 +2557,9 @@
     "reason": "The fixture focuses a plain tooltip and hovers a second trigger.",
     "spec": {
       "value": "1",
-      "url": "https://m3.material.io/components/tooltips/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
+      "url": "https://m3.material.io/components/tooltips/guidelines",
+      "section": "Behavior · Only display one tooltip at a time",
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "1",
