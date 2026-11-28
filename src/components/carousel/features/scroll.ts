@@ -12,6 +12,7 @@ import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../consta
 import { resolveLayoutDefaults } from "../config";
 import { cornerToken } from "../../../core/theme/shape";
 import { effectiveZoom } from "../../../core/dom/zoom";
+import { isTextEditable } from "../../../core/dom/roving";
 import {
   KeylineRules,
   multiBrowseKeylines,
@@ -38,6 +39,21 @@ const DRAG_THRESHOLD = 4;
 const WHEEL_QUIET = 120;
 /** A fresh wheel gesture still lands on a snap its destination has passed by less than this. */
 const WHEEL_SNAP_REACH = 1;
+
+/**
+ * Whether a control that takes no text still uses the arrows, Home and End
+ * itself: a select, a range or a radio button changes its value with them,
+ * and a media player with controls seeks.
+ */
+const keepsArrows = (element: Element | null): boolean => {
+  const name = element?.localName;
+  if (name === "select") return true;
+  if (name === "input") {
+    const type = (element as HTMLInputElement).type;
+    return type === "range" || type === "radio";
+  }
+  return (name === "video" || name === "audio") && (element as Element).hasAttribute("controls");
+};
 
 interface ScrollComponent {
   getCurrentSlide: () => number;
@@ -301,6 +317,10 @@ export const withScroll = (config: CarouselConfig) =>
 
     const layout = (): void => {
       if (!strategy) return;
+      // Read once, before anything is written: this is the scroll listener,
+      // and the position read checks the computed direction. Asked again
+      // after the writes below, it forced a style recalculation on every
+      // scroll event.
       const position = scrollPosition();
       const isUncontained = variant === CAROUSEL_VARIANTS.UNCONTAINED;
       const itemSize = strategy.itemSize;
@@ -343,10 +363,10 @@ export const withScroll = (config: CarouselConfig) =>
       }
 
       if (pending !== null) {
-        if (Math.abs(scrollPosition() - (snapPositions[pending] ?? 0)) < 1) clearPending();
+        if (Math.abs(position - (snapPositions[pending] ?? 0)) < 1) clearPending();
         return;
       }
-      const index = nearestIndex(scrollPosition());
+      const index = nearestIndex(position);
       if (index !== currentIndex) {
         currentIndex = index;
         emitChange();
@@ -395,6 +415,16 @@ export const withScroll = (config: CarouselConfig) =>
     const handleKeyDown = (e: KeyboardEvent): void => {
       ignorePointerFocus = false;
       stopWheel();
+      // A slide holds any content. In a text field the arrows, Home and End
+      // move the caret; in a select, a range or a radio group they change the
+      // value; in a media player they seek: they are that control's keys, not
+      // the carousel's. So is a key a control in the slide has already used
+      // and cancelled (a custom slider, a tab list). The control is the first
+      // entry of the composed path, since inside another element's open
+      // shadow tree the event's target is that element. A closed shadow tree
+      // hides its control: the carousel then sees the host alone.
+      const origin = (e.composedPath?.()[0] ?? e.target) as Element | null;
+      if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
       const from = indexOf(e.target);
       if (from < 0) return;
       // Arrows are physical: the forward item sits leftwards on an RTL page.
@@ -442,6 +472,7 @@ export const withScroll = (config: CarouselConfig) =>
     let dragged = false;
     let dragStart = 0;
     let dragScrollStart = 0;
+    let dragZoom = 1;
     let dragLast = 0;
     let dragLastTime = 0;
     let dragVelocity = 0;
@@ -472,6 +503,9 @@ export const withScroll = (config: CarouselConfig) =>
       // write below: a logical read would be positive in RTL, where the
       // write must go more negative, and every drag would jump to 0.
       dragScrollStart = scroller[vertical ? "scrollTop" : "scrollLeft"];
+      // Read where the drag starts, not on each move: where the engine has no
+      // currentCSSZoom this reads the computed style of every ancestor.
+      dragZoom = effectiveZoom(scroller);
       restoreSnap();
       element.dataset.settling = "true";
     };
@@ -531,7 +565,7 @@ export const withScroll = (config: CarouselConfig) =>
       // in the element's own: under CSS `zoom` the strip otherwise moves the
       // delta times the zoom (120 px dragged moved 92 at 0.7 and 66 at 0.5,
       // md3.io measured 2026-11-25).
-      scroller[vertical ? "scrollTop" : "scrollLeft"] = dragScrollStart - delta / effectiveZoom(scroller);
+      scroller[vertical ? "scrollTop" : "scrollLeft"] = dragScrollStart - delta / dragZoom;
       e.preventDefault();
     };
 
