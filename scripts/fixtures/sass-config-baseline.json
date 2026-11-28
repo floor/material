@@ -72,7 +72,7 @@
     "components/button/features/toggle.js": "94f19dd68fc69f661c94256048fb1a0524993cfd31593f0c419c9055cade5312",
     "components/button/index.js": "14496613636ed4a1f27a547f2385ac9971681149c94a544259cd9e17ac4173d7",
     "components/card/api.js": "f8eeff1198b4155ec97eb4057a4114f62325c168efae1956ab292f6675f2944f",
-    "components/card/card.js": "c8ae5166fbc6649cd5130ba394295ff2bf561309a2a7fbe65ca9425d1cb6757b",
+    "components/card/card.js": "a442d60096b941aa580a7fde984d761f0d88a658a2bba9663880c77ac1431f93",
     "components/card/config.js": "bcf3d1f28effefb3eaeb01f5c1fa5f2424124c360dfc48eb4aa8e67239284291",
     "components/card/constants.js": "cedbc9754def68a364c43a663d2d5a6129401eb8730ee8c638ef165e26c14d33",
     "components/card/content.js": "3a0ad9db1b7ef605c54be9fb292f90a74dc1604518c9ef470352a86179bd0f15",

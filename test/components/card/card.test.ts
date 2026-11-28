@@ -144,6 +144,79 @@ describe('a clickable card and its ripple', () => {
     expect(ripple(createCard({ interactive: true, ripple: true }))).toBeNull();
   });
 
+  // The wave is the card's own press. A press the card does not take as its
+  // click, or cannot take, starts none.
+  const withChild = (config: Parameters<typeof createCard>[0]) => {
+    const card = createCard(config);
+    const child = document.createElement('button');
+    child.textContent = 'Share';
+    const text = document.createElement('p');
+    text.textContent = 'Body';
+    card.element.append(text, child);
+    document.body.append(card.element);
+    return { card, child, text };
+  };
+
+  test('with promoteChildActions, a press on a child action starts no card wave; a press on the body does', () => {
+    const { card, child, text } = withChild({ clickable: true, promoteChildActions: true });
+    let clicks = 0;
+    card.on('click', () => { clicks++; });
+    press(child);
+    child.click();
+    expect(waves(card)).toBe(0);
+    expect(clicks).toBe(0);
+
+    // A span inside the action is still the action.
+    const label = document.createElement('span');
+    child.append(label);
+    press(label);
+    expect(waves(card)).toBe(0);
+
+    press(text);
+    expect(waves(card)).toBe(1);
+    press(card.element);
+    expect(waves(card)).toBe(2);
+  });
+
+  test('without promoteChildActions, a press on a child action is the card\'s click too, and its wave', () => {
+    const { card, child } = withChild({ clickable: true });
+    let clicks = 0;
+    card.on('click', () => { clicks++; });
+    press(child);
+    child.click();
+    expect(clicks).toBe(1);
+    expect(waves(card)).toBe(1);
+  });
+
+  test('a disabled card starts no wave, even from a descendant that takes the pointer', () => {
+    for (const disable of [
+      (element: HTMLElement) => element.setAttribute('aria-disabled', 'true'),
+      (element: HTMLElement) => element.classList.add('mtrl-card--state-disabled'),
+    ]) {
+      const { card, child, text } = withChild({ clickable: true });
+      disable(card.element);
+      press(child);
+      press(text);
+      press(card.element);
+      expect(waves(card)).toBe(0);
+
+      // Enabled again, it ripples again.
+      card.element.removeAttribute('aria-disabled');
+      card.element.classList.remove('mtrl-card--state-disabled');
+      press(text);
+      expect(waves(card)).toBe(1);
+      card.destroy();
+    }
+  });
+
+  test('a press the card refuses leaves nothing behind for the release', () => {
+    const { card, child } = withChild({ clickable: true, promoteChildActions: true });
+    press(child);
+    document.dispatchEvent(new dom.window.Event('pointerup', { bubbles: true }));
+    expect(waves(card)).toBe(0);
+    card.destroy();
+  });
+
   test('Enter and Space still click a clickable card that carries a ripple, and leave no wave', () => {
     const card = createCard({ clickable: true });
     document.body.append(card.element);

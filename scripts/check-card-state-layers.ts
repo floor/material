@@ -49,6 +49,11 @@ const css = sass.compileString(
   sassOptions(),
 ).css;
 
+// The elements as the package ships them, for the element's part of step 4.
+const elementsBundle = await Bun.build({ entrypoints: [resolve("scripts/fixtures/elements.ts")], target: "browser", minify: false });
+assert(elementsBundle.success, String(elementsBundle.logs));
+const elementsJs = await elementsBundle.outputs[0]!.text();
+
 const variants = ["elevated", "filled", "outlined"] as const;
 
 const server = Bun.serve({
@@ -58,6 +63,15 @@ const server = Bun.serve({
     const path = new URL(request.url).pathname;
     if (path === "/card.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
     if (path === "/styles.css") return new Response(css, { headers: { "Content-Type": "text/css" } });
+    if (path === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+    if (path === "/elements") {
+      return new Response(
+        `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">
+<style>body{margin:0;font-family:sans-serif;padding:24px}</style></head>
+<body><div id="mount"></div><script type="module" src="/elements.js"></script></body></html>`,
+        { headers: { "Content-Type": "text/html" } },
+      );
+    }
     return new Response(
       `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">
 <style>body{margin:0;font-family:sans-serif;padding:24px;display:grid;gap:24px;justify-items:start}
@@ -68,7 +82,7 @@ import "/card.js";
 window.mount = (variant, draggable, options = {}) => {
   document.querySelector("#mount").replaceChildren();
   document.documentElement.dir = options.dir || "ltr";
-  const card = window.createCard({ variant, clickable: true, draggable, ...(options.ripple === false ? { ripple: false } : {}) });
+  const card = window.createCard({ variant, clickable: true, draggable, ...(options.ripple === false ? { ripple: false } : {}), ...(options.promote ? { promoteChildActions: true } : {}) });
   // What <m-card disabled> puts on the card.
   if (options.disabled) {
     card.element.classList.add("mtrl-card--state-disabled");
@@ -80,6 +94,16 @@ window.mount = (variant, draggable, options = {}) => {
   content.className = "mtrl-card__content";
   content.textContent = "Card content";
   card.addContent(content);
+  // A native child action, and a descendant that takes the pointer whatever the card says.
+  if (options.child) {
+    const child = document.createElement("button");
+    child.id = "child";
+    child.textContent = "Share";
+    child.style.pointerEvents = "auto";
+    window.childClicks = 0;
+    child.addEventListener("click", () => { window.childClicks += 1; });
+    card.element.append(child);
+  }
   card.element.style.width = "220px";
   document.querySelector("#mount").append(card.element);
   if (draggable) card.element.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: new DataTransfer() }));
@@ -117,7 +141,7 @@ const read = async (page: Page): Promise<Reading> =>
 const settled = async (page: Page): Promise<Reading> =>
   (await settle(page, { target: ".mtrl-card", read: () => read(page) })) as Reading;
 
-type MountOptions = { ripple?: boolean; disabled?: boolean; dir?: "ltr" | "rtl" };
+type MountOptions = { ripple?: boolean; disabled?: boolean; dir?: "ltr" | "rtl"; promote?: boolean; child?: boolean };
 
 const mount = async (page: Page, variant: string, draggable = false, options: MountOptions = {}): Promise<void> => {
   await page.mouse.move(0, 0);
@@ -282,13 +306,39 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
   const disabledBox = (await page.locator(".mtrl-card").boundingBox())!;
   await page.mouse.move(disabledBox.x + disabledBox.width / 2, disabledBox.y + disabledBox.height / 2);
   await page.mouse.down();
-  const disabledPress = await page.evaluate(() => ({
-    clicks: (window as unknown as { clicks: number }).clicks,
-    waves: document.querySelectorAll(".mtrl-card .mtrl-ripple-wave").length,
-  }));
+  const disabledWaves = await page.evaluate(() => document.querySelectorAll(".mtrl-card .mtrl-ripple-wave").length);
   await page.mouse.up();
-  assert.deepEqual(disabledPress, { clicks: 0, waves: 0 }, `${engine}: a disabled card starts no wave`);
-  rows.push(`${engine} disabled: ${disabledPress.waves} waves`);
+  // A click only exists once the pointer is up: read it after.
+  const disabledClicks = await page.evaluate(() => (window as unknown as { clicks: number }).clicks);
+  assert.deepEqual({ clicks: disabledClicks, waves: disabledWaves }, { clicks: 0, waves: 0 }, `${engine}: a disabled card starts no wave and takes no click`);
+  rows.push(`${engine} disabled: ${disabledWaves} waves, ${disabledClicks} clicks`);
+
+  // A press that is not the card's own. On a child action of a card that
+  // promotes its child actions, the child owns the click: no card wave, where
+  // a press on the card's content draws one. Inside a disabled card, a
+  // descendant that takes pointer events still sends the press up: no wave.
+  const pressOn = async (selector: string): Promise<{ waves: number; clicks: number; childClicks: number }> => {
+    const box = (await page.locator(selector).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const waves = await page.evaluate(() => document.querySelectorAll(".mtrl-card .mtrl-ripple-wave").length);
+    await page.mouse.up();
+    const counts = await page.evaluate(() => {
+      const w = window as unknown as { clicks: number; childClicks: number };
+      return { clicks: w.clicks, childClicks: w.childClicks };
+    });
+    return { waves, ...counts };
+  };
+  await mount(page, "filled", false, { promote: true, child: true });
+  const onChild = await pressOn("#child");
+  assert.deepEqual(onChild, { waves: 0, clicks: 1, childClicks: 1 }, `${engine}: a press on a promoted child action drew a card wave, or lost its click (${JSON.stringify(onChild)})`);
+  await mount(page, "filled", false, { promote: true, child: true });
+  const onContent = await pressOn(".mtrl-card__content");
+  assert.equal(onContent.waves, 1, `${engine}: a press on the content of a card with a child action drew no wave`);
+  await mount(page, "filled", false, { disabled: true, child: true });
+  const inDisabled = await pressOn("#child");
+  assert.equal(inDisabled.waves, 0, `${engine}: a press on a descendant of a disabled card drew a card wave`);
+  rows.push(`${engine} not the card's press: child action ${onChild.waves} waves, content ${onContent.waves}, inside a disabled card ${inDisabled.waves}`);
 
   // Right to left: the wave still starts under the pointer and covers the card.
   await mount(page, "filled", false, { dir: "rtl" });
@@ -312,6 +362,79 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   assert.ok(calmWave?.covers && calmWave.opacity === 0.1, `${engine} reduced motion: the held wave covers the card at 0.10 (${JSON.stringify(calmWave)})`);
   rows.push(`${engine} reduced motion: wave ${calmWave.opacity}`);
+
+  // 4c. The element. `<m-card clickable>` ripples as the factory's card does,
+  // and `no-ripple` keeps the static pressed layer with no ripple mounted.
+  const elementPage = await browser.newPage();
+  await elementPage.setViewportSize({ width: 800, height: 650 });
+  await elementPage.goto(`http://127.0.0.1:${server.port}/elements`);
+  await elementPage.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+  type ElementReading = { mounted: boolean; wave: number | null; layer: number };
+  const readElement = (): Promise<ElementReading> =>
+    elementPage.evaluate(async () => {
+      const root = document.querySelector("m-card")!.shadowRoot!;
+      const card = root.querySelector(".mtrl-card") as HTMLElement;
+      const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
+      // Until nothing moves any more: the layer's transition and the wave's animation.
+      let last = "";
+      for (let same = 0, turn = 0; same < 3 && turn < 240; turn++) {
+        await frame();
+        const wave = root.querySelector(".mtrl-ripple-wave");
+        const now = `${getComputedStyle(card, "::before").opacity}|${wave ? getComputedStyle(wave).opacity : ""}|${wave ? wave.getBoundingClientRect().width : ""}`;
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+      const wave = root.querySelector(".mtrl-ripple-wave");
+      return {
+        mounted: !!root.querySelector(".mtrl-card > .mtrl-ripple"),
+        wave: wave ? Number.parseFloat(getComputedStyle(wave).opacity) : null,
+        layer: Number.parseFloat(getComputedStyle(card, "::before").opacity),
+      };
+    });
+  for (const attributes of ["clickable", "clickable no-ripple"]) {
+    await elementPage.mouse.move(0, 0);
+    await elementPage.evaluate((attributes) => {
+      document.querySelector("#mount")!.innerHTML = `<m-card ${attributes} variant="filled" style="width:220px"><div style="height:80px">Card content</div></m-card>`;
+    }, attributes);
+    await elementPage.waitForFunction(() => !!document.querySelector("m-card")?.shadowRoot?.querySelector(".mtrl-card"));
+    await elementPage.hover("m-card");
+    const hovered = await readElement();
+    await elementPage.mouse.down();
+    const held = await readElement();
+    await elementPage.mouse.up();
+    if (attributes === "clickable") {
+      assert.deepEqual({ mounted: held.mounted, wave: held.wave, layer: held.layer }, { mounted: true, wave: 0.1, layer: hovered.layer },
+        `${engine} <m-card clickable>: a held press shows a wave at 0.10 over the layer left at hover (${JSON.stringify(held)})`);
+    } else {
+      assert.deepEqual(held, { mounted: false, wave: null, layer: 0.1 },
+        `${engine} <m-card clickable no-ripple>: a held press shows the 0.10 layer and no wave (${JSON.stringify(held)})`);
+    }
+    rows.push(`${engine} <m-card ${attributes}> pressed: wave ${held.wave}, layer ${held.layer}, ripple mounted ${held.mounted}`);
+  }
+  // The element, and a press that is not the card's own. The children are
+  // light DOM, slotted into the card's shadow tree: a press on a child action
+  // of a card that promotes them draws no card wave, where a press on its
+  // content does; and inside a disabled card, a descendant that takes pointer
+  // events still sends the press up, and draws none.
+  await elementPage.mouse.move(0, 0);
+  await elementPage.evaluate(() => {
+    document.querySelector("#mount")!.innerHTML = `<m-card id="promoted" clickable promote-child-actions variant="filled" style="width:300px"><p style="margin:0;height:60px">Body</p><button style="width:80px;height:32px">Share</button></m-card>
+<m-card id="off" clickable disabled variant="filled" style="width:300px"><p style="margin:0;height:60px;pointer-events:auto">Body</p></m-card>`;
+  });
+  await elementPage.waitForFunction(() => ["promoted", "off"].every((id) => !!document.getElementById(id)?.shadowRoot?.querySelector(".mtrl-card > .mtrl-ripple")));
+  const heldWaves = async (card: string, target: string): Promise<number> => {
+    const box = (await elementPage.locator(`#${card} ${target}`).boundingBox())!;
+    await elementPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await elementPage.mouse.down();
+    const waves = await elementPage.evaluate((id) => document.getElementById(id)!.shadowRoot!.querySelectorAll(".mtrl-ripple-wave").length, card);
+    await elementPage.mouse.up();
+    return waves;
+  };
+  const refused = { childAction: await heldWaves("promoted", "button"), content: await heldWaves("promoted", "p"), disabled: await heldWaves("off", "p") };
+  assert.deepEqual(refused, { childAction: 0, content: 1, disabled: 0 },
+    `${engine} <m-card>: a wave for a press that is not the card's own, or none for one that is (${JSON.stringify(refused)})`);
+  rows.push(`${engine} <m-card> not the card's press: child action ${refused.childAction} waves, content ${refused.content}, inside a disabled card ${refused.disabled}`);
+  await elementPage.close();
 
   // 5. Dragging while pressed: the drag replaces the press too, keeping the
   // dragged elevation and the 0.16 layer.
