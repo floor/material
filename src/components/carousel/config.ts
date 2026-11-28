@@ -40,7 +40,7 @@ export const getElementConfig = (config: CarouselConfig) => {
       "aria-roledescription": "carousel",
     },
     className: [
-      ...[config.class].flat(),
+      config.class,
       `${config.prefix}-carousel--${variant}`,
       variant === CAROUSEL_VARIANTS.FULL_SCREEN ? `${config.prefix}-carousel--vertical` : null,
     ],

@@ -26,7 +26,7 @@ afterEach(() => {
   dom.window.close();
 });
 
-import { createCarousel, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
+import { createCarousel, type CarouselConfig, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
 import { setComponentDefaults } from '../../../src/core/config/global';
 
 const slides = [
@@ -194,7 +194,7 @@ describe('carousel', () => {
       id: 'featured',
       tabIndex: -1,
       data: { section: 'home' },
-      class: ['wide', 'quiet'],
+      class: 'wide',
       ariaLabel: 'Featured',
     });
     expect(carousel.element.parentElement).toBe(parent);
@@ -202,8 +202,19 @@ describe('carousel', () => {
     expect(carousel.element.tabIndex).toBe(-1);
     expect(carousel.element.dataset.section).toBe('home');
     expect(carousel.element.classList.contains('wide')).toBe(true);
-    expect(carousel.element.classList.contains('quiet')).toBe(true);
     carousel.destroy();
+  });
+
+  // `class` keeps the type it had: code that reads it from a carousel config
+  // as a string still compiles. The base config's list form is not taken
+  // here; it would change what a consumer reads.
+  test('class is a string in the config type, as before', () => {
+    const config: CarouselConfig = { slides, class: 'wide' };
+    const read: string | undefined = config.class;
+    expect(read).toBe('wide');
+    // @ts-expect-error a list of classes is not part of the carousel's config type
+    const list: CarouselConfig = { slides, class: ['wide'] };
+    expect(list.slides).toBe(slides);
   });
 
   test('is named once: the given label, or "Carousel"', () => {

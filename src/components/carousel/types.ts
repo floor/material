@@ -58,11 +58,15 @@ export interface CarouselSlide {
 }
 
 /**
- * The base options every component takes (`parent`, `id`, `class`, `style`,
- * `data`, `tabIndex`, the ARIA options) reach the carousel's root at runtime;
- * the type says so.
+ * The base options every component takes (`parent`, `id`, `style`, `data`,
+ * `tabIndex`, the ARIA options) reach the carousel's root at runtime; the
+ * type says so. `class` stays what it was here, a string: the base config's
+ * list form would change the type a consumer reads, which waits for the next
+ * major version.
  */
-export interface CarouselConfig extends BaseComponentConfig {
+export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
+  /** Additional CSS classes for the carousel's root. */
+  class?: string;
   /** Layout, "multi-browse" by default */
   variant?: CarouselVariant;
   slides?: CarouselSlide[];

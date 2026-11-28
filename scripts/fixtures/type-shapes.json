@@ -363,7 +363,7 @@
   "CarouselConfig": {
     "kind": "extends",
     "bases": [
-      "BaseComponentConfig"
+      "Omit<BaseComponentConfig, \"class\">"
     ]
   },
   "CarouselSlide.content": {
