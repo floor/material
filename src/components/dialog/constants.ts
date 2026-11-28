@@ -4,7 +4,7 @@
  * Dialog sizes
  */
 export const DIALOG_SIZES = {
-  /** 320px width, for simple messages or choices */
+  /** 360px maximum width, for simple messages or choices */
   SMALL: 'small',
   /** 560px maximum width, for standard forms or content (default) */
   MEDIUM: 'medium',

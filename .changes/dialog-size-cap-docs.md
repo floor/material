@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Dialog.** The size documentation gives `large` the same 560 px width cap as `medium`.
+**Dialog.** The size documentation gives the 360 px cap for `small` and the 560 px cap for `medium` and `large`.

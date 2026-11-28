@@ -7,7 +7,7 @@ import type { EventCallback } from "../../core/state/emitter";
  * 
  * @category Components
  * @remarks
- * - small: 320px width, for simple messages or choices
+ * - small: 360px maximum width, for simple messages or choices
  * - medium: 560px maximum width, for standard forms or content (default)
  * - large: 560px maximum width, the same cap as medium
  * - fullwidth: Spans the full width of the viewport with margins
