@@ -182,6 +182,64 @@ describe('carousel', () => {
     expect(scroller.contains(document.activeElement)).toBe(true);
   });
 
+  // The scroll listener and the drag's moves run many times a second: what
+  // each reads from computed style is what they cost.
+  describe('style reads on scroll and drag', () => {
+    const counted = (run: () => void): number => {
+      const real = dom.window.getComputedStyle;
+      let reads = 0;
+      dom.window.getComputedStyle = ((...args: Parameters<typeof real>) => {
+        reads++;
+        return real.apply(dom.window, args);
+      }) as typeof real;
+      try { run(); } finally { dom.window.getComputedStyle = real; }
+      return reads;
+    };
+    const mounted = () => {
+      const carousel = createCarousel({ slides: [...slides, { image: 'e.jpg' }, { image: 'f.jpg' }] });
+      document.body.appendChild(carousel.element);
+      const scroller = sized(carousel, 600);
+      carousel.addSlide({ image: 'g.jpg' });
+      return { carousel, scroller };
+    };
+
+    test('a scroll event reads the computed direction once', () => {
+      const { carousel, scroller } = mounted();
+      const perEvent = [1, 2, 3].map((step) => counted(() => {
+        scroller.scrollLeft = step * 40;
+        scroller.dispatchEvent(new dom.window.Event('scroll'));
+      }));
+      expect(perEvent).toEqual([1, 1, 1]);
+      carousel.destroy();
+    });
+
+    test('a drag reads the zoom where it starts, and nothing on its moves', () => {
+      const { carousel, scroller } = mounted();
+      scroller.setPointerCapture = () => {};
+      scroller.hasPointerCapture = () => false;
+      const pointer = (type: string, clientX: number) => {
+        const event = new dom.window.MouseEvent(type, { button: 0, buttons: 1, clientX, bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+        Object.defineProperty(event, 'pointerId', { value: 1 });
+        return event;
+      };
+      // JSDOM has no currentCSSZoom: the zoom is the computed zoom of every
+      // ancestor, which is the costly path.
+      const atStart = counted(() => scroller.dispatchEvent(pointer('pointerdown', 300)));
+      expect(atStart).toBeGreaterThan(0);
+
+      const moves = counted(() => {
+        for (const x of [280, 250, 200, 150]) scroller.dispatchEvent(pointer('pointermove', x));
+      });
+      expect(moves).toBe(0);
+      expect(carousel.element.dataset.dragging).toBe('true');
+      expect(scroller.scrollLeft).toBe(150);
+
+      scroller.dispatchEvent(pointer('pointerup', 150));
+      carousel.destroy();
+    });
+  });
+
   test('removing and updating slides relabels them', () => {
     const carousel = createCarousel({ slides });
     carousel.removeSlide(0);

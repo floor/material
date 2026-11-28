@@ -301,6 +301,10 @@ export const withScroll = (config: CarouselConfig) =>
 
     const layout = (): void => {
       if (!strategy) return;
+      // Read once, before anything is written: this is the scroll listener,
+      // and the position read checks the computed direction. Asked again
+      // after the writes below, it forced a style recalculation on every
+      // scroll event.
       const position = scrollPosition();
       const isUncontained = variant === CAROUSEL_VARIANTS.UNCONTAINED;
       const itemSize = strategy.itemSize;
@@ -343,10 +347,10 @@ export const withScroll = (config: CarouselConfig) =>
       }
 
       if (pending !== null) {
-        if (Math.abs(scrollPosition() - (snapPositions[pending] ?? 0)) < 1) clearPending();
+        if (Math.abs(position - (snapPositions[pending] ?? 0)) < 1) clearPending();
         return;
       }
-      const index = nearestIndex(scrollPosition());
+      const index = nearestIndex(position);
       if (index !== currentIndex) {
         currentIndex = index;
         emitChange();
@@ -442,6 +446,7 @@ export const withScroll = (config: CarouselConfig) =>
     let dragged = false;
     let dragStart = 0;
     let dragScrollStart = 0;
+    let dragZoom = 1;
     let dragLast = 0;
     let dragLastTime = 0;
     let dragVelocity = 0;
@@ -472,6 +477,9 @@ export const withScroll = (config: CarouselConfig) =>
       // write below: a logical read would be positive in RTL, where the
       // write must go more negative, and every drag would jump to 0.
       dragScrollStart = scroller[vertical ? "scrollTop" : "scrollLeft"];
+      // Read where the drag starts, not on each move: where the engine has no
+      // currentCSSZoom this reads the computed style of every ancestor.
+      dragZoom = effectiveZoom(scroller);
       restoreSnap();
       element.dataset.settling = "true";
     };
@@ -531,7 +539,7 @@ export const withScroll = (config: CarouselConfig) =>
       // in the element's own: under CSS `zoom` the strip otherwise moves the
       // delta times the zoom (120 px dragged moved 92 at 0.7 and 66 at 0.5,
       // md3.io measured 2026-11-25).
-      scroller[vertical ? "scrollTop" : "scrollLeft"] = dragScrollStart - delta / effectiveZoom(scroller);
+      scroller[vertical ? "scrollTop" : "scrollLeft"] = dragScrollStart - delta / dragZoom;
       e.preventDefault();
     };
 
