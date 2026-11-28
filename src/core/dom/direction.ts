@@ -57,11 +57,16 @@ type Seen = HTMLElement & {
 };
 
 /**
- * What a document carries: its one direction observer, which each shadow root
- * it watches carries too, and the factory roots created detached in the
- * running task. Kept on the document, so they last no longer than it does.
+ * A document's one direction observer, under the document and under each
+ * shadow root it watches; and, per document, the factory roots created
+ * detached in the running task. Both are keyed weakly, so they last no longer
+ * than the document does. Neither is a property of the document: a document
+ * answers for the names of its forms, images and embeds ahead of anything a
+ * script stored on it, so a page could take any property name (a form named
+ * `_f` made every detached creation throw in 3.16.12).
  */
-type Watched = { _d?: MutationObserver; _f?: Seen[] };
+const observers = new WeakMap<Node, MutationObserver>();
+const created = new WeakMap<Document, Seen[]>();
 
 const WATCH: MutationObserverInit = {
   attributes: true,
@@ -177,12 +182,18 @@ const reflect = (element: Seen, rtl: boolean, ltr: boolean): void => {
  * nothing in the library's own tree moves or changes direction.
  */
 const watch = (element: Seen): void => {
-  const owner = element.ownerDocument as Document & Watched;
-  let observer = owner._d;
-  if (!observer) (observer = owner._d = new MutationObserver(onRecords)).observe(owner.documentElement, WATCH);
-  let root = element.getRootNode() as ShadowRoot & Watched;
-  for (; root.host; root = root.host.getRootNode() as ShadowRoot & Watched) {
-    if (!root._d && !(root.host as Seen)._h) (root._d = observer).observe(root, WATCH);
+  const owner = element.ownerDocument;
+  let observer = observers.get(owner);
+  if (!observer) {
+    observers.set(owner, (observer = new MutationObserver(onRecords)));
+    observer.observe(owner.documentElement, WATCH);
+  }
+  let root = element.getRootNode() as ShadowRoot;
+  for (; root.host; root = root.host.getRootNode() as ShadowRoot) {
+    if (!observers.has(root) && !(root.host as Seen)._h) {
+      observers.set(root, observer);
+      observer.observe(root, WATCH);
+    }
   }
 };
 
@@ -203,16 +214,16 @@ const readFactory = (element: Seen): void => {
  * test's fake clock) the microtask never comes: the list then goes with its
  * document, or is emptied by the observer's next callback.
  */
-const settle = (owner: Watched): void => {
-  const created = owner._f;
-  owner._f = undefined;
-  created?.forEach((element) => {
+const settle = (owner: Document): void => {
+  const fresh = created.get(owner);
+  created.delete(owner);
+  fresh?.forEach((element) => {
     // Read already (the observer's callback came first), or destroyed.
     if (element._m !== 1) return;
     if (!element.isConnected) waiting.add((element._p = new WeakRef(element)));
     // Connected where the observer watches, a record is on its way and its
     // callback reads the root; anywhere else nothing would.
-    else if (!(element.getRootNode() as Watched)._d) readFactory(element);
+    else if (!observers.has(element.getRootNode())) readFactory(element);
   });
 };
 
@@ -258,7 +269,7 @@ function onRecords(records: MutationRecord[]): void {
     // More than a callback checks: the rest follows after it.
     if (waitingPass || waitingAgain) finishWaiting();
   }
-  settle(records[0].target.ownerDocument as Watched);
+  settle(records[0].target.ownerDocument as Document);
   readHosts?.(records, flipped);
 }
 
@@ -343,12 +354,13 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
   if (element.isConnected) readFactory(element);
   else {
     watch(element);
-    const owner = element.ownerDocument as Watched;
-    if (!owner._f) {
-      owner._f = [];
+    const owner = element.ownerDocument;
+    let fresh = created.get(owner);
+    if (!fresh) {
+      created.set(owner, (fresh = []));
       queueMicrotask(() => settle(owner));
     }
-    owner._f.push(element);
+    fresh.push(element);
   }
   return () => {
     element._m = 0;
