@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 
 import { launchChromium } from "./browser-profile";
 import { checkCarouselWheel, checkCarouselUncontained, checkCarouselDragRelease, checkCarouselViewportLayer, checkCarouselUncontainedSpace, checkCarouselOutsideRelease, checkCarouselMixedPointers } from "./check-carousel-browser";
+import { checkCarouselSnapPoints } from "./check-carousel-snap";
 import * as sass from "sass";
 
 const bundle = await Bun.build({
@@ -87,6 +88,10 @@ try {
   console.log("Checking carousel wheel interaction...");
   await checkCarouselWheel(page);
   console.log("Carousel wheel checks passed.");
+
+  console.log("Checking carousel snap points...");
+  await checkCarouselSnapPoints(page);
+  console.log("Carousel snap point checks passed.");
 
   console.log("Checking carousel viewport layer...");
   await checkCarouselViewportLayer(page);

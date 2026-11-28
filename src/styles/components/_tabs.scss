@@ -15,7 +15,7 @@ $container: "#{base.$prefix}-tabs";
     display: flex;
     flex-direction: column;
     width: 100%;
-    // background-color: t.color('surface'); // MD3: Surface color
+    background-color: var(--#{$container}-container-color, t.color("surface"));
     box-sizing: border-box;
 
     // Basic container sizing
@@ -282,7 +282,7 @@ $container: "#{base.$prefix}-tabs";
         @include m.truncate;
         max-width: 100%;
         text-align: center;
-        line-height: 1.2;
+        line-height: var(--#{$container}-label-line-height, inherit);
     }
 
     // The modifier is on the tab root, so the label is a descendant of &, not of a

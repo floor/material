@@ -1,6 +1,7 @@
 // src/styles/elements/_tabs.scss
 // <m-tabs> before upgrade: the row of tabs, 48px, or 64px when they have
 // icons; the <m-tab> declarations are drawn on upgrade.
+@use '../abstract/base' as base;
 @use '../abstract/theme' as t;
 @use 'config' as c;
 
@@ -10,6 +11,7 @@
   box-sizing: border-box;
   height: 48px;
   overflow: hidden;
+  background-color: var(--#{base.$prefix}-tabs-container-color, t.color('surface'));
   border-bottom: 1px solid t.color('outline-variant');
 
   &:has(> [icon]) {

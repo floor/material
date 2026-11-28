@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Tabs</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createTabs } from "../../../../dist/components/tabs/index.js";
+
+const main = await initPage({ name: "tabs" });
+const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+const variants = section(main, "Variants & sizes");
+
+for (const [title, variant, legacy] of [
+  ["Primary tabs", "primary", false],
+  ["Secondary tabs", "secondary", false],
+  ["Previous appearance", "primary", true],
+]) {
+  let tabs;
+  scenario(variants, {
+    title,
+    lookFor: "Compare the group against the tinted preview background.",
+    expected: legacy ? "The group is transparent and the labels use a 16.8 px line height." : "The group paints Surface and the labels use a 20 px line height.",
+    measure: () => {
+      const group = getComputedStyle(tabs.element);
+      const label = getComputedStyle(tabs.element.querySelector(".mtrl-button__text"));
+      return `Container ${group.backgroundColor} · Label line height ${label.lineHeight}`;
+    },
+    mount: (body) => {
+      body.style.backgroundColor = "var(--mtrl-sys-color-surface-container-high)";
+      tabs = createTabs({
+        variant,
+        tabs: [
+          { text: "Flights", value: "flights", state: "active", icon },
+          { text: "Trips", value: "trips", icon },
+        ],
+      });
+      if (legacy) {
+        tabs.element.style.setProperty("--mtrl-tabs-container-color", "transparent");
+        tabs.element.style.setProperty("--mtrl-tabs-label-line-height", "1.2");
+      }
+      body.append(tabs.element);
+    },
+  });
+}
+</script>
+</body>
+</html>

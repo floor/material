@@ -1,4 +1,5 @@
 // src/components/tooltip/constants.ts
+import { DEFAULT_ARROW_SIZE, DEFAULT_OFFSET } from "./types";
 
 /**
  * Tooltip positions
@@ -36,7 +37,7 @@ export const TOOLTIP_POSITIONS = {
  * @category Components
  */
 export const TOOLTIP_VARIANTS = {
-  /** Standard tooltip with background and arrow */
+  /** Standard tooltip with its container background */
   DEFAULT: 'default',
   /** Rich tooltip with support for HTML content */
   RICH: 'rich',
@@ -79,9 +80,11 @@ export const TOOLTIP_DEFAULTS = {
    */
   HIDE_DELAY: 1500,
   /** Default offset from target in pixels */
-  OFFSET: 8,
+  OFFSET: DEFAULT_OFFSET,
   /** Default arrow size in pixels */
-  ARROW_SIZE: 8,
+  ARROW_SIZE: DEFAULT_ARROW_SIZE,
+  /** Whether to draw the caret by default */
+  CARET: false,
   /** Whether to show tooltip on focus by default */
   SHOW_ON_FOCUS: true,
   /** Whether to show tooltip on hover by default */
