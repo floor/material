@@ -168,4 +168,75 @@ describe('progress that arrives after the button was destroyed', () => {
     button.destroy();
     expect(element.querySelector('.mtrl-button__progress')).toBeNull();
   });
+
+  test('destroy() after the indicator was shown takes the progress class off the button', async () => {
+    const button = mount({ text: 'Save', progress: true });
+    const element = button.element;
+    await button.showProgress();
+    expect(element.classList.contains('mtrl-button--progress')).toBe(true);
+    button.destroy();
+    expect(element.classList.contains('mtrl-button--progress')).toBe(false);
+  });
+});
+
+describe('calls made on a button after destroy()', () => {
+  /** A button whose indicator had loaded and been shown, then destroyed; its element is kept. */
+  const destroyed = async () => {
+    const button = mount({ text: 'Save', progress: true });
+    const element = button.element;
+    await button.showProgress();
+    await button.hideProgress();
+    button.destroy();
+    document.body.append(element);
+    return { button, element };
+  };
+
+  test('setLoading(true, text) changes nothing on the retained element', async () => {
+    const { button, element } = await destroyed();
+    const left = element.outerHTML;
+    await button.setLoading(true, 'Wait');
+    await loaded();
+
+    expect(element.disabled).toBe(false);
+    expect(element.hasAttribute('aria-busy')).toBe(false);
+    expect(element.classList.contains('mtrl-button--disabled')).toBe(false);
+    expect(element.classList.contains('mtrl-button--progress')).toBe(false);
+    expect(element.outerHTML).toBe(left);
+  });
+
+  test('hideProgress() leaves a class the application put on the retained element', async () => {
+    const { button, element } = await destroyed();
+    element.classList.add('mtrl-button--progress');
+    await button.hideProgress();
+    button.hideProgressSync();
+    expect(element.classList.contains('mtrl-button--progress')).toBe(true);
+  });
+
+  test('no progress or loading call changes the retained element', async () => {
+    const { button, element } = await destroyed();
+    const left = element.outerHTML;
+    await button.showProgress();
+    await button.setProgress(50);
+    await button.setIndeterminate(true);
+    await button.setLoading(true);
+    await button.setLoading(false, 'Done');
+    button.showProgressSync();
+    button.setProgressSync(10);
+    button.setIndeterminateSync(false);
+    button.setLoadingSync(true, 'Wait');
+    button.setLoadingSync(false);
+    await loaded();
+    expect(element.outerHTML).toBe(left);
+  });
+
+  test('a button destroyed while loading: a later setLoading(false) writes no text and enables nothing', async () => {
+    const button = mount({ text: 'Save', progress: true });
+    const element = button.element;
+    await button.setLoading(true, 'Wait');
+    button.destroy();
+    const left = element.outerHTML;
+    await button.setLoading(false, 'Done');
+    await loaded();
+    expect(element.outerHTML).toBe(left);
+  });
 });

@@ -184,8 +184,9 @@ export const withProgress =
 
     const hideProgress = async (): Promise<C> => {
       visible = false;
-      // If progress hasn't been created yet, just return
-      if (!progress) return component;
+      // Nothing to hide before the indicator exists, and a destroyed
+      // button's element is no longer this component's to change.
+      if (!progress || resources.destroyed) return component;
 
       progress.element.style.display = "none";
       removeClass(
@@ -247,6 +248,9 @@ export const withProgress =
     // label was written after the wait: a loading overtaken by its own end
     // left the button enabled with the indicator and the loading label.
     const setLoading = async (loading: boolean, text?: string): Promise<C> => {
+      // After destroy() the element may be kept by the application: no
+      // state, label or attribute is written to it.
+      if (resources.destroyed) return component;
       if (loading !== isLoading || (loading && originalText === undefined)) {
         isLoading = loading;
         if (loading) {
@@ -275,10 +279,12 @@ export const withProgress =
       return component;
     };
 
-    // The indicator leaves with the button, whichever way it is destroyed.
-    // One that is still loading is disposed of when it arrives.
+    // The indicator leaves with the button, whichever way it is destroyed,
+    // and so does the class that made room for it. One that is still loading
+    // is disposed of when it arrives.
     resources.add(() => {
       visible = false;
+      removeClass(component.element, `${component.getClass("button")}--progress`);
       if (progress) {
         progress.destroy();
         progress.element.remove();
