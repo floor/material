@@ -458,9 +458,13 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       const metric = metricProbe(row);
       if (metric) {
         const result = measureMetric(metric, [left, right], values.chromium, id);
+        // A weight probe compares the property itself, even when several type
+        // roles share the same metrics.
+        const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
           if (!details) return status(reference.value, fromSpec);
+          if (weightOnly && "weight" in details) return status(details.weight, fromSpec);
           if ("radius" in details && reference.value === "CornerNone" && result.role === null) {
             return status(details.radius, fromSpec);
           }
@@ -479,11 +483,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
-        const note = result.role === null ? "The measured value could not be assigned a unique role." : "";
+        const note = !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
           material: {
-            value: result.role ?? values.chromium,
+            value: weightOnly ? values.chromium : result.role ?? values.chromium,
             engines: values.chromium === values.webkit ? null : values,
             resolved: result.resolved,
           },

@@ -495,7 +495,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
 
             .#{$component}__item-label {
-                font-weight: 700;
+                font-weight: var(--#{$component}-selected-label-weight, inherit);
             }
         }
 
