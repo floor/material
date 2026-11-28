@@ -18921,7 +18921,7 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/snackbar/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "12dp",
@@ -18931,12 +18931,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
           },
           "material": {
-            "value": "8px",
+            "value": "12px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The 24 dp close icon is centered in a 48 dp Compose allocation.",
           "issue": null
@@ -18952,7 +18952,7 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/snackbar/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "12dp",
@@ -18962,12 +18962,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
           },
           "material": {
-            "value": "8px",
+            "value": "12px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The 24 dp close icon is centered in a 48 dp Compose allocation.",
           "issue": null
