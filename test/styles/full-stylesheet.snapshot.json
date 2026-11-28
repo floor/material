@@ -96,6 +96,7 @@
     ".mtrl-bottom-sheet__container",
     ".mtrl-bottom-sheet__container:focus",
     ".mtrl-bottom-sheet__container:focus-visible",
+    ".mtrl-bottom-sheet__container:where(:not(:has(>.mtrl-bottom-sheet__handle)))",
     ".mtrl-bottom-sheet__content",
     ".mtrl-bottom-sheet__handle",
     ".mtrl-bottom-sheet__handle::before",

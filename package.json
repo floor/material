@@ -588,6 +588,7 @@
     "drawer:check": "bun run scripts/check-drawer.ts",
     "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
     "bottom-sheet:check": "bun run scripts/check-bottom-sheet-drag.ts",
+    "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
     "switch-transition:check": "bun run scripts/check-switch-transition.ts",
     "navigation-bar:check": "bun run scripts/check-navigation-bar.ts",
