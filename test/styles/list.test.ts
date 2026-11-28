@@ -91,6 +91,10 @@ describe('list stylesheet: segmented', () => {
       .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface))');
     expect(declared('.mtrl-list__item--selected', 'background')).toBe('var(--mtrl-sys-color-secondary-container)');
   });
+  test("tone surface-container keeps the earlier row colour", () => {
+    expect(declared('.mtrl-list--segmented.mtrl-list--tone-surface-container > .mtrl-list__content > .mtrl-list__item:not(.mtrl-list__item--selected)', 'background'))
+      .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface-container))');
+  });
   test('every row has 10dp of its own top and bottom space whatever its lines', () => {
     expect(declared(`${SEG} > ${ITEM}`, 'padding-block'))
       .toBe('max(0px, 10px + 2px * var(--mtrl-density, 0))');

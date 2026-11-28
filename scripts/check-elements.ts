@@ -6882,6 +6882,38 @@ try {
       }
     }
 
+    // A segmented row is surface; `tone: 'surface-container'` keeps the 3.16 tone.
+    // A standard list's rows are surface either way.
+    for (const kind of ["element", "factory"] as const) {
+      const tones = kind === "element"
+        ? [
+            ["surface", '<m-list variant="segmented" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+            ["surface-container", '<m-list variant="segmented" tone="surface-container" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+          ] as const
+        : [
+            ["surface", null],
+            ["surface-container", "surface-container"],
+          ] as const;
+      for (const [tone, markupOrTone] of tones) {
+        await fresh(page, kind === "element" ? markupOrTone as string : `<div id="factory"></div>`);
+        if (kind === "factory") {
+          await page.evaluate((tone) => {
+            const w = window as unknown as Win & { mtrl: { createList: (c: object) => { element: HTMLElement } } };
+            document.getElementById("factory")?.append(w.mtrl.createList({
+              variant: "segmented", ...(tone ? { tone } : {}), ariaLabel: "Trio", trackSelection: true,
+              items: [{ id: "a", headline: "First" }, { id: "b", headline: "Middle" }, { id: "c", headline: "Last" }],
+            }).element);
+          }, markupOrTone);
+        }
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        await park();
+        const want = tone === "surface" ? await role("surface") : await role("surface-container");
+        const rows = (await look("Trio")).rows.map((row) => row.background);
+        assert.deepEqual(rows, [want, want, want], `${kind} ${tone}: the unselected rows`);
+        check(`list: segmented ${kind}, tone ${tone}, the unselected rows paint ${tone}`);
+      }
+    }
+
     // The attribute and the property reflect each other; a change recreates the
     // list with the variant's class; an unknown value is the default.
     await fresh(page, `<m-list id="v" aria-label="Reflect"><m-list-item value="a">Alpha</m-list-item><m-list-item value="b">Bravo</m-list-item></m-list>`);
