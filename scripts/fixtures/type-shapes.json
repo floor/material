@@ -2234,6 +2234,13 @@
       "string"
     ]
   },
+  "TimePickerConfig.dialSpring": {
+    "kind": "union",
+    "members": [
+      "\"default-spatial\"",
+      "\"fast-spatial\""
+    ]
+  },
   "TimePickerInputEvent": {
     "kind": "extends",
     "bases": [
