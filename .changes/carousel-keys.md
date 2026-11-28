@@ -1,3 +1,0 @@
-Section: Fixed
-
-**Carousel keys inside a control.** A text input, a textarea, editable content, a select, a range input, a radio button or a media player with controls inside a slide keeps the arrow keys, Home and End: the carousel took them for navigation, cancelled the event and selected another slide, so the caret or the value did not move. A key that a control in the slide has already handled and cancelled is left alone too. A control inside another element's open shadow tree is recognised; one inside a closed shadow tree is not, because the carousel sees its host only. Navigation from the slide itself, and from a button or a checkbox inside it, is unchanged.
