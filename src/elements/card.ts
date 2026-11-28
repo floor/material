@@ -26,6 +26,7 @@
  */
 
 import createCard from "../components/card";
+import { syncCardHeadline } from "../components/card/api";
 import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
 import type { CardActionsConfig, CardComponent, CardConfig } from "../components/card/types";
 import { PREFIX } from "../core/config";
@@ -92,7 +93,7 @@ const header = (config: CardElementConfig, regions: Region[]): HTMLElement => {
 
 const create = (config: CardElementConfig): CardComponent => {
   const { regions = [], headline, subhead, ariaLabel, actionsAlign = "end", ...rest } = config;
-  const card = createCard({ ...rest, aria: ariaLabel ? { label: ariaLabel } : undefined });
+  const card = createCard({ ...rest, aria: ariaLabel?.trim() ? { label: ariaLabel } : undefined });
   const has = (region: Region): boolean => regions.includes(region);
   if (has("media")) card.addMedia(createCardMedia({ element: slot("media") }));
   if (has("avatar") || has("headline") || has("subhead") || has("header-action")) {
@@ -109,9 +110,19 @@ const create = (config: CardElementConfig): CardComponent => {
   return card;
 };
 
-/** A child change within the regions the card has is the slots'; a new or emptied region needs another card. */
-const updateCard = (host: HTMLElement, component: CardComponent): boolean =>
-  regionsOf(host).join(" ") === builtRegions.get(component);
+const syncHeadline = (component: CardComponent): void => {
+  const title = component.element.querySelector(`.${component.getClass("card")}__header-title`);
+  const slot = title?.querySelector("slot");
+  const hasHeadline = slot?.assignedNodes({ flatten: true }).some(node => node.textContent?.trim());
+  syncCardHeadline(component, title, hasHeadline);
+};
+
+/** A change to the regions needs a rebuild. Changes within a headline can update its name in place. */
+const updateCard = (host: HTMLElement, component: CardComponent): boolean => {
+  if (regionsOf(host).join(" ") !== builtRegions.get(component)) return false;
+  syncHeadline(component);
+  return true;
+};
 
 /**
  * The card has no disabled state of its own, only the class its styles
@@ -134,14 +145,9 @@ const setDisabled = (component: CardComponent, disabled: boolean): void => {
 /** An `aria-label` replaces the name the headline gives the card, and its removal gives it back. */
 const setAriaLabel = (component: CardComponent, label: string | null): void => {
   const { element } = component;
-  if (label !== null) {
-    element.setAttribute("aria-label", label);
-    element.removeAttribute("aria-labelledby");
-    return;
-  }
-  element.removeAttribute("aria-label");
-  const title = element.querySelector(`.${component.getClass("card")}__header-title`);
-  if (title?.id) element.setAttribute("aria-labelledby", title.id);
+  if (label?.trim()) element.setAttribute("aria-label", label);
+  else element.removeAttribute("aria-label");
+  syncHeadline(component);
 };
 
 const cardSpec = {
@@ -166,7 +172,10 @@ const cardSpec = {
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => setAriaLabel(c, v === null ? null : String(v)) },
   },
   config: readCard,
-  setup: (host, c) => setDisabled(c, host.hasAttribute("disabled")),
+  setup: (host, c) => {
+    syncHeadline(c);
+    setDisabled(c, host.hasAttribute("disabled"));
+  },
   observeChildren: updateCard,
 } satisfies ElementSpec<CardComponent>;
 

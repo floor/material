@@ -1,0 +1,3 @@
+Section: Changed
+
+**Ripple at creation.** Creating many components with a ripple (buttons, icon buttons, FABs, chips and the others) under a connected parent no longer forces a style recalculation for each one. The ripple checks whether its element is `static`, to make it `relative`; that read happened inside each creation, between two writes. The elements created in one task are now checked together at its end, before the first paint, every read before any write. The layout is unchanged, and an element moved to another parent in the task that created it is now checked where it ends up. The ripple's look, its options and `withRipple()` are unchanged.

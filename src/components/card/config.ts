@@ -170,12 +170,6 @@ export const getElementConfig = (config: CardConfig) => {
   const isInteractive = config.interactive || config.clickable;
   // One boolean for the five forwards. The arrow wrappers only repeated it.
   const forward = !!isInteractive;
-  // A clickable card is a button. Any other card is an article: self-contained
-  // content its headline can name, which a region landmark per card is not
-  // (it floods landmark navigation). `interactive` alone is the hover and
-  // press states, not a control: no role of button, no tab stop.
-  const defaultRole = config.clickable ? "button" : "article";
-
   // Prepare ARIA attributes
   const ariaAttributes: Record<string, string> = {};
   if (config.aria) {
@@ -191,9 +185,11 @@ export const getElementConfig = (config: CardConfig) => {
     });
   }
 
-  // Set default ARIA role if not specified
-  if (!ariaAttributes["role"] && !config.aria?.role) {
-    ariaAttributes["role"] = defaultRole;
+  if (!ariaAttributes.role) {
+    if (config.clickable) ariaAttributes.role = "button";
+    else if (ariaAttributes["aria-label"]?.trim() || ariaAttributes["aria-labelledby"]?.trim()) {
+      ariaAttributes.role = "article";
+    } else delete ariaAttributes.role;
   }
 
   // A tab stop for a card that does something when activated

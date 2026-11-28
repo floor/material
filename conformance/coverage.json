@@ -8,10 +8,10 @@
   },
   "totals": {
     "tokens": 2069,
-    "measured": 527,
-    "unmeasured": 1539,
+    "measured": 528,
+    "unmeasured": 1538,
     "notApplicable": 3,
-    "coveragePercent": 25.51
+    "coveragePercent": 25.56
   },
   "components": [
     {
@@ -199,10 +199,10 @@
     {
       "component": "navigation-drawer",
       "tokens": 35,
-      "measured": 4,
-      "unmeasured": 31,
+      "measured": 5,
+      "unmeasured": 30,
       "notApplicable": 0,
-      "coveragePercent": 11.43
+      "coveragePercent": 14.29
     },
     {
       "component": "navigation-rail",
@@ -1715,7 +1715,7 @@
     {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"InactiveLabelTextColor","kind":"colour-role","value":"OnSurfaceVariant","status":"unmeasured"},
     {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"InactivePressedIconColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
     {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"InactivePressedLabelTextColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
-    {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"LabelTextFont","kind":"typography-role","value":"LabelLarge","status":"unmeasured"},
+    {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"LabelTextFont","kind":"typography-role","value":"LabelLarge","status":"measured","rowId":"navigation-drawer/label-weight/standard/selected"},
     {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"LargeBadgeLabelColor","kind":"colour-role","value":"OnSurfaceVariant","status":"unmeasured"},
     {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"LargeBadgeLabelFont","kind":"typography-role","value":"LabelLarge","status":"unmeasured"},
     {"component":"navigation-drawer","file":"NavigationDrawerTokens.kt","token":"ModalContainerColor","kind":"colour-role","value":"SurfaceContainerLow","status":"unmeasured"},

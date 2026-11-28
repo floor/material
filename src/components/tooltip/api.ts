@@ -8,6 +8,7 @@ import {
 } from "./types";
 import { TOOLTIP_DEFAULTS } from "./constants";
 import { hideFromTopLayer, showInTopLayer } from "../../core/dom/layer";
+import { effectiveZoom } from "../../core/dom/zoom";
 
 /** The tooltip's exit transition in the stylesheet, in milliseconds */
 const EXIT_DURATION = 150;
@@ -97,12 +98,21 @@ export const withAPI =
       arrowPosition?: string;
     } => {
       if (!target) return { top: 0, left: 0 };
+      const surface = component.element;
+      const zoom = effectiveZoom(target);
+      const surfaceZoom = effectiveZoom(surface);
+      // A surface on the body can be outside the target's zoomed subtree.
+      // Replace just its own zoom factor to match the target's effective zoom.
+      if (surfaceZoom !== zoom) {
+        const ownZoom = Number(getComputedStyle(surface).zoom) || 1;
+        surface.style.zoom = String(ownZoom * zoom / surfaceZoom);
+      }
 
       // A fixed-width auto-sized surface can shrink against the viewport when
       // its previous left position is near the right edge. Measure it at the
       // viewport origin before placing it again. This happens in one task, so
       // there is no visible intermediate position.
-      component.element.style.left = "0px";
+      surface.style.left = "0px";
       // The computed width/height give the fractional layout size. The
       // offsetWidth/offsetHeight this used to read round to integers per the
       // CSSOM, so a text-sized surface measured a fraction of a pixel narrow
@@ -110,15 +120,20 @@ export const withAPI =
       // placements, the one a clamp holds at the viewport edge -- sat off by
       // that fraction. Computed size, unlike getBoundingClientRect, also
       // ignores the entrance scale.
-      const styles = getComputedStyle(component.element);
+      const styles = getComputedStyle(surface);
       const tooltipWidth = parseFloat(styles.width);
       const tooltipHeight = parseFloat(styles.height);
-      // getBoundingClientRect() is relative to the viewport, and the surface is
-      // `position: fixed` in every path (see the stylesheet), so the rectangle
-      // is already in the coordinates the surface is placed in. The scroll
-      // offset this used to add to paths below the top layer placed the
-      // tooltip one scroll distance away from its target on a scrolled page.
-      const targetRect = target.getBoundingClientRect();
+      // Rects are zoomed viewport pixels. The fixed surface's styles,
+      // dimensions and gap are local pixels, so convert the rect once.
+      const rect = target.getBoundingClientRect();
+      const targetRect = zoom === 1 ? rect : {
+        top: rect.top / zoom,
+        right: rect.right / zoom,
+        bottom: rect.bottom / zoom,
+        left: rect.left / zoom,
+        width: rect.width / zoom,
+        height: rect.height / zoom,
+      };
 
       // Default offset
       const offset = DEFAULT_OFFSET;
@@ -152,8 +167,8 @@ export const withAPI =
       // side, and a cross-axis clamp re-anchors the arrow to the first anchor
       // that still overlaps the target. The class is then derived from where
       // the surface actually sits, so no adjustment can leave it stale.
-      const windowWidth = window.innerWidth;
-      const windowHeight = window.innerHeight;
+      const windowWidth = window.innerWidth / zoom;
+      const windowHeight = window.innerHeight / zoom;
       let suffix = anchor ? `-${anchor}` : "";
 
       // The placement axis: flip when the surface does not fit.
