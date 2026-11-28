@@ -494,7 +494,7 @@ jobs:
             checks: carousel-reference:check
           - group: components-b
             browsers: chromium
-            checks: consumer:check tabs:check tooltip-menu:check drawer:check navigation-bar:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check dialog-small-viewport:check switch-transition:check bottom-sheet:check
+            checks: consumer:check tabs:check tooltip-menu:check drawer:check navigation-bar:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check dialog-small-viewport:check switch-transition:check bottom-sheet:check snackbar-conformance:check
           - group: navigation-rail
             browsers: chromium webkit
             checks: navigation-rail:check
