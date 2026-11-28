@@ -3035,6 +3035,9 @@ try {
     assert.deepEqual(state, { events: [{ detail: { value: "s" }, target: "g" }], value: "s", attribute: "m", size: "s", other: null });
     check("radios: a click dispatches one change from the host; the live value moves, the attribute stays");
 
+    // On macOS, WebKit selects a radio on click without moving keyboard focus.
+    // https://bugs.webkit.org/show_bug.cgi?id=236725
+    if (webkitBrowser) await group.getByRole("radio", { checked: true }).focus();
     await page.keyboard.press("ArrowDown");
     state = await page.evaluate(() => {
       const w = window as unknown as Win;
