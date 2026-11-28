@@ -92,9 +92,9 @@ Steps a change can break, run when the change reaches them:
 
 ```console
 $ bun run size --markdown
-| Component | gzip | budget |
-| --- | ---: | ---: |
-| button | <bytes> | <bytes> |
+| Component | Minified | Gzipped | vs core | Deferred |
+| --- | ---: | ---: | ---: | ---: |
+| button | <kb> KB | <kb> KB | +<kb> KB | +<kb> KB |
   … the per-component table, printed, not compared with a committed one
 
 $ bun run size:check
@@ -313,12 +313,11 @@ that passes it; an ordinary pull request leaves the rows in `README.md` and `npm
 public names), `tests`, `build`, `package` (the size checks, the packed package, README and
 styles) and `browser`, a matrix of groups read from `scripts/ci-checks.ts`, each running a few
 `scripts/check-*.ts` files through the `package.json` scripts, plus `identity`, `comparators` and
-`ssr-worker`. Which browser groups run depends on the tier: a pull request into `main` runs the
-fast tier selected by the manifest and the diff, while the full matrix runs in the merge queue, on
-a push to `main`, nightly, and on any pull request that carries the `full-ci` label or touches a
-shared path (see CI tiers below). `ci-ok` fails when a job the run was meant to run was skipped,
-and the `check` job passes only when every job of the run does. A new check joins a group of
-`GROUPS` in `scripts/ci-checks.ts` and the list in `test/build/ci-commands.test.ts`.
+`ssr-worker`. Which browser groups and comparators run is selected by `scripts/ci-checks.ts` (see
+*CI tiers* below). `ci-ok` passes when every required job succeeds, accepts the jobs a run was
+meant to skip, and fails when a job the run was meant to run was skipped; the `check` job mirrors
+`ci-ok`. A new check joins a group of `GROUPS` in `scripts/ci-checks.ts` and the list in
+`test/build/ci-commands.test.ts`.
 
 ## CI tiers
 
