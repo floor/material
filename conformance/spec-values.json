@@ -2556,28 +2556,16 @@
     "read": "2026-11-26"
   },
   "tabs/label-line-height/primary/rest": {
-    "value": "TitleSmall",
+    "value": "20pt",
     "url": "https://m3.material.io/components/tabs/specs",
     "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab with label text line height",
-    "read": "2026-11-26",
-    "resolved": {
-      "size": "14pt",
-      "weight": "500",
-      "lineHeight": "20pt",
-      "tracking": "0.1pt"
-    }
+    "read": "2026-11-28"
   },
   "tabs/label-line-height/secondary/rest": {
-    "value": "TitleSmall",
+    "value": "20pt",
     "url": "https://m3.material.io/components/tabs/specs",
     "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
-    "read": "2026-11-26",
-    "resolved": {
-      "size": "14pt",
-      "weight": "500",
-      "lineHeight": "20pt",
-      "tracking": "0.1pt"
-    }
+    "read": "2026-11-28"
   },
   "text-field/active-indicator-colour/filled/disabled": {
     "value": "OnSurface",
