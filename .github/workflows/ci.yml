@@ -488,22 +488,22 @@ jobs:
             checks: react:check react-ssr:check vue:check svelte:check svelte-ssr:check vue-ssr:check solid-ssr:check solid:check solid-ssr:floor vue-ssr:floor react-types:check vue-types:check solid-types:check svelte-types:check react-types:floor vue-types:floor solid-types:floor svelte-types:floor
           - group: components-a
             browsers: chromium webkit
-            checks: core:check carousel:check a11y-svg:check
+            checks: core:check carousel:check a11y-svg:check input-chip-selection:check
           - group: carousel-reference
             browsers: chromium webkit
             checks: carousel-reference:check
           - group: components-b
             browsers: chromium
-            checks: consumer:check tabs:check tooltip:check tooltip-menu:check drawer:check navigation-bar:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check dialog-small-viewport:check switch-transition:check bottom-sheet:check snackbar-conformance:check
+            checks: consumer:check tabs:check tooltip-menu:check drawer:check navigation-bar:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check dialog-small-viewport:check switch-transition:check bottom-sheet:check snackbar-conformance:check
           - group: navigation-rail
             browsers: chromium webkit
             checks: navigation-rail:check
           - group: tooltip-hide-delay
             browsers: chromium webkit
-            checks: tooltip-hide-delay:check
+            checks: tooltip-hide-delay:check tooltip:check
           - group: drawer-divider
             browsers: chromium webkit
-            checks: drawer-divider:check
+            checks: drawer-divider:check drawer-label-weight:check
           - group: slider
             browsers: chromium webkit
             checks: slider:check

@@ -1484,13 +1484,19 @@
     }
   },
   "navigation-drawer/label-weight/standard/selected": {
-    "reason": "The released DrawerItem supplies colour and leaves typography to caller-provided content.",
+    "reason": "The references differ on weight. The website specifies LabelLargeProminent (700), and the Compose LabelTextFont token specifies LabelLarge (500). The 3.17 default follows Compose. Set --mtrl-drawer-selected-label-weight to 700 to match the website.",
     "compose": {
-      "value": null,
-      "file": "NavigationDrawer.kt",
-      "symbol": "NavigationDrawerItem",
-      "line": 1156,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1156"
+      "value": "LabelLarge",
+      "file": "NavigationDrawerTokens.kt",
+      "symbol": "LabelTextFont",
+      "line": 99,
+      "url": "https://github.com/androidx/androidx/blob/08ec699d/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L99",
+      "resolved": {
+        "size": "14sp",
+        "weight": "500",
+        "lineHeight": "20.0sp",
+        "tracking": "0.1sp"
+      }
     }
   },
   "navigation-rail/container-shape/modal-expanded/rest": {
@@ -2369,12 +2375,12 @@
     }
   },
   "tooltip/caret/plain/rest": {
-    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null.",
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
       "section": "Anatomy · Plain tooltip",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "Absent",
@@ -2385,12 +2391,12 @@
     }
   },
   "tooltip/caret/rich/rest": {
-    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null.",
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
       "section": "Anatomy · Rich tooltip",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "Absent",
@@ -2401,12 +2407,12 @@
     }
   },
   "tooltip/gap-trigger/plain/above": {
-    "reason": "The measured gap is surface to anchor before any caret shape is added.",
+    "reason": "The measured gap is from the caret-free surface to a button with a visible boundary.",
     "spec": {
       "value": "4dp",
-      "url": "https://m3.material.io/components/tooltips/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
+      "url": "https://m3.material.io/components/tooltips/guidelines",
+      "section": "Placement · Plain tooltips · Visual boundary",
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "4dp",
