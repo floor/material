@@ -651,6 +651,14 @@ Two rules hold for every factory:
 
 The full contract is on [md3.io](https://md3.io/docs/events-and-overlays/): cancellable events, Escape and stacked modals, the elements' `open` attribute, the tooltip's exception, and each component's state getter.
 
+### Tooltip caret
+
+A tooltip leaves a 4 dp gap to its anchor and has no caret by default. Pass
+`caret: true` to a tooltip factory or add the `caret` attribute to the tooltip
+element to draw a 16 × 8 dp caret with an 8 dp gap. To enable it for every
+tooltip in the app, call `setComponentDefaults("tooltip", { caret: true })`
+before creating the tooltips.
+
 ## Imports and tree-shaking
 
 material publishes ESM only, with type declarations, so bundlers drop unused exports and split dynamic imports. From CommonJS, load it with a dynamic `import('material')`.
