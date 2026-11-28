@@ -18,9 +18,9 @@ const main = document.getElementById("tp-main");
 const variants = section(main, "Variants & sizes");
 const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
 
-const mode = host => host.hasAttribute("legacy-geometry") ? "3.16" : "Default";
-const mountPair = (body, type, icons) => [false, true].map(legacy => {
-  const label = Object.assign(document.createElement("p"), { textContent: legacy ? "3.16 geometry" : "Default geometry" });
+const mode = host => host.getAttribute("inset-layout") === "wide" ? "Wide" : "Standard";
+const mountPair = (body, type, icons) => [false, true].map(wide => {
+  const label = Object.assign(document.createElement("p"), { textContent: wide ? "Wide insets" : "Standard insets" });
   const frame = document.createElement("div");
   frame.style.position = "relative";
   frame.style.height = `${{ small: 64, medium: 112, large: 152 }[type]}px`;
@@ -28,7 +28,7 @@ const mountPair = (body, type, icons) => [false, true].map(legacy => {
   host.setAttribute("type", type);
   host.setAttribute("headline", "Trips");
   host.setAttribute("no-scroll", "");
-  host.toggleAttribute("legacy-geometry", legacy);
+  if (wide) host.setAttribute("inset-layout", "wide");
   if (icons) {
     for (const slot of ["leading", "trailing"]) {
       const button = document.createElement("m-icon-button");

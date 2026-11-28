@@ -47,7 +47,7 @@
     @include m.typography('headline-medium');
   }
 
-  &:not([legacy-geometry]) {
+  &:not([inset-layout="wide"]) {
     padding-inline: 16px 4px;
 
     &:not([type='medium'], [type='large']):has(> [slot='leading']) {

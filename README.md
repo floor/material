@@ -166,6 +166,13 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
+### App bar insets
+
+Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
+Without a leading control, the title starts 16 dp from the edge. Medium and large
+titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
+`inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`

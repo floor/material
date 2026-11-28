@@ -81,14 +81,15 @@ describe('top app bar', () => {
     expect(bar.getTitle()).toBe('Inbox');
   });
 
-  test('legacy geometry survives a type and scroll state change', () => {
-    const bar = createAppBar({ legacyGeometry: true, scrollable: false, prefix: 'custom' });
-    const marker = `${bar.getClass('top-app-bar')}--legacy-geometry`;
-    expect(bar.element.classList.contains(marker)).toBe(true);
+  test('wide insets survive a type and scroll state change', () => {
+    const bar = createAppBar({ insetLayout: 'wide', scrollable: false, prefix: 'custom' });
+    expect(bar.element.getAttribute('data-inset-layout')).toBe('wide');
     bar.setType('medium').setScrollState(true);
-    expect(bar.element.classList.contains(marker)).toBe(true);
+    expect(bar.element.getAttribute('data-inset-layout')).toBe('wide');
     const current = createAppBar({ scrollable: false });
-    expect(current.element.classList.contains('mtrl-top-app-bar--legacy-geometry')).toBe(false);
+    expect(current.element.hasAttribute('data-inset-layout')).toBe(false);
+    const standard = createAppBar({ insetLayout: 'standard', scrollable: false });
+    expect(standard.element.getAttribute('data-inset-layout')).toBe('standard');
   });
 
   test('a custom tag is used for the root', () => {

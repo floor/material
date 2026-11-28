@@ -2444,6 +2444,13 @@
       "ElementComponent"
     ]
   },
+  "TopAppBarConfig.insetLayout": {
+    "kind": "union",
+    "members": [
+      "\"standard\"",
+      "\"wide\""
+    ]
+  },
   "TopLayerKind": {
     "kind": "union",
     "members": [

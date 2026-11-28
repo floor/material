@@ -37,10 +37,11 @@ export interface TopAppBarConfig {
   title?: string;
 
   /**
-   * Keep the edge controls and title spacing used by the 3.16 app bar.
-   * @default false
+   * Use wider edge and title insets with 40 dp edge controls, or the standard
+   * Material 3 insets with 48 dp edge controls.
+   * @default "standard"
    */
-  legacyGeometry?: boolean;
+  insetLayout?: "standard" | "wide";
   
   /**
    * Whether to enable scrolling behavior

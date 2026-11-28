@@ -229,8 +229,13 @@ $bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
 
   // Mobile screen adjustments
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
-    // Reduce side padding slightly on small screens
-    padding: 0 12px;
+    &[data-inset-layout="wide"] {
+      padding: 0 12px;
+
+      :is(.#{$component}__leading, .#{$component}__trailing) button {
+        padding: 8px;
+      }
+    }
 
     .#{$component}__leading:not(:empty):not([data-empty]) {
       margin-right: 16px;
@@ -248,19 +253,12 @@ $bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
     .#{$component}__trailing {
       gap: 4px;
     }
-    
-    // Make icon buttons slightly smaller
-    .#{$component}__leading,
-    .#{$component}__trailing {
-      button {
-        padding: 8px;
-      }
-    }
+
   }
   
   // AppBarTokens.LeadingSpace and TrailingSpace. The title uses its own
   // 16dp inset when the leading slot is empty or the title is on its own row.
-  &:not(.#{$component}--legacy-geometry) {
+  &:not([data-inset-layout="wide"]) {
     padding-inline: 4px;
 
     .#{$component}__leading:is(:empty, [data-empty]) {
@@ -275,21 +273,13 @@ $bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
       .#{$component}__headline { margin-inline: 0; }
     }
 
-    .#{$component}__leading > #{$small-icon},
-    .#{$component}__trailing > #{$small-icon},
-    .#{$component}__leading > #{$slotted-small-icon},
-    .#{$component}__trailing > #{$slotted-small-icon},
-    slot[name='leading']::slotted(#{$slotted-small-icon}),
-    slot[name='trailing']::slotted(#{$slotted-small-icon}) {
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$small-icon},
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$slotted-small-icon}) {
       --#{base.$prefix}-app-bar-icon-button-size: 48px;
-      --#{base.$prefix}-app-bar-icon-button-radius: calc(var(--#{base.$prefix}-app-bar-icon-button-size) / 2);
-      padding: 0;
     }
 
-    .#{$component}__leading > #{$bare-icon},
-    .#{$component}__trailing > #{$bare-icon},
-    slot[name='leading']::slotted(#{$bare-icon}),
-    slot[name='trailing']::slotted(#{$bare-icon}) {
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-icon},
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-icon}) {
       display: inline-flex;
       align-items: center;
       justify-content: center;

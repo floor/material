@@ -51,14 +51,14 @@ try {
   await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body></body></html>');
   await page.addStyleTag({ content: compile("main") });
   await page.addScriptTag({ content: await build.outputs[0]!.text() });
-  const rows: Array<{ viewport: number; form: string; dir: string; legacy: boolean; result: Result }> = [];
+  const rows: Array<{ viewport: number; form: string; dir: string; wide: boolean; result: Result }> = [];
 
   for (const viewport of [880, 480]) {
     await page.setViewportSize({ width: viewport, height: 600 });
     for (const form of ["factory", "element"] as const) {
       for (const dir of ["ltr", "rtl"] as const) {
-        for (const legacy of [false, true]) {
-          const result = await page.evaluate(({ form, dir, legacy }) => {
+        for (const wide of [false, true]) {
+          const result = await page.evaluate(({ form, dir, wide }) => {
             const { createAppBar, createIconButton } = (window as unknown as {
               appBarGeometry: Pick<typeof Material, "createAppBar" | "createIconButton">;
             }).appBarGeometry;
@@ -68,7 +68,7 @@ try {
 
             const mount = (type: "small" | "medium" | "large", withIcons: boolean) => {
               if (form === "factory") {
-                const bar = createAppBar({ title: "Trips", type, scrollable: false, legacyGeometry: legacy });
+                const bar = createAppBar({ title: "Trips", type, scrollable: false, insetLayout: wide ? "wide" : undefined });
                 const leading = createIconButton({ ariaLabel: "Navigate", icon }).element;
                 const trailing = createIconButton({ ariaLabel: "More", icon }).element;
                 if (withIcons) bar.addLeadingElement(leading).addTrailingElement(trailing);
@@ -80,7 +80,7 @@ try {
               host.setAttribute("type", type);
               host.setAttribute("headline", "Trips");
               host.setAttribute("no-scroll", "");
-              host.toggleAttribute("legacy-geometry", legacy);
+              if (wide) host.setAttribute("inset-layout", "wide");
               const button = (slot: string) => {
                 const edge = document.createElement("m-icon-button");
                 edge.slot = slot;
@@ -132,8 +132,8 @@ try {
               leadingSize, trailingSize, leadingSpace, trailingSpace, leadingGlyph, trailingGlyph,
               mediumTitle: titleInset("medium"), largeTitle: titleInset("large"),
             };
-          }, { form, dir, legacy });
-          rows.push({ viewport, form, dir, legacy, result });
+          }, { form, dir, wide });
+          rows.push({ viewport, form, dir, wide, result });
         }
       }
     }
@@ -145,20 +145,20 @@ try {
     const host = document.querySelector("m-app-bar")!;
     const bar = host.shadowRoot!.querySelector(".mtrl-top-app-bar")!;
     const title = host.shadowRoot!.querySelector(".mtrl-top-app-bar__headline")!;
-    host.removeAttribute("legacy-geometry");
+    host.removeAttribute("inset-layout");
     return bar.getBoundingClientRect().right - title.getBoundingClientRect().right;
   });
-  assert.equal(changedInset, 16, "removing the live legacy geometry attribute");
+  assert.equal(changedInset, 16, "removing the live wide geometry attribute");
 
   for (const row of rows) console.log(`${engine.name()} ${JSON.stringify(row)}`);
   const desired = { leadingSize: [48, 48], trailingSize: [48, 48], leadingSpace: 4, trailingSpace: 4,
     leadingGlyph: 16, trailingGlyph: 16, mediumTitle: 16, largeTitle: 16 };
   for (const row of rows) {
     const desktop = row.viewport === 880;
-    const legacy = { leadingSize: [40, 40], trailingSize: [40, 40], leadingSpace: desktop ? 16 : 12, trailingSpace: desktop ? 16 : 12,
+    const wide = { leadingSize: [40, 40], trailingSize: [40, 40], leadingSpace: desktop ? 16 : 12, trailingSpace: desktop ? 16 : 12,
       leadingGlyph: desktop ? 24 : 20, trailingGlyph: desktop ? 24 : 20,
       mediumTitle: desktop ? 32 : 44, largeTitle: desktop ? 32 : 44 };
-    assert.deepEqual(row.result, row.legacy ? legacy : desired, JSON.stringify(row));
+    assert.deepEqual(row.result, row.wide ? wide : desired, JSON.stringify(row));
   }
   console.log(`${engine.name()}: app bar geometry matches in all ${rows.length} cases`);
 } finally {

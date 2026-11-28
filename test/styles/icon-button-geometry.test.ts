@@ -55,7 +55,7 @@ describe('icon button geometry tokens', () => {
           // it steps half as far as the height (2dp), so it stays half of it.
           const shapeSelector = `${root}--${shape}${suffix}`;
           const radius = `max(16px, ${row.container / 2}px + 2px * var(--mtrl-density, 0))`;
-          const roundRadius = row.size === 's' ? `var(--mtrl-app-bar-icon-button-radius, ${radius})` : radius;
+          const roundRadius = row.size === 's' ? `calc(var(--mtrl-app-bar-icon-button-size, max(32px, ${row.container}px + 4px * var(--mtrl-density, 0))) / 2)` : radius;
           expect(value(shapeSelector, 'border-radius')).toBe(`var(--mtrl-button-shape, ${shape === 'round' ? roundRadius : corner(row.square)})`);
           expect(value(shapeSelector, 'width')).toBeUndefined();
           expect(value(shapeSelector, 'height')).toBeUndefined();

@@ -529,7 +529,7 @@ jobs:
             browsers: chromium
             checks: fab-menu-items:check
           - group: app-bar-conformance
-            browsers: chromium
+            browsers: chromium webkit
             checks: app-bar-conformance:check top-app-bar:check
           - group: closed-surfaces
             browsers: chromium
