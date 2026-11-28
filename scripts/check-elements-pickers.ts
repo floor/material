@@ -534,6 +534,17 @@ export const checkPickers = async ({ page, browser, js, fresh, check }: PickerCh
     check("timepicker: format changes in place and dispatches nothing");
   }
 
+  await stage(TIME_FORM.replace("<m-timepicker", '<m-timepicker dial-spring="default-spatial"'));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.locator("#wrap #opener").click();
+  const dialDuration = () => timeButton("dial-face").evaluate(node => getComputedStyle(node).transitionDuration);
+  assert.equal(await dialDuration(), "0.45s");
+  await page.locator("#wrap #x").evaluate(host => host.removeAttribute("dial-spring"));
+  assert.equal(await dialDuration(), "0.425s");
+  assert.equal(await page.locator("#wrap #x dialog[open]").count(), 1);
+  await page.emulateMedia({ reducedMotion: null });
+  check("timepicker: dial-spring restores the old motion and can change while open");
+
   // Input mode typing, and seconds from a step under a minute.
   await stage(`<form id="f"><button id="opener" type="button">Pick</button>
     <m-timepicker id="x" name="x" type="input" format="24h" value="09:30:00" step="15"></m-timepicker></form>`);
