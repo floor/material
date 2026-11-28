@@ -41,11 +41,11 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) 
   <script type="module">import { createTooltip } from '/tooltip.js';
   window.mountTooltip = (config) => {
     window.tooltip?.destroy();
-    window.tooltip = createTooltip({ target: document.querySelector('#target'), visible: true, ...config });
+    window.tooltip = createTooltip({ target: document.querySelector('#target'), visible: true, caret: true, ...config });
   };
   window.mountPanelTooltip = (config) => {
     window.tooltip?.destroy();
-    window.tooltip = createTooltip({ target: document.querySelector('#panel-target'), visible: true, ...config });
+    window.tooltip = createTooltip({ target: document.querySelector('#panel-target'), visible: true, caret: true, ...config });
   };window.ready=true;</script></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 
@@ -141,7 +141,7 @@ try {
   }
 
   // --------------------------------------------------------------- placements
-  // A tooltip sits DEFAULT_OFFSET (8px) from its target on the named side,
+  // A tooltip with a caret sits 8px from its target on the named side,
   // aligned along the shared edge as start/end says, and its arrow fills the
   // gap: the arrow's tip meets the target's edge and its body stays over the
   // target's span. m3.material.io's tooltip specs are silent on placements,
@@ -149,7 +149,7 @@ try {
   // the twelve TOOLTIP_POSITIONS values, and it must hold in a right-to-left
   // page exactly as in a left-to-right one: every placement path in api.ts
   // is physical.
-  const OFFSET = 8; // DEFAULT_OFFSET, src/components/tooltip/types.ts
+  const OFFSET = 8; // DEFAULT_ARROW_SIZE, src/components/tooltip/types.ts
   for (const dir of ["ltr", "rtl"] as const) {
     await page.goto(`http://127.0.0.1:${server.port}/?dir=${dir}`);
     await page.waitForFunction(() => window.ready);

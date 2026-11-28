@@ -249,7 +249,15 @@ try {
   // against m3.material.io tabs specs.
   await page.evaluate(() => { document.documentElement.dir = "ltr"; });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  type Painted = { tab: DOMRectLike; label: DOMRectLike; icon: DOMRectLike | null; indicator: DOMRectLike & { radius: string }; root: DOMRectLike };
+  type Painted = {
+    tab: DOMRectLike;
+    label: DOMRectLike;
+    icon: DOMRectLike | null;
+    indicator: DOMRectLike & { radius: string };
+    root: DOMRectLike;
+    containerColour: string;
+    labelLineHeight: string;
+  };
   type DOMRectLike = { left: number; width: number; bottom: number };
   const paint = async (config: Record<string, unknown>): Promise<Painted> => {
     await page.evaluate((c) => (window as unknown as { mount: (c: unknown) => void }).mount(c), config);
@@ -263,10 +271,13 @@ try {
       const root = document.querySelector(".mtrl-tabs")!;
       const tab = root.querySelector('[role="tab"]')!;
       const indicator = root.querySelector(".mtrl-tabs__indicator")!;
+      const label = tab.querySelector(".mtrl-button__text")!;
       return {
-        root: box(root)!, tab: box(tab)!, label: box(tab.querySelector(".mtrl-button__text"))!,
+        root: box(root)!, tab: box(tab)!, label: box(label)!,
         icon: box(tab.querySelector(".mtrl-button__icon")),
         indicator: { ...box(indicator)!, radius: getComputedStyle(indicator).borderRadius },
+        containerColour: getComputedStyle(root).backgroundColor,
+        labelLineHeight: getComputedStyle(label).lineHeight,
       };
     });
   };
@@ -279,6 +290,38 @@ try {
   const secondary = await paint({ variant: "secondary", scrollable: false });
   near(secondary.indicator.width, secondary.tab.width, "secondary indicator: the tab's full width");
   assert.equal(await page.locator(".mtrl-tabs__indicator").evaluate((el) => el.getBoundingClientRect().height), 2, "secondary indicator: 2dp");
+  const surface = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--mtrl-sys-color-surface)";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  assert.deepEqual(
+    [primary, secondary].map(({ containerColour, labelLineHeight }) => ({ containerColour, labelLineHeight })),
+    [
+      { containerColour: surface, labelLineHeight: "20px" },
+      { containerColour: surface, labelLineHeight: "20px" },
+    ],
+    "primary and secondary tabs use Surface and the TitleSmall label line height",
+  );
+  await page.locator("#host").evaluate((host) => {
+    host.style.setProperty("--mtrl-tabs-container-color", "transparent");
+    host.style.setProperty("--mtrl-tabs-label-line-height", "1.2");
+  });
+  const legacy = await paint({ variant: "primary", scrollable: false });
+  assert.deepEqual(
+    { containerColour: legacy.containerColour, labelLineHeight: legacy.labelLineHeight },
+    { containerColour: "rgba(0, 0, 0, 0)", labelLineHeight: "16.8px" },
+    "tabs can keep their transparent container and previous label line height",
+  );
+  await page.locator("#host").evaluate((host) => {
+    host.style.removeProperty("--mtrl-tabs-container-color");
+    host.style.removeProperty("--mtrl-tabs-label-line-height");
+  });
+  checks += 2;
+
   const icon = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
   const stacked = await paint({ scrollable: false, tabs: [{ text: "Flights", value: "f", state: "active", icon }, { text: "Trips", value: "t", icon }] });
   near(stacked.icon!.left + stacked.icon!.width / 2, stacked.tab.left + stacked.tab.width / 2, "stacked tab: the icon centred");
@@ -418,6 +461,17 @@ try {
     !!(window as unknown as { tabsElementReady?: boolean }).tabsElementReady &&
     !!(document.querySelector("m-tabs") as HTMLElement | null)?.shadowRoot?.querySelector(".mtrl-tabs"));
   await settle(elementPage);
+  const elementTabs = elementPage.locator("m-tabs .mtrl-tabs");
+  const elementLabel = elementTabs.locator(".mtrl-button__text").first();
+  assert.equal(await elementTabs.evaluate(el => getComputedStyle(el).backgroundColor), surface, "element tabs use Surface");
+  assert.equal(await elementLabel.evaluate(el => getComputedStyle(el).lineHeight), "20px", "element labels use TitleSmall line height");
+  await elementPage.locator("m-tabs").evaluate(host => {
+    host.style.setProperty("--mtrl-tabs-container-color", "transparent");
+    host.style.setProperty("--mtrl-tabs-label-line-height", "1.2");
+  });
+  assert.equal(await elementTabs.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)", "element tabs can keep a transparent container");
+  assert.equal(await elementLabel.evaluate(el => getComputedStyle(el).lineHeight), "16.8px", "element tabs can keep the previous label line height");
+  checks += 4;
   const fromElement = await elementPage.evaluate(`(${measureBadges})(document)`) as Measured[];
   await elementPage.evaluate((icon) => document.querySelector('m-tab[value="t"]')!.setAttribute("icon", icon), elementIcon);
   await settle(elementPage);

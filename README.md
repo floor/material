@@ -160,6 +160,10 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
 
+For an input chip that acts or removes an item without toggling selection, pass `selectable: false` to `createInputChip`. For an input `<m-chip>`, set `selectable="false"`. The main action is a button and the remove button stays available.
+
+Set `--mtrl-tabs-container-color: transparent` on the tab group to restore its transparent container. Set `--mtrl-tabs-label-line-height: 1.2` to restore the old label line height of 16.8 px at the default font size.
+
 Three names change, additively:
 
 - **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
@@ -531,6 +535,12 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-button>` | `toggle` | boolean: a toggle button, dispatching `change` with `{ selected, value }` |
 | `<m-button>` | `selected` | boolean: the default state, while the `selected` property is the live one |
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
+| `<m-list>` | `row-spacing` | `uniform` (default), `lines` — a segmented list's row space: 10 dp on every row, or 8 dp and 12 dp on a three-line row |
+| `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
+
+A segmented list's rows have 10 dp of their own top and bottom space whatever their lines. `row-spacing="lines"` on `<m-list>` keeps the earlier space: `8 dp`, and 12 dp on a three-line row. The factory takes `rowSpacing: 'lines'` to the same end.
+
+A segmented list's unselected rows paint `surface`, as the token names. On the element, set `tone="surface-container"` to keep the earlier tone. The factory takes `tone: 'surface-container'` to the same end. `--mtrl-list-item-container-color` still overrides both.
 
 **Button accessibility.** The host forwards `aria-expanded` and `aria-haspopup`
 to the native button. It also forwards `aria-pressed`. This applies to buttons,
@@ -642,6 +652,14 @@ Two rules hold for every factory:
 - **When `open()` or `close()` returns, the state has changed and the event has been emitted.** Opening an open component, or closing a closed one, does nothing and emits nothing.
 
 The full contract is on [md3.io](https://md3.io/docs/events-and-overlays/): cancellable events, Escape and stacked modals, the elements' `open` attribute, the tooltip's exception, and each component's state getter.
+
+### Tooltip caret
+
+A tooltip leaves a 4 dp gap to its anchor and has no caret by default. Pass
+`caret: true` to a tooltip factory or add the `caret` attribute to the tooltip
+element to draw a 16 × 8 dp caret with an 8 dp gap. To enable it for every
+tooltip in the app, call `setComponentDefaults("tooltip", { caret: true })`
+before creating the tooltips.
 
 ## Imports and tree-shaking
 
@@ -938,7 +956,11 @@ Sections open and close with the menu's reveal. Two CSS properties retune its ti
 
 The inline-start arrow returns focus to the section's chevron, or to a selectable header, and the inline-end arrow opens a section or enters its first enabled child.
 
-Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection. Set `--mtrl-drawer-child-indent` to change the child padding from its 28 px default.
+Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection.
+
+The child indent under a header with an icon defaults to 12 px. Set `--mtrl-drawer-child-indent` to change it. Under a section title without an icon, `--mtrl-drawer-section-child-indent` defaults to 0 px. Set it to 12 px for the Material 3 website’s indent.
+
+Selected destination labels use LabelLarge (500). Set `--mtrl-drawer-selected-label-weight: 700` on the drawer to restore the previous bold weight.
 
 ## Bottom app bar compatibility entry
 
