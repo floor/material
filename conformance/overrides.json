@@ -1484,14 +1484,7 @@
     }
   },
   "navigation-drawer/label-weight/standard/selected": {
-    "reason": "The released DrawerItem supplies colour and leaves typography to caller-provided content.",
-    "compose": {
-      "value": null,
-      "file": "NavigationDrawer.kt",
-      "symbol": "NavigationDrawerItem",
-      "line": 1156,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1156"
-    }
+    "reason": "Reference conflict. The Material site specifies LabelLargeProminent (700) for the active label. Compose’s LabelTextFont is LabelLarge (500). The drawer currently follows the site."
   },
   "navigation-rail/container-shape/modal-expanded/rest": {
     "reason": "The stable Compose modal rail uses 16 dp on all corners. The row measures the leading corner of the left-docked Material rail.",

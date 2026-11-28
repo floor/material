@@ -17102,12 +17102,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1141"
           },
           "material": {
-            "value": "335px",
+            "value": "336px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The Compose sheet fixture uses 12 dp side padding within 360 dp, and the selected row fills that inner width.",
           "issue": null
@@ -17132,11 +17132,17 @@
             }
           },
           "compose": {
-            "value": null,
-            "file": "NavigationDrawer.kt",
-            "symbol": "NavigationDrawerItem",
-            "line": 1156,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1156"
+            "value": "LabelLarge",
+            "file": "NavigationDrawerTokens.kt",
+            "symbol": "LabelTextFont",
+            "line": 106,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L106",
+            "resolved": {
+              "size": "14sp",
+              "weight": "500",
+              "lineHeight": "20.0sp",
+              "tracking": "0.1sp"
+            }
           },
           "material": {
             "value": "LabelLargeProminent",
@@ -17150,9 +17156,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "drift"
           },
-          "note": "The released DrawerItem supplies colour and leaves typography to caller-provided content.",
+          "note": "Reference conflict. The Material site specifies LabelLargeProminent (700) for the active label. Compose’s LabelTextFont is LabelLarge (500). The drawer currently follows the site.",
           "issue": null
         }
       ]
