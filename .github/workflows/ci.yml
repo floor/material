@@ -76,6 +76,7 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       run_all: ${{ steps.classify.outputs.run_all }}
       full: ${{ steps.select.outputs.full }}
+      forced: ${{ steps.select.outputs.forced }}
       browser: ${{ steps.select.outputs.browser }}
       browser_matrix: ${{ steps.select.outputs.browser_matrix }}
     steps:
@@ -182,6 +183,8 @@ jobs:
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
           # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
           CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
+          # Only a pull request into the branch the merge queue protects takes the fast tier.
+          CI_BASE_REF: ${{ github.base_ref }}
           CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           CI_RUN_ALL: ${{ steps.classify.outputs.run_all }}
         run: bun scripts/ci-checks.ts select
@@ -326,14 +329,30 @@ jobs:
           echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
           # The merge queue tests the tree that reaches main: a release is a
           # candidate there as it is on its pull request.
-          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
-            number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
-            if [ -n "$number" ]; then PR_TITLE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.title // ""' || true); fi
-          fi
           if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
             base_version=$(git show "$base:package.json" | jq -er .version)
             head_version=$(jq -er .version package.json)
-            if [[ "$PR_TITLE" == release:* || "$base_version" != "$head_version" ]]; then
+            title="$PR_TITLE"
+            if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ "$base_version" = "$head_version" ]; then
+              # No version change: only the queued pull request's title can say
+              # this is a release. Not knowing is a failure here, never a "no":
+              # the release tables and the combined pins must not be skipped
+              # because a title could not be read.
+              number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
+              if [ -z "$number" ]; then
+                echo "::error::Cannot read a pull request number from the merge group ref '$MERGE_GROUP_REF'"
+                exit 1
+              fi
+              if ! title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.title // ""'); then
+                echo "::error::Cannot read the title of pull request #$number"
+                exit 1
+              fi
+              if [ -z "$title" ]; then
+                echo "::error::Pull request #$number has no title to classify"
+                exit 1
+              fi
+            fi
+            if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then
               echo 'candidate=true' >> "$GITHUB_OUTPUT"
             fi
           fi
@@ -521,8 +540,9 @@ jobs:
   browser:
     needs: [build, changes]
     # Skipped when no browser check is needed: a change to documents or to unit
-    # tests only, or a pull request whose selection is empty.
-    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
+    # tests only, or a pull request whose selection is empty. The `full-ci`
+    # label overrides the path filter: a labelled pull request runs every job.
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
@@ -744,7 +764,7 @@ jobs:
   # Tooling-only comparators. Dependencies and builds never enter the published package.
   comparators:
     needs: [build, changes]
-    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.full == 'true' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.full == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     container:
       # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
@@ -879,8 +899,9 @@ jobs:
             }
             require "${{ needs.identity.result }}" identity
             require "${{ needs.ssr-worker.result }}" ssr-worker
-            # The path filter of the changes job: a change to documents alone needs no browser.
-            affected='${{ needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'
+            # The path filter of the changes job: a change to documents alone needs no
+            # browser, unless the pull request forces the full matrix with its label.
+            affected='${{ needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'
             if [ "$affected" = true ]; then
               if [ '${{ needs.changes.outputs.browser }}' = true ]; then require "${{ needs.browser.result }}" browser; fi
               if [ '${{ needs.changes.outputs.full }}' = true ]; then require "${{ needs.comparators.result }}" comparators; fi

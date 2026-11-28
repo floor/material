@@ -143,6 +143,12 @@ const NEUTRAL = new Set(["scripts/fixtures/sass-config-baseline.json", "scripts/
 export interface Selection {
   /** The whole matrix, the comparators included. */
   full: boolean;
+  /**
+   * The pull request asked for the full matrix with the label: every browser
+   * and comparator job runs, whatever the diff touches, a documents-only
+   * change included.
+   */
+  forced: boolean;
   /** Why, in one line, for the job's log. */
   reason: string;
   /** The checks to run; every check when `full`. */
@@ -156,7 +162,11 @@ const everyCheck = (): string[] => GROUPS.flatMap((group) => [...group.checks]);
 const matrixOf = (checks: ReadonlySet<string>): Group[] =>
   GROUPS.map((group) => ({ ...group, checks: group.checks.filter((check) => checks.has(check)) })).filter((group) => group.checks.length > 0);
 
-const whole = (reason: string): Selection => ({ full: true, reason, checks: everyCheck(), matrix: GROUPS.map((group) => ({ ...group })) });
+const whole = (reason: string, forced = false): Selection =>
+  ({ full: true, forced, reason, checks: everyCheck(), matrix: GROUPS.map((group) => ({ ...group })) });
+
+/** The branch the merge queue protects: only a pull request into it takes the fast tier. */
+export const QUEUED_BRANCH = "main";
 
 /** The checks whose package.json command names a script file. */
 export const checksOfScript = (file: string, scripts: Readonly<Record<string, string>>): string[] =>
@@ -261,18 +271,22 @@ export interface SelectInput {
   runAll?: boolean;
   /** The fast tier is switched on for the repository. Off, every pull request runs the full matrix. */
   fastTier?: boolean;
+  /** The branch the pull request targets. Only `main` has a merge queue to run the full matrix before a merge. */
+  base?: string;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
   imports: Imports;
 }
 
-export const select = ({ files, labels = [], runAll = false, fastTier = false, components, scripts, imports }: SelectInput): Selection => {
+export const select = ({ files, labels = [], runAll = false, fastTier = false, base, components, scripts, imports }: SelectInput): Selection => {
   if (!files) return whole("not a pull request: the full matrix");
+  // The label first: it forces every job, whether or not the fast tier is on.
+  if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
   if (!fastTier) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
+  if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
-  if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`);
   const checks = new Set<string>();
   const changed = new Set<string>();
   for (const file of files) {
@@ -298,6 +312,7 @@ export const select = ({ files, labels = [], runAll = false, fastTier = false, c
   const built = dependents.size ? `, and ${[...dependents].sort().join(", ")} built on ${changed.size > 1 ? "them" : "it"}` : "";
   return {
     full: false,
+    forced: false,
     reason: checks.size ? `the fast tier${names ? ` for ${names}${built}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
     checks: everyCheck().filter((check) => checks.has(check)),
     matrix: matrixOf(checks),
@@ -317,8 +332,9 @@ export const componentFolders = async (): Promise<Set<string>> => {
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
 // named by CI_CHANGED_FILES (one per line; unset or missing when the run is
 // not a pull request's), the labels from CI_LABELS (space separated),
-// CI_RUN_ALL and CI_FAST_TIER, and writes to GITHUB_OUTPUT: `full`, `browser`
-// (whether any browser check runs) and `browser_matrix`.
+// CI_RUN_ALL, CI_FAST_TIER and CI_BASE_REF, and writes to GITHUB_OUTPUT:
+// `full`, `forced` (the label asked for every job), `browser` (whether any
+// browser check runs) and `browser_matrix`.
 if (import.meta.main && process.argv[2] === "select") {
   const list = process.env.CI_CHANGED_FILES;
   const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
@@ -329,6 +345,7 @@ if (import.meta.main && process.argv[2] === "select") {
     labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
     runAll: process.env.CI_RUN_ALL === "true",
     fastTier: process.env.CI_FAST_TIER === "1",
+    base: process.env.CI_BASE_REF || undefined,
     components,
     scripts,
     imports: await componentImports(components),
@@ -338,6 +355,6 @@ if (import.meta.main && process.argv[2] === "select") {
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = result.matrix.map((group) => ({ group: group.group, browsers: group.browsers, checks: group.checks.join(" "), args: group.args ?? "" }));
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nforced=${result.forced}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
   }
 }

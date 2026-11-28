@@ -115,7 +115,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // The main tree proof gates the three entry points to full CI.
   const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
-    const affected = "(needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
+    // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
+    const affected = "(needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
     const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
     // The browser job runs when the selection is not empty; the comparators with the full matrix only.
     const filters: Record<string, string> = {
@@ -228,6 +229,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(changes.outputs?.full).toBe("${{ steps.select.outputs.full }}");
     expect(changes.outputs?.browser_matrix).toBe("${{ steps.select.outputs.browser_matrix }}");
     expect(changes.outputs?.browser).toBe("${{ steps.select.outputs.browser }}");
+    expect(changes.outputs?.forced).toBe("${{ steps.select.outputs.forced }}");
     const select = changes.steps.find(step => step.run === "bun scripts/ci-checks.ts select") as (Step & { id?: string; env?: Record<string, string> }) | undefined;
     expect(select?.id).toBe("select");
     expect(select?.if).toBeUndefined();
@@ -236,6 +238,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.classify.outputs.run_all }}");
     // The fast tier is a repository variable: unset, the selection is every check.
     expect(select?.env?.CI_FAST_TIER).toBe("${{ vars.CI_FAST_TIER }}");
+    // And only for a pull request into the branch the merge queue protects.
+    expect(select?.env?.CI_BASE_REF).toBe("${{ github.base_ref }}");
     const classify = changes.steps.map(step => step.run ?? "").join("\n");
     expect(classify).toContain('> "$RUNNER_TEMP/changed-files.txt"');
     expect(String(workflow.jobs.browser.strategy?.matrix?.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
@@ -270,7 +274,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(open).toBeGreaterThan(0);
     expect(gate.indexOf("require() {")).toBeGreaterThan(open);
     // What "meant to run" reads for the browser and the comparators is the changes job's own path filter.
-    expect(gate).toContain("affected='${{ needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'");
+    // The full-ci label counts as affected: a labelled documents-only pull request must run them too.
+    expect(gate).toContain("affected='${{ needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'");
   });
 
   test("treats a release on the merge queue as it does on its pull request", () => {
@@ -278,7 +283,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const release = pack.steps.find(step => step.name === "Find the previous release on the base history") as (Step & { env?: Record<string, string> }) | undefined;
     const run = release?.run ?? "";
     expect(run).toContain('if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then');
-    expect(run).toContain('if [[ "$PR_TITLE" == release:* || "$base_version" != "$head_version" ]]; then');
+    expect(run).toContain('if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then');
     // On the queue the title is read from the queued pull request, found from the group's ref.
     expect(release?.env?.MERGE_GROUP_REF).toBe("${{ github.event.merge_group.head_ref }}");
     expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \'.title // ""\'');

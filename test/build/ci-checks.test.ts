@@ -12,8 +12,8 @@ const components = await componentFolders();
 const every = GROUPS.flatMap((group) => [...group.checks]);
 const imports = await componentImports(components);
 // The fast tier switched on, as the repository variable does, with the imports the source really has.
-const pick = (files: string[], extra: { labels?: string[]; runAll?: boolean; fastTier?: boolean } = {}) =>
-  select({ files, components, scripts, imports, fastTier: true, ...extra });
+const pick = (files: string[], extra: { labels?: string[]; runAll?: boolean; fastTier?: boolean; base?: string } = {}) =>
+  select({ files, components, scripts, imports, fastTier: true, base: "main", ...extra });
 
 describe("the browser matrix", () => {
   test("names each group once, and each check in exactly one group", () => {
@@ -218,7 +218,7 @@ describe("imports between components", () => {
     ["text-field", new Set(["slider"])],
     ["tabs", new Set(["*"])],
   ]);
-  const withGraph = (files: string[]) => select({ files, components, scripts, imports: graph, fastTier: true });
+  const withGraph = (files: string[]) => select({ files, components, scripts, imports: graph, fastTier: true, base: "main" });
 
   test("follows imports through other components", () => {
     expect([...dependentsOf(new Set(["menu"]), graph)].sort()).toEqual(["datepicker", "select", "split-button", "tabs"]);
@@ -240,5 +240,43 @@ describe("imports between components", () => {
 
   test("a stylesheet change follows the same imports", () => {
     expect(withGraph(["src/styles/components/_menu.scss"]).checks).toContain("select:check");
+  });
+});
+
+describe("the branch a pull request targets", () => {
+  test("only a pull request into main takes the fast tier", () => {
+    const files = ["src/components/carousel/carousel.ts"];
+    expect(pick(files, { base: "main" }).full).toBe(false);
+    for (const base of ["next", "release/3.17", "", undefined]) {
+      const result = select({ files, components, scripts, imports, fastTier: true, base });
+      expect(result.full).toBe(true);
+      expect(result.forced).toBe(false);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    }
+    expect(pick(files, { base: "next" }).reason).toContain("next");
+  });
+});
+
+describe("the full-ci label", () => {
+  // A labelled pull request runs every job whatever it touches: the selection
+  // says so with `forced`, which the workflow puts ahead of its path filter
+  // and which ci-ok then requires.
+  test("forces every job, for a documents-only change too, with the fast tier on or off", () => {
+    for (const files of [["docs/guide.md"], ["src/components/carousel/carousel.ts"], ["test/core/utils.test.ts"]]) {
+      for (const fastTier of [true, false]) {
+        const result = pick(files, { labels: [FULL_LABEL], fastTier });
+        expect(result.full).toBe(true);
+        expect(result.forced).toBe(true);
+        expect(result.matrix.length).toBe(GROUPS.length);
+      }
+    }
+    expect(pick(["docs/guide.md"], { labels: [FULL_LABEL], base: "next" }).forced).toBe(true);
+  });
+
+  test("nothing else forces: the switch off, a shared path, a run that is not a pull request's", () => {
+    expect(pick(["docs/guide.md"], { fastTier: false }).forced).toBe(false);
+    expect(pick(["src/core/dom/direction.ts"]).forced).toBe(false);
+    expect(pick(["docs/guide.md"]).forced).toBe(false);
+    expect(select({ components, scripts, imports, fastTier: true, base: "main", labels: [FULL_LABEL] }).forced).toBe(false);
   });
 });
