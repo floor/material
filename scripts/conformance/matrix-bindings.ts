@@ -294,10 +294,12 @@ export const bindings: FixtureBinding[] = [
     ["focus/contained", "Bar focus indicator", "focus", "contained/bar/light/focus", outline("header"), undefined, "contained"],
   ]),
   fixture("select", "Select", [
+    ["option-height/filled/popup-inline", "Inline popup option height", "size", "filled/light/popup", height("option")],
     ["option-height/filled/popup-top-layer", "Top-layer popup option height", "size", "filled/popup-top", height("option")],
     ["menu-container-shape/filled/popup", "Popup corner radius", "shape", "filled/light/popup", corner("popup")],
     ["trailing-icon-colour/filled/focus", "Focused trailing icon tone", "colour", "filled/light/focus", css("indicatorIcon", "color"), "FilledAutocompleteTokens.TextFieldFocusTrailingIconColor"],
     ["trailing-icon-colour/filled/error-focus", "Error focus trailing icon tone", "colour", "filled/light/error-focus", css("indicatorIcon", "color"), "FilledAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
+    ["option-height/outlined/popup-inline", "Inline popup option height", "size", "outlined/light/popup", height("option")],
     ["option-height/outlined/popup-top-layer", "Top-layer popup option height", "size", "outlined/popup-top", height("option")],
     ["menu-container-shape/outlined/popup", "Popup corner radius", "shape", "outlined/light/popup", corner("popup")],
     ["trailing-icon-colour/outlined/focus", "Focused trailing icon tone", "colour", "outlined/light/focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldFocusTrailingIconColor"],
@@ -351,6 +353,10 @@ export const bindings: FixtureBinding[] = [
     ["height/filled-m/density-minus-2", "Button height at negative density", "density", "filled/m/density -2", height("root")],
     ["height/filled-m/density-minus-3", "Button height at negative density", "density", "filled/m/density -3", height("root")],
     ["state-layer/filled-trailing/selected", "Selected trailing state layer opacity", "colour", "selected layer/m", opacity("trailing layer")],
+    ...["xs", "s"].flatMap(size => ["leading", "trailing"].map((half): Spec =>
+      [`hit-target-height/filled-${size}-${half}`, "Centred pointer target height", "size", `filled/${size}/hit target`,
+        css(half, "centredHitHeight"), undefined, `filled, size ${size}, ${half}`],
+    )),
     ...splitHeights,
     ["gap/size-m", "Button gap", "spacing", "filled/m/rest", css("root", "columnGap"), "SplitButtonMediumTokens.BetweenSpace", "filled, size m"],
     ["trailing-icon/size-m", "Trailing icon size", "size", "filled/m/rest", width("chevron"), "SplitButtonMediumTokens.TrailingIconSize", "filled, size m"],
