@@ -10,6 +10,41 @@ type ChipWindow = Window & {
   chipChanges: number;
   chipRemovals: number;
 };
+
+/** Route real pointer presses to each action at the edge of the secondary target. */
+export async function checkChipSecondaryTargets(page: Page): Promise<void> {
+  for (const dir of ["ltr", "rtl"] as const) {
+    for (const variant of ["input", "filter"] as const) {
+      for (const [fromEnd, expected] of [[46, "secondary"], [52, "primary"]] as const) {
+        const point = await page.evaluate(({ dir, variant, fromEnd }) => {
+          const { createInputChip, createFilterChip } = (window as unknown as ChipWindow).core;
+          const host = document.createElement("div");
+          host.id = "chip-secondary-target-check";
+          host.dir = dir;
+          const actions: string[] = [];
+          const record = (action: string) => {
+            actions.push(action);
+            host.dataset.actions = actions.join(",");
+          };
+          const options = { label: "Label", onClick: () => record("primary") };
+          const chip = variant === "input"
+            ? createInputChip({ ...options, onRemove: () => record("secondary") })
+            : createFilterChip({ ...options, onTrailingClick: () => record("secondary") });
+          document.body.append(host);
+          host.append(chip.element);
+          const { left, right, top, height } = chip.element.getBoundingClientRect();
+          return { x: dir === "rtl" ? left + fromEnd : right - fromEnd, y: top + height / 2 };
+        }, { dir, variant, fromEnd });
+        const host = page.locator("#chip-secondary-target-check");
+        await page.mouse.click(point.x, point.y);
+        assert.equal(await host.getAttribute("data-actions"), expected, `${dir} ${variant} chip at ${fromEnd}px from the inline end`);
+        await host.evaluate(element => element.remove());
+      }
+    }
+  }
+  console.log("Passed LTR and RTL factory chip secondary target pointer presses.");
+}
+
 export async function checkChips(page: Page, artifacts: string): Promise<void> {
   await page.setViewportSize({ width: 920, height: 480 });
   await page.evaluate(() => {

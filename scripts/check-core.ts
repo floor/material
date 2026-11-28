@@ -12,7 +12,7 @@ import { checkThemeContrast } from "./check-theme-contrast-browser";
 import { checkDatePicker } from "./check-datepicker-browser";
 import { checkList } from "./check-list-browser";
 import { checkFactoryFocusNames } from "./check-factory-focus-names";
-import { checkChips } from "./check-chips-browser";
+import { checkChips, checkChipSecondaryTargets } from "./check-chips-browser";
 import { checkChipCellNames } from "./check-chip-cell-names";
 import { checkCarouselWheel, checkCarouselWheelSubPixelSnap } from "./check-carousel-browser";
 import { checkComposeIconLabel } from "./check-compose-icon-browser";
@@ -123,6 +123,7 @@ try {
   await checkChipCellNames(page, artifacts);
   await checkFactoryFocusNames(page, artifacts);
   await checkChips(page, artifacts);
+  await checkChipSecondaryTargets(page);
   await checkList(page, artifacts);
   await checkInputBEM(page);
   await checkTextFieldNames(page);
@@ -145,7 +146,7 @@ try {
     webkitBrowser = await webkit.launch({ headless: true });
   } catch (error) {
     if (process.env.CI === "true") throw error;
-    console.log("core: WebKit is not installed here, text field label geometry and radio focus skipped");
+    console.log("core: WebKit is not installed here, chip targets, text field label geometry and radio focus skipped");
   }
   if (webkitBrowser) {
     try {
@@ -153,6 +154,7 @@ try {
       await webkitPage.setContent("<!doctype html><html><body></body></html>");
       await webkitPage.addStyleTag({ content: await readFile(join(fixture.installed, "dist/styles.css"), "utf8") });
       await webkitPage.addScriptTag({ content: await bundle.outputs[0].text() });
+      await checkChipSecondaryTargets(webkitPage);
       await checkTextFieldLabelGeometry(webkitPage);
       await checkRadioFocusWithoutRipple(webkitPage);
     } finally {
