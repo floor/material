@@ -5,6 +5,7 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withEvents, withLifecycle, withVariant } from "../../core/compose/features";
 import { withRenderer, withSelection } from "./features";
 import { withAPI } from "./api";
+import { PREFIX } from "../../core/config";
 import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
 import type { ListComponent, ListConfig, ListItem } from "./types";
 
@@ -53,6 +54,12 @@ const createList = (
       withLifecycle(),
       (comp) => withAPI(getApiConfig(comp, baseConfig))(comp) // Apply public API
     )(baseConfig);
+
+    // A segmented row's space is 10dp whatever its lines; `rowSpacing: 'lines'`
+    // keeps the row's earlier space, through one class on the list.
+    if (baseConfig.rowSpacing === 'lines') {
+      component.element.classList.add(`${PREFIX}-list--row-spacing-lines`);
+    }
 
     return component;
   } catch (error) {

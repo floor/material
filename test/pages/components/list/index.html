@@ -232,6 +232,40 @@ scenario(edge, {
     body.append(list.element);
   },
 });
+
+scenario(edge, {
+  title: "Segmented row space, and the row-spacing option",
+  lookFor: "a one-line and a three-line segmented row's top and bottom space, uniform and with row-spacing lines",
+  expected: "10/10 for both rows by default; 8/8 and 12/12 with row-spacing lines",
+  measure: () => {
+    const read = (root, id) => {
+      const list = document.getElementById(root);
+      const row = list?.querySelector(`[data-id="${id}"]`);
+      if (!row) return "no row";
+      const style = getComputedStyle(row);
+      return `${Math.round(parseFloat(style.paddingTop))}/${Math.round(parseFloat(style.paddingBottom))}`;
+    };
+    return `uniform one ${read("list-spacing-uniform", "one")} · three ${read("list-spacing-uniform", "three")}`
+      + ` · lines one ${read("list-spacing-lines", "one")} · three ${read("list-spacing-lines", "three")}`;
+  },
+  mount: (body) => {
+    const make = (id, rowSpacing) => {
+      const list = createList({
+        ariaLabel: `Segmented spacing ${id}`,
+        variant: "segmented",
+        ...(rowSpacing ? { rowSpacing } : {}),
+        items: [
+          { id: "one", headline: "One" },
+          { id: "three", headline: "Three", overline: "Over", supportingText: "Support" },
+        ],
+      });
+      list.element.id = `list-spacing-${id}`;
+      body.append(list.element);
+    };
+    make("uniform");
+    make("lines", "lines");
+  },
+});
 </script>
 </body>
 </html>

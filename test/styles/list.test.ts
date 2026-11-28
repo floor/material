@@ -91,6 +91,14 @@ describe('list stylesheet: segmented', () => {
       .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface-container))');
     expect(declared('.mtrl-list__item--selected', 'background')).toBe('var(--mtrl-sys-color-secondary-container)');
   });
+  test('every row has 10dp of its own top and bottom space; row-spacing lines keeps 8 and 12', () => {
+    expect(declared('.mtrl-list--segmented > .mtrl-list__content > .mtrl-list__item', 'padding-block'))
+      .toBe('max(0px, 10px + 2px * var(--mtrl-density, 0))');
+    expect(declared('.mtrl-list--segmented.mtrl-list--row-spacing-lines > .mtrl-list__content > .mtrl-list__item', 'padding-block'))
+      .toBe('max(0px, 8px + 2px * var(--mtrl-density, 0))');
+    expect(declared('.mtrl-list--segmented.mtrl-list--row-spacing-lines > .mtrl-list__content > .mtrl-list__item--three-line', 'padding-block'))
+      .toBe('max(0px, 12px + 2px * var(--mtrl-density, 0))');
+  });
   test('rest 4px, outer 16px, hovered 12px, focused, pressed and selected 16px', () => {
     const large = 'var(--mtrl-sys-shape-corner-large, 16px)';
     expect(declared(`${SEG} > ${ITEM}`, 'border-radius')).toBe('var(--mtrl-list-item-shape, var(--mtrl-sys-shape-corner-extra-small, 4px))');

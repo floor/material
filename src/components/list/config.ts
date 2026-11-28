@@ -21,6 +21,7 @@ import type {
  */
 export const defaultConfig: Partial<ListConfig<ListItem>> = {
   variant: LIST_VARIANTS.STANDARD,
+  rowSpacing: 'uniform',
 
   // Static data
   items: [],
@@ -52,7 +53,9 @@ export const createBaseConfig = (
   const variant = Object.values(LIST_VARIANTS).includes(merged.variant as ListVariant)
     ? (merged.variant as ListVariant)
     : LIST_VARIANTS.STANDARD;
-  return { ...merged, variant, items: merged.items ?? [] };
+  // An unknown row spacing is the default.
+  const rowSpacing = merged.rowSpacing === 'lines' ? 'lines' : 'uniform';
+  return { ...merged, variant, rowSpacing, items: merged.items ?? [] };
 };
 
 /**
