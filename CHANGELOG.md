@@ -17,7 +17,7 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
-## [3.17.0-next.0] - 2026-11-28
+## [3.17.0-next.1] - 2026-11-28
 
 The navigation drawer preview adds selectable sections and a dedicated chevron control for expanding and collapsing them.
 
@@ -27,7 +27,7 @@ The navigation drawer preview adds selectable sections and a dedicated chevron c
 
 ### Size
 
-The normalized preview measurement was **929,633 B** packed (**+2,709 B** since v3.16.12),
+The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
 **5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
 
 ## [3.16.12] - 2026-11-28
@@ -7580,8 +7580,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.0...HEAD
-[3.17.0-next.0]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.0
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.1...HEAD
+[3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
 [3.16.12]: https://github.com/floor/material/compare/v3.16.11...v3.16.12
 [3.16.11]: https://github.com/floor/material/compare/v3.16.10...v3.16.11
 [3.16.10]: https://github.com/floor/material/compare/v3.16.9...v3.16.10

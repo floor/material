@@ -186,6 +186,11 @@ const timepickerSpec = {
       update: (c, v) =>
         void c.picker.setOrientation(v === "horizontal" ? TIME_PICKER_ORIENTATION.HORIZONTAL : TIME_PICKER_ORIENTATION.VERTICAL),
     },
+    "dial-spring": {
+      type: "string",
+      config: "dialSpring",
+      update: (c, v) => void c.picker.dialogElement.toggleAttribute("data-default-dial-spring", v === "default-spatial"),
+    },
     // The factory's limits, steps and seconds are read once: a change recreates it.
     min: { type: "string", config: "minTime" },
     max: { type: "string", config: "maxTime" },
