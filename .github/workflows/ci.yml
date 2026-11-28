@@ -500,7 +500,7 @@ jobs:
             checks: navigation-rail:check
           - group: tooltip-hide-delay
             browsers: chromium webkit
-            checks: tooltip-hide-delay:check
+            checks: tooltip-hide-delay:check tooltip-zoom:check
           - group: drawer-divider
             browsers: chromium webkit
             checks: drawer-divider:check
