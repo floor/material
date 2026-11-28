@@ -56,21 +56,25 @@ export interface RippleComponent extends BaseComponent {
 const RELEASE = ["pointerup", "pointercancel", "mouseleave"] as const;
 
 /**
- * What a document carries: the elements a ripple was mounted on in the running
- * task, each after the function that looks at it.
+ * For each document, the elements a ripple was mounted on in the running
+ * task, each after the function that looks at it. Keyed weakly by the
+ * document, so a list lasts no longer than its document where the microtask
+ * never runs (a server render). Not a property of the document: a document
+ * answers for the names of its forms, images and embeds ahead of anything a
+ * script stored on it, so a page could take any property name.
  */
-type Pending = { _r?: ((() => boolean) | HTMLElement)[] };
+const pending = new WeakMap<Document, ((() => boolean) | HTMLElement)[]>();
 
 /**
  * Looks at every element mounted in the task, then makes the static ones
  * relative: every read before any write, so the batch costs one style
  * recalculation however many elements it holds.
  */
-const settle = (owner: Pending): void => {
-  const mounted = owner._r;
+const settle = (owner: Document): void => {
+  const mounted = pending.get(owner);
   // Settled already, by a press that came before the microtask.
   if (!mounted) return;
-  owner._r = undefined;
+  pending.delete(owner);
   const fix: HTMLElement[] = [];
   for (let index = 0; index < mounted.length; index += 2) {
     if ((mounted[index] as () => boolean)()) fix.push(mounted[index + 1] as HTMLElement);
@@ -110,21 +114,20 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         return view.getComputedStyle?.(element).position === "static";
       };
       // The elements mounted in one task are looked at together at its end,
-      // before the first paint. The list is the document's, so it lasts no
-      // longer than it does where the microtask never runs (a server render).
-      const owner = doc as Document & Pending;
-      if (!owner._r) {
-        owner._r = [];
-        queueMicrotask(() => settle(owner));
+      // before the first paint.
+      let mounted = pending.get(doc);
+      if (!mounted) {
+        pending.set(doc, (mounted = []));
+        queueMicrotask(() => settle(doc));
       }
-      owner._r.push(look, element);
+      mounted.push(look, element);
 
       // Pointer events, so a touch shows its press while the finger is down: the ripple
       // is the press, and mousedown only fires on touch after the finger lifts.
       const press = (event: PointerEvent): void => {
         // A list still waiting means its microtask never ran: a press settles
         // it, so one lost microtask cannot hold back every later batch.
-        if (owner._r) settle(owner);
+        settle(doc);
         // Not looked at yet: it was detached when its batch was settled.
         if (look()) element.style.position = "relative";
         const bounds = element.getBoundingClientRect();

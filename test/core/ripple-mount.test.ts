@@ -252,6 +252,50 @@ describe("mounting a ripple", () => {
     expect(waves(element)).toBe(0);
   });
 
+  // A document exposes its named forms, images and embeds as properties of
+  // its own, ahead of anything a script stored there: nothing the ripple
+  // keeps may live on the document under a name a page can take.
+  for (const name of ["_r", "_m", "_d", "_f", "ripple"]) {
+    test(`a page with a form named "${name}" mounts and checks as any other`, async () => {
+      const form = dom.window.document.createElement("form");
+      form.setAttribute("name", name);
+      dom.window.document.body.append(form);
+      // jsdom does not implement named access on the document. A browser
+      // answers for the name with the form, whatever a script assigned.
+      Object.defineProperty(dom.window.document, name, { configurable: true, get: () => form, set: () => {} });
+      try {
+        const element = host();
+        const ripple = createRipple();
+        expect(() => ripple.mount(element)).not.toThrow();
+        await taskEnd();
+        expect(element.style.position).toBe("relative");
+        expect(() => press(element)).not.toThrow();
+        expect(waves(element)).toBe(1);
+        ripple.unmount(element);
+      } finally {
+        delete (dom.window.document as unknown as Record<string, unknown>)[name];
+      }
+    });
+  }
+
+  test("each document settles its own elements", async () => {
+    const other = new JSDOM("<!DOCTYPE html><html><body></body></html>", { pretendToBeVisual: true });
+    const here = host();
+    const there = other.window.document.createElement("div");
+    other.window.document.body.append(there);
+    const ripple = createRipple();
+    ripple.mount(here);
+    ripple.mount(there);
+    await taskEnd();
+
+    expect(here.style.position).toBe("relative");
+    // jsdom computes no position for the other window either; it is not wrapped, so nothing is static there.
+    expect(there.querySelector(`.${PREFIX}-ripple`)).not.toBeNull();
+    ripple.unmount(here);
+    ripple.unmount(there);
+    other.window.close();
+  });
+
   test("a view with no getComputedStyle still shows the wave", async () => {
     const element = host();
     const ripple = createRipple();
