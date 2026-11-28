@@ -28,7 +28,14 @@ const roleOf = (color) => {
   if (color === token("on-surface")) return "OnSurface";
   if (color === token("on-secondary-container")) return "OnSecondaryContainer";
   if (color === token("on-surface-variant")) return "OnSurfaceVariant";
+  if (color === token("surface")) return "Surface";
+  if (color === token("surface-container")) return "SurfaceContainer";
   return color;
+};
+// The role the theme gives a colour, with the value it resolves to.
+const roleWithValue = (color) => {
+  const role = roleOf(color);
+  return role === color ? color : `${role} ${color}`;
 };
 const item = (root, id) => root.querySelector(`[data-id="${id}"]`);
 const gapOf = (row) => {
@@ -245,7 +252,7 @@ scenario(edge, {
       const style = getComputedStyle(row);
       const top = Math.round(parseFloat(style.paddingTop));
       const bottom = Math.round(parseFloat(style.paddingBottom));
-      return `${roleOf(style.backgroundColor)} ${top}/${bottom}`;
+      return `${roleWithValue(style.backgroundColor)} ${top}/${bottom}`;
     };
     return `default ${read("list-tone-default")} · tone ${read("list-tone-earlier")}`;
   },
