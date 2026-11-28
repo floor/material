@@ -938,7 +938,9 @@ Sections open and close with the menu's reveal. Two CSS properties retune its ti
 
 The inline-start arrow returns focus to the section's chevron, or to a selectable header, and the inline-end arrow opens a section or enters its first enabled child.
 
-Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection. Set `--mtrl-drawer-child-indent` to change the child padding from its 28 px default.
+Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection.
+
+The child indent under a header with an icon defaults to 12 px. Set `--mtrl-drawer-child-indent` to change it. Under a section title without an icon, `--mtrl-drawer-section-child-indent` defaults to 0 px. Set it to 12 px for the Material 3 website’s indent.
 
 ## Bottom app bar compatibility entry
 
