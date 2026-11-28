@@ -940,6 +940,8 @@ The inline-start arrow returns focus to the section's chevron, or to a selectabl
 
 Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection. Set `--mtrl-drawer-child-indent` to change the child padding from its 28 px default.
 
+Selected destination labels use LabelLarge (500). Set `--mtrl-drawer-selected-label-weight: 700` on the drawer to restore the previous bold weight.
+
 ## Bottom app bar compatibility entry
 
 The experimental `material/components/bottom-app-bar-toolbar` entry provides a bottom app bar factory with docked-toolbar styling and the legacy bar's API. Import `material/styles/bottom-app-bar-toolbar` alongside the base stylesheet, even when the page already loads the full stylesheet.
