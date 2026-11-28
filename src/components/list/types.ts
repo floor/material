@@ -21,6 +21,15 @@ export type ListVariant = 'standard' | 'segmented';
 export type ListRowSpacing = 'uniform' | 'lines';
 
 /**
+ * A segmented list row's tone.
+ * - surface: the tone ListTokens give a segmented row (default)
+ * - surface-container: the tone segmented rows painted before 3.17.0
+ *
+ * @category Components
+ */
+export type ListTone = 'surface' | 'surface-container';
+
+/**
  * Configuration for the List component
  * @interface ListConfig
  */
@@ -40,6 +49,15 @@ export interface ListConfig<T = unknown> {
    * @default 'uniform'
    */
   rowSpacing?: ListRowSpacing;
+
+  /**
+   * A segmented list's row tone. `'surface'` is what
+   * md.comp.list.list-item.segmented.container.color names; `'surface-container'`
+   * keeps the tone segmented rows painted before 3.17.0. A standard list's rows
+   * are surface either way.
+   * @default 'surface'
+   */
+  tone?: ListTone;
 
   /**
    * Static array of items to display

@@ -149,6 +149,28 @@ const mount = () => {
   };
   spacing("uniform");
   spacing("lines", "lines");
+  // An unselected segmented row takes the surface role (ListTokens
+  // ItemSegmentedContainerColor; md.comp.list.list-item.segmented.container.color).
+  const toneRows = createList({
+    ariaLabel: "Segmented tone",
+    variant: "segmented",
+    items: [{ id: "one", headline: "One" }, { id: "two", headline: "Two" }],
+  });
+  toneRows.element.id = "seg-tone";
+  document.body.append(toneRows.element);
+  // Both options together: the earlier tone and the earlier row space.
+  const both = createList({
+    ariaLabel: "Segmented combined",
+    variant: "segmented",
+    tone: "surface-container",
+    rowSpacing: "lines",
+    items: [
+      { id: "one", headline: "One" },
+      { id: "three", headline: "Three", overline: "Over", supportingText: "Support" },
+    ],
+  });
+  both.element.id = "seg-combined";
+  document.body.append(both.element);
 };
 
 const snapshot = (page: Page) => page.evaluate(() => {
@@ -164,6 +186,8 @@ const snapshot = (page: Page) => page.evaluate(() => {
     OnSurface: token("on-surface"),
     OnSecondaryContainer: token("on-secondary-container"),
     OnSurfaceVariant: token("on-surface-variant"),
+    Surface: token("surface"),
+    SurfaceContainer: token("surface-container"),
   };
   const roleOf = (color: string) => Object.entries(roles).find(([, value]) => value === color)?.[0] ?? color;
   const item = (root: string, id: string) => document.querySelector(`#${root} [data-id="${id}"]`) as HTMLElement;
@@ -235,6 +259,10 @@ const snapshot = (page: Page) => page.evaluate(() => {
     spacingUniformThree: pad(item("seg-spacing-uniform", "three")),
     spacingLinesOne: pad(item("seg-spacing-lines", "one")),
     spacingLinesThree: pad(item("seg-spacing-lines", "three")),
+    segRowRole: roleOf(getComputedStyle(item("seg-tone", "one")).backgroundColor),
+    combinedRole: roleOf(getComputedStyle(item("seg-combined", "one")).backgroundColor),
+    combinedOne: pad(item("seg-combined", "one")),
+    combinedThree: pad(item("seg-combined", "three")),
     pickRadioBorder: roleOf(getComputedStyle(item("chooser", "pick").querySelector(".mtrl-list__radio") as HTMLElement).borderTopColor),
     pickRadioDot: getComputedStyle(item("chooser", "pick").querySelector(".mtrl-list__radio") as HTMLElement, "::after").transform,
     insideActionLayer: roleOf(getComputedStyle(item("inside", "inside").querySelector(".mtrl-list__action") as HTMLElement, "::before").backgroundColor),
@@ -283,6 +311,10 @@ const run = async (page: Page, engine: string) => {
   assert.equal(rest.spacingUniformThree, "10/10", `${engine}: a three-line segmented row has 10dp above and below`);
   assert.equal(rest.spacingLinesOne, "8/8", `${engine}: row-spacing lines keeps 8dp on a one-line row`);
   assert.equal(rest.spacingLinesThree, "12/12", `${engine}: row-spacing lines keeps 12dp on a three-line row`);
+  assert.equal(rest.segRowRole, "Surface", `${engine}: an unselected segmented row takes the surface role`);
+  assert.equal(rest.combinedRole, "SurfaceContainer", `${engine}: with both options, the row keeps SurfaceContainer`);
+  assert.equal(rest.combinedOne, "8/8", `${engine}: with both options, a one-line row keeps 8dp`);
+  assert.equal(rest.combinedThree, "12/12", `${engine}: with both options, a three-line row keeps 12dp`);
   assert.equal(rest.pickRadioBorder, "OnSurfaceVariant", `${engine}: an unselected listbox radio nested in a selected row keeps the OnSurfaceVariant ring`);
   assert.equal(rest.pickRadioDot.startsWith("matrix(0,"), true, `${engine}: an unselected listbox radio nested in a selected row keeps its dot at scale 0 (${rest.pickRadioDot})`);
   // The inner action's layer is what its hover paints; the selected row's own

@@ -1137,6 +1137,7 @@
     ".mtrl-list .mtrl-divider",
     ".mtrl-list--segmented.mtrl-list--row-spacing-lines>.mtrl-list__content>.mtrl-list__item",
     ".mtrl-list--segmented.mtrl-list--row-spacing-lines>.mtrl-list__content>.mtrl-list__item--three-line",
+    ".mtrl-list--segmented.mtrl-list--tone-surface-container>.mtrl-list__content>.mtrl-list__item:not(.mtrl-list__item--selected)",
     ".mtrl-list--segmented>.mtrl-list__content",
     ".mtrl-list--segmented>.mtrl-list__content>.mtrl-list__item",
     ".mtrl-list--segmented>.mtrl-list__content>.mtrl-list__item:first-child,.mtrl-list--segmented>.mtrl-list__content>:not(.mtrl-list__item)+.mtrl-list__item",

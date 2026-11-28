@@ -569,3 +569,20 @@ describe("a segmented list's row spacing", () => {
     expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(false);
   });
 });
+
+describe("a segmented list's row tone", () => {
+  test("the default tone adds no class: the rows are surface", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
+  });
+
+  test("tone surface-container keeps the earlier row colour", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", tone: "surface-container" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(true);
+  });
+
+  test("an unknown tone is the default", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", tone: "warm" as unknown as "surface" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
+  });
+});

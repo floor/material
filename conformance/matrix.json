@@ -7054,17 +7054,17 @@
             }
           },
           "material": {
-            "value": "SurfaceContainer",
+            "value": "Surface",
             "engines": null,
             "resolved": {
-              "light": "#F3EDF7",
-              "dark": "#211F26",
-              "seed": "#EAEFEA"
+              "light": "#FEF7FF",
+              "dark": "#141218",
+              "seed": "#F5FBF5"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The released segmented list uses its dedicated container colour.",
           "issue": null
@@ -17132,27 +17132,33 @@
             }
           },
           "compose": {
-            "value": null,
-            "file": "NavigationDrawer.kt",
-            "symbol": "NavigationDrawerItem",
-            "line": 1156,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1156"
+            "value": "LabelLarge",
+            "file": "NavigationDrawerTokens.kt",
+            "symbol": "LabelTextFont",
+            "line": 99,
+            "url": "https://github.com/androidx/androidx/blob/08ec699d/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L99",
+            "resolved": {
+              "size": "14sp",
+              "weight": "500",
+              "lineHeight": "20.0sp",
+              "tracking": "0.1sp"
+            }
           },
           "material": {
-            "value": "LabelLargeProminent",
+            "value": "500",
             "engines": null,
             "resolved": {
               "size": "14px",
-              "weight": "700",
+              "weight": "500",
               "lineHeight": "20px",
               "tracking": "0.1px"
             }
           },
           "status": {
-            "spec": "match",
-            "compose": "no-value"
+            "spec": "drift",
+            "compose": "match"
           },
-          "note": "The released DrawerItem supplies colour and leaves typography to caller-provided content.",
+          "note": "The references differ on weight. The website specifies LabelLargeProminent (700), and the Compose LabelTextFont token specifies LabelLarge (500). The 3.17 default follows Compose. Set --mtrl-drawer-selected-label-weight to 700 to match the website.",
           "issue": null
         }
       ]
