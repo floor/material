@@ -55,6 +55,29 @@ export interface RippleComponent extends BaseComponent {
  */
 const RELEASE = ["pointerup", "pointercancel", "mouseleave"] as const;
 
+/**
+ * What a document carries: the elements a ripple was mounted on in the running
+ * task, each after the function that looks at it.
+ */
+type Pending = { _r?: ((() => boolean) | HTMLElement)[] };
+
+/**
+ * Looks at every element mounted in the task, then makes the static ones
+ * relative: every read before any write, so the batch costs one style
+ * recalculation however many elements it holds.
+ */
+const settle = (owner: Pending): void => {
+  const mounted = owner._r;
+  // Settled already, by a press that came before the microtask.
+  if (!mounted) return;
+  owner._r = undefined;
+  const fix: HTMLElement[] = [];
+  for (let index = 0; index < mounted.length; index += 2) {
+    if ((mounted[index] as () => boolean)()) fix.push(mounted[index + 1] as HTMLElement);
+  }
+  for (const element of fix) element.style.position = "relative";
+};
+
 export const createRipple = (config: RippleConfig = {}): RippleController => {
   // The wave's motion and opacity come from the stylesheet.
   const options = { duration: config.duration ?? RIPPLE_CONFIG.duration };
@@ -67,17 +90,43 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
       const doc = element.ownerDocument;
       const view = doc.defaultView;
       if (!view) return;
-      if (view.getComputedStyle?.(element).position === "static") {
-        element.style.position = "relative";
-      }
       const container = doc.createElement("div");
       container.className = `${PREFIX}-ripple`;
       element.appendChild(container);
-      const waves = new Set<() => void>();
+      // The waves in flight, kept from the first press: most elements are
+      // never pressed.
+      let waves: Set<() => void> | undefined;
+      // The container is absolutely positioned, so a `static` element is made
+      // `relative`. That takes one computed-style read. Made here, between
+      // the writes of two creations, it forced a style recalculation for
+      // every element created under a connected parent: `look` is called
+      // later, once, and says whether the element has to be made relative.
+      // An element that is not connected yet computes nothing and keeps its
+      // turn.
+      let checked = false;
+      const look = (): boolean => {
+        if (checked || !element.isConnected) return false;
+        checked = true;
+        return view.getComputedStyle?.(element).position === "static";
+      };
+      // The elements mounted in one task are looked at together at its end,
+      // before the first paint. The list is the document's, so it lasts no
+      // longer than it does where the microtask never runs (a server render).
+      const owner = doc as Document & Pending;
+      if (!owner._r) {
+        owner._r = [];
+        queueMicrotask(() => settle(owner));
+      }
+      owner._r.push(look, element);
 
       // Pointer events, so a touch shows its press while the finger is down: the ripple
       // is the press, and mousedown only fires on touch after the finger lifts.
       const press = (event: PointerEvent): void => {
+        // A list still waiting means its microtask never ran: a press settles
+        // it, so one lost microtask cannot hold back every later batch.
+        if (owner._r) settle(owner);
+        // Not looked at yet: it was detached when its batch was settled.
+        if (look()) element.style.position = "relative";
         const bounds = element.getBoundingClientRect();
         const size = Math.max(bounds.width, bounds.height) * 2;
         const wave = doc.createElement("div");
@@ -96,7 +145,7 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           removeListeners();
           if (timer !== undefined) view.clearTimeout(timer);
           wave.remove();
-          waves.delete(dispose);
+          waves?.delete(dispose);
         };
         const release = (): void => {
           if (released) return;
@@ -105,14 +154,16 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           wave.classList.add("fade-out");
           timer = view.setTimeout(dispose, options.duration);
         };
-        waves.add(dispose);
+        (waves ||= new Set()).add(dispose);
         for (const type of RELEASE) doc.addEventListener(type, release);
         container.appendChild(wave);
       };
       element.addEventListener("pointerdown", press);
       mounts.set(element, () => {
+        // An element unmounted before it was looked at is left alone.
+        checked = true;
         element.removeEventListener("pointerdown", press);
-        for (const dispose of waves) dispose();
+        waves?.forEach((dispose) => dispose());
         container.remove();
       });
     },
