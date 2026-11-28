@@ -17,6 +17,57 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.16.13] - 2026-11-29
+
+Fixes the 3.16.12 component-mounting regression, improves carousel and ripple performance, and corrects component layout and interaction.
+
+### Changed
+
+- **Carousel scrolling and dragging.** A scroll event reads the carousel's computed direction once, before it writes anything: it read it again after writing each slide's styles, which forced a style recalculation on every scroll event. A drag reads the page zoom where it starts, not on every move.
+- **Ripple at creation.** Creating many components with a ripple (buttons, icon buttons, FABs, chips and the others) under a connected parent no longer forces a style recalculation for each one. The ripple checks whether its element is `static`, to make it `relative`; that read happened inside each creation, between two writes. The elements created in one task are now checked together at its end, before the first paint, every read before any write. The layout is unchanged, and an element moved to another parent in the task that created it is now checked where it ends up. The ripple's look, its options and `withRipple()` are unchanged.
+
+### Fixed
+
+- **Bottom sheet.** Sheets without a drag handle give the headline or first content 24 px of space below the top edge.
+- **Button, after `destroy()` and between overlapping calls.** A destroyed toggle button no longer toggles when its retained element is clicked. `setLoading(true, text)` followed at once by `setLoading(false)` leaves the button enabled, without the indicator and with its original text: the first call used to finish after the second and leave the indicator and the loading text on an enabled button. `showProgress()` followed at once by `hideProgress()` shows nothing, and an indicator that finishes loading after `destroy()` is disposed of and no longer attaches to the destroyed button. `setLoading` and `hideProgress` called after `destroy()` change nothing on the retained element, and `destroy()` takes the progress class off it. The loading text now appears when `setLoading` is called, not once the indicator has loaded.
+- **Buttons.** Small buttons and their groups reach a visible height of 28 px at density −3 and keep a 48 px hit target. A small square toggle uses the 12 dp CornerMedium token when selected.
+- **Card.** A static card exposes an article role when its headline or ARIA label gives it a name.
+- **Carousel keys inside a control.** A text input, a textarea, editable content, a select, a range input, a radio button or a media player with controls inside a slide keeps the arrow keys, Home and End: the carousel took them for navigation, cancelled the event and selected another slide, so the caret or the value did not move. A key that a control in the slide has already handled and cancelled is left alone too. A control inside another element's open shadow tree is recognised; one inside a closed shadow tree is not, because the carousel sees its host only. Navigation from the slide itself, and from a button or a checkbox inside it, is unchanged.
+- **Chips.** The full 48 px remove and trailing-action targets work in right-to-left layouts in Safari.
+- **`debounce` and `throttle` (`material/core/utils`).** `debounce` now waits for a quiet interval after the last call of a burst: it fired one `wait` after the first call, so two calls 80 ms apart with a 100 ms wait ran the callback at 100 ms where the documented behaviour is 180 ms, and a steady burst fired again and again. `maxWait` now bounds a burst as documented. The trailing call of `throttle` carries the arguments of the last call in its window, not of the call that started the timer. `leading`, `cancel` and the signatures are unchanged.
+- **Dialog.** Full-screen dialogs fill compact windows and use OnSurface for the close icon.
+- **Dialog.** The size documentation gives the 360 px cap for `small` and the 560 px cap for `medium` and `large`.
+- **Direction tracking.** Fixes a regression introduced in 3.16.12. A page with certain named forms, images or embeds could throw when creating a component before attaching it or mounting it in a shadow tree. Direction tracking keeps its state separate from the page’s named elements, which also fixes an older bug where such an element could prevent components from following changes to `dir`.
+- **Lists.** A list fills the width it is given: inside a flex row it used to lay out at its content width (135 px of a 360 px host), and it now takes the row's width, standard and segmented alike. Block hosts are unchanged.
+- **Navigation bar.** The selected horizontal label uses OnSecondaryContainer, matching its icon inside the active indicator.
+- Give the standard navigation drawer’s selected pill its full 336 px width while keeping the sheet’s edge border.
+- **Navigation rail.** The expanded modal rail uses CornerLarge on all four corners.
+- **`withPosition` (`material/core/compose`).** `setPosition()` now replaces the position: it removed the class of the first position on every call and `getPosition()` always returned that first position, so setting top, then left, then right left both `--left` and `--right` on the element. A position given as an enum key (`"END"`) is read by `setPosition()` as it is at creation.
+- **Linear progress buffer.** The buffer was painted in the primary-container role over a secondary-container track, and the two roles sit at the same lightness: the band measured 1.00:1 in light and dark and could not be seen. It now reads as the on-surface role at 17% over the track, and holds the 3:1 floor from the active indicator in all six theme/scheme combinations — 3.56:1 baseline light, 3.59:1 baseline dark, 3.04:1 sunset light (the floor), 3.68:1 sunset dark, 10.24:1 monochrome light, 6.19:1 monochrome dark — and at least 1.38:1 from the track. The 4 dp gap, the stop indicator, the flat and the wavy shapes keep their geometry, and the buffer stays a straight bar in the wavy shape.
+- **Select option sizing and field colours.** Inline and top-layer options share the 48 dp minimum. The focused arrow uses OnSurfaceVariant, or Error for an invalid field, and the outlined label keeps OnSurfaceVariant on hover.
+- **Side sheet headline colour.** Standard and modal side sheet headlines use OnSurfaceVariant in light and dark.
+- **Split button.** An explicitly denser layout reduces the visible height while keeping the 48 dp hit target. The extra-small and small controls now accept hits equally far above and below their centre.
+- **Disabled switch track colour.** The disabled unselected track uses SurfaceContainerHighest at 0.12 opacity.
+- **Theme changes after a back/forward restore.** `onThemeChange` keeps working on a page restored from the back/forward cache: a `pagehide` listener disconnected the theme observer and dropped every callback, so a restored page no longer repainted its canvases (progress, loading indicator) on a theme change. That listener was registered when `material/core/utils` was imported; importing the module now does nothing. The `onThemeChange` option of `getThemeColor` is deprecated, because the subscription it makes cannot be removed: call `onThemeChange(callback)` and keep the function it returns. The option still works.
+- **Time picker.** Dial options announce the hour or minute using Material Design’s names. The AM/PM focus ring draws outside the focused option.
+- **Show one tooltip at a time.** A newly shown tooltip replaces the previous tooltip immediately, including when focus stays on one trigger while the pointer enters another.
+- **Tooltip placement under CSS zoom.** Tooltips follow the zoom of their anchor and keep the documented gap above and below it.
+
+### Documentation, build and checks
+
+- **Release verification.** Recompute published stylesheet payload pins from a local build. [#568](https://github.com/floor/material/pull/568)
+- **CI.** Run a fast tier for pull requests and retain full checks for merges. [#601](https://github.com/floor/material/pull/601)
+- **Contributor documentation.** Explain how to contribute and where to find project rules. [#494](https://github.com/floor/material/pull/494)
+- **Bottom sheet check.** Wait for the sheet to reach its settled position before dragging. [#579](https://github.com/floor/material/pull/579)
+- **Compact dialog check.** Wait for placement to settle before checking its geometry. [#595](https://github.com/floor/material/pull/595)
+- **Local checks.** Improve WebKit test compatibility and handle inline code in README sentence checks. [#594](https://github.com/floor/material/pull/594)
+
+### Size
+
+The normalized release measurement was **929,915 B** packed (**+2,991 B** since v3.16.12),
+**5,303,982 B** unpacked and **1,304 files**.
+The root JavaScript bundle was **138,470 B** gzip.
+
 ## [3.16.12] - 2026-11-28
 
 Direction tracking now limits DOM reads to affected component trees and releases destroyed component roots.
@@ -7567,7 +7618,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.16.12...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.16.13...HEAD
+[3.16.13]: https://github.com/floor/material/compare/v3.16.12...v3.16.13
 [3.16.12]: https://github.com/floor/material/compare/v3.16.11...v3.16.12
 [3.16.11]: https://github.com/floor/material/compare/v3.16.10...v3.16.11
 [3.16.10]: https://github.com/floor/material/compare/v3.16.9...v3.16.10
