@@ -34,7 +34,8 @@ interface ComponentWithElements {
   };
   icon: {
     setIcon: (html: string) => void;
-    removeIcon: () => void;
+    /** Present on the manager `withIcon` builds; a manager without it has its element removed directly. */
+    removeIcon?: () => void;
     getIcon: () => string;
     getElement: () => HTMLElement | null;
   };
@@ -222,7 +223,8 @@ export const withAPI =
         if (!icon) {
           // The icon manager owns the element: it removes it and forgets it,
           // so its getters and the next setIcon agree with the DOM.
-          component.icon.removeIcon();
+          if (component.icon.removeIcon) component.icon.removeIcon();
+          else component.icon.getElement()?.remove();
           component.element.classList.remove(modifier);
         } else {
           const added = !buttonComponent.hasIcon();

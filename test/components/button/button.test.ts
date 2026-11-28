@@ -491,3 +491,42 @@ describe('button', () => {
     expect(document.body.contains(button.element)).toBe(false);
   });
 });
+
+// Two cases a review reproduced in both engines against the button before
+// its icon went through the icon manager: each worked there.
+describe('button.setIcon where the page changed the button first', () => {
+  const NEXT = '<svg id="next" viewBox="0 0 24 24"></svg>';
+  const icons = (button: { element: HTMLElement }) => button.element.querySelectorAll('.mtrl-button__icon');
+
+  test('an icon element the page removed is restored by setIcon', () => {
+    const button = mount({ text: 'Save', icon: ICON });
+    button.icon.getElement()!.remove();
+    expect(icons(button).length).toBe(0);
+
+    button.setIcon(NEXT);
+    expect(icons(button).length).toBe(1);
+    expect(icons(button)[0]!.querySelector('#next')).not.toBeNull();
+    expect(button.icon.getElement()?.parentNode).toBe(button.element);
+    expect(button.hasIcon()).toBe(true);
+    expect(button.element.classList.contains('mtrl-button--icon')).toBe(true);
+  });
+
+  test('the same through button.icon.setIcon', () => {
+    const button = mount({ text: 'Save', icon: ICON });
+    button.icon.getElement()!.remove();
+    button.icon.setIcon(NEXT);
+    expect(icons(button).length).toBe(1);
+    expect(button.hasIcon()).toBe(true);
+  });
+
+  test('a text node holding a nested label and a sibling: setIcon adds the icon first, and nothing throws', () => {
+    const text = document.createElement('span');
+    text.innerHTML = '<span class="mtrl-button__label">Label</span><em>more</em>';
+    const button = mount({ text });
+    expect(() => button.setIcon(ICON)).not.toThrow();
+    expect(icons(button).length).toBe(1);
+    expect(button.element.firstElementChild).toBe(icons(button)[0]!);
+    expect(button.element.classList.contains('mtrl-button--icon')).toBe(true);
+    expect(button.element.contains(text)).toBe(true);
+  });
+});
