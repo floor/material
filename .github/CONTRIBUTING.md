@@ -93,15 +93,17 @@ difference is a conformance drift.
   (`08ec699d`, see the token extractor in that README) and the page on
   [m3.material.io](https://m3.material.io) with the date you read it. The property tables are not
   public, so the measurement and the sources are the reference.
-- **Read what is already known.** Where a component page on
-  [md3.io](https://md3.io/components/) lists its *Known issues*, that section is the public list
-  of what differs today.
+- **Read what is already known.** The public inventory of what differs today is the conformance
+  matrix, described in [`conformance/README.md`](../conformance/README.md); where a component page
+  on [md3.io](https://md3.io/components/) lists its *Known issues*, that section says the same for
+  that component.
 - **Fix what the two agree on**, then add a browser check that fails without the fix and passes
   with it, and quote both runs in the pull request.
-- **Open it as a drift, not a bug.** A bug report is broken behaviour; a drift is a measured
-  difference. A maintainer labels a drift on triage with the `conformance/*` family
-  (`drift-spec`, `drift-compose`, `drift-both`, `reference-conflict`, `deviation`, `api-gap`) and
-  the `component/*` and `aspect/*` labels that fit.
+- **File it with the bug form.** A drift and a bug both use `bug.md`, with the measurement and
+  its command in the Check field. A maintainer labels a drift on triage with the `conformance/*`
+  family (`drift-spec`, `drift-compose`, `drift-both`, `reference-conflict`, `deviation`,
+  `api-gap`) and the `component/*` and `aspect/*` labels that fit, and the row stays in the
+  matrix until it is fixed.
 
 ## Development Guidelines
 

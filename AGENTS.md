@@ -3,6 +3,8 @@
 How this repository is built, checked and shipped, written for coding agents and precise enough
 to follow without guessing. Every command below was run in this checkout with its output quoted.
 
+Follow the [contributor guide](.github/CONTRIBUTING.md) for the local checks and release workflow. Run `bun run ts:check`, `bun run lint` and the tests for the change before pushing a branch.
+
 The contributor guide is [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md): the setup, the
 conventions, the review process and this file's short form.
 
@@ -89,8 +91,11 @@ changelog:check: 0 fragment(s); no src/ change
 Steps a change can break, run when the change reaches them:
 
 ```console
-$ bun run size
-  ✓ SIZES.md: the committed table matches this measurement
+$ bun run size --markdown
+| Component | gzip | budget |
+| --- | ---: | ---: |
+| button | <bytes> | <bytes> |
+  … the per-component table, printed, not compared with a committed one
 
 $ bun run size:check
 npm package: <bytes> bytes compressed, <bytes> unpacked, <files> files (packed with Node <version> / npm <version>)
@@ -162,10 +167,10 @@ A check written for a fix must fail on the code before it and pass after. Quote 
 pull request.
 
 To run a check in CI: add a `package.json` script such as `"menu-container-space:check": "bun run
-scripts/check-menu-container-space.ts"`, add that script to a `browser` group's `checks:` line in
-`.github/workflows/ci.yml`, and add the script name to the list in
-`test/build/ci-commands.test.ts` (the test fails when CI stops running a command). Choose the
-group by area when a fitting one exists — `components-a`/`components-b` for factories,
+scripts/check-menu-container-space.ts"`, put that script name in one group of `GROUPS` in
+`scripts/ci-checks.ts` (the manifest the fast tier and the full matrix both read), and add it to
+the list in `test/build/ci-commands.test.ts` (the test fails when CI stops running a command).
+Choose the group by area when a fitting one exists — `components-a`/`components-b` for factories,
 `elements-a`/`elements-b` for the elements, `shadow-styles` for the styles — and give a slow
 check a group of its own, because a run takes as long as its slowest group. The group's
 `browsers:` field picks the engines CI installs and runs: a check that launches WebKit needs a
@@ -256,34 +261,20 @@ prefix orders it within its section.
 
 ## Size budgets and pins
 
-The four combined stylesheet pins are checked nightly and before publishing.
+CI compares each pull request and push to `main` with the latest `v*` release tag reachable from its base. The package job reports the base-release size, the measured size and the delta for every row. Its growth thresholds are 2,048 B for the compressed tarball and 1,024 B for a component's gzip measurement. Only the owner changes the thresholds in `scripts/budgets.ts`.
 
-- `scripts/budgets.ts` — the explicit byte ceilings (packed package, tarball, unpacked, CSS).
-- `scripts/size.ts` — the per-component gzip budgets in `kb(n)` steps, and the `SIZES.md` table
-  that must match its measurement.
-- `SIZES.md` and the sizes table in `README.md` and `npm-readme.md` — the committed figures.
-- `scripts/fixtures/sass-config-baseline.json` — the frozen Sass source digests (`sources`) and
-  the payload digests of the packed JS and CSS (`payloads`).
+When a row grows by more than its threshold, include a line beginning `Size:` in the PR body that explains the growth. The delta is cumulative since the release, so explain when earlier merged changes account for the increase.
 
-After `bun run build`, `bun run pins:update` prints each pin the build moved and rewrites the file; commit it with the change. The package job checks them, so a first run that fails only to print a hash is a run wasted.
+Keep the size tables in `README.md`, `npm-readme.md` and `SIZES.md` for release updates. Release CI generates them in the `package-sizes` artifact. The release report records the total packed size and its change since the previous release. Per-component stylesheet fixtures still record exact content and are updated with the source change that moves them. The four combined stylesheet pins are checked nightly and before publishing. To read the per-component table locally, `bun run size --markdown` prints it; an ordinary pull request leaves the committed tables alone.
+
+The pins a stylesheet or build change moves:
+
+- `scripts/fixtures/sass-config-baseline.json` — the frozen Sass source digests (`sources`) and the payload digests of the packed JS and CSS (`payloads`). A change under `src/` moves the pinned hash of each file it builds to. After `bun run build`, run `bun run pins:update` and commit `scripts/fixtures/sass-config-baseline.json` with the change: it prints the pins it moved. The package job checks them; a first run that fails only to print a hash is a run wasted.
 - `test/styles/contrast-split.test.ts` — the full stylesheet's compressed length and its sha256.
 - `test/styles/full-stylesheet.snapshot.json` — the full stylesheet's selector census.
 
 The last two and the `sources` digests are unit tests: `bun test test/styles` runs them before a
 push, and a stylesheet change refreshes each value from the failing test's output.
-
-**Thresholds belong to the owner.** The ceilings in `scripts/budgets.ts` and the `kb(n)` steps
-in `scripts/size.ts` are changed only by the owner. A pull request whose measurement grows past a
-threshold carries a `Size:` line in its body explaining the increase; it does not raise the
-ceiling.
-
-**The size tables move at release.** `SIZES.md` and the size tables in `README.md` and
-`npm-readme.md` are written by the release pull request: `release:prepare` pre-fills them from a
-local measurement, and release CI measures the same tree and fails when a committed figure
-differs. An ordinary pull request leaves them alone. Stylesheet pins move with the source change
-that moves them, as the unit tests below require.
-
-Keep the size tables in `README.md`, `npm-readme.md` and `SIZES.md` for release updates. Release CI generates them in the `package-sizes` artifact. The release report records the total packed size and its change since the previous release.
 
 **Take the figure from CI, not from here.** The packer's output depends on its Node and npm; the
 package job prints the authoritative figure. To reproduce it locally:
@@ -318,12 +309,16 @@ that passes it; an ordinary pull request leaves the rows in `README.md` and `npm
 
 ## The CI gate
 
-`.github/workflows/ci.yml` runs, on every pull request: `static` (types, lint, test naming, test
-types, internal ids, public names), `tests`, `build`, `package` (the size checks, the packed
-package, README and styles) and `browser`, a matrix of groups that each run a few
+`.github/workflows/ci.yml` runs: `static` (types, lint, test naming, test types, internal ids,
+public names), `tests`, `build`, `package` (the size checks, the packed package, README and
+styles) and `browser`, a matrix of groups read from `scripts/ci-checks.ts`, each running a few
 `scripts/check-*.ts` files through the `package.json` scripts, plus `identity`, `comparators` and
-`ssr-worker`. The `check` job passes only when every one of them does. A new check is added to
-one of the `browser` groups in `ci.yml` and to the list in `test/build/ci-commands.test.ts`.
+`ssr-worker`. Which browser groups run depends on the tier: a pull request into `main` runs the
+fast tier selected by the manifest and the diff, while the full matrix runs in the merge queue, on
+a push to `main`, nightly, and on any pull request that carries the `full-ci` label or touches a
+shared path (see CI tiers below). `ci-ok` fails when a job the run was meant to run was skipped,
+and the `check` job passes only when every job of the run does. A new check joins a group of
+`GROUPS` in `scripts/ci-checks.ts` and the list in `test/build/ci-commands.test.ts`.
 
 ## CI tiers
 

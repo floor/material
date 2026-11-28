@@ -1038,7 +1038,8 @@ material is maintained by AI coding agents under the project owner's review. Eve
 goes through review and testing by agents from a different lab than its author, and by CI.
 
 - A reported defect is reproduced in a browser outside any website.
-- Confirmed defects are fixed in patch releases, each with the check that reproduces it.
+- A confirmed defect is fixed in a patch release with the check that reproduces it, or in the next
+  minor when the fix changes a component's look, with an option that keeps the old look.
 - There is no response-time commitment.
 
 The commitments behind that are in [CHARTER.md](CHARTER.md). To contribute, see
