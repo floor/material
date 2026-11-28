@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "material": "3.17.0-next.0",
+  "material": "3.17.0-next.1",
   "commit": "89890eafab85da3b94d42d65d222fcbd73d78805",
   "measured": "2026-11-27",
   "references": {
@@ -7013,12 +7013,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L45"
           },
           "material": {
-            "value": "8px",
+            "value": "10px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "Compose interactive row tokens apply to segmented items in the corresponding variant.",
           "issue": null
@@ -7054,17 +7054,17 @@
             }
           },
           "material": {
-            "value": "SurfaceContainer",
+            "value": "Surface",
             "engines": null,
             "resolved": {
-              "light": "#F3EDF7",
-              "dark": "#211F26",
-              "seed": "#EAEFEA"
+              "light": "#FEF7FF",
+              "dark": "#141218",
+              "seed": "#F5FBF5"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The released segmented list uses its dedicated container colour.",
           "issue": null
@@ -10376,12 +10376,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L326"
           },
           "material": {
-            "value": "8px",
+            "value": "10px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "Compose interactive row tokens apply to segmented items in the corresponding variant.",
           "issue": null
@@ -11268,12 +11268,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L326"
           },
           "material": {
-            "value": "12px",
+            "value": "10px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "Compose interactive row tokens apply to segmented items in the corresponding variant.",
           "issue": null
@@ -11299,12 +11299,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L326"
           },
           "material": {
-            "value": "8px",
+            "value": "10px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "Compose interactive row tokens apply to segmented items in the corresponding variant.",
           "issue": null
@@ -17132,27 +17132,33 @@
             }
           },
           "compose": {
-            "value": null,
-            "file": "NavigationDrawer.kt",
-            "symbol": "NavigationDrawerItem",
-            "line": 1156,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1156"
+            "value": "LabelLarge",
+            "file": "NavigationDrawerTokens.kt",
+            "symbol": "LabelTextFont",
+            "line": 99,
+            "url": "https://github.com/androidx/androidx/blob/08ec699d/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L99",
+            "resolved": {
+              "size": "14sp",
+              "weight": "500",
+              "lineHeight": "20.0sp",
+              "tracking": "0.1sp"
+            }
           },
           "material": {
-            "value": "LabelLargeProminent",
+            "value": "500",
             "engines": null,
             "resolved": {
               "size": "14px",
-              "weight": "700",
+              "weight": "500",
               "lineHeight": "20px",
               "tracking": "0.1px"
             }
           },
           "status": {
-            "spec": "match",
-            "compose": "no-value"
+            "spec": "drift",
+            "compose": "match"
           },
-          "note": "The released DrawerItem supplies colour and leaves typography to caller-provided content.",
+          "note": "The references differ on weight. The website specifies LabelLargeProminent (700), and the Compose LabelTextFont token specifies LabelLarge (500). The 3.17 default follows Compose. Set --mtrl-drawer-selected-label-weight to 700 to match the website.",
           "issue": null
         }
       ]
@@ -27459,7 +27465,7 @@
             "value": "Absent",
             "url": "https://m3.material.io/components/tooltips/guidelines",
             "section": "Anatomy · Plain tooltip",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "Absent",
@@ -27469,14 +27475,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
           },
           "material": {
-            "value": "Present",
+            "value": "Absent",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+          "note": "The website anatomy shows no caret. Compose defaults caretShape to null.",
           "issue": null
         },
         {
@@ -27490,7 +27496,7 @@
             "value": "Absent",
             "url": "https://m3.material.io/components/tooltips/guidelines",
             "section": "Anatomy · Rich tooltip",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "Absent",
@@ -27500,14 +27506,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
           },
           "material": {
-            "value": "Present",
+            "value": "Absent",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+          "note": "The website anatomy shows no caret. Compose defaults caretShape to null.",
           "issue": null
         },
         {
@@ -27691,9 +27697,9 @@
           "density": 0,
           "spec": {
             "value": "4dp",
-            "url": "https://m3.material.io/components/tooltips/specs",
-            "section": "Measurements",
-            "read": "2026-11-26"
+            "url": "https://m3.material.io/components/tooltips/guidelines",
+            "section": "Placement · Plain tooltips · Visual boundary",
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "4dp",
@@ -27703,14 +27709,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1448"
           },
           "material": {
-            "value": "8px",
+            "value": "4px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The measured gap is surface to anchor before any caret shape is added.",
+          "note": "The measured gap is from the caret-free surface to a button with a visible boundary.",
           "issue": null
         },
         {
