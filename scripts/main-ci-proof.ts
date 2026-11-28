@@ -68,13 +68,33 @@ interface Evidence {
 const parentsMatch = (commit: Commit, before: string, head: string): boolean =>
   commit.parents.length === 2 && commit.parents[0].sha === before && commit.parents[1].sha === head;
 
-/** Reuse the final PR CI only when the push and size check have the same inputs. */
+/**
+ * Reuse a green full run for a push to main: the merge queue's run on the
+ * pushed commit, or the final PR CI when the push and size check have the same
+ * inputs. A pull request's fast-tier run records no receipt (the workflow
+ * writes one on a full run only), so it never counts.
+ */
 export async function verifyMainCi(push: MainPush, evidence: Evidence) {
   try {
     assert(push.ref === "refs/heads/main" && push.created === false && push.deleted === false && push.forced === false,
       "this is not a regular push to main");
     assert(sha.test(push.before) && sha.test(push.after) && positiveId(push.repository.id), "push identity is missing");
     const root = `repos/${push.repository.full_name}`;
+
+    // The merge queue tests the commit it then pushes: a green run of this
+    // workflow on that very commit is the proof, with nothing to compare. It
+    // is a full run by construction (every job runs on `merge_group`).
+    const queued = new URLSearchParams({ event: "merge_group", head_sha: push.after, per_page: "5" });
+    const { workflow_runs: queueRuns } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${queued}`);
+    const queueRun = queueRuns.find(run => positiveId(run.id) && run.event === "merge_group" &&
+      run.path === ".github/workflows/ci.yml" && run.repository.id === push.repository.id && run.head_sha === push.after &&
+      run.status === "completed" && run.conclusion === "success");
+    if (queueRun) {
+      const pushed = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
+      assert(pushed.sha === push.after && sha.test(pushed.tree.sha), "the pushed commit could not be read");
+      return { covered: true as const, run: queueRun.id, pull: 0, tree: pushed.tree.sha };
+    }
+
     const pulls = await evidence.api<Pull[]>(`${root}/commits/${push.after}/pulls?per_page=100`);
     const candidates = pulls.filter(pull => pull.merge_commit_sha === push.after && pull.merged_at &&
       pull.base.ref === "main" && pull.base.repo.id === push.repository.id);
@@ -166,7 +186,10 @@ async function checkPush(): Promise<void> {
     console.log(`Full CI: ${result.reason}`);
     return;
   }
-  const note = `Reusing green CI [${result.run}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${result.run}) for PR #${result.pull}. Tree \`${result.tree}\` and size gate inputs match.`;
+  const link = `[${result.run}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${result.run})`;
+  const note = result.pull
+    ? `Reusing green CI ${link} for PR #${result.pull}. Tree \`${result.tree}\` and size gate inputs match.`
+    : `Reusing the merge queue's green CI ${link}: it ran on this commit (tree \`${result.tree}\`).`;
   console.log(note);
   if (GITHUB_STEP_SUMMARY) await appendFile(GITHUB_STEP_SUMMARY, `${note}\n`);
   await appendFile(GITHUB_OUTPUT, "covered=true\n");

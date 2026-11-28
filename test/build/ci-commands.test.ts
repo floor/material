@@ -1,5 +1,6 @@
 // test/build/ci-commands.test.ts
 import { describe, expect, test } from "bun:test";
+import { GROUPS } from "../../scripts/ci-checks";
 
 // What CI runs on every pull request. The jobs can be split, merged or reordered
 // to make a run faster, and this list must come out the same: a check that moves
@@ -13,6 +14,8 @@ const COMMANDS = [
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
   "adapters:size", "size:report",
+  // on a release candidate only
+  "combined-stylesheet-pins:check",
   // the catalogue identity gate builds the merge base beside this tree, so
   // `build` runs a second time there (the step no-ops before it reaches the
   // build when no catalogue input changed)
@@ -26,7 +29,7 @@ const COMMANDS = [
   "solid-ssr:floor", "vue-ssr:floor",
   "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
   "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-  "consumer:check", "menu-deferred:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "conformance", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "card-state-layers:check", "browser-settle:check", "tabs:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "drawer:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check",
+  "consumer:check", "menu-deferred:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "conformance", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "card-state-layers:check", "card-names:check", "browser-settle:check", "tabs:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check",
   "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b",
 ];
 
@@ -37,7 +40,7 @@ interface Job {
   "continue-on-error"?: unknown;
   outputs?: Record<string, string>;
   steps: Step[];
-  strategy?: { matrix?: { include?: Record<string, string>[] } };
+  strategy?: { matrix?: { include?: Record<string, string>[] | string } };
 }
 interface Workflow {
   jobs: Record<string, Job>;
@@ -69,7 +72,10 @@ const commandsOf = (job: Job, step: Step): string[] => {
     if (!key) for (const script of loop[1].split(/\s+/)) written.add(script);
     else if (!fromMatrix.has(key[1])) {
       fromMatrix.add(key[1]);
-      for (const entry of job.strategy?.matrix?.include ?? []) perGroup.push(...entry[key[1]].split(/\s+/));
+      // The browser job's matrix is computed from scripts/ci-checks.ts: the full matrix is every group there.
+      const include = job.strategy?.matrix?.include;
+      if (key[1] === "checks" && typeof include === "string") for (const group of GROUPS) perGroup.push(...group.checks);
+      else for (const entry of (include as Record<string, string>[] | undefined) ?? []) perGroup.push(...entry[key[1]].split(/\s+/));
     }
   }
   return [...written, ...perGroup];
@@ -109,18 +115,29 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // The main tree proof gates the three entry points to full CI.
   const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
-    const pathFilter = "needs.build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
+    // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
+    const affected = "(needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
+    const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
+    // The browser job runs when the selection is not empty; the comparators with the full matrix only.
+    const filters: Record<string, string> = {
+      browser: `${ready} && needs.changes.outputs.browser == 'true' && ${affected}`,
+      comparators: `${ready} && needs.changes.outputs.full == 'true' && ${affected}`,
+      // Reads the changes job's outputs, and still runs when that job failed and the build did not.
+      package: "${{ !cancelled() && needs.build.result == 'success' }}",
+    };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
       const steps = job.steps.filter(step => commandsOf(job, step).length);
       if (!steps.length) continue;
-      const filtered = (name === "browser" || name === "comparators") && job.if === pathFilter ||
+      const filtered = name in filters && job.if === filters[name] ||
         ["static", "tests", "build"].includes(name) && job.if === fullCi;
       if (job.if !== undefined && !filtered) loose.push(`${name}: if`);
       if (job["continue-on-error"] !== undefined) loose.push(`${name}: continue-on-error`);
       for (const step of steps) {
         const command = commandsOf(job, step).join(" ");
-        if (step.if !== undefined) loose.push(`${name} (${command}): if`);
+        // The one step with a filter of its own: it runs on a release candidate.
+        const declared = command === "combined-stylesheet-pins:check" && step.if === "steps.release.outputs.candidate == 'true'";
+        if (step.if !== undefined && !declared) loose.push(`${name} (${command}): if`);
         if (step["continue-on-error"] !== undefined) loose.push(`${name} (${command}): continue-on-error`);
       }
     }
@@ -195,7 +212,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
-    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository";
+    // Only a full run is evidence: a fast-tier run records nothing main could reuse.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'";
+    expect(pack.needs).toEqual(["build", "changes"]);
     expect(pack.steps[record].if).toBe(sameRepoPr);
     const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");
     expect(upload).toBeGreaterThan(record);
@@ -203,6 +222,83 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const gate = workflow.jobs["ci-ok"].steps.map(step => step.run ?? "").join("\n");
     expect(gate).toContain("needs.changes.result }}:${{ needs.changes.outputs.covered }}' != success:true");
     expect(gate).toContain("needs.package.result }}' != success:success:success:success");
+  });
+
+  test("computes the browser matrix in the changes job, and fails the run when it cannot", () => {
+    const changes = workflow.jobs.changes;
+    expect(changes.outputs?.full).toBe("${{ steps.select.outputs.full }}");
+    expect(changes.outputs?.browser_matrix).toBe("${{ steps.select.outputs.browser_matrix }}");
+    expect(changes.outputs?.browser).toBe("${{ steps.select.outputs.browser }}");
+    expect(changes.outputs?.forced).toBe("${{ steps.select.outputs.forced }}");
+    const select = changes.steps.find(step => step.run === "bun scripts/ci-checks.ts select") as (Step & { id?: string; env?: Record<string, string> }) | undefined;
+    expect(select?.id).toBe("select");
+    expect(select?.if).toBeUndefined();
+    expect(select?.["continue-on-error"]).toBeUndefined();
+    expect(select?.env?.CI_LABELS).toBe("${{ join(github.event.pull_request.labels.*.name, ' ') }}");
+    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.classify.outputs.run_all }}");
+    // The fast tier is a repository variable: unset, the selection is every check.
+    expect(select?.env?.CI_FAST_TIER).toBe("${{ vars.CI_FAST_TIER }}");
+    // And only for a pull request into the branch the merge queue protects.
+    expect(select?.env?.CI_BASE_REF).toBe("${{ github.base_ref }}");
+    const classify = changes.steps.map(step => step.run ?? "").join("\n");
+    expect(classify).toContain('> "$RUNNER_TEMP/changed-files.txt"');
+    expect(String(workflow.jobs.browser.strategy?.matrix?.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
+    // The step that runs the checks reads its list and its arguments from the matrix.
+    const checks = workflow.jobs.browser.steps.map(step => step.run ?? "").join("\n");
+    expect(checks).toContain("for script in ${{ matrix.checks }}; do");
+    expect(checks).toContain('read -r -a arguments <<< "${{ matrix.args }}"');
+  });
+
+  test("runs on the merge queue, with every job and the same required check", () => {
+    const raw = workflow as unknown as { on: Record<string, unknown> };
+    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule"]);
+    // No job is limited to an event that leaves the merge queue out of the gate.
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
+    const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
+    expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
+    // A merge queue run compares sizes and prototypes with the commit it is queued on.
+    const text = JSON.stringify(workflow);
+    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(3);
+    expect(text).toContain("github.event.merge_group.head_ref");
+  });
+
+  test("fails ci-ok when a job the run was meant to run was skipped", () => {
+    const gate = workflow.jobs["ci-ok"].steps.map(step => step.run ?? "").join("\n");
+    expect(gate).toContain('require "${{ needs.identity.result }}" identity');
+    expect(gate).toContain('require "${{ needs.ssr-worker.result }}" ssr-worker');
+    expect(gate).toContain("if [ '${{ needs.changes.outputs.browser }}' = true ]; then require \"${{ needs.browser.result }}\" browser; fi");
+    expect(gate).toContain("if [ '${{ needs.changes.outputs.full }}' = true ]; then require \"${{ needs.comparators.result }}\" comparators; fi");
+    expect(gate).toContain('[ "$1" = success ] || { echo "::error::$2 was meant to run and is $1"; exit 1; }');
+    // The requirement sits in the branch a covered push to main does not take.
+    const open = gate.indexOf("!= success:true ]; then");
+    expect(open).toBeGreaterThan(0);
+    expect(gate.indexOf("require() {")).toBeGreaterThan(open);
+    // What "meant to run" reads for the browser and the comparators is the changes job's own path filter.
+    // The full-ci label counts as affected: a labelled documents-only pull request must run them too.
+    expect(gate).toContain("affected='${{ needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'");
+  });
+
+  test("treats a release on the merge queue as it does on its pull request", () => {
+    const pack = workflow.jobs.package;
+    const release = pack.steps.find(step => step.name === "Find the previous release on the base history") as (Step & { env?: Record<string, string> }) | undefined;
+    const run = release?.run ?? "";
+    expect(run).toContain('if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then');
+    expect(run).toContain('if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then');
+    // On the queue the title is read from the queued pull request, found from the group's ref.
+    expect(release?.env?.MERGE_GROUP_REF).toBe("${{ github.event.merge_group.head_ref }}");
+    expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \'.title // ""\'');
+    const pins = pack.steps.findIndex(step => step.run === "bun run combined-stylesheet-pins:check");
+    const size = pack.steps.findIndex(step => step.run === "bun run size:report");
+    expect(pins).toBeGreaterThan(size);
+    expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
+  });
+
+  // The full-ci label is read from the event of a run. Adding it starts no
+  // run by itself (a `labeled` trigger would restart CI on any label): it
+  // takes effect at the next push, or at an edit of the title or description.
+  test("starts a run on a push and on an edit of the pull request, not on a label", () => {
+    const raw = workflow as unknown as { on: { pull_request: { types: string[] } } };
+    expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited"]);
   });
 
   test("cancels a superseded pull request run and never a run on main", () => {
