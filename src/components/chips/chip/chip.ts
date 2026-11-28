@@ -19,7 +19,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
   const closeGlyph = getIcon("close", CLOSE);
   const menuGlyph = getIcon("expand-more", DROP_DOWN);
   const type = options.type ?? "filter";
-  const selectable = type === "filter" || type === "input";
+  const selectable = type === "filter" || (type === "input" && options.selectable !== false);
   const elementConfig = createElementConfig(options, { tag: "div" });
   // Input chips have two named actions. ariaLabel names the primary action,
   // not its owned group as well; a group label authored later stays its own.
@@ -187,8 +187,9 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
     },
     isSelected: () => selected,
     setSelected(next) {
+      if (!selectable) return api;
       animateChanges();
-      selected = selectable && next;
+      selected = next;
       render();
       if (selected) options.onSelected?.(api);
       return api;
