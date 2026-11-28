@@ -6,6 +6,7 @@
 @use "../../styles/abstract/theme" as t;
 
 $component: "#{base.$prefix}-drawer";
+$standard-border-width: 1px;
 
 // Must match DRAWER_DEFAULTS.WIDTH in constants.ts
 // Only used as a CSS fallback if --#{base.$prefix}-drawer-width is not set by JS
@@ -16,6 +17,7 @@ $default-width: 360px;
 // ==========================================================================
 
 .#{$component} {
+    --#{$component}-item-border-offset: 0px;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -116,6 +118,8 @@ $default-width: 360px;
     // ========================================================================
 
     &--standard {
+        // Give destination rows the width taken up by the sheet border.
+        --#{$component}-item-border-offset: #{$standard-border-width};
         position: relative;
         z-index: auto;
         pointer-events: auto;
@@ -179,7 +183,7 @@ $default-width: 360px;
         // leaving it on the side the sheet was mounted under.
         &.#{$component}--start {
             .#{$component}__sheet {
-                border-inline-end: 1px solid t.color("outline-variant");
+                border-inline-end: $standard-border-width solid t.color("outline-variant");
                 border-top-right-radius: 0;
                 border-bottom-right-radius: 0;
             }
@@ -194,9 +198,13 @@ $default-width: 360px;
 
         &.#{$component}--end {
             .#{$component}__sheet {
-                border-inline-start: 1px solid t.color("outline-variant");
+                border-inline-start: $standard-border-width solid t.color("outline-variant");
                 border-top-left-radius: 0;
                 border-bottom-left-radius: 0;
+            }
+
+            .#{$component}__item {
+                inset-inline-start: -$standard-border-width;
             }
 
             @include m.rtl {
@@ -320,7 +328,7 @@ $default-width: 360px;
         display: flex;
         align-items: center;
         position: relative;
-        width: calc(100% - 24px);
+        width: calc(100% - 24px + var(--#{$component}-item-border-offset));
         // Density takes 4dp a step off the pill, down to the 36dp floor that
         // is also the dense option's height.
         min-height: f.density(56px, 36px);
@@ -577,7 +585,7 @@ $default-width: 360px;
         // so the shift is a margin, not a padding. The indent token's
         // default reproduces the measured 12px shift.
         margin-inline-start: calc(12px + var(--#{base.$prefix}-drawer-child-indent, 12px));
-        width: calc(100% - 24px - var(--#{base.$prefix}-drawer-child-indent, 12px));
+        width: calc(100% - 24px - var(--#{$component}-child-indent, 12px) + var(--#{$component}-item-border-offset));
     }
 
     &__item-chevron {
