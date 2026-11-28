@@ -33,7 +33,8 @@ export async function checkButtonIcon(page: Page): Promise<void> {
         html: button.icon.getIcon().includes("id=\"b\"") || button.icon.getIcon().includes("id='b'") ? "b" : button.icon.getIcon() ? "a" : "",
         classes: found[0]?.className ?? "",
         first: button.element.firstElementChild === found[0],
-        last: button.element.lastElementChild === found[0],
+        // After the text: the ripple's container, not the icon, is the button's last child.
+        afterText: !!found[0] && !!(button.element.querySelector(".mtrl-button__text")!.compareDocumentPosition(found[0]) & Node.DOCUMENT_POSITION_FOLLOWING),
       };
     };
     const make = (config: Parameters<typeof createButton>[0]) => {
@@ -81,9 +82,9 @@ export async function checkButtonIcon(page: Page): Promise<void> {
   for (const name of ["button.setIcon", "button.icon.setIcon"]) {
     const { created, removed, added } = result[name] as Record<string, Record<string, unknown>>;
     assert.deepEqual(
-      { count: created.count, classes: created.classes, last: created.last },
-      { count: 1, classes: end, last: true },
-      `${name}: the configured icon is not at the end with its size and position classes`,
+      { count: created.count, classes: created.classes, afterText: created.afterText },
+      { count: 1, classes: end, afterText: true },
+      `${name}: the configured icon is not after the text with its size and position classes`,
     );
     assert.deepEqual(
       { count: removed.count, has: removed.has, modifier: removed.modifier, getter: removed.getter, html: removed.html },
@@ -91,8 +92,8 @@ export async function checkButtonIcon(page: Page): Promise<void> {
       `${name}(""): the icon is not removed, or the getters disagree with the DOM`,
     );
     assert.deepEqual(
-      { count: added.count, has: added.has, modifier: added.modifier, getter: added.getter, html: added.html, classes: added.classes, last: added.last },
-      { count: 1, has: true, modifier: true, getter: "in the button", html: "b", classes: end, last: true },
+      { count: added.count, has: added.has, modifier: added.modifier, getter: added.getter, html: added.html, classes: added.classes, afterText: added.afterText },
+      { count: 1, has: true, modifier: true, getter: "in the button", html: "b", classes: end, afterText: true },
       `${name}: an icon set after a removal is not built as configured`,
     );
   }
