@@ -2,7 +2,7 @@
 /**
  * A bare button in a top app bar's leading or trailing slot gets a pressed
  * state layer and a 48px hit target, at desktop and small-screen widths, for
- * the factory and for <m-top-app-bar>.
+ * the factory and for <m-top-app-bar>, using their legacy geometry.
  *
  * The resting border box stays under 48px, the resting background matches a
  * button outside the bar, and the small-screen 8px padding stays on the
@@ -121,18 +121,19 @@ try {
       decoy.dataset.probe = "decoy";
 
       if (kind === "factory") {
-        const api = (window as unknown as { api: { createTopAppBar: (config: { title: string }) => {
+        const api = (window as unknown as { api: { createTopAppBar: (config: { title: string; legacyGeometry: true }) => {
           element: HTMLElement;
           addLeadingElement: (element: HTMLElement) => void;
           addTrailingElement: (element: HTMLElement) => void;
         } } }).api;
-        const bar = api.createTopAppBar({ title: "Title" });
+        const bar = api.createTopAppBar({ title: "Title", legacyGeometry: true });
         document.body.append(bar.element);
         bar.addLeadingElement(leading);
         bar.addTrailingElement(decoy);
         bar.addTrailingElement(trailing);
       } else {
         const host = document.createElement("m-top-app-bar");
+        host.setAttribute("legacy-geometry", "");
         host.setAttribute("headline", "Title");
         leading.slot = "leading";
         trailing.slot = "trailing";
@@ -324,12 +325,12 @@ try {
     };
     document.body.replaceChildren();
     document.documentElement.dir = "ltr";
-    const api = (window as unknown as { api: { createTopAppBar: (config: { title: string }) => {
+    const api = (window as unknown as { api: { createTopAppBar: (config: { title: string; legacyGeometry: true }) => {
       element: HTMLElement;
       addLeadingElement: (element: HTMLElement) => void;
       addTrailingElement: (element: HTMLElement) => void;
     } } }).api;
-    const bar = api.createTopAppBar({ title: "Title" });
+    const bar = api.createTopAppBar({ title: "Title", legacyGeometry: true });
     const factoryFirst = button("factory-first");
     const factorySecond = button("factory-second");
     bar.addLeadingElement(factoryFirst);
@@ -340,6 +341,7 @@ try {
     bar.addTrailingElement(factoryTrailSecond);
     document.body.append(bar.element);
     const host = document.createElement("m-top-app-bar");
+    host.setAttribute("legacy-geometry", "");
     const elementFirst = button("element-first");
     const elementSecond = button("element-second");
     elementFirst.slot = "leading";

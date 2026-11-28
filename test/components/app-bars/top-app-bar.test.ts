@@ -81,6 +81,16 @@ describe('top app bar', () => {
     expect(bar.getTitle()).toBe('Inbox');
   });
 
+  test('legacy geometry survives a type and scroll state change', () => {
+    const bar = createAppBar({ legacyGeometry: true, scrollable: false, prefix: 'custom' });
+    const marker = `${bar.getClass('top-app-bar')}--legacy-geometry`;
+    expect(bar.element.classList.contains(marker)).toBe(true);
+    bar.setType('medium').setScrollState(true);
+    expect(bar.element.classList.contains(marker)).toBe(true);
+    const current = createAppBar({ scrollable: false });
+    expect(current.element.classList.contains('mtrl-top-app-bar--legacy-geometry')).toBe(false);
+  });
+
   test('a custom tag is used for the root', () => {
     expect(createTopAppBar({ tag: 'nav' } as any).element.tagName).toBe('NAV');
   });

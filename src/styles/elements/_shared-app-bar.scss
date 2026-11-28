@@ -4,6 +4,7 @@
 // its positioned container), with the headline in its type style; leading and
 // trailing children in their places.
 @use '../abstract/functions' as f;
+@use '../abstract/element-prefix' as tags;
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
 
@@ -44,6 +45,21 @@
     padding-bottom: 28px;
     height: 152px;
     @include m.typography('headline-medium');
+  }
+
+  &:not([legacy-geometry]) {
+    padding-inline: 16px 4px;
+
+    &:not([type='medium'], [type='large']):has(> [slot='leading']) {
+      padding-inline-start: 4px;
+    }
+
+    > #{tags.$tag-prefix}-icon-button:is([slot='leading'], [slot='trailing']):is(:not([size]), [size='s']):is(:not([width]), [width='default']) {
+      width: 48px;
+      height: 48px;
+      justify-content: center;
+      align-items: center;
+    }
   }
 
   > [slot='leading'] {

@@ -35,6 +35,12 @@ export interface TopAppBarConfig {
    * Title text to display in the app bar
    */
   title?: string;
+
+  /**
+   * Keep the edge controls and title spacing used by the 3.16 app bar.
+   * @default false
+   */
+  legacyGeometry?: boolean;
   
   /**
    * Whether to enable scrolling behavior

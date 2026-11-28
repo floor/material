@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>App bar</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+await initPage({ name: "app-bar" });
+const main = document.getElementById("tp-main");
+const variants = section(main, "Variants & sizes");
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
+
+const mode = host => host.hasAttribute("legacy-geometry") ? "3.16" : "Default";
+const mountPair = (body, type, icons) => [false, true].map(legacy => {
+  const label = Object.assign(document.createElement("p"), { textContent: legacy ? "3.16 geometry" : "Default geometry" });
+  const frame = document.createElement("div");
+  frame.style.position = "relative";
+  frame.style.height = `${{ small: 64, medium: 112, large: 152 }[type]}px`;
+  const host = document.createElement("m-app-bar");
+  host.setAttribute("type", type);
+  host.setAttribute("headline", "Trips");
+  host.setAttribute("no-scroll", "");
+  host.toggleAttribute("legacy-geometry", legacy);
+  if (icons) {
+    for (const slot of ["leading", "trailing"]) {
+      const button = document.createElement("m-icon-button");
+      button.slot = slot;
+      button.setAttribute("aria-label", slot === "leading" ? "Navigate" : "More");
+      button.setAttribute("icon", icon);
+      host.append(button);
+    }
+  }
+  frame.append(host);
+  body.append(label, frame);
+  return host;
+});
+
+const inset = (bar, part, end = false) => {
+  const outer = bar.getBoundingClientRect();
+  const inner = part.getBoundingClientRect();
+  const rtl = getComputedStyle(bar).direction === "rtl";
+  return (end ? !rtl : rtl) ? outer.right - inner.right : inner.left - outer.left;
+};
+
+let edgeBars;
+scenario(variants, {
+  title: "Small bar edge actions",
+  lookFor: "compare the controls and their glyphs at both edges",
+  expected: "the default controls are 48 px wide and 4 px from each edge. Their glyphs are 16 px from the edges",
+  mount: (body) => { edgeBars = mountPair(body, "small", true); },
+  measure: () => edgeBars.map(host => {
+    const bar = host.shadowRoot?.querySelector(".mtrl-top-app-bar");
+    const leading = host.querySelector('[slot="leading"]')?.shadowRoot?.querySelector("button");
+    const trailing = host.querySelector('[slot="trailing"]')?.shadowRoot?.querySelector("button");
+    const firstGlyph = leading?.querySelector("svg");
+    const lastGlyph = trailing?.querySelector("svg");
+    if (!bar || !firstGlyph || !lastGlyph) return "Waiting for the controls";
+    return `${mode(host)} · ${leading.getBoundingClientRect().width} px controls · ${inset(bar, leading)}/${inset(bar, trailing, true)} px edge insets · ${inset(bar, firstGlyph)}/${inset(bar, lastGlyph, true)} px glyph insets`;
+  }).join(" / "),
+});
+
+for (const type of ["medium", "large"]) {
+  let titles;
+  scenario(variants, {
+    title: `${type === "medium" ? "Medium" : "Large"} bar without a leading action`,
+    lookFor: "compare the title against the leading edge",
+    expected: "the default title starts 16 px in",
+    mount: (body) => { titles = mountPair(body, type, false); },
+    measure: () => titles.map(host => {
+      const bar = host.shadowRoot?.querySelector(".mtrl-top-app-bar");
+      const title = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
+      return bar && title ? `${mode(host)} · ${inset(bar, title)} px` : "Waiting for the title";
+    }).join(" / "),
+  });
+}
+</script>
+</body>
+</html>

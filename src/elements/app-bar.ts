@@ -7,6 +7,7 @@
  * `slot="leading"` takes the navigation icon button and `slot="trailing"` the
  * action icon buttons. `type` is `small`, `center`, `medium` or `large`, as
  * the factory names them.
+ * Use `legacy-geometry` to retain the edge and title spacing from 3.16.
  *
  * The bar shows its scrolled state once the window scrolls past
  * `scroll-threshold`; `no-scroll` turns that off and `no-compress` keeps a
@@ -133,6 +134,11 @@ export const createBarSpec = (name: string) => ({
         const text = headlineText(c);
         if (text) text.textContent = v === null ? "" : String(v);
       },
+    },
+    "legacy-geometry": {
+      type: "boolean",
+      config: "legacyGeometry",
+      update: (c, v) => c.element.classList.toggle(`${c.getClass("top-app-bar")}--legacy-geometry`, Boolean(v)),
     },
     "no-scroll": { type: "boolean" },
     "no-compress": { type: "boolean" },

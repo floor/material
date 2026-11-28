@@ -66,6 +66,10 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   const getInitialClasses = () => {
     const classes = [processClassNames((componentConfig as BaseComponentConfig).className || "")];
 
+    if (componentConfig.legacyGeometry) {
+      classes.push(`${component.getClass("top-app-bar")}--legacy-geometry`);
+    }
+
     // Add type class if not the default 'small' type
     if (componentConfig.type !== "small") {
       classes.push(
