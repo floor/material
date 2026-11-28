@@ -611,6 +611,7 @@
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
+    "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts",
     "list-conformance:check": "bun run scripts/check-list-conformance.ts",
     "list-drifts:check": "bun run scripts/check-list-drifts.ts",

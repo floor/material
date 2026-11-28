@@ -46,13 +46,14 @@ export const withCloseButton = (config: SnackbarConfig) =>
     if (!config.dismissible) return component;
 
     const prefix = config.prefix || 'mtrl';
+    const closeClass = `${prefix}-${SNACKBAR_CLASSES.CLOSE}`;
     const button = createIconButton({
       icon: SNACKBAR_CLOSE_ICON,
       variant: 'standard',
       size: 's',
       ariaLabel: config.closeLabel || 'Dismiss',
       prefix,
-      class: `${prefix}-${SNACKBAR_CLASSES.CLOSE}`,
+      class: config.compactClose ? `${closeClass} ${closeClass}--compact` : closeClass,
     });
 
     component.element.classList.add(`${prefix}-${SNACKBAR_CLASSES.DISMISSIBLE}`);

@@ -35,6 +35,7 @@ modules.
 - `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths.
 - `components/list/` — 12 px between the slots, 20 px segmented icons, the segmented trailing icon in on-surface, a selected icon that turns on-surface while hovered, focused, or pressed, and a list nested in a selected or disabled row that keeps its own unselected icon colour.
 - `components/tooltip/` — an undefined variant matches an omitted one and a global default wins; the plain label stays to 1,400 ms after the pointer leaves and is gone after 1,500 ms plus its exit, and Escape closes it at once.
+- `components/snackbar/` — default and compact close targets, with live glyph insets.
 
 ## Harness
 
