@@ -97,14 +97,16 @@ const variantBox = document.createElement("div");
 scenario(variants, {
   title: "Standard drawer with sections",
   lookFor: "the sheet's 360 dp width, the section rows and their chevrons",
-  expected: "rows at the density height; the chevron's ink ends on the badge text's 24 dp line",
+  expected: "A 336 px top-level pill, rows at the density height, and chevron ink on the 24 dp line.",
   measure: () => {
     const shadow = variantBox.querySelector("m-drawer")?.shadowRoot ?? variantBox;
     const header = shadow.querySelector('[data-id="labels"]');
     const chevron = header?.querySelector(".mtrl-drawer__item-chevron");
     const svg = chevron?.querySelector("svg");
     const path = svg?.querySelector("path");
-    if (!header || !chevron || !path) return "open the section to measure";
+    const pill = shadow.querySelector('[data-id="inbox"] .mtrl-drawer__active-indicator');
+    if (!header || !chevron || !path || !pill) return "Open the section to measure.";
+    const width = pill.getBoundingClientRect().width.toFixed(0);
     const ib = header.getBoundingClientRect();
     const cb = chevron.getBoundingClientRect();
     const bbox = path.getBBox();
@@ -119,7 +121,7 @@ scenario(variants, {
     const rtl = getComputedStyle(header).direction === "rtl";
     const boxInset = rtl ? cb.left - ib.left : ib.right - cb.right;
     const inkInset = rtl ? inkStart - ib.left : ib.right - inkEnd;
-    return `item h ${ib.height.toFixed(0)} · chevron box end inset ${boxInset.toFixed(1)} (ink 24) · ink end inset ${inkInset.toFixed(1)}`;
+    return `top-level pill ${width} px · item h ${ib.height.toFixed(0)} · chevron box end inset ${boxInset.toFixed(1)} (ink 24) · ink end inset ${inkInset.toFixed(1)}`;
   },
   mount: (body) => {
     body.append(variantBox);

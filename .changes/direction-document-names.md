@@ -1,0 +1,3 @@
+Section: Fixed
+
+**Components on a page with a form named `_f` or `_d`.** A regression of 3.16.12: on a page holding a form, an image or an embed named `_f`, creating a component before it is attached, or mounting one in a shadow tree, threw `owner._f.push is not a function`. The direction tracking kept its state as properties of the document, and a document answers for the names of its forms, images and embeds ahead of any property a script stored on it. The state is now kept apart from the document, so no name a page uses can reach it. This also fixes an older fault, present before 3.16.12: on a page with an element named `_d`, components did not follow a `dir` attribute.

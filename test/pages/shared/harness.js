@@ -27,6 +27,7 @@ const state = { slow: false, measures: [] };
 const HUMAN = {
   button: "Button",
   "button-group": "Button group",
+  dialog: "Dialog",
   drawer: "Navigation drawer",
   "navigation-bar": "Navigation bar",
   "navigation-rail": "Navigation rail",
@@ -38,6 +39,7 @@ const HUMAN = {
   progress: "Progress",
   radios: "Radio buttons",
   select: "Select",
+  timepicker: "Time picker",
   "extended-fab": "Extended FAB",
   slider: "Slider",
   tooltip: "Tooltip",
@@ -45,8 +47,8 @@ const HUMAN = {
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "extended-fab", "list", "tooltip"] },
-  { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "drawer", "navigation-bar", "navigation-rail"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "timepicker", "extended-fab", "list", "tooltip"] },
+  { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "dialog", "drawer", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },
 ];

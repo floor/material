@@ -5,15 +5,28 @@
 #
 # The work is split into parallel jobs, so a run takes as long as its slowest job
 # rather than the sum of every step. `changes` classifies a pull request's diff.
-# Browser groups and comparators run only when that diff can affect them, or when
-# the run is on main, on the nightly schedule, or the package version changed. `ci-ok`
+#
+# Two tiers, the second behind a switch. With the repository variable
+# CI_FAST_TIER set to `1`, a pull request runs the fast tier: types, lint, the
+# whole unit suite, the build and the package checks, and only the browser
+# checks of the components its diff touches and of the components built on
+# them (scripts/ci-checks.ts holds the browser matrix and the rules). The full
+# matrix, comparators included, then runs where a merge is decided: in the
+# merge queue (`merge_group`), on a push to main, nightly, when the package
+# version changed, and on a pull request that carries the `full-ci` label. A
+# change to shared code, or to anything the rules do not know, runs the full
+# matrix on the pull request too. Without the variable every pull request runs
+# the full matrix, as before: the fast tier is switched on together with the
+# merge queue, which is what makes it safe. `ci-ok`
 # waits for every job and passes when each one succeeded or was skipped, so a
 # skipped browser job does not leave a required check pending. `check` mirrors
 # `ci-ok` and is still the status the main ruleset requires; branch protection
 # can move to `ci-ok` and drop `check` afterwards.
 #
-# A push to main can reuse green PR checks after proving the tested tree and
-# size gate inputs match. Other pushes and the nightly run the full checks.
+# A push to main can reuse a green full run after proving it tested the same
+# tree: the merge queue's run on the commit that was pushed, or a pull
+# request's full run with the same size gate inputs. A fast-tier run proves
+# nothing here. Other pushes and the nightly run the full checks.
 # Tag publishing still builds and verifies the tagged commit.
 #
 # Benchmarks are excluded by default (test/benchmarks/bench.ts): they compare
@@ -27,6 +40,9 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  # The merge queue: GitHub builds main plus the queued pull requests and asks
+  # for the required check on that commit. Every job runs, as on main.
+  merge_group:
   schedule:
     - cron: "17 3 * * *"
 
@@ -34,8 +50,9 @@ permissions:
   contents: read
 
 # A newer push to the same pull request cancels the run it replaces. A push to
-# main and the nightly do not share a group, so neither cancels or waits on the
-# other. cancel-in-progress is true only for a pull request.
+# main, a merge queue run and the nightly each have a group of their own, so
+# none cancels or waits on another. cancel-in-progress is true only for a pull
+# request: a merge queue run is never cancelled by this workflow.
 concurrency:
   group: "${{ github.event_name == 'pull_request' && format('ci-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -58,6 +75,10 @@ jobs:
       checks: ${{ steps.classify.outputs.checks }}
       docs_only: ${{ steps.classify.outputs.docs_only }}
       run_all: ${{ steps.classify.outputs.run_all }}
+      full: ${{ steps.select.outputs.full }}
+      forced: ${{ steps.select.outputs.forced }}
+      browser: ${{ steps.select.outputs.browser }}
+      browser_matrix: ${{ steps.select.outputs.browser_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +116,8 @@ jobs:
             status=$(git diff -M --name-status "$BASE_SHA" HEAD)
           fi
           names=$(printf '%s\n' "$status" | awk -F '\t' '$1 ~ /^[RC]/ { print $2; print $3; next } NF >= 2 { print $2 }')
+          # The list the selection step reads. No file means every check.
+          printf '%s\n' "$names" > "$RUNNER_TEMP/changed-files.txt"
           library=false
           checks=false
           docs_only=true
@@ -147,12 +170,25 @@ jobs:
           emit docs_only "$docs_only"
           emit run_all "$run_all"
 
-      # Missing evidence or tooling leaves the full CI jobs enabled.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         with:
           bun-version: "1.4.2"
+      # The browser matrix of this run: every check, or the fast tier of a pull
+      # request. A failure here fails the job, and `ci-ok` with it: a run never
+      # goes green on a matrix nobody computed.
+      - name: Browser checks this run needs
+        id: select
+        env:
+          CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
+          # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
+          CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
+          # Only a pull request into the branch the merge queue protects takes the fast tier.
+          CI_BASE_REF: ${{ github.base_ref }}
+          CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          CI_RUN_ALL: ${{ steps.classify.outputs.run_all }}
+        run: bun scripts/ci-checks.ts select
+      # Missing evidence or tooling leaves the full CI jobs enabled.
       - name: Check for green PR CI on the same tree
         id: proof
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -264,7 +300,8 @@ jobs:
 
   # The checks that read the built package, on the build's dist/.
   package:
-    needs: build
+    needs: [build, changes]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -279,18 +316,43 @@ jobs:
       - name: Find the previous release on the base history
         id: release
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          GH_TOKEN: ${{ github.token }}
+          # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
         run: |
           base="$BASE_SHA"
           if [[ "$base" =~ ^0+$ ]]; then base="$GITHUB_SHA"; fi
           tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          # The merge queue tests the tree that reaches main: a release is a
+          # candidate there as it is on its pull request.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
             base_version=$(git show "$base:package.json" | jq -er .version)
             head_version=$(jq -er .version package.json)
-            if [[ "$PR_TITLE" == release:* || "$base_version" != "$head_version" ]]; then
+            title="$PR_TITLE"
+            if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ "$base_version" = "$head_version" ]; then
+              # No version change: only the queued pull request's title can say
+              # this is a release. Not knowing is a failure here, never a "no":
+              # the release tables and the combined pins must not be skipped
+              # because a title could not be read.
+              number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
+              if [ -z "$number" ]; then
+                echo "::error::Cannot read a pull request number from the merge group ref '$MERGE_GROUP_REF'"
+                exit 1
+              fi
+              if ! title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.title // ""'); then
+                echo "::error::Cannot read the title of pull request #$number"
+                exit 1
+              fi
+              if [ -z "$title" ]; then
+                echo "::error::Pull request #$number has no title to classify"
+                exit 1
+              fi
+            fi
+            if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then
               echo 'candidate=true' >> "$GITHUB_OUTPUT"
             fi
           fi
@@ -375,16 +437,34 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
-            jq -r --arg sha "$GITHUB_SHA" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == "main") | .body // ""][0] // ""' \
-            > analysis/size-push-pr-body.txt
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            # Not merged yet: the explanation is on the queued pull request.
+            number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
+            if [ -n "$number" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""' > analysis/size-push-pr-body.txt
+            else
+              : > analysis/size-push-pr-body.txt
+            fi
+          else
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+              jq -r --arg sha "$GITHUB_SHA" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == "main") | .body // ""][0] // ""' \
+              > analysis/size-push-pr-body.txt
+          fi
       - name: Report and gate growth since the previous release
         env:
           MTRL_SIZE_BASE: .size-release-base
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
         run: bun run size:report
+      # No pull request ran this check (the nightly runs it, on main only), so a
+      # release into another branch could be tagged with combined pins that did
+      # not match what it built. A release candidate checks them where it is tested.
+      - name: Combined stylesheet pins on a release candidate
+        if: steps.release.outputs.candidate == 'true'
+        run: bun run combined-stylesheet-pins:check
       - name: Check for a size report
         id: size-report
         if: always()
@@ -403,13 +483,15 @@ jobs:
           retention-days: 7
 
       - name: Record PR merge and size evidence
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        # Only a full run is evidence for main: a fast-tier run leaves no proof.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
         env:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: bun scripts/main-ci-proof.ts record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        # Only a full run is evidence for main: a fast-tier run leaves no proof.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
         continue-on-error: true
         with:
           name: pr-merge-proof
@@ -451,17 +533,16 @@ jobs:
           fi
 
   # The browser checks, in groups that run side by side, on the build's dist/.
-  # A run takes as long as its slowest group, so a check that grows moves to a
-  # group of its own rather than making one group longer. Every check is in
-  # exactly one group; test/build/ci-commands.test.ts holds the list.
-  # The `:floor` commands run a check again on the lowest peer version that
-  # package.json allows, and put the installed version back before they return
-  # (scripts/check-at-peer-floor.ts), so their place in a group does not matter.
+  # The groups and their checks are in scripts/ci-checks.ts: the `changes` job
+  # picks the ones this run needs (every one in the full matrix, the touched
+  # components' in a pull request's fast tier) and they arrive here as the
+  # matrix. test/build/ci-commands.test.ts holds the list of every command.
   browser:
     needs: [build, changes]
-    # A group whose check script changed sets checks, so that group still runs
-    # (the whole matrix does: a false skip is worse than a slow run).
-    if: "needs.build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
+    # Skipped when no browser check is needed: a change to documents or to unit
+    # tests only, or a pull request whose selection is empty. The `full-ci`
+    # label overrides the path filter: a labelled pull request runs every job.
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
@@ -473,107 +554,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - group: elements-a
-            browsers: chromium
-            checks: elements:check:a
-          - group: elements-b
-            browsers: chromium
-            checks: elements:check:b
-          - group: shadow-styles
-            browsers: chromium
-            checks: shadow-styles:check
-          - group: adapters
-            browsers: chromium
-            checks: react:check react-ssr:check vue:check svelte:check svelte-ssr:check vue-ssr:check solid-ssr:check solid:check solid-ssr:floor vue-ssr:floor react-types:check vue-types:check solid-types:check svelte-types:check react-types:floor vue-types:floor solid-types:floor svelte-types:floor
-          - group: components-a
-            browsers: chromium webkit
-            checks: core:check carousel:check a11y-svg:check bottom-sheet-top-inset:check
-          - group: carousel-reference
-            browsers: chromium webkit
-            checks: carousel-reference:check
-          - group: components-b
-            browsers: chromium
-            checks: consumer:check tabs:check tooltip:check tooltip-menu:check drawer:check navigation-bar:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check dialog-small-viewport:check switch-transition:check bottom-sheet:check
-          - group: navigation-rail
-            browsers: chromium webkit
-            checks: navigation-rail:check
-          - group: tooltip-hide-delay
-            browsers: chromium webkit
-            checks: tooltip-hide-delay:check
-          - group: drawer-divider
-            browsers: chromium webkit
-            checks: drawer-divider:check
-          - group: slider
-            browsers: chromium webkit
-            checks: slider:check
-          - group: menu-deferred
-            browsers: chromium
-            checks: menu-deferred:check menu-container-space:check
-          - group: menu-item-checked
-            browsers: chromium
-            checks: menu-item-checked:check
-          - group: menu-focus-ring
-            browsers: webkit
-            checks: menu-focus-ring:check
-          - group: menu-drifts
-            browsers: chromium webkit
-            checks: menu-drifts:check menu-opening-focus:check
-          - group: fab-menu-ripple
-            browsers: chromium
-            checks: fab-menu-ripple:check
-          - group: fab-menu-position
-            browsers: chromium
-            checks: fab-menu-position:check
-          - group: fab-menu-items
-            browsers: chromium
-            checks: fab-menu-items:check
-          - group: app-bar-conformance
-            browsers: chromium
-            checks: app-bar-conformance:check top-app-bar:check
-          - group: closed-surfaces
-            browsers: chromium
-            checks: closed-surfaces:check
-          - group: divider-sheet-conformance
-            browsers: chromium
-            checks: divider-sheet-conformance:check
-          - group: list-conformance
-            browsers: chromium webkit
-            checks: list-conformance:check
-          - group: list-drifts
-            browsers: chromium webkit
-            checks: list-drifts:check
-          - group: search-trailing-space
-            browsers: chromium webkit
-            checks: search-trailing-space:check
-          - group: conformance-matrix
-            browsers: chromium webkit
-            checks: conformance
-            args: --matrix --check
-          - group: bottom-app-bar-toolbar
-            browsers: chromium
-            checks: bottom-app-bar-toolbar:check
-          - group: button-profile
-            browsers: chromium
-            checks: button-profile:check
-          - group: listbox
-            browsers: chromium firefox webkit
-            checks: listbox:check
-          - group: card-state-layers
-            browsers: chromium webkit
-            checks: card-state-layers:check
-          - group: settle-helper
-            browsers: chromium webkit
-            checks: browser-settle:check
-          - group: styles
-            browsers: chromium
-            checks: preupgrade:check tokens:check tokens:catalogue-browser:check contrast-emit:check theme-root-scope:check theme-runtime:check theme-roles:check theme-origins:check spring-tokens:check base-lite:check base-elements:check typescale-consumers:check component-sheets:check density:check
-          - group: ssr-a
-            browsers: chromium
-            checks: ssr:check:a
-          - group: ssr-b
-            browsers: firefox webkit
-            checks: ssr:check:b
+        include: ${{ fromJSON(needs.changes.outputs.browser_matrix) }}
     name: browser (${{ matrix.group }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -639,7 +620,7 @@ jobs:
         if: matrix.group == 'bottom-app-bar-toolbar'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           path: .prototype-baseline
           persist-credentials: false
       - name: Build the baseline fixture independently
@@ -666,7 +647,7 @@ jobs:
         env:
           # The prototype check derives its receipt from the revision this run
           # changes, the same one the baseline step checks out.
-          PROTOTYPE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          PROTOTYPE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         run: |
           runner=(bun)
           if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
@@ -783,7 +764,7 @@ jobs:
   # Tooling-only comparators. Dependencies and builds never enter the published package.
   comparators:
     needs: [build, changes]
-    if: "needs.build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.full == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     container:
       # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
@@ -880,7 +861,8 @@ jobs:
           if-no-files-found: error
 
   # Green when every job succeeded or was skipped on purpose. A failed or
-  # cancelled job fails this one. Branch protection should require `ci-ok`.
+  # cancelled job fails this one. It is the one check branch protection and
+  # the merge queue require, under the same name on every event.
   ci-ok:
     if: always()
     needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker]
@@ -909,6 +891,20 @@ jobs:
             if [ '${{ needs.static.result }}:${{ needs.tests.result }}:${{ needs.build.result }}:${{ needs.package.result }}' != success:success:success:success ]; then
               echo '::error::Full CI requires successful static, tests, build and package jobs'
               exit 1
+            fi
+            # Fail closed: a job this run was meant to run may not be skipped.
+            # `skipped` is accepted above only for a job the run did not need.
+            require() {
+              [ "$1" = success ] || { echo "::error::$2 was meant to run and is $1"; exit 1; }
+            }
+            require "${{ needs.identity.result }}" identity
+            require "${{ needs.ssr-worker.result }}" ssr-worker
+            # The path filter of the changes job: a change to documents alone needs no
+            # browser, unless the pull request forces the full matrix with its label.
+            affected='${{ needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'
+            if [ "$affected" = true ]; then
+              if [ '${{ needs.changes.outputs.browser }}' = true ]; then require "${{ needs.browser.result }}" browser; fi
+              if [ '${{ needs.changes.outputs.full }}' = true ]; then require "${{ needs.comparators.result }}" comparators; fi
             fi
           fi
 

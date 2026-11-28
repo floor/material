@@ -10,6 +10,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createTooltip } from "../../../../dist/components/tooltip/index.js";
+import { DEFAULT_OFFSET } from "../../../../dist/components/tooltip/types.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
 await initPage({ name: "tooltip" });
 const main = document.getElementById("tp-main");
@@ -252,6 +253,47 @@ scenario(edge, {
     omitted.element.id = "tip-edge-omitted";
     blank.element.id = "tip-edge-undefined";
     global.element.id = "tip-edge-global";
+  },
+});
+
+let zoomExample;
+scenario(edge, {
+  title: "Anchor inside CSS zoom",
+  lookFor: "change the zoom or placement, then hover or focus the anchor",
+  expected: "the tooltip scales with the anchor and keeps the same gap in local pixels",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.className = "tp-row";
+    controls.innerHTML = `<label>Target zoom <select>
+      <option value="0.75">0.75×</option>
+      <option value="1.25">1.25×</option>
+      <option value="2">2×</option>
+    </select></label><label>Placement <select>
+      <option value="top">Above</option>
+      <option value="bottom">Below</option>
+    </select></label>`;
+    const [zoom, placement] = controls.querySelectorAll("select");
+    const container = document.createElement("div");
+    container.style.cssText = "margin:16px 0 48px;display:inline-block;zoom:0.75";
+    const anchor = trigger("Zoomed anchor");
+    container.append(anchor);
+    body.append(controls, container);
+    const tip = createTooltip({ target: anchor, text: "More details", position: "top", showDelay: 0 });
+    zoomExample = { anchor, tip, zoom };
+    zoom.addEventListener("change", () => {
+      container.style.zoom = zoom.value;
+      if (tip.isVisible()) tip.updatePosition();
+    });
+    placement.addEventListener("change", () => tip.setPosition(placement.value));
+  },
+  measure: () => {
+    const { anchor, tip, zoom } = zoomExample;
+    if (!tip.isVisible()) return "Hover or focus the zoomed anchor";
+    const target = anchor.getBoundingClientRect();
+    const surface = tip.element.getBoundingClientRect();
+    const above = surface.bottom <= target.top;
+    const gap = above ? target.top - surface.bottom : surface.top - target.bottom;
+    return `${zoom.value}× · ${above ? "above" : "below"} · gap ${gap.toFixed(2)} px · expected ${Number(zoom.value) * DEFAULT_OFFSET} px`;
   },
 });
 </script>

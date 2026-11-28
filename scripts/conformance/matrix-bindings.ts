@@ -191,7 +191,7 @@ export const bindings: FixtureBinding[] = [
     ["year-width", "Selected year indicator width", "size", "modal/single/year/light", css("selectedYearInk", "width"), "DatePickerModalTokens.SelectionYearContainerWidth"],
   ], "datepicker"),
   fixture("dialog", "Dialog", [
-    ["container-width/full-screen/rest", "Full-screen container width", "size", "900/fullscreen/light/rest", width("dialog")],
+    ["container-width/full-screen/rest", "Full-screen container width at 360px", "size", "360/fullscreen/light/rest", width("dialog")],
     ["close-icon-colour/full-screen/rest", "Full-screen close icon tone", "colour", "900/fullscreen/light/rest", css("closeIcon", "color")],
     ["corner/basic", "Container corner radius", "shape", "900/medium/light/rest", corner("dialog"), "DialogTokens.ContainerShape", "basic"],
     ["colour/basic", "Container tone", "colour", "900/medium/light/rest", colour("dialog"), "DialogTokens.ContainerColor", "basic"],
@@ -266,7 +266,7 @@ export const bindings: FixtureBinding[] = [
     ["divider-side-inset/modal/rest", "Divider side insets", "spacing", "modal/light/ltr/selected/rest/0", sideInsets("divider", "container")],
     ["divider-top-space/modal/rest", "Gap before divider", "spacing", "modal/light/ltr/selected/rest/0", gap("second", "divider", "bottom")],
     ["indicator-width/standard/selected", "Standard selected pill width", "size", "standard/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
-    ["label-weight/standard/selected", "Selected label weight", "typography", "standard/light/ltr/selected/rest/0", css("label", "fontWeight")],
+    ["label-weight/standard/selected", "Selected label weight", "typography", "standard/light/ltr/selected/rest/0", css("label", "fontWeight"), "NavigationDrawerTokens.LabelTextFont"],
     ["container-width/modal", "Container width", "size", "modal/light/ltr/selected/rest/0", width("container"), "NavigationDrawerTokens.ContainerWidth", "modal"],
     ["indicator-height", "Indicator height", "size", "modal/light/ltr/selected/rest/0", height("indicator"), "NavigationDrawerTokens.ActiveIndicatorHeight"],
     ["indicator-width", "Indicator width", "size", "modal/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
