@@ -2015,6 +2015,11 @@
       "status": "public"
     },
     {
+      "name": "LIST_TONES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "LIST_TYPES",
       "kind": "value",
       "status": "public"
