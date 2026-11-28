@@ -12,6 +12,7 @@ import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../consta
 import { resolveLayoutDefaults } from "../config";
 import { cornerToken } from "../../../core/theme/shape";
 import { effectiveZoom } from "../../../core/dom/zoom";
+import { isTextEditable } from "../../../core/dom/roving";
 import {
   KeylineRules,
   multiBrowseKeylines,
@@ -38,6 +39,21 @@ const DRAG_THRESHOLD = 4;
 const WHEEL_QUIET = 120;
 /** A fresh wheel gesture still lands on a snap its destination has passed by less than this. */
 const WHEEL_SNAP_REACH = 1;
+
+/**
+ * Whether a control that takes no text still uses the arrows, Home and End
+ * itself: a select, a range or a radio button changes its value with them,
+ * and a media player with controls seeks.
+ */
+const keepsArrows = (element: Element | null): boolean => {
+  const name = element?.localName;
+  if (name === "select") return true;
+  if (name === "input") {
+    const type = (element as HTMLInputElement).type;
+    return type === "range" || type === "radio";
+  }
+  return (name === "video" || name === "audio") && (element as Element).hasAttribute("controls");
+};
 
 interface ScrollComponent {
   getCurrentSlide: () => number;
@@ -395,6 +411,16 @@ export const withScroll = (config: CarouselConfig) =>
     const handleKeyDown = (e: KeyboardEvent): void => {
       ignorePointerFocus = false;
       stopWheel();
+      // A slide holds any content. In a text field the arrows, Home and End
+      // move the caret; in a select, a range or a radio group they change the
+      // value; in a media player they seek: they are that control's keys, not
+      // the carousel's. So is a key a control in the slide has already used
+      // and cancelled (a custom slider, a tab list). The control is the first
+      // entry of the composed path, since inside another element's open
+      // shadow tree the event's target is that element. A closed shadow tree
+      // hides its control: the carousel then sees the host alone.
+      const origin = (e.composedPath?.()[0] ?? e.target) as Element | null;
+      if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
       const from = indexOf(e.target);
       if (from < 0) return;
       // Arrows are physical: the forward item sits leftwards on an RTL page.
