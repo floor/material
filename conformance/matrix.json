@@ -27459,7 +27459,7 @@
             "value": "Absent",
             "url": "https://m3.material.io/components/tooltips/guidelines",
             "section": "Anatomy · Plain tooltip",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "Absent",
@@ -27469,14 +27469,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
           },
           "material": {
-            "value": "Present",
+            "value": "Absent",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+          "note": "The website anatomy shows no caret. Compose defaults caretShape to null.",
           "issue": null
         },
         {
@@ -27490,7 +27490,7 @@
             "value": "Absent",
             "url": "https://m3.material.io/components/tooltips/guidelines",
             "section": "Anatomy · Rich tooltip",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "Absent",
@@ -27500,14 +27500,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
           },
           "material": {
-            "value": "Present",
+            "value": "Absent",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+          "note": "The website anatomy shows no caret. Compose defaults caretShape to null.",
           "issue": null
         },
         {
@@ -27691,9 +27691,9 @@
           "density": 0,
           "spec": {
             "value": "4dp",
-            "url": "https://m3.material.io/components/tooltips/specs",
-            "section": "Measurements",
-            "read": "2026-11-26"
+            "url": "https://m3.material.io/components/tooltips/guidelines",
+            "section": "Placement · Plain tooltips · Visual boundary",
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "4dp",
@@ -27703,14 +27703,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1448"
           },
           "material": {
-            "value": "8px",
+            "value": "4px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The measured gap is surface to anchor before any caret shape is added.",
+          "note": "The measured gap is from the caret-free surface to a button with a visible boundary.",
           "issue": null
         },
         {
