@@ -182,6 +182,169 @@ describe('carousel', () => {
     expect(scroller.contains(document.activeElement)).toBe(true);
   });
 
+  // The scroll listener and the drag's moves run many times a second: what
+  // each reads from computed style is what they cost.
+  describe('style reads on scroll and drag', () => {
+    const counted = (run: () => void): number => {
+      const real = dom.window.getComputedStyle;
+      let reads = 0;
+      dom.window.getComputedStyle = ((...args: Parameters<typeof real>) => {
+        reads++;
+        return real.apply(dom.window, args);
+      }) as typeof real;
+      try { run(); } finally { dom.window.getComputedStyle = real; }
+      return reads;
+    };
+    const mounted = () => {
+      const carousel = createCarousel({ slides: [...slides, { image: 'e.jpg' }, { image: 'f.jpg' }] });
+      document.body.appendChild(carousel.element);
+      const scroller = sized(carousel, 600);
+      carousel.addSlide({ image: 'g.jpg' });
+      return { carousel, scroller };
+    };
+
+    test('a scroll event reads the computed direction once', () => {
+      const { carousel, scroller } = mounted();
+      const perEvent = [1, 2, 3].map((step) => counted(() => {
+        scroller.scrollLeft = step * 40;
+        scroller.dispatchEvent(new dom.window.Event('scroll'));
+      }));
+      expect(perEvent).toEqual([1, 1, 1]);
+      carousel.destroy();
+    });
+
+    test('a drag reads the zoom where it starts, and nothing on its moves', () => {
+      const { carousel, scroller } = mounted();
+      scroller.setPointerCapture = () => {};
+      scroller.hasPointerCapture = () => false;
+      const pointer = (type: string, clientX: number) => {
+        const event = new dom.window.MouseEvent(type, { button: 0, buttons: 1, clientX, bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+        Object.defineProperty(event, 'pointerId', { value: 1 });
+        return event;
+      };
+      // JSDOM has no currentCSSZoom: the zoom is the computed zoom of every
+      // ancestor, which is the costly path.
+      const atStart = counted(() => scroller.dispatchEvent(pointer('pointerdown', 300)));
+      expect(atStart).toBeGreaterThan(0);
+
+      const moves = counted(() => {
+        for (const x of [280, 250, 200, 150]) scroller.dispatchEvent(pointer('pointermove', x));
+      });
+      expect(moves).toBe(0);
+      expect(carousel.element.dataset.dragging).toBe('true');
+      expect(scroller.scrollLeft).toBe(150);
+
+      scroller.dispatchEvent(pointer('pointerup', 150));
+      carousel.destroy();
+    });
+  });
+
+  // A slide holds any content: the keys a control inside it uses are that
+  // control's, and the carousel must leave them alone.
+  describe('keys inside a control in a slide', () => {
+    const withControl = (html: string) => {
+      const carousel = createCarousel({ slides: [{ content: html }, { image: 'b.jpg' }, { image: 'c.jpg' }] });
+      document.body.appendChild(carousel.element);
+      sized(carousel, 600);
+      const items = [...carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item')];
+      return { carousel, items, control: items[0]!.querySelector<HTMLElement>('[data-control]')! };
+    };
+    const press = (target: HTMLElement, key: string): KeyboardEvent => {
+      const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const controls: Record<string, string> = {
+      'a text input': '<input data-control type="text" value="abc">',
+      'an input with no type': '<input data-control value="abc">',
+      'a textarea': '<textarea data-control>abc</textarea>',
+      'a select': '<select data-control><option>a</option><option>b</option></select>',
+      'a range input': '<input data-control type="range" min="0" max="100" value="50">',
+      'a radio button in a group': '<input data-control type="radio" name="size" checked><input type="radio" name="size">',
+      'a video with controls': '<video data-control controls tabindex="0"></video>',
+      'an audio player with controls': '<audio data-control controls tabindex="0"></audio>',
+    };
+
+    for (const [name, html] of Object.entries(controls)) {
+      test(`${name} keeps the arrows, Home and End`, () => {
+        const { carousel, control } = withControl(html);
+        control.focus();
+        for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+          const event = press(control, key);
+          expect(event.defaultPrevented).toBe(false);
+          expect(carousel.getCurrentSlide()).toBe(0);
+          expect(document.activeElement).toBe(control);
+        }
+        carousel.destroy();
+      });
+    }
+
+    test('editable content keeps the arrows, Home and End', () => {
+      const { carousel, control } = withControl('<div data-control contenteditable="true">abc</div>');
+      // JSDOM does not compute isContentEditable.
+      Object.defineProperty(control, 'isContentEditable', { value: true });
+      for (const key of ['ArrowRight', 'End']) {
+        expect(press(control, key).defaultPrevented).toBe(false);
+        expect(carousel.getCurrentSlide()).toBe(0);
+      }
+      carousel.destroy();
+    });
+
+    test('a control inside another element\'s shadow tree is found through the composed path', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'open' }).append(input);
+      const event = press(input, 'ArrowRight');
+      expect(event.defaultPrevented).toBe(false);
+      expect(carousel.getCurrentSlide()).toBe(0);
+      carousel.destroy();
+    });
+
+    // A custom slider, tab list or menu in a slide handles its own arrows and
+    // cancels them: the carousel must not act on a key that was already used.
+    test('a key a control in the slide already handled is left alone', () => {
+      const { carousel, control } = withControl('<div data-control role="slider" tabindex="0"></div>');
+      control.addEventListener('keydown', (event) => event.preventDefault());
+      for (const key of ['ArrowRight', 'End']) {
+        press(control, key);
+        expect(carousel.getCurrentSlide()).toBe(0);
+        expect(document.activeElement === carousel.element.querySelectorAll('.mtrl-carousel__item')[1]).toBe(false);
+      }
+      carousel.destroy();
+    });
+
+    // The limit: a closed shadow root hides the control. The carousel sees its
+    // host only, and navigates as it does from any other element in a slide.
+    test('a control inside a closed shadow root is not seen: its host navigates', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'closed' }).append(input);
+      expect(press(input, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a video without controls does not keep the keys', () => {
+      const { carousel, control } = withControl('<video data-control tabindex="0"></video>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a button or a checkbox in a slide does not keep them, and the slide itself still navigates', () => {
+      const { carousel, items, control } = withControl('<input data-control type="checkbox"><button>Open</button>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+
+      expect(press(items[1]!, 'ArrowLeft').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(0);
+      expect(press(items[0]!.querySelector('button')!, 'End').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(2);
+      carousel.destroy();
+    });
+  });
+
   test('removing and updating slides relabels them', () => {
     const carousel = createCarousel({ slides });
     carousel.removeSlide(0);
