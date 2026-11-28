@@ -6789,7 +6789,6 @@ try {
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
           const failures: string[] = [];
           const surface = await role("surface");
-          const container = await role("surface-container");
           const selectedColor = await role("secondary-container");
           const expectLook = (state: string, got: Look, want: Record<string, string>, selected?: string): void => {
             for (const row of got.rows) {
@@ -6798,7 +6797,9 @@ try {
               if (row.row !== radius) failures.push(`${where} ${state} ${row.headline} row ${row.row} != ${radius}`);
               if (row.action !== radius) failures.push(`${where} ${state} ${row.headline} action ${row.action} != ${radius}`);
               if (row.layer !== radius) failures.push(`${where} ${state} ${row.headline} layer ${row.layer} != ${radius}`);
-              const color = row.headline === selected ? selectedColor : segmented ? container : surface;
+              // Both tones' default is surface; the surface-container opt-in has
+              // its own block below.
+              const color = row.headline === selected ? selectedColor : surface;
               if (row.background !== color) failures.push(`${where} ${state} ${row.headline} background ${row.background} != ${color}`);
             }
             const gap = segmented ? 2 : 0;
@@ -6845,7 +6846,7 @@ try {
           }
           assert.deepEqual(failures, [], `${where}: the rows' and state layers' corners, the gap and the colours`);
           check(segmented
-            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface-container; a divider and a subheader end a group; the list paints nothing`
+            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface; a divider and a subheader end a group; the list paints nothing`
             : `list: ${where}, square rows, a selected row 16px on every corner, no gap, and the list paints nothing`);
         }
       }
@@ -6895,7 +6896,7 @@ try {
             ["surface-container", "surface-container"],
           ] as const;
       for (const [tone, markupOrTone] of tones) {
-        await fresh(page, kind === "element" ? markupOrTone as string : `<div id="factory"></div>`);
+        await fresh(page, `<div id="park" style="height:120px"></div>${kind === "element" ? markupOrTone as string : `<div id="factory"></div>`}`);
         if (kind === "factory") {
           await page.evaluate((tone) => {
             const w = window as unknown as Win & { mtrl: { createList: (c: object) => { element: HTMLElement } } };
