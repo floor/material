@@ -4,7 +4,9 @@
 // the checks of the components its diff touches, and a small smoke set. The
 // full matrix runs where a merge is decided: in the merge queue
 // (`merge_group`), on a push to main, nightly, and on a pull request that
-// carries the `full-ci` label.
+// carries the `full-ci` label. The fast tier is off until the repository
+// variable CI_FAST_TIER is `1`: before that every pull request runs the full
+// matrix, as it always did.
 //
 // The browser matrix lives here, not in the workflow: the `changes` job runs
 // `bun scripts/ci-checks.ts select` and hands the result to the `browser` job
@@ -15,6 +17,7 @@
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { join, posix } from "node:path";
 
 export interface Group {
   /** The job's name: `browser (<group>)`. */
@@ -188,22 +191,66 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
 /** The check that re-measures the conformance matrix. */
 const CONFORMANCE = "conformance";
 
+/** For each component folder, the component folders it imports directly; `"*"` stands for the components' barrel. */
+export type Imports = ReadonlyMap<string, ReadonlySet<string>>;
+
 /**
- * What a change to package.json asks for. When nothing but commands of
- * browser checks changed (a check gains a script, a new check is wired in),
- * those checks; undefined for any other change, which runs the full matrix.
+ * Reads the imports between component folders from the source, so a change to
+ * one component also selects the components built on it. TypeScript: every
+ * `from "…"`, `import "…"` and `import("…")` under src/components/<name>/.
+ * Sass: every `@use`, `@forward` and `@import` between the stylesheets of
+ * src/styles/components.
  */
-export const checksOfPackageChange = (base: PackageFile | undefined, head: PackageFile): string[] | undefined => {
-  if (!base) return undefined;
-  const rest = (file: PackageFile): string => JSON.stringify({ ...file, scripts: undefined });
-  if (rest(base) !== rest(head)) return undefined;
-  const names = new Set([...Object.keys(base.scripts ?? {}), ...Object.keys(head.scripts ?? {})]);
-  const changed = [...names].filter((name) => base.scripts?.[name] !== head.scripts?.[name]);
-  const known = new Set(everyCheck());
-  return changed.every((name) => known.has(name)) ? changed : undefined;
+export const componentImports = async (components: ReadonlySet<string>): Promise<Map<string, Set<string>>> => {
+  const imports = new Map<string, Set<string>>();
+  const add = (from: string, to: string): void => {
+    if (from === to) return;
+    let set = imports.get(from);
+    if (!set) imports.set(from, (set = new Set()));
+    set.add(to);
+  };
+  for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan({ cwd: "src/components" })) {
+    const owner = file.split("/")[0]!;
+    if (!components.has(owner)) continue;
+    const text = await Bun.file(join("src/components", file)).text();
+    for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
+      const specifier = match[1]!;
+      if (!specifier.startsWith(".")) continue;
+      const target = posix.normalize(posix.join("src/components", posix.dirname(file), specifier));
+      if (target === "src/components" || target === "src/components/index" || target === "src/components/index.ts") add(owner, "*");
+      const folder = /^src\/components\/([^/]+)/.exec(target)?.[1];
+      if (folder && components.has(folder)) add(owner, folder);
+    }
+  }
+  for await (const file of new Bun.Glob("_*.scss").scan({ cwd: "src/styles/components" })) {
+    const owner = file.replace(/^_|\.scss$/g, "");
+    if (!components.has(owner)) continue;
+    const text = await Bun.file(join("src/styles/components", file)).text();
+    for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
+      const name = posix.basename(match[1]!).replace(/^_|\.scss$/g, "");
+      // Only a sibling stylesheet: `../abstract/…` and `sass:…` are not components.
+      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(match[1]!) && components.has(name)) add(owner, name);
+    }
+  }
+  return imports;
 };
 
-export interface PackageFile { scripts?: Record<string, string>; [key: string]: unknown }
+/** The components that import any of `names`, directly or through other components. */
+export const dependentsOf = (names: ReadonlySet<string>, imports: Imports): Set<string> => {
+  const reached = new Set(names);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [component, imported] of imports) {
+      if (reached.has(component)) continue;
+      if (imported.has("*") || [...imported].some((name) => reached.has(name))) {
+        reached.add(component);
+        grew = true;
+      }
+    }
+  }
+  for (const name of names) reached.delete(name);
+  return reached;
+};
 
 export interface SelectInput {
   /** The changed files, or undefined when the run is not a pull request's. */
@@ -212,49 +259,53 @@ export interface SelectInput {
   labels?: readonly string[];
   /** The workflow already decided to run everything (a release, a base that could not be read). */
   runAll?: boolean;
+  /** The fast tier is switched on for the repository. Off, every pull request runs the full matrix. */
+  fastTier?: boolean;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
-  /** package.json at the base and at the head, when the diff changes it. */
-  packages?: { base?: PackageFile; head: PackageFile };
+  /** The imports between component folders, from `componentImports`. */
+  imports: Imports;
 }
 
-export const select = ({ files, labels = [], runAll = false, components, scripts, packages }: SelectInput): Selection => {
+export const select = ({ files, labels = [], runAll = false, fastTier = false, components, scripts, imports }: SelectInput): Selection => {
   if (!files) return whole("not a pull request: the full matrix");
+  if (!fastTier) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`);
   const checks = new Set<string>();
-  const touched = new Set<string>();
-  let library = false;
+  const changed = new Set<string>();
   for (const file of files) {
-    if (file === "package.json" && packages) {
-      const commands = checksOfPackageChange(packages.base, packages.head);
-      if (commands) {
-        for (const check of commands) checks.add(check);
-        continue;
-      }
-    }
     const asked = classify(file, components, scripts);
     if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
-    if (asked.kind === "component") {
-      if (NO_CHECK_OF_ITS_OWN.includes(asked.name)) return whole(`the ${asked.name} component has no browser check of its own`);
-      touched.add(asked.name);
-      library = true;
-    }
+    if (asked.kind === "component") changed.add(asked.name);
+  }
+  // A component that imports a changed one can break with it: it is touched too.
+  const dependents = dependentsOf(changed, imports);
+  const touched = new Set([...changed, ...dependents]);
+  for (const name of touched) {
+    if (!NO_CHECK_OF_ITS_OWN.includes(name)) continue;
+    return whole(changed.has(name)
+      ? `the ${name} component has no browser check of its own`
+      : `${name}, which is built on a changed component, has no browser check of its own`);
   }
   for (const [check, covered] of Object.entries(COVERS)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
   }
-  if (library) for (const check of SMOKE) checks.add(check);
-  const names = [...touched].sort().join(", ");
+  if (touched.size) for (const check of SMOKE) checks.add(check);
+  const names = [...changed].sort().join(", ");
+  const built = dependents.size ? `, and ${[...dependents].sort().join(", ")} built on ${changed.size > 1 ? "them" : "it"}` : "";
   return {
     full: false,
-    reason: checks.size ? `the fast tier${names ? ` for ${names}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
+    reason: checks.size ? `the fast tier${names ? ` for ${names}${built}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
     checks: everyCheck().filter((check) => checks.has(check)),
     matrix: matrixOf(checks),
   };
 };
+
+/** The repository variable that switches the fast tier on, when it is `1`. */
+export const FAST_TIER_VARIABLE = "CI_FAST_TIER";
 
 /** The folders of src/components, read from the checkout. */
 export const componentFolders = async (): Promise<Set<string>> => {
@@ -265,32 +316,28 @@ export const componentFolders = async (): Promise<Set<string>> => {
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
 // named by CI_CHANGED_FILES (one per line; unset or missing when the run is
-// not a pull request's), the base's package.json from the file named by
-// CI_BASE_PACKAGE, the labels from CI_LABELS (space separated) and
-// CI_RUN_ALL, and writes `full` and `browser_matrix` to GITHUB_OUTPUT.
+// not a pull request's), the labels from CI_LABELS (space separated),
+// CI_RUN_ALL and CI_FAST_TIER, and writes to GITHUB_OUTPUT: `full`, `browser`
+// (whether any browser check runs) and `browser_matrix`.
 if (import.meta.main && process.argv[2] === "select") {
   const list = process.env.CI_CHANGED_FILES;
   const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
-  const head = await Bun.file("package.json").json() as PackageFile & { scripts: Record<string, string> };
-  const { scripts } = head;
-  const basePath = process.env.CI_BASE_PACKAGE;
-  let base: PackageFile | undefined;
-  try {
-    if (basePath && existsSync(basePath)) base = JSON.parse(readFileSync(basePath, "utf8")) as PackageFile;
-  } catch {
-    // An unreadable base leaves package.json as a change nobody can read: the full matrix.
-  }
+  const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+  const components = await componentFolders();
   const result = select({
     files,
-    packages: { base, head },
     labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
     runAll: process.env.CI_RUN_ALL === "true",
-    components: await componentFolders(),
+    fastTier: process.env.CI_FAST_TIER === "1",
+    components,
     scripts,
+    imports: await componentImports(components),
   });
   console.log(result.reason);
   for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = result.matrix.map((group) => ({ group: group.group, browsers: group.browsers, checks: group.checks.join(" "), args: group.args ?? "" }));
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
+  }
 }

@@ -6,14 +6,18 @@
 # The work is split into parallel jobs, so a run takes as long as its slowest job
 # rather than the sum of every step. `changes` classifies a pull request's diff.
 #
-# Two tiers. A pull request runs the fast tier: types, lint, the whole unit
-# suite, the build and the package checks, and only the browser checks of the
-# components its diff touches (scripts/ci-checks.ts holds the browser matrix
-# and the rules). The full matrix, comparators included, runs where a merge is
-# decided: in the merge queue (`merge_group`), on a push to main, nightly, when
-# the package version changed, and on a pull request that carries the `full-ci`
-# label. A change to shared code, or to anything the rules do not know, runs
-# the full matrix on the pull request too. `ci-ok`
+# Two tiers, the second behind a switch. With the repository variable
+# CI_FAST_TIER set to `1`, a pull request runs the fast tier: types, lint, the
+# whole unit suite, the build and the package checks, and only the browser
+# checks of the components its diff touches and of the components built on
+# them (scripts/ci-checks.ts holds the browser matrix and the rules). The full
+# matrix, comparators included, then runs where a merge is decided: in the
+# merge queue (`merge_group`), on a push to main, nightly, when the package
+# version changed, and on a pull request that carries the `full-ci` label. A
+# change to shared code, or to anything the rules do not know, runs the full
+# matrix on the pull request too. Without the variable every pull request runs
+# the full matrix, as before: the fast tier is switched on together with the
+# merge queue, which is what makes it safe. `ci-ok`
 # waits for every job and passes when each one succeeded or was skipped, so a
 # skipped browser job does not leave a required check pending. `check` mirrors
 # `ci-ok` and is still the status the main ruleset requires; branch protection
@@ -72,6 +76,7 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       run_all: ${{ steps.classify.outputs.run_all }}
       full: ${{ steps.select.outputs.full }}
+      browser: ${{ steps.select.outputs.browser }}
       browser_matrix: ${{ steps.select.outputs.browser_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,8 +117,6 @@ jobs:
           names=$(printf '%s\n' "$status" | awk -F '\t' '$1 ~ /^[RC]/ { print $2; print $3; next } NF >= 2 { print $2 }')
           # The list the selection step reads. No file means every check.
           printf '%s\n' "$names" > "$RUNNER_TEMP/changed-files.txt"
-          # The base's package.json, so a change that only rewires a check's command is read as that.
-          git show "$BASE_SHA:package.json" > "$RUNNER_TEMP/base-package.json" 2> /dev/null || rm -f "$RUNNER_TEMP/base-package.json"
           library=false
           checks=false
           docs_only=true
@@ -177,7 +180,8 @@ jobs:
         id: select
         env:
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
-          CI_BASE_PACKAGE: ${{ runner.temp }}/base-package.json
+          # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
+          CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
           CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           CI_RUN_ALL: ${{ steps.classify.outputs.run_all }}
         run: bun scripts/ci-checks.ts select
@@ -311,13 +315,22 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          GH_TOKEN: ${{ github.token }}
+          # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
         run: |
           base="$BASE_SHA"
           if [[ "$base" =~ ^0+$ ]]; then base="$GITHUB_SHA"; fi
           tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          # The merge queue tests the tree that reaches main: a release is a
+          # candidate there as it is on its pull request.
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
+            if [ -n "$number" ]; then PR_TITLE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.title // ""' || true); fi
+          fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
             base_version=$(git show "$base:package.json" | jq -er .version)
             head_version=$(jq -er .version package.json)
             if [[ "$PR_TITLE" == release:* || "$base_version" != "$head_version" ]]; then
@@ -427,6 +440,12 @@ jobs:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
         run: bun run size:report
+      # No pull request ran this check (the nightly runs it, on main only), so a
+      # release into another branch could be tagged with combined pins that did
+      # not match what it built. A release candidate checks them where it is tested.
+      - name: Combined stylesheet pins on a release candidate
+        if: steps.release.outputs.candidate == 'true'
+        run: bun run combined-stylesheet-pins:check
       - name: Check for a size report
         id: size-report
         if: always()
@@ -503,7 +522,7 @@ jobs:
     needs: [build, changes]
     # Skipped when no browser check is needed: a change to documents or to unit
     # tests only, or a pull request whose selection is empty.
-    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser_matrix != '[]' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
@@ -852,6 +871,19 @@ jobs:
             if [ '${{ needs.static.result }}:${{ needs.tests.result }}:${{ needs.build.result }}:${{ needs.package.result }}' != success:success:success:success ]; then
               echo '::error::Full CI requires successful static, tests, build and package jobs'
               exit 1
+            fi
+            # Fail closed: a job this run was meant to run may not be skipped.
+            # `skipped` is accepted above only for a job the run did not need.
+            require() {
+              [ "$1" = success ] || { echo "::error::$2 was meant to run and is $1"; exit 1; }
+            }
+            require "${{ needs.identity.result }}" identity
+            require "${{ needs.ssr-worker.result }}" ssr-worker
+            # The path filter of the changes job: a change to documents alone needs no browser.
+            affected='${{ needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'
+            if [ "$affected" = true ]; then
+              if [ '${{ needs.changes.outputs.browser }}' = true ]; then require "${{ needs.browser.result }}" browser; fi
+              if [ '${{ needs.changes.outputs.full }}' = true ]; then require "${{ needs.comparators.result }}" comparators; fi
             fi
           fi
 

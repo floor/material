@@ -5,12 +5,15 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
-import { COVERS, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, select } from "../../scripts/ci-checks";
+import { COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
 const every = GROUPS.flatMap((group) => [...group.checks]);
-const pick = (files: string[], extra: { labels?: string[]; runAll?: boolean } = {}) => select({ files, components, scripts, ...extra });
+const imports = await componentImports(components);
+// The fast tier switched on, as the repository variable does, with the imports the source really has.
+const pick = (files: string[], extra: { labels?: string[]; runAll?: boolean; fastTier?: boolean } = {}) =>
+  select({ files, components, scripts, imports, fastTier: true, ...extra });
 
 describe("the browser matrix", () => {
   test("names each group once, and each check in exactly one group", () => {
@@ -139,7 +142,7 @@ describe("what runs the full matrix", () => {
   });
 
   test("a run that is not a pull request's, and an empty diff", () => {
-    expect(select({ components, scripts }).full).toBe(true);
+    expect(select({ components, scripts, imports, fastTier: true }).full).toBe(true);
     expect(pick([]).full).toBe(true);
   });
 
@@ -154,49 +157,88 @@ describe("what runs the full matrix", () => {
   });
 });
 
-describe("the conformance data, and package.json", () => {
+describe("the conformance data", () => {
   test("the conformance data and its modules run the conformance check, with its arguments", () => {
     const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["conformance"]);
     expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" }]);
   });
+});
 
-  const head = { name: "material", version: "1.0.0", dependencies: { a: "1" }, scripts: { ...scripts } };
-  const withPackage = (base: Record<string, unknown> | undefined, files = ["package.json"]) =>
-    select({ files, components, scripts, packages: { base, head } });
+describe("the switch", () => {
+  test("off, every pull request runs the full matrix, whatever it touches", () => {
+    for (const files of [["src/components/carousel/carousel.ts"], ["docs/guide.md"], ["test/core/utils.test.ts"]]) {
+      const result = select({ files, components, scripts, imports });
+      expect(result.full).toBe(true);
+      expect(result.reason).toContain(FAST_TIER_VARIABLE);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    }
+    expect(pick(["src/components/carousel/carousel.ts"], { fastTier: false }).full).toBe(true);
+  });
 
-  test("a package.json whose only change is a browser check's command runs that check", () => {
-    const base = { ...head, scripts: { ...scripts, "tooltip:check": "bun run scripts/check-tooltip.ts" } };
-    const result = withPackage(base);
+  test("on, the same change runs the fast tier", () => {
+    expect(pick(["src/components/carousel/carousel.ts"]).full).toBe(false);
+  });
+});
+
+describe("imports between components", () => {
+  // The case a reviewer proved: breaking menu/on-demand.ts fails select:check
+  // (the select loads its menu through it), and a selection by folder name
+  // ran the menu's checks only.
+  test("a change to menu/on-demand.ts also runs the checks of the select and the split button", () => {
+    expect(imports.get("select")?.has("menu")).toBe(true);
+    expect(imports.get("split-button")?.has("menu")).toBe(true);
+    const result = pick(["src/components/menu/on-demand.ts"]);
+    if (result.full) {
+      // Something built on the menu has no check of its own: everything runs, which covers both.
+      expect(result.checks).toContain("select:check");
+      expect(result.checks).toContain("split-button:check");
+      return;
+    }
+    expect(result.checks).toContain("select:check");
+    expect(result.checks).toContain("split-button:check");
+    expect(result.checks).toContain("menu-deferred:check");
+    expect(result.reason).toContain("built on it");
+  });
+
+  test("reads an import from a file anywhere in a component's folder", () => {
+    for (const [component, imported] of imports) {
+      expect(components.has(component)).toBe(true);
+      for (const name of imported) expect(name === "*" || components.has(name)).toBe(true);
+      expect(imported.has(component)).toBe(false);
+    }
+    expect(imports.size).toBeGreaterThan(5);
+  });
+
+  const graph = new Map<string, Set<string>>([
+    ["select", new Set(["menu"])],
+    ["split-button", new Set(["menu", "button"])],
+    ["datepicker", new Set(["select"])],
+    ["text-field", new Set(["slider"])],
+    ["tabs", new Set(["*"])],
+  ]);
+  const withGraph = (files: string[]) => select({ files, components, scripts, imports: graph, fastTier: true });
+
+  test("follows imports through other components", () => {
+    expect([...dependentsOf(new Set(["menu"]), graph)].sort()).toEqual(["datepicker", "select", "split-button", "tabs"]);
+    const result = withGraph(["src/components/menu/menu.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks).toEqual(["tooltip:check"]);
+    for (const check of ["menu-deferred:check", "select:check", "split-button:check", "datepicker-deferred:check", "tabs:check"]) expect(result.checks).toContain(check);
+    expect(result.checks).not.toContain("slider:check");
   });
 
-  test("a browser check that package.json gains runs", () => {
-    const { "slider:check": _dropped, ...before } = scripts;
-    expect(withPackage({ ...head, scripts: before }).checks).toEqual(["slider:check"]);
+  test("a component that imports the components' barrel is built on every component", () => {
+    expect(withGraph(["src/components/carousel/carousel.ts"]).checks).toContain("tabs:check");
   });
 
-  test("a conformance patch runs its component, the conformance check and the checks it rewired", () => {
-    const base = { ...head, scripts: { ...scripts, "tooltip:check": "bun run scripts/check-tooltip.ts" } };
-    const result = withPackage(base, [
-      ".changes/tooltip.md", "conformance/matrix.json", "package.json", "scripts/check-tooltip-conformance.ts",
-      "scripts/fixtures/sass-config-baseline.json", "src/components/tooltip/api.ts", "src/styles/components/_tooltip.scss",
-    ]);
-    expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["conformance", "consumer:check", "core:check", "tooltip-hide-delay:check", "tooltip-menu:check", "tooltip:check"]);
+  test("a dependent with no check of its own runs the full matrix", () => {
+    const result = withGraph(["src/components/slider/slider.ts"]);
+    expect(result.full).toBe(true);
+    expect(result.reason).toContain("text-field");
   });
 
-  const everything: Record<string, Record<string, unknown> | undefined> = {
-    "a version change": { ...head, version: "0.9.0" },
-    "a dependency change": { ...head, dependencies: { a: "0" } },
-    "a script the browser matrix does not run": { ...head, scripts: { ...scripts, build: "something else" } },
-    "a base that could not be read": undefined,
-  };
-  for (const [name, base] of Object.entries(everything)) {
-    test(`${name} in package.json runs the full matrix`, () => {
-      expect(withPackage(base).full).toBe(true);
-    });
-  }
+  test("a stylesheet change follows the same imports", () => {
+    expect(withGraph(["src/styles/components/_menu.scss"]).checks).toContain("select:check");
+  });
 });
