@@ -1008,7 +1008,7 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | Everything the root exports (`export * from 'material'`), without code splitting | 137.9 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.4 kB |
+| `material/styles/base` and `material/styles/button` | 5.5 kB |
 | `material/styles`, the full stylesheet | 61.5 kB |
 <!-- /sizes -->
 
