@@ -9,6 +9,10 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import "../../../../dist/elements/css/icon-button.js";
+import { defineIconButton } from "../../../../dist/elements/index.js";
+
+defineIconButton();
 await initPage({ name: "app-bar" });
 const main = document.getElementById("tp-main");
 const variants = section(main, "Variants & sizes");

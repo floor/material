@@ -147,12 +147,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
           },
           "material": {
-            "value": "16px",
+            "value": "4px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The leading edge measurement starts at the navigation target.",
           "issue": null
@@ -199,7 +199,7 @@
             "value": "4dp",
             "url": "https://m3.material.io/components/app-bars/specs",
             "section": "Small top app bar",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "4dp",
@@ -209,12 +209,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
           },
           "material": {
-            "value": "16px",
+            "value": "4px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
           "issue": null
@@ -323,7 +323,7 @@
             "value": "16dp",
             "url": "https://m3.material.io/components/app-bars/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "16dp",
@@ -333,12 +333,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3615"
           },
           "material": {
-            "value": "32px",
+            "value": "16px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "Compose adds title inset to the outer row padding for a combined 16 dp.",
           "issue": null
@@ -354,7 +354,7 @@
             "value": "16dp",
             "url": "https://m3.material.io/components/app-bars/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "16dp",
@@ -364,12 +364,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3615"
           },
           "material": {
-            "value": "32px",
+            "value": "16px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "Compose adds title inset to the outer row padding for a combined 16 dp.",
           "issue": null
@@ -385,7 +385,7 @@
             "value": "4dp",
             "url": "https://m3.material.io/components/app-bars/specs",
             "section": "Small top app bar",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": "4dp",
@@ -395,12 +395,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
           },
           "material": {
-            "value": "16px",
+            "value": "4px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
           "issue": null
