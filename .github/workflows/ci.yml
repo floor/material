@@ -493,7 +493,7 @@ jobs:
             browsers: chromium webkit
             checks: carousel-reference:check
           - group: components-b
-            browsers: chromium
+            browsers: chromium webkit
             checks: consumer:check tabs:check tooltip:check tooltip-menu:check drawer:check navigation-bar:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check dialog-small-viewport:check switch-transition:check bottom-sheet:check
           - group: navigation-rail
             browsers: chromium webkit

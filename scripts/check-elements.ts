@@ -10474,7 +10474,7 @@ try {
       targetCenter: { x: number; y: number }; tooltipCenter: { x: number; y: number };
       target: { top: number; bottom: number; left: number; right: number };
       tooltip: { top: number; bottom: number; left: number; right: number };
-      arrowCenter: { x: number; y: number }; widthShown: number; widthReadWhenPlaced: number;
+      hasCaret: boolean; widthShown: number; widthReadWhenPlaced: number;
       layoutWidth: number; naturalWidth: number; lineCount: number; margin: number; reducedMotion: boolean; transitionDuration: string;
       popoverOpen: boolean;
     };
@@ -10531,7 +10531,6 @@ try {
         const target = document.getElementById("tooltip-geometry-target") as HTMLElement;
         const t = target.getBoundingClientRect();
         const r = surface.getBoundingClientRect();
-        const arrow = (surface.querySelector('[class*="__arrow"]') as HTMLElement).getBoundingClientRect();
         const style = getComputedStyle(surface);
         const lineCount = (surface.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight);
         const marginName = ({ top: "marginBottom", bottom: "marginTop", left: "marginRight", right: "marginLeft" } as const)[position];
@@ -10540,7 +10539,7 @@ try {
           tooltipCenter: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
           target: { top: t.top, bottom: t.bottom, left: t.left, right: t.right },
           tooltip: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
-          arrowCenter: { x: arrow.left + arrow.width / 2, y: arrow.top + arrow.height / 2 },
+          hasCaret: !!surface.querySelector(".mtrl-tooltip__arrow"),
           widthShown: r.width, widthReadWhenPlaced, layoutWidth: surface.offsetWidth, naturalWidth,
           lineCount, margin: parseFloat(style[marginName]),
           reducedMotion, transitionDuration: style.transitionDuration, popoverOpen: surface.matches(":popover-open"),
@@ -10549,12 +10548,11 @@ try {
         return result;
       }, { ...setup, position: scenario.position });
       console.log(`  tooltip geometry ${scenario.name}: ${JSON.stringify(measured)}`);
+      if (measured.hasCaret) failures.push(`${scenario.name}: a default tooltip rendered a caret`);
       const cross = scenario.position === "top" || scenario.position === "bottom" ? "x" : "y";
       if (!scenario.edge) {
         const delta = measured.tooltipCenter[cross] - measured.targetCenter[cross];
         if (Math.abs(delta) > 1) failures.push(`${scenario.name}: cross-axis centre delta ${delta.toFixed(2)} px`);
-        const arrowDelta = measured.arrowCenter[cross] - measured.targetCenter[cross];
-        if (Math.abs(arrowDelta) > 1) failures.push(`${scenario.name}: arrow delta ${arrowDelta.toFixed(2)} px`);
         const gap = ({
           top: measured.target.top - measured.tooltip.bottom,
           bottom: measured.tooltip.top - measured.target.bottom,
