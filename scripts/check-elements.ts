@@ -6789,7 +6789,6 @@ try {
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
           const failures: string[] = [];
           const surface = await role("surface");
-          const container = await role("surface-container");
           const selectedColor = await role("secondary-container");
           const expectLook = (state: string, got: Look, want: Record<string, string>, selected?: string): void => {
             for (const row of got.rows) {
@@ -6798,7 +6797,9 @@ try {
               if (row.row !== radius) failures.push(`${where} ${state} ${row.headline} row ${row.row} != ${radius}`);
               if (row.action !== radius) failures.push(`${where} ${state} ${row.headline} action ${row.action} != ${radius}`);
               if (row.layer !== radius) failures.push(`${where} ${state} ${row.headline} layer ${row.layer} != ${radius}`);
-              const color = row.headline === selected ? selectedColor : segmented ? container : surface;
+              // Both tones' default is surface; the surface-container opt-in has
+              // its own block below.
+              const color = row.headline === selected ? selectedColor : surface;
               if (row.background !== color) failures.push(`${where} ${state} ${row.headline} background ${row.background} != ${color}`);
             }
             const gap = segmented ? 2 : 0;
@@ -6845,7 +6846,7 @@ try {
           }
           assert.deepEqual(failures, [], `${where}: the rows' and state layers' corners, the gap and the colours`);
           check(segmented
-            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface-container; a divider and a subheader end a group; the list paints nothing`
+            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface; a divider and a subheader end a group; the list paints nothing`
             : `list: ${where}, square rows, a selected row 16px on every corner, no gap, and the list paints nothing`);
         }
       }
@@ -6879,6 +6880,38 @@ try {
         const tinted = (await look("Trio")).rows.map((row) => row.background);
         assert.deepEqual(tinted, ["rgb(1, 2, 3)", await role("secondary-container"), "rgb(1, 2, 3)"], `${variant} ${kind}: a colour on a wrapper`);
         check(`list: ${variant} ${kind}, --mtrl-list-item-container-color set to transparent on a wrapper paints no row background; the selected row keeps secondary-container`);
+      }
+    }
+
+    // A segmented row is surface; `tone: 'surface-container'` keeps the 3.16 tone.
+    // A standard list's rows are surface either way.
+    for (const kind of ["element", "factory"] as const) {
+      const tones = kind === "element"
+        ? [
+            ["surface", '<m-list variant="segmented" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+            ["surface-container", '<m-list variant="segmented" tone="surface-container" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+          ] as const
+        : [
+            ["surface", null],
+            ["surface-container", "surface-container"],
+          ] as const;
+      for (const [tone, markupOrTone] of tones) {
+        await fresh(page, `<div id="park" style="height:120px"></div>${kind === "element" ? markupOrTone as string : `<div id="factory"></div>`}`);
+        if (kind === "factory") {
+          await page.evaluate((tone) => {
+            const w = window as unknown as Win & { mtrl: { createList: (c: object) => { element: HTMLElement } } };
+            document.getElementById("factory")?.append(w.mtrl.createList({
+              variant: "segmented", ...(tone ? { tone } : {}), ariaLabel: "Trio", trackSelection: true,
+              items: [{ id: "a", headline: "First" }, { id: "b", headline: "Middle" }, { id: "c", headline: "Last" }],
+            }).element);
+          }, markupOrTone);
+        }
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        await park();
+        const want = tone === "surface" ? await role("surface") : await role("surface-container");
+        const rows = (await look("Trio")).rows.map((row) => row.background);
+        assert.deepEqual(rows, [want, want, want], `${kind} ${tone}: the unselected rows`);
+        check(`list: segmented ${kind}, tone ${tone}, the unselected rows paint ${tone}`);
       }
     }
 
@@ -10474,7 +10507,7 @@ try {
       targetCenter: { x: number; y: number }; tooltipCenter: { x: number; y: number };
       target: { top: number; bottom: number; left: number; right: number };
       tooltip: { top: number; bottom: number; left: number; right: number };
-      arrowCenter: { x: number; y: number }; widthShown: number; widthReadWhenPlaced: number;
+      hasCaret: boolean; widthShown: number; widthReadWhenPlaced: number;
       layoutWidth: number; naturalWidth: number; lineCount: number; margin: number; reducedMotion: boolean; transitionDuration: string;
       popoverOpen: boolean;
     };
@@ -10531,7 +10564,6 @@ try {
         const target = document.getElementById("tooltip-geometry-target") as HTMLElement;
         const t = target.getBoundingClientRect();
         const r = surface.getBoundingClientRect();
-        const arrow = (surface.querySelector('[class*="__arrow"]') as HTMLElement).getBoundingClientRect();
         const style = getComputedStyle(surface);
         const lineCount = (surface.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight);
         const marginName = ({ top: "marginBottom", bottom: "marginTop", left: "marginRight", right: "marginLeft" } as const)[position];
@@ -10540,7 +10572,7 @@ try {
           tooltipCenter: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
           target: { top: t.top, bottom: t.bottom, left: t.left, right: t.right },
           tooltip: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
-          arrowCenter: { x: arrow.left + arrow.width / 2, y: arrow.top + arrow.height / 2 },
+          hasCaret: !!surface.querySelector(".mtrl-tooltip__arrow"),
           widthShown: r.width, widthReadWhenPlaced, layoutWidth: surface.offsetWidth, naturalWidth,
           lineCount, margin: parseFloat(style[marginName]),
           reducedMotion, transitionDuration: style.transitionDuration, popoverOpen: surface.matches(":popover-open"),
@@ -10549,12 +10581,11 @@ try {
         return result;
       }, { ...setup, position: scenario.position });
       console.log(`  tooltip geometry ${scenario.name}: ${JSON.stringify(measured)}`);
+      if (measured.hasCaret) failures.push(`${scenario.name}: a default tooltip rendered a caret`);
       const cross = scenario.position === "top" || scenario.position === "bottom" ? "x" : "y";
       if (!scenario.edge) {
         const delta = measured.tooltipCenter[cross] - measured.targetCenter[cross];
         if (Math.abs(delta) > 1) failures.push(`${scenario.name}: cross-axis centre delta ${delta.toFixed(2)} px`);
-        const arrowDelta = measured.arrowCenter[cross] - measured.targetCenter[cross];
-        if (Math.abs(arrowDelta) > 1) failures.push(`${scenario.name}: arrow delta ${arrowDelta.toFixed(2)} px`);
         const gap = ({
           top: measured.target.top - measured.tooltip.bottom,
           bottom: measured.tooltip.top - measured.target.bottom,

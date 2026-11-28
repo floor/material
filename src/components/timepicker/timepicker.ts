@@ -48,6 +48,7 @@ const createTimePicker = (
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.orientation}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.format}`,
     ].join(" ");
+    dialogElement.toggleAttribute("data-default-dial-spring", baseConfig.dialSpring === "default-spatial");
     const modalElement = dialogElement;
 
     // In the component's own element unless a container is given, as the

@@ -127,6 +127,74 @@ const snapshot = (page: Page) => page.evaluate(() => {
   return readings;
 });
 
+async function checkSectionIndents(page: Page, engine: string) {
+  const readings = await page.evaluate(async () => {
+    const { createDrawer } = window as unknown as {
+      createDrawer: (config: object) => { element: HTMLElement; destroy: () => void };
+    };
+    const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+    const sections = [
+      { id: "title", selectable: false, icon: "" },
+      { id: "icon", selectable: false, icon },
+      { id: "selectable-title", selectable: true, icon: "" },
+      { id: "selectable-icon", selectable: true, icon },
+    ];
+    const fixture = document.createElement("div");
+    fixture.dir = "ltr";
+    document.body.append(fixture);
+    const factory = createDrawer({
+      variant: "standard", open: true,
+      items: [
+        { id: "top", label: "Top" },
+        ...sections.map(section => ({
+          ...section, type: "section", label: section.id, expanded: true,
+          items: [{ id: `${section.id}-child`, label: "Child" }],
+        })),
+      ],
+    });
+    const element = document.createElement("m-drawer");
+    element.setAttribute("open", "");
+    element.innerHTML = `<m-drawer-item value="top">Top</m-drawer-item>
+      ${sections.map(({ id, icon, selectable }) => `
+        <m-drawer-item value="${id}" label="${id}" expanded ${selectable ? "selectable" : ""} ${icon ? `icon='${icon}'` : ""}>
+          <m-drawer-item value="${id}-child">Child</m-drawer-item>
+        </m-drawer-item>`).join("")}`;
+    fixture.append(factory.element, element);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const cases = [];
+    const bounds = (root: ParentNode, id: string) =>
+      root.querySelector(`[data-id="${id}"] .mtrl-drawer__active-indicator`)!.getBoundingClientRect();
+    for (const dir of ["ltr", "rtl"]) {
+      fixture.dir = dir;
+      fixture.style.removeProperty("--mtrl-drawer-child-indent");
+      fixture.style.removeProperty("--mtrl-drawer-section-child-indent");
+      for (const mode of ["default", "icon override", "both overrides"]) {
+        if (mode === "icon override") fixture.style.setProperty("--mtrl-drawer-child-indent", "20px");
+        if (mode === "both overrides") fixture.style.setProperty("--mtrl-drawer-section-child-indent", "12px");
+        for (const [api, root] of [["factory", factory.element], ["element", element.shadowRoot!]] as const) {
+          const top = bounds(root, "top");
+          for (const { id, icon } of sections) {
+            const child = bounds(root, `${id}-child`);
+            const start = dir === "ltr" ? child.left - top.left : top.right - child.right;
+            const end = dir === "ltr" ? top.right - child.right : child.left - top.left;
+            const expected = icon ? (mode === "default" ? 12 : 20) : (mode === "both overrides" ? 12 : 0);
+            cases.push({ dir, mode, api, id, start, end, expected });
+          }
+        }
+      }
+    }
+    factory.destroy();
+    fixture.remove();
+    return cases;
+  });
+  for (const { dir, mode, api, id, start, end, expected } of readings) {
+    const label = `${engine} ${api} ${dir} ${mode}, ${id}`;
+    assert.ok(Math.abs(start - expected) <= 0.5, `${label}: start inset ${start}, expected ${expected}`);
+    assert.ok(Math.abs(end) <= 0.5, `${label}: end inset ${end}, expected 0`);
+  }
+  console.log(`${engine}: section child indents and aligned ends passed in all ${readings.length} factory and element cases`);
+}
+
 const run = async (page: Page, engine: string) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -180,6 +248,7 @@ const run = async (page: Page, engine: string) => {
     assert.equal(reading.borderRight, direction === "ltr" ? "1px" : "0px", `${engine}: element host (${direction}) — the border on the right`);
     assert.equal(reading.borderLeft, direction === "rtl" ? "1px" : "0px", `${engine}: element host (${direction}) — the border on the left`);
   }
+  await checkSectionIndents(page, engine);
   assert.deepEqual(errors, [], `${engine}: ${errors.join("\n")}`);
   console.log(`${engine}: divider 16 above and below, inset 28/28 in the standard and modal drawers, and a live element host keeps it through a direction toggle`);
 };
