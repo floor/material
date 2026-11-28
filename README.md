@@ -533,6 +533,12 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-button>` | `toggle` | boolean: a toggle button, dispatching `change` with `{ selected, value }` |
 | `<m-button>` | `selected` | boolean: the default state, while the `selected` property is the live one |
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
+| `<m-list>` | `row-spacing` | `uniform` (default), `lines` — a segmented list's row space: 10 dp on every row, or 8 dp and 12 dp on a three-line row |
+| `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
+
+A segmented list's rows have 10 dp of their own top and bottom space whatever their lines. `row-spacing="lines"` on `<m-list>` keeps the earlier space: `8 dp`, and 12 dp on a three-line row. The factory takes `rowSpacing: 'lines'` to the same end.
+
+A segmented list's unselected rows paint `surface`, as the token names. On the element, set `tone="surface-container"` to keep the earlier tone. The factory takes `tone: 'surface-container'` to the same end. `--mtrl-list-item-container-color` still overrides both.
 
 **Button accessibility.** The host forwards `aria-expanded` and `aria-haspopup`
 to the native button. It also forwards `aria-pressed`. This applies to buttons,
@@ -940,7 +946,11 @@ Sections open and close with the menu's reveal. Two CSS properties retune its ti
 
 The inline-start arrow returns focus to the section's chevron, or to a selectable header, and the inline-end arrow opens a section or enters its first enabled child.
 
-Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection. Set `--mtrl-drawer-child-indent` to change the child padding from its 28 px default.
+Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection.
+
+The child indent under a header with an icon defaults to 12 px. Set `--mtrl-drawer-child-indent` to change it. Under a section title without an icon, `--mtrl-drawer-section-child-indent` defaults to 0 px. Set it to 12 px for the Material 3 website’s indent.
+
+Selected destination labels use LabelLarge (500). Set `--mtrl-drawer-selected-label-weight: 700` on the drawer to restore the previous bold weight.
 
 ## Bottom app bar compatibility entry
 

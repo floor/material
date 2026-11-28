@@ -503,7 +503,7 @@ jobs:
             checks: tooltip-hide-delay:check
           - group: drawer-divider
             browsers: chromium webkit
-            checks: drawer-divider:check
+            checks: drawer-divider:check drawer-label-weight:check
           - group: slider
             browsers: chromium webkit
             checks: slider:check

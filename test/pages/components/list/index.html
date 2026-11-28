@@ -28,7 +28,14 @@ const roleOf = (color) => {
   if (color === token("on-surface")) return "OnSurface";
   if (color === token("on-secondary-container")) return "OnSecondaryContainer";
   if (color === token("on-surface-variant")) return "OnSurfaceVariant";
+  if (color === token("surface")) return "Surface";
+  if (color === token("surface-container")) return "SurfaceContainer";
   return color;
+};
+// The role the theme gives a colour, with the value it resolves to.
+const roleWithValue = (color) => {
+  const role = roleOf(color);
+  return role === color ? color : `${role} ${color}`;
 };
 const item = (root, id) => root.querySelector(`[data-id="${id}"]`);
 const gapOf = (row) => {
@@ -230,6 +237,72 @@ scenario(edge, {
     });
     list.element.id = "list-edge";
     body.append(list.element);
+  },
+});
+
+scenario(edge, {
+  title: "Segmented row space, and the row-spacing option",
+  lookFor: "a one-line and a three-line segmented row's top and bottom space, uniform and with row-spacing lines",
+  expected: "10/10 for both rows by default; 8/8 and 12/12 with row-spacing lines",
+  measure: () => {
+    const read = (root, id) => {
+      const list = document.getElementById(root);
+      const row = list?.querySelector(`[data-id="${id}"]`);
+      if (!row) return "no row";
+      const style = getComputedStyle(row);
+      return `${Math.round(parseFloat(style.paddingTop))}/${Math.round(parseFloat(style.paddingBottom))}`;
+    };
+    return `uniform one ${read("list-spacing-uniform", "one")} · three ${read("list-spacing-uniform", "three")}`
+      + ` · lines one ${read("list-spacing-lines", "one")} · three ${read("list-spacing-lines", "three")}`;
+  },
+  mount: (body) => {
+    const make = (id, rowSpacing) => {
+      const list = createList({
+        ariaLabel: `Segmented spacing ${id}`,
+        variant: "segmented",
+        ...(rowSpacing ? { rowSpacing } : {}),
+        items: [
+          { id: "one", headline: "One" },
+          { id: "three", headline: "Three", overline: "Over", supportingText: "Support" },
+        ],
+      });
+      list.element.id = `list-spacing-${id}`;
+      body.append(list.element);
+    };
+    make("uniform");
+    make("lines", "lines");
+  },
+});
+
+scenario(edge, {
+  title: "Segmented rest colour, and the tone option",
+  lookFor: "the unselected rows' tone and both padding edges, in a default segmented list and in one asking for the earlier tone",
+  expected: "Surface for the default; SurfaceContainer for tone surface-container; both edges read",
+  measure: () => {
+    const read = (root) => {
+      const list = document.getElementById(root);
+      const row = list?.querySelector(".mtrl-list__item:not(.mtrl-list__item--selected)");
+      if (!row) return "no row";
+      const style = getComputedStyle(row);
+      const top = Math.round(parseFloat(style.paddingTop));
+      const bottom = Math.round(parseFloat(style.paddingBottom));
+      return `${roleWithValue(style.backgroundColor)} ${top}/${bottom}`;
+    };
+    return `default ${read("list-tone-default")} · tone ${read("list-tone-earlier")}`;
+  },
+  mount: (body) => {
+    const make = (id, tone) => {
+      const list = createList({
+        ariaLabel: `Segmented ${id}`,
+        variant: "segmented",
+        ...(tone ? { tone } : {}),
+        items: [{ id: "one", headline: "One" }, { id: "two", headline: "Two" }],
+      });
+      list.element.id = `list-tone-${id}`;
+      body.append(list.element);
+    };
+    make("default");
+    make("earlier", "surface-container");
   },
 });
 </script>

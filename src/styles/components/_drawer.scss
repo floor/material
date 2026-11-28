@@ -495,7 +495,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
 
             .#{$component}__item-label {
-                font-weight: 700;
+                font-weight: var(--#{$component}-selected-label-weight, inherit);
             }
         }
 
@@ -642,8 +642,9 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     // Google's consoles: its rows line up with the top-level rows instead of
     // stepping in. A header with an icon keeps the child indent.
     &__group:not(:has(> &__item--header > &__item-icon, > &__item-row > &__item > &__item-icon)) > &__group-items &__item--child {
-        margin-inline-start: 12px;
-        width: calc(100% - 24px);
+        $indent: var(--#{base.$prefix}-drawer-section-child-indent, 0px);
+        margin-inline-start: calc(12px + #{$indent});
+        width: calc(100% - 24px - #{$indent});
     }
 
     &__item-chevron {
