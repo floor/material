@@ -311,11 +311,15 @@ $component: '#{base.$prefix}-time-picker';
     
   }
 
+  &__dialog[data-default-dial-spring] {
+    --#{$component}-dial-transition: #{m.spring(--#{$component}-angle, default-spatial)};
+  }
+
   // The DOM dial, m3.material.io's clock dial: a 256dp surface-container-
   // highest face with Body Large numbers, a 2dp primary track, an 8dp centre dot and
   // a 48dp primary handle; under the handle the numbers read on-primary. One
   // animated angle and radius place the track, the handle and that clipped copy, so
-  // they move together on the default spatial spring. A drag moves them directly.
+  // they move together on a spatial spring. A drag moves them directly.
   &__dial-face {
     position: relative;
     width: 256px;
@@ -327,7 +331,7 @@ $component: '#{base.$prefix}-time-picker';
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: m.spring(--#{$component}-angle, default-spatial);
+    transition: var(--#{$component}-dial-transition, m.spring(--#{$component}-angle, fast-spatial));
     transition-property: --#{$component}-angle, --#{$component}-radius;
 
     &--dragging { transition: none; }

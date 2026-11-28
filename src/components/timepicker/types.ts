@@ -137,6 +137,9 @@ export interface TimePickerConfig {
    */
   orientation?: TimePickerOrientation;
 
+  /** Dial hand spring. Use `default-spatial` to keep the previous motion. */
+  dialSpring?: "fast-spatial" | "default-spatial";
+
   /**
    * Title text for the time picker
    * @example 'Select departure time'

@@ -74,7 +74,7 @@ let dials = 0;
  * wrap (crossing the 24-hour rings in order), and Enter or Space selects, as in
  * Compose. A pointer can click or drag. One animated angle and radius place the
  * track, the handle and an on-primary copy of the labels clipped to the handle,
- * so they move together on the default spatial spring, the short way round.
+ * so they move together on a spatial spring along the shortest arc.
  */
 export const createDial = (options: DialOptions): Dial => {
   const { prefix, format } = options;
