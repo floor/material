@@ -112,8 +112,7 @@ const createIconButton = (config: IconButtonConfig): IconButtonComponent => {
       withIcon(baseConfig),
       withDisabled(baseConfig),
       withToggle(baseConfig),
-      // The stylesheet positions the root: the ripple reads no style to check.
-      withRipple(baseConfig, { positioned: true }),
+      withRipple(baseConfig),
       withLifecycle(),
       // Add width class if specified and not default
       (component) => {

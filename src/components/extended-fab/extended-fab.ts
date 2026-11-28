@@ -140,8 +140,7 @@ const createExtendedFab = (config: ExtendedFabConfig = {}): ExtendedFabComponent
           : undefined,
       })(component),
       withDisabled(fabConfig),
-      // The stylesheet positions the root: the ripple reads no style to check.
-      withRipple(fabConfig, { positioned: true }),
+      withRipple(fabConfig),
       withLifecycle(),
       comp => withAPI(getApiConfig(comp))(comp)
     )(fabConfig);
