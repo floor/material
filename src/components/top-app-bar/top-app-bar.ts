@@ -157,16 +157,25 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       onWindowScroll();
       stopFollowing = () => window.removeEventListener("scroll", onWindowScroll);
     } else if (typeof target === "string") {
-      // A selector. A scroll event does not bubble, so the listener is at the
-      // document in the capture phase: it also finds an element rendered
-      // after the bar.
+      // A selector, resolved in the bar's document. A scroll event does not
+      // bubble, so the listener is at the document in the capture phase: it
+      // finds an element rendered after the bar, and one that replaces the
+      // first. It does not reach into a shadow tree, whose scroll events stay
+      // inside it: a target there is given as the element.
       const owner = withLifecycleComponent.element.ownerDocument;
       const onAnyScroll = (event: Event) => {
-        const source = event.composedPath()[0];
-        if (source instanceof Element && source.matches(target)) applyScroll(source.scrollTop);
+        // The source is read by what it can do, not by its class: the document
+        // scrolls too and has no `matches`, and an element of another realm is
+        // not an instance of this one's Element.
+        const source = event.composedPath()[0] as Partial<Element> | undefined;
+        if (typeof source?.matches === "function" && source.matches(target)) {
+          applyScroll(source.scrollTop ?? 0);
+        }
       };
-      owner.addEventListener("scroll", onAnyScroll, { capture: true, passive: true });
+      // Read first: a selector the page cannot parse throws here, when the
+      // bar is created, and no listener is left behind.
       const present = owner.querySelector(target);
+      owner.addEventListener("scroll", onAnyScroll, { capture: true, passive: true });
       if (present) applyScroll(present.scrollTop);
       stopFollowing = () => owner.removeEventListener("scroll", onAnyScroll, { capture: true });
     } else {

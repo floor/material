@@ -43,11 +43,21 @@ export interface TopAppBarConfig {
   scrollable?: boolean;
   
   /**
-   * The element whose scrolling the bar follows, in place of the window's:
-   * the element itself, or a selector for it. A selector also finds an
-   * element rendered after the bar. The scrolled state, the compression of a
-   * medium or large bar and `scrollThreshold` then read that element's
+   * The element whose scrolling the bar follows, in place of the window's, as
+   * `scroll-target` does on `<m-app-bar>`: the scrolled state, the compression
+   * of a medium or large bar and `scrollThreshold` then read that element's
    * `scrollTop`. `scrollable: false` still follows nothing.
+   *
+   * - An element is followed wherever it is, a shadow tree included, until the
+   *   bar is destroyed. An element that takes its place is not followed.
+   * - A string is a selector (`"#list"`, where the attribute takes the id
+   *   `list`), resolved in the bar's document: it also finds an element
+   *   rendered after the bar, and one that replaces the first. It does not
+   *   reach into a shadow tree: give the element there.
+   *
+   * The state changes when the target scrolls. A target that is removed, or
+   * replaced by one at its top, leaves the bar as it was until the next
+   * scroll: `setScrollState(false)` resets it.
    */
   scrollTarget?: HTMLElement | string;
 

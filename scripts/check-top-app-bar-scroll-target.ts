@@ -1,14 +1,18 @@
 #!/usr/bin/env bun
 /**
- * Build first. `createTopAppBar({ scrollTarget })`: the bar follows the
- * scrolling of an element, as `<m-top-app-bar scroll-target>` does, where it
+ * Build first. `createAppBar({ scrollTarget })`: the bar follows the
+ * scrolling of an element, as `<m-app-bar scroll-target>` does, where it
  * otherwise follows the window's.
  *
  * A medium bar sits over a list that scrolls inside a fixed frame, on a page
  * that is itself taller than the viewport. Scrolling the list sets the bar's
  * scrolled state and compresses it; scrolling the list back restores it;
- * scrolling the window changes nothing. The target is given once as the
- * element and once as a selector for an element rendered after the bar.
+ * scrolling the window changes nothing; a destroyed bar follows nothing.
+ *
+ * The target is given as the element, as a selector for an element rendered
+ * after the bar, and as an element inside an open and a closed shadow tree.
+ * Then the limits the option documents: a selector does not reach into a
+ * shadow tree, and it follows the element that replaces the first.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -31,12 +35,95 @@ const server = Bun.serve({
     if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
     return new Response(
       `<!doctype html><html><head><link rel="stylesheet" href="/styles.css">
-<style>body{margin:0;height:3000px}#frame{width:360px;height:480px;display:flex;flex-direction:column}
-.list{flex:1;overflow:auto}.list>div{height:2000px}</style></head>
-<body><div id="frame"><div id="slot"></div></div>
+<style>body{margin:0;height:3000px}#frame{width:360px}</style></head>
+<body><div id="frame"><div id="slot"></div><div id="below"></div></div>
 <script type="module">
-import { createTopAppBar } from "/bar.js";
-window.createTopAppBar = createTopAppBar;
+import { createAppBar } from "/bar.js";
+const SCROLLED = "mtrl-top-app-bar--scrolled";
+const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+// The compression is a transition: wait until the bar's height stops changing.
+const settled = async (bar) => {
+  let last = -1;
+  for (let attempt = 0; attempt < 120; attempt++) {
+    await frames();
+    const height = bar.element.getBoundingClientRect().height;
+    if (height === last) break;
+    last = height;
+  }
+  return { scrolled: bar.element.classList.contains(SCROLLED), height: last };
+};
+const slot = document.getElementById("slot");
+const below = document.getElementById("below");
+const reset = () => { slot.replaceChildren(); below.replaceChildren(); window.scrollTo(0, 0); };
+// A list that scrolls, in the page or in a shadow tree of the given mode.
+const makeList = (shadow) => {
+  const list = document.createElement("div");
+  list.id = "list";
+  list.style.cssText = "height:400px;overflow:auto";
+  const content = document.createElement("div");
+  content.style.height = "2000px";
+  list.append(content);
+  if (shadow) {
+    const host = document.createElement("div");
+    below.append(host);
+    host.attachShadow({ mode: shadow }).append(list);
+  } else below.append(list);
+  return list;
+};
+
+window.follow = async (how) => {
+  reset();
+  // The selector names an element that does not exist yet when the bar is created.
+  let list = how === "selector" ? null : makeList(how === "open shadow tree" ? "open" : how === "closed shadow tree" ? "closed" : null);
+  const bar = createAppBar({ title: "Inbox", type: "medium", scrollTarget: list ?? "#list" });
+  slot.append(bar.element);
+  list ??= makeList(null);
+  const rest = await settled(bar);
+  list.scrollTop = 200;
+  const scrolled = await settled(bar);
+  window.scrollTo(0, 400);
+  const windowScrolled = await settled(bar);
+  list.scrollTop = 0;
+  const back = await settled(bar);
+  window.scrollTo(0, 0);
+  bar.destroy();
+  list.scrollTop = 200;
+  await frames();
+  return { rest, scrolled, windowScrolled, back, afterDestroy: bar.element.classList.contains(SCROLLED) };
+};
+
+// A selector and a list inside a shadow tree: the scroll event stays in the tree.
+window.selectorIntoShadow = async () => {
+  reset();
+  const list = makeList("open");
+  const bar = createAppBar({ title: "Inbox", type: "medium", scrollTarget: "#list" });
+  slot.append(bar.element);
+  list.scrollTop = 200;
+  const after = await settled(bar);
+  bar.destroy();
+  return after.scrolled;
+};
+
+// A selector and a list that is replaced by another at its top.
+window.replaced = async () => {
+  reset();
+  const first = makeList(null);
+  const bar = createAppBar({ title: "Inbox", type: "medium", scrollTarget: "#list" });
+  slot.append(bar.element);
+  first.scrollTop = 200;
+  const before = (await settled(bar)).scrolled;
+  first.remove();
+  const second = makeList(null);
+  const atReplacement = (await settled(bar)).scrolled;
+  bar.setScrollState(false);
+  const afterReset = (await settled(bar)).scrolled;
+  second.scrollTop = 200;
+  const secondScrolled = (await settled(bar)).scrolled;
+  second.scrollTop = 0;
+  const secondBack = (await settled(bar)).scrolled;
+  bar.destroy();
+  return { before, atReplacement, afterReset, secondScrolled, secondBack };
+};
 window.ready = true;
 </script></body></html>`,
       { headers: { "Content-Type": "text/html" } },
@@ -45,6 +132,12 @@ window.ready = true;
 });
 
 type Reading = { scrolled: boolean; height: number };
+type Followed = { rest: Reading; scrolled: Reading; windowScrolled: Reading; back: Reading; afterDestroy: boolean };
+type Probe = {
+  follow: (how: string) => Promise<Followed>;
+  selectorIntoShadow: () => Promise<boolean>;
+  replaced: () => Promise<Record<string, boolean>>;
+};
 
 const browser = await launchChromium({ headless: true });
 try {
@@ -52,56 +145,8 @@ try {
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
 
-  for (const how of ["element", "selector"] as const) {
-    const result = await page.evaluate(async (how) => {
-      type Bar = { element: HTMLElement; destroy: () => void };
-      const create = (window as unknown as { createTopAppBar: (config: Record<string, unknown>) => Bar }).createTopAppBar;
-      const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-      // The compression is a transition: wait until the bar's height stops changing.
-      const settled = async (bar: Bar): Promise<{ scrolled: boolean; height: number }> => {
-        let last = -1;
-        for (let attempt = 0; attempt < 120; attempt++) {
-          await frames();
-          const height = bar.element.getBoundingClientRect().height;
-          if (height === last) break;
-          last = height;
-        }
-        return { scrolled: bar.element.classList.contains("mtrl-top-app-bar--scrolled"), height: last };
-      };
-      const frame = document.getElementById("frame")!;
-      const slot = document.getElementById("slot")!;
-      frame.querySelector(".list")?.remove();
-      slot.replaceChildren();
-      window.scrollTo(0, 0);
-      const makeList = (): HTMLElement => {
-        const list = document.createElement("div");
-        list.className = "list";
-        list.id = "list";
-        list.append(document.createElement("div"));
-        frame.append(list);
-        return list;
-      };
-      // The selector names an element that does not exist yet when the bar is created.
-      let list = how === "element" ? makeList() : null;
-      const bar = create({ title: "Inbox", type: "medium", scrollTarget: how === "element" ? list : "#list" });
-      slot.append(bar.element);
-      list ??= makeList();
-      const rest = await settled(bar);
-      list.scrollTop = 200;
-      const scrolled = await settled(bar);
-      window.scrollTo(0, 400);
-      const windowScrolled = await settled(bar);
-      list.scrollTop = 0;
-      const back = await settled(bar);
-      window.scrollTo(0, 0);
-      bar.destroy();
-      list.scrollTop = 200;
-      await frames();
-      const afterDestroy = bar.element.classList.contains("mtrl-top-app-bar--scrolled");
-      return { rest, scrolled, windowScrolled, back, afterDestroy };
-    }, how);
-
-    const { rest, scrolled, windowScrolled, back, afterDestroy } = result as Record<string, Reading> & { afterDestroy: boolean };
+  for (const how of ["element", "selector", "open shadow tree", "closed shadow tree"]) {
+    const { rest, scrolled, windowScrolled, back, afterDestroy } = await page.evaluate((how) => (window as unknown as Probe).follow(how), how);
     assert.equal(rest.scrolled, false, `${how}: the bar is not scrolled at rest`);
     assert.equal(scrolled.scrolled, true, `${how}: scrolling the list did not set the bar's scrolled state`);
     assert.ok(scrolled.height < rest.height, `${how}: the medium bar did not compress when the list scrolled (${rest.height} to ${scrolled.height})`);
@@ -110,6 +155,18 @@ try {
     assert.equal(afterDestroy, false, `${how}: a destroyed bar still followed the list`);
     console.log(`MEASURE ${how}: at rest ${rest.height}px, list scrolled ${scrolled.height}px scrolled=${scrolled.scrolled}, window scrolled ${windowScrolled.height}px, back ${back.height}px`);
   }
+
+  const reached = await page.evaluate(() => (window as unknown as Probe).selectorIntoShadow());
+  assert.equal(reached, false, "a selector reached a list inside a shadow tree: the documented limit no longer holds");
+  console.log(`MEASURE selector into a shadow tree: scrolled=${reached}`);
+
+  const replaced = await page.evaluate(() => (window as unknown as Probe).replaced());
+  assert.deepEqual(
+    replaced,
+    { before: true, atReplacement: true, afterReset: false, secondScrolled: true, secondBack: false },
+    `a replaced list: ${JSON.stringify(replaced)}`,
+  );
+  console.log(`MEASURE replaced list: ${JSON.stringify(replaced)}`);
   console.log("Top app bar scroll target check passed.");
 } finally {
   await browser.close();

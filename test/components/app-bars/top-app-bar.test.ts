@@ -26,6 +26,7 @@ g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date
 g.cancelAnimationFrame = () => {};
 
 import createTopAppBar, { createAppBar } from '../../../src/components/top-app-bar';
+import type { AppBarConfig } from '../../../src/components/top-app-bar';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const scrollPage = async (y: number) => {
@@ -247,6 +248,178 @@ describe('top app bar following a scroll target', () => {
     document.body.append(bar.element);
     await scrollPage(100);
     expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+});
+
+// The same option under the canonical name, and the cases around a target:
+// shadow trees, a target removed or replaced, a selector the page cannot parse.
+describe('app bar scroll target: the canonical name and the edges', () => {
+  const SCROLLED = 'mtrl-top-app-bar--scrolled';
+  const scrollTo = async (element: HTMLElement, top: number) => {
+    Object.defineProperty(element, 'scrollTop', { value: top, configurable: true });
+    element.dispatchEvent(new dom.window.Event('scroll'));
+    await wait(10);
+  };
+  const scroller = (id: string, parent: ParentNode = document.body): HTMLElement => {
+    const element = document.createElement('div');
+    element.id = id;
+    parent.append(element);
+    return element;
+  };
+
+  test('createAppBar and AppBarConfig take it, by element and by selector', async () => {
+    const target = scroller('list');
+    const config: AppBarConfig = { title: 'Inbox', type: 'medium', scrollTarget: target };
+    const byElement = createAppBar(config);
+    const bySelector = createAppBar({ title: 'Inbox', scrollTarget: '#list' } satisfies AppBarConfig);
+    document.body.append(byElement.element, bySelector.element);
+    await scrollTo(target, 100);
+    expect(byElement.element.classList.contains(SCROLLED)).toBe(true);
+    expect(bySelector.element.classList.contains(SCROLLED)).toBe(true);
+    byElement.destroy();
+    bySelector.destroy();
+  });
+
+  test('an element inside a shadow tree is followed, open or closed', async () => {
+    for (const mode of ['open', 'closed'] as const) {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const target = scroller('inner', host.attachShadow({ mode }));
+      const bar = createAppBar({ title: 'Inbox', scrollTarget: target });
+      document.body.append(bar.element);
+      await scrollTo(target, 100);
+      expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+      await scrollTo(target, 0);
+      expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+      bar.destroy();
+    }
+  });
+
+  test('a selector does not reach into a shadow tree: the element is the way in', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const target = scroller('inner', host.attachShadow({ mode: 'open' }));
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '#inner' });
+    document.body.append(bar.element);
+    await scrollTo(target, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    bar.destroy();
+  });
+
+  test('a selector: the element that replaces the first is followed, the removed one is not', async () => {
+    const first = scroller('list');
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '#list' });
+    document.body.append(bar.element);
+    await scrollTo(first, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+
+    // Replaced by a list at its top: the bar keeps its state until told, or until the next scroll.
+    first.remove();
+    const second = scroller('list');
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.setScrollState(false);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+
+    await scrollTo(first, 300);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await scrollTo(second, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    await scrollTo(second, 0);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    bar.destroy();
+  });
+
+  test('a selector: without a reset, the replacement corrects the bar at its first scroll', async () => {
+    const first = scroller('list');
+    const onScroll = mock((_scrolled: boolean) => {});
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '#list', onScroll });
+    document.body.append(bar.element);
+    await scrollTo(first, 100);
+    first.remove();
+    const second = scroller('list');
+    await scrollTo(second, 2);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    expect(onScroll.mock.calls.map(([value]) => value)).toEqual([true, false]);
+    bar.destroy();
+  });
+
+  test('an element: removed, it leaves the bar as it was; back in the page, it drives the bar again', async () => {
+    const target = scroller('list');
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: target });
+    document.body.append(bar.element);
+    await scrollTo(target, 100);
+    target.remove();
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+
+    const other = scroller('list');
+    await scrollTo(other, 0);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+
+    document.body.append(target);
+    await scrollTo(target, 0);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    bar.destroy();
+  });
+
+  test('a selector the page cannot parse throws when the bar is created, and leaves no listener', () => {
+    const added: string[] = [];
+    const removed: string[] = [];
+    const add = document.addEventListener;
+    const remove = document.removeEventListener;
+    document.addEventListener = function (this: Document, type: string, ...rest: any[]) {
+      added.push(type);
+      return (add as any).call(this, type, ...rest);
+    } as typeof document.addEventListener;
+    document.removeEventListener = function (this: Document, type: string, ...rest: any[]) {
+      removed.push(type);
+      return (remove as any).call(this, type, ...rest);
+    } as typeof document.removeEventListener;
+    try {
+      expect(() => createAppBar({ title: 'Inbox', scrollTarget: '##' })).toThrow();
+      expect(added.filter((type) => type === 'scroll').length).toBe(removed.filter((type) => type === 'scroll').length);
+    } finally {
+      document.addEventListener = add;
+      document.removeEventListener = remove;
+    }
+  });
+
+  test('a selector: every listener the bar adds to the document is removed on destroy', () => {
+    const live = new Set<unknown>();
+    const add = document.addEventListener;
+    const remove = document.removeEventListener;
+    document.addEventListener = function (this: Document, type: string, listener: unknown, ...rest: any[]) {
+      if (type === 'scroll') live.add(listener);
+      return (add as any).call(this, type, listener, ...rest);
+    } as typeof document.addEventListener;
+    document.removeEventListener = function (this: Document, type: string, listener: unknown, ...rest: any[]) {
+      if (type === 'scroll') live.delete(listener);
+      return (remove as any).call(this, type, listener, ...rest);
+    } as typeof document.removeEventListener;
+    try {
+      const bar = createAppBar({ title: 'Inbox', scrollTarget: '#list' });
+      expect(live.size).toBe(1);
+      bar.destroy();
+      expect(live.size).toBe(0);
+    } finally {
+      document.addEventListener = add;
+      document.removeEventListener = remove;
+    }
+  });
+
+  test('a selector follows without the Element global, and ignores the document scrolling', async () => {
+    const target = scroller('list');
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '#list' });
+    document.body.append(bar.element);
+    const saved = g.Element;
+    g.Element = undefined;
+    try {
+      document.dispatchEvent(new dom.window.Event('scroll'));
+      await scrollTo(target, 100);
+      expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    } finally {
+      g.Element = saved;
+    }
     bar.destroy();
   });
 });
