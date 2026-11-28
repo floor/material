@@ -19,6 +19,7 @@ import { checkComposeIconLabel } from "./check-compose-icon-browser";
 import { checkCard } from "./check-card-browser";
 import { checkRippleIsThePress } from "./check-ripple-browser";
 import { checkButtonStateLayers } from "./check-button-browser";
+import { checkButtonIcon } from "./check-button-icon-browser";
 import { checkTimePicker } from "./check-timepicker-browser";
 import { checkInputBEM } from "./check-input-bem-browser";
 import { checkMenuOpenerPlacement, checkMenuOpeners } from "./check-menu-opener-browser";
@@ -120,6 +121,7 @@ try {
   await checkCarouselWheelSubPixelSnap(page);
   await checkRippleIsThePress(page);
   await checkButtonStateLayers(page, artifacts);
+  await checkButtonIcon(page);
   await checkChipCellNames(page, artifacts);
   await checkFactoryFocusNames(page, artifacts);
   await checkChips(page, artifacts);
@@ -155,6 +157,7 @@ try {
       await webkitPage.addScriptTag({ content: await bundle.outputs[0].text() });
       await checkTextFieldLabelGeometry(webkitPage);
       await checkRadioFocusWithoutRipple(webkitPage);
+      await checkButtonIcon(webkitPage);
     } finally {
       await webkitBrowser.close();
     }

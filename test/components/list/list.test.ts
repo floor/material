@@ -552,3 +552,37 @@ describe("a rebuilt row's control name", () => {
     expect(control.getAttribute("aria-labelledby")).toBe(`app\u00A0title ${row(list).querySelector(".mtrl-list__headline")!.id}`);
   });
 });
+
+describe("a segmented list's row spacing", () => {
+  test("the default adds no class: every row has the 10dp space", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented" });
+    expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(false);
+  });
+
+  test("rowSpacing lines keeps the row's earlier space", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", rowSpacing: "lines" });
+    expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(true);
+  });
+
+  test("an unknown row spacing is the default", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", rowSpacing: "tight" as unknown as "lines" });
+    expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(false);
+  });
+});
+
+describe("a segmented list's row tone", () => {
+  test("the default tone adds no class: the rows are surface", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
+  });
+
+  test("tone surface-container keeps the earlier row colour", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", tone: "surface-container" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(true);
+  });
+
+  test("an unknown tone is the default", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", tone: "warm" as unknown as "surface" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
+  });
+});
