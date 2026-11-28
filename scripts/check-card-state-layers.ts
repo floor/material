@@ -65,9 +65,17 @@ const server = Bun.serve({
 <body><div id="mount"></div>
 <script type="module">
 import "/card.js";
-window.mount = (variant, draggable) => {
+window.mount = (variant, draggable, options = {}) => {
   document.querySelector("#mount").replaceChildren();
-  const card = window.createCard({ variant, clickable: true, draggable });
+  document.documentElement.dir = options.dir || "ltr";
+  const card = window.createCard({ variant, clickable: true, draggable, ...(options.ripple === false ? { ripple: false } : {}) });
+  // What <m-card disabled> puts on the card.
+  if (options.disabled) {
+    card.element.classList.add("mtrl-card--state-disabled");
+    card.element.setAttribute("aria-disabled", "true");
+  }
+  window.clicks = 0;
+  card.element.addEventListener("click", () => { window.clicks += 1; });
   const content = document.createElement("div");
   content.className = "mtrl-card__content";
   content.textContent = "Card content";
@@ -109,11 +117,39 @@ const read = async (page: Page): Promise<Reading> =>
 const settled = async (page: Page): Promise<Reading> =>
   (await settle(page, { target: ".mtrl-card", read: () => read(page) })) as Reading;
 
-const mount = async (page: Page, variant: string, draggable = false): Promise<void> => {
+type MountOptions = { ripple?: boolean; disabled?: boolean; dir?: "ltr" | "rtl" };
+
+const mount = async (page: Page, variant: string, draggable = false, options: MountOptions = {}): Promise<void> => {
   await page.mouse.move(0, 0);
-  await page.evaluate(({ variant, draggable }) => (window as unknown as { mount: (v: string, d: boolean) => string }).mount(variant, draggable), { variant, draggable });
+  await page.evaluate(
+    ({ variant, draggable, options }) => (window as unknown as { mount: (v: string, d: boolean, o: MountOptions) => string }).mount(variant, draggable, options),
+    { variant, draggable, options },
+  );
   await page.waitForSelector(".mtrl-card");
   await settled(page);
+};
+
+type Wave = { opacity: number; color: string; covers: boolean } | null;
+
+/** The wave of a held press, once it has stopped moving: its paint, and whether it covers the card. */
+const readWave = async (page: Page): Promise<Wave> => {
+  await page.waitForFunction(() => {
+    const wave = document.querySelector(".mtrl-card .mtrl-ripple-wave");
+    return !wave || wave.getAnimations().every((animation) => animation.playState !== "running");
+  });
+  return page.evaluate(() => {
+    const card = document.querySelector(".mtrl-card") as HTMLElement;
+    const wave = card.querySelector<HTMLElement>(".mtrl-ripple-wave");
+    if (!wave) return null;
+    const style = getComputedStyle(wave);
+    const outer = card.getBoundingClientRect();
+    const inner = wave.getBoundingClientRect();
+    return {
+      opacity: Number.parseFloat(style.opacity),
+      color: style.backgroundColor,
+      covers: inner.left <= outer.left + 1 && inner.right >= outer.right - 1 && inner.top <= outer.top + 1 && inner.bottom >= outer.bottom - 1,
+    };
+  });
 };
 
 const focusByKey = async (page: Page): Promise<void> => {
@@ -189,23 +225,93 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
     rows.push(`${engine} ${variant} dragged: layer ${dragged.layer.opacity}`);
   }
 
-  // 4. Pressed: a pointer down on the card returns it to its pressed elevation
-  // (Level 1 elevated, Level 0 filled and outlined) and the 0.10 layer, not
-  // the hover it sat in.
+  // 4. Pressed. The ripple is the press: a clickable card carries one, and a
+  // pointer down starts a wave in the card's content colour at 0.10
+  // (md.sys.state.pressed), covering the card, while the state layer stays at
+  // the hover it sat in and does not add a second 0.10. The elevation returns
+  // to the pressed one (Level 1 elevated, Level 0 filled and outlined).
+  // `ripple: false` keeps the press this check measured before: the 0.10
+  // state layer and no wave.
   const pressedOf = new Map<string, Reading>();
   for (const variant of variants) {
+    const expected = variant === "elevated" ? restOf.get(variant)!.shadow : "none";
+
     await mount(page, variant);
+    await page.hover(".mtrl-card");
+    const hovered = await settled(page);
+    await page.mouse.down();
+    const pressed = await settled(page);
+    const wave = await readWave(page);
+    pressedOf.set(variant, pressed);
+    assert.equal(pressed.shadow, expected, `${engine} ${variant}: pressed returns to its pressed elevation (${pressed.shadow})`);
+    assert.ok(wave, `${engine} ${variant}: a pressed clickable card shows a wave`);
+    assert.equal(wave.opacity, 0.1, `${engine} ${variant}: the wave is at 0.10 (${wave.opacity})`);
+    assert.equal(wave.color, pressed.layer.color, `${engine} ${variant}: the wave is in the state layer's colour (${wave.color} against ${pressed.layer.color})`);
+    assert.ok(wave.covers, `${engine} ${variant}: the held wave covers the card`);
+    assert.equal(pressed.layer.opacity, hovered.layer.opacity, `${engine} ${variant}: the state layer stays at its hover value under the wave (${pressed.layer.opacity})`);
+    await page.mouse.up();
+    rows.push(`${engine} ${variant} pressed: wave ${wave.opacity}, layer ${pressed.layer.opacity}`);
+
+    await mount(page, variant, false, { ripple: false });
     await page.hover(".mtrl-card");
     await settled(page);
     await page.mouse.down();
-    const pressed = await settled(page);
-    pressedOf.set(variant, pressed);
-    const expected = variant === "elevated" ? restOf.get(variant)!.shadow : "none";
-    assert.equal(pressed.shadow, expected, `${engine} ${variant}: pressed returns to its pressed elevation (${pressed.shadow})`);
-    assert.equal(pressed.layer.opacity, 0.1, `${engine} ${variant}: the pressed layer is 0.10 (${pressed.layer.opacity})`);
+    const still = await settled(page);
+    assert.equal(still.shadow, expected, `${engine} ${variant}, ripple: false: pressed returns to its pressed elevation (${still.shadow})`);
+    assert.equal(still.layer.opacity, 0.1, `${engine} ${variant}, ripple: false: the pressed layer is 0.10 (${still.layer.opacity})`);
+    assert.equal(await readWave(page), null, `${engine} ${variant}, ripple: false: no wave`);
     await page.mouse.up();
-    rows.push(`${engine} ${variant} pressed: layer ${pressed.layer.opacity}`);
+    rows.push(`${engine} ${variant} pressed, ripple: false: layer ${still.layer.opacity}`);
   }
+
+  // 4b. Around the press. Enter and Space activate a focused clickable card
+  // and start no wave: the ripple answers the pointer.
+  await mount(page, "filled");
+  await focusByKey(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  const keyed = await page.evaluate(() => ({
+    clicks: (window as unknown as { clicks: number }).clicks,
+    waves: document.querySelectorAll(".mtrl-card .mtrl-ripple-wave").length,
+  }));
+  assert.deepEqual(keyed, { clicks: 2, waves: 0 }, `${engine}: Enter and Space click a clickable card, with no wave`);
+  rows.push(`${engine} keyboard: ${keyed.clicks} clicks, ${keyed.waves} waves`);
+
+  // A disabled card takes no pointer, so a press starts nothing.
+  await mount(page, "filled", false, { disabled: true });
+  const disabledBox = (await page.locator(".mtrl-card").boundingBox())!;
+  await page.mouse.move(disabledBox.x + disabledBox.width / 2, disabledBox.y + disabledBox.height / 2);
+  await page.mouse.down();
+  const disabledPress = await page.evaluate(() => ({
+    clicks: (window as unknown as { clicks: number }).clicks,
+    waves: document.querySelectorAll(".mtrl-card .mtrl-ripple-wave").length,
+  }));
+  await page.mouse.up();
+  assert.deepEqual(disabledPress, { clicks: 0, waves: 0 }, `${engine}: a disabled card starts no wave`);
+  rows.push(`${engine} disabled: ${disabledPress.waves} waves`);
+
+  // Right to left: the wave still starts under the pointer and covers the card.
+  await mount(page, "filled", false, { dir: "rtl" });
+  await page.hover(".mtrl-card");
+  await settled(page);
+  await page.mouse.down();
+  const rtlWave = await readWave(page);
+  await page.mouse.up();
+  assert.ok(rtlWave?.covers && rtlWave.opacity === 0.1, `${engine} rtl: the held wave covers the card at 0.10 (${JSON.stringify(rtlWave)})`);
+  rows.push(`${engine} rtl: wave ${rtlWave.opacity}`);
+  await mount(page, "filled");
+
+  // Reduced motion: the press is still shown, at the same 0.10, over the whole card.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mount(page, "filled");
+  await page.hover(".mtrl-card");
+  await settled(page);
+  await page.mouse.down();
+  const calmWave = await readWave(page);
+  await page.mouse.up();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.ok(calmWave?.covers && calmWave.opacity === 0.1, `${engine} reduced motion: the held wave covers the card at 0.10 (${JSON.stringify(calmWave)})`);
+  rows.push(`${engine} reduced motion: wave ${calmWave.opacity}`);
 
   // 5. Dragging while pressed: the drag replaces the press too, keeping the
   // dragged elevation and the 0.16 layer.

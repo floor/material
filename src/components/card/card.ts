@@ -127,7 +127,12 @@ const createCard = (config: CardConfig = {}): CardComponent => {
       withEvents(),
       withElement(getElementConfig(baseConfig)),
       withVariant(baseConfig),
-      baseConfig.clickable ? withRipple(baseConfig) : <C extends ElementComponent>(c: C): C => c,
+      // A clickable card is a button, and its press is the ripple, unless
+      // `ripple: false` keeps the static pressed layer. withRipple mounts
+      // nothing unless the config asks for it: clickable is the request.
+      baseConfig.clickable && baseConfig.ripple !== false
+        ? withRipple({ ...baseConfig, ripple: true })
+        : <C extends ElementComponent>(c: C): C => c,
       withLifecycle(),
       withInteractiveBehavior,
       comp => withAPI({ ...getApiConfig(comp), config: baseConfig })(comp)

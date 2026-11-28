@@ -105,3 +105,82 @@ describe('card', () => {
     expect(createCard({ clickable: true }).element.getAttribute('tabindex')).toBe('0');
   });
 });
+
+// A clickable card is "a button … with the ripple" (CardConfig.clickable).
+// The card composed the ripple and never switched it on, so no clickable card
+// carried one. The ripple is the press: where an element carries one, the
+// stylesheet leaves the pressed state layer to the wave.
+describe('a clickable card and its ripple', () => {
+  const ripple = (card: { element: HTMLElement }) => card.element.querySelector(':scope > .mtrl-ripple');
+  const waves = (card: { element: HTMLElement }) => card.element.querySelectorAll('.mtrl-ripple-wave').length;
+  const press = (element: HTMLElement) => element.dispatchEvent(new dom.window.Event('pointerdown', { bubbles: true }));
+
+  test('a clickable card carries a ripple, and a press starts a wave', () => {
+    const card = createCard({ clickable: true });
+    document.body.append(card.element);
+    expect(ripple(card)).not.toBeNull();
+    press(card.element);
+    expect(waves(card)).toBe(1);
+  });
+
+  test('every variant of a clickable card carries one', () => {
+    for (const variant of ['elevated', 'filled', 'outlined']) {
+      expect(ripple(createCard({ variant, clickable: true }))).not.toBeNull();
+    }
+  });
+
+  test('ripple: false keeps a clickable card without one, and still a button', () => {
+    const card = createCard({ clickable: true, ripple: false });
+    document.body.append(card.element);
+    expect(ripple(card)).toBeNull();
+    expect(card.element.getAttribute('role')).toBe('button');
+    expect(card.element.getAttribute('tabindex')).toBe('0');
+    press(card.element);
+    expect(waves(card)).toBe(0);
+  });
+
+  test('ripple: true on a card that is not clickable mounts none', () => {
+    expect(ripple(createCard({ ripple: true }))).toBeNull();
+    expect(ripple(createCard({ interactive: true, ripple: true }))).toBeNull();
+  });
+
+  test('Enter and Space still click a clickable card that carries a ripple, and leave no wave', () => {
+    const card = createCard({ clickable: true });
+    document.body.append(card.element);
+    let clicks = 0;
+    card.element.addEventListener('click', () => { clicks++; });
+    for (const key of ['Enter', ' ']) {
+      card.element.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true }));
+      card.element.dispatchEvent(new dom.window.KeyboardEvent('keyup', { key, bubbles: true }));
+    }
+    expect(clicks).toBe(2);
+    expect(waves(card)).toBe(0);
+  });
+
+  test('a card that is not clickable carries none: plain, and interactive only', () => {
+    expect(ripple(createCard({}))).toBeNull();
+    expect(ripple(createCard({ interactive: true }))).toBeNull();
+    const card = createCard({ interactive: true });
+    document.body.append(card.element);
+    press(card.element);
+    expect(waves(card)).toBe(0);
+  });
+
+  test('a clickable card given content carries one ripple container, and its content', () => {
+    const card = createCard({ clickable: true, content: { text: 'Body' } });
+    const order = [...card.element.children].map((child) => child.className.split(' ')[0]);
+    expect(order.filter((name) => name === 'mtrl-ripple').length).toBe(1);
+    expect(card.element.querySelector('.mtrl-card-content, .mtrl-card__content')).not.toBeNull();
+  });
+
+  test('destroy removes the ripple and its press listener', () => {
+    const card = createCard({ clickable: true });
+    const element = card.element;
+    document.body.append(element);
+    card.destroy();
+    document.body.append(element);
+    expect(element.querySelector('.mtrl-ripple')).toBeNull();
+    press(element);
+    expect(element.querySelectorAll('.mtrl-ripple-wave').length).toBe(0);
+  });
+});
