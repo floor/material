@@ -13,9 +13,15 @@
  * after the bar, and as an element inside an open and a closed shadow tree.
  * Then the limits the option documents: a selector does not reach into a
  * shadow tree, and it follows the element that replaces the first.
+ *
+ * Chromium and WebKit: whether a scroll event leaves a shadow tree is the
+ * engine's, and the option's documentation states it for both. CI must run
+ * both; `--skip-missing-webkit` is the explicit local escape for a machine
+ * without WebKit.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 
 const bundle = await Bun.build({
@@ -139,36 +145,50 @@ type Probe = {
   replaced: () => Promise<Record<string, boolean>>;
 };
 
-const browser = await launchChromium({ headless: true });
-try {
-  const page = await browser.browser()!.newPage({ viewport: { width: 800, height: 600 } });
+const run = async (page: Page, engine: string): Promise<void> => {
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
 
   for (const how of ["element", "selector", "open shadow tree", "closed shadow tree"]) {
     const { rest, scrolled, windowScrolled, back, afterDestroy } = await page.evaluate((how) => (window as unknown as Probe).follow(how), how);
-    assert.equal(rest.scrolled, false, `${how}: the bar is not scrolled at rest`);
-    assert.equal(scrolled.scrolled, true, `${how}: scrolling the list did not set the bar's scrolled state`);
-    assert.ok(scrolled.height < rest.height, `${how}: the medium bar did not compress when the list scrolled (${rest.height} to ${scrolled.height})`);
-    assert.deepEqual(windowScrolled, scrolled, `${how}: scrolling the window changed a bar that follows the list`);
-    assert.deepEqual(back, rest, `${how}: scrolling the list back did not restore the bar`);
-    assert.equal(afterDestroy, false, `${how}: a destroyed bar still followed the list`);
-    console.log(`MEASURE ${how}: at rest ${rest.height}px, list scrolled ${scrolled.height}px scrolled=${scrolled.scrolled}, window scrolled ${windowScrolled.height}px, back ${back.height}px`);
+    assert.equal(rest.scrolled, false, `${engine} ${how}: the bar is not scrolled at rest`);
+    assert.equal(scrolled.scrolled, true, `${engine} ${how}: scrolling the list did not set the bar's scrolled state`);
+    assert.ok(scrolled.height < rest.height, `${engine} ${how}: the medium bar did not compress when the list scrolled (${rest.height} to ${scrolled.height})`);
+    assert.deepEqual(windowScrolled, scrolled, `${engine} ${how}: scrolling the window changed a bar that follows the list`);
+    assert.deepEqual(back, rest, `${engine} ${how}: scrolling the list back did not restore the bar`);
+    assert.equal(afterDestroy, false, `${engine} ${how}: a destroyed bar still followed the list`);
+    console.log(`MEASURE ${engine} ${how}: at rest ${rest.height}px, list scrolled ${scrolled.height}px scrolled=${scrolled.scrolled}, window scrolled ${windowScrolled.height}px, back ${back.height}px`);
   }
 
   const reached = await page.evaluate(() => (window as unknown as Probe).selectorIntoShadow());
-  assert.equal(reached, false, "a selector reached a list inside a shadow tree: the documented limit no longer holds");
-  console.log(`MEASURE selector into a shadow tree: scrolled=${reached}`);
+  assert.equal(reached, false, `${engine}: a selector reached a list inside a shadow tree: the documented limit no longer holds`);
+  console.log(`MEASURE ${engine} selector into a shadow tree: scrolled=${reached}`);
 
   const replaced = await page.evaluate(() => (window as unknown as Probe).replaced());
   assert.deepEqual(
     replaced,
     { before: true, atReplacement: true, afterReset: false, secondScrolled: true, secondBack: false },
-    `a replaced list: ${JSON.stringify(replaced)}`,
+    `${engine}: a replaced list: ${JSON.stringify(replaced)}`,
   );
-  console.log(`MEASURE replaced list: ${JSON.stringify(replaced)}`);
+  console.log(`MEASURE ${engine} replaced list: ${JSON.stringify(replaced)}`);
+};
+
+const viewport = { width: 800, height: 600 };
+try {
+  const chromium = await launchChromium({ headless: true });
+  try { await run(await chromium.browser()!.newPage({ viewport }), "chromium"); } finally { await chromium.close(); }
+
+  let safari: Awaited<ReturnType<typeof webkit.launch>> | null = null;
+  try {
+    safari = await webkit.launch({ headless: true });
+  } catch (error) {
+    if (!process.argv.includes("--skip-missing-webkit")) throw error;
+    console.log("top app bar scroll target: WebKit not installed here, skipped by --skip-missing-webkit");
+  }
+  if (safari) {
+    try { await run(await safari.newPage({ viewport }), "webkit"); } finally { await safari.close(); }
+  }
   console.log("Top app bar scroll target check passed.");
 } finally {
-  await browser.close();
   server.stop(true);
 }
