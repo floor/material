@@ -159,6 +159,12 @@ $margin: 16px;
     }
   }
 
+  // Twelve pixels on each side of the 24 px glyph.
+  .#{$icon-button}.#{$component}__close:not(.#{$component}__close--compact) {
+    width: 48px;
+    height: 48px;
+  }
+
   // ---------------------------------------------------------------------------
   // A long action sits below the text, aligned to the end
   // (Compose NewLineButtonSnackbar: 4dp under the action row)

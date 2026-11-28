@@ -1815,6 +1815,7 @@
     ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close",
     ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close:focus-visible",
     ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close:hover",
+    ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close:not(.mtrl-snackbar__close--compact)",
     ".mtrl-snackbar--action-below",
     ".mtrl-snackbar--action-below .mtrl-snackbar__action",
     ".mtrl-snackbar--action-below .mtrl-snackbar__text",
