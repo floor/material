@@ -127,3 +127,126 @@ describe('app bar naming', () => {
     topAppBar.destroy();
   });
 });
+
+// `scrollTarget`: the bar follows an element's scrolling, as `<m-top-app-bar
+// scroll-target>` does, where it otherwise follows the window's.
+describe('top app bar following a scroll target', () => {
+  const SCROLLED = 'mtrl-top-app-bar--scrolled';
+  const scroller = (id = 'list'): HTMLElement => {
+    const element = document.createElement('div');
+    element.id = id;
+    document.body.append(element);
+    return element;
+  };
+  // jsdom lays nothing out: the scroll position is what the test says it is.
+  const scrollTo = async (element: HTMLElement, top: number) => {
+    Object.defineProperty(element, 'scrollTop', { value: top, configurable: true });
+    element.dispatchEvent(new dom.window.Event('scroll'));
+    await wait(10);
+  };
+
+  test('an element: its scrolling sets the scrolled state both ways and calls onScroll', async () => {
+    const target = scroller();
+    const onScroll = mock((_scrolled: boolean) => {});
+    const bar = createTopAppBar({ title: 'Inbox', type: 'medium', scrollTarget: target, onScroll });
+    document.body.append(bar.element);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+
+    await scrollTo(target, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    await scrollTo(target, 120);
+    await scrollTo(target, 0);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    expect(onScroll.mock.calls.map(([value]) => value)).toEqual([true, false]);
+    bar.destroy();
+  });
+
+  test('with a target, scrolling the window does nothing', async () => {
+    const target = scroller();
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: target });
+    document.body.append(bar.element);
+    await scrollPage(200);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    bar.destroy();
+  });
+
+  test('the threshold applies to the target', async () => {
+    const target = scroller();
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: target, scrollThreshold: 50 });
+    document.body.append(bar.element);
+    await scrollTo(target, 50);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await scrollTo(target, 51);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  test('a target that is already scrolled marks the bar when it is created', () => {
+    const target = scroller();
+    Object.defineProperty(target, 'scrollTop', { value: 80, configurable: true });
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: target });
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  test('a selector: the element it matches is followed, one rendered after the bar included', async () => {
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: '#later' });
+    document.body.append(bar.element);
+    const other = scroller('other');
+    await scrollTo(other, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+
+    const later = scroller('later');
+    await scrollTo(later, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    await scrollTo(later, 0);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    bar.destroy();
+  });
+
+  test('a selector whose element is already scrolled marks the bar when it is created', () => {
+    const target = scroller('ready');
+    Object.defineProperty(target, 'scrollTop', { value: 80, configurable: true });
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: '#ready' });
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  test('scrollable: false follows nothing, target or not', async () => {
+    const target = scroller();
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: target, scrollable: false });
+    document.body.append(bar.element);
+    await scrollTo(target, 100);
+    await scrollPage(100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    bar.destroy();
+  });
+
+  test('destroy stops following the element, and the selector', async () => {
+    const target = scroller();
+    const byElement = createTopAppBar({ title: 'A', scrollTarget: target });
+    const bySelector = createTopAppBar({ title: 'B', scrollTarget: '#list' });
+    document.body.append(byElement.element, bySelector.element);
+    const [first, second] = [byElement.element, bySelector.element];
+    byElement.destroy();
+    bySelector.destroy();
+    await scrollTo(target, 100);
+    expect(first.classList.contains(SCROLLED)).toBe(false);
+    expect(second.classList.contains(SCROLLED)).toBe(false);
+  });
+
+  test('setScrollState still sets the state by hand', () => {
+    const bar = createTopAppBar({ title: 'Inbox', scrollTarget: scroller() });
+    bar.setScrollState(true);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  test('without a target the bar follows the window, as before', async () => {
+    const bar = createTopAppBar({ title: 'Inbox' });
+    document.body.append(bar.element);
+    await scrollPage(100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+});

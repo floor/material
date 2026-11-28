@@ -609,7 +609,7 @@
     "fab-menu-position:check": "bun run scripts/check-fab-menu-position.ts",
     "fab-menu-items:check": "bun run scripts/check-fab-menu-items.ts",
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
-    "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts",
+    "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-top-app-bar-scroll-target.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
     "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts",

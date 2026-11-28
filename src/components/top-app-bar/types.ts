@@ -43,6 +43,15 @@ export interface TopAppBarConfig {
   scrollable?: boolean;
   
   /**
+   * The element whose scrolling the bar follows, in place of the window's:
+   * the element itself, or a selector for it. A selector also finds an
+   * element rendered after the bar. The scrolled state, the compression of a
+   * medium or large bar and `scrollThreshold` then read that element's
+   * `scrollTop`. `scrollable: false` still follows nothing.
+   */
+  scrollTarget?: HTMLElement | string;
+
+  /**
    * Whether to compress medium/large variants to small on scroll
    * @default true
    */
