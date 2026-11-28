@@ -799,3 +799,74 @@ describe("onDirectionChange", () => {
     expect(seen).toEqual([true]);
   });
 });
+
+// A document answers for the names of its forms, images and embeds as
+// properties of its own, ahead of anything a script stored there. jsdom does
+// not implement that, so each case installs what a browser would answer:
+// reading the name gives the form, and an assignment changes nothing. Each
+// case has a document of its own, which the module has not watched yet.
+describe("a page with a form named like something the module could keep on the document", () => {
+  const page = (name: string): Document => {
+    const other = document.implementation.createHTMLDocument("named");
+    const form = other.createElement("form");
+    form.setAttribute("name", name);
+    other.body.append(form);
+    Object.defineProperty(other, name, { configurable: true, get: () => form, set: () => {} });
+    return other;
+  };
+
+  for (const name of ["_f", "_d", "_m", "_p", "_h", "_a", "_r", "_c"]) {
+    test(`a form named "${name}": a root created detached is tracked, and read when it is mounted`, async () => {
+      const other = page(name);
+      const section = other.createElement("section");
+      section.setAttribute("dir", "rtl");
+      other.body.append(section);
+      const element = other.createElement("div");
+      let stop = (): void => {};
+      expect(() => { stop = trackFactoryDirection(element); }).not.toThrow();
+      await settled();
+
+      section.append(element);
+      await settled();
+      expect(element.classList.contains("mtrl-rtl")).toBe(true);
+
+      section.setAttribute("dir", "ltr");
+      await settled();
+      expect(element.classList.contains("mtrl-rtl")).toBe(false);
+      stop();
+    });
+
+    test(`a form named "${name}": a root in a shadow tree follows a dir attribute there`, async () => {
+      const other = page(name);
+      const host = other.createElement("div");
+      other.body.append(host);
+      const inner = other.createElement("section");
+      host.attachShadow({ mode: "open" }).append(inner);
+      const element = other.createElement("div");
+      let stop = (): void => {};
+      expect(() => { stop = trackFactoryDirection(element); }).not.toThrow();
+      inner.append(element);
+      await settled();
+      await settled();
+
+      inner.setAttribute("dir", "rtl");
+      await settled();
+      expect(element.classList.contains("mtrl-rtl")).toBe(true);
+      stop();
+    });
+
+    test(`a form named "${name}": an element host is followed`, async () => {
+      const other = page(name);
+      const section = other.createElement("section");
+      other.body.append(section);
+      const host = other.createElement("div");
+      section.append(host);
+      const stop = trackDirection(host);
+      section.style.direction = "rtl";
+      section.setAttribute("dir", "rtl");
+      await settled();
+      expect(host.classList.contains("mtrl-rtl")).toBe(true);
+      stop();
+    });
+  }
+});
