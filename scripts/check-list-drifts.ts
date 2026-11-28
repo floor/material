@@ -132,6 +132,15 @@ const mount = () => {
   const frozenRow = frozen.element.querySelector("[data-id='frozen']");
   if (frozenRow) frozenRow.append(chill.element);
   document.body.append(standard.element, segmented.element, dense.element, outer.element, held.element, frozen.element);
+  // An unselected segmented row takes the surface role (ListTokens
+  // ItemSegmentedContainerColor; md.comp.list.list-item.segmented.container.color).
+  const toneRows = createList({
+    ariaLabel: "Segmented tone",
+    variant: "segmented",
+    items: [{ id: "one", headline: "One" }, { id: "two", headline: "Two" }],
+  });
+  toneRows.element.id = "seg-tone";
+  document.body.append(toneRows.element);
 };
 
 const snapshot = (page: Page) => page.evaluate(() => {
@@ -147,6 +156,8 @@ const snapshot = (page: Page) => page.evaluate(() => {
     OnSurface: token("on-surface"),
     OnSecondaryContainer: token("on-secondary-container"),
     OnSurfaceVariant: token("on-surface-variant"),
+    Surface: token("surface"),
+    SurfaceContainer: token("surface-container"),
   };
   const roleOf = (color: string) => Object.entries(roles).find(([, value]) => value === color)?.[0] ?? color;
   const item = (root: string, id: string) => document.querySelector(`#${root} [data-id="${id}"]`) as HTMLElement;
@@ -213,6 +224,7 @@ const snapshot = (page: Page) => page.evaluate(() => {
     chillHeadline: textOf(chill, "headline"),
     chillSupporting: textOf(chill, "supporting"),
     chillTextOpacity: opacityOf(chill, "text"),
+    segRowRole: roleOf(getComputedStyle(item("seg-tone", "one")).backgroundColor),
     pickRadioBorder: roleOf(getComputedStyle(item("chooser", "pick").querySelector(".mtrl-list__radio") as HTMLElement).borderTopColor),
     pickRadioDot: getComputedStyle(item("chooser", "pick").querySelector(".mtrl-list__radio") as HTMLElement, "::after").transform,
     insideActionLayer: roleOf(getComputedStyle(item("inside", "inside").querySelector(".mtrl-list__action") as HTMLElement, "::before").backgroundColor),
@@ -257,6 +269,7 @@ const run = async (page: Page, engine: string) => {
   assert.equal(rest.chillHeadline, "OnSurface", `${engine}: a standard list nested in a disabled row keeps its headline OnSurface`);
   assert.equal(rest.chillSupporting, "OnSurfaceVariant", `${engine}: a standard list nested in a disabled row keeps its supporting text OnSurfaceVariant`);
   assert.equal(rest.chillTextOpacity, "1", `${engine}: a standard list nested in a disabled row keeps its text at full opacity`);
+  assert.equal(rest.segRowRole, "Surface", `${engine}: an unselected segmented row takes the surface role`);
   assert.equal(rest.pickRadioBorder, "OnSurfaceVariant", `${engine}: an unselected listbox radio nested in a selected row keeps the OnSurfaceVariant ring`);
   assert.equal(rest.pickRadioDot.startsWith("matrix(0,"), true, `${engine}: an unselected listbox radio nested in a selected row keeps its dot at scale 0 (${rest.pickRadioDot})`);
   // The inner action's layer is what its hover paints; the selected row's own
