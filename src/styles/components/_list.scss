@@ -181,6 +181,18 @@ $component: "#{base.$prefix}-list";
   // trailing-icon.expressive.size). Specs read 2026-11-27.
   &--segmented > &__content > &__item > &__leading--icon,
   &--segmented > &__content > &__item > &__trailing--icon { width: 20px; height: 20px; }
+  // A segmented row has 10dp of its own top and bottom space whatever its lines
+  // (ListTokens ItemTopSpace and ItemBottomSpace). `rowSpacing: 'lines'` keeps
+  // the row's earlier space: 8dp, and 12dp on a three-line row.
+  &--segmented > &__content > &__item {
+    padding-block: f.density(10px, 0px, 2px);
+  }
+  &--segmented.#{$component}--row-spacing-lines > &__content > &__item {
+    padding-block: f.density(8px, 0px, 2px);
+  }
+  &--segmented.#{$component}--row-spacing-lines > &__content > &__item--three-line {
+    padding-block: f.density(12px, 0px, 2px);
+  }
   &--segmented > &__content {
     gap: var(--#{base.$prefix}-list-segmented-gap, 2px);
     // Unselected trailing icon is on-surface. Leading stays on-surface-variant.

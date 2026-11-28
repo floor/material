@@ -57,6 +57,11 @@ const createList = (
       (comp) => withAPI(getApiConfig(comp, baseConfig))(comp) // Apply public API
     )(baseConfig);
 
+    // A segmented row's space is 10dp whatever its lines; `rowSpacing: 'lines'`
+    // keeps the row's earlier space, through one class on the list.
+    if (baseConfig.rowSpacing === 'lines') {
+      component.element.classList.add(`${PREFIX}-list--row-spacing-lines`);
+    }
     // A segmented list's rows are surface; `tone: 'surface-container'` keeps
     // the tone they painted before 3.17.0, through one class on the list.
     if (baseConfig.tone === LIST_TONES.SURFACE_CONTAINER) {
