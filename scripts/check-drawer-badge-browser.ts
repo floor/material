@@ -21,13 +21,27 @@ const rendered = (box: BadgeBox): boolean => box.exists && box.display !== "none
  */
 export async function checkDrawerBadge(page: Page, check: (name: string) => void): Promise<void> {
   type AxNode = { role?: { value?: string }; name?: { value?: string } };
-  const namesOf = async (): Promise<string[]> => {
+  const names = /^(Correspondence|Ledger|Archive)/;
+  const expected = ["Correspondence 5", "Ledger", "Archive 1000"];
+  const checkNames = async (route: string): Promise<void> => {
+    if (page.context().browser()?.browserType().name() !== "chromium") {
+      const buttons = page.getByRole("button", { name: names });
+      assert.equal(await buttons.count(), expected.length, route);
+      for (const [index, name] of expected.entries()) {
+        assert.equal(await buttons.nth(index).and(page.getByRole("button", { name, exact: true })).count(), 1, `${route}: ${name}`);
+      }
+      return;
+    }
     const cdp = await page.context().newCDPSession(page);
-    const tree = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: AxNode[] };
-    await cdp.detach();
-    return tree.nodes
-      .filter((n) => n.role?.value === "button" && /^(Correspondence|Ledger|Archive)/.test(n.name?.value ?? ""))
-      .map((n) => n.name?.value ?? "");
+    try {
+      const tree = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: AxNode[] };
+      const found = tree.nodes
+        .filter((n) => n.role?.value === "button" && names.test(n.name?.value ?? ""))
+        .map((n) => n.name?.value ?? "");
+      assert.deepEqual(found, expected, route);
+    } finally {
+      await cdp.detach();
+    }
   };
 
   // The factory: one drawer driven through setBadge, ones created with an
@@ -146,11 +160,9 @@ export async function checkDrawerBadge(page: Page, check: (name: string) => void
   // badge accessibility page — "The accessibility label for a badge item will
   // be read after its navigation destination. Any numerical badges will have
   // their number read." The badge is plain text in the item's button, so the
-  // computed name carries it; read through Chromium's own tree, not a
-  // recomputation of our own. The factory first, in light DOM.
-  const factoryNames = await namesOf();
-  assert.deepEqual(factoryNames, ["Correspondence 5", "Ledger", "Archive 1000"],
-    `the factory route: an item's name carries its count after the destination, got ${JSON.stringify(factoryNames)}`);
+  // computed name carries it. Chromium reads the native tree; WebKit uses
+  // Playwright's role and name locators. The factory first, in light DOM.
+  await checkNames("the factory item's name carries its count after the destination");
 
   // The element route: the items live in the host's shadow root and the name
   // must be computed through it. Mounted with the same counts, then driven
@@ -170,9 +182,7 @@ export async function checkDrawerBadge(page: Page, check: (name: string) => void
   });
   assert.ok(elementMounted);
 
-  const elementNames = await namesOf();
-  assert.deepEqual(elementNames, ["Correspondence 5", "Ledger", "Archive 1000"],
-    `the element route: a shadow-root item carries its count in the name, got ${JSON.stringify(elementNames)}`);
+  await checkNames("the shadow-root item's name carries its count after the destination");
   check("drawer: a badged item's name carries its count after the destination, factory and element");
 
   // The element's badge attribute in place, through the same values, including

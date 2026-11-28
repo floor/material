@@ -113,6 +113,8 @@ type Win = Window & Record<string, unknown>;
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 4h16v16H4z"/></svg>';
 const webkitBrowser = process.argv.includes("--webkit") ? await webkit.launch({ headless: true }) : null;
 const browser = webkitBrowser ? await webkitBrowser.newContext() : await launchChromium({ headless: true });
+// WebKit's Alt+Tab includes buttons in sequential focus navigation.
+const tabKey = webkitBrowser ? "Alt+Tab" : "Tab";
 let checks = 0;
 const check = (name: string): void => {
   checks++;
@@ -803,12 +805,14 @@ try {
     check("button: a toggle button's change reaches the host with { selected, value }, value as getValue() reads it");
   }
 
-  await fresh(page, `
-    <m-button id="disclosure" aria-expanded="false" aria-controls="panel" aria-describedby="hint">Show details</m-button>
-    <section id="panel">Details</section>
-    <p id="hint">Additional details</p>
-  `);
-  {
+  if (webkitBrowser) {
+    console.log("  skip button disclosure accessibility tree in WebKit (CDP requires Chromium)");
+  } else {
+    await fresh(page, `
+      <m-button id="disclosure" aria-expanded="false" aria-controls="panel" aria-describedby="hint">Show details</m-button>
+      <section id="panel">Details</section>
+      <p id="hint">Additional details</p>
+    `);
     const client = await page.context().newCDPSession(page);
     try {
       const disclosureAX = async () => {
@@ -1283,7 +1287,7 @@ try {
   const focusByTab = async (id: string): Promise<boolean> => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     for (let press = 0; press < 8; press++) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey);
       const active = await deepFocus();
       if (active?.id === id) return active.focusVisible;
     }
@@ -1964,7 +1968,7 @@ try {
     await field.fill("");
     await page.evaluate(() => ((window as unknown as Win).events = []));
     await field.pressSequentially("hi");
-    await field.press("Tab");
+    await field.press(tabKey);
     state = await page.evaluate(() => {
       const w = window as unknown as Win;
       const t = document.getElementById("t") as HTMLElement & { value: string };
@@ -2296,8 +2300,12 @@ try {
     check("text field: the layout at the M3 measurements, 112 fields, in both directions");
     await checkTextFieldReducedMotion(page, "element", null);
     check("text field: the filled indicator's fade stops with reduced motion");
-    await checkTextFieldSearchCancel(page, "element");
-    check("text field: a search field's own trailing icon hides the browser's clear button");
+    if (webkitBrowser) {
+      console.log("  skip text field native search cancel button in WebKit (reading its user-agent shadow root requires CDP)");
+    } else {
+      await checkTextFieldSearchCancel(page, "element");
+      check("text field: a search field's own trailing icon hides the browser's clear button");
+    }
 
     // The select's menu in the top layer, inside the shadow root: its width, its
     // selected option's mark in both directions, and its colours
@@ -2452,15 +2460,15 @@ try {
       const w = window as unknown as Win & { mtrl: { createTextField: (c: object) => { element: HTMLElement; input: HTMLInputElement } } };
       const host = document.getElementById("host") as HTMLElement;
       const attrs = 'variant="outlined" label="Label" value="Ada" style="width:280px"';
-      host.innerHTML = `<div style="padding:24px;display:grid;gap:24px;width:280px">
+      host.innerHTML = `<div style="padding:24px;display:grid;gap:24px;width:280px;box-sizing:content-box">
           <div id="fc-fl"></div>
           <m-text-field id="fc-el" ${attrs}></m-text-field>
         </div>
-        <div dir="rtl" style="padding:24px;display:grid;gap:24px;width:280px">
+        <div dir="rtl" style="padding:24px;display:grid;gap:24px;width:280px;box-sizing:content-box">
           <div id="fc-fr"></div>
           <m-text-field id="fc-er" ${attrs}></m-text-field>
         </div>
-        <div id="fc-states" style="padding:24px;display:grid;gap:24px;width:280px"></div>`;
+        <div id="fc-states" style="padding:24px;display:grid;gap:24px;width:280px;box-sizing:content-box"></div>`;
       for (const id of ["fc-fl", "fc-fr"]) {
         const factory = w.mtrl.createTextField({ variant: "outlined", label: "Label", value: "Ada" });
         factory.element.style.width = "280px";
@@ -2548,15 +2556,31 @@ try {
       const px = (x: number, y: number): number[] =>
         Array.from(context.getImageData(Math.floor(x), Math.floor(y), 1, 1).data.slice(0, 3));
       const drawn = (style: string, width: number): boolean => style !== "none" && width >= 1;
+      // Match the painted border, including fractional CSS alpha over the
+      // surrounding background. Engines can serialize that colour as color(srgb …).
+      const swatch = document.createElement("canvas");
+      swatch.width = swatch.height = 1;
+      const paint = swatch.getContext("2d")!;
+      const composite = (colour: string, background: number[]): number[] => {
+        paint.fillStyle = `rgb(${background.join(",")})`;
+        paint.fillRect(0, 0, 1, 1);
+        paint.fillStyle = colour;
+        paint.fillRect(0, 0, 1, 1);
+        return Array.from(paint.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      };
+      const near = (pixel: number[], expected: number[]): boolean =>
+        pixel.every((value, index) => Math.abs(value - expected[index]!) <= 16);
       return Object.entries(fields).map(([name, field]) => {
-        const line = (field.line.match(/\d+/g) ?? []).slice(0, 3).map(Number);
-        const near = (pixel: number[]): boolean => pixel.every((v, i) => Math.abs(v - (line[i] ?? 0)) <= 16);
-        const row = Math.round(field.root.top);
-        const middle = Math.round(field.root.top + (field.root.bottom - field.root.top) / 2);
+        const { left, right, top, bottom } = field.root;
+        const row = Math.round(top);
+        const middle = Math.round((top + bottom) / 2);
+        const topColour = composite(field.line, px(left - 1, row));
+        const leftColour = composite(field.line, px(left - 1, middle));
+        const rightColour = composite(field.line, px(right, middle));
         let run = 0;
         let longest = 0;
         for (let x = Math.ceil(field.label.left); x <= Math.floor(field.label.right); x++) {
-          run = near(px(x, row)) ? run + 1 : 0;
+          run = near(px(x, row), topColour) ? run + 1 : 0;
           longest = Math.max(longest, run);
         }
         return {
@@ -2568,8 +2592,8 @@ try {
           drawn: {
             "the leading segment's top edge": drawn(field.edges.leading.top, field.edges.leading.topWidth),
             "the trailing segment's top edge": drawn(field.edges.trailing.top, field.edges.trailing.topWidth),
-            "the leading side": near(px(field.root.left, middle)),
-            "the trailing side": near(px(field.root.right - 1, middle)),
+            "the left edge": near(px(left, middle), leftColour),
+            "the right edge": near(px(right - 1, middle), rightColour),
             "the bottom edge": [field.edges.leading, field.edges.notch, field.edges.trailing]
               .every((edge) => drawn(edge.bottom, edge.bottomWidth)),
           },
@@ -3011,6 +3035,9 @@ try {
     assert.deepEqual(state, { events: [{ detail: { value: "s" }, target: "g" }], value: "s", attribute: "m", size: "s", other: null });
     check("radios: a click dispatches one change from the host; the live value moves, the attribute stays");
 
+    // On macOS, WebKit selects a radio on click without moving keyboard focus.
+    // https://bugs.webkit.org/show_bug.cgi?id=236725
+    if (webkitBrowser) await group.getByRole("radio", { checked: true }).focus();
     await page.keyboard.press("ArrowDown");
     state = await page.evaluate(() => {
       const w = window as unknown as Win;
@@ -3023,8 +3050,8 @@ try {
     assert.equal(await group.getByRole("radio", { name: "Medium", exact: true, checked: true }).count(), 1);
     check("radios: an arrow key moves the selection in the shadow root and dispatches change");
 
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(tabKey);
+    await page.keyboard.press(`Shift+${tabKey}`);
     const focused = await page.evaluate(() => {
       const g = document.getElementById("g") as HTMLElement;
       return { host: document.activeElement === g, value: (g.shadowRoot?.activeElement as HTMLInputElement | null)?.value };
@@ -3273,7 +3300,7 @@ try {
       { type: "action", detail: { value: "c", index: 2 }, target: "al" },
       { type: "change", detail: { value: "c" }, target: "al" },
     ]);
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(`Shift+${tabKey}`);
     await page.keyboard.press("Space");
     assert.deepEqual((await events()).at(-1), { type: "change", detail: { value: "b" }, target: "al" });
     assert.equal(await alignment.getByRole("button", { name: "Center", pressed: true }).count(), 1);
@@ -3840,9 +3867,9 @@ try {
     check("chips: the arrows move between cells and Space toggles the focused one");
 
     await page.locator("#before").focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     const entered = await page.evaluate(() => (document.getElementById("ch") as HTMLElement).shadowRoot?.activeElement?.textContent);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     const left = await page.evaluate(() => document.activeElement?.id);
     assert.deepEqual({ entered, left }, { entered: "Fish", left: "after" });
     check("chips: the set is one tab stop, landing on the last focused chip");
@@ -5437,7 +5464,7 @@ try {
     await settle(page);
 
     await page.focus("#before");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "Bold");
     await page.keyboard.press("ArrowRight");
     assert.equal(await focused(), "Italic");
@@ -5450,12 +5477,12 @@ try {
     await page.keyboard.press("ArrowRight");
     check("toolbar: one tab stop over <m-icon-button> hosts; arrows, Home and End; disabled skipped");
 
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "Compose", "Tab leaves the toolbar for the FAB");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "after");
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(`Shift+${tabKey}`);
+    await page.keyboard.press(`Shift+${tabKey}`);
     assert.equal(await focused(), "Italic", "Shift+Tab comes back to the item focused last");
     await page.focus("#tb m-fab");
     await page.keyboard.press("ArrowLeft");
@@ -5882,7 +5909,7 @@ try {
         active?.blur();
       });
       for (let i = 0; i < 8; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         const hit = await page.evaluate(({ listName, item }) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const light = document.activeElement as HTMLElement | null;
@@ -6079,7 +6106,7 @@ try {
         active?.blur();
       });
       for (let i = 0; i < 16; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         const hit = await page.evaluate(({ listName, item }) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const light = document.activeElement as HTMLElement | null;
@@ -6576,7 +6603,7 @@ try {
             active?.blur();
           });
           for (let i = 0; i < 24; i++) {
-            await page.keyboard.press("Tab");
+            await page.keyboard.press(tabKey);
             const hit = await page.evaluate(({ label, item }) => {
               const list = document.querySelector(`[aria-label="${label}"]`);
               const light = document.activeElement as HTMLElement | null;
@@ -6751,7 +6778,7 @@ try {
     const focusItem = async (listName: string, item: string): Promise<void> => {
       await blur();
       for (let i = 0; i < 24; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         const hit = await page.evaluate(({ listName, item }) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const light = document.activeElement as HTMLElement | null;
@@ -8748,9 +8775,6 @@ try {
 
   // Part b starts here: from the menu in the top layer to the end.
   if (selected("b")) {
-  // WebKit's Alt+Tab includes buttons in sequential focus navigation.
-  const tabKey = webkitBrowser ? "Alt+Tab" : "Tab";
-
   // ---------------------------------------------------------------- menu in the top layer
   // `layer: "top"` renders the menu next to its opener and shows it as a
   // popover: inside the opener's shadow root, with that root's adopted menu
