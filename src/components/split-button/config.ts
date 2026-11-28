@@ -40,6 +40,7 @@ export const createBaseConfig = (config: SplitButtonConfig = {}): SplitButtonCon
 export const getElementConfig = (config: SplitButtonConfig) => {
   const attributes: Record<string, string> = { role: "group" };
   if (config.groupLabel) attributes["aria-label"] = config.groupLabel;
+  if (config.chevronAlignment) attributes["data-chevron-alignment"] = config.chevronAlignment;
 
   return createElementConfig({ ...(config as BaseComponentConfig), ariaLabel: undefined }, {
     tag: "div",

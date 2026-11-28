@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * The split button's chevron ink, not its svg box.
+ * The split button's chevron ink with centered alignment.
  *
  * Closed and open, the ink sits on the trailing button's centre on both axes.
  * Opening the menu only rotates the glyph. The svg box is not the measurement:
@@ -141,7 +141,7 @@ for (const dir of ["ltr", "rtl"]) {
   const section = document.createElement("section");
   section.dir = dir;
   for (const size of sizes) {
-    const split = createSplitButton({ text: "Save", size, trailingLabel: "More" });
+    const split = createSplitButton({ text: "Save", size, trailingLabel: "More", chevronAlignment: "center" });
     split.element.dataset.size = size;
     split.element.dataset.dir = dir;
     section.append(split.element);
