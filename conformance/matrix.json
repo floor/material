@@ -7054,17 +7054,17 @@
             }
           },
           "material": {
-            "value": "SurfaceContainer",
+            "value": "Surface",
             "engines": null,
             "resolved": {
-              "light": "#F3EDF7",
-              "dark": "#211F26",
-              "seed": "#EAEFEA"
+              "light": "#FEF7FF",
+              "dark": "#141218",
+              "seed": "#F5FBF5"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The released segmented list uses its dedicated container colour.",
           "issue": null
