@@ -202,6 +202,10 @@ describe('carousel', () => {
       'an input with no type': '<input data-control value="abc">',
       'a textarea': '<textarea data-control>abc</textarea>',
       'a select': '<select data-control><option>a</option><option>b</option></select>',
+      'a range input': '<input data-control type="range" min="0" max="100" value="50">',
+      'a radio button in a group': '<input data-control type="radio" name="size" checked><input type="radio" name="size">',
+      'a video with controls': '<video data-control controls tabindex="0"></video>',
+      'an audio player with controls': '<audio data-control controls tabindex="0"></audio>',
     };
 
     for (const [name, html] of Object.entries(controls)) {
@@ -236,6 +240,37 @@ describe('carousel', () => {
       const event = press(input, 'ArrowRight');
       expect(event.defaultPrevented).toBe(false);
       expect(carousel.getCurrentSlide()).toBe(0);
+      carousel.destroy();
+    });
+
+    // A custom slider, tab list or menu in a slide handles its own arrows and
+    // cancels them: the carousel must not act on a key that was already used.
+    test('a key a control in the slide already handled is left alone', () => {
+      const { carousel, control } = withControl('<div data-control role="slider" tabindex="0"></div>');
+      control.addEventListener('keydown', (event) => event.preventDefault());
+      for (const key of ['ArrowRight', 'End']) {
+        press(control, key);
+        expect(carousel.getCurrentSlide()).toBe(0);
+        expect(document.activeElement === carousel.element.querySelectorAll('.mtrl-carousel__item')[1]).toBe(false);
+      }
+      carousel.destroy();
+    });
+
+    // The limit: a closed shadow root hides the control. The carousel sees its
+    // host only, and navigates as it does from any other element in a slide.
+    test('a control inside a closed shadow root is not seen: its host navigates', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'closed' }).append(input);
+      expect(press(input, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a video without controls does not keep the keys', () => {
+      const { carousel, control } = withControl('<video data-control tabindex="0"></video>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
       carousel.destroy();
     });
 
