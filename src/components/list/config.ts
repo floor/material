@@ -6,7 +6,8 @@ import {
   createComponentConfig,
   createElementConfig as coreCreateElementConfig,
 } from "../../core/config/component";
-import { LIST_TONES, LIST_VARIANTS } from "./constants";
+import { LIST_VARIANTS } from "./constants";
+import { LIST_TONES } from "./tone";
 import type {
   ListConfig,
   ListFeatureHost,

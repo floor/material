@@ -7,7 +7,7 @@ import { withRenderer, withSelection } from "./features";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";
 import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
-import { LIST_TONES } from "./constants";
+import { LIST_TONES } from "./tone";
 import type { ListComponent, ListConfig, ListItem } from "./types";
 
 /**

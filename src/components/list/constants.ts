@@ -28,16 +28,6 @@ export const LIST_VARIANTS = {
 } as const;
 
 /**
- * A segmented list row's tone (m3.material.io lists)
- * - SURFACE: the tone ListTokens give a segmented row (default)
- * - SURFACE_CONTAINER: the tone segmented rows painted before 3.17.0
- */
-export const LIST_TONES = {
-  SURFACE: 'surface',
-  SURFACE_CONTAINER: 'surface-container'
-} as const;
-
-/**
  * List types for rendering and behavior
  */
 export const LIST_TYPES = {
