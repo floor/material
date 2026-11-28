@@ -119,7 +119,8 @@ $component: "#{base.$prefix}-select";
 
 }
 
-// `.mtrl-select__menu` marks the select's menu (the class was unprefixed,
-// so nothing here ever applied). Its never-applied rules are gone: a 460px max
-// width fought the menu's field width, a 4px margin its top-layer placement, and
-// the fade classes were never set; the menu's own motion and size apply.
+// The select uses the baseline menu's container tone and corners in every layer.
+.#{base.$prefix}-menu.#{$component}__menu--baseline-surface {
+    background-color: t.color("surface-container");
+    @include m.shape("extra-small");
+}

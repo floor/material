@@ -33,6 +33,7 @@ type Row = {
   baseline: boolean;
   field: number;
   menu: { width: number; start: number; end: number };
+  surface: { background: string; expected: string; radius: string; expressive: boolean };
   mark: { end: number; overlap: number } | null;
   selected: { background: string; color: string; borderRadius: string };
   roles: { background: string; color: string };
@@ -62,6 +63,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       ...(["ltr", "rtl"] as const).map((dir) => ({ dir, width: 280, baseline: true })),
     ];
     for (const { dir, width, baseline } of cases) {
+      const expressive = !baseline && width === 280;
       const cell = document.createElement("div");
       cell.dir = dir;
       cell.style.cssText = "position:absolute;top:24px;left:24px;right:24px";
@@ -75,6 +77,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
           const host = document.createElement("m-select");
           host.setAttribute("label", "Pet");
           host.setAttribute("value", "cat");
+          if (expressive) host.setAttribute("popup-surface", "expressive");
           host.style.width = `${width}px`;
           for (const option of options) {
             const declared = document.createElement("m-select-option");
@@ -93,6 +96,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
             options,
             ...(api === "factory-top" ? { layer: "top" } : {}),
             ...(baseline ? { menu: { variant: "baseline" } } : {}),
+            ...(expressive ? { popupSurface: "expressive" } : {}),
           });
           made.element.style.width = `${width}px`;
           cell.append(made.element);
@@ -112,6 +116,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       // can leave the selected corner transition just short of its final 12px.
       await Promise.all(menuElement.getAnimations({ subtree: true }).map((animation) => animation.finished));
       const menu = menuElement.getBoundingClientRect();
+      const surface = getComputedStyle(menuElement);
       const item = scope.querySelector(".mtrl-menu__item--selected") as HTMLElement;
       const box = item.getBoundingClientRect();
       const style = getComputedStyle(item);
@@ -135,6 +140,12 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
         baseline,
         field: round(field.width),
         menu: { width: round(menu.width), start: round(rtl ? field.right - menu.right : menu.left - field.left), end: round(rtl ? menu.left - field.left : field.right - menu.right) },
+        surface: {
+          background: surface.backgroundColor,
+          expected: role(expressive ? "surface-container-low" : "surface-container"),
+          radius: surface.borderTopLeftRadius,
+          expressive,
+        },
         mark: after.content === "none" ? null : { end: round(rtl ? left - box.left : box.right - right), overlap: round(Math.max(0, Math.min(text.right, right) - Math.max(text.left, left))) },
         selected: { background: style.backgroundColor, color: style.color, borderRadius: style.borderRadius },
         roles: baseline
@@ -154,6 +165,9 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
   const failures: string[] = [];
   const expect = (ok: boolean, message: string): void => { if (!ok) failures.push(message); };
   for (const row of rows) {
+    const expectedRadius = row.surface.expressive ? "16px" : "4px";
+    expect(row.surface.background === row.surface.expected, `${row.name}: popup surface colour (${row.surface.background}) should be ${row.surface.expected}`);
+    expect(row.surface.radius === expectedRadius, `${row.name}: popup with ${row.surface.radius} corners should have ${expectedRadius}`);
     const width = Math.max(row.field, 112);
     expect(row.menu.width === width, `${row.name}: the menu is ${width}px wide, as its ${row.field}px field${row.field < 112 ? " but not under 112" : ""} (${row.menu.width})`);
     // A field under 112px has a menu wider than itself: which edge that menu

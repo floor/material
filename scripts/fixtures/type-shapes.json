@@ -1710,6 +1710,13 @@
       "null"
     ]
   },
+  "SelectConfig.popupSurface": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
+    ]
+  },
   "SelectConfig.variant": {
     "kind": "union",
     "members": [
