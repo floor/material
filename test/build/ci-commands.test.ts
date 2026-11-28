@@ -1,5 +1,6 @@
 // test/build/ci-commands.test.ts
 import { describe, expect, test } from "bun:test";
+import { GROUPS } from "../../scripts/ci-checks";
 
 // What CI runs on every pull request. The jobs can be split, merged or reordered
 // to make a run faster, and this list must come out the same: a check that moves
@@ -37,7 +38,7 @@ interface Job {
   "continue-on-error"?: unknown;
   outputs?: Record<string, string>;
   steps: Step[];
-  strategy?: { matrix?: { include?: Record<string, string>[] } };
+  strategy?: { matrix?: { include?: Record<string, string>[] | string } };
 }
 interface Workflow {
   jobs: Record<string, Job>;
@@ -69,7 +70,10 @@ const commandsOf = (job: Job, step: Step): string[] => {
     if (!key) for (const script of loop[1].split(/\s+/)) written.add(script);
     else if (!fromMatrix.has(key[1])) {
       fromMatrix.add(key[1]);
-      for (const entry of job.strategy?.matrix?.include ?? []) perGroup.push(...entry[key[1]].split(/\s+/));
+      // The browser job's matrix is computed from scripts/ci-checks.ts: the full matrix is every group there.
+      const include = job.strategy?.matrix?.include;
+      if (key[1] === "checks" && typeof include === "string") for (const group of GROUPS) perGroup.push(...group.checks);
+      else for (const entry of (include as Record<string, string>[] | undefined) ?? []) perGroup.push(...entry[key[1]].split(/\s+/));
     }
   }
   return [...written, ...perGroup];
@@ -109,12 +113,20 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // The main tree proof gates the three entry points to full CI.
   const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
-    const pathFilter = "needs.build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
+    const affected = "(needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
+    const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
+    // The browser job runs when the selection is not empty; the comparators with the full matrix only.
+    const filters: Record<string, string> = {
+      browser: `${ready} && needs.changes.outputs.browser_matrix != '[]' && ${affected}`,
+      comparators: `${ready} && needs.changes.outputs.full == 'true' && ${affected}`,
+      // Reads the changes job's outputs, and still runs when that job failed and the build did not.
+      package: "${{ !cancelled() && needs.build.result == 'success' }}",
+    };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
       const steps = job.steps.filter(step => commandsOf(job, step).length);
       if (!steps.length) continue;
-      const filtered = (name === "browser" || name === "comparators") && job.if === pathFilter ||
+      const filtered = name in filters && job.if === filters[name] ||
         ["static", "tests", "build"].includes(name) && job.if === fullCi;
       if (job.if !== undefined && !filtered) loose.push(`${name}: if`);
       if (job["continue-on-error"] !== undefined) loose.push(`${name}: continue-on-error`);
@@ -195,7 +207,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
-    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository";
+    // Only a full run is evidence: a fast-tier run records nothing main could reuse.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'";
+    expect(pack.needs).toEqual(["build", "changes"]);
     expect(pack.steps[record].if).toBe(sameRepoPr);
     const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");
     expect(upload).toBeGreaterThan(record);
@@ -203,6 +217,38 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const gate = workflow.jobs["ci-ok"].steps.map(step => step.run ?? "").join("\n");
     expect(gate).toContain("needs.changes.result }}:${{ needs.changes.outputs.covered }}' != success:true");
     expect(gate).toContain("needs.package.result }}' != success:success:success:success");
+  });
+
+  test("computes the browser matrix in the changes job, and fails the run when it cannot", () => {
+    const changes = workflow.jobs.changes;
+    expect(changes.outputs?.full).toBe("${{ steps.select.outputs.full }}");
+    expect(changes.outputs?.browser_matrix).toBe("${{ steps.select.outputs.browser_matrix }}");
+    const select = changes.steps.find(step => step.run === "bun scripts/ci-checks.ts select") as (Step & { id?: string; env?: Record<string, string> }) | undefined;
+    expect(select?.id).toBe("select");
+    expect(select?.if).toBeUndefined();
+    expect(select?.["continue-on-error"]).toBeUndefined();
+    expect(select?.env?.CI_LABELS).toBe("${{ join(github.event.pull_request.labels.*.name, ' ') }}");
+    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.classify.outputs.run_all }}");
+    const classify = changes.steps.map(step => step.run ?? "").join("\n");
+    expect(classify).toContain('> "$RUNNER_TEMP/changed-files.txt"');
+    expect(String(workflow.jobs.browser.strategy?.matrix?.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
+    // The step that runs the checks reads its list and its arguments from the matrix.
+    const checks = workflow.jobs.browser.steps.map(step => step.run ?? "").join("\n");
+    expect(checks).toContain("for script in ${{ matrix.checks }}; do");
+    expect(checks).toContain('read -r -a arguments <<< "${{ matrix.args }}"');
+  });
+
+  test("runs on the merge queue, with every job and the same required check", () => {
+    const raw = workflow as unknown as { on: Record<string, unknown> };
+    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule"]);
+    // No job is limited to an event that leaves the merge queue out of the gate.
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
+    const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
+    expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
+    // A merge queue run compares sizes and prototypes with the commit it is queued on.
+    const text = JSON.stringify(workflow);
+    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(3);
+    expect(text).toContain("github.event.merge_group.head_ref");
   });
 
   test("cancels a superseded pull request run and never a run on main", () => {
