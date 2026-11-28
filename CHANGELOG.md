@@ -19,9 +19,16 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [3.17.0-next.1] - 2026-11-28
 
+The navigation drawer preview adds selectable sections and a dedicated chevron control for expanding and collapsing them.
+
 ### Changed
 
 - **Navigation drawer.** A section header is now a label, and its chevron is a round icon button as tall as the row, ending on the active indicator's end, with its own state layer, focus ring, ripple, a touch target at least 48 dp wide and its own tab stop. Only the chevron opens and closes the section: the header takes no hover layer or tab stop. A collapsed section that holds the active destination carries the active indicator on its header. A section with `selectable: true` or an `href` (the `selectable` or `href` attribute on a parent item) is a destination of its own, with its chevron beside it. Sections open and close with the menu's scale reveal, retuned with `--mtrl-drawer-section-motion-duration`, `--mtrl-drawer-section-motion-easing` and `--mtrl-drawer-section-reveal-scale`, and rows under a header without an icon line up with the top-level rows.
+
+### Size
+
+The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
+**5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
 
 ## [3.16.12] - 2026-11-28
 
