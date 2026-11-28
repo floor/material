@@ -32,7 +32,7 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 
 <!-- install -->
 ```bash
-npm install material
+npm install material@next
 ```
 <!-- /install -->
 
@@ -928,7 +928,15 @@ Register the element with `defineNavigationDrawer()` from `material/elements`. T
 
 In a factory, give a section an `items` array and its destinations an `href`. Sections support one level of children. A section with no children can still be a static heading with `type: "section"`.
 
-A section opens initially when marked `expanded` or when it contains the active destination. Factory `expanded: false` allows an initially collapsed section. Selecting one of its children later opens it automatically. The inline-start arrow returns focus to the header, and the inline-end arrow opens a section or enters its first enabled child.
+A section header is a label. Its chevron is a round button as tall as the row: it alone opens and closes the section, and it carries the keyboard focus, named by the section. While a collapsed section holds the active destination, its header shows the active indicator. Rows under a header without an icon line up with the top-level rows.
+
+To make a section a destination of its own, set `selectable: true` or an `href` on its factory item. On an element, put the `selectable` attribute on the parent item, or its `href`. Its header then selects like any destination, and the chevron sits beside it.
+
+A section opens initially when marked `expanded` or when it contains the active destination. Factory `expanded: false` allows an initially collapsed section. Selecting one of its children later opens it automatically.
+
+Sections open and close with the menu's reveal. Two CSS properties retune its timing: `--mtrl-drawer-section-motion-duration` and `--mtrl-drawer-section-motion-easing`. Setting `--mtrl-drawer-section-reveal-scale: 1` keeps the rows at full size, so only the height and the fade move.
+
+The inline-start arrow returns focus to the section's chevron, or to a selectable header, and the inline-end arrow opens a section or enters its first enabled child.
 
 Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection. Set `--mtrl-drawer-child-indent` to change the child padding from its 28 px default.
 
@@ -994,14 +1002,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 7.6 kB |
-| `createButton`, without code splitting (the progress indicator included) | 14.0 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 20.6 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 137.0 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.2 kB |
+| `createButton`, without code splitting (the progress indicator included) | 14.6 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.2 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 137.9 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.4 kB |
-| `material/styles`, the full stylesheet | 61.0 kB |
+| `material/styles/base` and `material/styles/button` | 5.5 kB |
+| `material/styles`, the full stylesheet | 61.5 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
