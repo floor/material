@@ -29,13 +29,12 @@
 // components: an inserted or moved subtree is walked for the roots in it, a
 // `dir` change for the roots under the element that carries it, and a change
 // anywhere else reads no direction at all. Two things are still paid on a
-// callback, and both are named where they live: up to sixteen liveness checks
-// while factory roots that were created detached stay detached past their
-// task (`waiting`; the rest of them are checked after the callback, off the
-// change's own path), and, when content changes inside a `dir="auto"`
-// element, a read of the element hosts under one. A factory root is marked on the
-// element itself: past the task that creates it, nothing here keeps a
-// component alive, destroyed or not.
+// callback, and both are named where they live: while factory roots that were
+// created detached stay detached past their task (`waiting`), one message that
+// has them checked after the callback, off the change's own path; and, when
+// content changes inside a `dir="auto"` element, a read of the element hosts
+// under one. A factory root is marked on the element itself: past the task
+// that creates it, nothing here keeps a component alive, destroyed or not.
 import { PREFIX } from "../config";
 
 /** A followed root. Its marks live on the element, so they are as weak as it is. */
@@ -80,80 +79,49 @@ const noop = (): void => {};
 /**
  * Factory roots that stayed detached past the task that created them. No
  * record reports an insertion into a shadow tree the observer does not watch,
- * so these are checked on the observer's callbacks until they connect. The
+ * so these are checked after the observer's callbacks until they connect. The
  * entries are weak: a component that is dropped without being mounted is
  * collected. A root that is mounted or destroyed in the task that creates it
  * never has one, and one that was mounted once never has one again.
  */
 const waiting = new Set<WeakRef<Seen>>();
 
-/**
- * How many waiting roots one callback checks. A pool of components kept
- * detached then costs a callback this much whatever its size: checked whole
- * on every callback, 1,000 of them cost one DOM change more than twice what
- * the scan this module replaced did.
- */
-const WAITING_CHECKS = 16;
+/** A pass over the waiting roots is on its way. */
+let passing = false;
 
-/** How many a step checks after the callback, between tasks. */
-const WAITING_STEP = 256;
-
-/** Where the pass over the waiting roots stands; none when the last one finished. */
-let waitingPass: IterableIterator<WeakRef<Seen>> | undefined;
-
-/**
- * A change came while a pass was under way. A root the pass had already
- * checked may have connected since, so that pass is followed by another:
- * every change is followed by a whole pass that started after it.
- */
-let waitingAgain = false;
-
-/** The chain of steps between tasks is running. */
-let finishing = false;
-
-/** Carries the pass on by up to `limit` roots: a connected one is read, a read or destroyed one dropped. */
-const checkWaiting = (limit: number): void => {
-  while (limit--) {
-    if (!waitingPass) {
-      if (!waitingAgain) return;
-      waitingAgain = false;
-      if (!waiting.size) return;
-      waitingPass = waiting.values();
-    }
-    const next = waitingPass.next();
-    if (next.done) {
-      waitingPass = undefined;
-      continue;
-    }
-    const element = next.value.deref();
+/** Checks every waiting root once: a connected one is read, a read or destroyed one dropped. */
+const checkWaiting = (): void => {
+  passing = false;
+  waiting.forEach((entry) => {
+    const element = entry.deref();
     if (element?._m === 1 && element.isConnected) readFactory(element);
-    if (element?._m !== 1) waiting.delete(next.value);
-  }
+    if (element?._m !== 1) waiting.delete(entry);
+  });
 };
 
 /**
- * Finishes what the callbacks leave: a root that connected where no record
- * reports it must not wait for the application to change the document sixty
- * more times, or for ever on a page that has gone idle. The steps run between
- * tasks, one chain at a time, until no pass is under way and none is owed.
+ * Has the waiting roots checked after a callback, between tasks: a root that
+ * connected where no record reports it must not wait for the application to
+ * change the document again, or for ever on a page that has gone idle. One
+ * pass follows a burst of changes, whatever their number, so a pool of
+ * components kept detached costs a callback one message and no check; a
+ * change that comes after the pass starts the next. A root that connects
+ * before the pass runs is read by it, and a listener the pass calls may mount
+ * or destroy other roots: the set is read as it then stands.
  *
- * A message channel carries them, not a timer: a test that counts its pending
- * timers, or holds them with a fake clock, must not find the library's among
- * them. The channel is closed when the chain ends, so nothing is left open.
- * Without one, the passes go on with the callbacks alone.
+ * A message channel carries the pass, not a timer: a test that counts its
+ * pending timers, or holds them with a fake clock, must not find the
+ * library's among them. It is closed when the pass runs, so nothing is left
+ * open. Without one, the callback checks the roots itself.
  */
 const finishWaiting = (): void => {
-  if (finishing || typeof MessageChannel !== "function") return;
-  finishing = true;
+  if (passing) return;
+  if (typeof MessageChannel !== "function") return checkWaiting();
+  passing = true;
   const { port1, port2 } = new MessageChannel();
   port1.onmessage = () => {
-    checkWaiting(WAITING_STEP);
-    if (waitingPass || waitingAgain) port2.postMessage(0);
-    else {
-      finishing = false;
-      port1.close();
-      port2.close();
-    }
+    port1.close();
+    checkWaiting();
   };
   port2.postMessage(0);
 };
@@ -262,13 +230,7 @@ function onRecords(records: MutationRecord[]): void {
   // Read after the walks: a listener may change the tree it is told about.
   found.forEach((element) => element._m && readFactory(element));
   found.clear();
-  if (waiting.size) {
-    // A pass starts with this change, or the one under way is owed another.
-    waitingAgain = true;
-    checkWaiting(WAITING_CHECKS);
-    // More than a callback checks: the rest follows after it.
-    if (waitingPass || waitingAgain) finishWaiting();
-  }
+  if (waiting.size) finishWaiting();
   settle(records[0].target.ownerDocument as Document);
   readHosts?.(records, flipped);
 }

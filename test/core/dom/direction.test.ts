@@ -49,6 +49,9 @@ dom.window.Element.prototype.closest = function (this: Element, selector: string
 /** After the observer's callback, which runs as a microtask. */
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** After the pass over the waiting roots, which runs between tasks. */
+const idle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
+
 const create = (parent?: HTMLElement) =>
   withElement({ tag: "div" })(createBase({ componentName: "probe", prefix: "mtrl", parent }));
 
@@ -338,7 +341,7 @@ describe("a factory root inside a shadow tree", () => {
     return { other, inner: shadow.firstElementChild as HTMLElement, root: () => other.createElement("div") };
   };
 
-  test("mounted in a later task, is read on the observer's next callback", async () => {
+  test("mounted in a later task, is read between tasks after the observer's next callback", async () => {
     const { other, inner, root } = ownPage();
     const element = root();
     const release = own.trackFactoryDirection(element);
@@ -348,7 +351,7 @@ describe("a factory root inside a shadow tree", () => {
     expect(marks(element)).toBe("");
 
     other.body.append(other.createElement("i"));
-    await settled();
+    await idle();
     expect(marks(element)).toBe("mtrl-rtl");
     release();
   });
@@ -406,13 +409,56 @@ describe("a factory root inside a shadow tree", () => {
   });
 
   /** 300 roots kept detached past their task, and one more, the last in line, to mount late. */
-  const pooled = async (): Promise<{ other: Document; inner: HTMLElement; pool: HTMLElement[]; late: HTMLElement; release(): void }> => {
+  const pooled = async (): Promise<{ other: Document; inner: HTMLElement; pool: HTMLElement[]; late: HTMLElement; releases: Array<() => void>; release(): void }> => {
     const { other, inner, root } = ownPage();
     const pool = Array.from({ length: 300 }, root);
     const late = root();
     const releases = [...pool, late].map((element) => own.trackFactoryDirection(element));
     await settled();
-    return { other, inner, pool, late, release: () => releases.forEach((release) => release()) };
+    return { other, inner, pool, late, releases, release: () => releases.forEach((release) => release()) };
+  };
+
+  /** Holds the channel's messages, so a test sees what the callback did alone and runs the pass itself. */
+  const holdChannel = (): { held: Array<() => void>; open(): number; run(): number; restore(): void } => {
+    const realChannel = globalThis.MessageChannel;
+    const held: Array<() => void> = [];
+    let open = 0;
+    globalThis.MessageChannel = class {
+      port1: { onmessage: (() => void) | null; close(): void } = { onmessage: null, close: () => { open--; } };
+      port2 = { postMessage: () => { held.push(() => this.port1.onmessage?.()); }, close: () => {} };
+      constructor() { open++; }
+    } as unknown as typeof MessageChannel;
+    return {
+      held,
+      open: () => open,
+      run: () => {
+        let ran = 0;
+        while (held.length && ran < 20) {
+          held.shift()!();
+          ran++;
+        }
+        return ran;
+      },
+      restore: () => { globalThis.MessageChannel = realChannel; },
+    };
+  };
+
+  /** Counts the checks by their isConnected reads, which nothing else makes on a detached root. */
+  const countChecks = (nodes: Node[]): { count(): number; restore(): void } => {
+    let checked = 0;
+    const watched = new Set<Node>(nodes);
+    const isConnected = Object.getOwnPropertyDescriptor(dom.window.Node.prototype, "isConnected")!;
+    Object.defineProperty(dom.window.Node.prototype, "isConnected", {
+      configurable: true,
+      get(this: Node) {
+        if (watched.has(this)) checked++;
+        return isConnected.get!.call(this);
+      },
+    });
+    return {
+      count: () => checked,
+      restore: () => Object.defineProperty(dom.window.Node.prototype, "isConnected", isConnected),
+    };
   };
 
   test("beside a pool kept detached, is read after one change on a page that then goes idle", async () => {
@@ -425,108 +471,167 @@ describe("a factory root inside a shadow tree", () => {
     release();
   });
 
-  test("beside a pool kept detached, a callback checks sixteen and the rest follows between tasks", async () => {
+  test("beside a pool kept detached, a callback checks none and one pass between tasks checks each once", async () => {
     const { other, inner, pool, late, release } = await pooled();
-
-    // Count the checks by their isConnected reads, which nothing else makes on
-    // a detached root, and hold the channel's messages to see what the
-    // callback did alone.
-    let checked = 0;
-    const watched = new Set<Node>([...pool, late]);
-    const isConnected = Object.getOwnPropertyDescriptor(dom.window.Node.prototype, "isConnected")!;
-    Object.defineProperty(dom.window.Node.prototype, "isConnected", {
-      configurable: true,
-      get(this: Node) {
-        if (watched.has(this)) checked++;
-        return isConnected.get!.call(this);
-      },
-    });
-    const realChannel = globalThis.MessageChannel;
-    const held: Array<() => void> = [];
-    let open = 0;
-    globalThis.MessageChannel = class {
-      port1: { onmessage: (() => void) | null; close(): void } = { onmessage: null, close: () => { open--; } };
-      port2 = { postMessage: () => { held.push(() => this.port1.onmessage?.()); }, close: () => {} };
-      constructor() { open++; }
-    } as unknown as typeof MessageChannel;
-    const turn = settled;
+    const checks = countChecks([...pool, late]);
+    const channel = holdChannel();
     try {
       inner.append(late);
       other.body.append(other.createElement("i"));
-      await turn();
-      expect(checked).toBe(16);
+      await settled();
+      expect(checks.count()).toBe(0);
       expect(marks(late)).toBe("");
-      expect(held.length).toBe(1);
+      expect(channel.held.length).toBe(1);
 
-      // The steps between tasks finish it: each root checked once, and the
-      // channel is closed behind the last one.
-      let steps = 0;
-      while (held.length) {
-        held.shift()!();
-        steps++;
-      }
+      // A burst: more callbacks before the pass has run start no second one.
+      other.body.append(other.createElement("i"));
+      await settled();
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(checks.count()).toBe(0);
+      expect(channel.held.length).toBe(1);
+      expect(channel.open()).toBe(1);
+
+      // The pass: each root checked once, the late one read, the channel closed.
+      expect(channel.run()).toBe(1);
       expect(marks(late)).toBe("mtrl-rtl");
-      expect(checked).toBe(301);
-      expect(steps).toBe(2);
-      expect(open).toBe(0);
+      expect(checks.count()).toBe(301);
+      expect(channel.open()).toBe(0);
 
-      // A change while a pass is under way checks sixteen more, starts no
-      // second chain, and is owed one more whole pass: 300 roots still wait.
+      // The next change starts the next pass: 300 roots still wait.
       other.body.append(other.createElement("i"));
-      await turn();
-      other.body.append(other.createElement("i"));
-      await turn();
-      expect(checked).toBe(301 + 32);
-      expect(held.length).toBe(1);
-      while (held.length) held.shift()!();
-      expect(checked).toBe(301 + 600);
-      expect(open).toBe(0);
+      await settled();
+      expect(channel.held.length).toBe(1);
+      expect(channel.run()).toBe(1);
+      expect(checks.count()).toBe(301 + 300);
+      expect(channel.open()).toBe(0);
 
-      // The passes are over: the pool is checked again only from the next change.
-      await turn();
-      expect(checked).toBe(301 + 600);
+      // No change, no pass.
+      await settled();
+      expect(channel.held.length).toBe(0);
+      expect(checks.count()).toBe(301 + 300);
     } finally {
-      globalThis.MessageChannel = realChannel;
-      Object.defineProperty(dom.window.Node.prototype, "isConnected", isConnected);
+      channel.restore();
+      checks.restore();
     }
     release();
   });
 
-  test("a root that connects while a pass is under way, after its turn, is read by the pass that follows", async () => {
+  test("a root that connects after the callback, before the pass has run, is read by that pass", async () => {
     const { other, inner, pool, release } = await pooled();
-    // The first in line: the pass checks it at once, while it is detached.
     const early = pool[0]!;
-    const realChannel = globalThis.MessageChannel;
-    const held: Array<() => void> = [];
-    let open = 0;
-    globalThis.MessageChannel = class {
-      port1: { onmessage: (() => void) | null; close(): void } = { onmessage: null, close: () => { open--; } };
-      port2 = { postMessage: () => { held.push(() => this.port1.onmessage?.()); }, close: () => {} };
-      constructor() { open++; }
-    } as unknown as typeof MessageChannel;
+    const channel = holdChannel();
     try {
-      // A change starts the pass: the callback checks sixteen, the first among them.
       other.body.append(other.createElement("i"));
       await settled();
-      expect(held.length).toBe(1);
-      expect(marks(early)).toBe("");
+      expect(channel.held.length).toBe(1);
 
-      // It connects now, where no record reports it, and one more change
-      // comes before the steps between tasks have run. Then nothing.
+      // It connects now, where no record reports it. Then nothing.
       inner.append(early);
+      await settled();
+      expect(marks(early)).toBe("");
+      expect(channel.run()).toBe(1);
+      expect(marks(early)).toBe("mtrl-rtl");
+      expect(channel.open()).toBe(0);
+    } finally {
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a root that connects after a pass is read by the pass the next change starts", async () => {
+    const { other, inner, pool, release } = await pooled();
+    const early = pool[0]!;
+    const channel = holdChannel();
+    try {
       other.body.append(other.createElement("i"));
       await settled();
+      expect(channel.run()).toBe(1);
 
-      let steps = 0;
-      while (held.length && steps < 20) {
-        held.shift()!();
-        steps++;
-      }
+      inner.append(early);
+      await settled();
+      expect(marks(early)).toBe("");
+      expect(channel.held.length).toBe(0);
+
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.run()).toBe(1);
       expect(marks(early)).toBe("mtrl-rtl");
-      expect(held.length).toBe(0);
-      expect(open).toBe(0);
+      expect(channel.open()).toBe(0);
+    } finally {
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a listener that mounts waiting roots during the pass: the one ahead is read by it, the one behind by the next", async () => {
+    const { other, inner, pool, release } = await pooled();
+    const [behind, trigger, ahead] = [pool[5]!, pool[10]!, pool[20]!];
+    const channel = holdChannel();
+    const stop = own.onDirectionChange(trigger, () => {
+      // The pass has checked `behind` already and has not reached `ahead`.
+      inner.append(behind, ahead);
+      other.body.append(other.createElement("i"));
+    });
+    try {
+      inner.append(trigger);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.run()).toBe(1);
+      expect(marks(trigger)).toBe("mtrl-rtl");
+      expect(marks(ahead)).toBe("mtrl-rtl");
+      expect(marks(behind)).toBe("");
+
+      // The listener's own change is followed by a pass of its own.
+      await settled();
+      expect(channel.held.length).toBe(1);
+      expect(channel.run()).toBe(1);
+      expect(marks(behind)).toBe("mtrl-rtl");
+      expect(channel.open()).toBe(0);
+    } finally {
+      stop();
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a listener that destroys a waiting root during the pass: it is not read, mounted or not", async () => {
+    const { other, inner, pool, releases, release } = await pooled();
+    const [trigger, doomed] = [pool[10]!, pool[20]!];
+    const channel = holdChannel();
+    const stop = own.onDirectionChange(trigger, () => {
+      releases[20]!();
+      inner.append(doomed);
+    });
+    try {
+      inner.append(trigger);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.run()).toBe(1);
+      expect(marks(trigger)).toBe("mtrl-rtl");
+      expect(marks(doomed)).toBe("");
+    } finally {
+      stop();
+      channel.restore();
+    }
+    release();
+  });
+
+  test("without a message channel, the callback checks the pool itself", async () => {
+    const { other, inner, pool, late, release } = await pooled();
+    const checks = countChecks([...pool, late]);
+    const realChannel = globalThis.MessageChannel;
+    // What a test runner's DOM environment may give: no channel at all.
+    (globalThis as { MessageChannel?: unknown }).MessageChannel = undefined;
+    try {
+      inner.append(late);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(marks(late)).toBe("mtrl-rtl");
+      expect(checks.count()).toBe(301);
     } finally {
       globalThis.MessageChannel = realChannel;
+      checks.restore();
     }
     release();
   });
