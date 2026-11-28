@@ -12,6 +12,15 @@ import type { ForwardedEventPayload } from "../../core/dom";
 export type ListVariant = 'standard' | 'segmented';
 
 /**
+ * How a segmented list's rows take their top and bottom space.
+ * - uniform: 10dp on every row, whatever its lines (default)
+ * - lines: the row's earlier space, 8dp, and 12dp on a three-line row
+ *
+ * @category Components
+ */
+export type ListRowSpacing = 'uniform' | 'lines';
+
+/**
  * A segmented list row's tone.
  * - surface: the tone ListTokens give a segmented row (default)
  * - surface-container: the tone segmented rows painted before 3.17.0
@@ -31,6 +40,15 @@ export interface ListConfig<T = unknown> {
    * @default 'standard'
    */
   variant?: ListVariant;
+
+  /**
+   * A segmented list's row space. `'uniform'` is what
+   * ListTokens.ItemTopSpace and ItemBottomSpace name, 10dp on every row;
+   * `'lines'` keeps the space rows took before 3.17.0, 8dp and 12dp on a
+   * three-line row. A standard list is unaffected.
+   * @default 'uniform'
+   */
+  rowSpacing?: ListRowSpacing;
 
   /**
    * A segmented list's row tone. `'surface'` is what

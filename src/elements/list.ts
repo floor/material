@@ -206,6 +206,7 @@ const listSpec = {
   hostStyles: ":host{display:block}",
   attributes: {
     variant: { type: "string", config: "variant" },
+    "row-spacing": { type: "string", config: "rowSpacing" },
     tone: { type: "string", config: "tone" },
     selection: { type: "string", config: "selection" },
     value: { type: "string", config: "selectedValue", update: (c, v) => select(c, toValues(v)) },

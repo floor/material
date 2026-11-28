@@ -91,6 +91,14 @@ describe('list stylesheet: segmented', () => {
       .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface))');
     expect(declared('.mtrl-list__item--selected', 'background')).toBe('var(--mtrl-sys-color-secondary-container)');
   });
+  test('every row has 10dp of its own top and bottom space; row-spacing lines keeps 8 and 12', () => {
+    expect(declared('.mtrl-list--segmented > .mtrl-list__content > .mtrl-list__item', 'padding-block'))
+      .toBe('max(0px, 10px + 2px * var(--mtrl-density, 0))');
+    expect(declared('.mtrl-list--segmented.mtrl-list--row-spacing-lines > .mtrl-list__content > .mtrl-list__item', 'padding-block'))
+      .toBe('max(0px, 8px + 2px * var(--mtrl-density, 0))');
+    expect(declared('.mtrl-list--segmented.mtrl-list--row-spacing-lines > .mtrl-list__content > .mtrl-list__item--three-line', 'padding-block'))
+      .toBe('max(0px, 12px + 2px * var(--mtrl-density, 0))');
+  });
   test("tone surface-container keeps the earlier row colour", () => {
     expect(declared('.mtrl-list--segmented.mtrl-list--tone-surface-container > .mtrl-list__content > .mtrl-list__item:not(.mtrl-list__item--selected)', 'background'))
       .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface-container))');
