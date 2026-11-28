@@ -130,6 +130,10 @@ export const withScroll = (config: CarouselConfig) =>
     // Where layout() has each slide placed and the shift ranges interpolated:
     // one object and one list for the carousel's life, written on every event.
     const placement = { size: 0, center: 0 };
+    // The two custom properties a slide is told, named once: built in layout(), each
+    // name was a new string for every write.
+    const insetProperty = `--${config.prefix}-carousel-inset`;
+    const fadeProperty = `--${config.prefix}-carousel-fade`;
     const shiftKeylines: KeylineList = [];
 
     // A programmatic scroll reports its target, not every item it passes
@@ -391,12 +395,12 @@ export const withScroll = (config: CarouselConfig) =>
         if (told[1] !== insetKey) {
           told[1] = insetKey;
           el.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
-          el.style.setProperty(`--${config.prefix}-carousel-inset`, vertical ? `${inset}px 0` : `0 ${inset}px`);
+          el.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
         }
         const fadeKey = Math.round(fade * 1000);
         if (told[2] !== fadeKey) {
           told[2] = fadeKey;
-          el.style.setProperty(`--${config.prefix}-carousel-fade`, fade.toFixed(3));
+          el.style.setProperty(fadeProperty, fade.toFixed(3));
         }
       }
 
