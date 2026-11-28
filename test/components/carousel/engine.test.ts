@@ -17,6 +17,7 @@ import {
   snapPositionOffset,
   maxScrollOffset,
   placeItem,
+  placeItemInto,
 } from '../../../src/components/carousel/strategy';
 
 const rules: KeylineRules = { minSmallSize: 40, maxSmallSize: 56, anchorSize: 10, mediumLargeThreshold: 0.85 };
@@ -163,4 +164,75 @@ describe('carousel strategy', () => {
     expect(empty.valid).toBe(false);
     expect(snapPositionOffset(empty, 0, 3)).toBe(0);
   });
+});
+
+// The scroll path runs these for every slide on every scroll event, so they
+// write into what the caller hands them and allocate nothing. They must give
+// exactly what the allocating forms give: the same arithmetic, bit for bit.
+describe('carousel placement without allocation', () => {
+  // The contained variants: an uncontained strip is laid out with no keylines.
+  const cases: Array<[string, () => ReturnType<typeof multiBrowseKeylines>, number, number]> = [
+    ['multi-browse, compact', () => multiBrowseKeylines(360, 200, 8, 10, rules), 360, 10],
+    ['multi-browse, wide', () => multiBrowseKeylines(800, 186, 8, 30, rules), 800, 30],
+    ['hero', () => heroKeylines(682, null, 8, 6, false, rules), 682, 6],
+    ['hero, centred', () => heroKeylines(682, null, 8, 6, true, rules), 682, 6],
+    ['full-screen', () => fullScreenKeylines(400, 8, rules), 400, 5],
+  ];
+
+  for (const [name, make, container, count] of cases) {
+    const strategy = createStrategy(make(), container, 8, 16, 16);
+    const max = maxScrollOffset(strategy, count);
+    // Before the start, through both shift ranges, and past the end.
+    const offsets = Array.from({ length: 241 }, (_, step) => -40 + (step * (max + 80)) / 240);
+
+    test(`${name}: placeItemInto gives placeItem's size and centre for every slide at every offset`, () => {
+      const out = { size: 0, center: 0 };
+      let compared = 0;
+      for (const scrollOffset of offsets) {
+        const keylines = keylinesForScrollOffset(strategy, scrollOffset, max);
+        for (let index = 0; index < count; index++) {
+          const expected = placeItem(strategy, keylines, index, scrollOffset);
+          placeItemInto(strategy, keylines, index, scrollOffset, out);
+          expect(out.size).toBe(expected.size);
+          expect(out.center).toBe(expected.center);
+          compared++;
+        }
+      }
+      expect(compared).toBe(offsets.length * count);
+    });
+
+    test(`${name}: keylinesForScrollOffset into a scratch list gives the same keylines, in the same list each time`, () => {
+      const scratch: ReturnType<typeof multiBrowseKeylines> = [];
+      let interpolated = 0;
+      for (const scrollOffset of offsets) {
+        const expected = keylinesForScrollOffset(strategy, scrollOffset, max);
+        const got = keylinesForScrollOffset(strategy, scrollOffset, max, false, scratch);
+        expect(got).toEqual(expected);
+        if (expected === strategy.defaultKeylines) {
+          // The default keylines are handed out themselves, never copied or written to.
+          expect(got).toBe(strategy.defaultKeylines);
+        } else {
+          expect(got).toBe(scratch);
+          interpolated++;
+        }
+      }
+      if (strategy.startShiftDistance > 0 || strategy.endShiftDistance > 0) expect(interpolated).toBeGreaterThan(0);
+    });
+
+    test(`${name}: the scratch list leaves the strategy's own keylines untouched`, () => {
+      const before = JSON.stringify([strategy.defaultKeylines, strategy.startSteps, strategy.endSteps]);
+      const scratch: ReturnType<typeof multiBrowseKeylines> = [];
+      for (const scrollOffset of offsets) keylinesForScrollOffset(strategy, scrollOffset, max, false, scratch);
+      expect(JSON.stringify([strategy.defaultKeylines, strategy.startSteps, strategy.endSteps])).toBe(before);
+    });
+
+    test(`${name}: rounding to the nearest step still hands out the step itself`, () => {
+      const scratch: ReturnType<typeof multiBrowseKeylines> = [];
+      for (const scrollOffset of offsets) {
+        const stepped = keylinesForScrollOffset(strategy, scrollOffset, max, true, scratch);
+        expect(stepped).toBe(keylinesForScrollOffset(strategy, scrollOffset, max, true));
+        expect(stepped).not.toBe(scratch);
+      }
+    });
+  }
 });
