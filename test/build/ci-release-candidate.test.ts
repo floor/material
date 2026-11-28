@@ -8,7 +8,7 @@
 // queued pull request: when it cannot be read and the version did not change,
 // the step must fail. Passing without `candidate=true` would skip both checks.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -37,7 +37,7 @@ git("checkout", "-q", "-b", "bump", base);
 const bumped = commit("1.1.0", "release 1.1.0");
 
 afterAll(() => {
-  Bun.spawnSync(["trash", repo]);
+  rmSync(repo, { recursive: true, force: true });
 });
 
 interface Run { code: number; candidate: boolean; log: string }
