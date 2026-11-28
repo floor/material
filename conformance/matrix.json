@@ -17950,7 +17950,7 @@
             "value": "SurfaceContainer",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Measurements",
-            "read": "2026-11-26",
+            "read": "2026-11-28",
             "resolved": {
               "light": "#F3EDF7",
               "dark": "#211F26",
@@ -17970,17 +17970,17 @@
             }
           },
           "material": {
-            "value": "SurfaceContainerLow",
+            "value": "SurfaceContainer",
             "engines": null,
             "resolved": {
-              "light": "#F7F2FA",
-              "dark": "#1D1B20",
-              "seed": "#EFF5EF"
+              "light": "#F3EDF7",
+              "dark": "#211F26",
+              "seed": "#EAEFEA"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The baseline autocomplete menu uses SurfaceContainer.",
           "issue": null
@@ -17996,7 +17996,7 @@
             "value": "SurfaceContainer",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Measurements",
-            "read": "2026-11-26",
+            "read": "2026-11-28",
             "resolved": {
               "light": "#F3EDF7",
               "dark": "#211F26",
@@ -18016,17 +18016,17 @@
             }
           },
           "material": {
-            "value": "SurfaceContainerLow",
+            "value": "SurfaceContainer",
             "engines": null,
             "resolved": {
-              "light": "#F7F2FA",
-              "dark": "#1D1B20",
-              "seed": "#EFF5EF"
+              "light": "#F3EDF7",
+              "dark": "#211F26",
+              "seed": "#EAEFEA"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The baseline autocomplete menu uses SurfaceContainer.",
           "issue": null
@@ -18042,7 +18042,7 @@
             "value": "CornerExtraSmall",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Measurements",
-            "read": "2026-11-26",
+            "read": "2026-11-28",
             "resolved": {
               "radius": "4dp"
             }
@@ -18058,15 +18058,15 @@
             }
           },
           "material": {
-            "value": "CornerLarge",
+            "value": "CornerExtraSmall",
             "engines": null,
             "resolved": {
-              "radius": "16px"
+              "radius": "4px"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The baseline autocomplete menu gives a corner size independently of the expressive Material menu.",
           "issue": null
@@ -18082,7 +18082,7 @@
             "value": "CornerExtraSmall",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Measurements",
-            "read": "2026-11-26",
+            "read": "2026-11-28",
             "resolved": {
               "radius": "4dp"
             }
@@ -18098,15 +18098,15 @@
             }
           },
           "material": {
-            "value": "CornerLarge",
+            "value": "CornerExtraSmall",
             "engines": null,
             "resolved": {
-              "radius": "16px"
+              "radius": "4px"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "The baseline autocomplete menu gives a corner size independently of the expressive Material menu.",
           "issue": null

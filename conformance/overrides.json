@@ -1685,7 +1685,7 @@
       "value": "SurfaceContainer",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "select/menu-container-colour/outlined/popup": {
@@ -1701,7 +1701,7 @@
       "value": "SurfaceContainer",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "select/menu-container-shape/filled/popup": {
@@ -1710,7 +1710,7 @@
       "value": "CornerExtraSmall",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26",
+      "read": "2026-11-28",
       "resolved": {
         "radius": "4dp"
       }
@@ -1732,7 +1732,7 @@
       "value": "CornerExtraSmall",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26",
+      "read": "2026-11-28",
       "resolved": {
         "radius": "4dp"
       }
