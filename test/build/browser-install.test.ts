@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { GROUPS } from "../../scripts/ci-checks";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
@@ -28,7 +29,9 @@ test("only native browser sets use the warmer and browser install action", async
     jobs: { browsers: { steps: WorkflowStep[] } };
   };
   const action = "./.github/actions/browsers";
-  const native = browser.strategy.matrix.include
+  // The matrix is computed by the changes job from scripts/ci-checks.ts.
+  expect(String(browser.strategy.matrix.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
+  const native = GROUPS
     .map(row => row.browsers)
     .filter(browsers => !/\b(?:firefox|webkit)\b/.test(browsers));
   const warmed = cache.jobs.browsers.steps.find(step => step.uses === action)?.with?.browsers;
