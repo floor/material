@@ -561,7 +561,7 @@ jobs:
             checks: listbox:check
           - group: card-state-layers
             browsers: chromium webkit
-            checks: card-state-layers:check
+            checks: card-state-layers:check card-names:check
           - group: settle-helper
             browsers: chromium webkit
             checks: browser-settle:check
