@@ -6,13 +6,14 @@ import {
   createComponentConfig,
   createElementConfig as coreCreateElementConfig,
 } from "../../core/config/component";
-import { LIST_VARIANTS } from "./constants";
+import { LIST_TONES, LIST_VARIANTS } from "./constants";
 import type {
   ListConfig,
   ListFeatureHost,
   ListItem,
   ListRenderer,
   ListSelection,
+  ListTone,
   ListVariant,
 } from "./types";
 
@@ -21,6 +22,7 @@ import type {
  */
 export const defaultConfig: Partial<ListConfig<ListItem>> = {
   variant: LIST_VARIANTS.STANDARD,
+  tone: LIST_TONES.SURFACE,
 
   // Static data
   items: [],
@@ -52,7 +54,11 @@ export const createBaseConfig = (
   const variant = Object.values(LIST_VARIANTS).includes(merged.variant as ListVariant)
     ? (merged.variant as ListVariant)
     : LIST_VARIANTS.STANDARD;
-  return { ...merged, variant, items: merged.items ?? [] };
+  // An unknown tone is the default.
+  const tone = Object.values(LIST_TONES).includes(merged.tone as ListTone)
+    ? (merged.tone as ListTone)
+    : LIST_TONES.SURFACE;
+  return { ...merged, variant, tone, items: merged.items ?? [] };
 };
 
 /**
