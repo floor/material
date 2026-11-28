@@ -19,6 +19,11 @@
 // CI's check is unchanged and stays the gate: a pin written from a build that
 // differs from CI's fails there exactly as a stale pin does.
 //
+// Nothing is written until every measurement has finished, and the fixture is
+// written once: a build that is missing or incomplete, or a bundle that fails,
+// leaves it as it was. A pinned file the build does not hold is refused, since
+// an incomplete build looks the same; `--remove` says the change deletes it.
+//
 // `--check` prints what would move and writes nothing; it exits 1 when a pin
 // is stale.
 import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -110,35 +115,85 @@ const legacyEntryBytes = async (root: string): Promise<number> => {
   }
 };
 
-if (import.meta.main) {
-  const root = process.cwd();
-  const check = process.argv.includes("--check");
+export interface PinsResult {
+  moved: MovedPin[];
+  pinned: number;
+  /** Whether the fixture was written. */
+  written: boolean;
+  /** The legacy bottom app bar entry's raw bytes, and its pin. */
+  bytes?: number;
+  pinnedBytes?: number;
+  /** Why nothing was written, when something stopped the run. */
+  problem?: string;
+}
+
+export interface PinsOptions {
+  check?: boolean;
+  /** The change deletes the pinned files the build no longer holds. */
+  remove?: boolean;
+  /** For tests: stands in for the bundle of the legacy entry. */
+  legacyBytes?: (root: string) => Promise<number>;
+}
+
+/**
+ * Measures everything, then writes: the fixture is touched once, at the end,
+ * and only when the build held every pinned file (or the removals were asked
+ * for) and the bundle was measured.
+ */
+export const updatePins = async (root: string, options: PinsOptions = {}): Promise<PinsResult> => {
   const text = await readFile(join(root, FIXTURE), "utf8");
   const fixture = JSON.parse(text) as { payloads: Record<string, string> };
-  const built = await builtPayloads(join(root, "dist")).catch(() => {
-    console.error("pins:update: no build to read. Run `bun run build` first.");
-    process.exit(1);
-  });
-  const moved = movedPins(built, fixture.payloads);
-  for (const { path, was, now } of moved) {
-    if (now === undefined) console.log(`- ${path}: no longer built (was ${was})`);
-    else if (was === undefined) console.log(`+ ${path}: ${now}`);
-    else console.log(`~ ${path}: ${was} -> ${now}`);
+  const pinned = Object.keys(fixture.payloads).length;
+  const stop = (problem: string, moved: MovedPin[] = []): PinsResult => ({ moved, pinned, written: false, problem });
+
+  let built: Record<string, string>;
+  try {
+    built = await builtPayloads(join(root, "dist"));
+  } catch {
+    return stop("there is no build to read: run `bun run build` first");
   }
-  const total = Object.keys(fixture.payloads).length;
-  if (moved.length && !check) {
+  const moved = movedPins(built, fixture.payloads);
+  const missing = moved.filter((pin) => pin.now === undefined);
+  if (missing.length && !options.remove) {
+    return stop(`the build does not hold ${missing.length} of the ${pinned} pinned files, so it is incomplete, or the change ` +
+      "deletes them: rebuild, or pass --remove if they are meant to go", moved);
+  }
+
+  let bytes: number;
+  try {
+    bytes = await (options.legacyBytes ?? legacyEntryBytes)(root);
+  } catch (error) {
+    return stop(`the legacy bottom app bar entry could not be bundled from this build: ${error instanceof Error ? error.message : String(error)}`, moved);
+  }
+  const literal = /legacyAfter\.length === ([\d_]+)/.exec(await readFile(join(root, LEGACY_CHECK), "utf8"));
+  const pinnedBytes = literal ? Number(literal[1]!.replace(/_/g, "")) : NaN;
+
+  const write = moved.length > 0 && !options.check;
+  if (write) {
     fixture.payloads = applyMoves(fixture.payloads, moved);
     await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
   }
-  console.log(`pins:update: ${moved.length} of ${total} payload pins ${check ? "would move" : "moved"}${moved.length && !check ? `; ${FIXTURE} written` : ""}.`);
+  return { moved, pinned, written: write, bytes, pinnedBytes };
+};
 
+if (import.meta.main) {
+  const check = process.argv.includes("--check");
+  const result = await updatePins(process.cwd(), { check, remove: process.argv.includes("--remove") });
+  for (const { path, was, now } of result.moved) {
+    if (now === undefined) console.log(`- ${path}: not in the build (was ${was})`);
+    else if (was === undefined) console.log(`+ ${path}: ${now}`);
+    else console.log(`~ ${path}: ${was} -> ${now}`);
+  }
+  if (result.problem) {
+    console.error(`pins:update: nothing written: ${result.problem}.`);
+    process.exit(1);
+  }
+  console.log(`pins:update: ${result.moved.length} of ${result.pinned} payload pins ${check ? "would move" : "moved"}` +
+    `${result.written ? `; ${FIXTURE} written` : ""}.`);
   // The byte pin is a literal in its check, beside the note of where it was
   // measured: report it, and leave the edit and its note to the author.
-  const pinned = /legacyAfter\.length === ([\d_]+)/.exec(await readFile(join(root, LEGACY_CHECK), "utf8"));
-  const bytes = await legacyEntryBytes(root);
-  const pinnedBytes = pinned ? Number(pinned[1]!.replace(/_/g, "")) : NaN;
-  const stale = bytes !== pinnedBytes;
-  console.log(`pins:update: the legacy bottom app bar entry is ${bytes} raw bytes, pinned at ${pinnedBytes}` +
+  const stale = result.bytes !== result.pinnedBytes;
+  console.log(`pins:update: the legacy bottom app bar entry is ${result.bytes} raw bytes, pinned at ${result.pinnedBytes}` +
     (stale ? `: edit the pin and its note in ${LEGACY_CHECK}.` : "."));
-  if (check && (moved.length || stale)) process.exit(1);
+  if (check && (result.moved.length || stale)) process.exit(1);
 }
