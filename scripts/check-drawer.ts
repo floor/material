@@ -94,6 +94,8 @@ try {
     scenes++;
   }
   await page.evaluate(() => window.mountDrawer({ variant: 'standard', open: true }));
+  const selectedPill = await page.locator('[data-id="inbox"] .mtrl-drawer__active-indicator').boundingBox();
+  assert.equal(selectedPill?.width, 336, 'the standard selected pill is 336dp including the border compensation');
   // Reduced motion stops movement and keeps fades: nothing that moves or resizes the drawer may transition
   const reduced = await page.locator('.mtrl-drawer').evaluate(el => getComputedStyle(el).transitionProperty);
   assert(!/transform|width|height|top|left|inset/.test(reduced), `Drawer still moves under reduced motion: ${reduced}`);
@@ -155,16 +157,14 @@ try {
   await page.waitForFunction(() => !!document.querySelector('[data-id="labels"]'));
   const near = (a: number, b: number, label: string) => assert.ok(Math.abs(a - b) <= 0.5, `${label}: ${a.toFixed(1)} vs ${b.toFixed(1)}`);
   const specGeometry = await page.evaluate(() => {
-    // The sheet keeps a 1px scrollbar gutter under overflow-y: auto, so the
-    // spec's paddings are measured from the content edge (the items container).
-    const content = document.querySelector('.mtrl-drawer__items')!;
+    const sheet = document.querySelector('.mtrl-drawer__sheet')!;
     const rect = (el: Element) => el.getBoundingClientRect();
     const header = document.querySelector('[data-id="labels"]')!;
     const child = document.querySelector('[data-id="family"]')!;
     const badged = document.querySelector('[data-id="archive"]')!;
     const headerBox = rect(header);
     return {
-      content: rect(content),
+      sheet: rect(sheet),
       header: { left: headerBox.left, right: headerBox.right, labelLeft: rect(header.querySelector('.mtrl-drawer__item-label')!).left },
       chevron: rect(header.querySelector('.mtrl-drawer__item-chevron')!),
       child: rect(child),
@@ -173,11 +173,11 @@ try {
       badge: rect(badged.querySelector('.mtrl-drawer__item-badge')!),
     };
   });
-  near(specGeometry.header.left, specGeometry.content.left + 12, 'indicator start inset from the content edge (active indicator padding 12dp)');
+  near(specGeometry.header.left, specGeometry.sheet.left + 12, 'indicator start inset from the sheet edge (active indicator padding 12dp)');
   near(specGeometry.header.labelLeft, specGeometry.header.left + 16, 'top-level label starts 16dp inside the indicator (diagram start padding)');
-  near(specGeometry.header.right, specGeometry.content.right - 12, 'indicator end inset from the content edge (active indicator padding 12dp)');
+  near(specGeometry.header.right, specGeometry.sheet.right - 12, 'indicator end inset from the sheet edge (active indicator padding 12dp)');
   near(specGeometry.chevron.right, specGeometry.header.right - 18, 'chevron box ends 18dp inside the indicator (24dp ink line - 6px ink margin)');
-  near(specGeometry.child.left, specGeometry.content.left + 12 + 12, 'child pill starts the indent further in than the parent (m3 site shift)');
+  near(specGeometry.child.left, specGeometry.sheet.left + 12 + 12, 'child pill starts the indent further in than the parent (m3 site shift)');
   near(specGeometry.childLabel.left, specGeometry.child.left + 16, 'child label starts 16dp inside its own pill');
   near(specGeometry.childLabel.right, specGeometry.child.right - 24, "selected pill's end padding 24dp (diagram)");
   near(specGeometry.badge.right, specGeometry.badged.right - 24, 'badge ends 24dp inside the indicator');

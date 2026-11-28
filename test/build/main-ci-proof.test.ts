@@ -29,7 +29,9 @@ function fixture() {
   };
   const main = { sha: push.after, tree: { sha: sha("f") }, parents: [{ sha: push.before }, { sha: pull.head.sha }] };
   const tested = { ...main, sha: proof.merge, tree: { ...main.tree } };
-  const state = { push, pull, run, main, tested, sizeBase, proof, receiptAvailable: true, apiAvailable: true, mergedPullAvailable: true };
+  // What the merge queue left: its runs of this workflow on the pushed commit. None, unless a test adds one.
+  const queueRun = { ...run, id: 91, event: "merge_group", head_sha: push.after, head_branch: "gh-readonly-queue/main/pr-42-" + sha("c") };
+  const state = { push, pull, run, main, tested, sizeBase, proof, receiptAvailable: true, apiAvailable: true, mergedPullAvailable: true, queueRun, queueRuns: [] as typeof queueRun[] };
   const evidence = {
     async api<T>(path: string): Promise<T> {
       if (!state.apiAvailable) throw new Error("GitHub API unavailable");
@@ -41,6 +43,10 @@ function fixture() {
         case `git/commits/${push.after}`: return main as T;
         case `git/commits/${proof.merge}`: return tested as T;
         case "actions/workflows/ci.yml/runs":
+          if (new URLSearchParams(query).get("event") === "merge_group") {
+            expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ event: "merge_group", head_sha: push.after, per_page: "5" });
+            return { workflow_runs: state.queueRuns } as T;
+          }
           expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
             event: "pull_request", branch: pull.head.ref, head_sha: pull.head.sha,
             created: `<=${pull.merged_at}`, per_page: "1",
@@ -91,4 +97,33 @@ test.each<[string, (state: ReturnType<typeof fixture>["state"]) => void]>([
   const { state, check } = fixture();
   invalidate(state);
   expect(await check()).toMatchObject({ covered: false });
+});
+
+test("reuses the merge queue's green run on the pushed commit, with no pull request evidence", async () => {
+  const { state, check } = fixture();
+  state.queueRuns = [state.queueRun];
+  // Nothing of the pull request path is needed: the queue tested this very commit.
+  state.mergedPullAvailable = false;
+  state.receiptAvailable = false;
+  expect(await check()).toEqual({ covered: true, run: 91, pull: 0, tree: sha("f") });
+});
+
+test.each<[string, (run: ReturnType<typeof fixture>["state"]["queueRun"]) => void]>([
+  ["failed", run => { run.conclusion = "failure"; }],
+  ["is still running", run => { run.status = "in_progress"; }],
+  ["ran on another commit", run => { run.head_sha = sha("0"); }],
+  ["was a pull request run", run => { run.event = "pull_request"; }],
+  ["is from another repository", run => { run.repository = { id: 8 }; }],
+  ["is from another workflow", run => { run.path = ".github/workflows/other.yml"; }],
+])("does not count a merge queue run that %s", async (_reason, invalidate) => {
+  const { state, check } = fixture();
+  invalidate(state.queueRun);
+  state.queueRuns = [state.queueRun];
+  state.mergedPullAvailable = false;
+  expect(await check()).toMatchObject({ covered: false });
+});
+
+test("falls back to the pull request proof when the merge queue left no run", async () => {
+  const { check } = fixture();
+  expect(await check()).toEqual({ covered: true, run: 85, pull: 42, tree: sha("f") });
 });
