@@ -19573,7 +19573,7 @@
         },
         {
           "id": "split-button/menu-icon-offset/filled-l/rest",
-          "property": "Chevron horizontal translation",
+          "property": "Closed chevron inline offset",
           "aspect": "spacing",
           "variant": "filled-l",
           "state": "rest",
@@ -19582,7 +19582,7 @@
             "value": "-3dp",
             "url": "https://m3.material.io/components/split-button/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": null,
@@ -19592,11 +19592,11 @@
             "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
-            "value": "0px",
+            "value": "-3px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "match",
             "compose": "no-value"
           },
           "note": "The site moves the unselected icon slightly toward the leading half.",
@@ -19604,7 +19604,7 @@
         },
         {
           "id": "split-button/menu-icon-offset/filled-m/rest",
-          "property": "Chevron horizontal translation",
+          "property": "Closed chevron inline offset",
           "aspect": "spacing",
           "variant": "filled-m",
           "state": "rest",
@@ -19613,7 +19613,7 @@
             "value": "-2dp",
             "url": "https://m3.material.io/components/split-button/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": null,
@@ -19623,11 +19623,11 @@
             "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
-            "value": "0px",
+            "value": "-2px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "match",
             "compose": "no-value"
           },
           "note": "The site moves the unselected icon slightly toward the leading half.",
@@ -19635,7 +19635,7 @@
         },
         {
           "id": "split-button/menu-icon-offset/filled-s/rest",
-          "property": "Chevron horizontal translation",
+          "property": "Closed chevron inline offset",
           "aspect": "spacing",
           "variant": "filled-s",
           "state": "rest",
@@ -19644,7 +19644,7 @@
             "value": "-1dp",
             "url": "https://m3.material.io/components/split-button/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": null,
@@ -19654,11 +19654,11 @@
             "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
-            "value": "0px",
+            "value": "-1px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "match",
             "compose": "no-value"
           },
           "note": "The site moves the unselected icon slightly toward the leading half.",
@@ -19666,7 +19666,7 @@
         },
         {
           "id": "split-button/menu-icon-offset/filled-xl/rest",
-          "property": "Chevron horizontal translation",
+          "property": "Closed chevron inline offset",
           "aspect": "spacing",
           "variant": "filled-xl",
           "state": "rest",
@@ -19675,7 +19675,7 @@
             "value": "-6dp",
             "url": "https://m3.material.io/components/split-button/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": null,
@@ -19685,11 +19685,11 @@
             "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
-            "value": "0px",
+            "value": "-6px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "match",
             "compose": "no-value"
           },
           "note": "The site moves the unselected icon slightly toward the leading half.",
@@ -19697,7 +19697,7 @@
         },
         {
           "id": "split-button/menu-icon-offset/filled-xs/rest",
-          "property": "Chevron horizontal translation",
+          "property": "Closed chevron inline offset",
           "aspect": "spacing",
           "variant": "filled-xs",
           "state": "rest",
@@ -19706,7 +19706,7 @@
             "value": "-1dp",
             "url": "https://m3.material.io/components/split-button/specs",
             "section": "Measurements",
-            "read": "2026-11-26"
+            "read": "2026-11-28"
           },
           "compose": {
             "value": null,
@@ -19716,11 +19716,11 @@
             "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
-            "value": "0px",
+            "value": "-1px",
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "match",
             "compose": "no-value"
           },
           "note": "The site moves the unselected icon slightly toward the leading half.",
