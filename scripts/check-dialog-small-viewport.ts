@@ -35,6 +35,8 @@ import { resolve } from "node:path";
 import * as sass from "sass";
 import { chromium, webkit, type Browser, type Page } from "playwright";
 
+import type { DialogComponent, DialogConfig } from "../src/components/dialog/types";
+import { settle } from "./browser-settle";
 import { directionArmsPrelude, sassOptions } from "./build-styles";
 
 const entry = resolve("scripts/dialog-small-viewport-entry.ts");
@@ -72,50 +74,67 @@ type Measured = {
   margin: number;
 };
 
-const openDialog = (page: Page, config: { dir: "ltr" | "rtl"; long: boolean; fullscreen?: boolean; topLayer?: boolean }) =>
-  page.evaluate(async ({ dir, long, content, fullscreen, topLayer }) => {
-    document.documentElement.dir = dir;
-    document.querySelectorAll(".mtrl-dialog__overlay").forEach((overlay) => overlay.remove());
-    const create = (window as unknown as { createDialog: (settings: Record<string, unknown>) => { element: HTMLElement; open: () => unknown } }).createDialog;
-    const dialog = create({
-      title: "Headline",
-      content: long ? content : "<p>Short body.</p>",
-      actions: [{ text: "Cancel" }, { text: "OK" }],
-      ...(fullscreen ? { size: "fullscreen" } : {}),
-      ...(topLayer ? { layer: "top" } : {}),
+type DialogFixture = Window & {
+  createDialog(config: DialogConfig): DialogComponent;
+  measuredDialog?: DialogComponent;
+};
+
+const openDialog = async (
+  page: Page,
+  config: { dir: "ltr" | "rtl"; long: boolean; fullscreen?: boolean; topLayer?: boolean },
+): Promise<Measured> => {
+  try {
+    await page.evaluate(({ dir, long, content, fullscreen, topLayer }) => {
+      document.documentElement.dir = dir;
+      const fixture = window as unknown as DialogFixture;
+      const dialog = fixture.createDialog({
+        title: "Headline",
+        content: long ? content : "<p>Short body.</p>",
+        ...(fullscreen ? { size: "fullscreen" } : {}),
+        ...(topLayer ? { layer: "top" } : {}),
+      });
+      fixture.measuredDialog = dialog;
+      document.body.append(dialog.element);
+      dialog.open();
+    }, { ...config, content: LONG });
+
+    // The visible class is applied after open(). Settle the overlay and its
+    // contents, or the visible surface itself for a native top-layer dialog.
+    await page.locator(".mtrl-dialog--visible").waitFor();
+    await settle(page, { target: ".mtrl-dialog__overlay, .mtrl-dialog--visible" });
+
+    return await page.evaluate(() => {
+      const root = (window as unknown as DialogFixture).measuredDialog!.element;
+      const surface = root.matches(".mtrl-dialog") ? root : root.querySelector<HTMLElement>(".mtrl-dialog")!;
+      const title = surface.querySelector<HTMLElement>(".mtrl-dialog__header-title")
+        ?? surface.querySelector<HTMLElement>(".mtrl-dialog__header")!;
+      const content = surface.querySelector<HTMLElement>(".mtrl-dialog__content")!;
+      const overlay = surface.closest<HTMLElement>(".mtrl-dialog__overlay");
+      const rect = surface.getBoundingClientRect();
+      const close = surface.querySelector(".mtrl-dialog__header-close svg");
+      const scrollTop = content.scrollTop;
+      content.scrollTop = 9_999;
+      const scrolledTop = content.scrollTop;
+      content.scrollTop = scrollTop;
+      return {
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        dialog: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, height: rect.height },
+        closeColor: close ? getComputedStyle(close).color : undefined,
+        surfaceColor: getComputedStyle(surface).color,
+        titleTop: title.getBoundingClientRect().top,
+        content: { scrollHeight: content.scrollHeight, clientHeight: content.clientHeight, scrollTop, scrolledTop },
+        padding: overlay ? parseFloat(getComputedStyle(overlay).paddingBottom) : 0,
+        margin: parseFloat(getComputedStyle(surface).marginBottom),
+      };
     });
-    document.body.append(dialog.element);
-    dialog.open();
-    // The open transition runs before the box is read.
-    await new Promise((done) => setTimeout(done, 600));
-    // The factory's element is the surface itself, or holds it.
-    const root = dialog.element as HTMLElement;
-    const surface = root.matches(".mtrl-dialog") ? root : root.querySelector<HTMLElement>(".mtrl-dialog")!;
-    const title = (surface.querySelector<HTMLElement>(".mtrl-dialog__header-title") ?? surface.querySelector<HTMLElement>(".mtrl-dialog__header"))!;
-    const contentElement = surface.querySelector<HTMLElement>(".mtrl-dialog__content")!;
-    const overlay = surface.closest<HTMLElement>(".mtrl-dialog__overlay") ?? document.querySelector<HTMLElement>(".mtrl-dialog__overlay")!;
-    const rect = surface.getBoundingClientRect();
-    const close = surface.querySelector(".mtrl-dialog__header-close svg");
-    const before = contentElement.scrollTop;
-    contentElement.scrollTop = 9_999;
-    const scrolledTop = contentElement.scrollTop;
-    contentElement.scrollTop = before;
-    return {
-      viewport: { width: window.innerWidth, height: window.innerHeight },
-      dialog: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, height: rect.height },
-      closeColor: close ? getComputedStyle(close).color : undefined,
-      surfaceColor: getComputedStyle(surface).color,
-      titleTop: title.getBoundingClientRect().top,
-      content: {
-        scrollHeight: contentElement.scrollHeight,
-        clientHeight: contentElement.clientHeight,
-        scrollTop: before,
-        scrolledTop,
-      },
-      padding: overlay ? parseFloat(getComputedStyle(overlay).paddingTop) : 0,
-      margin: parseFloat(getComputedStyle(surface).marginBottom),
-    } as Measured;
-  }, { ...config, content: LONG });
+  } finally {
+    await page.evaluate(() => {
+      const fixture = window as unknown as DialogFixture;
+      fixture.measuredDialog?.destroy();
+      delete fixture.measuredDialog;
+    });
+  }
+};
 
 const run = async (browser: Browser, engine: string) => {
   const rows: string[] = [];
@@ -136,6 +155,7 @@ const run = async (browser: Browser, engine: string) => {
         if (!(measured.dialog.top >= -0.5 && measured.dialog.bottom <= measured.viewport.height + 0.5)) {
           failures.push(`${label}: the dialog is inside the window (top ${measured.dialog.top.toFixed(1)}, bottom ${measured.dialog.bottom.toFixed(1)})`);
         }
+        const gap = measured.viewport.height - measured.dialog.bottom;
         if (long) {
           // 3. Long content scrolls inside the dialog and reaches its end.
           if (!(measured.content.scrollHeight > measured.content.clientHeight + 1)) {
@@ -151,13 +171,12 @@ const run = async (browser: Browser, engine: string) => {
           }
           // The sheet placement: the dialog's own margin sits on the
           // overlay's padding, so its box ends that far above the window.
-          const gap = measured.viewport.height - measured.dialog.bottom;
           const expected = measured.padding + measured.margin;
           if (!(Math.abs(gap - expected) <= 1)) {
             failures.push(`${label}: the short dialog sits on the bottom edge (gap ${gap.toFixed(1)} px, padding + margin ${expected})`);
           }
         }
-        rows.push(`${label} title ${measured.titleTop.toFixed(0)} dialog ${measured.dialog.top.toFixed(0)}..${measured.dialog.bottom.toFixed(0)} content ${measured.content.clientHeight}/${measured.content.scrollHeight}`);
+        rows.push(`${label} gap ${gap.toFixed(1)} px, title ${measured.titleTop.toFixed(0)} dialog ${measured.dialog.top.toFixed(0)}..${measured.dialog.bottom.toFixed(0)} content ${measured.content.clientHeight}/${measured.content.scrollHeight}`);
       }
     }
     await page.close();
@@ -198,7 +217,12 @@ const results = [];
 const chromiumBrowser = await chromium.launch({ headless: true });
 try { results.push(await run(chromiumBrowser, "chromium")); } finally { await chromiumBrowser.close(); }
 let webkitBrowser: Browser | null = null;
-try { webkitBrowser = await webkit.launch({ headless: true }); } catch { console.log("dialog small viewport: WebKit not installed here, skipped"); }
+try {
+  webkitBrowser = await webkit.launch({ headless: true });
+} catch (error) {
+  if (process.env.CI) throw error;
+  console.log("dialog small viewport: WebKit not installed here, skipped");
+}
 if (webkitBrowser) {
   try { results.push(await run(webkitBrowser, "webkit")); } finally { await webkitBrowser.close(); }
 }
