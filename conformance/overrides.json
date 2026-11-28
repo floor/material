@@ -2375,12 +2375,12 @@
     }
   },
   "tooltip/caret/plain/rest": {
-    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null.",
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
       "section": "Anatomy · Plain tooltip",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "Absent",
@@ -2391,12 +2391,12 @@
     }
   },
   "tooltip/caret/rich/rest": {
-    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null. Material paints a caret by default.",
+    "reason": "The website anatomy shows no caret. Compose defaults caretShape to null.",
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
       "section": "Anatomy · Rich tooltip",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "Absent",
@@ -2407,12 +2407,12 @@
     }
   },
   "tooltip/gap-trigger/plain/above": {
-    "reason": "The measured gap is surface to anchor before any caret shape is added.",
+    "reason": "The measured gap is from the caret-free surface to a button with a visible boundary.",
     "spec": {
       "value": "4dp",
-      "url": "https://m3.material.io/components/tooltips/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
+      "url": "https://m3.material.io/components/tooltips/guidelines",
+      "section": "Placement · Plain tooltips · Visual boundary",
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "4dp",

@@ -160,6 +160,8 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
 
+For an input chip that acts or removes an item without toggling selection, pass `selectable: false` to `createInputChip`. For an input `<m-chip>`, set `selectable="false"`. The main action is a button and the remove button stays available.
+
 Three names change, additively:
 
 - **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
@@ -648,6 +650,14 @@ Two rules hold for every factory:
 - **When `open()` or `close()` returns, the state has changed and the event has been emitted.** Opening an open component, or closing a closed one, does nothing and emits nothing.
 
 The full contract is on [md3.io](https://md3.io/docs/events-and-overlays/): cancellable events, Escape and stacked modals, the elements' `open` attribute, the tooltip's exception, and each component's state getter.
+
+### Tooltip caret
+
+A tooltip leaves a 4 dp gap to its anchor and has no caret by default. Pass
+`caret: true` to a tooltip factory or add the `caret` attribute to the tooltip
+element to draw a 16 × 8 dp caret with an 8 dp gap. To enable it for every
+tooltip in the app, call `setComponentDefaults("tooltip", { caret: true })`
+before creating the tooltips.
 
 ## Imports and tree-shaking
 

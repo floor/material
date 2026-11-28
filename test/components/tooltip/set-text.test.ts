@@ -33,7 +33,7 @@ g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTooltip from "../../../src/components/tooltip";
 
-const tooltip = () => createTooltip({ text: "Original" } as never);
+const tooltip = (caret = true) => createTooltip({ text: "Original", caret });
 
 const arrowOf = (element: HTMLElement) =>
   element.querySelector('[class$="__arrow"]');
@@ -41,6 +41,14 @@ const arrowOf = (element: HTMLElement) =>
 beforeEach(() => { document.body.innerHTML = ""; });
 
 describe("tooltip setText", () => {
+  test("it replaces the text on a tooltip without a caret", () => {
+    const t = tooltip(false);
+    t.setText("Replacement");
+    expect(t.getText()).toBe("Replacement");
+    expect(arrowOf(t.element)).toBeNull();
+    t.destroy();
+  });
+
   test("it replaces the text and keeps the arrow", () => {
     const t = tooltip();
 
