@@ -533,7 +533,7 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
 | `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
 
-A segmented list's unselected rows paint `surface`, as the token names. `tone="surface-container"` on `<m-list>`, or `tone: 'surface-container'` on `createList`, keeps the earlier tone; `--mtrl-list-item-container-color` still overrides both.
+A segmented list's unselected rows paint `surface`, as the token names. On the element, set `tone="surface-container"` to keep the earlier tone. The factory takes `tone: 'surface-container'` to the same end. `--mtrl-list-item-container-color` still overrides both.
 
 **Button accessibility.** The host forwards `aria-expanded` and `aria-haspopup`
 to the native button. It also forwards `aria-pressed`. This applies to buttons,
