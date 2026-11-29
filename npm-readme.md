@@ -116,6 +116,12 @@ Node and Bun use the server entries. Under the `workerd` and `worker` export con
 
 Wrangler selects `workerd`. For Vite webworker SSR, set `ssr.target: "webworker"` and `ssr.noExternal: ["material"]`; also set `ssr.resolve.conditions: ["workerd", "worker", "browser"]` so default webworker browser conditions do not select the stub. CI checks the packed package and four framework renders in pinned workerd without Node compatibility. Guide: [md3.io/docs/server-rendering](https://md3.io/docs/server-rendering/).
 
+With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. What they do there is lost when the element upgrades: focus, typed text and checked boxes go back to the server's markup.
+
+Measured in 3.16.13 and the next preview, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. Controls that need script, such as sliders, do not respond yet.
+
+A form submitted before the script arrives carries no value for a material control, not even the field's default. Load the element code as early as possible, and for a form that must work without script, use native controls until then.
+
 ## Themes
 
 The baseline theme applies by default and follows the system light or dark preference. Eleven more are in the full stylesheet, each in light and dark, with three contrast levels:

@@ -634,6 +634,12 @@ The same HTML policy as [Markup and sanitizing](#markup-and-sanitizing) applies 
 
 The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest: measured page sizes for each mode, the limits of the React and Svelte bridges (`Suspense`, context), and how a server-rendered host meets the pre-upgrade stylesheet.
 
+With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. What they do there is lost when the element upgrades: focus, typed text and checked boxes go back to the server's markup.
+
+Measured in 3.16.13 and the next preview, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. Controls that need script, such as sliders, do not respond yet.
+
+A form submitted before the script arrives carries no value for a material control, not even the field's default. Load the element code as early as possible, and for a form that must work without script, use native controls until then.
+
 ## Events and overlays
 
 Two rules hold for every factory:
