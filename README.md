@@ -634,13 +634,13 @@ The same HTML policy as [Markup and sanitizing](#markup-and-sanitizing) applies 
 
 The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest: measured page sizes for each mode, the limits of the React and Svelte bridges (`Suspense`, context), and how a server-rendered host meets the pre-upgrade stylesheet.
 
-With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. What they do there is lost when the element upgrades: focus, typed text and checked boxes go back to the server's markup.
+With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. What they change there is lost when the element upgrades: focus is lost, and edited values return to the server defaults. This is about the controls a component builds; a native input the app slots in keeps its node, focus and text.
 
-Measured in 3.16.13 and the next preview, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. Controls that need script, such as sliders, do not respond yet.
+Measured in 3.16.13 and 3.17.0-next.2, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. A composition in progress may be interrupted at the upgrade. Controls that need script, such as sliders, do not respond yet.
 
-A form submitted before the script arrives carries no value for a material control, not even the field's default. Load the element code as early as possible, and for a form that must work without script, use native controls until then.
+A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
 
-Today a word being composed when the script arrives may be lost, and nothing of a password field is kept: the person types it again.
+Load the element code as early as possible; for a form that must work without script, use native controls until then.
 
 ## Events and overlays
 
