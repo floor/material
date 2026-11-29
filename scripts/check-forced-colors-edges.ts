@@ -31,6 +31,7 @@ const cases: readonly Fixture[] = [
   ["time-picker/input-element", "m-timepicker .mtrl-time-picker__dialog"],
   ["search/bar", ".mtrl-search__container"],
   ["search/contained", ".mtrl-search__content"],
+  ["search/contained-focused", ".mtrl-search__content"],
   ["search/contained-pill", ".mtrl-search__container"],
   ["search/divided", ".mtrl-search__surface", "outer"],
   ["search/divided-divider", ".mtrl-search__divider", "divider"],
@@ -41,6 +42,7 @@ const cases: readonly Fixture[] = [
   ["search/divided-fullscreen", ".mtrl-search__surface", "none"],
   ["search/bar-element", "m-search .mtrl-search__container"],
   ["search/contained-element", "m-search .mtrl-search__content"],
+  ["search/contained-focused-element", "m-search .mtrl-search__content"],
   ["search/contained-pill-element", "m-search .mtrl-search__container"],
   ["search/divided-element", "m-search .mtrl-search__surface", "outer"],
   ["search/divided-divider-element", "m-search .mtrl-search__divider", "divider"],
@@ -302,6 +304,8 @@ async function assertEdge(page: Page, surface: Locator, key: string, paint: Pain
 
   const inset = paint === "outer" ? -parseFloat(sample.edge.offset) - 0.5 : 0.5;
   let probes = perimeter(sample.bounds, inset, isCurved(key));
+  // The input's focus ring crosses the top of the contained results.
+  if (key.startsWith("search/contained-focused")) probes = probes.filter(probe => probe.label !== "top");
   if (key.startsWith("side-sheet/standard")) probes = probes.filter(probe => probe.label === "left");
   if (key.startsWith("bottom-sheet/")) {
     // The handle can have its own focus ring crossing the top of the panel.
@@ -332,7 +336,9 @@ async function assertEdge(page: Page, surface: Locator, key: string, paint: Pain
 
 const filter = process.env.FORCED_COLORS_CASES;
 const pattern = filter ? new RegExp(filter) : undefined;
-const colorScheme = process.env.FORCED_COLORS_SCHEME === "dark" ? "dark" : "light";
+const requestedScheme = process.env.FORCED_COLORS_SCHEME;
+const schemes = requestedScheme === "light" || requestedScheme === "dark"
+  ? [requestedScheme] as const : ["light", "dark"] as const;
 const selectedCases = pattern ? cases.filter(([key]) => pattern.test(key)) : cases;
 assert(selectedCases.length, "no matching fixtures");
 
@@ -344,7 +350,7 @@ try {
   for (const engine of [chromium, firefox]) {
     const browser = await engine.launch({ headless: true });
     try {
-      for (const forcedColors of ["none", "active"] as const) {
+      for (const colorScheme of schemes) for (const forcedColors of ["none", "active"] as const) {
         const page = await browser.newPage({
           forcedColors, colorScheme, reducedMotion: "reduce", deviceScaleFactor: 2,
           viewport: { width: 1040, height: 840 },
@@ -367,9 +373,19 @@ try {
                 if (child) child.focus({ preventScroll: true });
                 else (node as HTMLElement).blur();
               });
+              const contained = key.startsWith("search/contained");
+              const focusedSearch = key.startsWith("search/contained-focused");
+              const searchInput = page.locator(".mtrl-search--view .mtrl-search__input");
+              if (contained) {
+                await settle(page);
+                if (focusedSearch) await searchInput.focus();
+                else await searchInput.evaluate(node => (node as HTMLElement).blur());
+                assert.equal(await searchInput.evaluate(node => node.matches(":focus")), focusedSearch,
+                  "fixture input focus");
+              }
               const sample = await readSettled(page, surface);
               const active = forcedColors === "active";
-              const row = { engine: engine.name(), key, sample, focus: null as Sample | null };
+              const row = { engine: engine.name(), colorScheme, key, sample, focus: null as Sample | null };
               (active ? forced : normal).push(row);
               assert.equal(sample.forced, active);
               assert.ok(sample.bounds[2]! > 1 && sample.bounds[3]! >= 1, "surface has a painted box");
@@ -382,6 +398,17 @@ try {
                 assert.equal(sample.overlay.style, "none", "ordinary palette has no overlay edge");
               }
 
+              if (focusedSearch) {
+                const focus = row.focus = await readSettled(page, searchInput);
+                assert.ok(focus.focused, "contained search input has keyboard focus");
+                assert.equal(focus.edge.width, "3px");
+                assert.equal(focus.edge.style, "solid");
+                assert.equal(focus.edge.offset, "2px");
+                if (active) {
+                  const top = perimeter(focus.bounds, -3.5).filter(probe => probe.label === "top");
+                  await assertPaint(page, top, rgb(focus.edge.color, rgb(focus.canvas)));
+                }
+              }
               if (focusCase) {
                 await page.keyboard.press("Tab");
                 await surface.focus();
@@ -412,7 +439,7 @@ try {
               checked++;
             } catch (error) {
               failed++;
-              console.error(`${engine.name()} ${forcedColors} ${key}: ${error instanceof Error ? error.message : error}`);
+              console.error(`${engine.name()} ${colorScheme} ${forcedColors} ${key}: ${error instanceof Error ? error.message : error}`);
             }
           }
         } finally {
@@ -429,5 +456,5 @@ try {
 
 const output = process.env.FORCED_COLORS_RESULTS;
 if (output) await Bun.write(output, JSON.stringify({ normal, forced }, null, 2) + "\n");
-console.log(`forced-colors-edges: ${checked}/${selectedCases.length * 4} passed in Chromium and Firefox`);
+console.log(`forced-colors-edges: ${checked}/${selectedCases.length * schemes.length * 4} passed in Chromium and Firefox`);
 if (failed) process.exitCode = 1;
