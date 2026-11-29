@@ -60,7 +60,8 @@ const validateAttributes = (attributes: RenderAttributes, spec: ElementSpec<Elem
     }
     seen.add(name);
     const value = attributes[key];
-    if (value === false || value === null || value === undefined) continue;
+    if (value === null || value === undefined) continue;
+    if (value === false && spec.attributes?.[name]?.type !== "boolean-value") continue;
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {
       throw new TypeError(`Invalid value for attribute: ${key}`);
     }

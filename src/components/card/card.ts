@@ -9,6 +9,7 @@ import {
   withLifecycle
 } from '../../core/compose/features';
 import { getCleanup } from '../../core/compose/cleanup';
+import { compat } from '../../compat/hooks';
 import { PREFIX } from '../../core/config';
 import { withAPI } from './api';
 import { NESTED_ACTION_SELECTOR } from './content';
@@ -33,7 +34,8 @@ import {
  * anything is painted.
  */
 const withOwnPress = (config: CardConfig) => <C extends ElementComponent>(component: C): C => {
-  const { element } = component;
+  const rippled = withRipple({ ...config, ripple: true })(component);
+  const { element, ripple } = rippled;
   const refuse = (event: Event): void => {
     const disabled =
       element.getAttribute('aria-disabled') === 'true' ||
@@ -46,8 +48,10 @@ const withOwnPress = (config: CardConfig) => <C extends ElementComponent>(compon
     }
   };
   element.addEventListener('pointerdown', refuse);
-  getCleanup(component).add(() => element.removeEventListener('pointerdown', refuse));
-  return component;
+  const cleanup = getCleanup(component);
+  cleanup.add(() => element.removeEventListener('pointerdown', refuse));
+  if (config.ripple === undefined && compat) cleanup.add(compat.cardRipple(element, ripple, refuse));
+  return rippled;
 };
 
 /**
@@ -162,7 +166,7 @@ const createCard = (config: CardConfig = {}): CardComponent => {
       // `ripple: false` keeps the static pressed layer. withRipple mounts
       // nothing unless the config asks for it: clickable is the request.
       baseConfig.clickable && baseConfig.ripple !== false
-        ? <C extends ElementComponent>(c: C) => withOwnPress(baseConfig)(withRipple({ ...baseConfig, ripple: true })(c))
+        ? withOwnPress(baseConfig)
         : <C extends ElementComponent>(c: C): C => c,
       withLifecycle(),
       withInteractiveBehavior,

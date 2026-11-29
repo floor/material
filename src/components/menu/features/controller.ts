@@ -1,9 +1,9 @@
 // src/components/menu/features/controller.ts
 
+import type { MenuInternalConfig } from "../on-demand";
 import type { MenuComponent } from "../types";
 import { createMenuTasks } from "./tasks";
 import {
-  MenuConfig,
   MenuItem,
   MenuDivider,
   MenuContent,
@@ -30,7 +30,7 @@ const SCROLL_LISTENER: AddEventListenerOptions = { capture: true, passive: true 
  * @returns Component enhancer with menu controller functionality
  */
 const withController =
-  (config: MenuConfig, getComponent: () => MenuComponent) =>
+  (config: MenuInternalConfig, getComponent: () => MenuComponent) =>
   // Generic, so the accumulated pipeline type survives (see #109).
   <C extends MenuFeatureHost>(
     component: C,
@@ -491,6 +491,7 @@ const withController =
       document.addEventListener("keydown", handleDocumentKeydown);
     }
 
+    config.prepareSurface?.(component.element);
     // Step 1: Add the menu to the DOM if it's not already there with initial hidden state
     if (!component.element.parentNode) {
       // Apply explicit initial styling to ensure it doesn't flash

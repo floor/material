@@ -79,6 +79,54 @@ const optionalPair = { "dist/styles/button-filled-small-round.css": filledSmallR
   "dist/styles/button-filled-small-round.js": profileStyleModule("button-filled-small-round", ["progress"]) };
 
 describe("catalogue identity gate", () => {
+  test("the published compatibility entry permits only its exact additions", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const sideEffects = ["**/*.css"];
+      const compatEffects = [...sideEffects, "**/compat/3.16.js", "**/compat/3.16-elements.js"];
+      const exports = {
+        ".": "./index.js",
+        "./compat/3.16": { types: "./dist/compat/3.16.d.ts", import: "./dist/compat/3.16.js" },
+        "./compat/3.16.css": { types: "./dist/compat/3.16.css.d.ts", default: "./dist/compat/3.16.css" },
+        "./compat/3.16-elements": { types: "./dist/compat/3.16-elements.d.ts", import: "./dist/compat/3.16-elements.js" },
+      };
+      const base = pack(root, "base", { ...defaults, "package.json": manifest({ sideEffects }) });
+      const prepareScript = "bun run scripts/check-material-compat.ts";
+      const script = [prepareScript, prepareScript + " --webkit", prepareScript + " --core",
+        prepareScript + " --core --webkit"].join(" && ");
+      const valid = {
+        ...defaults,
+        "package.json": manifest({ exports, sideEffects: compatEffects, scripts: { "material-compat:check": script } }),
+        "dist/compat/3.16.js": "export {};",
+        "dist/compat/3.16.d.ts": "export {};",
+        "dist/compat/3.16.css": ":root{}",
+        "dist/compat/3.16.css.d.ts": "export {};",
+        "dist/compat/3.16-elements.js": 'import "./3.16.js";',
+        "dist/compat/3.16-elements.d.ts": "export {};",
+        "src/styles/compat/_3.16.scss": ":root{}",
+      };
+      const published = pack(root, "compat", valid);
+      expect(runGate(published, base).code).toBe(0);
+      const cases: Array<[string, Record<string, string>, string]> = [
+        ["new-export", { "package.json": manifest({ exports: { ...exports, "./compat/other": "./dist/compat/other.js" }, sideEffects: compatEffects }) }, "new export key ./compat/other"],
+        ["wrong-target", { "package.json": manifest({ exports: { ...exports, "./compat/3.16.css": "./different.css" }, sideEffects: compatEffects }) }, "new export key ./compat/3.16.css"],
+        ["extra-side-effect", { "package.json": manifest({ exports, sideEffects: [...compatEffects, "**/other.js"] }) }, "package.json field sideEffects changed"],
+        ["missing-side-effect", { "package.json": manifest({ exports, sideEffects: compatEffects.slice(0, -1) }) }, "package.json field sideEffects changed"],
+        ["wrong-script", { "package.json": manifest({ exports, sideEffects: compatEffects, scripts: { "material-compat:check": "bun run unrelated.ts" } }) }, "new script material-compat:check"],
+        ["extra-file", { "dist/compat/other.css": ":root{}" }, "added member dist/compat/other.css"],
+        ["default-file", { "dist/module.js": "export const changed = true;" }, "changed member dist/module.js"],
+      ];
+      for (const [name, files, expected] of cases) {
+        const gate = runGate(pack(root, name, { ...valid, ...files }), base);
+        expect(gate.code).toBe(1);
+        expect(gate.out).toContain(expected);
+      }
+      const existing = runGate(pack(root, "after-release", { ...valid, "dist/compat/3.16.css": ":root{color:red}" }), published);
+      expect(existing.code).toBe(1);
+      expect(existing.out).toContain("changed member dist/compat/3.16.css");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("only the new validated profile may add its exact build parser and check script", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {

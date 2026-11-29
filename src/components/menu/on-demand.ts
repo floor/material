@@ -16,8 +16,13 @@
 import type { EventCallback } from "../../core/state/emitter";
 import type { MenuComponent, MenuConfig, MenuContent, MenuEvents, MenuPosition } from "./types";
 
+export type MenuInternalConfig = MenuConfig & {
+  /** Prepares the popup's appearance before it is attached or measured. */
+  prepareSurface?: (surface: HTMLElement) => void;
+};
+
 /** createMenu's configuration, except the items, which setItems may replace. */
-type MenuSettings = Omit<MenuConfig, "items">;
+type MenuSettings = Omit<MenuInternalConfig, "items">;
 
 /**
  * The menu a select or a split button holds before the chunk arrives: the

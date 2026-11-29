@@ -192,6 +192,38 @@ alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
 placement. On `<m-split-button>`, use `chevron-alignment="center"`.
 The chevron is centered while the menu is open.
 
+### Keep the 3.16 appearance
+
+Load the migration CSS after the component styles and import its runtime.
+
+```ts
+import "material/compat/3.16.css";
+import "material/compat/3.16";
+```
+
+For custom elements, use `material/compat/3.16-elements` as the runtime import.
+Import it before defining elements or rendering their shadow roots on the server.
+For linked SSR, preserve the distribution layout so the optional sheet resolves
+at `../../compat/3.16.css` relative to `cssBase`.
+
+Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
+appearance for app bars, clickable cards, drawer labels, segmented lists,
+select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
+
+Explicit component settings and the tabs' CSS overrides still win. On custom
+elements, use `caret="false"` or `compact-close="false"` to select the 3.17
+style. A clickable card selects it with `ripple`.
+
+For a wrapper inside an app's shadow root, load the migration CSS in that root
+as well so its compatibility attribute applies.
+
+**Drawer section limits.** Compatibility restores the 12 px child indent and
+uses the earlier height-and-fade motion within the preview's reveal panel. The
+header stays a label and its chevron stays a separate focusable button. The
+switch cannot restore the old header click, hover, or tab stop, or replace the
+new reveal structure. Keep using `material@3.16.13` if the app needs the original
+section interaction.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`

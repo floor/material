@@ -123,6 +123,34 @@ const mainPkg = JSON.parse(main.get("package.json")!.toString()) as Record<strin
 const branchExports = (branchPkg.exports ?? {}) as Record<string, unknown>;
 const mainExports = (mainPkg.exports ?? {}) as Record<string, unknown>;
 
+// The migration package is an opt-in addition with exact targets. Any later
+// change to an existing member still needs its own recorded source change.
+const compatExports = new Map([
+  ["./compat/3.16", { types: "./dist/compat/3.16.d.ts", import: "./dist/compat/3.16.js" }],
+  ["./compat/3.16.css", { types: "./dist/compat/3.16.css.d.ts", default: "./dist/compat/3.16.css" }],
+  ["./compat/3.16-elements", { types: "./dist/compat/3.16-elements.d.ts", import: "./dist/compat/3.16-elements.js" }],
+]);
+const compatMembers = new Set([
+  ...[...compatExports.values()].flatMap(targets => Object.values(targets).map(path => path.slice(2))),
+  "src/styles/compat/_3.16.scss",
+]);
+const compatSideEffects = ["**/compat/3.16.js", "**/compat/3.16-elements.js"];
+const addsCompat = [...compatExports].every(([key, targets]) =>
+  !Object.hasOwn(mainExports, key) && JSON.stringify(branchExports[key]) === JSON.stringify(targets)) &&
+  [...compatMembers].every(member => branch.has(member));
+const beforeEffects = mainPkg.sideEffects;
+const afterEffects = branchPkg.sideEffects;
+const addsOnlyCompatSideEffects = addsCompat && Array.isArray(beforeEffects) && Array.isArray(afterEffects) &&
+  compatSideEffects.every(effect => !beforeEffects.includes(effect) && afterEffects.filter(value => value === effect).length === 1) &&
+  JSON.stringify(beforeEffects) === JSON.stringify(afterEffects.filter(effect => !compatSideEffects.includes(effect)));
+const compatCheckCommand = [
+  "bun run scripts/check-material-compat.ts",
+  "bun run scripts/check-material-compat.ts --webkit",
+  "bun run scripts/check-material-compat.ts --core",
+  "bun run scripts/check-material-compat.ts --core --webkit",
+].join(" && ");
+
+
 /** The only differences a data-only change may introduce. README.md is
  * documentation every consumer downloads and none loads; it is held to
  * whole-line additions below, so the allowance documents the new data without
@@ -184,7 +212,8 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   const inMain = main.get(member);
   const inBranch = branch.get(member);
   if (inMain === undefined) {
-    if (allowed(member) || optionalAdditions.has(member) || optInMember(member)) continue;
+    if (allowed(member) || optionalAdditions.has(member) || optInMember(member) ||
+      (addsCompat && compatMembers.has(member))) continue;
     const inputs = memberChanges(member, true);
     if (inputs.length) {
       scopedChanges.push(`added ${member} from ${inputs.join(", ")}`);
@@ -214,10 +243,8 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   }
 }
 
-// The allowlist is not a blank cheque: package.json may only add the two
-// catalogue export keys and the script entries that run the catalogue gates.
-// Adding the validated optional profile also permits its exact check script
-// and its pinned build-time parser; neither allowance changes existing keys.
+// Existing manifest fields and entry points remain frozen. The named
+// additions below are the catalogue data and validated opt-in entries.
 // Every other field — type, sideEffects, dependencies, main, existing export
 // targets, existing script entries, version — is frozen by name and value,
 // and nothing anywhere in it may be removed. Version compares equal because
@@ -239,7 +266,9 @@ for (const key of Object.keys(branchExports)) {
       types: `./dist/components/${componentKey[1]}/index.d.ts`,
       import: `./dist/components/${componentKey[1]}/index.js`,
     });
-  if (!optInExport && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) problems.push(`new export key ${key} outside the catalogue data allowlist`);
+  if (!optInExport && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
+    problems.push(`new export key ${key} outside the catalogue data allowlist`);
+  }
 }
 const branchScripts = (branchPkg.scripts ?? {}) as Record<string, unknown>;
 const mainScripts = (mainPkg.scripts ?? {}) as Record<string, unknown>;
@@ -255,10 +284,13 @@ for (const key of Object.keys(branchScripts)) {
   const profileCheck = addsProfile && key === "button-profile:check" && branchScripts[key] === "bun run scripts/check-button-profile.ts";
   const checkKey = /^([\w-]+):check$/.exec(key);
   const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
-  if (!/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck) problems.push(`new script ${key} outside the catalogue gate allowlist`);
+  const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === compatCheckCommand;
+  if (!/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !compatCheck) {
+    problems.push(`new script ${key} outside the catalogue gate allowlist`);
+  }
 }
 for (const key of new Set([...Object.keys(mainPkg), ...Object.keys(branchPkg)])) {
-  if (key === "exports" || key === "scripts") continue;
+  if (key === "exports" || key === "scripts" || (key === "sideEffects" && addsOnlyCompatSideEffects)) continue;
   if (key === "devDependencies" && addsProfile) {
     const before = (mainPkg[key] ?? {}) as Record<string, unknown>;
     const after = (branchPkg[key] ?? {}) as Record<string, unknown>;

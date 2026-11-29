@@ -56,6 +56,7 @@ export const GROUPS: readonly Group[] = [
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
   { group: "fab-menu-items", browsers: "chromium", checks: ["fab-menu-items:check"] },
   { group: "app-bar-conformance", browsers: "chromium webkit", checks: ["app-bar-conformance:check", "top-app-bar:check"] },
+  { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check"] },
   { group: "closed-surfaces", browsers: "chromium", checks: ["closed-surfaces:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check"] },
@@ -120,6 +121,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "fab-menu-items:check": ["fab-menu", "fab"],
   "app-bar-conformance:check": ["top-app-bar", "bottom-app-bar"],
   "top-app-bar:check": ["top-app-bar"],
+  "material-compat:check": ["top-app-bar", "split-button", "tabs", "snackbar", "tooltip", "select", "list", "timepicker", "drawer", "card"],
   "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
@@ -134,7 +136,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "button-group", "checkbox", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field", "timepicker",
+  "badge", "button-group", "checkbox", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */

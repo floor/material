@@ -18,7 +18,8 @@
  * a region appears or goes away; content changes inside a region are the
  * slot's. `clickable` makes the card a button (Enter and Space click it) and
  * its activation is the native `click`; its press is a ripple, and
- * `no-ripple` keeps the static pressed layer. `promote-child-actions` opts a
+ * `no-ripple` keeps the static pressed layer, and `ripple` explicitly enables
+ * the wave in a compatibility zone. `promote-child-actions` opts a
  * clickable card that holds child actions into an article container.
  *
  * Parts: `card`, `content`.
@@ -60,8 +61,8 @@ const regionsOf = (host: HTMLElement): Region[] =>
   });
 
 const readCard = (host: HTMLElement): Config =>
-  // `no-ripple` keeps the static pressed layer on a clickable card.
-  ({ regions: regionsOf(host), ripple: !host.hasAttribute("no-ripple") }) satisfies CardElementConfig;
+  // The shorthand takes precedence when both attributes appear.
+  ({ regions: regionsOf(host), ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}) }) satisfies CardElementConfig;
 
 const slot = (name?: string, fallback?: string): HTMLSlotElement => {
   const element = document.createElement("slot");
@@ -162,6 +163,7 @@ const cardSpec = {
   attributes: {
     variant: { type: "string", config: "variant" },
     clickable: { type: "boolean", config: "clickable" },
+    ripple: { type: "boolean-value", config: "ripple" },
     "no-ripple": { type: "boolean" },
     "promote-child-actions": { type: "boolean", config: "promoteChildActions" },
     "full-width": {

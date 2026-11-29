@@ -35,6 +35,7 @@
  * @module elements
  */
 
+import { compat } from "../compat/hooks";
 import createTimePicker from "../components/timepicker";
 import {
   TIME_FORMAT, TIME_PICKER_ORIENTATION, TIME_PICKER_TYPE,
@@ -189,7 +190,11 @@ const timepickerSpec = {
     "dial-spring": {
       type: "string",
       config: "dialSpring",
-      update: (c, v) => void c.picker.dialogElement.toggleAttribute("data-default-dial-spring", v === "default-spatial"),
+      update: (c, v) => {
+        const dialog = c.picker.dialogElement;
+        dialog.toggleAttribute("data-default-dial-spring", v === "default-spatial");
+        compat?.dialOption(dialog, v === null ? null : String(v));
+      },
     },
     // The factory's limits, steps and seconds are read once: a change recreates it.
     min: { type: "string", config: "minTime" },

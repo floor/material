@@ -1,4 +1,5 @@
 // src/components/snackbar/layer.ts
+import { compat } from "../../compat/hooks";
 import { deepActiveElement } from '../../core/dom/focus';
 
 // Checked by shape, not instanceof: the nodes may come from another realm
@@ -90,6 +91,7 @@ export const placeInLayer = (element: HTMLElement, moved: () => void): (() => vo
     if (target === dialog && element.isConnected) return;
     leave();
     if (target) {
+      compat?.carry(element);
       const root = home.getRootNode() as ShadowRoot;
       if (hostOf(root) && root !== target.getRootNode()) {
         carrier = doc.createElement('div');
@@ -104,6 +106,7 @@ export const placeInLayer = (element: HTMLElement, moved: () => void): (() => vo
       dialog = target;
       target.addEventListener('close', place);
     } else {
+      compat?.clear(element);
       home.insertBefore(element, next && next.parentNode === home ? next : null);
     }
     moved();
@@ -114,6 +117,7 @@ export const placeInLayer = (element: HTMLElement, moved: () => void): (() => vo
 
   return (): void => {
     doc.removeEventListener('focusin', place, true);
+    compat?.clear(element);
     leave();
     if (parent) parent.insertBefore(element, next && next.parentNode === parent ? next : null);
     else element.remove();

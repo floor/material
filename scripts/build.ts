@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { catalogueInputReceipt, createCatalogueGraph } from "./catalogue-input-graph";
 import { buildModules, buildSSR, stripShippedModules } from "./build-modules";
 import { buildStyles } from "./build-styles";
+import { buildCompat } from "./build-compat";
 import { compareDeclarationIdentity } from "./check-declaration-identity";
 import { consolidateDeclarations } from "./consolidate-declarations";
 import { pruneUnreachableModules } from "./dist-modules";
@@ -30,6 +31,7 @@ try {
     await emitSvelte(staging, graph);
     console.log("Building full and optional stylesheets...");
     await buildStyles(staging, banner, graph);
+    await buildCompat(staging, banner, graph);
     // The versioned token catalogue is generated from the final CSS outputs
     // while packing, never committed: nothing generated enters git, and the
     // build supplies the implementation commit the data records (see

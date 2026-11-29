@@ -1,4 +1,5 @@
 // src/components/select/features.ts
+import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
@@ -528,6 +529,7 @@ export const withMenu =
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
         ...(config.menu ?? {}),
+        prepareSurface: compat?.select(component.element, config),
       },
       initialItems,
     );

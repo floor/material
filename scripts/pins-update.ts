@@ -29,6 +29,7 @@
 import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { compatFiles } from "./build-compat";
 import { optionalStyleFiles } from "./optional-style-profiles";
 import { combinedStylesheetPayloads, stylesheetPayloadDigest } from "./stylesheet-pins";
 
@@ -83,7 +84,7 @@ export const applyMoves = (pinned: Record<string, string>, moved: MovedPin[]): R
 };
 
 const builtPayloads = async (dist: string): Promise<Record<string, string>> => {
-  const optional = new Set<string>(optionalStyleFiles);
+  const optional = new Set<string>([...optionalStyleFiles, ...compatFiles]);
   const payloads: Record<string, string> = {};
   const walk = async (relative = ""): Promise<void> => {
     for (const entry of await readdir(join(dist, relative), { withFileTypes: true })) {

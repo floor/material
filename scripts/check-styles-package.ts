@@ -28,6 +28,7 @@ import * as sass from "sass";
 import { createPackageFixture } from "./package-fixture";
 import baseline from "./fixtures/sass-config-baseline.json";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
+import { compatFiles } from "./build-compat";
 import { defaultPayloadDrift, stylesheetPayloadDigest } from "./stylesheet-pins";
 
 const VARIANTS = ["neutral", "vibrant", "expressive", "fidelity", "content", "monochrome", "rainbow", "fruit-salad"];
@@ -167,7 +168,10 @@ try {
   // and stays out of this map. A drift prints only the paths that moved and
   // their new hashes, so the pin edit is those lines. Leave tested, branch,
   // ci, and mainRevision as they are when a payload line changes.
-  const optionalFiles = new Set(optionalStyleFiles);
+  const optionalFiles = new Set([...optionalStyleFiles, ...compatFiles]);
+  for (const path of compatFiles) {
+    assert(files.includes(`dist/${path}`), `missing opt-in compatibility asset: ${path}`);
+  }
   const profileInputs = new Map<string, string>();
   for (const path of files.filter(path => /^dist\/styles\/[^/]+\.(?:css|js)$/.test(path))) {
     profileInputs.set(path.slice("dist/".length), await readFile(join(fixture.installed, path), "utf8"));
