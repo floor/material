@@ -35,12 +35,14 @@ const build = await Bun.build({
     setup(plugin) {
       plugin.onResolve({ filter: /^scaffold-element-entry\.ts$/ }, () => ({ path: resolve(root, "scaffold-element-entry.ts") }));
       plugin.onLoad({ filter: /scaffold-element-entry\.ts$/ }, () => ({
-        contents: `import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+        contents: `import { defineScaffold, scaffoldSpec } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+import { describe, writeDefaults, writeLive } from ${JSON.stringify(resolve(root, "src/elements/adapter.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 import { defineAppBar } from ${JSON.stringify(resolve(root, "src/elements/app-bar.ts"))};
 registerStyles({ scaffold: ${JSON.stringify(css)}, ...${JSON.stringify(barStyles)} });
 window.defineScaffold = defineScaffold;
 window.defineAppBar = defineAppBar;
+window.scaffoldAdapter = { described: describe(scaffoldSpec), writeDefaults, writeLive };
 `,
         loader: "ts",
       }));
@@ -485,7 +487,7 @@ try {
     await cells(turned.page);
     await turned.page.evaluate(() => {
       const host = document.getElementById("s") as HTMLElement;
-      (window as unknown as { slots: Element[] }).slots = [...host.shadowRoot!.querySelectorAll("slot")];
+      (window as unknown as { slots: HTMLSlotElement[] }).slots = [...host.shadowRoot!.querySelectorAll("slot")];
       (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--supporting") as HTMLElement).scrollTop = 300;
       (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--main") as HTMLElement).scrollTop = 300;
       host.setAttribute("supporting", "leading");
@@ -497,7 +499,7 @@ try {
       const slots = [...host.shadowRoot!.querySelectorAll("slot")];
       return {
         first: cell("supporting").getBoundingClientRect().left < cell("main").getBoundingClientRect().left,
-        slots: (window as unknown as { slots: Element[] }).slots.every((slot) => slots.includes(slot)),
+        slots: (window as unknown as { slots: HTMLSlotElement[] }).slots.every((slot) => slots.includes(slot)),
         scroll: [Math.round(cell("main").scrollTop), Math.round(cell("supporting").scrollTop)],
         visible: host.visible,
       };
@@ -542,10 +544,11 @@ try {
     checked += 2;
   }
 
-  // A document that refuses adopted stylesheets: the page rule is not there, and the element
-  // is wired all the same.
+  // A document that refuses adopted stylesheets still gets the page rule as scoped text.
   {
     const refused = await open(written("", BOTH), 900);
+    const errors: string[] = [];
+    refused.page.on("pageerror", (error) => errors.push(error.message));
     const there = await refused.page.evaluate(async () => {
       const host = document.getElementById("s") as ScaffoldElement;
       const frame = document.createElement("iframe");
@@ -556,11 +559,209 @@ try {
       Object.defineProperty(other, "adoptedStyleSheets", { get: () => [], set: () => { throw new Error("refused"); } });
       other.body.append(host);
       await new Promise((done) => (frame.contentWindow as Window).requestAnimationFrame(() => (frame.contentWindow as Window).requestAnimationFrame(done)));
-      return { visible: host.visible, accepted: host.show("detail"), pane: host.pane };
+      return { visible: host.visible, accepted: host.show("detail"), pane: host.pane, styles: other.head.querySelectorAll("style").length };
     });
-    assert.deepEqual(there, { visible: ["list", "detail"], accepted: true, pane: "detail" }, "where the page rule cannot be adopted, the element is still wired");
+    assert.deepEqual(there, { visible: ["list", "detail"], accepted: true, pane: "detail", styles: 1 }, "where the page rule cannot be adopted, the element is still wired and installs the rule as text");
+    assert.deepEqual(errors, [], "a refused page sheet reaches no page error handler");
     await refused.page.close();
     checked += 1;
+  }
+
+  // A silent write during focus wins. An accepted request reports its committed
+  // selection once, even if the listener has already removed the selection.
+  for (const writer of ["attribute", "property", "request"] as const) {
+    const opened = await open(written("", BOTH), 500);
+    const outcome = await opened.page.evaluate((writer) => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const pane = () => [host.pane, host.getAttribute("pane"), host.visible];
+      (document.getElementById("list-in") as HTMLElement).focus();
+      let atFocus: ReturnType<typeof pane> | undefined;
+      host.shadowRoot!.querySelector(".mtrl-scaffold__pane--detail")!.addEventListener("focus", () => {
+        atFocus = pane();
+        host.removeAttribute("pane");
+      }, { once: true });
+      let accepted: boolean | null = null;
+      if (writer === "attribute") host.setAttribute("pane", "detail");
+      else if (writer === "property") host.pane = "detail";
+      else accepted = host.show("detail");
+      return { atFocus, after: pane(), accepted };
+    }, writer);
+    assert.deepEqual(outcome, { atFocus: ["detail", "detail", ["detail"]], after: ["list", null, ["list"]], accepted: writer === "request" ? true : null }, writer);
+    assert.deepEqual(await opened.log(), writer === "request" ? [
+      "panerequest:detail:list", "panechange:detail:detail [pane=null]",
+    ] : [], writer);
+    await opened.page.close();
+    checked++;
+  }
+
+  for (const prevent of [false, true]) {
+    const opened = await open(written("", BOTH), 500);
+    const outcome = await opened.page.evaluate((prevent) => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      let before: string | undefined;
+      host.addEventListener("panerequest", (event) => {
+        before = host.pane;
+        if (prevent) event.preventDefault();
+        host.pane = "detail";
+      }, { once: true });
+      return [host.show("detail"), before, host.pane, host.getAttribute("pane")];
+    }, prevent);
+    assert.deepEqual(outcome, [false, "list", "detail", "detail"], "a listener's silent selection fulfills a pending request");
+    assert.deepEqual(await opened.log(), ["panerequest:detail:list"]);
+    await opened.page.close();
+    checked++;
+  }
+
+  // The subclass runs before the base reaction. Its same-value write and
+  // later invalid value, removal, and matching write all run in one task.
+  for (const writeAgain of [false, true]) {
+    const opened = await open("", 500);
+    const outcome = await opened.page.evaluate(({ markup, writeAgain }) => {
+      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
+      const Base = customElements.get("m-scaffold") as Base;
+      let first = true;
+      const writes: [string | null, string | null][] = [];
+      customElements.define("x-scaffold", class extends Base {
+        override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+          if (name === "pane") writes.push([old, value]);
+          if (first && name === "pane" && value === "detail") {
+            first = false;
+            this.setAttribute("pane", value);
+            this.setAttribute("pane", "unknown");
+            this.removeAttribute("pane");
+            if (writeAgain) this.setAttribute("pane", "detail");
+          }
+          super.attributeChangedCallback(name, old, value);
+        }
+      });
+      document.getElementById("wrap")!.innerHTML = markup.replaceAll("m-scaffold", "x-scaffold");
+      const host = document.getElementById("s") as ScaffoldElement;
+      return { accepted: host.show("detail"), pane: host.pane, attr: host.getAttribute("pane"), writes };
+    }, { markup: written("", BOTH), writeAgain });
+    assert.deepEqual(outcome, {
+      accepted: true, pane: writeAgain ? "detail" : "list", attr: writeAgain ? "detail" : null,
+      writes: [[null, "detail"], ["detail", "detail"], ["detail", "unknown"], ["unknown", "detail"], ["detail", null], ...(writeAgain ? [[null, "detail"]] : [])],
+    }, "the tagged correction stays inside its call and never swallows the later authored write");
+    assert.deepEqual(await opened.log(), ["panerequest:detail:list", `panechange:detail:detail [pane=${outcome.attr}]`]);
+    await opened.page.close();
+    checked++;
+  }
+
+  // Width reports still describe both observed fits when a size reaction
+  // changes the frame and asks for a pane before the observer can report.
+  for (const first of ["size", "pane"] as const) {
+    const opened = await open("", 900);
+    await opened.page.evaluate(({ markup, first }) => {
+      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
+      const Base = customElements.get("m-scaffold") as Base;
+      const wrap = document.getElementById("wrap") as HTMLElement;
+      customElements.define("x-scaffold", class extends Base {
+        static override observedAttributes = [...Base.observedAttributes, "size"];
+        override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+          if (first === "size" && name === "size" && value === "medium") {
+            wrap.style.width = "900px";
+            this.show("detail");
+          }
+          if (first === "pane" && name === "pane" && value === "detail") wrap.style.width = "700px";
+          super.attributeChangedCallback(name, old, value);
+        }
+      });
+      wrap.innerHTML = markup.replaceAll("m-scaffold", "x-scaffold");
+    }, { markup: written("", BOTH), first });
+    await opened.settle();
+    if (first === "size") await opened.resize(700);
+    else await opened.host((host) => host.show("detail"));
+    await opened.settle();
+    assert.deepEqual(await opened.log(), first === "size" ? [
+      "panerequest:detail:list", "panechange:detail:list+detail [pane=detail]",
+      "sizechange:medium [size=medium]", "panechange:list:list [pane=detail]",
+      "sizechange:expanded [size=expanded]", "panechange:detail:list+detail [pane=detail]",
+    ] : [
+      "panerequest:detail:list", "panechange:detail:list+detail [pane=detail]",
+      "sizechange:medium [size=medium]", "panechange:detail:detail [pane=detail]",
+    ], first);
+    await opened.page.close();
+    checked++;
+  }
+
+  {
+    const opened = await open(served('pane="detail"', BOTH, { pane: "detail" }), 500, "later");
+    await cells(opened.page);
+    await opened.host((host) => { host.pane = "list"; });
+    await opened.define();
+    assert.deepEqual([(await opened.read()).pane, (await opened.read()).paneAttribute, await sameCells(opened.page)], ["list", "list", true], "an own property wins without rebuilding the server's cells");
+    assert.deepEqual(await opened.log(), []);
+    await opened.page.close();
+    checked++;
+  }
+
+  {
+    const opened = await open(written("", BOTH), 500);
+    const outcome = await opened.page.evaluate(async () => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const adapter = (window as unknown as {
+        scaffoldAdapter: { described: ReturnType<typeof import("../src/elements/adapter").describe>; writeDefaults: typeof import("../src/elements/adapter").writeDefaults; writeLive: typeof import("../src/elements/adapter").writeLive };
+      }).scaffoldAdapter;
+      const mutations = new MutationObserver(() => {});
+      mutations.observe(host, { attributes: true, attributeFilter: ["pane"], attributeOldValue: true });
+      adapter.writeDefaults(host, adapter.described, () => undefined);
+      adapter.writeLive(host, adapter.described, (prop) => prop === "pane" ? "list" : undefined);
+      host.pane = "list";
+      const before = [host.getAttribute("pane"), mutations.takeRecords().length];
+      host.addEventListener("panechange", () => {
+        const current = host.pane;
+        host.pane = current;
+        queueMicrotask(() => { host.pane = current; });
+      }, { once: true });
+      host.show("detail");
+      adapter.writeDefaults(host, adapter.described, (prop) => prop === "defaultPane" ? "detail" : undefined);
+      const writes = mutations.takeRecords().map(record => record.oldValue);
+      await Promise.resolve();
+      const after = [host.pane, host.getAttribute("pane"), writes, mutations.takeRecords().length];
+      mutations.disconnect();
+      return { before, after };
+    });
+    assert.deepEqual(outcome, { before: [null, 0], after: ["detail", "detail", [null], 0] }, "adapter write-back and a same-value property assignment leave no extra mutation");
+    assert.deepEqual(await opened.log(), ["panerequest:detail:list", "panechange:detail:detail [pane=detail]"]);
+    await opened.page.close();
+    checked++;
+  }
+
+  {
+    const opened = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900);
+    const outcome = await opened.page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      host.remove();
+      host.supporting = "leading";
+      const written = host.supporting;
+      host.removeAttribute("supporting");
+      const removed = host.supporting;
+      host.supporting = "leading";
+      document.getElementById("wrap")!.append(host);
+      return [written, removed, host.supporting, host.visible];
+    });
+    assert.deepEqual(outcome, ["leading", "trailing", "leading", ["supporting", "main"]], "detached side follows the attribute, and reconnect applies that side");
+    assert.deepEqual(await opened.log(), []);
+    await opened.page.close();
+    checked++;
+  }
+
+  {
+    const opened = await open("", 500);
+    const errors: string[] = [];
+    opened.page.on("pageerror", (error) => errors.push(error.message));
+    const outcome = await opened.page.evaluate((markup) => {
+      const holder = document.createElement("div");
+      holder.innerHTML = markup;
+      const host = holder.firstElementChild as ScaffoldElement;
+      Object.defineProperty(host.shadowRoot, "adoptedStyleSheets", { get: () => { throw Error("refused shadow sheet"); } });
+      document.getElementById("wrap")!.append(host);
+      return [host.show("detail"), host.visible, host.shadowRoot!.querySelectorAll("style").length];
+    }, written("", BOTH));
+    assert.deepEqual(outcome, [true, ["detail"], 1], "a refused shadow sheet falls back to text before the first request");
+    assert.deepEqual(errors, []);
+    await opened.page.close();
+    checked++;
   }
 
   // A value that is not a pane of the layout is corrected on the host to the pane in force,

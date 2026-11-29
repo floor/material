@@ -143,14 +143,17 @@ export const createController = (
     return Number.isFinite(width) ? width : 0;
   };
 
-  const apply = (next: ScaffoldPane): void => {
-    const held = focusedPane();
+  const apply = (next: ScaffoldPane, report = false): void => {
     selected = next;
     // The first selection change enables the entering pane's transition.
     root.setAttribute("data-moved", "");
     root.setAttribute("data-pane", next);
+    const shown = report && visible();
+    if (shown && !reportingWidth && observer && laidOut()) lastFit = readFit(getComputedStyle(state));
+    // The owner's callback can re-enter through the reflected attribute.
     owner.selected?.(next);
-    followFocus(held);
+    if (!destroyed) followFocus(focusedPane());
+    if (!destroyed && shown) owner.changed(next, shown);
   };
 
   const known = (next: ScaffoldPane): boolean => {
@@ -166,13 +169,8 @@ export const createController = (
       warnDev("Scaffold", `the "${next}" pane is empty`);
       return false;
     }
-    if (!owner.ask(next, selected) || destroyed) return false;
-    apply(next);
-    if (destroyed) return true;
-    if (!reportingWidth && observer && laidOut()) {
-      lastFit = readFit(getComputedStyle(state));
-    }
-    owner.changed(selected, visible());
+    if (!owner.ask(next, selected) || destroyed || next === selected) return false;
+    apply(next, true);
     return true;
   };
 
@@ -211,10 +209,10 @@ export const createController = (
           : null;
         lastSize = size;
         lastFit = fit;
-        if (size !== previousSize) owner.sized?.(size);
-
         reportingWidth = true;
         try {
+          if (size !== previousSize) owner.sized?.(size);
+          if (destroyed) return;
           warnNarrow(size);
           followFocus(focusedPane());
           if (destroyed) return;
