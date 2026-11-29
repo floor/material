@@ -205,11 +205,12 @@ For custom elements, use `material/compat/3.16-elements` as the runtime import.
 Import it before defining elements or rendering their shadow roots on the server.
 
 Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
-appearance for app bars, split buttons, tabs, snackbars, tooltips, select popups,
-segmented lists, and the time picker dial.
+appearance for app bars, clickable cards, drawer labels, segmented lists,
+select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
 
 Explicit component settings and the tabs' CSS overrides still win. On custom
-elements, use `caret="false"` or `compact-close="false"` to select the 3.17 style.
+elements, use `caret="false"`, `compact-close="false"`, or `ripple` on a
+clickable card to select the 3.17 style.
 
 For a wrapper inside an app's shadow root, load the migration CSS in that root
 as well so its compatibility attribute applies.

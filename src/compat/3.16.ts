@@ -1,6 +1,6 @@
 import { PREFIX } from "../core/config";
 import { SNACKBAR_CLASSES } from "../components/snackbar/constants";
-import { registerAppearanceCompat } from "../core/dom/compat";
+import { registerAppearanceCompat } from "./hooks";
 
 function uses316Appearance(element: Element, prefix: string): boolean {
   for (let node: Element | null = element; node;) {
@@ -71,8 +71,28 @@ registerAppearanceCompat({
       }
     }));
   },
-  list(root, tone) {
+  list(root, tone, rowSpacing) {
     if (tone === "surface") root.classList.add(`${PREFIX}-list--tone-surface`);
+    if (rowSpacing === "uniform") root.classList.add(`${PREFIX}-list--row-spacing-uniform`);
+  },
+  cardRipple(root, ripple, refuse) {
+    let suspended = false;
+    const beforePress = () => {
+      const inZone = uses316Appearance(root, PREFIX);
+      if (inZone === suspended) return;
+      suspended = inZone;
+      if (inZone) {
+        ripple.unmount(root);
+      } else {
+        // Keep the card's child-action and disabled checks after the ripple.
+        root.removeEventListener("pointerdown", refuse);
+        ripple.mount(root);
+        root.addEventListener("pointerdown", refuse);
+      }
+    };
+    // Factory cards can be detached at creation and can move between zones.
+    root.addEventListener("pointerdown", beforePress, true);
+    return () => root.removeEventListener("pointerdown", beforePress, true);
   },
   snackbar(surface, button, config) {
     if (config.compactClose !== undefined) return;

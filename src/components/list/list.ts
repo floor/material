@@ -6,7 +6,7 @@ import { withEvents, withLifecycle, withVariant } from "../../core/compose/featu
 import { withRenderer, withSelection } from "./features";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";
-import { compat } from "../../core/dom/compat";
+import { compat } from "../../compat/hooks";
 import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
 import { LIST_TONES } from "./tone";
 import type { ListComponent, ListConfig, ListItem } from "./types";
@@ -69,7 +69,7 @@ const createList = (
       component.element.classList.add(`${PREFIX}-list--tone-surface-container`);
     }
 
-    compat?.list(component.element, baseConfig.tone);
+    compat?.list(component.element, baseConfig.tone, baseConfig.rowSpacing);
 
     return component;
   } catch (error) {

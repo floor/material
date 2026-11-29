@@ -1,5 +1,5 @@
 // src/components/select/features.ts
-import { compat } from "../../core/dom/compat";
+import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";

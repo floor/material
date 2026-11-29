@@ -35,7 +35,7 @@
  * @module elements
  */
 
-import { compat } from "../core/dom/compat";
+import { compat } from "../compat/hooks";
 import createTimePicker from "../components/timepicker";
 import {
   TIME_FORMAT, TIME_PICKER_ORIENTATION, TIME_PICKER_TYPE,

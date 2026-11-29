@@ -1,5 +1,5 @@
 // src/components/snackbar/features.ts
-import { compat } from '../../core/dom/compat';
+import { compat } from '../../compat/hooks';
 import createButton from '../button';
 import createIconButton from '../icon-button';
 import { BaseComponent, SnackbarConfig, SnackbarTimer } from './types';

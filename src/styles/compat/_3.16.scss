@@ -9,8 +9,11 @@ $p: base.$prefix;
 $mode: --#{$p}-compat-316;
 
 :where(:root) { #{$mode}: 0; }
-:where([data-material-compat="3.16"]) { #{$mode}: 1; }
-:host([data-material-compat="3.16"]) { #{$mode}: 1; }
+:where([data-material-compat="3.16"]),
+:host([data-material-compat="3.16"]) {
+  #{$mode}: 1;
+  --#{$p}-drawer-selected-label-weight: 700;
+}
 
 @function size($standard, $previous, $flag: $mode) {
   @return calc(#{$standard} + (#{$previous} - #{$standard}) * var(#{$flag}, 0));
@@ -38,6 +41,14 @@ m-tabs:not(:defined, [data-mtrl-ssr]) {
 .#{$p}-list--segmented:not(.#{$p}-list--tone-surface, .#{$p}-list--tone-surface-container) >
 .#{$p}-list__content > .#{$p}-list__item:not(.#{$p}-list__item--selected) {
   background-color: var(--#{$p}-list-item-container-color, tone(t.color("surface"), t.color("surface-container")));
+}
+
+.#{$p}-list--segmented:not(.#{$p}-list--row-spacing-lines, .#{$p}-list--row-spacing-uniform) >
+.#{$p}-list__content > .#{$p}-list__item {
+  --#{$p}-list-compat-padding: 8px;
+  padding-block: f.density(size(10px, var(--#{$p}-list-compat-padding)), 0px, 2px);
+
+  &.#{$p}-list__item--three-line { --#{$p}-list-compat-padding: 12px; }
 }
 
 .#{$p}-snackbar .#{$p}-icon-button.#{$p}-snackbar__close.#{$p}-snackbar__close--compat {

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webkit } from "playwright";
 import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 import type * as Material from "../src";
 import type { renderElement as render } from "../src/ssr";
 
@@ -15,7 +16,7 @@ if (!includeCompat) {
     assert(!(await Bun.file(resolve(dist, path)).text()).includes("data-material-compat"), `${path} excludes the migration rules`);
   }
 }
-if (includeCompat) await import(pathToFileURL(resolve(dist, "elements/css/compat-3.16.js")).href);
+if (includeCompat) await import(pathToFileURL(resolve(dist, "compat/3.16-elements.js")).href);
 const { renderElement } = await import(pathToFileURL(resolve(dist, "ssr/index.js")).href) as { renderElement: typeof render };
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -38,15 +39,21 @@ const server = Bun.serve({
           window.compatMaterial = api;
           window.defineCompatElements = async () => {
             await Promise.all([
-              ${includeCompat ? 'import("/dist/elements/css/compat-3.16.js"),' : ""}
+              ${includeCompat ? 'import("/dist/compat/3.16-elements.js"),' : ""}
               import("/dist/elements/css/top-app-bar.js"),
               import("/dist/elements/css/split-button.js"),
               import("/dist/elements/css/snackbar.js"),
+              import("/dist/elements/css/card.js"),
+              import("/dist/elements/css/drawer.js"),
+              import("/dist/elements/css/list.js"),
             ]);
-            const { defineAppBar, defineSplitButton, defineSnackbar } = await import("/dist/elements/index.js");
+            const { defineAppBar, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList } = await import("/dist/elements/index.js");
             defineAppBar();
             defineSplitButton();
             defineSnackbar();
+            defineCard();
+            defineNavigationDrawer();
+            defineList();
           };
         </script>`, { headers: { "Content-Type": "text/html" } });
     }
@@ -288,7 +295,103 @@ try {
 
     return { offsets, tips, springs, closeWidths };
   }, { compat: includeCompat, css: compatCss });
-  console.log(engine, JSON.stringify({ beforeUpgrade, afterUpgrade, hydrated, results, moved }));
+  const changedLooks = await page.evaluate(() => {
+    const { createCard, createDrawer, createList } = (window as unknown as CompatWindow).compatMaterial;
+    const current = document.getElementById("current")!;
+    const previous = document.getElementById("previous")!;
+    const drawerFactory = () => createDrawer({
+      open: true, items: [{ id: "home", label: "Home", active: true }, { id: "profile", label: "Profile" }],
+    }).element;
+    const drawerElement = () => {
+      const host = document.createElement("m-navigation-drawer");
+      host.setAttribute("value", "home");
+      host.setAttribute("open", "");
+      host.innerHTML = '<m-navigation-drawer-item value="home">Home</m-navigation-drawer-item><m-navigation-drawer-item value="profile">Profile</m-navigation-drawer-item>';
+      return host;
+    };
+    const drawerWeights = [drawerFactory, drawerElement].map(create => {
+      const drawer = create();
+      const weights = () => ["home", "profile"].map(id => getComputedStyle(
+        (drawer.shadowRoot ?? drawer).querySelector(`[data-id="${id}"] .mtrl-drawer__item-label`)!,
+      ).fontWeight);
+      current.append(drawer);
+      const outside = weights();
+      previous.append(drawer);
+      const inside = weights();
+      drawer.style.setProperty("--mtrl-drawer-selected-label-weight", "600");
+      const explicit = weights();
+      drawer.remove();
+      return { outside, inside, explicit };
+    });
+
+    const spacings = [undefined, "uniform", "lines"] as const;
+    const listSpacing = [false, true].map(element => [current, previous].flatMap(ancestor =>
+      spacings.map(rowSpacing => {
+        const host = element ? document.createElement("m-list") : createList({
+          variant: "segmented", rowSpacing, items: [
+            { id: "one", text: "One" }, { id: "two", text: "Two", supportingText: "Supporting text" },
+            { id: "three", text: "Three", overline: "Overline", supportingText: "Supporting text" },
+          ],
+        }).element;
+        if (element) {
+          host.setAttribute("variant", "segmented");
+          if (rowSpacing) host.setAttribute("row-spacing", rowSpacing);
+          host.innerHTML = '<m-list-item>One</m-list-item><m-list-item supporting-text="Supporting text">Two</m-list-item><m-list-item overline="Overline" supporting-text="Supporting text">Three</m-list-item>';
+        }
+        ancestor.append(host);
+        const padding = Array.from((host.shadowRoot ?? host).querySelectorAll(".mtrl-list__item"), item =>
+          Number.parseFloat(getComputedStyle(item).paddingBlockStart));
+        host.remove();
+        return padding;
+      }),
+    ));
+
+    const cardRipples = [false, true].map(element => [undefined, true, false].map(ripple => {
+      const host = element ? document.createElement("m-card") : createCard({ clickable: true, ripple }).element;
+      if (element) {
+        host.setAttribute("clickable", "");
+        if (ripple === true) host.setAttribute("ripple", "");
+        if (ripple === false) host.setAttribute("no-ripple", "");
+      }
+      const press = (ancestor: HTMLElement) => {
+        ancestor.append(host);
+        const card = host.shadowRoot?.querySelector(".mtrl-card") ?? host;
+        card.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+        const wave = !!card.querySelector(".mtrl-ripple-wave.active:not(.fade-out)");
+        card.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true }));
+        return wave;
+      };
+      const waves = [press(current), press(previous), press(current)];
+      host.remove();
+      return waves;
+    }));
+    const factory = createCard({ variant: "filled", clickable: true, content: { text: "Factory card" } }).element;
+    factory.id = "compat-pressed-factory";
+    const element = document.createElement("m-card");
+    element.id = "compat-pressed-element";
+    element.setAttribute("clickable", "");
+    element.setAttribute("variant", "filled");
+    element.textContent = "Element card";
+    previous.append(factory, element);
+    return { drawerWeights, listSpacing, cardRipples };
+  });
+  const pressedCards = [];
+  const factoryTarget = "#compat-pressed-factory";
+  const elementTarget = "#compat-pressed-element";
+  for (const [target, card] of [[factoryTarget, factoryTarget], [elementTarget, `${elementTarget} .mtrl-card`]]) {
+    const pressed = page.locator(card);
+    await pressed.hover();
+    await page.mouse.down();
+    pressedCards.push(await settle(page, {
+      target,
+      read: () => pressed.evaluate(card => ({
+        wave: !!card.querySelector(".mtrl-ripple-wave"),
+        layer: Number.parseFloat(getComputedStyle(card, "::before").opacity),
+      })),
+    }));
+    await page.mouse.up();
+  }
+  console.log(engine, JSON.stringify({ beforeUpgrade, afterUpgrade, hydrated, results, moved, changedLooks, pressedCards }));
   assert(hydrated, "the SSR app bar retains its declarative shadow root during upgrade");
   for (const value of [beforeUpgrade, afterUpgrade]) {
     assert.equal(value, includeCompat ? 32 : 16, "SSR title inset");
@@ -309,6 +412,20 @@ try {
     springs: [425, 425],
     closeWidths: [48, 48, 40],
   });
+  const weights = { outside: ["500", "500"], inside: [includeCompat ? "700" : "500", "500"], explicit: ["600", "500"] };
+  const uniform = [10, 10, 10];
+  const byLines = [8, 8, 12];
+  const spacings = [uniform, uniform, byLines, includeCompat ? byLines : uniform, uniform, byLines];
+  const ripples = [[true, !includeCompat, true], [true, true, true], [false, false, false]];
+  assert.deepEqual(changedLooks, {
+    drawerWeights: [weights, weights],
+    listSpacing: [spacings, spacings],
+    cardRipples: [ripples, ripples],
+  }, "drawer weight, list padding, and card press respect the zone and explicit overrides");
+  for (const pressed of pressedCards) {
+    if (includeCompat) assert.deepEqual(pressed, { wave: false, layer: 0.1 });
+    else assert.equal(pressed?.wave, true);
+  }
   assert.match(renderElement("m-snackbar", { "compact-close": false, message: "Saved" }), /compact-close="false"/);
   assert.match(renderElement("m-tooltip", { caret: false, text: "Tip" }), /caret="false"/);
   assert.deepEqual(errors, []);

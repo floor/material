@@ -33,6 +33,7 @@
     "**/styles/*.js",
     "**/elements/css/*.js",
     "**/compat/3.16.js",
+    "**/compat/3.16-elements.js",
     "**/theme/spec2025.js",
     "**/ssr/index.js",
     "**/ssr/react.js",
@@ -62,8 +63,8 @@
       "default": "./dist/elements/css/compat-3.16.css"
     },
     "./compat/3.16-elements": {
-      "types": "./dist/elements/css/compat-3.16.d.ts",
-      "import": "./dist/elements/css/compat-3.16.js"
+      "types": "./dist/compat/3.16-elements.d.ts",
+      "import": "./dist/compat/3.16-elements.js"
     },
     "./components/badge": {
       "types": "./dist/components/badge/index.d.ts",

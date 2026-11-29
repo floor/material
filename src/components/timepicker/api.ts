@@ -15,7 +15,7 @@ import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
 import type { ElementComponent } from '../../core/compose/component';
-import { compat } from '../../core/dom/compat';
+import { compat } from '../../compat/hooks';
 import { setFormValue } from '../../core/dom/form-value';
 import { deepActiveElement } from '../../core/dom/focus';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';

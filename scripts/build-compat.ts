@@ -6,15 +6,15 @@ import { recordCatalogueInputs, recordCatalogueSourceOutput, type CatalogueInput
 
 export const compatRuntimeFile = "compat/3.16.js";
 export const compatCssFile = "elements/css/compat-3.16.css";
-export const compatElementFile = "elements/css/compat-3.16.js";
+export const compatElementFile = "compat/3.16-elements.js";
 export const compatFiles = [compatCssFile, compatElementFile, compatRuntimeFile] as const;
 
 export async function buildCompat(outdir: string, banner: string, graph?: CatalogueInputGraph): Promise<void> {
   const source = "src/styles/compat/_3.16.scss";
   const result = sass.compileString('@use "compat/3.16" as migration;', sassOptions());
   const css = `${banner}\n${result.css}\n`;
-  const js = `import "../../${compatRuntimeFile}";\n` +
-    'import { registerStyles } from "../styles.js";\n' +
+  const js = 'import "./3.16.js";\n' +
+    'import { registerStyles } from "../elements/styles.js";\n' +
     `registerStyles({ "compat-3.16": ${JSON.stringify(result.css)} });\n`;
   const outputs = {
     [compatCssFile]: css,

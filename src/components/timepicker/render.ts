@@ -1,6 +1,6 @@
 // src/components/timepicker/render.ts
 
-import { compat } from "../../core/dom/compat";
+import { compat } from "../../compat/hooks";
 import {
   ResolvedTimePickerConfig,
   TimeValue,

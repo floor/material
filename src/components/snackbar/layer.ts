@@ -1,5 +1,5 @@
 // src/components/snackbar/layer.ts
-import { compat } from "../../core/dom/compat";
+import { compat } from "../../compat/hooks";
 import { deepActiveElement } from '../../core/dom/focus';
 
 // Checked by shape, not instanceof: the nodes may come from another realm

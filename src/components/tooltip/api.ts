@@ -1,5 +1,5 @@
 // src/components/tooltip/api.ts
-import { compat } from "../../core/dom/compat";
+import { compat } from "../../compat/hooks";
 import {
   TooltipComponent,
   TooltipConfig,
