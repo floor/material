@@ -554,6 +554,7 @@ export async function checkTextFieldLatePlacement(page: Page): Promise<void> {
 type LayoutBox = { start: number; end: number; top: number; bottom: number; width: number };
 type LayoutRow = {
   name: string;
+  rtl: boolean;
   textStart: number;
   textEnd: number;
   textTop: number;
@@ -651,6 +652,7 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
       const lead = input.tagName === "TEXTAREA" ? 0 : (content - px(style.lineHeight)) / 2;
       return {
         name,
+        rtl,
         textStart: round(inset.start + (rtl ? right : left)),
         textEnd: round(inset.end + (rtl ? left : right)),
         textTop: round(inset.top + px(style.borderTopWidth) + px(style.paddingTop) + lead),
@@ -671,6 +673,7 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
   const failures: string[] = [];
   const expect = (ok: boolean, message: string): void => { if (!ok) failures.push(message); };
   assert.equal(rows.length, 112);
+  const webkit = page.context().browser()?.browserType().name() === "webkit";
   const named = new Map(rows.map((row) => [row.name, row]));
   for (const row of rows) {
     const { name } = row;
@@ -713,7 +716,9 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
     // floats into the notch, 16dp in, whatever the icon (the outlined `endX`).
     if (row.label) {
       const label = floated && outlined ? 16 : content.start;
-      expect(row.label.start === label, `${name}: the label starts ${label}dp in (${row.label.start})`);
+      // WebKit's transformed filled RTL label rect can differ by about 0.05px.
+      const tolerance = webkit && row.rtl && !outlined && floated ? 0.1 : 0;
+      expect(Math.abs(row.label.start - label) <= tolerance, `${name}: the label starts ${label}dp in (${row.label.start})`);
     }
 
     // 3. Vertical metrics (m3.material.io: "Top/bottom padding 8dp", label

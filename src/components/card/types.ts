@@ -147,7 +147,7 @@ export interface CardAriaAttributes {
   labelledby?: string;
   /** ARIA describedby */
   describedby?: string;
-  /** ARIA role (default: 'button' for a clickable card, 'article' for any other) */
+  /** ARIA role (default: 'button' for a clickable card, 'article' for a named static card) */
   role?: string;
   /** Additional ARIA attributes as key-value pairs */
   [key: string]: string | undefined;

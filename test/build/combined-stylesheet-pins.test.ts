@@ -83,6 +83,11 @@ describe("combined stylesheet pin workflows", () => {
     const workflow = await readWorkflow("ci");
     const runs = Object.values(workflow.jobs).flatMap(job => job.steps.map(step => step.run));
     expect(runs).toContain("bun run styles-package:check");
-    expect(runs).not.toContain(command);
+    // An ordinary pull request does not run the combined pins: they are
+    // verified nightly and at publish. A release candidate does, where it is
+    // tested: a release into a branch the nightly does not cover was tagged
+    // with combined pins nothing had checked.
+    const steps = Object.values(workflow.jobs).flatMap(job => job.steps as { run?: string; if?: string }[]).filter(step => step.run === command);
+    expect(steps.map(step => step.if)).toEqual(["steps.release.outputs.candidate == 'true'"]);
   });
 });

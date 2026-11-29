@@ -26,7 +26,11 @@ const state = { slow: false, measures: [] };
 /** The human names the header and the drawer rows carry. */
 const HUMAN = {
   "app-bar": "App bar",
+  button: "Button",
+  "button-group": "Button group",
+  dialog: "Dialog",
   drawer: "Navigation drawer",
+  "navigation-bar": "Navigation bar",
   "navigation-rail": "Navigation rail",
   "split-button": "Split button",
   "fab-menu": "FAB menu",
@@ -36,6 +40,7 @@ const HUMAN = {
   progress: "Progress",
   radios: "Radio buttons",
   select: "Select",
+  timepicker: "Time picker",
   "extended-fab": "Extended FAB",
   slider: "Slider",
   tabs: "Tabs",
@@ -44,8 +49,8 @@ const HUMAN = {
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "split-button", "fab-menu", "radios", "select", "extended-fab", "list", "tabs", "tooltip"] },
-  { label: "Surfaces", icon: "layers", pages: ["app-bar", "bottom-sheet", "drawer", "navigation-rail"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "timepicker", "extended-fab", "list", "tabs", "tooltip"] },
+  { label: "Surfaces", icon: "layers", pages: ["app-bar", "bottom-sheet", "dialog", "drawer", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },
 ];

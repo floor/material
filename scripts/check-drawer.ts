@@ -94,6 +94,8 @@ try {
     scenes++;
   }
   await page.evaluate(() => window.mountDrawer({ variant: 'standard', open: true }));
+  const selectedPill = await page.locator('[data-id="inbox"] .mtrl-drawer__active-indicator').boundingBox();
+  assert.equal(selectedPill?.width, 336, 'the standard selected pill is 336dp including the border compensation');
   // Reduced motion stops movement and keeps fades: nothing that moves or resizes the drawer may transition
   const reduced = await page.locator('.mtrl-drawer').evaluate(el => getComputedStyle(el).transitionProperty);
   assert(!/transform|width|height|top|left|inset/.test(reduced), `Drawer still moves under reduced motion: ${reduced}`);
@@ -160,16 +162,14 @@ try {
   const TOGGLE = '.mtrl-drawer__item-toggle[data-id="labels"]';
   const near = (a: number, b: number, label: string) => assert.ok(Math.abs(a - b) <= 0.5, `${label}: ${a.toFixed(1)} vs ${b.toFixed(1)}`);
   const specGeometry = await page.evaluate(() => {
-    // The sheet keeps a 1px scrollbar gutter under overflow-y: auto, so the
-    // spec's paddings are measured from the content edge (the items container).
-    const content = document.querySelector('.mtrl-drawer__items')!;
+    const sheet = document.querySelector('.mtrl-drawer__sheet')!;
     const rect = (el: Element) => el.getBoundingClientRect();
     const header = document.querySelector('.mtrl-drawer__item--header[data-id="labels"]')!;
     const child = document.querySelector('[data-id="family"]')!;
     const badged = document.querySelector('[data-id="archive"]')!;
     const headerBox = rect(header);
     return {
-      content: rect(content),
+      sheet: rect(sheet),
       header: { left: headerBox.left, right: headerBox.right, top: headerBox.top, bottom: headerBox.bottom, labelLeft: rect(header.querySelector('.mtrl-drawer__item-label')!).left },
       chevron: rect(header.querySelector('.mtrl-drawer__item-toggle')!),
       child: rect(child),
@@ -178,16 +178,17 @@ try {
       badge: rect(badged.querySelector('.mtrl-drawer__item-badge')!),
     };
   });
-  near(specGeometry.header.left, specGeometry.content.left + 12, 'indicator start inset from the content edge (active indicator padding 12dp)');
+  near(specGeometry.header.left, specGeometry.sheet.left + 12, 'indicator start inset from the sheet edge (active indicator padding 12dp)');
   near(specGeometry.header.labelLeft, specGeometry.header.left + 16, 'top-level label starts 16dp inside the indicator (diagram start padding)');
-  near(specGeometry.header.right, specGeometry.content.right - 12, 'indicator end inset from the content edge (active indicator padding 12dp)');
+  near(specGeometry.header.right, specGeometry.sheet.right - 12, 'indicator end inset from the sheet edge (active indicator padding 12dp)');
   near(specGeometry.chevron.right, specGeometry.header.right, "the chevron button ends on the indicator's end");
   near(specGeometry.chevron.height, specGeometry.header.bottom - specGeometry.header.top, 'the chevron button is as tall as the row');
   near(specGeometry.chevron.width, specGeometry.chevron.height, 'the chevron button is round');
   // Under a header without an icon, the rows line up with the top-level rows
   // (a titled group, as in Google's consoles); a header with an icon keeps
   // the m3 site's child indent, asserted in the selectable section below.
-  near(specGeometry.child.left, specGeometry.content.left + 12, 'rows under an icon-less header line up with the top-level rows');
+  near(specGeometry.child.left, specGeometry.header.left, 'rows under an icon-less header line up with the top-level rows');
+  near(specGeometry.child.right, specGeometry.header.right, 'aligned child pill shares the border allowance');
   near(specGeometry.childLabel.left, specGeometry.child.left + 16, 'child label starts 16dp inside its own pill');
   near(specGeometry.childLabel.right, specGeometry.child.right - 24, "selected pill's end padding 24dp (diagram)");
   near(specGeometry.badge.right, specGeometry.badged.right - 24, 'badge ends 24dp inside the indicator');
@@ -773,11 +774,16 @@ try {
     const header = document.querySelector('.mtrl-drawer__item--selectable[data-id="perf"]') as HTMLElement;
     const toggle = document.querySelector('.mtrl-drawer__item-toggle[data-id="perf"]') as HTMLElement;
     const badge = header.querySelector('.mtrl-drawer__item-badge') as HTMLElement;
-    const out = { reserve: parseFloat(getComputedStyle(header).paddingLeft), gap: badge.getBoundingClientRect().left - toggle.getBoundingClientRect().right };
+    const out = {
+      reserve: parseFloat(getComputedStyle(header).paddingLeft),
+      gap: badge.getBoundingClientRect().left - toggle.getBoundingClientRect().right,
+      endInset: toggle.getBoundingClientRect().left - header.getBoundingClientRect().left,
+    };
     document.documentElement.dir = 'ltr';
     return out;
   });
   near(rtlReserve.reserve, 64, 'RTL: the selectable header keeps its 64 px reserve for the chevron');
+  near(rtlReserve.endInset, 0, "RTL: the chevron button ends on the selectable header's indicator end");
   assert.ok(rtlReserve.gap >= 8 - 0.5, `RTL: the badge stays 8 px clear of the chevron (${rtlReserve.gap.toFixed(1)})`);
   await page.click('.mtrl-drawer__item--selectable[data-id="perf"]');
   assert.equal(await page.getAttribute('.mtrl-drawer__item--selectable[data-id="perf"]', 'aria-current'), 'page', 'clicking a selectable header selects it');

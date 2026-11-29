@@ -2,6 +2,8 @@
 
 Thank you for your interest in contributing to material! This document provides guidelines and instructions for contributing to this lightweight, TypeScript-focused UI component library.
 
+Claude Code 2.1.277 or later reads [AGENTS.md](../AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start there for the checks and the rules, and use this guide for the whole workflow.
+
 ## Why Contribute?
 
 material aims to be a modern, flexible UI component library with:
@@ -24,9 +26,14 @@ By contributing to material, you'll help create a lean alternative to heavier fr
    cd material
    ```
 
-2. **Install dependencies**:
+2. **Install dependencies** with Bun 1.4.2, the version CI runs:
    ```bash
-   bun install
+   bun install --frozen-lockfile
+   ```
+
+3. **Install the Playwright browsers** the browser checks drive:
+   ```bash
+   bunx playwright install chromium webkit
    ```
 
 ### Testing Your Components with md3.io
@@ -59,6 +66,44 @@ bun run dev
 4. **Test your changes** - Tests go in the same commit as the code (see [Testing](#testing)), and md3.io shows the component live (see above).
 
 5. **Submit a pull request** - Include a detailed description of your changes and reference any related issues.
+
+### Which issue form
+
+Each issue uses one template in `.github/ISSUE_TEMPLATE/`, and blank issues are off:
+
+- **Bug report** (`bug.md`) — broken behaviour: a crash, wrong behaviour against the
+  documentation, a regression, a layout shift, RTL, an accessibility break. A measured difference
+  from m3.material.io or Compose Material 3 is filed as a bug too; the section below is about it.
+- **Feature request** (`feature.md`) — a missing component, variant or option; link the reference
+  when Material 3 specifies it, and it is tracked as a gap against the references.
+
+Both carry the same sections: Problem, Done when, Check, Scope and Gates. The Check names the
+command that proves the work, and it is required.
+
+### Conformance drift
+
+The library follows Material 3. Where a component looks or measures unlike the specification, the
+difference is a conformance drift.
+
+- **Measure it.** `bun run conformance <component>` returns one JSON row per case — the measured
+  parts, their state, density, zoom and colour scheme — in Chromium, and with `--webkit` in
+  WebKit. `bun run conformance --list` names the fixtures; `scripts/conformance/README.md` covers
+  the cases and the Compose token extractor.
+- **Compare it with the sources.** The Compose token files at the pinned AndroidX commit
+  (`08ec699d`, see the token extractor in that README) and the page on
+  [m3.material.io](https://m3.material.io) with the date you read it. The property tables are not
+  public, so the measurement and the sources are the reference.
+- **Read what is already known.** The public inventory of what differs today is the conformance
+  matrix, described in [`conformance/README.md`](../conformance/README.md); where a component page
+  on [md3.io](https://md3.io/components/) lists its *Known issues*, that section says the same for
+  that component.
+- **Fix what the two agree on**, then add a browser check that fails without the fix and passes
+  with it, and quote both runs in the pull request.
+- **File it with the bug form.** A drift and a bug both use `bug.md`, with the measurement and
+  its command in the Check field. A maintainer labels a drift on triage with the `conformance/*`
+  family (`drift-spec`, `drift-compose`, `drift-both`, `reference-conflict`, `deviation`,
+  `api-gap`) and the `component/*` and `aspect/*` labels that fit, and the row stays in the
+  matrix until it is fixed.
 
 ## Development Guidelines
 
@@ -169,6 +214,16 @@ Builds fail on TypeScript or Sass errors. The published ESM is readable and incl
 3. A change that breaks the public API or the rendered DOM goes in the fragment's **Changed** section with a `Migration:` line.
 4. CI must pass types, lint, tests, build, the release-delta size check, adapter checks and browser checks (components, elements, adapters). `main` accepts merge commits only, from up-to-date branches.
 5. Reference the issue the change closes.
+6. Use conventional commits, one idea per commit (`fix(menu): …`), and put the measurement in
+   the pull request body: the check that failed before and the same check passing after, both
+   quoted.
+7. A growth over a size threshold needs a `Size:` line in the pull request explaining the
+   increase. The release-delta thresholds in `scripts/budgets.ts` are the owner's; a pull request
+   does not raise them.
+
+Reviewers check that the change follows the sources it names, that the measurement in the body
+reproduces, that the new check fails without the fix, and that the DOM, the CSS and the public API
+are what the fragment says.
 
 Every pull request is reviewed against [REVIEW.md](../REVIEW.md): what failure looks like in this
 repository, how a finding is written, and how the review loop ends.
@@ -193,11 +248,13 @@ what stays the same.
 `Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and renders
 as a trailing `Migration: …` sentence in the same bullet. Name the file `<slug>.md`; bullets
 sort by section order and then by filename, so a date prefix sets the order within a section.
-`bun run changelog:check` (which CI runs on every pull request) requires a fragment when the
-diff touches `src/` — directly or by renaming a file out of it — and fails a branch other than
-`release/*` that edits `CHANGELOG.md`. It parses every fragment the change adds or edits, so a
-malformed edit fails on the pull request rather than in the release. A `release/*` branch is
-exempt and may also add a fragment.
+`bun run changelog:check` requires a fragment when a pull request touches `src/`, including
+renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
+`CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
+import stable release sections and links verbatim in descending version order. In that
+merge, a source path can use the imported release notes when it matches main or the clean
+automatic merge. The PR body can also identify a hand resolution on a source path changed
+by main with an exact `Merge-resolution: <path>` line. Other source changes need a fragment.
 
 ## Testing
 
@@ -252,6 +309,13 @@ Releases are published by GitHub Actions with npm trusted publishing
 (`.github/workflows/publish.yml`); no npm token is involved.
 
 Install the stable release with `npm install material`.
+
+A change to a source file moves the pinned hash of what it builds to
+(`payloads` in `scripts/fixtures/sass-config-baseline.json`), and the package
+job fails until the pin holds the new hash. Build, then run `bun run pins:update`
+before pushing: it writes the pins that moved and prints each one, so the change
+and its pins go up together and get green in one CI run. `bun run pins:check`
+prints them without writing. The package job stays the gate.
 
 The nightly main build and the tagged release verifier check the hashes for
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
