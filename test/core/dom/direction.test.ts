@@ -870,3 +870,243 @@ describe("a page with a form named like something the module could keep on the d
     });
   }
 });
+
+// What any change to the pass over the waiting roots has to keep. Each case
+// holds on the stepped pass as it is: a bound on what one task checks, roots
+// that a listener mounts during a pass, and a message that is lost, late or
+// delivered twice. They came out of the review of a one-pass rewrite that was
+// not merged; they are here so the next attempt starts from them.
+describe("the waiting roots: what a change to the pass must keep", () => {
+  /** A document of its own, with a closed shadow tree that holds a right-to-left section. */
+  const page = (): { other: Document; inner: HTMLElement; root(): HTMLElement; secondTree(): HTMLElement } => {
+    const other = document.implementation.createHTMLDocument("own");
+    const tree = (): HTMLElement => {
+      const host = other.createElement("div");
+      const shadow = host.attachShadow({ mode: "closed" });
+      shadow.innerHTML = `<div dir="rtl"></div>`;
+      other.body.append(host);
+      return shadow.firstElementChild as HTMLElement;
+    };
+    return { other, inner: tree(), root: () => other.createElement("div"), secondTree: tree };
+  };
+  type Module = typeof import("../../../src/core/dom/direction");
+  /**
+   * A copy of the module for one invocation. A test that drops a message leaves
+   * its copy with a chain of steps that never ends, which would decide what the
+   * tests after it see — and a rerun of the same test is a test after it, so the
+   * specifier has to differ on every call, not only per test name.
+   */
+  const copy = async (name: string): Promise<Module> => {
+    // The counter lives on the global object: a rerun re-evaluates this file, which
+    // resets a module-level one, while the import cache that made the bug survives.
+    const seen = globalThis as { __directionCopies?: number };
+    seen.__directionCopies = (seen.__directionCopies ?? 0) + 1;
+    return await import(`../../../src/core/dom/direction?${name}-${seen.__directionCopies}`) as Module;
+  };
+  /** `count` roots kept detached past their task, in the order they wait. */
+  const waitingRoots = async (count: number, module: Module = own) => {
+    const made = page();
+    const roots = Array.from({ length: count }, made.root);
+    const releases = roots.map((element) => module.trackFactoryDirection(element));
+    await settled();
+    return { ...made, module, roots, release: () => releases.forEach((release) => release()) };
+  };
+  /** Holds the channel's messages: a test runs them, drops them, or delivers them late. */
+  const holdChannel = (): { held: Array<() => void>; restore(): void } => {
+    const realChannel = globalThis.MessageChannel;
+    const held: Array<() => void> = [];
+    globalThis.MessageChannel = class {
+      port1: { onmessage: (() => void) | null; close(): void } = { onmessage: null, close: () => {} };
+      port2 = { postMessage: () => { held.push(() => this.port1.onmessage?.()); }, close: () => {} };
+    } as unknown as typeof MessageChannel;
+    return { held, restore: () => { globalThis.MessageChannel = realChannel; } };
+  };
+  /** Counts the checks by their isConnected reads, which nothing else makes on a detached root. */
+  const countChecks = (nodes: Node[]): { count(): number; restore(): void } => {
+    let checked = 0;
+    const watched = new Set<Node>(nodes);
+    const isConnected = Object.getOwnPropertyDescriptor(dom.window.Node.prototype, "isConnected")!;
+    Object.defineProperty(dom.window.Node.prototype, "isConnected", {
+      configurable: true,
+      get(this: Node) {
+        if (watched.has(this)) checked++;
+        return isConnected.get!.call(this);
+      },
+    });
+    return { count: () => checked, restore: () => Object.defineProperty(dom.window.Node.prototype, "isConnected", isConnected) };
+  };
+  const change = async (other: Document): Promise<void> => {
+    other.body.append(other.createElement("i"));
+    await settled();
+  };
+  const idle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 80));
+
+  for (const where of ["the same shadow tree", "a second shadow tree nobody watches"] as const) {
+    test(`a listener that mounts a checked root in ${where}: read once the page is idle, after two changes a microtask apart`, async () => {
+      const { other, inner, module, roots, secondTree, release } = await waitingRoots(42, await copy(where === "the same shadow tree" ? "same" : "second"));
+      const [earlier, trigger] = [roots[0]!, roots[1]!];
+      const target = where === "the same shadow tree" ? inner : secondTree();
+      await settled();
+      const stop = module.onDirectionChange(trigger, () => target.append(earlier));
+      inner.append(trigger);
+      other.body.append(other.createElement("i"));
+      await Promise.resolve();
+      other.body.append(other.createElement("i"));
+      await idle();
+      expect(marks(trigger)).toBe("mtrl-rtl");
+      expect(earlier.isConnected).toBe(true);
+      expect(marks(earlier)).toBe("mtrl-rtl");
+      stop();
+      release();
+    });
+  }
+
+  test("a chain of 2,500, each listener mounting the root before it where no record reports it: no task checks more than its bound", async () => {
+    const { other, inner, module, roots, secondTree, release } = await waitingRoots(2500, await copy("chain"));
+    // A closed shadow tree for each root, watched by nobody: only the pass can find a root mounted there.
+    const trees = roots.map(() => secondTree());
+    await settled();
+    const stops = roots.slice(1).map((element, index) => module.onDirectionChange(element, () => trees[index]!.append(roots[index]!)));
+    const checks = countChecks(roots);
+    const channel = holdChannel();
+    try {
+      let worstCallback = 0;
+      let worstStep = 0;
+      inner.append(roots[roots.length - 1]!);
+      for (let round = 0; round < 40; round++) {
+        let before = checks.count();
+        await change(other);
+        worstCallback = Math.max(worstCallback, checks.count() - before);
+        while (channel.held.length) {
+          before = checks.count();
+          channel.held.shift()!();
+          worstStep = Math.max(worstStep, checks.count() - before);
+        }
+      }
+      // A callback checks sixteen and a step between tasks 256, however long the chain.
+      expect(worstCallback).toBeLessThanOrEqual(16);
+      expect(worstStep).toBeLessThanOrEqual(256);
+      // And it moves: more than the one root that was mounted by hand is read.
+      expect(roots.filter((element) => marks(element) === "mtrl-rtl").length).toBeGreaterThan(1);
+    } finally {
+      channel.restore();
+      checks.restore();
+      stops.forEach((stop) => stop());
+    }
+    release();
+  });
+
+  test("10,000 waiting roots and no message channel: one change checks sixteen", async () => {
+    const { other, inner, roots, release } = await waitingRoots(10_000, await copy("many"));
+    const checks = countChecks(roots);
+    const realChannel = globalThis.MessageChannel;
+    (globalThis as { MessageChannel?: unknown }).MessageChannel = undefined;
+    try {
+      inner.append(roots[0]!);
+      await change(other);
+      expect(checks.count()).toBe(16);
+      expect(marks(roots[0]!)).toBe("mtrl-rtl");
+    } finally {
+      globalThis.MessageChannel = realChannel;
+      checks.restore();
+    }
+    release();
+  });
+
+  test("after one lost message, two late roots in turn are read by the callbacks alone", async () => {
+    const { other, inner, roots, release } = await waitingRoots(300, await copy("lost"));
+    // The pass the setup may still owe (its settle runs in a microtask) finishes on the
+    // real channel before the fake one is installed, so the messages this test drops are
+    // its own and the late root cannot be read by a chain that started before it.
+    await idle();
+    const channel = holdChannel();
+    try {
+      let lost = 0;
+      for (const late of [roots[299]!, roots[298]!]) {
+        inner.append(late);
+        // The first message posted is dropped, and whatever a pass may post after it:
+        // sixteen checks on each change are all there is.
+        for (let round = 0; round < 60 && marks(late) !== "mtrl-rtl"; round++) {
+          await change(other);
+          lost += channel.held.length;
+          channel.held.length = 0;
+        }
+        expect(marks(late)).toBe("mtrl-rtl");
+      }
+      expect(lost).toBeGreaterThan(0);
+    } finally {
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a lost message and the wall clock set back an hour: the late root is still read", async () => {
+    const { other, inner, roots, release } = await waitingRoots(300, await copy("clock"));
+    const late = roots[299]!;
+    await idle();
+    const channel = holdChannel();
+    const realDate = Date.now;
+    try {
+      inner.append(late);
+      await change(other);
+      expect(channel.held.length).toBe(1);
+      channel.held.length = 0;
+      // Wall time only: a monotonic clock does not go back.
+      Date.now = () => realDate.call(Date) - 3_600_000;
+      for (let round = 0; round < 60 && marks(late) !== "mtrl-rtl"; round++) {
+        await change(other);
+        channel.held.length = 0;
+      }
+      expect(marks(late)).toBe("mtrl-rtl");
+    } finally {
+      Date.now = realDate;
+      channel.restore();
+    }
+    release();
+  });
+
+  test("an old message delivered again, twice, while a newer pass is pending: bounded work, and the newer pass still reads its root", async () => {
+    const { other, inner, roots, secondTree, release } = await waitingRoots(600, await copy("old"));
+    // The first root read makes its tree a watched one: the second late root goes to another.
+    const elsewhere = secondTree();
+    await settled();
+    const channel = holdChannel();
+    const checks = countChecks(roots);
+    try {
+      // A first pass, run to its end; its first message is kept to deliver again later.
+      inner.append(roots[599]!);
+      await change(other);
+      expect(channel.held.length).toBe(1);
+      const stale = channel.held[0]!;
+      while (channel.held.length) channel.held.shift()!();
+      expect(marks(roots[599]!)).toBe("mtrl-rtl");
+
+      // A newer pass is pending for a second late root: 598 roots still wait.
+      elsewhere.append(roots[598]!);
+      await change(other);
+      expect(channel.held.length).toBe(1);
+      expect(marks(roots[598]!)).toBe("");
+
+      // The old message arrives now, and once more. Each delivery is a step like any
+      // other: it may not check every waiting root again, and it throws nothing.
+      for (let delivery = 0; delivery < 2; delivery++) {
+        const before = checks.count();
+        expect(stale).not.toThrow();
+        expect(checks.count() - before).toBeLessThanOrEqual(256);
+      }
+
+      // The newer pass is intact: its messages alone, with no further change, read the
+      // root. Each delivery checks at least one of the waiting roots, so the pool's size
+      // bounds the deliveries it can take; a fixed count would stop short whenever the
+      // per-delivery bound is lowered.
+      for (let step = 0; step < roots.length && channel.held.length; step++) channel.held.shift()!();
+      expect(marks(roots[598]!)).toBe("mtrl-rtl");
+      expect(channel.held.length).toBe(0);
+    } finally {
+      checks.restore();
+      channel.restore();
+    }
+    release();
+  });
+
+});
