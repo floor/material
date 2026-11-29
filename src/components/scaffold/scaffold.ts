@@ -49,7 +49,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   let selected: ScaffoldPane = options.pane && names.includes(options.pane) ? options.pane : first;
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", selected);
-  if (layout === "supporting-pane") root.setAttribute("data-supporting", options.supporting as string);
+  if (layout === "supporting-pane") root.setAttribute("data-supporting", options.supporting === "leading" ? "leading" : "trailing");
 
   // The panes' area: the margins are its padding, and the query container for
   // the fit sits inside them (`__panes`), with the grid and the element the
@@ -69,7 +69,9 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
 
   // The supporting pane at the leading side comes first in the tree, so the
   // order in the document is the order on screen.
-  const order = layout === "supporting-pane" && options.supporting === "leading" ? [...names].reverse() : names;
+  let side = options.supporting === "leading" ? "leading" : "trailing";
+  const ordered = (): ScaffoldPane[] => (layout === "supporting-pane" && side === "leading" ? [...names].reverse() : names);
+  let order = ordered();
   const cells = new Map<ScaffoldPane, HTMLElement>();
   for (const name of order) {
     const cell = make(`__pane`);
@@ -164,6 +166,19 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     return true;
   };
 
+  // From 600px, what stands beside the panes must leave them 320px inside the
+  // margins: under that the combination is not supported. Said once, in
+  // development, when the scaffold is laid out and when its size class or its
+  // fit changes: a region made wider later is not looked at until then.
+  let warned = false;
+  const warnNarrow = (now: ScaffoldSize): void => {
+    if (warned || now === "compact" || !(regions.has("leading") || regions.has("trailing"))) return;
+    const width = panes.clientWidth;
+    if (width === 0 || width >= 320) return;
+    warned = true;
+    warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px this combination is not supported`);
+  };
+
   // One observer, on the element the queries style: its size changes when the
   // size class or the fit changes, whatever the scaffold's own box does.
   let lastSize: ScaffoldSize | null = null;
@@ -173,6 +188,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
         if (destroyed) return;
         const nowSize = size();
         const before = lastVisible;
+        warnNarrow(nowSize);
         // A pane hidden by the width: focus inside it goes to the pane shown.
         followFocus(focusedPane());
         const nowVisible = visible();
@@ -221,6 +237,33 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     },
     setRegion(region, element) {
       if (!destroyed) place(region, element);
+      return api;
+    },
+    setSupporting(next) {
+      if (destroyed) return api;
+      if (layout !== "supporting-pane" || (next !== "leading" && next !== "trailing")) {
+        warnDev("Scaffold", layout !== "supporting-pane" ? `the ${layout} layout has no supporting pane to move` : `"${String(next)}" is not a side`);
+        return api;
+      }
+      if (next === side) return api;
+      side = next;
+      order = ordered();
+      // The order in the document is the order on screen, so one of the two
+      // cells moves: the one that does not hold focus, because a node taken out
+      // of the tree and put back loses the focus inside it. A moved scroller
+      // loses its offset in some engines on every way of moving it, so the
+      // offset is read before the move and written after it.
+      const [before, after] = order.map((name) => cells.get(name) as HTMLElement) as [HTMLElement, HTMLElement];
+      const moving = focusedPane() === order[0] ? after : before;
+      const top = moving.scrollTop;
+      const left = moving.scrollLeft;
+      const reference = moving === before ? after : null;
+      const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
+      if (typeof move === "function") move.call(grid, moving, reference);
+      else grid.insertBefore(moving, reference);
+      moving.scrollTop = top;
+      moving.scrollLeft = left;
+      root.setAttribute("data-supporting", side);
       return api;
     },
     on(event, handler) {

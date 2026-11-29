@@ -40,7 +40,7 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const js = await build.outputs[0]!.text();
 
-type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supporting?: string };
+type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supporting?: string; development?: boolean };
 type Reading = { size: string; list: number | null; detail: number | null; leading: number | null; visible: string[]; overflow: number };
 
 const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
@@ -50,6 +50,10 @@ try {
   const open = async (setup: Setup, context: Record<string, unknown> = {}) => {
     const page = await browser.newPage({ viewport: { width: 1800, height: 700 }, ...context });
     await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
+    const warnings: string[] = [];
+    page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
+    // What a bundler's development mode gives the library: without it nothing warns.
+    if (setup.development) await page.evaluate(() => { (window as unknown as { process: unknown }).process = { env: { NODE_ENV: "development" } }; });
     await page.addScriptTag({ content: js });
     await page.evaluate((setup: Setup) => {
       const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
@@ -108,7 +112,7 @@ try {
     };
     const log = (): Promise<string[]> => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
     await settle();
-    return { page, read, resize, settle, log };
+    return { page, read, resize, settle, log, warnings };
   };
 
   const expectPanes = async (name: string, setup: Setup, expected: { size: string; list: number | null; detail: number | null }): Promise<void> => {
@@ -256,6 +260,93 @@ try {
     assert.deepEqual(offsets, { before: 300, after: 300 }, "the list's scroll offset is kept through detail and back");
     checked += 1;
     await page.close();
+  }
+
+  // From 600px, a region that leaves the panes under 320px is not supported: one warning in
+  // development, none when the panes have their 320px, none at compact (the region is not
+  // rendered there), none outside development.
+  {
+    const narrow = await open({ frame: 700, leading: 400, development: true });
+    assert.equal((await narrow.read()).list, 252, "a 400px region at 700px leaves the pane 252px");
+    assert.deepEqual(narrow.warnings.map((text) => /Scaffold/.test(text) && /320px/.test(text)), [true], "one warning that names the 320px");
+    await narrow.resize(1000);
+    await narrow.resize(700);
+    assert.equal(narrow.warnings.length, 1, "and only one, however often the width comes back");
+    await narrow.page.close();
+    for (const [setup, why] of [
+      [{ frame: 700, leading: 200, development: true }, "the panes keep 320px"],
+      [{ frame: 500, leading: 400, development: true }, "at compact the region is not rendered"],
+      [{ frame: 340, leading: 400, development: true }, "at compact a narrow pane is the frame's doing, not a region's"],
+      [{ frame: 700, leading: 400 }, "outside development"],
+    ] as Array<[Setup, string]>) {
+      const quiet = await open(setup);
+      assert.deepEqual(quiet.warnings, [], `no warning: ${why}`);
+      await quiet.page.close();
+    }
+    checked += 7;
+  }
+
+  // The supporting pane changes side at runtime: on screen and in the tab order, the cells
+  // the same nodes, focus where it was, and the scroll kept. The offset is set and read on
+  // the panes that do not hold focus: a browser keeps a focused field in view, which moves
+  // the offset of its own pane whatever the scaffold does.
+  // What each engine can show: without the offset written back the moved pane is at 0 in
+  // Firefox and WebKit (Chromium keeps it through moveBefore); with the focused cell moved
+  // focus is lost in WebKit only (it has no moveBefore; the other two keep focus through it).
+  for (const held of ["detail", "list", null] as const) {
+    const { page, read, settle } = await open({ frame: 900, layout: "supporting-pane" });
+    const cellOf = { list: "main", detail: "supporting" } as const;
+    const state = (): Promise<{ first: string; main: number; supporting: number; active: string | null; same: boolean }> => page.evaluate(() => {
+      const cell = (name: string): HTMLElement => document.querySelector(`.mtrl-scaffold__pane--${name}`) as HTMLElement;
+      const kept = window as unknown as { cells?: HTMLElement[] };
+      const now = [cell("main"), cell("supporting")];
+      kept.cells ??= now;
+      return {
+        first: cell("supporting").getBoundingClientRect().left < cell("main").getBoundingClientRect().left ? "supporting" : "main",
+        main: Math.round(cell("main").scrollTop),
+        supporting: Math.round(cell("supporting").scrollTop),
+        active: document.activeElement?.id || null,
+        same: kept.cells[0] === now[0] && kept.cells[1] === now[1],
+      };
+    });
+    const scroll = async (names: string[]): Promise<void> => {
+      await page.evaluate((names: string[]) => {
+        for (const name of names) (document.querySelector(`.mtrl-scaffold__pane--${name}`) as HTMLElement).scrollTop = 300;
+      }, names);
+      await settle();
+    };
+    const side = async (next: "leading" | "trailing"): Promise<Awaited<ReturnType<typeof state>>> => {
+      await page.evaluate((next) => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting(next); }, next);
+      return state();
+    };
+    if (held) await page.evaluate((id: string) => (document.getElementById(`${id}-in`) as HTMLElement).focus(), held);
+    let free = (["main", "supporting"] as const).filter((name) => !held || cellOf[held] !== name);
+    await scroll(free);
+    const before = await state();
+    assert.deepEqual([before.first, ...free.map((name) => before[name])], ["main", ...free.map(() => 300)], `supporting side, focus in ${held}: the start`);
+    const atOnce = await side("leading");
+    await settle();
+    const after = await state();
+    assert.equal(after.first, "supporting", `supporting side, focus in ${held}: the supporting pane is first on screen`);
+    assert.deepEqual(free.flatMap((name) => [atOnce[name], after[name]]), free.flatMap(() => [300, 300]), `supporting side, focus in ${held}: a pane keeps its scroll, at once and after`);
+    assert.equal(after.active, held ? `${held}-in` : null, `supporting side, focus in ${held}: focus stays where it was`);
+    assert.equal(after.same, true, `supporting side, focus in ${held}: the cells are the same nodes`);
+    assert.deepEqual((await read()).visible, ["supporting", "main"], `supporting side, focus in ${held}: reported in the order on screen`);
+    if (held === "detail") {
+      // The tab order is the order on screen: from the supporting pane's field to the main pane's.
+      await page.keyboard.press(requested === "webkit" ? "Alt+Tab" : "Tab");
+      assert.equal((await state()).active, "list-in", "supporting side: the next Tab goes to the main pane");
+      checked += 1;
+      // Focus is in the main pane now: the supporting pane is the free one for the way back.
+      free = ["supporting"];
+      await scroll(free);
+    }
+    const back = await side("trailing");
+    await settle();
+    const settled = await state();
+    assert.deepEqual([settled.first, settled.same, ...free.flatMap((name) => [back[name], settled[name]])], ["main", true, ...free.flatMap(() => [300, 300])], `supporting side, focus in ${held}: and back`);
+    await page.close();
+    checked += 6;
   }
 
   // Motion: a pane that enters by a request slides in; nothing moves at creation, on a

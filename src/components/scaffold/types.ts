@@ -84,6 +84,11 @@ export interface ScaffoldComponent {
   setPane: (pane: ScaffoldPane) => ScaffoldComponent;
   /** Puts an element in a region, or empties the region with `null` */
   setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent;
+  /**
+   * Moves the supporting pane to the other side, in `supporting-pane` only.
+   * The panes keep their content, their scroll and the focus inside them.
+   */
+  setSupporting: (side: "leading" | "trailing") => ScaffoldComponent;
   on: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
   off: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
   destroy: () => void;

@@ -231,6 +231,60 @@ describe('a value the app writes', () => {
   });
 });
 
+describe('the supporting side', () => {
+  const supportingPane = (extra: Record<string, unknown> = {}) =>
+    createScaffold({ layout: 'supporting-pane', panes: { main: el('main'), supporting: el('aside') }, container: document.body, ...extra });
+  const order = (root: HTMLElement): string[] =>
+    [...root.querySelectorAll('.mtrl-scaffold__pane')].map((cell) => cell.className.match(/pane--(\w+)/)![1]!);
+
+  test('a change of side moves a cell of the scaffold, the same nodes in the new order', () => {
+    const scaffold = supportingPane();
+    const cells = [pane(scaffold.element, 'main'), pane(scaffold.element, 'supporting')];
+    const content = cells.map((cell) => cell.firstElementChild);
+    scaffold.setSupporting('leading');
+    expect(order(scaffold.element)).toEqual(['supporting', 'main']);
+    expect(scaffold.element.getAttribute('data-supporting')).toBe('leading');
+    scaffold.setSupporting('trailing');
+    expect(order(scaffold.element)).toEqual(['main', 'supporting']);
+    expect(scaffold.element.getAttribute('data-supporting')).toBe('trailing');
+    expect([pane(scaffold.element, 'main'), pane(scaffold.element, 'supporting')]).toEqual(cells);
+    expect(cells.map((cell) => cell.firstElementChild)).toEqual(content);
+  });
+
+  test('the cell that holds focus is not the one that moves', () => {
+    for (const held of ['main', 'supporting'] as const) {
+      const scaffold = supportingPane();
+      const field = document.createElement('input');
+      pane(scaffold.element, held).firstElementChild!.append(field);
+      field.focus();
+      const cell = pane(scaffold.element, held);
+      let moved = false;
+      const observer = new dom.window.MutationObserver((records) => {
+        moved ||= records.some((record) => [...record.removedNodes].includes(cell));
+      });
+      observer.observe(cell.parentNode as Node, { childList: true });
+      scaffold.setSupporting('leading');
+      expect(observer.takeRecords().some((record) => [...record.removedNodes].includes(cell)) || moved).toBe(false);
+      expect(document.activeElement).toBe(field);
+      expect(order(scaffold.element)).toEqual(['supporting', 'main']);
+      observer.disconnect();
+      scaffold.destroy();
+    }
+  });
+
+  test('the same side, another layout or another word changes nothing', () => {
+    const scaffold = supportingPane({ supporting: 'leading' });
+    scaffold.setSupporting('leading');
+    scaffold.setSupporting('middle' as never);
+    expect(order(scaffold.element)).toEqual(['supporting', 'main']);
+    expect(scaffold.element.getAttribute('data-supporting')).toBe('leading');
+    const other = listDetail();
+    other.setSupporting('leading');
+    expect(other.element.hasAttribute('data-supporting')).toBe(false);
+    expect(order(other.element)).toEqual(['list', 'detail']);
+  });
+});
+
 describe('motion', () => {
   test('nothing marks the scaffold as moved at creation, a first change does', () => {
     const untouched = listDetail({ pane: 'detail' });
