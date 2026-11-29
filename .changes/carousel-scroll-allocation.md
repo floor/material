@@ -1,0 +1,3 @@
+Section: Changed
+
+**Carousel scrolling allocates far less.** Each scroll event built a placement object and a keyline for every slide, a text key for every slide, and rewrote four styles of a slide when any of them changed. A scroll now places slides into one reused object, compares what a slide was told as numbers, and writes only the style whose value changed. On a carousel of 30 slides a scroll event allocates about 3.9 KB where it allocated about 14.5 KB; what is left is the style text of the slides that move. The layout is unchanged: the same positions, sizes and fades, in every variant and both directions.
