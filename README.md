@@ -568,6 +568,8 @@ Opt in with `promoteChildActions` or `promote-child-actions` when that clickable
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
 
+A clickable card shows its press as a ripple: a wave from the pointer, at the pressed opacity, over the card. To keep the static pressed state layer instead, with no wave, pass `ripple: false` to the factory. On the element, set `no-ripple`. The wave is the card's own press: a press on a child action of a card that promotes its child actions starts none, and neither does any press on a disabled card.
+
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 
 For pre-upgrade reservation, group multiple controls in one `slot="actions"` container. Separate actions-slot siblings form a row after upgrade.
