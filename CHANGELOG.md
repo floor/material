@@ -17,6 +17,38 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.4] - 2026-11-29
+
+This preview adds the opt-in scaffold layout, server rendering, and framework adapters.
+
+### Added
+
+- **Scaffold preview.** Use `createScaffold` from `material/components/scaffold` with `material/styles/scaffold`, or use `<m-scaffold>` with its element and stylesheet entries. It arranges bars, rails, and panes in `list-detail`, `supporting-pane`, and `feed` layouts. The frame’s width controls the layout in CSS. Two panes appear from 840 px when there is room for the flexible pane to keep 320 px. The fixed pane is 360 px, or 412 px from 1,200 px. `show(pane)` offers a cancelable pane request, and the scaffold reports pane and size changes. The element builds and changes layouts under `require-trusted-types-for 'script'`. Set the supporting side with `supporting-position` on the element or `supportingPosition` in the factory.
+- **Scaffold server rendering.** Use `renderScaffold` from `material/components/scaffold/server` to serve an inline stylesheet and a declarative shadow root. The element wires the existing tree during upgrade, preserving pane scroll, focused nodes, and typed text.
+- **Fixed tabs on the element.** Set `scrollable="false"` on `<m-tabs>` for a single row of evenly sized tabs. The framework adapters accept `scrollable={false}`. Changing the option preserves the selection. The fixed row has no scroll container.
+
+### Changed
+
+- **Scaffold adapters.** Opt-in entries are available for React, Vue, Solid, and Svelte. Import the scaffold server entry in the server process to render its declarative root. `defaultPane` sets the initial pane. Use the live pane prop for later changes.
+- **Scaffold frame layout.** Add private hooks for a navigation frame to supply the size class, leading padding, and leading region visibility. Pane fit is based on the space inside the scaffold.
+- **Navigation drawer.** Click or tap a section header without a destination to open or close it. The chevron remains the keyboard control. Headers with destinations still navigate or select.
+- **Documentation.** Use “Solid” in the README framework table.
+
+### Fixed
+
+- **Solid forms.** Client-mounted controls now reflect their name and external form target as DOM attributes so the browser includes them in form submission.
+- **Boolean option defaults.** Card ripple, snackbar compact close, tooltip caret, and tab scrollability return their built-in values when the attribute is absent. Clearing the corresponding Vue prop removes the attribute and restores the default.
+- **Search focus.** The expanded search input shows its caret without a rectangular outline. The collapsed bar keeps its keyboard focus ring. In forced colours, an underline marks the focused input in the expanded view.
+- **Search.** Keep the docked view aligned with its bar inside a CSS-zoomed container.
+
+### Scaffold preview limits
+
+The navigation part that switches between a bar and a rail, and the scaffold’s final appearance, are planned for later previews. Scaffold names and options may change before 3.17.0. The scaffold is opt-in. For declarative rendering, use its own server entry. A server-rendered app bar inside an app-owned shadow root also needs the element pre-upgrade stylesheet in that root. When a side region leaves too little room for two panes, the scaffold shows the selected pane.
+
+### Size
+
+The normalized package is 964,426 B packed (+17,246 B since v3.17.0-next.3), 5,478,424 B unpacked, and 1,338 files.
+
 ## [3.17.0-next.3] - 2026-11-29
 
 This preview carries the 3.16.14 fixes for card action spacing, connected button-group pressed corners, and dense menu padding.
@@ -7710,7 +7742,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.3...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.4...HEAD
+[3.17.0-next.4]: https://github.com/floor/material/compare/v3.17.0-next.3...v3.17.0-next.4
 [3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
