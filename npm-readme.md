@@ -122,6 +122,8 @@ Measured in 3.16.13 and the next preview, in Chromium, Firefox and WebKit, with 
 
 A form submitted before the script arrives carries no value for a material control, not even the field's default. Load the element code as early as possible, and for a form that must work without script, use native controls until then.
 
+Today a word being composed when the script arrives may be lost, and nothing of a password field is kept: the person types it again.
+
 ## Themes
 
 The baseline theme applies by default and follows the system light or dark preference. Eleven more are in the full stylesheet, each in light and dark, with three contrast levels:

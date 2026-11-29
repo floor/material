@@ -640,6 +640,8 @@ Measured in 3.16.13 and the next preview, in Chromium, Firefox and WebKit, with 
 
 A form submitted before the script arrives carries no value for a material control, not even the field's default. Load the element code as early as possible, and for a form that must work without script, use native controls until then.
 
+Today a word being composed when the script arrives may be lost, and nothing of a password field is kept: the person types it again.
+
 ## Events and overlays
 
 Two rules hold for every factory:
