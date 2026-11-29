@@ -28,9 +28,10 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 import * as sass from "sass";
-import { scaffoldTree, type ScaffoldElement } from "../src/components/scaffold/element";
-import { renderScaffold, scaffoldTemplate } from "../src/components/scaffold/server";
-import { preupgradeSheet, registerStyles } from "../src/elements/styles";
+import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldElement } from "../src/components/scaffold/element";
+import { renderScaffold, scaffoldPageStyle, scaffoldTemplate } from "../src/components/scaffold/server";
+import { preupgradeSheet, registerStyles, retagPreupgrade } from "../src/elements/styles";
+import { pruneStyles } from "../src/ssr/prune-styles";
 
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
@@ -130,20 +131,63 @@ try {
     checked++;
   }
   // An app bar in `top`, script blocked: the page rule the entry writes as the
-  // host's first light child puts the bar in flow; without it the row is 0.
+  // host's first light child puts the bar in flow, in the document and in an
+  // app element's declarative root, with the bar slotted directly or in the
+  // wrapper React, Solid and Svelte write, and under another prefix. Without it
+  // the row is 0.
   {
     const bar = `<m-app-bar slot="top" headline="Inbox"></m-app-bar>`;
-    const row = async (withRule: boolean): Promise<{ row: number | null; listTop: number | null }> => {
-      const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 1400, height: 700 } });
-      await page.setContent(shell(700, withRule ? renderScaffold({}, bar + BOTH) : `<m-scaffold>${scaffoldTemplate({})}${bar}${BOTH}</m-scaffold>`));
-      const top = await page.locator(".mtrl-scaffold__top").first().boundingBox();
-      const list = await page.locator("#list").first().boundingBox();
-      const scaffold = await page.locator("m-scaffold").first().boundingBox();
-      await page.close();
+    const wrapped = `<span slot="top" style="display:contents">${bar}</span>`;
+    const page = async (head: string, markup: string, tag = "m-scaffold"): Promise<{ row: number | null; listTop: number | null }> => {
+      const tab = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 1400, height: 700 } });
+      await tab.setContent(`<!doctype html><html><head><style>body{margin:0}#wrap{height:400px;width:700px}</style>${head}</head><body><div id="wrap">${markup}</div></body></html>`);
+      const top = await tab.locator(".mtrl-scaffold__top").first().boundingBox();
+      const list = await tab.locator("#list").first().boundingBox();
+      const scaffold = await tab.locator(tag).first().boundingBox();
+      await tab.close();
       return { row: tenths(top?.height) ?? 0, listTop: tenths((list?.y ?? 0) - (scaffold?.y ?? 0)) };
     };
-    assert.deepEqual(await row(true), { row: 64, listTop: 64 }, "the bar is in the flow at first paint, from the entry's light-child rule");
-    assert.deepEqual(await row(false), { row: 0, listTop: 0 }, "control: without the rule the row is 0");
+    assert.deepEqual(await page(preupgrade, renderScaffold({}, bar + BOTH)), { row: 64, listTop: 64 }, "the bar is in the flow at first paint, from the entry's light-child rule");
+    assert.deepEqual(await page(preupgrade, `<m-scaffold>${scaffoldTemplate({})}${bar}${BOTH}</m-scaffold>`), { row: 0, listTop: 0 }, "control: without the rule the row is 0");
+    assert.deepEqual(await page(preupgrade, renderScaffold({}, wrapped + BOTH)), { row: 64, listTop: 64 }, "the wrapped bar, as React, Solid and Svelte write it");
+    // An app element's declarative root: the library's pre-upgrade sheet in that
+    // root, the page rule only as the scaffold's light style child.
+    const inRoot = (withRule: boolean): string =>
+      `<x-app><template shadowrootmode="open"><style>${preupgradeSheet(compile("elements/app-bar"))}</style>${withRule ? renderScaffold({}, bar + BOTH) : `<m-scaffold>${scaffoldTemplate({})}${bar}${BOTH}</m-scaffold>`}</template></x-app>`;
+    assert.deepEqual(await page("", inRoot(true)), { row: 64, listTop: 64 }, "in an app's own root the style child reaches that root");
+    assert.deepEqual(await page("", inRoot(false)), { row: 0, listTop: 0 }, "control: the root without the rule");
+    // Another prefix: x-scaffold and x-app-bar, the pre-upgrade sheet retagged.
+    const prefixed = renderScaffold({}, `<x-app-bar slot="top"></x-app-bar>` + BOTH, { prefix: "x" });
+    assert.deepEqual(await page(`<style>${preupgradeSheet(retagPreupgrade(compile("elements/app-bar"), "x"), ["x"])}</style>`, prefixed, "x-scaffold"), { row: 64, listTop: 64 }, "another prefix's page rule reaches its own bar");
+    checked += 6;
+  }
+  // The stylesheet is written unpruned, and the element keeps it: a pruned sheet
+  // would lose the other layouts' rules when the layout changes at runtime. The
+  // control prunes for the feed tree and changes to list-detail: the unpruned
+  // page shows the list, then the detail after show(); the pruned one does not.
+  {
+    const serve = async (style: string): Promise<{ afterLayout: string[]; afterShow: string[] }> => {
+      const page = await browser.newPage({ viewport: { width: 1400, height: 700 } });
+      const template = `<template shadowrootmode="open"><style>${SCAFFOLD_HOST_STYLES}\n${style}</style>${scaffoldTree({ layout: "feed" })}</template>`;
+      await page.setContent(shell(500, `<m-scaffold layout="feed" id="s">${template}${scaffoldPageStyle()}<div slot="feed">Feed</div><div slot="list" id="list">List</div><article slot="detail" id="detail">Detail</article></m-scaffold>`));
+      await page.addScriptTag({ content: js });
+      await page.evaluate(() => { (window as unknown as { defineScaffold: () => string }).defineScaffold(); });
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      const read = (): Promise<string[]> => page.evaluate(() => (document.getElementById("s") as unknown as ScaffoldElement).visible);
+      await page.evaluate(() => { (document.getElementById("s") as unknown as { layout: string }).layout = "list-detail"; });
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      const afterLayout = await read();
+      await page.evaluate(() => { (document.getElementById("s") as unknown as { show: (pane: string) => boolean }).show("detail"); });
+      await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      const afterShow = await read();
+      await page.close();
+      return { afterLayout, afterShow };
+    };
+    assert.deepEqual(await serve(css), { afterLayout: ["list"], afterShow: ["detail"] }, "unpruned: the layout change keeps its rules, the list then the detail");
+    const feedClasses = new Set([...scaffoldTree({ layout: "feed" }).matchAll(/class="([^"]+)"/g)].flatMap((match) => match[1]!.split(/\s+/)));
+    const pruned = pruneStyles(css, feedClasses);
+    const control = await serve(pruned);
+    assert.notDeepEqual(control, { afterLayout: ["list"], afterShow: ["detail"] }, "control: a sheet pruned for the feed tree loses the list-detail rules");
     checked += 2;
   }
   // No delegated focus on the entry's root: a press in the frame's margin
@@ -167,6 +211,35 @@ try {
     assert.deepEqual(await press(false), { document: "BODY", shadow: "none" }, "a press in the margin focuses nothing");
     assert.deepEqual(await press(true), { document: "M-SCAFFOLD", shadow: "mtrl-scaffold__pane mtrl-scaffold__pane--list" }, "mutation: with delegated focus the host and the first pane's container are focused");
     checked += 2;
+  }
+  // A declarative template among the children or the trusted children never
+  // becomes the host's root: the entry's own template is written first and the
+  // parser attaches that one. The mutation puts the injected template first
+  // and the injected root takes over, so the case bites.
+  {
+    const injected = '<template shadowrootmode="open"><div id="injected">Injected</div><style>#injected{color:red}</style></template>';
+    const rootOf = async (markup: string): Promise<{ entry: boolean; injected: boolean }> => {
+      const page = await browser.newPage({ viewport: { width: 1400, height: 700 } });
+      await page.setContent(shell(700, markup));
+      const reading = await page.evaluate(() => {
+        const host = document.querySelector("m-scaffold") as HTMLElement;
+        const root = host.shadowRoot;
+        return { entry: !!root?.querySelector(".mtrl-scaffold"), injected: !!root?.querySelector("#injected") };
+      });
+      await page.close();
+      return reading;
+    };
+    for (const where of ["children", "trustedChildren"] as const) {
+      const markup = where === "children"
+        ? renderScaffold({}, injected + BOTH)
+        : renderScaffold({}, BOTH, { trustedChildren: injected });
+      assert.deepEqual(await rootOf(markup), { entry: true, injected: false }, `${where}: the entry's tree is the root and the injected template is never attached`);
+      checked++;
+    }
+    const served = renderScaffold({}, BOTH);
+    const mutation = served.replace('<template shadowrootmode="open">', injected + '<template shadowrootmode="open">');
+    assert.deepEqual(await rootOf(mutation), { entry: false, injected: true }, "mutation: a template ahead of the entry's own takes the root");
+    checked++;
   }
 
   // Case 51: the entry's markup, defined late. A pane scrolled, a field focused

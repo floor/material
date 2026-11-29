@@ -6,8 +6,11 @@
 //   bun run scripts/check-scaffold-server-package.ts
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { gzipSync } from "node:zlib";
+import { createPackageFixture, run } from "./package-fixture";
 
 const root = resolve(import.meta.dir, "..");
 const dist = resolve(root, "dist");
@@ -70,4 +73,47 @@ for (const [what, run] of [
   assert.throws(run, TypeError, `refused: ${what}`);
 }
 assert.equal(scaffoldPageStyle(), scaffoldPageStyle("m"), "the default prefix is the library's");
+
+// The packed package, as an app receives it: the policy set through the app's
+// own import reaches the server subpath (the same module, not a second state),
+// and the children go through it while the template, the page rule and the
+// host's attributes do not. Node ESM, then one bundler's server build.
+const fixture = await createPackageFixture();
+const { directory, installed } = fixture;
+const POLICY = `
+import assert from "node:assert/strict";
+assert.equal(typeof document, "undefined", "the server entry imports with no DOM");
+const { configureHTML } = await import("material");
+const { renderScaffold } = await import("material/components/scaffold/server");
+const calls = [];
+const strip = (html) => html.replace(/<template[\\s\\S]*?<\\/template>/gi, "").replace(/<style[\\s\\S]*?<\\/style>/gi, "");
+configureHTML({ sanitize: (html) => { calls.push(html); return strip(html).replaceAll("SEED", "SANITISED"); } });
+const authored = '<div slot="list">SEED</div>';
+const out = renderScaffold({ layout: "list-detail" }, authored, { trustedChildren: '<article slot="detail">SEED trusted</article>' });
+assert.deepEqual(calls, [authored], "the sanitiser saw the children once");
+assert.ok(out.includes("SANITISED") && !out.includes(">SEED<"), "the children are what the sanitiser returned");
+assert.ok(out.includes('<article slot="detail">SEED trusted</article>'), "trustedChildren are byte for byte as given");
+assert.ok(out.includes('<template shadowrootmode="open">'), "the template is not policy output");
+assert.ok(out.includes("position:static"), "the page rule is not policy output");
+// The stand-in sanitiser against the default renderer's sink, same policy:
+const { renderElement } = await import("material/ssr");
+const composed = '<div slot="list">A</div><template><style>s</style></template>';
+const element = renderElement("m-button", {}, composed);
+const scaffold = renderScaffold({}, composed);
+assert.ok(element.includes('<div slot="list">A</div>') && !element.includes("<template><style>"), "renderElement strips through the policy");
+assert.ok(scaffold.includes('<div slot="list">A</div>') && !scaffold.includes("<template><style>"), "renderScaffold strips through the policy");
+assert.ok(out.includes('<article slot="detail">SEED trusted</article>'), "composed output in trustedChildren stays intact");
+console.log("ok packed policy");
+`;
+const nodeScript = join(directory, "policy.mjs");
+const bundleEntry = join(directory, "policy-bundle.ts");
+const bundleOut = join(directory, "policy-bundle.mjs");
+await writeFile(nodeScript, POLICY);
+await writeFile(bundleEntry, POLICY.replace('assert.equal(typeof document, "undefined", "the server entry imports with no DOM");', ""));
+await run(["node", nodeScript], directory);
+const bundled = await Bun.build({ entrypoints: [bundleEntry], target: "node", format: "esm", outdir: directory, naming: "policy-bundle.mjs", packages: "bundle" });
+assert(bundled.success, String(bundled.logs));
+await run(["node", bundleOut], directory);
+const shipped = readFileSync(join(installed, "dist/components/scaffold/server.js"));
+console.log(`ok packed policy: Node ESM and a bundled server build; dist/components/scaffold/server.js ${shipped.length} B raw / ${gzipSync(shipped, { level: 9 }).length} B gzip, its own policy read included`);
 console.log(`ok scaffold server package: rejects the tag under two prefixes, absent from ${WITHOUT.length} default files, its own entry renders`);
