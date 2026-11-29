@@ -28,7 +28,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 import * as sass from "sass";
-import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldElement } from "../src/components/scaffold/element";
+import { SCAFFOLD_HOST_STYLES, scaffoldTree, type ScaffoldElement } from "../src/components/scaffold/element";
 import { renderScaffold, scaffoldPageStyle, scaffoldTemplate } from "../src/components/scaffold/server";
 import { preupgradeSheet, registerStyles, retagPreupgrade } from "../src/elements/styles";
 import { pruneStyles } from "../src/ssr/prune-styles";
