@@ -24,7 +24,7 @@ import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree } from "./element
 import type { ScaffoldPane } from "./types";
 
 /**
- * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting`
+ * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting-position`
  * and the five `*-label`s) also shape the tree; every other valid attribute
  * (`id`, `class`, `style`, `data-*`, `aria-*`, globals) is written on the host
  * as given. `true` writes an empty attribute; `false`, `null` and `undefined`
@@ -115,13 +115,13 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
   Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
 
 /** What `scaffoldTree` reads of the same snapshot. */
-const treeOptions = (values: ReadonlyMap<string, string>): { layout?: string; pane?: string; supporting?: string; labels?: Partial<Record<ScaffoldPane, string>> } => {
+const treeOptions = (values: ReadonlyMap<string, string>): { layout?: string; pane?: string; supportingPosition?: string; labels?: Partial<Record<ScaffoldPane, string>> } => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed"] as const) {
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
-  return { layout: values.get("layout"), pane: values.get("pane"), supporting: values.get("supporting"), labels };
+  return { layout: values.get("layout"), pane: values.get("pane"), supportingPosition: values.get("supporting-position"), labels };
 };
 
 /**

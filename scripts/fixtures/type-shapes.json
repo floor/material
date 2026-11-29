@@ -1609,7 +1609,7 @@
       "BaseComponent"
     ]
   },
-  "ScaffoldConfig.supporting": {
+  "ScaffoldConfig.supportingPosition": {
     "kind": "union",
     "members": [
       "\"leading\"",
@@ -1673,7 +1673,7 @@
       "string"
     ]
   },
-  "ScaffoldTreeOptions.supporting": {
+  "ScaffoldTreeOptions.supportingPosition": {
     "kind": "union",
     "members": [
       "null",

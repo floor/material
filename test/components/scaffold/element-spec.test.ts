@@ -5,7 +5,8 @@
 // read-only property listed as live would be written to, and a property with
 // no attribute would be offered as an input.
 import { describe as suite, test, expect } from "bun:test";
-import { describe } from "../../../src/elements/adapter";
+import { camel, describe, type ComponentSpec } from "../../../src/elements/adapter";
+import { elements } from "../../../src/elements";
 import { scaffoldSpec, scaffoldTree } from "../../../src/components/scaffold/element";
 
 suite("the scaffold's spec, as the adapters read it", () => {
@@ -22,7 +23,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
   test("the layout, the side and the labels are plain attribute props", () => {
     const plain = [...read.attributes].filter(([, attribute]) => !attribute.shadowed).map(([prop, attribute]) => `${prop}=${attribute.name}:${attribute.type}`);
     expect(plain).toEqual([
-      "layout=layout:string", "supporting=supporting:string",
+      "layout=layout:string", "supportingPosition=supporting-position:string",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
     ]);
@@ -48,7 +49,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
 suite("the scaffold's tree, as a server writes it", () => {
   test("is written with no browser, with the pane of the layout and the side asked for", () => {
-    const tree = scaffoldTree({ layout: "supporting-pane", supporting: "leading", pane: "supporting" });
+    const tree = scaffoldTree({ layout: "supporting-pane", supportingPosition: "leading", pane: "supporting" });
     expect(tree.startsWith('<div class="mtrl-scaffold" data-layout="supporting-pane" data-pane="supporting" data-supporting="leading">')).toBe(true);
     expect(tree.indexOf("pane--supporting")).toBeLessThan(tree.indexOf("pane--main"));
   });
@@ -60,5 +61,32 @@ suite("the scaffold's tree, as a server writes it", () => {
 
   test("a name is text, whatever it holds", () => {
     expect(scaffoldTree({ labels: { list: 'a"b<c&d' } })).toContain('aria-label="a&#34;b&#60;c&#38;d"');
+  });
+});
+
+/** A key an adapter would use for an attribute or a property that is also a slot. */
+const sharedWithASlot = (spec: ComponentSpec): string[] => {
+  const read = describe(spec);
+  const keys = new Set([...read.attributes.keys(), ...read.properties]);
+  return [...read.slots].map((slot) => camel(slot)).filter((slot) => keys.has(slot)).sort();
+};
+
+suite("an attribute or a property is not also a slot", () => {
+  test("the scaffold's side and its supporting slot are different keys", () => {
+    expect(sharedWithASlot(scaffoldSpec)).toEqual([]);
+  });
+
+  test("the other registered elements", () => {
+    const found = Object.entries(elements).flatMap(([name, entry]) => {
+      const hits = sharedWithASlot(entry.spec as ComponentSpec);
+      return hits.length ? [`${name}: ${hits.join(", ")}`] : [];
+    }).sort();
+    // Read from the specs and left unchanged.
+    expect(found).toEqual([
+      "bottomSheet: headline",
+      "card: headline, subhead",
+      "dialog: headline",
+      "sideSheet: headline",
+    ]);
   });
 });

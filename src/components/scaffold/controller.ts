@@ -60,7 +60,7 @@ export interface ScaffoldController {
   dismiss: () => boolean;
   /** Writes the selected pane without asking and without an event. */
   setPane: (pane: ScaffoldPane) => void;
-  setSupporting: (side: "leading" | "trailing") => void;
+  setSupportingPosition: (side: "leading" | "trailing") => void;
   destroy: () => void;
 }
 
@@ -234,7 +234,7 @@ export const createController = (
     setPane(next) {
       if (!destroyed && known(next) && next !== selected) apply(next);
     },
-    setSupporting(next) {
+    setSupportingPosition(next) {
       if (destroyed) return;
       if (layout !== "supporting-pane" || (next !== "leading" && next !== "trailing")) {
         warnDev("Scaffold", `no "${String(next)}" side in ${layout}`);

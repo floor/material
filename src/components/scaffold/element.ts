@@ -38,7 +38,7 @@ const escape = (text: string): string => text.replace(/[&<"\r]/g, (c) => `&#${c.
 export interface ScaffoldTreeOptions {
   layout?: string | null;
   pane?: string | null;
-  supporting?: string | null;
+  supportingPosition?: string | null;
   /** The name of a pane for assistive technology, by pane. */
   labels?: Partial<Record<ScaffoldPane, string | null>>;
 }
@@ -51,7 +51,7 @@ export interface ScaffoldTreeOptions {
  */
 export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const layout = layoutOf(options.layout ?? null);
-  const side = sideOf(options.supporting);
+  const side = sideOf(options.supportingPosition);
   const region = (name: string): string => `<div class="${BLOCK}__${name}"><slot name="${name}"></slot></div>`;
   const cell = (name: ScaffoldPane): string =>
     `<div class="${BLOCK}__pane ${BLOCK}__pane--${name}" tabindex="-1" role="group" aria-label="${escape(options.labels?.[name] ?? paneLabel(name))}"><slot name="${name}"></slot></div>`;
@@ -65,7 +65,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
 /** The same cells as the string, built with DOM calls. */
 const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElement => {
   const layout = layoutOf(options.layout ?? null);
-  const side = sideOf(options.supporting);
+  const side = sideOf(options.supportingPosition);
   const slot = (name: string): HTMLElement => {
     const node = doc.createElement("slot");
     node.setAttribute("name", name);
@@ -171,8 +171,8 @@ export interface ScaffoldElement extends HTMLElement {
   layout: ScaffoldLayout;
   /** The selected pane. Writing it, or the `pane` attribute, changes it without asking and without an event. */
   pane: ScaffoldPane;
-  /** The side of the supporting pane. The `supporting` attribute. */
-  supporting: Side;
+  /** The side of the supporting pane. The `supporting-position` attribute. */
+  supportingPosition: Side;
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
@@ -185,7 +185,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting", "list-label", "detail-label", "main-label", "supporting-label", "feed-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", "list-label", "detail-label", "main-label", "supporting-label", "feed-label"];
 
 const text = { type: "string" } as const;
 
@@ -199,7 +199,7 @@ export const scaffoldSpec = {
   name: "scaffold",
   model: "pane",
   attributes: {
-    layout: text, pane: text, supporting: text,
+    layout: text, pane: text, "supporting-position": text,
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text,
   },
   properties: { pane: {} },
@@ -224,7 +224,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supporting"]) {
+      for (const name of ["layout", "pane", "supportingPosition"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -257,9 +257,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
           controller.setPane(next); // Warn about the invalid input.
           if (this.#controller === controller && this.getAttribute(name) === value) this.#reflect(name, controller.getPane());
         }
-      } else if (name === "supporting") {
+      } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
-        if (this.layout === "supporting-pane") controller.setSupporting((value ?? "trailing") as Side);
+        if (this.layout === "supporting-pane") controller.setSupportingPosition((value ?? "trailing") as Side);
       } else this.#cell(name.slice(0, -6) as ScaffoldPane)?.setAttribute("aria-label", value ?? paneLabel(name.slice(0, -6) as ScaffoldPane));
     }
 
@@ -277,12 +277,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (value !== this.pane) this.setAttribute("pane", value);
     }
 
-    get supporting(): Side {
+    get supportingPosition(): Side {
       // A detached tree retains its cells, but its side is no longer in force.
-      return sideOf((this.#controller && this.#tree?.getAttribute("data-supporting")) ?? this.getAttribute("supporting"));
+      return sideOf((this.#controller && this.#tree?.getAttribute("data-supporting")) ?? this.getAttribute("supporting-position"));
     }
-    set supporting(value: Side) {
-      this.setAttribute("supporting", value);
+    set supportingPosition(value: Side) {
+      this.setAttribute("supporting-position", value);
     }
 
     get size(): ScaffoldSize {
@@ -334,7 +334,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       let tree = root.querySelector<HTMLElement>(`.${BLOCK}[data-layout="${layout}"]`);
       if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${BLOCK}__pane--${name}`))) {
         root.querySelector(`.${BLOCK}`)?.remove();
-        tree = placeTree(this.ownerDocument, { layout, supporting: this.getAttribute("supporting"), pane: this.getAttribute("pane") });
+        tree = placeTree(this.ownerDocument, { layout, supportingPosition: this.getAttribute("supporting-position"), pane: this.getAttribute("pane") });
         root.append(tree);
       }
       this.#tree = tree;
@@ -378,7 +378,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         },
       );
       this.#controller = controller;
-      if (layout === "supporting-pane") controller.setSupporting((this.getAttribute("supporting") ?? "trailing") as Side);
+      if (layout === "supporting-pane") controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       const pane = this.getAttribute("pane");
       if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());
     }

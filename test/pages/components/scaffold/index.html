@@ -144,11 +144,11 @@ scenario(section(main, "Variants & sizes"), {
   title: "Supporting pane, and its side",
   lookFor: "At 900 px press Move, then Tab through the frame. Narrow it to 700 px.",
   expected: "The supporting pane is 360 px at the side the button names, and the Tab order follows the screen. Under 840 px only the main pane shows.",
-  measure: () => `${supporting.scaffold.size} · supporting at the ${supporting.scaffold.supporting} side · shown: ${supporting.scaffold.visible.join(" + ") || "none"}`,
+  measure: () => `${supporting.scaffold.size} · supporting at the ${supporting.scaffold.supportingPosition} side · shown: ${supporting.scaffold.visible.join(" + ") || "none"}`,
   mount: (body) => {
     supporting = mail(body, { layout: "supporting-pane", widths: [700, 900, 1300] });
     supporting.row.append(button("Move the supporting pane", () => {
-      supporting.scaffold.supporting = supporting.scaffold.supporting === "leading" ? "trailing" : "leading";
+      supporting.scaffold.supportingPosition = supporting.scaffold.supportingPosition === "leading" ? "trailing" : "leading";
     }));
   },
 });

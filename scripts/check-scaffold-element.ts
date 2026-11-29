@@ -265,7 +265,7 @@ try {
   {
     const sided = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900);
     await cells(sided.page);
-    await sided.host((host) => { host.supporting = "leading"; });
+    await sided.host((host) => { host.supportingPosition = "leading"; });
     await sided.settle();
     const first = await sided.page.evaluate(() => (document.getElementById("supporting") as HTMLElement).getBoundingClientRect().left < (document.getElementById("main") as HTMLElement).getBoundingClientRect().left);
     assert.deepEqual([first, (await sided.read()).visible, await sameCells(sided.page)], [true, ["supporting", "main"], true], "supporting=leading: first on screen, the same cells");
@@ -490,7 +490,7 @@ try {
       (window as unknown as { slots: HTMLSlotElement[] }).slots = [...host.shadowRoot!.querySelectorAll("slot")];
       (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--supporting") as HTMLElement).scrollTop = 300;
       (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--main") as HTMLElement).scrollTop = 300;
-      host.setAttribute("supporting", "leading");
+      host.setAttribute("supporting-position", "leading");
     });
     await turned.define();
     const after = await turned.page.evaluate(() => {
@@ -734,13 +734,13 @@ try {
     const outcome = await opened.page.evaluate(() => {
       const host = document.getElementById("s") as ScaffoldElement;
       host.remove();
-      host.supporting = "leading";
-      const written = host.supporting;
-      host.removeAttribute("supporting");
-      const removed = host.supporting;
-      host.supporting = "leading";
+      host.supportingPosition = "leading";
+      const written = host.supportingPosition;
+      host.removeAttribute("supporting-position");
+      const removed = host.supportingPosition;
+      host.supportingPosition = "leading";
       document.getElementById("wrap")!.append(host);
-      return [written, removed, host.supporting, host.visible];
+      return [written, removed, host.supportingPosition, host.visible];
     });
     assert.deepEqual(outcome, ["leading", "trailing", "leading", ["supporting", "main"]], "detached side follows the attribute, and reconnect applies that side");
     assert.deepEqual(await opened.log(), []);
@@ -802,11 +802,11 @@ try {
   {
     const said = (warnings: string[]): number => warnings.filter((text) => /Scaffold/.test(text) && /side/.test(text)).length;
     const centred = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900, "first", true);
-    await centred.host((host) => { host.supporting = "center" as never; });
+    await centred.host((host) => { host.supportingPosition = "center" as never; });
     assert.deepEqual([said(centred.warnings), (await centred.read()).visible], [1, ["main", "supporting"]], "supporting=center: said once, the side in force unchanged");
     await centred.page.close();
     const early = await open(written("", BOTH), 900, "first", true);
-    await early.host((host) => { host.supporting = "leading"; });
+    await early.host((host) => { host.supportingPosition = "leading"; });
     assert.equal(said(early.warnings), 0, "a side written on list-detail is not a fault");
     await early.page.close();
     checked += 2;
@@ -958,7 +958,7 @@ try {
         for (const pane of layouts[layout]) {
           const names = layouts[layout];
           const labels = Object.fromEntries(names.map((name) => [name, raw]));
-          const expected = scaffoldTree({ layout, supporting: side, pane, labels });
+          const expected = scaffoldTree({ layout, supportingPosition: side, pane, labels });
           const page = await browser.newPage();
           await page.setContent("<!doctype html><body></body>");
           await page.addScriptTag({ content: js });
@@ -966,7 +966,7 @@ try {
             (window as unknown as { defineScaffold: () => string }).defineScaffold();
             const host = document.createElement("m-scaffold");
             host.setAttribute("layout", layout);
-            host.setAttribute("supporting", side);
+            host.setAttribute("supporting-position", side);
             host.setAttribute("pane", pane);
             for (const name of names) host.setAttribute(`${name}-label`, raw);
             document.body.append(host);
