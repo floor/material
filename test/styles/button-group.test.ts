@@ -34,6 +34,12 @@ describe('button group stylesheet', () => {
       .toBe('max(32px, var(--mtrl-button-group-height) + 4px * var(--mtrl-density, 0))');
     expect(value('.mtrl-button-group--size-s', '--mtrl-button-group-height-scale'))
       .toBe('max(28px, var(--mtrl-button-group-height) + 4px * var(--mtrl-density, 0))');
+    expect(value('.mtrl-button-group', '--mtrl-button-group-pressed-corner'))
+      .toBe('var(--mtrl-sys-shape-corner-extra-small, 4px)');
+    expect(value('.mtrl-button-group--size-l', '--mtrl-button-group-pressed-corner'))
+      .toBe('var(--mtrl-sys-shape-corner-medium, 12px)');
+    expect(value('.mtrl-button-group--size-xl', '--mtrl-button-group-pressed-corner'))
+      .toBe('var(--mtrl-sys-shape-corner-large, 16px)');
     expect(value('.mtrl-button-group > .mtrl-button, .mtrl-button-group > .mtrl-icon-button', 'height')).toBe('var(--mtrl-button-group-height-scale)');
   });
 
@@ -44,7 +50,7 @@ describe('button group stylesheet', () => {
     expect(css).not.toContain('opacity: 0.38');
   });
 
-  test('connected: square inner corners, round outer corners, 4dp pressed inner corners, pill when selected', () => {
+  test('connected: square inner corners, round outer corners, the pressed corner of the size, pill when selected', () => {
     const all = '.mtrl-button-group--connected > .mtrl-button, .mtrl-button-group--connected > .mtrl-icon-button';
     expect(value(all, '--mtrl-button-shape')).toBe('var(--mtrl-button-group-inner-corner)');
     expect(value(all, '--mtrl-button-shape-pressed')).toBe('var(--mtrl-button-group-pressed-corner)');
