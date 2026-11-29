@@ -261,6 +261,14 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+// Under the 320px a pane needs, the observed element changes size too, so the
+// one observer sees the pane area cross that width inside a size class.
+@container (width < 320px) {
+  .#{$component}__state {
+    block-size: 2px;
+  }
+}
+
 // The fit, from the pane area's width: the fixed pane, the gap and 320px.
 @container (width >= 704px) {
   .#{$component}__grid {

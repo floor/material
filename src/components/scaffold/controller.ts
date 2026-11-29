@@ -141,15 +141,16 @@ export const createController = (
 
   // From 600px, what stands beside the panes must leave them 320px inside the
   // margins: under that the combination is not supported. Said once, in
-  // development, when the scaffold is laid out and when its size class or its
-  // fit changes: a region made wider later is not looked at until then.
+  // development. The observer calls this with a layout only, and the observed
+  // element also changes size when the pane area crosses 320px, so a region
+  // made wider inside one size class is seen.
   let warned = false;
   const warnNarrow = (now: ScaffoldSize): void => {
     if (warned || now === "compact" || !owner.beside()) return;
-    const width = panes.clientWidth;
-    if (width === 0 || width >= 320) return;
+    const width = panes.getBoundingClientRect().width;
+    if (width >= 320) return;
     warned = true;
-    warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px this combination is not supported`);
+    warnDev("Scaffold", `the regions beside the panes leave them ${Math.round(width * 10) / 10}px; under 320px this combination is not supported`);
   };
 
   // One observer, on the element the queries style: its size changes when the

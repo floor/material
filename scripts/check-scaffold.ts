@@ -286,6 +286,27 @@ try {
     checked += 7;
   }
 
+  // The same warning at its boundary: the pane area's width to the fraction, a pane area
+  // of zero that is mounted, and a region made wider inside one size class and one fit.
+  {
+    const told = (warnings: string[]): number => warnings.filter((text) => /Scaffold/.test(text) && /320px/.test(text)).length;
+    for (const [leading, expected, what] of [[232, 0, "exactly 320px is supported"], [232.5, 1, "319.5px is not"], [552, 1, "a mounted pane area of 0px is not"]] as const) {
+      const edge = await open({ frame: 600, leading, development: true });
+      assert.equal((await edge.read()).size, "medium", "the boundary cases are at 600px, medium");
+      assert.equal(told(edge.warnings), expected, `at 600px with a ${leading}px region: ${what}`);
+      await edge.page.close();
+    }
+    const late = await open({ frame: 600, leading: 231, development: true });
+    assert.equal(told(late.warnings), 0, "a 231px region at 600px leaves 321px: nothing said");
+    for (const width of [233, 235]) {
+      await late.page.evaluate((width: number) => { (document.getElementById("leading") as HTMLElement).style.width = `${width}px`; }, width);
+      await late.settle();
+      assert.equal(told(late.warnings), 1, `the region made ${width}px wide in the same class: said once`);
+    }
+    await late.page.close();
+    checked += 6;
+  }
+
   // The supporting pane changes side at runtime: on screen and in the tab order, the cells
   // the same nodes, focus where it was, and the scroll kept. The offset is set and read on
   // the panes that do not hold focus: a browser keeps a focused field in view, which moves
