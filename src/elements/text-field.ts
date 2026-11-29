@@ -52,6 +52,9 @@ const acceptsState = (host: HTMLElement, component: TextFieldElementComponent | 
   return !passwordFields.has(host);
 };
 
+const acceptsBrowserState = (host: HTMLElement, component: TextFieldElementComponent | null): boolean =>
+  acceptsState(host, component) && host.getAttribute("autocomplete")?.trim().toLowerCase() !== "off";
+
 const canKeepText = (host: HTMLElement, input: HTMLInputElement | HTMLTextAreaElement): boolean => {
   if (input.getAttribute(TEXT_ORIGIN) === "protected" || passwordType(input.type) || passwordType(input.getAttribute("type"))) {
     passwordFields.add(host);
@@ -184,8 +187,8 @@ const textFieldSpec = {
     control: (c) => c.input,
     events: ["input", "change"],
     activate: (c) => c.input.focus(),
-    state: (c, host) => acceptsState(host, c) && !upgradedText.has(host) ? c.getValue() : null,
-    acceptsState,
+    state: (c, host) => acceptsBrowserState(host, c) && !upgradedText.has(host) ? c.getValue() : null,
+    acceptsState: acceptsBrowserState,
     restore: (c, state) => void c.setValue(state),
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
