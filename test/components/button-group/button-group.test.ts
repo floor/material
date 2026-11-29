@@ -663,6 +663,11 @@ describe("Button group selection (Material 3 kinds)", () => {
     // The corners read the shape scale's tokens
     expect(group.element.style.getPropertyValue("--mtrl-button-group-inner-corner")).toBe(corner(8));
     expect(group.element.style.getPropertyValue("--mtrl-button-group-pressed-corner")).toBe(corner(4));
+    for (const [size, pressed] of [["l", 12], ["xl", 16]] as const) {
+      const sized = createButtonGroup({ kind: "connected", size, buttons: items.slice(0, 2) });
+      expect(sized.element.style.getPropertyValue("--mtrl-button-group-pressed-corner")).toBe(corner(pressed));
+      sized.destroy();
+    }
     const standard = createButtonGroup({ kind: "standard", size: "xs", buttons: items.slice(0, 2) });
     expect(standard.element.style.getPropertyValue("--mtrl-button-group-gap")).toBe("18px");
     group.destroy();

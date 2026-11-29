@@ -135,6 +135,10 @@ export const bindings: FixtureBinding[] = [
     ),
     ["gap/standard", "Button gap", "spacing", "standard/s/rest", css("group", "columnGap"), "ButtonGroupSmallTokens.BetweenSpace", "standard"],
     ["gap/connected", "Button gap", "spacing", "connected/round/s/rest", css("group", "columnGap"), undefined, "connected"],
+    ...(["xs", "s", "m", "l", "xl"] as const).map((size): Spec => [
+      `pressed-corner/${size}`, "Pressed inner corner", "shape",
+      `connected/${size}/pressed (middle)`, corner("middle"), undefined, `connected, size ${size}`,
+    ]),
   ]),
   fixture("card", "Card", [
     ["focus-elevation/filled/focus", "Keyboard focus elevation", "elevation", "filled/light/focus", elevation("card")],

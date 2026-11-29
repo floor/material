@@ -71,6 +71,32 @@ The navigation drawer preview adds selectable sections and a dedicated chevron c
 The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
 **5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
 
+## [3.16.15] - 2026-11-29
+
+### Fixed
+
+- **FAB menu.** Opening the list with a pointer focuses the FAB in WebKit. Escape then closes the list and keeps focus on the FAB.
+- **Text field form restoration.** The text field element passed a password’s value to the browser as form-restoration state. In Chromium, navigating Back could refill the field from that state. This affected 3.0.0 through 3.16.14 and previews 3.0.0-next.0, 3.0.0-next.1, 3.17.0-next.1 and 3.17.0-next.2. Version 1.0.4 was unaffected. Firefox and WebKit did not restore the native text control in the same test, so their results were inconclusive. A field that is or was a password now supplies no form-restoration state. Chromium Back no longer refills it from that state. Upgrade to 3.16.15.
+- **Menu.** A factory menu created with `visible: true` appears beside its opener without moving focus. If the opener is detached, the menu waits for it to connect. Once visible, it participates in the normal menu dismissal and replacement behavior.
+- **Navigation rail.** A modal rail declared with `expanded` opens in the top layer when the element first connects, with native modal focus and Escape dismissal.
+- **Server rendering.** A destination of a server-rendered navigation bar or navigation rail that has focus when the elements are defined keeps it, with its focus ring, and a scrolled rail stays where it was. Defining an element builds its component again, so the focused control used to be replaced and focus fell to the page. The destination is found again by its own value, never by position; when anything else has taken focus in between, focus is left alone. Other elements, and text typed or boxes checked before the script arrives, are not covered by this change. A menu that is already open and anchored to a control inside an element that is then defined still closes.
+
+## [3.16.14] - 2026-11-29
+
+Restores spacing between card actions, corrects pressed corners in connected button groups, and preserves inline padding in dense menus.
+
+### Fixed
+
+- **Card actions spacing.** Two actions in `<m-card>`'s actions slot had no gap: the row spaced its children with margins, and the slot, `display: contents`, took the margins and passed nothing on. A row whose only child is a slot now carries the spacing itself — an 8 dp column gap and 16 dp inline padding, the card's own left/right padding (m3.material.io/components/cards/specs, "Measurements") — so the element and the framework wrappers' `display: contents` span match the factory's 8 dp between actions and 16 dp to the edge. The factory's own rules and geometry are unchanged. An app that added its own margin to slotted actions now gets that margin in addition to the row's 8 dp gap.
+- **Button groups.** A connected group's pressed inner corner follows its size: 4dp at extra-small, small and medium, 12dp at large and 16dp at extra-large (https://m3.material.io/components/button-groups/specs, read 2026-11-29).
+- **Dense menu padding.** A dense vertical menu keeps the 4 dp inline container padding it shares with the vertical menu, so its items and labels sit 4 dp further in (label 12 to 16 dp), and the dense menu's ending padding is logical: in RTL the item leads with 12 dp instead of 32 dp and the trailing 32 dp (36 dp on a submenu item) moves to the ending side, so the label stays clear of the submenu arrow. Dense grouped and baseline dense do not move in LTR; in RTL their labels go from 36 dp to 16 dp and from 32 dp to 12 dp. The default vertical menu does not move. Density on the web reduces the top and bottom padding only (m3.material.io/components/menus/guidelines, "Density").
+
+### Size
+
+The normalized release measurement was **930,357 B** packed (**+442 B** since v3.16.13),
+**5,306,038 B** unpacked and **1,304 files**.
+The root JavaScript bundle was **138,515 B** gzip.
+
 ## [3.16.13] - 2026-11-29
 
 Fixes the 3.16.12 component-mounting regression, improves carousel and ripple performance, and corrects component layout and interaction.
@@ -7675,6 +7701,8 @@ Changed and fixed, by component
 [Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.2...HEAD
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
+[3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
+[3.16.14]: https://github.com/floor/material/compare/v3.16.13...v3.16.14
 [3.16.13]: https://github.com/floor/material/compare/v3.16.12...v3.16.13
 [3.16.12]: https://github.com/floor/material/compare/v3.16.11...v3.16.12
 [3.16.11]: https://github.com/floor/material/compare/v3.16.10...v3.16.11
