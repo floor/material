@@ -10,12 +10,15 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createNavigationRail } from "../../../../dist/components/navigation-rail/index.js";
+import { defineNavigationRail } from "../../../../dist/elements/index.js";
+import { lateUpgrade } from "../../shared/late-upgrade.js";
 
 const main = await initPage({ name: "navigation-rail" });
 const icon = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm2 2v1l7 4 7-4V7l-7 4z"/></svg>';
 let rail;
 let modal;
 let readout;
+let late;
 let lastReading = "Open the rail to measure its destinations.";
 
 scenario(section(main, "Variants & sizes"), {
@@ -75,6 +78,24 @@ scenario(section(main, "Interaction"), {
     });
     open.addEventListener("click", () => rail.expand());
     body.append(open, rail.element);
+  },
+});
+
+scenario(section(main, "Interaction"), {
+  title: "Focus and scroll stay when the element is defined late",
+  lookFor: "Press Start, then Tab to the last destination before the countdown ends (the short rail scrolls to show it), and wait. Until it ends the rail is server markup; then the element is defined.",
+  expected: "The same destination keeps focus and its focus ring, and the rail stays scrolled where it was.",
+  measure: () => late.reading(),
+  mount: (body) => {
+    late = lateUpgrade(body, {
+      name: "navigation-rail",
+      define: defineNavigationRail,
+      styles: ["navigation-rail"],
+      attributes: 'value="inbox" aria-label="Late rail" style="height: 160px"',
+      scroller: ".mtrl-navigation-rail",
+      children: (prefix) => ["Inbox", "Saved", "Sent", "Drafts", "Archive", "Bin"]
+        .map((label) => `<${prefix}-navigation-rail-item value="${label.toLowerCase()}" icon='${icon}'>${label}</${prefix}-navigation-rail-item>`).join(""),
+    });
   },
 });
 </script>
