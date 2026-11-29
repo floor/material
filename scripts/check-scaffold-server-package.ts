@@ -114,6 +114,21 @@ await run(["node", nodeScript], directory);
 const bundled = await Bun.build({ entrypoints: [bundleEntry], target: "node", format: "esm", outdir: directory, naming: "policy-bundle.mjs", packages: "bundle" });
 assert(bundled.success, String(bundled.logs));
 await run(["node", bundleOut], directory);
+const writerEntry = join(directory, "writer.ts");
+await writeFile(writerEntry, `
+import "material/components/scaffold/server";
+import assert from "node:assert/strict";
+const writer = globalThis[Symbol.for("mtrl.scaffold.ssr")];
+assert.equal(typeof writer?.root, "function", "a bare server import registers its root writer");
+assert.equal(typeof globalThis[Symbol.for("mtrl.ssr")], "undefined", "the writer loads no default bridge");
+assert(writer.root({ pane: "detail" }).includes('data-pane="detail"'));
+`);
+const writerBundle = await Bun.build({
+  entrypoints: [writerEntry], target: "node", format: "esm", outdir: directory, naming: "writer.mjs",
+});
+assert(writerBundle.success, String(writerBundle.logs));
+await run(["node", writerBundle.outputs[0]!.path], directory);
+
 const shipped = readFileSync(join(installed, "dist/components/scaffold/server.js"));
 console.log(`ok packed policy: Node ESM and a bundled server build; dist/components/scaffold/server.js ${shipped.length} B raw / ${gzipSync(shipped, { level: 9 }).length} B gzip, its own policy read included`);
 console.log(`ok scaffold server package: rejects the tag under two prefixes, absent from ${WITHOUT.length} default files, its own entry renders`);

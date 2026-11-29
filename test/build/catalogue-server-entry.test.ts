@@ -6,7 +6,7 @@
 // case here; scripts/check-catalogue-identity.ts runs the same function over
 // the packed tarball.
 import { describe, test, expect } from "bun:test";
-import { serverEntryProblems, type ServerEntryShipment } from "../../scripts/identity-server-entry";
+import { allowsScaffoldWriterEffect, serverEntryProblems, type ServerEntryShipment } from "../../scripts/identity-server-entry";
 
 const KEY = "./components/scaffold/server";
 const TARGETS = { types: "./dist/components/scaffold/server.d.ts", import: "./dist/components/scaffold/server.js" };
@@ -60,4 +60,18 @@ describe("an opt-in entry's server subpath", () => {
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("must name exactly");
   });
+});
+
+
+test("only the complete scaffold server writer may gain an import effect", () => {
+  const before = ["**/ssr/react.js", "**/ssr/vue.js"];
+  const effect = "**/components/scaffold/server.js";
+  const after = [...before, effect];
+  expect(allowsScaffoldWriterEffect(before, after, shipment())).toBe(true);
+  expect(allowsScaffoldWriterEffect(before, [...after, effect], shipment())).toBe(false);
+  expect(allowsScaffoldWriterEffect(before, [...after, "**/react/scaffold.js"], shipment())).toBe(false);
+  expect(allowsScaffoldWriterEffect(before, [before[0], effect], shipment())).toBe(false);
+  expect(allowsScaffoldWriterEffect(before, after, shipment({ optIn: new Set() }))).toBe(false);
+  expect(allowsScaffoldWriterEffect(before, after, shipment({ exports: {} }))).toBe(false);
+  expect(allowsScaffoldWriterEffect(before, after, shipment({ members: new Set() }))).toBe(false);
 });

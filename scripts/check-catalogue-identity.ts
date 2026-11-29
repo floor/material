@@ -41,7 +41,7 @@ import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { componentStyles } from "./style-manifest";
 import { optInElementStyleModule } from "./build-styles";
-import { serverEntryProblems } from "./identity-server-entry";
+import { allowsScaffoldWriterEffect, serverEntryProblems } from "./identity-server-entry";
 
 const sole = (directory: string): string => {
   const tarballs = readdirSync(directory).filter(name => name.endsWith(".tgz"));
@@ -343,8 +343,14 @@ for (const key of Object.keys(branchScripts)) {
     problems.push(`new script ${key} outside the catalogue gate allowlist`);
   }
 }
+const addsOnlyScaffoldWriterEffect = allowsScaffoldWriterEffect(beforeEffects, afterEffects, {
+  exports: branchExports,
+  scripts: branchScripts,
+  members: new Set(branch.keys()),
+  optIn: new Set(optInEntries.map(([name]) => name)),
+});
 for (const key of new Set([...Object.keys(mainPkg), ...Object.keys(branchPkg)])) {
-  if (key === "exports" || key === "scripts" || (key === "sideEffects" && addsOnlyCompatSideEffects)) continue;
+  if (key === "exports" || key === "scripts" || (key === "sideEffects" && (addsOnlyCompatSideEffects || addsOnlyScaffoldWriterEffect))) continue;
   if (key === "devDependencies" && addsProfile) {
     const before = (mainPkg[key] ?? {}) as Record<string, unknown>;
     const after = (branchPkg[key] ?? {}) as Record<string, unknown>;

@@ -51,3 +51,22 @@ export function serverEntryProblems(shipment: ServerEntryShipment): string[] {
   }
   return problems;
 }
+
+const SCAFFOLD_WRITER_EFFECT = "**/components/scaffold/server.js";
+
+/** The server writer may register on import. Every preceding effect stays fixed. */
+export function allowsScaffoldWriterEffect(
+  before: unknown,
+  after: unknown,
+  shipment: ServerEntryShipment,
+): boolean {
+  const name = "scaffold";
+  const key = `./components/${name}/server`;
+  const entry = shipment.exports[key];
+  return shipment.optIn.has(name) && JSON.stringify(entry) === JSON.stringify(targets(name)) &&
+    serverEntryProblems({ ...shipment, exports: { [key]: entry } }).length === 0 &&
+    Array.isArray(before) && Array.isArray(after) &&
+    !before.includes(SCAFFOLD_WRITER_EFFECT) &&
+    after.filter(value => value === SCAFFOLD_WRITER_EFFECT).length === 1 &&
+    JSON.stringify(before) === JSON.stringify(after.filter(value => value !== SCAFFOLD_WRITER_EFFECT));
+}

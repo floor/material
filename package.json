@@ -35,6 +35,7 @@
     "**/compat/3.16.js",
     "**/compat/3.16-elements.js",
     "**/theme/spec2025.js",
+    "**/components/scaffold/server.js",
     "**/ssr/index.js",
     "**/ssr/react.js",
     "**/ssr/svelte.js",
