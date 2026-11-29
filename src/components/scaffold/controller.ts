@@ -1,0 +1,212 @@
+// src/components/scaffold/controller.ts
+import { PREFIX } from "../../core/config";
+import { deepActiveElement } from "../../core/dom/focus";
+import { warnDev } from "../../core/utils/warn";
+import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
+
+/** The panes of each layout, the first one first: the pane `dismiss()` returns to. */
+export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
+  "list-detail": ["list", "detail"],
+  "supporting-pane": ["main", "supporting"],
+  feed: ["feed"],
+};
+
+export const LABELS: Record<ScaffoldPane, string> = {
+  list: "List", detail: "Detail", main: "Main", supporting: "Supporting", feed: "Feed",
+};
+
+const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
+
+/** The panes of a layout in the order they are in the document and on screen. */
+export const paneOrder = (layout: ScaffoldLayout, side: "leading" | "trailing"): ScaffoldPane[] =>
+  layout === "supporting-pane" && side === "leading" ? [...PANES[layout]].reverse() : PANES[layout];
+
+/** The nodes of a scaffold the controller works on, whoever made them. */
+export interface ScaffoldTree {
+  /** Carries `data-layout`, `data-pane` and `data-supporting`. */
+  root: HTMLElement;
+  /** The query container of the fit, inside the margins. */
+  panes: HTMLElement;
+  grid: HTMLElement;
+  /** The element the queries style: its size changes with the size class and the fit. */
+  state: HTMLElement;
+  cells: Map<ScaffoldPane, HTMLElement>;
+}
+
+/** What differs between a tree the factory built and one an element adopted. */
+export interface ScaffoldOwner {
+  /** Whether a pane has anything in it. */
+  filled: (pane: ScaffoldPane) => boolean;
+  /** Whether anything stands beside the panes: a leading or a trailing region. */
+  beside: () => boolean;
+  /** Asks before the selected pane changes; false refuses. */
+  ask: (pane: ScaffoldPane, from: ScaffoldPane) => boolean;
+  changed: (pane: ScaffoldPane, visible: ScaffoldPane[]) => void;
+  resized: (size: ScaffoldSize) => void;
+}
+
+export interface ScaffoldController {
+  getPane: () => ScaffoldPane;
+  getVisible: () => ScaffoldPane[];
+  getSize: () => ScaffoldSize;
+  show: (pane: ScaffoldPane) => boolean;
+  dismiss: () => boolean;
+  /** Writes the selected pane without asking and without an event. */
+  setPane: (pane: ScaffoldPane) => void;
+  setSupporting: (side: "leading" | "trailing") => void;
+  destroy: () => void;
+}
+
+/**
+ * The selected pane, the requests to change it, focus when a pane stops being
+ * rendered, and what the width reports: everything a scaffold does once its
+ * tree exists. The arrangement itself is the stylesheet's.
+ */
+export const createController = (
+  tree: ScaffoldTree,
+  layout: ScaffoldLayout,
+  start: { pane?: ScaffoldPane; supporting?: "leading" | "trailing" },
+  owner: ScaffoldOwner,
+): ScaffoldController => {
+  const { root, panes, grid, state, cells } = tree;
+  const names = PANES[layout];
+  const first = names[0] as ScaffoldPane;
+  let destroyed = false;
+
+  let selected: ScaffoldPane = start.pane && names.includes(start.pane) ? start.pane : first;
+  let side: "leading" | "trailing" = start.supporting === "leading" ? "leading" : "trailing";
+  let order = paneOrder(layout, side);
+  root.setAttribute("data-layout", layout);
+  root.setAttribute("data-pane", selected);
+  if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
+
+  const rendered = (name: ScaffoldPane): boolean => (cells.get(name) as HTMLElement).getClientRects().length > 0;
+  const visible = (): ScaffoldPane[] => order.filter(rendered);
+  const size = (): ScaffoldSize => {
+    const read = getComputedStyle(state).getPropertyValue(`--${PREFIX}-scaffold-size`).trim() as ScaffoldSize;
+    return SIZES.includes(read) ? read : "compact";
+  };
+
+  // The pane that holds focus, through slots and shadow hosts: a field inside
+  // a custom element in a pane is not found by contains().
+  const focusedPane = (): ScaffoldPane | null => {
+    for (let node: Node | null = deepActiveElement(); node; ) {
+      for (const [name, cell] of cells) if (node === cell) return name;
+      node = (node as Element).assignedSlot ?? node.parentNode ?? (node as ShadowRoot).host ?? null;
+    }
+    return null;
+  };
+
+  // When the pane that holds focus is no longer rendered, focus goes to the
+  // pane now selected. Nothing else moves focus.
+  const followFocus = (held: ScaffoldPane | null): void => {
+    if (!held || held === selected || rendered(held)) return;
+    (cells.get(selected) as HTMLElement).focus({ preventScroll: true });
+  };
+
+  const apply = (next: ScaffoldPane): void => {
+    const held = focusedPane();
+    selected = next;
+    // From the first change on, a pane that enters slides in. Never before:
+    // the panes a page loads with do not move.
+    root.setAttribute("data-moved", "");
+    root.setAttribute("data-pane", next);
+    followFocus(held);
+  };
+
+  const known = (next: ScaffoldPane): boolean => {
+    if (names.includes(next)) return true;
+    warnDev("Scaffold", `the ${layout} layout has no "${String(next)}" pane`);
+    return false;
+  };
+
+  const show = (next: ScaffoldPane): boolean => {
+    if (destroyed || !known(next) || next === selected) return false;
+    if (!owner.filled(next)) {
+      warnDev("Scaffold", `the "${next}" pane has nothing in it`);
+      return false;
+    }
+    if (!owner.ask(next, selected) || destroyed) return false;
+    apply(next);
+    owner.changed(selected, visible());
+    return true;
+  };
+
+  // From 600px, what stands beside the panes must leave them 320px inside the
+  // margins: under that the combination is not supported. Said once, in
+  // development, when the scaffold is laid out and when its size class or its
+  // fit changes: a region made wider later is not looked at until then.
+  let warned = false;
+  const warnNarrow = (now: ScaffoldSize): void => {
+    if (warned || now === "compact" || !owner.beside()) return;
+    const width = panes.clientWidth;
+    if (width === 0 || width >= 320) return;
+    warned = true;
+    warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px this combination is not supported`);
+  };
+
+  // One observer, on the element the queries style: its size changes when the
+  // size class or the fit changes, whatever the scaffold's own box does.
+  let lastSize: ScaffoldSize | null = null;
+  let lastVisible = "";
+  const observer = typeof ResizeObserver === "function"
+    ? new ResizeObserver(() => {
+        if (destroyed) return;
+        const nowSize = size();
+        const before = lastVisible;
+        warnNarrow(nowSize);
+        // A pane hidden by the width: focus inside it goes to the pane shown.
+        followFocus(focusedPane());
+        const nowVisible = visible();
+        const initial = lastSize === null;
+        const sizeChanged = lastSize !== nowSize;
+        lastSize = nowSize;
+        lastVisible = nowVisible.join(" ");
+        if (initial) return;
+        if (sizeChanged) owner.resized(nowSize);
+        if (before !== lastVisible) owner.changed(selected, nowVisible);
+      })
+    : null;
+  observer?.observe(state);
+
+  return {
+    getPane: () => selected,
+    getVisible: visible,
+    getSize: size,
+    show,
+    dismiss: () => show(first),
+    setPane(next) {
+      if (!destroyed && known(next) && next !== selected) apply(next);
+    },
+    setSupporting(next) {
+      if (destroyed) return;
+      if (layout !== "supporting-pane" || (next !== "leading" && next !== "trailing")) {
+        warnDev("Scaffold", layout !== "supporting-pane" ? `the ${layout} layout has no supporting pane to move` : `"${String(next)}" is not a side`);
+        return;
+      }
+      if (next === side) return;
+      side = next;
+      order = paneOrder(layout, side);
+      // The order in the document is the order on screen, so one of the two
+      // cells moves: the one that does not hold focus, because a node taken out
+      // of the tree and put back loses the focus inside it. A moved scroller
+      // loses its offset in some engines on every way of moving it, so the
+      // offset is read before the move and written after it.
+      const [before, after] = order.map((name) => cells.get(name) as HTMLElement) as [HTMLElement, HTMLElement];
+      const moving = focusedPane() === order[0] ? after : before;
+      const top = moving.scrollTop;
+      const left = moving.scrollLeft;
+      const reference = moving === before ? after : null;
+      const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
+      if (typeof move === "function") move.call(grid, moving, reference);
+      else grid.insertBefore(moving, reference);
+      moving.scrollTop = top;
+      moving.scrollLeft = left;
+      root.setAttribute("data-supporting", side);
+    },
+    destroy() {
+      destroyed = true;
+      observer?.disconnect();
+    },
+  };
+};
