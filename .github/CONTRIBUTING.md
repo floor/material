@@ -251,8 +251,10 @@ sort by section order and then by filename, so a date prefix sets the order with
 `bun run changelog:check` requires a fragment when a pull request touches `src/`, including
 renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
 `CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
-import stable release sections and links verbatim from its main parent. Its source changes
-on paths already changed by main use the imported release notes.
+import stable release sections and links verbatim at the top of the released entries. In that
+merge, a source path can use the imported release notes when it matches main or the clean
+automatic merge. The PR body can also identify a hand resolution on a source path changed
+by main with an exact `Merge-resolution: <path>` line. Other source changes need a fragment.
 
 ## Testing
 

@@ -192,6 +192,7 @@ const isReleaseBranch = (branch: string): boolean => branch === "release" || bra
 type MainSync = {
   allowChangelog: boolean;
   sourcePaths: ReadonlySet<string>;
+  handResolved: ReadonlySet<string>;
 };
 
 const touchedPaths = (changes: readonly Change[]) =>
@@ -242,10 +243,8 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
   return errors;
 }
 
-// Ranges include the terminating newlines so removing an import recovers
-// the exact previous file, including spacing and every existing link.
-type ChangelogBlock = { version: string; start: number; content: string };
-
+// The ranges include their terminating newlines so the expected import
+// retains the exact spacing and bytes of both parents.
 function changelogBlocks(text: string) {
   const linkMarker = text.lastIndexOf("\n[Unreleased]: ");
   const linkStart = linkMarker < 0 ? text.length : linkMarker + 1;
@@ -268,20 +267,25 @@ function importsReleasedSections(base: string, head: string, main: string): bool
   const proposed = changelogBlocks(head);
   const released = changelogBlocks(main);
   const existing = new Set([...before.sections, ...before.links].map(block => block.version));
-  const deletions: ChangelogBlock[] = [];
-  for (const section of proposed.sections) {
+  const requested = new Set(proposed.sections.map(block => block.version));
+  const unreleased = before.sections.find(block => block.version === "Unreleased");
+  const unreleasedLink = before.links.find(block => block.version === "Unreleased");
+  if (!unreleased || !unreleasedLink) return false;
+
+  let sections = "";
+  let links = "";
+  for (const section of released.sections) {
     const { version } = section;
-    if (!/^\d+\.\d+\.\d+$/.test(version) || existing.has(version)) continue;
-    if (!released.sections.some(block => block.version === version && block.content === section.content)) continue;
-    const link = proposed.links.find(block => block.version === version);
-    if (!link || !released.links.some(block => block.version === version && block.content === link.content)) continue;
-    existing.add(version);
-    deletions.push(section, link);
+    if (!/^\d+\.\d+\.\d+$/.test(version) || existing.has(version) || !requested.has(version)) continue;
+    const link = released.links.find(block => block.version === version);
+    if (!link) return false;
+    sections += section.content;
+    links += link.content;
   }
-  for (const block of deletions.sort((left, right) => right.start - left.start)) {
-    head = head.slice(0, block.start) + head.slice(block.start + block.content.length);
-  }
-  return head === base;
+  // Insert directly after the Unreleased section and link in the base.
+  const sectionAt = unreleased.start + unreleased.content.length;
+  const linkAt = unreleasedLink.start + unreleasedLink.content.length;
+  return head === base.slice(0, sectionAt) + sections + base.slice(sectionAt, linkAt) + links + base.slice(linkAt);
 }
 
 // ---------------------------------------------------------------------------
@@ -307,39 +311,80 @@ async function assembleCommand(version: string | undefined, date: string | undef
   console.log(`\nAssembled ${fragments.length} fragment(s) into ${version}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
 }
 
-async function git(args: string[], options: { encoding?: BufferEncoding; allowNoMatch?: boolean } = {}): Promise<string> {
+async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean } = {}): Promise<string> {
   const child = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).arrayBuffer(),
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  if (code !== 0 && !(code === 1 && options.allowNoMatch)) {
+  if (code !== 0 && !(code === 1 && options.allowExitOne)) {
     throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
   }
   return Buffer.from(stdout).toString(options.encoding ?? "utf8");
 }
 
-async function verifyMainSync(base: string, head: string, changelogChanged: boolean): Promise<MainSync | string> {
+async function sourceEntries(ref: string): Promise<Map<string, string>> {
+  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", "src"]);
+  const sources = new Map<string, string>();
+  for (const entry of entries.split("\0").filter(Boolean)) {
+    const tab = entry.indexOf("\t");
+    // Include the mode with the blob ID so a mode change needs review too.
+    sources.set(entry.slice(tab + 1), entry.slice(0, tab));
+  }
+  return sources;
+}
+
+async function verifySourceImports(base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[]) {
+  const common = (await git(["merge-base", base, main])).trim();
+  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main]));
+  const mainPaths = new Set(touchedPaths(mainChanges));
+  const relevant = [...new Set(touched)].filter(path => path.startsWith("src/") && mainPaths.has(path));
+  const sourcePaths = new Set<string>();
+  const handResolved = new Set<string>();
+  if (relevant.length === 0) return { sourcePaths, handResolved };
+
+  const [merge, headEntries, mainEntries] = await Promise.all([
+    git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { allowExitOne: true }),
+    sourceEntries(head),
+    sourceEntries(main),
+  ]);
+  const [tree, ...unmerged] = merge.split("\0");
+  if (!tree) throw new Error("git merge-tree did not return a tree");
+  const conflicts = new Set(unmerged);
+  const mergedEntries = await sourceEntries(tree);
+  for (const path of relevant) {
+    const proposed = headEntries.get(path);
+    if (proposed === mainEntries.get(path) || (!conflicts.has(path) && proposed === mergedEntries.get(path))) {
+      sourcePaths.add(path);
+    } else {
+      handResolved.add(path);
+      if (declarations.includes(path)) sourcePaths.add(path);
+    }
+  }
+  return { sourcePaths, handResolved };
+}
+
+async function verifyMainSync(
+  base: string, head: string, touched: readonly string[], declarations: readonly string[],
+): Promise<MainSync | string> {
   const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head])).trim().split(" ");
   const baseOid = (await git(["rev-parse", base])).trim();
   if (!firstParent || !mainParent || extra.length || firstParent !== baseOid) {
     return "the PR tip must be a two-parent merge with the PR base as its first parent";
   }
-  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowNoMatch: true })).trim();
+  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true })).trim();
   if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
 
-  const common = (await git(["merge-base", base, mainParent])).trim();
-  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, mainParent]));
-  let allowChangelog = !changelogChanged;
-  if (changelogChanged) {
+  let allowChangelog = true;
+  if (touched.includes("CHANGELOG.md")) {
     // Latin-1 maps the bytes one-to-one, including UTF-8 and line endings.
     const [before, proposed, released] = await Promise.all([base, head, mainParent].map(
       ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1" }),
     ));
     allowChangelog = importsReleasedSections(before!, proposed!, released!);
   }
-  return { allowChangelog, sourcePaths: new Set(touchedPaths(mainChanges)) };
+  return { allowChangelog, ...(await verifySourceImports(base, head, mainParent, touched, declarations)) };
 }
 
 async function checkCommand(): Promise<void> {
@@ -354,9 +399,13 @@ async function checkCommand(): Promise<void> {
   const changes = parseNameStatus(await git(["diff", "--name-status", "-z", base, head]));
   const touched = touchedPaths(changes);
   const changelogChanged = touched.includes("CHANGELOG.md");
+  const resolutionPrefix = "Merge-resolution: ";
+  const declarations = (process.env.CHANGELOG_PR_BODY ?? "").split(/\r?\n/)
+    .filter(line => line.startsWith(resolutionPrefix))
+    .map(line => line.slice(resolutionPrefix.length));
   const mainSync = process.env.CHANGELOG_BASE_REF === "next" && !isReleaseBranch(branch) &&
-      (changelogChanged || touched.some(path => path.startsWith("src/")))
-    ? await verifyMainSync(base, head, changelogChanged)
+      (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")))
+    ? await verifyMainSync(base, head, touched, declarations)
     : undefined;
   const fragments = new Map<string, string>();
   for (const change of changes) {
@@ -366,11 +415,21 @@ async function checkCommand(): Promise<void> {
       fragments.set(change.path, await git(["show", `${head}:${change.path}`]));
     }
   }
-  const errors = lintChanges({ branch, changes, fragments, mainSync: typeof mainSync === "object" ? mainSync : undefined });
+  const verified = typeof mainSync === "object" ? mainSync : undefined;
+  const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
   if (changelogChanged && typeof mainSync === "string") {
     errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
-  } else if (typeof mainSync === "object" && !mainSync.allowChangelog) {
-    errors.push("CHANGELOG.md: a main release import may only add exact stable release sections and links from its main parent");
+  } else if (verified && !verified.allowChangelog) {
+    errors.push("CHANGELOG.md: a main release import may only add exact stable release sections and links from its main parent, directly after Unreleased");
+  }
+  for (const path of declarations) {
+    if (!verified?.handResolved.has(path)) errors.push(`${resolutionPrefix}${path} does not name a hand-resolved source path`);
+  }
+  const added = changes.filter(change => change.path.startsWith(`${FRAGMENT_DIR}/`) && change.status.startsWith("A")).length;
+  if (!added && verified) {
+    for (const path of verified.handResolved) {
+      if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);
+    }
   }
   if (errors.length > 0) {
     for (const error of errors) console.error(`changelog:check: ${error}`);
@@ -380,8 +439,7 @@ async function checkCommand(): Promise<void> {
     console.log(`changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`);
     return;
   }
-  const added = changes.filter(change => change.path.startsWith(`${FRAGMENT_DIR}/`) && change.status.startsWith("A")).length;
-  if (typeof mainSync === "object") {
+  if (verified) {
     console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
     return;
   }

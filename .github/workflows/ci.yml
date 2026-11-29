@@ -261,6 +261,7 @@ jobs:
           CHANGELOG_BASE: ${{ github.event.pull_request.base.sha }}
           CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHANGELOG_HEAD: ${{ github.event.pull_request.head.sha }}
+          CHANGELOG_PR_BODY: ${{ github.event.pull_request.body }}
         run: bun run changelog:check
       - name: Tests
         run: bun test

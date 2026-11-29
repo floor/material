@@ -228,11 +228,12 @@ describe("a main release import into next", () => {
   const stable = assemble(CHANGELOG, [fragment("fix.md", "Fixed", "Stable fix.")], "3.14.2", "2026-11-17").changelog;
   const section = stable.slice(stable.indexOf("## [3.14.2]"), stable.indexOf("## [3.14.1]"));
   const link = stable.split("\n").find(line => line.startsWith("[3.14.2]: "))!;
-  const imported = preview.replace("## [3.14.1]", section + "## [3.14.1]").replace("[3.14.1]:", link + "\n[3.14.1]:");
+  const imported = preview.replace("## [3.15.0-next.1]", section + "## [3.15.0-next.1]")
+    .replace("[3.15.0-next.1]:", link + "\n[3.15.0-next.1]:");
 
   function fixture(run: (repo: {
     commit: (label: string, files: Record<string, string>, parents: string[]) => string;
-    check: (head: string, baseRef?: string) => ReturnType<typeof Bun.spawnSync>;
+    check: (head: string, baseRef?: string, body?: string) => ReturnType<typeof Bun.spawnSync>;
     base: string;
     main: string;
     common: string;
@@ -261,14 +262,27 @@ describe("a main release import into next", () => {
     };
     try {
       git("init", "--quiet");
-      const common = commit("shared history", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
-      const base = commit("preview", { "CHANGELOG.md": preview, ".changes/preview.md": "Section: Changed\n\nKeep me." }, [common]);
-      const main = commit("stable release", { "CHANGELOG.md": stable, "src/measured.ts": "released" }, [common]);
+      const common = commit("shared history", {
+        "CHANGELOG.md": CHANGELOG,
+        "src/measured.ts": "old",
+        "src/clean.ts": "before\nkeep a\nkeep b\nkeep c\nkeep d\nafter\n",
+        "src/unchanged.ts": "unchanged",
+      }, []);
+      const base = commit("preview", {
+        "CHANGELOG.md": preview,
+        ".changes/preview.md": "Section: Changed\n\nKeep me.",
+        "src/clean.ts": "next\nkeep a\nkeep b\nkeep c\nkeep d\nafter\n",
+      }, [common]);
+      const main = commit("stable release", {
+        "CHANGELOG.md": stable,
+        "src/measured.ts": "released",
+        "src/clean.ts": "before\nkeep a\nkeep b\nkeep c\nkeep d\nmain\n",
+      }, [common]);
       // The import may point to a release older than today's tip of main.
       git("update-ref", "refs/remotes/origin/main", commit("later main", { "later.txt": "later" }, [main]));
-      const check = (head: string, baseRef = "next") => Bun.spawnSync(
+      const check = (head: string, baseRef = "next", body = "") => Bun.spawnSync(
         [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
-        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head } },
+        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head, CHANGELOG_PR_BODY: body } },
       );
       run({ commit, check, base, main, common });
     } finally {
@@ -298,6 +312,51 @@ describe("a main release import into next", () => {
       const result = check(commit("sync", { ...resolved, "CHANGELOG.md": changelog }, [base, main]));
       expect(result.exitCode).toBe(1);
       expect(result.stderr.toString()).toContain("may only add exact stable release sections and links");
+    });
+  });
+
+  test.each([
+    ["section", preview.replace("## [3.14.1]", section + "## [3.14.1]").replace("[3.15.0-next.1]:", link + "\n[3.15.0-next.1]:")],
+    ["link", preview.replace("## [3.15.0-next.1]", section + "## [3.15.0-next.1]").replace("[3.14.1]:", link + "\n[3.14.1]:")],
+  ])("rejects a released %s outside its canonical position", (_block, changelog) => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("sync", { ...resolved, "CHANGELOG.md": changelog }, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("may only add exact stable release sections and links");
+    });
+  });
+
+  test("a changed blob at a main-touched path needs a fragment or a named resolution", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", { ...resolved, "src/measured.ts": "hand resolution" }, [base, main]);
+      const unexplained = check(head);
+      expect(unexplained.exitCode).toBe(1);
+      expect(unexplained.stderr.toString()).toContain("Merge-resolution: src/measured.ts");
+      expect(check(head, "next", "Merge-resolution: src/measured.ts").exitCode).toBe(0);
+      const fragmentHead = commit("sync with fragment", {
+        ...resolved,
+        "src/measured.ts": "hand resolution",
+        ".changes/manual.md": "Section: Fixed\n\nExplain the resolution.",
+      }, [base, main]);
+      expect(check(fragmentHead).exitCode).toBe(0);
+    });
+  });
+
+  test("rejects a merge-resolution line for an unchanged path", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("sync", resolved, [base, main]), "next", "Merge-resolution: src/unchanged.ts");
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("does not name a hand-resolved source path");
+    });
+  });
+
+  test("exempts a clean automatic merge whose blob differs from both parents", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", { ...resolved, "src/clean.ts": "next\nkeep a\nkeep b\nkeep c\nkeep d\nmain\n" }, [base, main]);
+      expect(check(head).exitCode).toBe(0);
+      const mismatched = check(head, "next", "Merge-resolution: src/clean.ts");
+      expect(mismatched.exitCode).toBe(1);
+      expect(mismatched.stderr.toString()).toContain("does not name a hand-resolved source path");
     });
   });
 
