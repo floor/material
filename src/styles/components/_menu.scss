@@ -698,16 +698,19 @@ $component: "#{$prefix}-menu";
 
     // Dense variant — compact items for toolbars and dense UIs
     &--dense {
-        padding: 4px 0;
+        // Density decreases the top and bottom padding only
+        // (m3.material.io/components/menus/guidelines, "Density"); the
+        // vertical container keeps its 4dp inline padding.
+        padding-block: 4px;
 
         .#{$component}__item {
             @include m.typography("body-medium");
             min-height: 32px;
             padding: 4px 12px;
-            padding-right: 32px;
+            padding-inline-end: 32px;
 
             &--submenu {
-                padding-right: 36px;
+                padding-inline-end: 36px;
             }
 
             &-icon svg {

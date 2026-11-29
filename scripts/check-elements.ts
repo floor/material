@@ -36,6 +36,7 @@ import { checkButtonToggle } from "./check-button-toggle";
 import { checkButtonGroupPress } from "./check-button-group-press-browser";
 import { checkFocusVisibility } from "./check-focus-visibility";
 import { checkMenuConsumerFocus, checkStalledMenuFocus } from "./check-menu-opening-focus";
+import { checkMenuDensePadding } from "./check-menu-dense-padding";
 import { checkCardActions } from "./check-card-actions-browser";
 import { checkCardActionsGap } from "./check-card-actions-gap";
 import { checkShapeCorners } from "./check-shape-corners";
@@ -207,6 +208,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.port}`);
   await page.waitForFunction(() => (window as unknown as Win).ready === true);
   if (selected("card-actions-gap")) await checkCardActionsGap(page, !!webkitBrowser, check);
+  if (selected("menu-dense-padding")) await checkMenuDensePadding(page, !!webkitBrowser, check);
   if (selected("a")) {
   await checkFocusVisibility(page);
   await checkRadiosLayout(page, "element", check);
