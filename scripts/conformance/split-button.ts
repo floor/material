@@ -99,7 +99,7 @@ for (const size of SIZES) {
     mount,
     config: { variant: "filled", size },
     parts: [{ name: "chevron", selector: ".mtrl-split-button__chevron" }],
-    properties: ["transform", "translate", "width", "height", "marginLeft", "marginRight"],
+    properties: ["insetInlineStart"],
   });
   cases.push({
     id: `selected layer/${size}`,

@@ -1907,6 +1907,13 @@
       "\"2025\""
     ]
   },
+  "SplitButtonConfig.chevronAlignment": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"optical\""
+    ]
+  },
   "SplitButtonElementComponent": {
     "kind": "extends",
     "bases": [
@@ -2469,6 +2476,13 @@
     "members": [
       "\"standard\"",
       "\"wide\""
+    ]
+  },
+  "TopAppBarConfig.scrollTarget": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
     ]
   },
   "TopLayerKind": {

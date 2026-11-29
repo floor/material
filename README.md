@@ -179,6 +179,19 @@ Without a leading control, the title starts 16 dp from the edge. Medium and larg
 titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
 `inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
 
+### App bar scroll target
+
+The bar follows the window's scrolling by default. To follow a scrolling element, give the factory `scrollTarget`. It takes the element itself, or a selector such as `"#list"`. On the element, the `scroll-target` attribute takes the id alone, `list`.
+
+A selector names the first element that matches it in the bar's document. It is read when the bar is created and again on every scroll, so an element rendered later is found. It does not reach into a shadow tree: pass the element there. With `scrollable: false` the bar follows nothing and the target is ignored.
+
+### Split-button chevron alignment
+
+A closed split button offsets its chevron toward the leading edge for optical
+alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
+placement. On `<m-split-button>`, use `chevron-alignment="center"`.
+The chevron is centered while the menu is open.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
