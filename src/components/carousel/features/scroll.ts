@@ -15,6 +15,7 @@ import { effectiveZoom } from "../../../core/dom/zoom";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { isTextEditable } from "../../../core/dom/roving";
 import {
+  KeylineList,
   KeylineRules,
   multiBrowseKeylines,
   heroKeylines,
@@ -27,7 +28,7 @@ import {
   keylinesForScrollOffset,
   snapPositionOffset,
   maxScrollOffset,
-  placeItem,
+  placeItemInto,
 } from "../strategy";
 import type { SlidesComponent } from "./slides";
 
@@ -136,7 +137,23 @@ export const withScroll = (config: CarouselConfig) =>
       snapPlaced.length = snapPoints.length;
     };
     let currentIndex = Math.max(0, config.initialSlide ?? CAROUSEL_DEFAULTS.INITIAL_SLIDE);
-    let lastStyles = new WeakMap<HTMLElement, string>();
+    // What each slide was last told, as numbers: its start and its inset in
+    // hundredths of a pixel, its fade in thousandths, and whether it is hidden
+    // (NaN until told). A scroll event compares numbers and writes only the
+    // style whose number changed: built as a string key for every slide on
+    // every event, the same comparison was most of what a scroll allocated.
+    // The slides are handed out (getElements), so a page can write on them:
+    // what the layout owns on a slide is all written again when the slide
+    // comes back into view. Outside writes on a visible slide last until then.
+    let placed = new WeakMap<HTMLElement, Float64Array>();
+    // Where layout() has each slide placed and the shift ranges interpolated:
+    // one object and one list for the carousel's life, written on every event.
+    const placement = { size: 0, center: 0 };
+    // The two custom properties a slide is told, named once: built in layout(), each
+    // name was a new string for every write.
+    const insetProperty = `--${config.prefix}-carousel-inset`;
+    const fadeProperty = `--${config.prefix}-carousel-fade`;
+    const shiftKeylines: KeylineList = [];
 
     // A programmatic scroll reports its target, not every item it passes
     let pending: number | null = null;
@@ -180,14 +197,16 @@ export const withScroll = (config: CarouselConfig) =>
       const keepGroupSelection = variant === CAROUSEL_VARIANTS.MULTI_BROWSE;
       let best = 0;
       let bestDistance = Number.MAX_VALUE;
-      snapPositions.forEach((snapPosition, i) => {
+      // An indexed loop: this runs on every scroll event, and a callback is a closure each time.
+      for (let i = 0; i < snapPositions.length; i++) {
+        const snapPosition = snapPositions[i]!;
         const distance = Math.abs(position - snapPosition);
         const selectedAtSameSnap = keepGroupSelection && i === currentIndex && snapPosition === snapPositions[best];
         if (distance < bestDistance || (distance === bestDistance && (lastWins || selectedAtSameSnap))) {
           bestDistance = distance;
           best = i;
         }
-      });
+      }
       return best;
     };
 
@@ -208,10 +227,10 @@ export const withScroll = (config: CarouselConfig) =>
     const build = (): void => {
       rtl = readRtl();
       sign = rtl ? -1 : 1;
-      // The style cache key omits direction: a flip that keeps the logical
+      // What a slide was told omits direction: a flip that keeps the logical
       // placement would otherwise skip the very transform whose sign changed.
       // (A WeakMap cannot be cleared, so build swaps in a fresh one.)
-      lastStyles = new WeakMap();
+      placed = new WeakMap();
       count = slideElements.length;
       containerSize = vertical ? scroller.clientHeight : scroller.clientWidth;
       // The item layer is the viewport for the contained variants:
@@ -357,7 +376,7 @@ export const withScroll = (config: CarouselConfig) =>
       const itemSize = strategy.itemSize;
       const unit = itemSize + strategy.gap;
       const scrollOffset = position + scrollOffsetAtStart;
-      const keylines = isUncontained ? null : keylinesForScrollOffset(strategy, scrollOffset, maxScrollOffset(strategy, count));
+      const keylines = isUncontained ? null : keylinesForScrollOffset(strategy, scrollOffset, maxScrollOffset(strategy, count), false, shiftKeylines);
       const fadeRange = strategy.maxItemSize - strategy.minItemSize;
 
       for (let i = 0; i < count; i++) {
@@ -370,27 +389,45 @@ export const withScroll = (config: CarouselConfig) =>
         let fade = 1;
         let offscreen = false;
         if (!isUncontained) {
-          const placement = placeItem(strategy, keylines!, i, scrollOffset);
+          placeItemInto(strategy, keylines!, i, scrollOffset, placement);
           const visible = Math.max(0, Math.min(itemSize, placement.size));
           start = placement.center - itemSize / 2;
           offscreen = placement.center + visible / 2 < -itemSize || placement.center - visible / 2 > containerSize + itemSize;
           inset = Math.max(0, (itemSize - visible) / 2);
           if (fadeRange > 0) fade = Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange));
         }
-        const style = offscreen
-          ? "hidden"
-          : `${Math.round(start * 100) / 100}|${Math.round(inset * 100) / 100}|${fade.toFixed(3)}`;
-        if (lastStyles.get(el) === style) continue;
-        lastStyles.set(el, style);
+        let told = placed.get(el);
+        if (!told) placed.set(el, (told = new Float64Array(4).fill(NaN)));
         if (offscreen) {
-          el.style.visibility = "hidden";
+          if (told[3] !== 1) {
+            told[3] = 1;
+            el.style.visibility = "hidden";
+          }
           continue;
         }
-        el.style.visibility = "";
-        el.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
-        el.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
-        el.style.setProperty(`--${config.prefix}-carousel-inset`, vertical ? `${inset}px 0` : `0 ${inset}px`);
-        el.style.setProperty(`--${config.prefix}-carousel-fade`, fade.toFixed(3));
+        if (told[3] !== 0) {
+          // Back in view, or told for the first time: everything is written,
+          // whatever it was told before it left.
+          told.fill(NaN);
+          told[3] = 0;
+          el.style.visibility = "";
+        }
+        const startKey = Math.round(start * 100);
+        if (told[0] !== startKey) {
+          told[0] = startKey;
+          el.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+        }
+        const insetKey = Math.round(inset * 100);
+        if (told[1] !== insetKey) {
+          told[1] = insetKey;
+          el.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
+          el.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
+        }
+        const fadeKey = Math.round(fade * 1000);
+        if (told[2] !== fadeKey) {
+          told[2] = fadeKey;
+          el.style.setProperty(fadeProperty, fade.toFixed(3));
+        }
       }
 
       if (pending !== null) {
