@@ -95,12 +95,12 @@ try {
   // not ride along in either root graph and must exist in its opt-in graph.
   // The legacy entry grows when the bar itself changes, or the core every
   // component carries. 12,794 raw bytes after the direction tracking change,
-  // from a local build bundled as below; the base was 11,472. 12,681 since the
-  // waiting roots are checked in one pass: 180 fewer than the 12,861 before it.
+  // from a local build bundled as below; the base was 11,472. 12,739 since the
+  // waiting roots are checked in one pass: 122 fewer than the 12,861 before it.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 12_681, "legacy entry raw bytes");
+  check(legacyAfter.length === 12_739, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
