@@ -870,3 +870,212 @@ describe("a page with a form named like something the module could keep on the d
     });
   }
 });
+
+// What any change to the pass over the waiting roots has to keep. Each case
+// holds on the stepped pass as it is: a bound on what one task checks, roots
+// that a listener mounts during a pass, and a message that is lost, late or
+// delivered twice. They came out of the review of a one-pass rewrite that was
+// not merged; they are here so the next attempt starts from them.
+describe("the waiting roots: what a change to the pass must keep", () => {
+  /** A document of its own, with a closed shadow tree that holds a right-to-left section. */
+  const page = (): { other: Document; inner: HTMLElement; root(): HTMLElement; secondTree(): HTMLElement } => {
+    const other = document.implementation.createHTMLDocument("own");
+    const tree = (): HTMLElement => {
+      const host = other.createElement("div");
+      const shadow = host.attachShadow({ mode: "closed" });
+      shadow.innerHTML = `<div dir="rtl"></div>`;
+      other.body.append(host);
+      return shadow.firstElementChild as HTMLElement;
+    };
+    return { other, inner: tree(), root: () => other.createElement("div"), secondTree: tree };
+  };
+  type Module = typeof import("../../../src/core/dom/direction");
+  /**
+   * A copy of the module for one test. A test that drops a message leaves its
+   * copy with a chain of steps that never ends, which would decide what the
+   * tests after it see.
+   */
+  const copy = async (name: string): Promise<Module> => {
+    const specifier = `../../../src/core/dom/direction?${name}`;
+    return await import(specifier) as Module;
+  };
+  /** `count` roots kept detached past their task, in the order they wait. */
+  const waitingRoots = async (count: number, module: Module = own) => {
+    const made = page();
+    const roots = Array.from({ length: count }, made.root);
+    const releases = roots.map((element) => module.trackFactoryDirection(element));
+    await settled();
+    return { ...made, module, roots, release: () => releases.forEach((release) => release()) };
+  };
+  /** Holds the channel's messages: a test runs them, drops them, or delivers them late. */
+  const holdChannel = (): { held: Array<() => void>; restore(): void } => {
+    const realChannel = globalThis.MessageChannel;
+    const held: Array<() => void> = [];
+    globalThis.MessageChannel = class {
+      port1: { onmessage: (() => void) | null; close(): void } = { onmessage: null, close: () => {} };
+      port2 = { postMessage: () => { held.push(() => this.port1.onmessage?.()); }, close: () => {} };
+    } as unknown as typeof MessageChannel;
+    return { held, restore: () => { globalThis.MessageChannel = realChannel; } };
+  };
+  /** Counts the checks by their isConnected reads, which nothing else makes on a detached root. */
+  const countChecks = (nodes: Node[]): { count(): number; restore(): void } => {
+    let checked = 0;
+    const watched = new Set<Node>(nodes);
+    const isConnected = Object.getOwnPropertyDescriptor(dom.window.Node.prototype, "isConnected")!;
+    Object.defineProperty(dom.window.Node.prototype, "isConnected", {
+      configurable: true,
+      get(this: Node) {
+        if (watched.has(this)) checked++;
+        return isConnected.get!.call(this);
+      },
+    });
+    return { count: () => checked, restore: () => Object.defineProperty(dom.window.Node.prototype, "isConnected", isConnected) };
+  };
+  const change = async (other: Document): Promise<void> => {
+    other.body.append(other.createElement("i"));
+    await settled();
+  };
+  const idle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 80));
+
+  for (const where of ["the same shadow tree", "a second shadow tree nobody watches"] as const) {
+    test(`a listener that mounts a checked root in ${where}: read once the page is idle, after two changes a microtask apart`, async () => {
+      const { other, inner, module, roots, secondTree, release } = await waitingRoots(42, await copy(where === "the same shadow tree" ? "same" : "second"));
+      const [earlier, trigger] = [roots[0]!, roots[1]!];
+      const target = where === "the same shadow tree" ? inner : secondTree();
+      await settled();
+      const stop = module.onDirectionChange(trigger, () => target.append(earlier));
+      inner.append(trigger);
+      other.body.append(other.createElement("i"));
+      await Promise.resolve();
+      other.body.append(other.createElement("i"));
+      await idle();
+      expect(marks(trigger)).toBe("mtrl-rtl");
+      expect(earlier.isConnected).toBe(true);
+      expect(marks(earlier)).toBe("mtrl-rtl");
+      stop();
+      release();
+    });
+  }
+
+  test("a chain of 2,500, each listener mounting the root before it where no record reports it: no task checks more than its bound", async () => {
+    const { other, inner, module, roots, secondTree, release } = await waitingRoots(2500, await copy("chain"));
+    // A closed shadow tree for each root, watched by nobody: only the pass can find a root mounted there.
+    const trees = roots.map(() => secondTree());
+    await settled();
+    const stops = roots.slice(1).map((element, index) => module.onDirectionChange(element, () => trees[index]!.append(roots[index]!)));
+    const checks = countChecks(roots);
+    const channel = holdChannel();
+    try {
+      let worstCallback = 0;
+      let worstStep = 0;
+      inner.append(roots[roots.length - 1]!);
+      for (let round = 0; round < 40; round++) {
+        let before = checks.count();
+        await change(other);
+        worstCallback = Math.max(worstCallback, checks.count() - before);
+        while (channel.held.length) {
+          before = checks.count();
+          channel.held.shift()!();
+          worstStep = Math.max(worstStep, checks.count() - before);
+        }
+      }
+      // A callback checks sixteen and a step between tasks 256, however long the chain.
+      expect(worstCallback).toBeLessThanOrEqual(16);
+      expect(worstStep).toBeLessThanOrEqual(256);
+      const read = roots.filter((element) => marks(element) === "mtrl-rtl").length;
+      expect(read).toBeGreaterThan(1);
+      expect(read).toBeLessThanOrEqual(41);
+    } finally {
+      channel.restore();
+      checks.restore();
+      stops.forEach((stop) => stop());
+    }
+    release();
+  });
+
+  test("10,000 waiting roots and no message channel: one change checks sixteen", async () => {
+    const { other, inner, roots, release } = await waitingRoots(10_000, await copy("many"));
+    const checks = countChecks(roots);
+    const realChannel = globalThis.MessageChannel;
+    (globalThis as { MessageChannel?: unknown }).MessageChannel = undefined;
+    try {
+      inner.append(roots[0]!);
+      await change(other);
+      expect(checks.count()).toBe(16);
+      expect(marks(roots[0]!)).toBe("mtrl-rtl");
+    } finally {
+      globalThis.MessageChannel = realChannel;
+      checks.restore();
+    }
+    release();
+  });
+
+  test("a message that is lost, twice over: the callbacks alone read a late root, and the next one too", async () => {
+    const { other, inner, roots, release } = await waitingRoots(300, await copy("lost"));
+    const channel = holdChannel();
+    try {
+      for (const late of [roots[299]!, roots[298]!]) {
+        inner.append(late);
+        // Every message posted from here on is dropped: sixteen checks per change are all there is.
+        for (let round = 0; round < 60 && marks(late) !== "mtrl-rtl"; round++) {
+          await change(other);
+          channel.held.length = 0;
+        }
+        expect(marks(late)).toBe("mtrl-rtl");
+      }
+    } finally {
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a lost message and a clock set back an hour: the late root is still read", async () => {
+    const { other, inner, roots, release } = await waitingRoots(300, await copy("clock"));
+    const late = roots[299]!;
+    const channel = holdChannel();
+    const realDate = Date.now;
+    const realPerformance = performance.now;
+    try {
+      inner.append(late);
+      await change(other);
+      channel.held.length = 0;
+      const hour = 3_600_000;
+      Date.now = () => realDate.call(Date) - hour;
+      performance.now = () => realPerformance.call(performance) - hour;
+      for (let round = 0; round < 60 && marks(late) !== "mtrl-rtl"; round++) {
+        await change(other);
+        channel.held.length = 0;
+      }
+      expect(marks(late)).toBe("mtrl-rtl");
+    } finally {
+      Date.now = realDate;
+      performance.now = realPerformance;
+      channel.restore();
+    }
+    release();
+  });
+
+  test("an old message delivered late, and delivered twice, breaks nothing: the next late root is read", async () => {
+    const { other, inner, roots, release } = await waitingRoots(300, await copy("old"));
+    const channel = holdChannel();
+    try {
+      inner.append(roots[299]!);
+      await change(other);
+      const old = channel.held.shift()!;
+      for (let round = 0; round < 60 && marks(roots[299]!) !== "mtrl-rtl"; round++) await change(other);
+      expect(marks(roots[299]!)).toBe("mtrl-rtl");
+      expect(() => { old(); old(); }).not.toThrow();
+      while (channel.held.length) channel.held.shift()!();
+
+      inner.append(roots[298]!);
+      for (let round = 0; round < 60 && marks(roots[298]!) !== "mtrl-rtl"; round++) {
+        await change(other);
+        while (channel.held.length) channel.held.shift()!();
+      }
+      expect(marks(roots[298]!)).toBe("mtrl-rtl");
+    } finally {
+      channel.restore();
+    }
+    release();
+  });
+});
