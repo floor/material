@@ -611,6 +611,7 @@
     "fab-menu-ripple:check": "bun run scripts/check-fab-menu-ripple.ts",
     "fab-menu-position:check": "bun run scripts/check-fab-menu-position.ts",
     "fab-menu-items:check": "bun run scripts/check-fab-menu-items.ts",
+    "fab-list-escape:check": "bun run scripts/check-fab-list-escape.ts",
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",

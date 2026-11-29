@@ -412,7 +412,16 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   };
 
   const toggle = (event?: Event) => opened ? close() : open(event);
-  button.addEventListener("click", toggle);
+  button.addEventListener("click", (event) => {
+    if (opened) {
+      close();
+      return;
+    }
+    // WebKit may leave focus outside the FAB on a pointer click. The list's
+    // Escape handling is local, so put focus on its trigger before opening.
+    if (presentation === "list" && event.detail > 0) button.focus({ preventScroll: true });
+    open(event);
+  });
 
   // The FAB, now the close button, keeps focus; the keys go into the list.
   button.addEventListener("keydown", (event) => {
