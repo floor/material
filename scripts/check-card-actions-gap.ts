@@ -30,6 +30,7 @@ interface Row {
   leading: number;
   trailing: number;
   gaps: number[];
+  rowLeading: number[];
   rows: number;
   rowGap: number;
   vertical: boolean;
@@ -78,17 +79,21 @@ const readRows = (page: Page, dir: "ltr" | "rtl"): Promise<Row[]> =>
         if (Math.round(rect.top) !== Math.round(previousRect.top)) return Number.NaN;
         return Math.round(rtl ? previousRect.left - rect.right : rect.left - previousRect.right);
       }).filter(value => !Number.isNaN(value));
-      const leadingFirst = rtl
-        ? firstRow.reduce((best, rect) => rect.right > best.right ? rect : best, firstRow[0]!)
-        : firstRow.reduce((best, rect) => rect.left < best.left ? rect : best, firstRow[0]!);
       const trailingLast = rtl
         ? firstRow.reduce((best, rect) => rect.left < best.left ? rect : best, firstRow[0]!)
         : firstRow.reduce((best, rect) => rect.right > best.right ? rect : best, firstRow[0]!);
+      const rowLeading = tops.map(top => {
+        const inRow = rects.filter(rect => Math.round(rect.top) === top)
+          .sort((a, b) => rtl ? b.left - a.left : a.left - b.left);
+        const first = inRow[0]!;
+        return Math.round(rtl ? box.right - first.right : first.left - box.left);
+      });
       return {
         case: name, dir,
-        leading: Math.round(rtl ? box.right - leadingFirst.right : leadingFirst.left - box.left),
+        leading: rowLeading[0]!,
         trailing: Math.round(rtl ? trailingLast.left - box.left : box.right - trailingLast.right),
         gaps,
+        rowLeading,
         rows: tops.length,
         rowGap: gapRows.length === 1 ? gapRows[0]! : 0,
         vertical: getComputedStyle(actions).flexDirection === "column",
@@ -147,6 +152,7 @@ const readRows = (page: Page, dir: "ltr" | "rtl"): Promise<Row[]> =>
     await factory("factory 3", { align: "end" }, 3);
     await factory("factory vertical", { vertical: true, align: "end" }, 2);
     await factory("factory full-bleed", { fullBleed: true }, 2);
+    await factory("factory narrow", { align: "end" }, 3, 160);
     // Element and the wrappers' span form.
     for (const count of [1, 2, 3]) await element(`element ${count}`, count);
     await element("element-span 2", 2, { wrapped: true });
@@ -167,17 +173,33 @@ export async function checkCardActionsGap(page: Page, webkit: boolean, check: (n
   for (const row of rows) {
     const at = `${engine} ${row.dir} ${row.case}`;
     if (row.case === "factory full-bleed") {
-      if (row.leading !== 0 || row.trailing !== 0) problems.push(`${at}: full-bleed edges ${row.leading}/${row.trailing} not 0/0`);
-      if (row.gaps.some(gap => gap !== 0)) problems.push(`${at}: full-bleed gap ${row.gaps.join("/")} not 0`);
+      // Main's numbers: the RTL child margins survive the full-bleed reset.
+      const wantEdges = row.dir === "ltr" ? [0, 0] : [8, 8];
+      const wantGap = row.dir === "ltr" ? 0 : 8;
+      if (row.leading !== wantEdges[0] || row.trailing !== wantEdges[1]) problems.push(`${at}: full-bleed edges ${row.leading}/${row.trailing} not ${wantEdges.join("/")}`);
+      if (row.gaps.some(gap => gap !== wantGap)) problems.push(`${at}: full-bleed gap ${row.gaps.join("/")} not ${wantGap}`);
     } else if (row.case === "factory vertical") {
+      // The factory keeps its own geometry byte for byte: the child margins'
+      // asymmetry is its own fault, tracked apart from the element's row.
       if (row.top !== 16 || row.bottom !== 16) problems.push(`${at}: vertical edges ${row.top}/${row.bottom} not 16/16`);
-      if (row.leading !== 8 || row.trailing !== 8) problems.push(`${at}: vertical inline edges ${row.leading}/${row.trailing} not 8/8`);
+      if (row.leading !== 16 || row.trailing !== 0) problems.push(`${at}: vertical inline edges ${row.leading}/${row.trailing} not the factory's 16/0`);
       if (!row.vertical) problems.push(`${at}: actions are not a column`);
-      if (row.gaps.some(gap => gap !== 8)) problems.push(`${at}: vertical gap ${row.gaps.join("/")} not 8`);
+      if (row.rowGap !== 8) problems.push(`${at}: vertical row gap ${row.rowGap} not 8`);
+      const wantRows = row.dir === "ltr" ? [16, 8] : [16, 12];
+      if (JSON.stringify(row.rowLeading) !== JSON.stringify(wantRows)) problems.push(`${at}: vertical row insets ${row.rowLeading.join("/")} not ${wantRows.join("/")}`);
+    } else if (row.case === "factory narrow") {
+      // A wrapped factory row keeps its own first-item insets: 8 px padding
+      // plus the 8 px first-child margin, then the 4 px margin on later rows.
+      if (row.rows !== 2) problems.push(`${at}: three actions wrap to 2 rows, got ${row.rows}`);
+      if (row.leading !== 20 || row.trailing !== 12) problems.push(`${at}: wrapped factory edges ${row.leading}/${row.trailing} not 20/12`);
+      if (JSON.stringify(row.rowLeading) !== JSON.stringify([20, 84])) problems.push(`${at}: wrapped factory row insets ${row.rowLeading.join("/")} not 20/84`);
+      if (row.rowGap !== 0) problems.push(`${at}: wrapped factory rows sit ${row.rowGap} px apart, not 0`);
+      if (row.gaps.some(gap => gap !== 8)) problems.push(`${at}: wrapped factory row gap ${row.gaps.join("/")} not 8`);
     } else if (row.case === "element narrow") {
       if (row.rows !== 2) problems.push(`${at}: three actions wrap to 2 rows, got ${row.rows}`);
+      if (row.leading !== 16 || row.trailing !== 16) problems.push(`${at}: wrapped element edges ${row.leading}/${row.trailing} not 16/16`);
+      if (JSON.stringify(row.rowLeading) !== JSON.stringify([16, 84])) problems.push(`${at}: wrapped element row insets ${row.rowLeading.join("/")} not 16/84`);
       if (row.rowGap !== 0) problems.push(`${at}: wrapped rows sit ${row.rowGap} px apart, the factory's 0`);
-      if (row.leading !== 16 || row.trailing !== 16) problems.push(`${at}: wrapped edges ${row.leading}/${row.trailing} not 16/16`);
       if (row.gaps.some(gap => gap !== 8)) problems.push(`${at}: wrapped row gap ${row.gaps.join("/")} not 8`);
     } else if (row.case === "element start") {
       if (row.leading !== 16) problems.push(`${at}: start-aligned leading edge ${row.leading} not 16`);

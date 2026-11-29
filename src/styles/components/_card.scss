@@ -310,38 +310,79 @@ $component: '#{base.$prefix}-card';
   &__actions {
     display: flex;
     flex-wrap: wrap;
-    // The gap is the container's, not the children's: the element's only child
-    // is a display:contents slot, so a child margin reaches nothing, and the
-    // framework wrappers put the slotted children in a display:contents span.
-    // 16dp to the edge is the card's own left/right padding
-    // (m3.material.io/components/cards/specs, "Measurements").
-    padding: 8px 16px;
-    column-gap: 8px;
+    padding: 8px;
     align-items: center;
-
+    
     > * {
-      margin: 0;
+      margin: 0 4px;
+
+      &:first-child {
+        margin-left: 8px;
+      }
+
+      &:last-child {
+        margin-right: 8px;
+      }
+
+      @include m.rtl {
+        &:first-child {
+          margin-left: 4px;
+          margin-right: 8px;
+        }
+
+        &:last-child {
+          margin-right: 4px;
+          margin-left: 8px;
+        }
+      }
+    }
+    
+    // The element's row holds the actions slot, and a slot is display:
+    // contents, so the child margins above reach nothing. A row whose only
+    // child is a slot carries the gap and the edge itself: 8dp between
+    // actions and the card's own 16dp left/right padding
+    // (m3.material.io/components/cards/specs, "Measurements"). The factory's
+    // buttons are not a slot, so its row keeps the margins above and does not
+    // move.
+    &:has(> slot) {
+      padding: 8px 16px;
+      column-gap: 8px;
     }
 
     // Full-bleed actions
     &--full-bleed {
       padding: 0;
-      column-gap: 0;
-
+      
       > * {
+        margin: 0;
         border-radius: 0;
         flex: 1 1 auto;
+        
+        &:first-child {
+          margin-left: 0;
+        }
+        
+        &:last-child {
+          margin-right: 0;
+        }
       }
     }
-
+    
     // Vertical actions
     &--vertical {
       flex-direction: column;
-      padding: 16px 8px;
-      row-gap: 8px;
-
+      
       > * {
         width: 100%;
+        margin: 4px 0;
+        
+        &:first-child {
+          margin-top: 8px;
+        }
+        
+        &:last-child {
+          margin-bottom: 8px;
+        }
       }
     }
     
