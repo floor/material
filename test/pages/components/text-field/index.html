@@ -128,7 +128,7 @@
     measureReconnect(`Rebuilt ${rebuilt} · Kept values ${kept} · `);
   });
   reconnectForm.addEventListener("input", () => measureReconnect());
-  reconnectForm.addEventListener("reset", () => queueMicrotask(() => measureReconnect()));
+  reconnectForm.addEventListener("reset", () => requestAnimationFrame(() => measureReconnect()));
   measureReconnect();
 
   const samples = [
