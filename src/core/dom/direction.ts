@@ -383,7 +383,12 @@ const tell = (element: Seen, rtl: boolean): void => {
     try {
       callback(rtl);
     } catch (error) {
-      reportError(error);
+      // The platform's uncaught report; an embedding with no reporter (an
+      // older document with a DOM, or a test that removed it) gets the same
+      // outcome without unwinding: the throw is deferred to a microtask,
+      // which the platform reports as an uncaught exception. No timer.
+      if (typeof reportError === "function") reportError(error);
+      else queueMicrotask(() => { throw error; });
     }
   });
   // A listener may have mounted a waiting root where no record reports it.
