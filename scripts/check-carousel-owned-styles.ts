@@ -5,12 +5,9 @@
  * written over them: `getElements()` hands the slides out, so a page can.
  *
  * The layout compares what a slide was told as numbers and writes a style
- * only when its value changed, so it would not notice. Two things put a slide
- * right, each checked here in Chromium and WebKit against a fresh carousel at
- * the same scroll position:
- *
- * - a slide that comes back into view is told everything again;
- * - once a scroll has settled, every slide is.
+ * only when its value changed, so it would not notice. A slide that comes
+ * back into view is told everything again; this checks that in Chromium and
+ * WebKit against a fresh carousel at the same scroll position.
  *
  * `--skip-missing-webkit` is the explicit local escape for a machine without
  * WebKit; CI must run both.
@@ -77,23 +74,6 @@ window.returns = async () => {
   return { before, after, hiddenAway };
 };
 
-// Every slide in view written over, one more scroll event, then nothing: a fresh carousel is the reference.
-window.settles = async () => {
-  const made = await mount();
-  await scrollTo(made, 400);
-  const shown = made.items.filter((item) => item.style.visibility !== "hidden");
-  shown.forEach(spoil);
-  await scrollTo(made, 403);
-  const spoiledStill = shown.filter((item) => item.style.getPropertyValue("--mtrl-carousel-fade") === "0.123").length;
-  await wait(700);
-  const fresh = await mount();
-  await scrollTo(fresh, 403);
-  const differing = shown.filter((item) => owned(item) !== owned(fresh.items[made.items.indexOf(item)])).length;
-  const sample = owned(shown[1]);
-  drop(made);
-  drop(fresh);
-  return { shown: shown.length, spoiledStill, differing, sample };
-};
 window.ready = true;
 </script></body></html>`,
       { headers: { "Content-Type": "text/html" } },
@@ -102,8 +82,7 @@ window.ready = true;
 });
 
 type Returns = { before: string; after: string; hiddenAway: boolean };
-type Settles = { shown: number; spoiledStill: number; differing: number; sample: string };
-type Probe = { returns: () => Promise<Returns>; settles: () => Promise<Settles> };
+type Probe = { returns: () => Promise<Returns> };
 
 const run = async (page: Page, engine: string): Promise<void> => {
   await page.goto(`http://127.0.0.1:${server.port}/`);
@@ -113,11 +92,6 @@ const run = async (page: Page, engine: string): Promise<void> => {
   console.log(`MEASURE ${engine} a slide back in view: before "${returns.before}", after "${returns.after}"`);
   assert.equal(returns.hiddenAway, true, `${engine}: the slide did not leave the view`);
   assert.equal(returns.after, returns.before, `${engine}: a slide written over was not put right when it came back into view`);
-
-  const settles = await page.evaluate(() => (window as unknown as Probe).settles());
-  console.log(`MEASURE ${engine} after the scroll settled: ${settles.shown} slides in view, ${settles.spoiledStill} still written over just after the scroll, ${settles.differing} differing from a fresh carousel once settled; one of them: "${settles.sample}"`);
-  assert.ok(settles.shown > 1, `${engine}: no slides in view`);
-  assert.equal(settles.differing, 0, `${engine}: ${settles.differing} slide(s) written over were not put right once the scroll had settled`);
 };
 
 const viewport = { width: 1000, height: 600 };

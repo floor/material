@@ -144,7 +144,7 @@ export const withScroll = (config: CarouselConfig) =>
     // every event, the same comparison was most of what a scroll allocated.
     // The slides are handed out (getElements), so a page can write on them:
     // what the layout owns on a slide is all written again when the slide
-    // comes back into view, and on every slide once a scroll has settled.
+    // comes back into view. Outside writes on a visible slide last until then.
     let placed = new WeakMap<HTMLElement, Float64Array>();
     // Where layout() has each slide placed and the shift ranges interpolated:
     // one object and one list for the carousel's life, written on every event.
@@ -438,35 +438,6 @@ export const withScroll = (config: CarouselConfig) =>
       if (index !== currentIndex) {
         currentIndex = index;
         emitChange();
-      }
-    };
-
-    // Once a scroll has settled, every slide is told everything again. One
-    // timer while the carousel scrolls, armed by a scroll event and renewed
-    // while the position still moves: no listener and no timer per event.
-    const HEAL_AFTER = 200;
-    let healTimer = 0;
-    let healAt = 0;
-    // The scroller's own offset, as it stands: compared with itself only, so
-    // its sign under a right-to-left direction does not matter, and nothing
-    // is read from the styles.
-    const offset = (): number => (vertical ? scroller.scrollTop : scroller.scrollLeft);
-    const heal = (): void => {
-      healTimer = 0;
-      const position = offset();
-      if (position !== healAt) {
-        healAt = position;
-        healTimer = window.setTimeout(heal, HEAL_AFTER);
-        return;
-      }
-      for (let i = 0; i < slideElements.length; i++) placed.get(slideElements[i]!)?.fill(NaN);
-      layout();
-    };
-    const scrolled = (): void => {
-      layout();
-      if (!healTimer) {
-        healAt = offset();
-        healTimer = window.setTimeout(heal, HEAL_AFTER);
       }
     };
 
@@ -847,7 +818,7 @@ export const withScroll = (config: CarouselConfig) =>
 
     // ── Wiring ──────────────────────────────────────────────────
 
-    scroller.addEventListener("scroll", scrolled, { passive: true });
+    scroller.addEventListener("scroll", layout, { passive: true });
     scroller.addEventListener("wheel", clearPending, { passive: true });
     setWheel(!!config.wheel);
     scroller.addEventListener("touchstart", handleTouchStart, { passive: true });
@@ -907,8 +878,7 @@ export const withScroll = (config: CarouselConfig) =>
       directionObserver?.disconnect();
       reduceMotion?.removeEventListener?.("change", rebuild);
       clearPending();
-      window.clearTimeout(healTimer);
-      scroller.removeEventListener("scroll", scrolled);
+      scroller.removeEventListener("scroll", layout);
       scroller.removeEventListener("wheel", clearPending);
       scroller.removeEventListener("touchstart", handleTouchStart);
       scroller.removeEventListener("keydown", handleKeyDown);

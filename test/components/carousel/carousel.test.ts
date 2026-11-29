@@ -1106,45 +1106,6 @@ describe('carousel scroll layout: what a slide is told', () => {
     fade: item.style.getPropertyValue('--mtrl-carousel-fade'),
   });
 
-  test('styles written on a slide from outside are put right once the scroll has settled', async () => {
-    const { carousel, scroller, items } = mount();
-    scrollTo(scroller, 400);
-    const shown = items.filter((item) => !told(item).hidden);
-    expect(shown.length).toBeGreaterThan(1);
-    shown.forEach(spoil);
-    scrollTo(scroller, 403);
-    // The scroll stops here. A moment later every slide is told everything again.
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const fresh = mount();
-    scrollTo(fresh.scroller, 403);
-    for (const item of shown) {
-      const twin = fresh.items[items.indexOf(item)]!;
-      expect(owned(item)).toEqual(owned(twin));
-      expect(told(item)).toEqual(told(twin));
-    }
-    for (const made of [fresh.carousel, carousel]) {
-      made.destroy();
-      made.element.remove();
-    }
-  });
-
-  test('while the scroll goes on, nothing is rewritten for a slide whose value did not change; destroy drops the pending heal', async () => {
-    const { carousel, scroller, items } = mount();
-    scrollTo(scroller, 400);
-    const shown = items.filter((item) => !told(item).hidden);
-    shown.forEach(spoil);
-    // Still scrolling: every 100 ms the position moves on, so the heal waits.
-    for (let step = 1; step <= 4; step++) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      scrollTo(scroller, 400 + step);
-    }
-    expect(shown.some((item) => item.style.getPropertyValue('--mtrl-carousel-fade') === '0.123')).toBe(true);
-    carousel.destroy();
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(shown.some((item) => item.style.getPropertyValue('--mtrl-carousel-fade') === '0.123')).toBe(true);
-    carousel.element.remove();
-  });
-
   test('styles written on a slide from outside are put right when the slide comes back into view', () => {
     const { carousel, scroller, items } = mount();
     const last = items[items.length - 1]!;

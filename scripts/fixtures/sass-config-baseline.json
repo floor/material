@@ -83,7 +83,7 @@
     "components/carousel/config.js": "29cb15f8a51def0a85215ac021a708ef72229571109ee7356770849bfa0dca36",
     "components/carousel/constants.js": "3e2ae7cee368f0eba1c49b3349721e70c6000c62e958d3bb23dcaa460b7e4629",
     "components/carousel/features/index.js": "b3f8c0c8feea0d399239cffa58fa071d801192e64b28175fddd0f480cb8531eb",
-    "components/carousel/features/scroll.js": "51ff41759e8250df921eea779a48971540c867bc064e1fe4e54385b65192078d",
+    "components/carousel/features/scroll.js": "cc6fe09051eab0fcd3ddf6dd5e9f2053aa9cbcff962b6506afff7edde847c832",
     "components/carousel/features/slides.js": "f4d016d016d93195f0bc3a41d7e4e3704b32cfe7e2202a40d1e4184dc3fa34bb",
     "components/carousel/index.js": "f8a00febd950f5dade0e77edcf1b1362a58afc354af2352ac11a5b2ba36fd007",
     "components/carousel/keylines.js": "d599f8358a6e4cb1de5703669164d4968a15f740afad8b26fc4b04d81c3b3df7",
