@@ -21,6 +21,7 @@ import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
+import { keepingChecked, radioEdit } from "./keep-checked";
 
 const declaredRadios = (host: HTMLElement): RadioOptionConfig[] => {
   const radioTag = host.localName.replace(/radios$/, "radio");
@@ -137,6 +138,8 @@ const radiosSpec = {
       detail: (payload) => ({ value: (payload as { value: string | null }).value }),
     },
   },
+  keep: keepingChecked(root => radioEdit(root, declaredRadios(root.host as HTMLElement)
+    .filter(option => !option.disabled).map(option => option.value))),
   form: {
     value: (c) => c.getValue(),
     control: validityControl,

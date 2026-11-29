@@ -40,7 +40,7 @@ const unique = (root: ShadowRoot, keep: KeepSpec, key: string): boolean => withK
  * Notes the focused keyed control and the scrolled offsets of a declarative
  * root that is about to be emptied. Null when there is nothing to keep.
  */
-export const capture = (root: ShadowRoot, keep: KeepSpec): Kept | null => {
+export const capture = (root: ShadowRoot, keep: KeepSpec, expire?: () => void): Kept | null => {
   const active = root.activeElement;
   const named = active ? (keep.focus?.(active) ?? null) : null;
   // A key two controls share names neither: it is unique here, or it is not a key.
@@ -79,6 +79,7 @@ export const capture = (root: ShadowRoot, keep: KeepSpec): Kept | null => {
     kept.release();
     kept.focus = null;
     kept.scroll.clear();
+    expire?.();
   });
   return kept;
 };
@@ -90,14 +91,18 @@ export const capture = (root: ShadowRoot, keep: KeepSpec): Kept | null => {
  * nothing does not carry it.
  */
 export interface Keeping {
-  capture: (root: ShadowRoot) => Kept | null;
-  restore: (root: ShadowRoot, kept: Kept) => void;
+  capture: (root: ShadowRoot, expire: () => void) => Upgrade | null;
 }
+
+/** Returns true when the handoff has already synced the form. */
+export type Upgrade = (root: ShadowRoot) => boolean | void;
 
 /** A spec's `keep`: what it can name, bound to the capture and the restore. */
 export const keeping = (keep: KeepSpec): Keeping => ({
-  capture: (root) => capture(root, keep),
-  restore: (root, kept) => restore(root, keep, kept),
+  capture(root, expire) {
+    const kept = capture(root, keep, expire);
+    return kept && (target => restore(target, keep, kept));
+  },
 });
 
 /** Puts a snapshot back on the tree the component has just built. */

@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createSwitch } from "../../../../dist/components/switch/index.js";
 
@@ -29,6 +30,7 @@ scenario(states, {
     return `fill ${track.backgroundColor} · outline ${track.borderTopColor} · handle ${handle.backgroundColor}`;
   },
 });
+upgradeFormScenario(document.getElementById("tp-main") ?? document.querySelector("main"), "switch");
 </script>
 </body>
 </html>

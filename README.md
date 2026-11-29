@@ -634,9 +634,9 @@ The same HTML policy as [Markup and sanitizing](#markup-and-sanitizing) applies 
 
 The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest: measured page sizes for each mode, the limits of the React and Svelte bridges (`Suspense`, context), and how a server-rendered host meets the pre-upgrade stylesheet.
 
-With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. What they change there is lost when the element upgrades: focus is lost, and edited values return to the server defaults. This is about the controls a component builds; a native input the app slots in keeps its node, focus and text.
+With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. Checkboxes, switches and radio groups keep pre-upgrade changes to their checked state. Rebuilt text fields return to their server defaults. A native input slotted by the app keeps its node, focus and text.
 
-Measured in 3.16.13 and 3.17.0-next.2, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. A composition in progress may be interrupted at the upgrade. Controls that need script, such as sliders, do not respond yet.
+The upgrade checks cover Chromium, Firefox and WebKit with plain markup and the four framework bridges. An app’s controlled value takes precedence after upgrade. An edit that returns to the server default behaves like an untouched control. Sliders start responding after upgrade.
 
 A navigation bar or rail now restores focus to the same enabled destination when focus hasn't moved elsewhere. A scrolled rail also keeps its place.
 
