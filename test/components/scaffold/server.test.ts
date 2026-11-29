@@ -78,6 +78,71 @@ describe("one attribute snapshot for the host and the tree", () => {
     expect(markup).toContain('list-label="a&#13;b"');
     expect(markup).toContain('aria-label="a&#13;b"');
   });
+
+  // A getter that changes between reads: the host and the tree must agree, and
+  // each entry reads the property once.
+  const changing = (name: string, first: string, second: string) => {
+    let reads = 0;
+    const record: Record<string, string> = {};
+    Object.defineProperty(record, name, {
+      enumerable: true,
+      get() {
+        reads += 1;
+        return reads === 1 ? first : second;
+      },
+    });
+    return { record, get reads() { return reads; } };
+  };
+
+  test("a layout getter is read once, and the host and the tree agree", () => {
+    const agree = (markup: string) => {
+      expect(markup).toContain('data-layout="feed"');
+      expect(markup).not.toContain('data-layout="list-detail"');
+    };
+    const rendered = changing("layout", "feed", "list-detail");
+    const markup = renderScaffold(rendered.record);
+    expect(rendered.reads).toBe(1);
+    expect(markup).toContain('<m-scaffold layout="feed">');
+    agree(markup);
+    const rooted = changing("layout", "feed", "list-detail");
+    agree(scaffoldRoot(rooted.record));
+    expect(rooted.reads).toBe(1);
+    const templated = changing("layout", "feed", "list-detail");
+    agree(scaffoldTemplate(templated.record));
+    expect(templated.reads).toBe(1);
+  });
+
+  test("a pane getter and a label getter are read once, and the host and the tree agree", () => {
+    const pane = changing("pane", "detail", "list");
+    const paneMarkup = renderScaffold(pane.record);
+    expect(pane.reads).toBe(1);
+    expect(paneMarkup).toContain('pane="detail"');
+    expect(paneMarkup).toContain('data-pane="detail"');
+    expect(paneMarkup).not.toContain('data-pane="list"');
+    const paneRoot = changing("pane", "detail", "list");
+    expect(scaffoldRoot(paneRoot.record)).toContain('data-pane="detail"');
+    expect(paneRoot.reads).toBe(1);
+    const paneTemplate = changing("pane", "detail", "list");
+    expect(scaffoldTemplate(paneTemplate.record)).toContain('data-pane="detail"');
+    expect(paneTemplate.reads).toBe(1);
+
+    const label = changing("list-label", "Alpha", "Beta");
+    const labelMarkup = renderScaffold(label.record);
+    expect(label.reads).toBe(1);
+    expect(labelMarkup).toContain('list-label="Alpha"');
+    expect(labelMarkup).toContain('aria-label="Alpha"');
+    expect(labelMarkup).not.toContain("Beta");
+    const labelRoot = changing("list-label", "Alpha", "Beta");
+    const rooted = scaffoldRoot(labelRoot.record);
+    expect(labelRoot.reads).toBe(1);
+    expect(rooted).toContain('aria-label="Alpha"');
+    expect(rooted).not.toContain("Beta");
+    const labelTemplate = changing("list-label", "Alpha", "Beta");
+    const templated = scaffoldTemplate(labelTemplate.record);
+    expect(labelTemplate.reads).toBe(1);
+    expect(templated).toContain('aria-label="Alpha"');
+    expect(templated).not.toContain("Beta");
+  });
 });
 
 describe("children and the HTML policy", () => {
@@ -134,6 +199,36 @@ describe("children and the HTML policy", () => {
 
   test("an unknown option key is refused", () => {
     expect(() => renderScaffold({}, "", { trusted: CHILDREN } as unknown as object)).toThrow(TypeError);
+  });
+
+  test("a trustedChildren getter is read once", () => {
+    let reads = 0;
+    const options: { trustedChildren?: string } = {};
+    Object.defineProperty(options, "trustedChildren", {
+      enumerable: true,
+      get() {
+        reads += 1;
+        return reads === 1 ? "<b>one</b>" : "<b>two</b>";
+      },
+    });
+    const markup = renderScaffold({}, "", options);
+    expect(reads).toBe(1);
+    expect(markup).toContain("<b>one</b>");
+    expect(markup).not.toContain("<b>two</b>");
+  });
+
+  test("invalid trustedChildren and an unknown option never call the policy", () => {
+    const calls: string[] = [];
+    configureHTML({ sanitize: (html) => { calls.push(html); return html; } });
+    const child = "<div>child</div>";
+    for (const value of [[child], { toString: () => child }, 5, null]) {
+      calls.length = 0;
+      expect(() => renderScaffold({}, child, { trustedChildren: value as unknown as string })).toThrow(TypeError);
+      expect(calls).toEqual([]);
+    }
+    calls.length = 0;
+    expect(() => renderScaffold({}, child, { trusted: child } as unknown as object)).toThrow(TypeError);
+    expect(calls).toEqual([]);
   });
 
   test("the children come out the same through the default renderer's setHTML policy path", async () => {
