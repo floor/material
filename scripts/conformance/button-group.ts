@@ -117,12 +117,12 @@ for (const kind of ["standard", "connected"] as const) {
 cases.push({ id: "standard/m/vertical", mount, config: { kind: "standard", size: "m", orientation: "vertical" }, parts, properties });
 cases.push({ id: "connected/m/vertical", mount, config: { kind: "connected", size: "m", orientation: "vertical" }, parts, properties });
 
-// Pressed: a connected button squares its inner corners to 4 dp while pressed
-// (ConnectedButtonGroupSmallTokens.PressedInnerCornerCornerSize), and a
-// standard group's pressed button widens while its neighbours narrow (m3:
-// "This interaction changes the width, shape, and padding of the selected or
-// activated button, which adjusts the width of buttons directly next to it").
-cases.push({ id: "connected/m/pressed (middle)", state: "pressed", mount, config: { kind: "connected", size: "m" }, parts, properties });
+// Pressed inner corner by size (m3.material.io/components/button-groups/specs,
+// read 2026-11-29): 4dp at xs, s and m, 12dp at l, 16dp at xl. A standard
+// group's pressed button widens while its neighbours narrow.
+for (const size of SIZES) {
+  cases.push({ id: `connected/${size}/pressed (middle)`, state: "pressed", mount, config: { kind: "connected", size }, parts, properties });
+}
 cases.push({ id: "standard/m/pressed (middle)", state: "pressed", mount, config: { kind: "standard", size: "m" }, parts, properties });
 
 // A standard group's toggle swaps its resting shape on selection (round to
