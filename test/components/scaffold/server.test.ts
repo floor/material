@@ -99,11 +99,13 @@ describe("children and the HTML policy", () => {
     expect(empty).toBe(plain.replace(CHILDREN, ""));
   });
 
-  test("an empty children string goes through the policy too", () => {
+  test("an empty children string skips the policy, as the default renderer's sink does", () => {
     const calls: string[] = [];
     configureHTML({ sanitize: (html) => { calls.push(html); return html; } });
-    renderScaffold({}, "");
-    expect(calls).toEqual([""]);
+    const empty = renderScaffold({}, "");
+    renderScaffold({}, "<div slot=\"list\">List</div>");
+    expect(calls).toEqual(["<div slot=\"list\">List</div>"]);
+    expect(empty).toBe(renderScaffold({}, "", { trustedChildren: "" }));
   });
 
   test("trustedChildren is written as given, byte for byte, and never through the policy", () => {

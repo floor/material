@@ -125,12 +125,15 @@ const treeOptions = (values: ReadonlyMap<string, string>): { layout?: string; pa
  * template, the page rule and the host's attributes are the library's own
  * text. The policy is read from the same module `material` exports
  * `configureHTML` from — there is no state of this entry's own. Its return is
- * written as text; no return is refused, where `renderElement`'s sink clears
- * the element.
+ * written as text, and an empty children string skips it as the default
+ * renderer's sink does; a null or undefined return is refused here, where that
+ * sink throws.
  */
 const throughPolicy = (html: string): string => {
   const policy = getHTMLPolicy();
-  if (!policy) return html;
+  // An empty string writes no markup: the default renderer's sink skips the
+  // policy for it, and so does this one.
+  if (!policy || html === "") return html;
   const result = policy.sanitize(html) as unknown;
   if (typeof result === "string") return result;
   if (result === null || result === undefined) throw new TypeError("The HTML policy returned no markup");
