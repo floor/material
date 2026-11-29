@@ -348,12 +348,27 @@ $component: '#{base.$prefix}-card';
     // contents, so the child margins above reach nothing. A row whose only
     // child is a slot carries the gap and the edge itself: 8dp between
     // actions and the card's own 16dp left/right padding
-    // (m3.material.io/components/cards/specs, "Measurements"). The factory's
-    // buttons are not a slot, so its row keeps the margins above and does not
-    // move.
+    // (m3.material.io/components/cards/specs, Measurements, read 2026-11-29).
     &:has(> slot) {
       padding: 8px 16px;
       column-gap: 8px;
+    }
+
+    // The factory's buttons are not a slot. The same 16dp edge and 8dp gap,
+    // and 8dp between wrapped lines, so each line meets the same edge. The
+    // child margins above would pull a wrapped line 4dp off that edge.
+    // Full-bleed and vertical keep their own rules. A single row stays put:
+    // 16dp of padding replaces 8dp of padding plus the 8dp outer margin.
+    &:not(:has(> slot)):not(&--vertical):not(&--full-bleed) {
+      padding-inline: 16px;
+      column-gap: 8px;
+      row-gap: 8px;
+
+      > *,
+      > *:first-child,
+      > *:last-child {
+        margin-inline: 0;
+      }
     }
 
     // Full-bleed actions
@@ -375,20 +390,35 @@ $component: '#{base.$prefix}-card';
       }
     }
     
-    // Vertical actions
+    // Stacked actions: 8dp of padding plus 8dp of inline margin is 16dp at
+    // both edges, and 8dp between the buttons. The horizontal first/last
+    // margins outrank a shorthand, in either direction, so the inline margin
+    // is set again here.
+    // (m3.material.io/components/cards/specs, Measurements, read 2026-11-29).
     &--vertical {
       flex-direction: column;
-      
+
       > * {
-        width: 100%;
-        margin: 4px 0;
-        
-        &:first-child {
-          margin-top: 8px;
-        }
-        
-        &:last-child {
-          margin-bottom: 8px;
+        box-sizing: border-box;
+        width: calc(100% - 16px);
+        margin-block: 4px;
+      }
+
+      > *:first-child {
+        margin-block-start: 8px;
+      }
+
+      > *:last-child {
+        margin-block-end: 8px;
+      }
+
+      // The direction rule on the shared row is one class heavier than this
+      // block, so the inline margin is repeated on a doubled class.
+      &#{&} {
+        > *,
+        > *:first-child,
+        > *:last-child {
+          margin-inline: 8px;
         }
       }
     }
