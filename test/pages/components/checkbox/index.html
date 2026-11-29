@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Checkbox</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
+import { initPage } from "../../shared/harness.js";
+await initPage({ name: "checkbox" });
+upgradeFormScenario(document.getElementById("tp-main") ?? document.querySelector("main"), "checkbox");
+</script>
+</body>
+</html>
