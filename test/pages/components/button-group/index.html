@@ -5,12 +5,23 @@
 <title>button-group</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  #press-zoom-group { --mtrl-button-group-gap: 8px; }
+  #press-zoom-group::part(button) { width: 220px; font-size: 24px; }
+  #press-zoom-group::part(icon-button) { width: 64px; min-width: 64px; }
+  .press-zoom-scroll { overflow: auto; padding: 12px; }
+  .press-zoom-phone { width: max-content; }
+</style>
 </head>
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { defineButtonGroup } from "../../../../dist/elements/button-group.js";
+import "../../../../dist/elements/css/button-group.js";
+import "../../../../dist/elements/css/icon-button.js";
 import { createButtonGroup } from "../../../../dist/components/button-group/index.js";
 await initPage({ name: "button-group" });
+defineButtonGroup();
 const main = document.getElementById("tp-main");
 const variants = section(main, "Variants & sizes");
 
@@ -62,6 +73,58 @@ scenario(states, {
     button.classList.remove("mtrl-button--active");
     return `${size} resting ${resting} pressed ${held}`;
   }).join(" / "),
+});
+
+const interaction = section(main, "Interaction");
+let phone;
+let zoomControl;
+let group;
+scenario(interaction, {
+  title: "Press a button in a zoomed group",
+  lookFor: "hold Get started and watch its width and the label readout",
+  expected: "the part widths stay 64, 220 and 64 px before scaling. Get started stays fully readable.",
+  mount: (body) => {
+    const label = document.createElement("label");
+    label.textContent = "CSS zoom ";
+    zoomControl = document.createElement("select");
+    for (const zoom of [0.65, 0.8, 0.84109, 1, 1.25, 2]) {
+      zoomControl.add(new Option(`${zoom}×`, String(zoom), false, zoom === 0.84109));
+    }
+    label.append(zoomControl);
+
+    const scroll = document.createElement("div");
+    scroll.className = "press-zoom-scroll";
+    phone = document.createElement("div");
+    phone.className = "press-zoom-phone";
+    phone.style.zoom = zoomControl.value;
+    zoomControl.addEventListener("change", () => { phone.style.zoom = zoomControl.value; });
+
+    group = document.createElement("m-button-group");
+    group.id = "press-zoom-group";
+    group.setAttribute("size", "l");
+    group.setAttribute("variant", "tonal");
+    const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+    for (const name of ["Accessibility", "Get started", "Language"]) {
+      const item = document.createElement("m-button-group-item");
+      if (name === "Get started") {
+        item.textContent = name;
+      } else {
+        item.setAttribute("aria-label", name);
+        item.setAttribute("icon", icon);
+      }
+      group.append(item);
+    }
+    phone.append(group);
+    scroll.append(phone);
+    body.append(label, scroll);
+  },
+  measure: () => {
+    const surface = group.shadowRoot.querySelector(".mtrl-button-group");
+    const button = surface.querySelector(".mtrl-button");
+    const label = button.querySelector(".mtrl-button__text");
+    const width = element => element.getBoundingClientRect().width.toFixed(2);
+    return `${button.matches(":active") ? "Held" : "Resting"} · group ${width(surface)} px · Get started ${width(button)} px (expected ${(220 * Number(zoomControl.value)).toFixed(2)}) · label ${label.scrollWidth}/${label.clientWidth} px`;
+  },
 });
 </script>
 </body>
