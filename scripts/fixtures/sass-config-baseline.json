@@ -705,6 +705,7 @@
     "solid/progress.js": "4f7ea87a4beab4ac18f152fa9391b62d736123aa3c6c7b8b656859e3694916b2",
     "solid/radio.js": "b829057a5158049090d5f762b078e5501417736f1e73fdf676b21cceb2148f0e",
     "solid/radios.js": "6a28eb62a19ea0bb2ef3c1109d2f155dc6f0c1f32edbbc52ced75763894e0a3a",
+    "solid/scaffold.js": "4f0a50a157bf213e22124673a0d0b5e54fbae800132c9d2ffb4e16db9565e448",
     "solid/search-suggestion.js": "cfdb36883fccfdd60857406a3e61a330ca7673116d4b26e10b94af8d49fd0723",
     "solid/search.js": "f881ee936710d28e8d3f98bcecbe4f37d05af23554373ad1966b83d134d4bd41",
     "solid/select-option.js": "1a66e11abab96343aadaf2543ff6c3b54ac4096a385a6aaeab8a2b39f0d72b76",

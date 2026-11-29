@@ -6,7 +6,7 @@ import { buildAdapterFixture, frameworks, type FixtureMode, type Framework } fro
 const baseline = process.argv.includes("--baseline");
 type Fixture = Awaited<ReturnType<typeof buildAdapterFixture>>;
 type Served = Awaited<ReturnType<Fixture["render"]>>;
-const shippedFrameworks: readonly Framework[] = ["react", "vue"];
+const shippedFrameworks: readonly Framework[] = ["react", "vue", "solid"];
 const enabled = baseline ? frameworks : shippedFrameworks;
 const only = process.argv.find(arg => arg.startsWith("--framework="))?.split("=")[1];
 const active = only ? enabled.filter(framework => framework === only) : enabled;
@@ -20,6 +20,21 @@ for (const framework of active) {
   noWriter.set(framework, await fixture.render("route", "script-only"));
 }
 for (const [framework, fixture] of fixtures) standalone.set(framework, await fixture.render("route", "standalone"));
+if (!baseline) {
+  const globals = globalThis as unknown as Record<symbol, unknown>;
+  const key = Symbol.for("mtrl.scaffold.ssr");
+  const writer = globals[key];
+  delete globals[key];
+  try {
+    for (const fixture of fixtures.values()) {
+      await assert.rejects(fixture.render("route", "bridge-only"), {
+        message: "Import material/components/scaffold/server to render Scaffold.",
+      });
+    }
+  } finally {
+    globals[key] = writer;
+  }
+}
 for (const [framework, fixture] of fixtures) {
   if (baseline || !fixture.otherTags) continue;
   const before = await fixture.otherTags();
@@ -48,7 +63,8 @@ const server = Bun.serve({
     const { head } = served;
     let { body } = served;
     if (url.searchParams.has("client")) body = "";
-    if (url.searchParams.has("no-rule")) body = body.replace(`<style>${pageRule}</style>`, "");
+    if (url.searchParams.has("no-rule")) body = body.replace(/<style(?:\s[^>]*)?>[\s\S]*?<\/style>/g, style =>
+      style.slice(style.indexOf(">") + 1, -8) === pageRule ? "" : style);
     if (url.searchParams.has("delegated")) body = body.replace('<template shadowrootmode="open">', '<template shadowrootmode="open" shadowrootdelegatesfocus>');
     const app = `<div id="root" style="width:500px;height:400px">${body}</div>`;
     const shell = url.searchParams.has("scope")
@@ -238,6 +254,8 @@ try {
         for (const [mode, attribute, selected] of [
           ["default-only", "detail", "detail"], ["live-only", "detail", "detail"],
           ["both", "list", "list"], ["neither", null, "list"], ["invalid", "feed", "list"],
+          ...(framework === "solid" ? [["solid-null", null, "list"] as const] : []),
+          ...(framework === "vue" ? [["vue-model", "detail", "detail"] as const] : []),
         ] as const) {
           await check(`${name} served pane ${mode}`, async () => {
             const page = await browser.newPage({ javaScriptEnabled: false });
@@ -293,7 +311,7 @@ try {
               window.fixtureEvents.length = 0;
               window.updateFixture("label", "Updated list");
               await frame();
-              const label = element.getAttribute("list-label");
+              const label = element.getAttribute("title");
               const afterLabel = sample();
               window.updateFixture("default", "feed");
               await frame();

@@ -7,8 +7,9 @@ import { componentSource } from "../svelte-package";
 export const frameworks = ["react", "vue", "solid", "svelte"] as const;
 export type Framework = (typeof frameworks)[number];
 export type FixtureMode = "default" | "accept" | "refuse" | "route" | "wrong"
-  | "default-only" | "live-only" | "both" | "neither" | "invalid" | "nested" | "style-only";
-export type ServerSetup = "normal" | "standalone" | "script-only";
+  | "default-only" | "live-only" | "both" | "neither" | "invalid" | "nested" | "style-only"
+  | "solid-null" | "vue-model";
+export type ServerSetup = "normal" | "standalone" | "script-only" | "bridge-only";
 
 const root = resolve(import.meta.dir, "../..");
 const path = (file: string) => JSON.stringify(join(root, file));
@@ -45,13 +46,14 @@ const controlled = mode => mode === "accept" || mode === "refuse" || mode === "r
 const initial = mode => mode === "route" ? "detail" : "list";
 const defaultFor = mode => ({
   "default-only": "detail", "live-only": undefined, both: "list", neither: undefined, invalid: "feed",
-})[mode] ?? (["live-only", "neither"].includes(mode) ? undefined : initial(mode));
-const liveFor = (mode, pane) => mode === "live-only" || mode === "both" ? "detail" : controlled(mode) ? pane : undefined;
+})[mode] ?? (["live-only", "neither", "vue-model"].includes(mode) ? undefined : initial(mode));
+const solidDefaultFor = mode => mode === "solid-null" ? null : defaultFor(mode);
+const liveFor = (mode, pane) => mode === "live-only" || ["both", "solid-null"].includes(mode) ? "detail" : controlled(mode) ? pane : undefined;
 `;
 
 const serverSetup = (framework: Framework, baseline: boolean) => baseline ? "" : `
-  if (setup !== "script-only") await import("material/components/scaffold/server");
-  if (setup === "normal") await import("material/ssr/${framework}");
+  if (setup === "normal" || setup === "standalone") await import("material/components/scaffold/server");
+  if (setup === "normal" || setup === "bridge-only") await import("material/ssr/${framework}");
 `;
 
 function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string {
@@ -66,13 +68,13 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
     export function App({ mode }) {
       const [pane, setPane] = useState(initial(mode));
       const [defaultPane, setDefault] = useState(defaultFor(mode));
-      const [listLabel, setLabel] = useState(undefined);
+      const [title, setLabel] = useState(undefined);
       useEffect(() => { window.updateFixture = (key, value) =>
         flushSync(() => (key === "default" ? setDefault(value) : setLabel(value))); }, []);
       const change = handlers(mode, next => flushSync(() => setPane(next)));
       if (mode === "style-only") return h(Scaffold, { layout: "list-detail" });
       return h(Scaffold, {
-        layout: "list-detail", defaultPane, listLabel, pane: liveFor(mode, pane),
+        layout: "list-detail", defaultPane, title, pane: liveFor(mode, pane),
         onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
         list: h("div", null, h("input", { id: "list-input", defaultValue: "list value" }), h(Button, { id: "nested" }, "Nested")),
         detail: mode === "nested" ? h(Scaffold, { id: "inner", layout: "feed", feed: h("p", null, "Inner") })
@@ -108,14 +110,15 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       return createSSRApp({ setup() {
         const pane = ref(initial(mode));
         const defaultPane = ref(defaultFor(mode));
-        const listLabel = ref(undefined);
+        const title = ref(undefined);
         onMounted(() => { window.updateFixture = (key, value) => {
           if (key === "default") defaultPane.value = value;
-          else listLabel.value = value;
+          else title.value = value;
         }; });
         const change = handlers(mode, next => { pane.value = next; });
         return () => h(Scaffold, {
-          layout: "list-detail", defaultPane: defaultPane.value, listLabel: listLabel.value, pane: liveFor(mode, pane.value),
+          layout: "list-detail", defaultPane: defaultPane.value, title: title.value, pane: mode === "vue-model" ? "list" : liveFor(mode, pane.value),
+          modelValue: mode === "vue-model" ? "detail" : undefined,
           onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
         }, {
           list: () => h("div", null, [h("input", { id: "list-input" }), h(MButton, { id: "nested" }, () => "Nested")]),
@@ -142,7 +145,7 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       fixture.mount(target);
     }`;
   return `
-    import { createComponent, createSignal } from "solid-js";
+    import { createComponent, createSignal, onMount } from "solid-js";
     import { Dynamic, generateHydrationScript, renderToString, hydrate as hydrateSolid } from "solid-js/web";
     ${scaffold}
     import { Button } from "material/solid";
@@ -150,12 +153,16 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
     const native = (tag, props) => createComponent(Dynamic, { component: tag, ...props });
     function App({ mode }) {
       const [pane, setPane] = createSignal(initial(mode));
+      const [defaultPane, setDefault] = createSignal(solidDefaultFor(mode));
+      const [title, setLabel] = createSignal(undefined);
+      onMount(() => { window.updateFixture = (key, value) => (key === "default" ? setDefault(value) : setLabel(value)); });
       const change = handlers(mode, setPane);
       return createComponent(Scaffold, {
-        layout: "list-detail", defaultPane: defaultFor(mode), get pane() { return liveFor(mode, pane()); },
+        layout: "list-detail", get defaultPane() { return defaultPane(); }, get title() { return title(); },
+        get pane() { return liveFor(mode, pane()); },
         onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
         get list() { return native("div", { children: [
-          native("input", { id: "list-input", value: "list value" }),
+          native("input", { id: "list-input" }),
           createComponent(Button, { id: "nested", children: "Nested" }),
         ] }); },
         get detail() { return mode === "nested"
@@ -167,6 +174,12 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
     export async function render(mode, setup) {
       ${setup}
       return { body: renderToString(() => createComponent(App, { mode })), head: generateHydrationScript() };
+    }
+    export async function otherTags() {
+      await import("material/ssr/solid");
+      const bridge = globalThis[Symbol.for("mtrl.ssr")];
+      const tags = ["m-button", "m-text-field", "m-app-bar", "x-button", "x-app-bar"];
+      return tags.map(tag => renderToString(() => bridge.solid(tag, { id: "probe" }, "Probe", tag[0])));
     }
     export function hydrate(target, mode) {
       hydrateSolid(() => createComponent(App, { mode }), target);

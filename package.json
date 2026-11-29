@@ -452,6 +452,10 @@
       "types": "./dist/solid/index.d.ts",
       "import": "./dist/solid/index.js"
     },
+    "./solid/scaffold": {
+      "types": "./dist/solid/scaffold.d.ts",
+      "import": "./dist/solid/scaffold.js"
+    },
     "./svelte": {
       "types": "./dist/svelte/index.d.ts",
       "svelte": "./dist/svelte/index.js",

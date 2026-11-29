@@ -2,6 +2,7 @@
 const adapterTargets = {
   "./react/scaffold": { types: "./dist/react/scaffold.d.ts", import: "./dist/react/scaffold.js" },
   "./vue/scaffold": { types: "./dist/vue/scaffold.d.ts", import: "./dist/vue/scaffold.js" },
+  "./solid/scaffold": { types: "./dist/solid/scaffold.d.ts", import: "./dist/solid/scaffold.js" },
 } as const;
 
 export const scaffoldAdaptersCheck = "scaffold-adapters:check";

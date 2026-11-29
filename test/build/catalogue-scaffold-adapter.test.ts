@@ -46,3 +46,16 @@ test("the Vue allowance names only the Vue scaffold implementation and declarati
   expect(scaffoldAdapterAdditions({ ...vue, members: new Set(["dist/vue/scaffold.js"]) }).problems).toHaveLength(1);
   expect(scaffoldAdapterAdditions({ ...vue, exports: { [vueKey]: targets } }).problems).toHaveLength(1);
 });
+
+test("the Solid allowance admits its own entry pair and requires the browser check", () => {
+  const solidKey = "./solid/scaffold";
+  const solid = { ...shipment,
+    exports: { [solidKey]: { types: "./dist/solid/scaffold.d.ts", import: "./dist/solid/scaffold.js" } },
+    members: new Set(["dist/solid/scaffold.js", "dist/solid/scaffold.d.ts", "dist/solid/index.js"]),
+  };
+  const additions = scaffoldAdapterAdditions(solid);
+  expect([...additions.keys]).toEqual([solidKey]);
+  expect([...additions.members]).toEqual(["dist/solid/scaffold.d.ts", "dist/solid/scaffold.js"]);
+  expect(scaffoldAdapterAdditions({ ...solid, scripts: {} }).problems).toHaveLength(1);
+  expect(scaffoldAdapterAdditions({ ...solid, exports: { [solidKey]: targets } }).problems).toHaveLength(1);
+});

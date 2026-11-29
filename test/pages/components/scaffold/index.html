@@ -26,6 +26,7 @@ import { createButton } from "../../../../dist/components/button/index.js";
 import "../../../../dist/elements/css/scaffold.js";
 import { defineScaffold } from "../../../../dist/components/scaffold/element.js";
 import { renderScaffold } from "../../../../dist/components/scaffold/server.js";
+import { mount as mountSolid } from "./solid-example.js";
 
 defineScaffold();
 const main = await initPage({ name: "scaffold" });
@@ -174,6 +175,26 @@ scenario(section(main, "Interaction"), {
       toggle.querySelector(".mtrl-button__text, span")?.replaceChildren(`Refuse: ${refuse ? "on" : "off"}`);
     });
     phone.row.append(toggle);
+  },
+});
+
+let solid;
+let lastSolidEvent = "none";
+let defaultChanges = 0;
+scenario(section(main, "Interaction"), {
+  title: "Scaffold mounted through Solid",
+  lookFor: "Open Detail, then press Change the default. Tab to Back to List and press Enter.",
+  expected: "Changing the default leaves Detail shown with no new pane event. Back returns to List and reports one pane change.",
+  measure: () => solid ? `Shown: ${solid.scaffold.pane} · pane attribute: ${solid.scaffold.getAttribute("pane")} · default changes: ${defaultChanges} · last event: ${lastSolidEvent}` : "Mounting",
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "412px";
+    body.append(button("Change the default", () => {
+      defaultChanges++;
+      solid.changeDefault();
+    }), stage(frame));
+    solid = mountSolid(frame, event => { lastSolidEvent = `${event.type} ${event.detail.pane}`; });
   },
 });
 
