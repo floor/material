@@ -200,13 +200,14 @@ const watch = (element: Seen): void => {
 };
 
 const readFactory = (element: Seen): void => {
+  // Where it is followed comes first: a listener that moves the root while it
+  // is told leaves a removal record behind, and that record's callback reads
+  // the tree it landed in.
+  watch(element);
   const nearest = element.closest("[dir]");
   const dir = nearest?.getAttribute("dir");
   element._m = 2;
   reflect(element, dir === "rtl", dir === "ltr" && !!nearest?.closest("[dir=rtl]"));
-  // Where it was read is where it is followed: a root may have reached a
-  // shadow tree no record came from.
-  watch(element);
 };
 
 /**
@@ -371,9 +372,27 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
 };
 
 const tell = (element: Seen, rtl: boolean): void => {
-  if (element._c && rtl !== element._r) {
-    element._r = rtl;
-    element._c.forEach((callback) => callback(rtl));
+  if (!element._c || rtl === element._r) return;
+  element._r = rtl;
+  // One listener's exception is reported, never unwound: the listeners after
+  // it still run, the roots beside it in the same callback still reflect, and
+  // the waiting pass's continuation chain is not left mid-step. `reportError`
+  // is the platform's "uncaught" report — the page's error event, exactly as
+  // an exception thrown from a task would be — so a test can count it.
+  element._c.forEach((callback) => {
+    try {
+      callback(rtl);
+    } catch (error) {
+      reportError(error);
+    }
+  });
+  // A listener may have mounted a waiting root where no record reports it.
+  // The pass starts even when the callback that delivered is not the
+  // observer's own (the settle microtask, a host read), so the root is not
+  // left for the next document change.
+  if (waiting.size) {
+    waitingAgain = true;
+    finishWaiting();
   }
 };
 

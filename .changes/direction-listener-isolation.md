@@ -1,0 +1,3 @@
+Section: Fixed
+
+**Direction listeners never unwind the pass.** A direction listener that threw used to abort the delivery: the listeners after it were skipped, the root beside it in the same mutation batch kept a stale class, and an exception inside the waiting pass latched its continuation chain for the rest of the page. Each listener now runs isolated — its exception is reported through the platform's uncaught report (`reportError`) and the delivery continues — and a listener that mounts a waiting root where no mutation record reaches it starts the pass itself. A root is watched before it is read, so a listener that moves it to another unwatched shadow tree is read where it lands.
