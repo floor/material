@@ -437,6 +437,33 @@ try {
     checked += 8;
   }
 
+  // What the trim must not have changed, on a mounted scaffold in a plain page (no
+  // development mode): a value that is not a name is refused without throwing, and the
+  // size is one of the five words whatever the property it is read from holds.
+  {
+    const plain = await open({ frame: 900, layout: "supporting-pane" });
+    const refused = await plain.page.evaluate(() => {
+      const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+      const odd = Symbol("unknown") as never;
+      const tried: string[] = [];
+      for (const [name, call] of [["show", () => scaffold.show(odd)], ["setPane", () => scaffold.setPane(odd)], ["setSupporting", () => scaffold.setSupporting(odd)]] as const) {
+        try {
+          const result = call();
+          tried.push(`${name}:${result === false ? "false" : result === scaffold ? "itself" : "other"}`);
+        } catch (error) {
+          tried.push(`${name}:threw ${(error as Error).name}`);
+        }
+      }
+      return { tried, pane: scaffold.getPane(), visible: scaffold.getVisible() };
+    });
+    assert.deepEqual(refused, { tried: ["show:false", "setPane:itself", "setSupporting:itself"], pane: "main", visible: ["main", "supporting"] }, "a Symbol is refused by show, setPane and setSupporting, and nothing throws or changes");
+    assert.equal((await plain.read()).size, "expanded", "the size before the property is spoiled");
+    await plain.page.evaluate(() => { (document.querySelector(".mtrl-scaffold__state") as HTMLElement).style.setProperty("--mtrl-scaffold-size", "oops"); });
+    assert.equal((await plain.read()).size, "compact", "a word that is not a size is answered as compact");
+    await plain.page.close();
+    checked += 3;
+  }
+
   // A factory created with no container and mounted later: its first layout reports
   // nothing, as a factory created in its container does; what follows is reported.
   {

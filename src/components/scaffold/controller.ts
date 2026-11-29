@@ -10,6 +10,8 @@ export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
   feed: ["feed"],
 };
 
+const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
+
 /** A pane's default name for assistive technology: "List", "Detail", "Main", "Supporting", "Feed". */
 export const paneLabel = (pane: ScaffoldPane): string => (pane[0] as string).toUpperCase() + pane.slice(1);
 
@@ -78,10 +80,13 @@ export const createController = (
 
   const rendered = (name: ScaffoldPane): boolean => (cells.get(name) as HTMLElement).getClientRects().length > 0;
   const visible = (): ScaffoldPane[] => order.filter(rendered);
-  // The class the stylesheet's queries wrote; with no layout there is none, and
-  // the answer is the narrowest.
-  const size = (): ScaffoldSize =>
-    (getComputedStyle(state).getPropertyValue(`--${PREFIX}-scaffold-size`).trim() || "compact") as ScaffoldSize;
+  // The class the stylesheet's queries wrote. With no layout there is none, and
+  // anything that is not one of the five words is not a class either: the
+  // answer is then the narrowest.
+  const size = (): ScaffoldSize => {
+    const read = getComputedStyle(state).getPropertyValue(`--${PREFIX}-scaffold-size`).trim() as ScaffoldSize;
+    return SIZES.includes(read) ? read : "compact";
+  };
 
   // The focused element, as the roots the scaffold stands in know it, the
   // innermost first: a shadow root has an active element even when it is
