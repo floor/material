@@ -70,6 +70,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-edges", browsers: "chromium firefox", checks: ["forced-colors-edges:check"] },
+  { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-checked-state:check", "upgrade-text-state:check"] },
@@ -148,6 +149,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
   "listbox:check": ["listbox", "list"],
   "search-input-focus:check": ["search"],
+  "zoom-shadow:check": ["menu", "tooltip", "carousel"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };
