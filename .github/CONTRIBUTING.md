@@ -248,11 +248,11 @@ what stays the same.
 `Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and renders
 as a trailing `Migration: …` sentence in the same bullet. Name the file `<slug>.md`; bullets
 sort by section order and then by filename, so a date prefix sets the order within a section.
-`bun run changelog:check` (which CI runs on every pull request) requires a fragment when the
-diff touches `src/` — directly or by renaming a file out of it — and fails a branch other than
-`release/*` that edits `CHANGELOG.md`. It parses every fragment the change adds or edits, so a
-malformed edit fails on the pull request rather than in the release. A `release/*` branch is
-exempt and may also add a fragment.
+`bun run changelog:check` requires a fragment when a pull request touches `src/`, including
+renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
+`CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
+import stable release sections and links verbatim from its main parent. Its source changes
+on paths already changed by main use the imported release notes.
 
 ## Testing
 

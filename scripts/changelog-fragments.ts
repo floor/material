@@ -23,8 +23,8 @@
  * a fragment merge in either order with no conflict and the same output.
  *
  * The check runs on every pull request: a change under `src/` adds a fragment,
- * and no branch except `release/*` edits CHANGELOG.md. It reads the pull
- * request's base from CHANGELOG_BASE and its branch from GITHUB_HEAD_REF.
+ * and CHANGELOG.md is edited on release branches or when importing the
+ * exact stable release notes from main into next. CI supplies the PR refs.
  */
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -189,31 +189,40 @@ export function assemble(
 /** Fragments are consumed under the release branch; other branches keep them. */
 const isReleaseBranch = (branch: string): boolean => branch === "release" || branch.startsWith("release/") || branch.startsWith("refs/heads/release/");
 
+type MainSync = {
+  allowChangelog: boolean;
+  sourcePaths: ReadonlySet<string>;
+};
+
+const touchedPaths = (changes: readonly Change[]) =>
+  changes.flatMap(change => change.from === undefined ? [change.path] : [change.from, change.path]);
+
 export interface ChangeSet {
   branch: string;
   changes: readonly Change[];
   /** Fragment sources by path, for every fragment the change adds or edits. */
   fragments: ReadonlyMap<string, string>;
+  mainSync?: MainSync;
 }
 
 /** The rules a pull request's diff must satisfy. Returns one message per failure. */
-export function lintChanges({ branch, changes, fragments }: ChangeSet): string[] {
+export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet): string[] {
   const errors: string[] = [];
   // A rename touches both names: a move out of src/ still changed src code,
   // and a move onto CHANGELOG.md is still a direct changelog edit.
-  const touched = changes.flatMap(change => change.from === undefined ? [change.path] : [change.from, change.path]);
+  const touched = touchedPaths(changes);
   const added = changes.filter(change => change.status.startsWith("A"));
   const fragmentsAdded = added.filter(change => isFragment(change.path));
   const fragmentsRemoved = changes.filter(change =>
     isFragment(change.path) ? change.status.startsWith("D") : change.from !== undefined && isFragment(change.from));
-  const srcChanged = touched.some(path => path.startsWith("src/"));
+  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
 
   if (!release) {
-    if (touched.includes("CHANGELOG.md")) {
+    if (touched.includes("CHANGELOG.md") && !mainSync?.allowChangelog) {
       errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
     }
-    if (srcChanged && fragmentsAdded.length === 0) {
+    if (needsFragment && fragmentsAdded.length === 0) {
       errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
     }
     if (fragmentsRemoved.length > 0) {
@@ -231,6 +240,48 @@ export function lintChanges({ branch, changes, fragments }: ChangeSet): string[]
     }
   }
   return errors;
+}
+
+// Ranges include the terminating newlines so removing an import recovers
+// the exact previous file, including spacing and every existing link.
+type ChangelogBlock = { version: string; start: number; content: string };
+
+function changelogBlocks(text: string) {
+  const linkMarker = text.lastIndexOf("\n[Unreleased]: ");
+  const linkStart = linkMarker < 0 ? text.length : linkMarker + 1;
+  const headings = [...text.slice(0, linkStart).matchAll(/^## \[([^\]\n]+)\](?: - \d{4}-\d{2}-\d{2})?\n/gm)];
+  const sections = headings.map((heading, index) => ({
+    version: heading[1]!,
+    start: heading.index,
+    content: text.slice(heading.index, headings[index + 1]?.index ?? linkStart),
+  }));
+  const links = [...text.slice(linkStart).matchAll(/^\[([^\]\n]+)\]: [^\n]+(?:\n|$)/gm)].map(link => ({
+    version: link[1]!,
+    start: linkStart + link.index,
+    content: link[0],
+  }));
+  return { sections, links };
+}
+
+function importsReleasedSections(base: string, head: string, main: string): boolean {
+  const before = changelogBlocks(base);
+  const proposed = changelogBlocks(head);
+  const released = changelogBlocks(main);
+  const existing = new Set([...before.sections, ...before.links].map(block => block.version));
+  const deletions: ChangelogBlock[] = [];
+  for (const section of proposed.sections) {
+    const { version } = section;
+    if (!/^\d+\.\d+\.\d+$/.test(version) || existing.has(version)) continue;
+    if (!released.sections.some(block => block.version === version && block.content === section.content)) continue;
+    const link = proposed.links.find(block => block.version === version);
+    if (!link || !released.links.some(block => block.version === version && block.content === link.content)) continue;
+    existing.add(version);
+    deletions.push(section, link);
+  }
+  for (const block of deletions.sort((left, right) => right.start - left.start)) {
+    head = head.slice(0, block.start) + head.slice(block.start + block.content.length);
+  }
+  return head === base;
 }
 
 // ---------------------------------------------------------------------------
@@ -256,15 +307,39 @@ async function assembleCommand(version: string | undefined, date: string | undef
   console.log(`\nAssembled ${fragments.length} fragment(s) into ${version}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
 }
 
-async function git(args: string[]): Promise<string> {
+async function git(args: string[], options: { encoding?: BufferEncoding; allowNoMatch?: boolean } = {}): Promise<string> {
   const child = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
-    new Response(child.stdout).text(),
+    new Response(child.stdout).arrayBuffer(),
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  if (code !== 0) throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
-  return stdout;
+  if (code !== 0 && !(code === 1 && options.allowNoMatch)) {
+    throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
+  }
+  return Buffer.from(stdout).toString(options.encoding ?? "utf8");
+}
+
+async function verifyMainSync(base: string, head: string, changelogChanged: boolean): Promise<MainSync | string> {
+  const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head])).trim().split(" ");
+  const baseOid = (await git(["rev-parse", base])).trim();
+  if (!firstParent || !mainParent || extra.length || firstParent !== baseOid) {
+    return "the PR tip must be a two-parent merge with the PR base as its first parent";
+  }
+  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowNoMatch: true })).trim();
+  if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
+
+  const common = (await git(["merge-base", base, mainParent])).trim();
+  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, mainParent]));
+  let allowChangelog = !changelogChanged;
+  if (changelogChanged) {
+    // Latin-1 maps the bytes one-to-one, including UTF-8 and line endings.
+    const [before, proposed, released] = await Promise.all([base, head, mainParent].map(
+      ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1" }),
+    ));
+    allowChangelog = importsReleasedSections(before!, proposed!, released!);
+  }
+  return { allowChangelog, sourcePaths: new Set(touchedPaths(mainChanges)) };
 }
 
 async function checkCommand(): Promise<void> {
@@ -277,15 +352,26 @@ async function checkCommand(): Promise<void> {
   const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   const head = process.env.CHANGELOG_HEAD ?? "HEAD";
   const changes = parseNameStatus(await git(["diff", "--name-status", "-z", base, head]));
+  const touched = touchedPaths(changes);
+  const changelogChanged = touched.includes("CHANGELOG.md");
+  const mainSync = process.env.CHANGELOG_BASE_REF === "next" && !isReleaseBranch(branch) &&
+      (changelogChanged || touched.some(path => path.startsWith("src/")))
+    ? await verifyMainSync(base, head, changelogChanged)
+    : undefined;
   const fragments = new Map<string, string>();
   for (const change of changes) {
     // Every fragment that exists after the change is parsed, so an edit to an
     // existing fragment cannot pass here and break the release assembler.
     if (!change.status.startsWith("D") && isFragment(change.path)) {
-      fragments.set(change.path, await readFile(change.path, "utf8"));
+      fragments.set(change.path, await git(["show", `${head}:${change.path}`]));
     }
   }
-  const errors = lintChanges({ branch, changes, fragments });
+  const errors = lintChanges({ branch, changes, fragments, mainSync: typeof mainSync === "object" ? mainSync : undefined });
+  if (changelogChanged && typeof mainSync === "string") {
+    errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
+  } else if (typeof mainSync === "object" && !mainSync.allowChangelog) {
+    errors.push("CHANGELOG.md: a main release import may only add exact stable release sections and links from its main parent");
+  }
   if (errors.length > 0) {
     for (const error of errors) console.error(`changelog:check: ${error}`);
     throw new Error(`${errors.length} changelog rule(s) failed`);
@@ -295,6 +381,10 @@ async function checkCommand(): Promise<void> {
     return;
   }
   const added = changes.filter(change => change.path.startsWith(`${FRAGMENT_DIR}/`) && change.status.startsWith("A")).length;
+  if (typeof mainSync === "object") {
+    console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
+    return;
+  }
   console.log(`changelog:check: ${added} fragment(s); ${changes.some(change => change.path.startsWith("src/")) ? "src/ change has one" : "no src/ change"}`);
 }
 

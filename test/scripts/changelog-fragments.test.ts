@@ -1,5 +1,8 @@
 // test/scripts/changelog-fragments.test.ts
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import {
   assemble,
   SECTION_ORDER,
@@ -217,5 +220,122 @@ describe("the pull request rules", () => {
       .toEqual([".changes/a.md: fragments are deleted by the release assembler, not by a pull request"]);
     expect(rules("fix/x", [change("A", ".changes/bad.md")], new Map([[".changes/bad.md", "No header."]])))
       .toEqual(['.changes/bad.md: expected "Section:" or "Migration:" on line 1, got "No header."']);
+  });
+});
+
+describe("a main release import into next", () => {
+  const preview = assemble(CHANGELOG, [fragment("preview.md", "Changed", "Preview.")], "3.15.0-next.1", "2026-11-16").changelog;
+  const stable = assemble(CHANGELOG, [fragment("fix.md", "Fixed", "Stable fix.")], "3.14.2", "2026-11-17").changelog;
+  const section = stable.slice(stable.indexOf("## [3.14.2]"), stable.indexOf("## [3.14.1]"));
+  const link = stable.split("\n").find(line => line.startsWith("[3.14.2]: "))!;
+  const imported = preview.replace("## [3.14.1]", section + "## [3.14.1]").replace("[3.14.1]:", link + "\n[3.14.1]:");
+
+  function fixture(run: (repo: {
+    commit: (label: string, files: Record<string, string>, parents: string[]) => string;
+    check: (head: string, baseRef?: string) => ReturnType<typeof Bun.spawnSync>;
+    base: string;
+    main: string;
+    common: string;
+  }) => void) {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const common = commit("shared history", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const base = commit("preview", { "CHANGELOG.md": preview, ".changes/preview.md": "Section: Changed\n\nKeep me." }, [common]);
+      const main = commit("stable release", { "CHANGELOG.md": stable, "src/measured.ts": "released" }, [common]);
+      // The import may point to a release older than today's tip of main.
+      git("update-ref", "refs/remotes/origin/main", commit("later main", { "later.txt": "later" }, [main]));
+      const check = (head: string, baseRef = "next") => Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head } },
+      );
+      run({ commit, check, base, main, common });
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }
+
+  const resolved = { "CHANGELOG.md": imported, "src/measured.ts": "released" };
+
+  test("allows the exact stable section, link and main source change on a two-parent merge into next", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", resolved, [base, main]);
+      expect(check(head).stdout.toString()).toContain("verified main merge into next");
+      expect(check(head).exitCode).toBe(0);
+      expect(check(head, "main").exitCode).toBe(1);
+    });
+  });
+
+  test.each([
+    ["invented section", imported.replace("[3.14.2]", "[3.14.3]")],
+    ["edited stable section", imported.replace("Stable fix.", "Stable fix in this PR.")],
+    ["edited stable link", imported.replace(link, link.replace("compare/", "releases/"))],
+    ["existing preview prose", imported.replace("Preview.", "Edited preview.")],
+    ["existing preview link", imported.replace("[Unreleased]:", "[Upcoming]:")],
+  ])("rejects %s", (_reason, changelog) => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("sync", { ...resolved, "CHANGELOG.md": changelog }, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("may only add exact stable release sections and links");
+    });
+  });
+
+  test("rejects an unrelated source path without a fragment", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("sync", { ...resolved, "src/unrelated.ts": "new" }, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("a change under src/ needs one .changes/<slug>.md fragment");
+    });
+  });
+
+  test.each([1, 3, 4])("rejects a release import with %i parents", count => {
+    fixture(({ commit, check, base, main, common }) => {
+      const parents = [base];
+      if (count > 1) parents.push(main);
+      while (parents.length < count) parents.push(commit(`side ${parents.length}`, {}, [common]));
+      const result = check(commit("lookalike", resolved, parents));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("the PR tip must be a two-parent merge");
+    });
+  });
+
+  test("checks the whole PR when the tip is a non-merge commit after an otherwise valid sync", () => {
+    fixture(({ commit, check, base, main }) => {
+      const merge = commit("sync", resolved, [base, main]);
+      const result = check(commit("follow-up", { "after.txt": "later" }, [merge]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("the PR tip must be a two-parent merge");
+      expect(result.stderr.toString()).toContain("a change under src/ needs one .changes/<slug>.md fragment");
+    });
+  });
+
+  test("rejects a second parent outside origin/main history", () => {
+    fixture(({ commit, check, base, common }) => {
+      const stranger = commit("outside main", { "CHANGELOG.md": stable }, [common]);
+      const result = check(commit("lookalike", resolved, [base, stranger]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("the second parent must be an ancestor of origin/main");
+    });
   });
 });
