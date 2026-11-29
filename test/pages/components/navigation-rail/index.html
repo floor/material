@@ -119,7 +119,7 @@ scenario(interaction, {
   },
 });
 
-scenario(section(main, "Interaction"), {
+scenario(interaction, {
   title: "Focus and scroll stay when the element is defined late",
   lookFor: "Press Start, then Tab to the last destination before the countdown ends (the short rail scrolls to show it), and wait. Until it ends the rail is server markup; then the element is defined.",
   expected: "The same destination keeps focus and its focus ring, and the rail stays scrolled where it was.",
