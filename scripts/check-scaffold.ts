@@ -482,7 +482,19 @@ try {
     await steady.resize(500);
     assert.deepEqual(await steady.log(), ["sizechange:compact"], "and the width after it reports its size, not the written pane");
     await steady.page.close();
-    checked += 4;
+
+    // A resize that changes no pane, then a silent write, then a resize that changes
+    // the class: the write is not reported, though the width moved between them.
+    const between = await open({ frame: 700 });
+    await between.resize(710);
+    assert.deepEqual(await between.log(), [], "700 to 710px at one pane reports nothing");
+    await between.page.evaluate(() => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setPane("detail"); });
+    await between.settle();
+    assert.deepEqual(await between.log(), [], "the silent write after it reports nothing");
+    await between.resize(500);
+    assert.deepEqual(await between.log(), ["sizechange:compact"], "500px after it reports its size and no change of panes: detail was the pane shown all along");
+    await between.page.close();
+    checked += 9;
   }
 
   // The 320px warning reads the layout width, not the rendered rectangle: a
