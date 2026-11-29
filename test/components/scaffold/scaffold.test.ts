@@ -231,6 +231,26 @@ describe('a value the app writes', () => {
   });
 });
 
+describe('motion', () => {
+  test('nothing marks the scaffold as moved at creation, a first change does', () => {
+    const untouched = listDetail({ pane: 'detail' });
+    expect(untouched.element.hasAttribute('data-moved')).toBe(false);
+    const requested = listDetail();
+    requested.show('detail');
+    expect(requested.element.hasAttribute('data-moved')).toBe(true);
+    const written = listDetail();
+    written.setPane('detail');
+    expect(written.element.hasAttribute('data-moved')).toBe(true);
+  });
+
+  test('a refused request does not mark it', () => {
+    const scaffold = listDetail();
+    scaffold.on('panerequest', (request: ScaffoldPaneRequest) => request.preventDefault());
+    scaffold.show('detail');
+    expect(scaffold.element.hasAttribute('data-moved')).toBe(false);
+  });
+});
+
 describe('focus', () => {
   test('focus in the pane that hides moves to the container of the pane now selected', () => {
     const field = document.createElement('input');

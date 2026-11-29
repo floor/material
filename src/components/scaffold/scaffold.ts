@@ -131,6 +131,9 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   const apply = (next: ScaffoldPane): void => {
     const held = focusedPane();
     selected = next;
+    // From the first change on, a pane that enters slides in. Never before:
+    // the panes a page loads with do not move.
+    root.setAttribute("data-moved", "");
     root.setAttribute("data-pane", next);
     followFocus(held);
   };

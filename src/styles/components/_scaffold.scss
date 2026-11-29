@@ -41,6 +41,7 @@
 // again when only its padding changes, and kept two panes on load a few pixels
 // under the threshold.
 @use "../../styles/abstract/base" as base;
+@use "../../styles/abstract/mixins" as m;
 
 $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
@@ -115,6 +116,8 @@ $one-column: minmax(0, 1fr);
   &__panes {
     block-size: 100%;
     container-type: inline-size;
+    // A pane slides in from outside this box.
+    overflow-x: clip;
   }
 
   &__grid {
@@ -166,6 +169,26 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+// A pane that enters after the selected pane changed slides in from the
+// trailing side, on the spring the sheets slide on. The pane that leaves is not
+// rendered from that moment, so nothing on screen is out of reach. Not at
+// creation (the factory marks the first change), not when the width shows a
+// second pane (two panes stand still: see the fit queries), and not under
+// reduced motion.
+.#{$component}[data-moved] .#{$component}__pane {
+  transition: m.spring(translate, default-spatial);
+}
+
+@starting-style {
+  .#{$component}[data-moved] .#{$component}__pane {
+    translate: var(#{$p}-enter-from, 100%) 0;
+  }
+}
+
+@include m.rtl-selector(".#{$component}__pane") {
+  #{$p}-enter-from: -100%;
+}
+
 // The class, from the frame's width.
 @container (width >= 600px) {
   .#{$component}__leading,
@@ -185,6 +208,7 @@ $one-column: minmax(0, 1fr);
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
+    #{$p}-still-360: none;
   }
 
   .#{$component}__area {
@@ -198,9 +222,11 @@ $one-column: minmax(0, 1fr);
     #{$p}-fixed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
+    #{$p}-still-360: initial;
     #{$p}-fixed-412: 412px;
     #{$p}-two-412: block;
     #{$p}-fits-412: 1px;
+    #{$p}-still-412: none;
   }
 
   .#{$component}__area {
@@ -226,6 +252,10 @@ $one-column: minmax(0, 1fr);
     display: var(#{$p}-two-360, var(#{$p}-one));
   }
 
+  .#{$component}[data-moved] .#{$component}__pane {
+    transition: var(#{$p}-still-360, #{m.spring(translate, default-spatial)});
+  }
+
   .#{$component}__state {
     block-size: var(#{$p}-fits-360, 0);
   }
@@ -240,7 +270,17 @@ $one-column: minmax(0, 1fr);
     display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
   }
 
+  .#{$component}[data-moved] .#{$component}__pane {
+    transition: var(#{$p}-still-412, var(#{$p}-still-360, #{m.spring(translate, default-spatial)}));
+  }
+
   .#{$component}__state {
     block-size: var(#{$p}-fits-412, var(#{$p}-fits-360, 0));
+  }
+}
+
+@include m.reduced-motion {
+  .#{$component}[data-moved] .#{$component}__pane {
+    transition: none;
   }
 }

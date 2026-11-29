@@ -47,8 +47,8 @@ const browser = await engines[requested as keyof typeof engines].launch({ headle
 let checked = 0;
 try {
   // A fresh page per case: a layout that is right only after a resize must not pass a cold load.
-  const open = async (setup: Setup) => {
-    const page = await browser.newPage({ viewport: { width: 1800, height: 700 } });
+  const open = async (setup: Setup, context: Record<string, unknown> = {}) => {
+    const page = await browser.newPage({ viewport: { width: 1800, height: 700 }, ...context });
     await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
     await page.addScriptTag({ content: js });
     await page.evaluate((setup: Setup) => {
@@ -256,6 +256,49 @@ try {
     assert.deepEqual(offsets, { before: 300, after: 300 }, "the list's scroll offset is kept through detail and back");
     checked += 1;
     await page.close();
+  }
+
+  // Motion: a pane that enters by a request slides in; nothing moves at creation, on a
+  // change of width, or under reduced motion.
+  {
+    const running = (page: import("playwright").Page, pane: string): Promise<string[]> => page.evaluate((pane: string) => {
+      const cell = document.querySelector(`.mtrl-scaffold__pane--${pane}`) as HTMLElement;
+      void cell.offsetWidth;
+      return cell.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty ?? "animation");
+    }, pane);
+    const show = (page: import("playwright").Page, pane: string): Promise<boolean> => page.evaluate((pane: string) =>
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.show(pane as Scaffold.ScaffoldPane), pane);
+
+    const narrow = await open({ frame: 700 });
+    assert.deepEqual(await running(narrow.page, "list"), [], "nothing moves at creation");
+    await show(narrow.page, "detail");
+    assert.deepEqual(await running(narrow.page, "detail"), ["translate"], "the entering pane slides in after a request");
+    await narrow.page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    assert.equal(await narrow.page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-scaffold__pane--detail") as HTMLElement).translate), "none", "it ends at rest");
+    // Back, interrupted at once by the opposite request: it ends on the pane asked for last.
+    await narrow.page.evaluate(() => {
+      const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+      scaffold.dismiss();
+      scaffold.show("detail");
+    });
+    await narrow.page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    assert.deepEqual(await narrow.page.evaluate(() => (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.getVisible()), ["detail"], "interrupted, it ends on the pane asked for last");
+    // A change of width that shows the second pane moves nothing, even after a request has run.
+    await narrow.resize(900);
+    assert.deepEqual(await running(narrow.page, "list"), [], "a pane shown by the width does not slide");
+    await narrow.page.close();
+
+    const reduced = await open({ frame: 700 }, { reducedMotion: "reduce" });
+    await show(reduced.page, "detail");
+    assert.deepEqual(await running(reduced.page, "detail"), [], "under reduced motion nothing moves");
+    await reduced.page.close();
+
+    // The slide does not widen the page while it runs.
+    const sliding = await open({ frame: 700 });
+    await show(sliding.page, "detail");
+    assert.equal((await sliding.read()).overflow, 0, "no overflow while the pane slides");
+    await sliding.page.close();
+    checked += 7;
   }
 } finally {
   await browser.close();
