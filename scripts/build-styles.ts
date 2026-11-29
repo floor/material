@@ -32,6 +32,19 @@ export function elementStyleModule(name: string, _css: string, imports: string[]
     `registerStyles({ ${JSON.stringify(name)}: ${id} });\n`;
 }
 
+/** The opt-in entries of a style manifest that ask for a shadow stylesheet module. */
+export function shadowOptIns(styles: Readonly<Record<string, { optIn?: boolean; shadow?: boolean }>>): string[] {
+  return Object.keys(styles).filter(name => styles[name]!.optIn === true && styles[name]!.shadow === true);
+}
+
+/**
+ * JS module for an opt-in entry's shadow stylesheet. Unlike `elementStyleModule`
+ * it holds the CSS text itself: `elements/styles.js` never carries it.
+ */
+export function optInElementStyleModule(name: string, css: string): string {
+  return `import { registerStyles } from "../styles.js";\nregisterStyles({ ${JSON.stringify(name)}: ${JSON.stringify(css)} });\n`;
+}
+
 /** One pre-upgrade file: the banner and the rules in `@layer mtrl.preupgrade`. */
 export function preupgradeStylesheet(rules: string, banner: string): string {
   return `${banner}\n${preupgradeSheet(rules)}\n`;
@@ -306,6 +319,22 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   for (const name of names) await write(name, componentStyles[name].source, ["ripple", ...componentStyles[name].dependencies]);
   await writeFile(`${dir}/index.js`, names.map(name => `import "./${name}.js";`).join("\n") + "\n");
   await writeFile(`${dir}/index.d.ts`, "export {};\n");
+  // An opt-in entry that asks for it gets a shadow stylesheet module too, for an
+  // element outside the registry. The module holds its CSS text itself: the
+  // text is not among the exports appended to elements/styles.js below, the
+  // module is not imported by css/index.js (written above, from the registry's
+  // names), and the entry has no pre-upgrade partial. Nothing carries it unless
+  // an app imports `material/elements/css/<name>`.
+  for (const name of shadowOptIns(componentStyles)) {
+    const source = componentStyles[name].source;
+    const compiled = sass.compileString(`@use "${source}";`, options);
+    if (graph) {
+      recordStyleInputs(graph, `elements/css/${name}.css`, [source], compiled);
+      recordCatalogueInputs(graph.addedMembers, `dist/elements/css/${name}.js`, graph.members.get(`dist/elements/css/${name}.css`) ?? []);
+    }
+    await writeFile(`${dir}/${name}.js`, optInElementStyleModule(name, compiled.css));
+    await writeFile(`${dir}/${name}.css`, compiled.css);
+  }
   if (graph) {
     const { elementModules } = await import("./element-modules");
     const registryInputs = graph.members.get("dist/elements/index.js") ?? [];
