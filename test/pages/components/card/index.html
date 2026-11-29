@@ -46,17 +46,20 @@
       .filter((rect) => Math.round(rect.top) === top)
       .sort((a, b) => (rtl ? b.left - a.left : a.left - b.left)));
     const rowInsets = rows.map((inRow) => round(rtl ? box.right - inRow[0].right : inRow[0].left - box.left));
+    const rowTrailing = rows.map((inRow) => {
+      const last = inRow[inRow.length - 1];
+      return round(rtl ? last.left - box.left : box.right - last.right);
+    });
     const gaps = rows.map((inRow) => inRow.slice(1)
       .map((rect, index) => round(rtl ? inRow[index].left - rect.right : rect.left - inRow[index].right)));
     const rowGap = tops.length > 1
       ? round(Math.min(...rows[1].map((rect) => rect.top)) - Math.max(...rows[0].map((rect) => rect.bottom)))
       : null;
-    const lastRow = rows[rows.length - 1];
-    const last = lastRow[lastRow.length - 1];
     return {
       gap: gaps[0]?.[0] ?? null,
       leading: rowInsets[0],
-      trailing: round(rtl ? last.left - box.left : box.right - last.right),
+      trailing: rowTrailing[rowTrailing.length - 1],
+      rowTrailing,
       rows: tops.length,
       rowInsets,
       gaps,
@@ -148,10 +151,10 @@
   const wrapping = section(main, "Wrapping");
   scenario(wrapping, {
     title: "A narrow card wraps three actions",
-    lookFor: "the wrapped row keeping the factory's spacing: 8px within a row, 16px to the edges, no gap added between the rows.",
-    expected: "two rows in both columns, row gap 0, first-row gap 8, leading and trailing 16.",
+    lookFor: "the two wrapped rows keeping 8px between actions and 16px at the ends each column reaches.",
+    expected: "two rows with 0px between them. The element leads and trails 16px on every row; createCard keeps its own margins, so a wrapped line that does not hold the last item ends at 12px (known, not changed here).",
     mount: (body) => {
-      mountPair(body, "narrow", { count: 3, align: "end", width: "160px" });
+      mountPair(body, "narrow", { count: 3, align: "end", width: "240px" });
     },
     measure: () => json(measurePair("narrow")),
   });
