@@ -16,6 +16,7 @@
 <script type="module">
   import { initPage, section, scenario } from "../../shared/harness.js";
   import { createCard, createCardActions } from "../../../../dist/index.js";
+  import { booleanOption } from "../../shared/boolean-option.js";
   import { defineCard } from "../../../../dist/elements/card.js";
   import "../../../../dist/elements/css/card.js";
   import "../../../../dist/elements/css/button.js";
@@ -174,6 +175,11 @@
       }
     },
     measure: () => json({ ltr: measurePair("dir-ltr"), rtl: measurePair("dir-rtl") }),
+  });
+
+  booleanOption(section(main, "Edge cases"), {
+    tag: "m-card", attribute: "ripple", property: "ripple", defaultValue: true,
+    attributes: { headline: "Example card", clickable: "" }, feature: ".mtrl-ripple",
   });
 </script>
 </body>

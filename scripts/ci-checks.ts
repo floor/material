@@ -70,6 +70,7 @@ export const GROUPS: readonly Group[] = [
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
+  { group: "boolean-value-default", browsers: "chromium firefox webkit", checks: ["boolean-value-default:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
@@ -138,6 +139,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "list-drifts:check": ["list"],
   "listbox:check": ["listbox", "list"],
   "form-control-state:check": ["text-field", "search", "select"],
+  "boolean-value-default:check": ["card", "snackbar", "tooltip"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };

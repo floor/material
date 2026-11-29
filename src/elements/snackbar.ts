@@ -63,7 +63,7 @@ const snackbarSpec = {
     message: { type: "string", config: "message", update: (c, _v, host) => void c.setMessage(messageOf(host)) },
     action: { type: "string", config: "action" },
     dismissible: { type: "boolean", config: "dismissible" },
-    "compact-close": { type: "boolean-value", config: "compactClose" },
+    "compact-close": { type: "boolean-value", config: "compactClose", default: false },
     "close-label": { type: "string", config: "closeLabel" },
     duration: { type: "string", config: "duration", update: (c, v) => void c.setDuration(duration(v) ?? "short") },
     position: {

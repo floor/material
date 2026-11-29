@@ -9,8 +9,12 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { booleanOption } from "../../shared/boolean-option.js";
+import { defineSnackbar } from "../../../../dist/elements/snackbar.js";
+import "../../../../dist/elements/css/snackbar.js";
 import { createSnackbar } from "../../../../dist/components/snackbar/index.js";
 
+defineSnackbar();
 await initPage({ name: "snackbar" });
 const variants = section(document.getElementById("tp-main"), "Variants & sizes");
 let active;
@@ -47,6 +51,12 @@ scenario(variants, {
     const end = towardRight ? target.right - glyph.right : glyph.left - target.left;
     return `target ${target.width.toFixed(0)} × ${target.height.toFixed(0)} px · glyph ${glyph.width.toFixed(0)} px · insets ${start.toFixed(0)}/${end.toFixed(0)} px`;
   },
+});
+
+booleanOption(section(document.getElementById("tp-main"), "Edge cases"), {
+  tag: "m-snackbar", attribute: "compact-close", property: "compactClose", defaultValue: false,
+  attributes: { message: "Item stored successfully.", dismissible: "" },
+  feature: ".mtrl-snackbar__close--compact",
 });
 </script>
 </body>
