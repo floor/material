@@ -2616,6 +2616,110 @@
       "status": "public"
     }
   ],
+  "scaffold": [
+    {
+      "name": "createScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldLayout",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPane",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneRequest",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSize",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scaffold/element": [
+    {
+      "name": "defineScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCAFFOLD_HOST_STYLES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldPageRules",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneChangeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneRequestEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSizeChangeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldSpec",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldTree",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldTreeOptions",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "search": [
     {
       "name": "createSearch",

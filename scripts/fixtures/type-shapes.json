@@ -1609,6 +1609,77 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.supporting": {
+    "kind": "union",
+    "members": [
+      "\"leading\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldElement": {
+    "kind": "extends",
+    "bases": [
+      "HTMLElement"
+    ]
+  },
+  "ScaffoldLayout": {
+    "kind": "union",
+    "members": [
+      "\"feed\"",
+      "\"list-detail\"",
+      "\"supporting-pane\""
+    ]
+  },
+  "ScaffoldPane": {
+    "kind": "union",
+    "members": [
+      "\"detail\"",
+      "\"feed\"",
+      "\"list\"",
+      "\"main\"",
+      "\"supporting\""
+    ]
+  },
+  "ScaffoldRegion": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"leading\"",
+      "\"top\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldSize": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
+    ]
+  },
+  "ScaffoldTreeOptions.layout": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.pane": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.supporting": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
   "SchemeMode": {
     "kind": "union",
     "members": [

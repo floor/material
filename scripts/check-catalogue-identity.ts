@@ -17,7 +17,11 @@
  * A declared opt-in entry (`material/components/listbox` with
  * `material/styles/listbox`) ships at its own subpath and joins no barrel, root
  * export or default sheet, so it may add exactly its own files, export key and
- * check script without moving a default byte. Anything
+ * check script without moving a default byte. When it has an element, it may
+ * also add that element's export key (`./components/<name>/element`, both
+ * targets exact), and, when the manifest marks it `shadow`, its shadow
+ * stylesheet pair (`dist/elements/css/<name>`), whose module must register the
+ * text of its own CSS and nothing else. Anything
  * else fails with the member named. A data-only change has an empty source
  * scope, so its existing default bytes are all checked.
  *
@@ -36,6 +40,7 @@ import { changedSources } from "./catalogue-scope";
 import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { componentStyles } from "./style-manifest";
+import { optInElementStyleModule } from "./build-styles";
 
 const sole = (directory: string): string => {
   const tarballs = readdirSync(directory).filter(name => name.endsWith(".tgz"));
@@ -193,7 +198,10 @@ const newOptIn = new Set(optInEntries
   .filter(([name]) => Object.hasOwn(branchExports, `./components/${name}`) && !Object.hasOwn(mainExports, `./components/${name}`))
   .map(([name]) => name));
 const optInStyleMembers = new Map(optInEntries.flatMap(([name, entry]) =>
-  [[`dist/styles/${name}.js`, name], [`dist/styles/${name}.css`, name], [partialPath(entry.source), name]] as [string, string][]));
+  [[`dist/styles/${name}.js`, name], [`dist/styles/${name}.css`, name], [partialPath(entry.source), name],
+    // The shadow stylesheet pair, only for an entry the manifest marks `shadow`.
+    ...(entry.shadow ? [[`dist/elements/css/${name}.js`, name], [`dist/elements/css/${name}.css`, name]] : []),
+  ] as [string, string][]));
 /** The declared opt-in entry a new member belongs to, when it is one it produces. */
 const optInMember = (member: string): string | undefined => {
   const style = optInStyleMembers.get(member);
@@ -266,7 +274,14 @@ for (const key of Object.keys(branchExports)) {
       types: `./dist/components/${componentKey[1]}/index.d.ts`,
       import: `./dist/components/${componentKey[1]}/index.js`,
     });
-  if (!optInExport && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
+  // The element of a new opt-in entry: its own key, with both targets exact.
+  const elementKey = /^\.\/components\/([\w-]+)\/element$/.exec(key);
+  const optInElement = elementKey !== null && newOptIn.has(elementKey[1]!)
+    && JSON.stringify(branchExports[key]) === JSON.stringify({
+      types: `./dist/components/${elementKey[1]}/element.d.ts`,
+      import: `./dist/components/${elementKey[1]}/element.js`,
+    });
+  if (!optInExport && !optInElement && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
     problems.push(`new export key ${key} outside the catalogue data allowlist`);
   }
 }
@@ -322,6 +337,34 @@ for (const [name, entry] of optInEntries) {
     problems.push(`opt-in style entry ${name}: its JS module must import exactly its declared dependencies and its own CSS, found ${JSON.stringify(shipped)}`);
   }
   if (!Object.hasOwn(branchScripts, `${name}:check`)) problems.push(`declared opt-in entry ${name} has no ${name}:check script`);
+  // Each key ships both files it names: the module and its declaration. The
+  // entry's own, and its element's when it exports one.
+  const named = [`dist/components/${name}/index.d.ts`,
+    ...(Object.hasOwn(branchExports, `./components/${name}/element`) ? [`dist/components/${name}/element.js`, `dist/components/${name}/element.d.ts`] : [])];
+  for (const member of named) {
+    if (!branch.has(member)) problems.push(`declared opt-in entry ${name} does not ship ${member}`);
+  }
+  // Its shadow stylesheet, when the manifest marks one: both files, and a module
+  // that registers the text of its own CSS and nothing else, as the build
+  // writes it (scripts/build-styles.ts, `optInElementStyleModule`). The text is
+  // then in no shared module, so nothing rides in behind the new subpath.
+  // Compared as bytes: decoding first would read an invalid byte as the
+  // replacement character, and two different files as the same text.
+  if (entry.shadow) {
+    const css = branch.get(`dist/elements/css/${name}.css`);
+    const module = branch.get(`dist/elements/css/${name}.js`);
+    for (const [file, body] of [[`${name}.css`, css], [`${name}.js`, module]] as const) {
+      if (body === undefined) problems.push(`declared opt-in entry ${name} is marked shadow and does not ship dist/elements/css/${file}`);
+    }
+    if (css !== undefined && module !== undefined) {
+      const text = css.toString("utf8");
+      if (!Buffer.from(text, "utf8").equals(css)) {
+        problems.push(`opt-in shadow stylesheet ${name}: dist/elements/css/${name}.css is not valid UTF-8`);
+      } else if (!Buffer.from(optInElementStyleModule(name, text), "utf8").equals(module)) {
+        problems.push(`opt-in shadow stylesheet ${name}: its JS module must register exactly the text of its own CSS, found ${JSON.stringify(module.toString("utf8").slice(0, 160))}`);
+      }
+    }
+  }
 }
 // Since the catalogue merged into main, dist/tokens members exist on both
 // sides of the comparison: their presence is the merged state, not a

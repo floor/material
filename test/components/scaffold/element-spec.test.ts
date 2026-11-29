@@ -1,0 +1,64 @@
+// test/components/scaffold/element-spec.test.ts
+//
+// What an adapter reads of `<m-scaffold>`. The spec is given to the adapters'
+// own `describe()`: a list of names would be read as numbered keys there, a
+// read-only property listed as live would be written to, and a property with
+// no attribute would be offered as an input.
+import { describe as suite, test, expect } from "bun:test";
+import { describe } from "../../../src/elements/adapter";
+import { scaffoldSpec, scaffoldTree } from "../../../src/components/scaffold/element";
+
+suite("the scaffold's spec, as the adapters read it", () => {
+  const read = describe(scaffoldSpec);
+
+  test("pane is the one live property, driven by two-way binding, with its attribute as its default", () => {
+    expect(read.properties).toEqual(["pane"]);
+    expect(read.model).toBe("pane");
+    expect(read.attributes.get("defaultPane")).toEqual({ name: "pane", type: "string", shadowed: true });
+    expect(read.attributes.has("pane")).toBe(false);
+    expect([...read.shadowedBy.keys()]).toEqual(["pane"]);
+  });
+
+  test("the layout, the side and the labels are plain attribute props", () => {
+    const plain = [...read.attributes].filter(([, attribute]) => !attribute.shadowed).map(([prop, attribute]) => `${prop}=${attribute.name}:${attribute.type}`);
+    expect(plain).toEqual([
+      "layout=layout:string", "supporting=supporting:string",
+      "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
+      "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
+    ]);
+  });
+
+  test("what the element says itself is not an input: no size, no visible", () => {
+    const names = [...read.attributes.keys(), ...read.properties];
+    expect(names.filter((name) => /size|visible/i.test(name))).toEqual([]);
+  });
+
+  test("the three events and the nine slots, by name", () => {
+    expect(read.events).toEqual(["panerequest", "panechange", "sizechange"]);
+    expect([...read.slots]).toEqual(["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed"]);
+    expect(read.form).toBe(false);
+  });
+
+  test("every slot of the spec is a slot of some layout's tree, and every slot of a tree is in the spec", () => {
+    const inTrees = new Set(["list-detail", "supporting-pane", "feed"].flatMap((layout) =>
+      [...scaffoldTree({ layout }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
+    expect([...inTrees].sort()).toEqual([...read.slots].sort());
+  });
+});
+
+suite("the scaffold's tree, as a server writes it", () => {
+  test("is written with no browser, with the pane of the layout and the side asked for", () => {
+    const tree = scaffoldTree({ layout: "supporting-pane", supporting: "leading", pane: "supporting" });
+    expect(tree.startsWith('<div class="mtrl-scaffold" data-layout="supporting-pane" data-pane="supporting" data-supporting="leading">')).toBe(true);
+    expect(tree.indexOf("pane--supporting")).toBeLessThan(tree.indexOf("pane--main"));
+  });
+
+  test("a pane that is not one of the layout's is the first pane; a layout that is not one is list-detail", () => {
+    expect(scaffoldTree({ pane: "feed" })).toContain('data-layout="list-detail" data-pane="list"');
+    expect(scaffoldTree({ layout: "grid", pane: "detail" })).toContain('data-layout="list-detail" data-pane="detail"');
+  });
+
+  test("a name is text, whatever it holds", () => {
+    expect(scaffoldTree({ labels: { list: 'a"b<c&d' } })).toContain('aria-label="a&#34;b&#60;c&#38;d"');
+  });
+});

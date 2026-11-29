@@ -12,6 +12,12 @@ export const componentStyles: Record<
     dependencies: string[];
     optIn?: boolean;
     /**
+     * For an opt-in entry with an element outside the registry: the build also
+     * writes `elements/css/<name>`, a module that registers this sheet for a
+     * shadow root. The module carries its own CSS text and joins no index.
+     */
+    shadow?: boolean;
+    /**
      * Modules of another component this entry may retain at runtime without
      * that component's sheet (`<name>/<path>`, no extension). Each one must be
      * a leaf that carries no styles; the build fails on any other retained
@@ -67,6 +73,10 @@ export const componentStyles: Record<
   // It claims the root-menu registry slot so a popup and a menu never share the
   // page, but it imports that leaf only: the menu sheet stays out of its CSS.
   listbox: { source: "components/listbox", dependencies: [], optIn: true, sharedLeaves: ["menu/features/registry"] },
+  // The frame of a page: `material/styles/scaffold` is the only sheet that
+  // carries it. It names the app bar's class to put a bar in its top region in
+  // the flow, and depends on no other sheet.
+  scaffold: { source: "components/scaffold", dependencies: [], optIn: true, shadow: true },
 };
 
 // All shipped components have selective CSS entries.

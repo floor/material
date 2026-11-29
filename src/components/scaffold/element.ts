@@ -1,0 +1,364 @@
+// src/components/scaffold/element.ts
+//
+// `<m-scaffold>`: the scaffold as an element. It is not in the element
+// registry, so the default bundles do not carry it: an app imports this entry
+// and `material/elements/css/scaffold`, and calls `defineScaffold()`.
+//
+// Its shadow tree is fixed markup with a slot in every region and every pane,
+// so a server can write it (`scaffoldTree`) and the element keeps the nodes it
+// finds: it wires them and builds nothing again. A pane scrolled before the
+// script arrives stays scrolled, and its cell is the same node afterwards.
+// The root does not delegate focus: a server writes
+// `<template shadowrootmode="open">` and nothing more.
+import { PREFIX } from "../../core/config";
+import type { ComponentSpec } from "../../elements/adapter";
+import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
+import { createController, paneLabel, paneOrder, PANES, type ScaffoldController } from "./controller";
+import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
+
+const BLOCK = `${PREFIX}-scaffold`;
+const HOST = "host:scaffold";
+const STYLES = [HOST, "scaffold"] as const;
+type Side = "leading" | "trailing";
+
+/** The host fills the box it is given; the tree inside does the rest. */
+export const SCAFFOLD_HOST_STYLES = ":host{display:block;block-size:100%;min-block-size:0}";
+
+const layoutOf = (value: string | null): ScaffoldLayout =>
+  Object.hasOwn(PANES, value as string) ? (value as ScaffoldLayout) : "list-detail";
+const sideOf = (value: string | null | undefined): Side => (value === "leading" ? "leading" : "trailing");
+/** The pane a value names in a layout, or the layout's first pane. */
+const paneOf = (layout: ScaffoldLayout, value: string | null | undefined): ScaffoldPane =>
+  PANES[layout].includes(value as ScaffoldPane) ? (value as ScaffoldPane) : (PANES[layout][0] as ScaffoldPane);
+const escape = (text: string): string => text.replace(/[&<"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** What the tree is made from: the host's attributes, by name. */
+export interface ScaffoldTreeOptions {
+  layout?: string | null;
+  pane?: string | null;
+  supporting?: string | null;
+  /** The name of a pane for assistive technology, by pane. */
+  labels?: Partial<Record<ScaffoldPane, string | null>>;
+}
+
+/**
+ * The scaffold's shadow tree as markup: the regions and the panes of the
+ * layout, each with its slot, in the order they are on screen. The element
+ * writes it when it finds none; a server writes the same inside
+ * `<template shadowrootmode="open">`, after the stylesheet.
+ */
+export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
+  const layout = layoutOf(options.layout ?? null);
+  const side = sideOf(options.supporting);
+  const region = (name: string): string => `<div class="${BLOCK}__${name}"><slot name="${name}"></slot></div>`;
+  const cell = (name: ScaffoldPane): string =>
+    `<div class="${BLOCK}__pane ${BLOCK}__pane--${name}" tabindex="-1" role="group" aria-label="${escape(options.labels?.[name] ?? paneLabel(name))}"><slot name="${name}"></slot></div>`;
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}>` +
+    region("leading") + region("top") +
+    `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
+    paneOrder(layout, side).map(cell).join("") +
+    `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
+};
+
+/**
+ * The rule that puts an app bar in the `top` region in the flow, so the panes
+ * start under it: the bar lies over its container otherwise. It is a rule of
+ * the scope the scaffold stands in (the page, or an app's own shadow root),
+ * because the bar is the app's node there, slotted directly or inside one
+ * wrapper as an adapter writes it. A bar nested in that bar, or inside a pane,
+ * is not matched.
+ *
+ * The element adopts it into that scope when it connects. A server-rendered
+ * page writes it in a `<style>` of the same scope, so the bar is in the flow
+ * before any script runs.
+ */
+export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX): string => {
+  const scaffold = `${prefix}-scaffold`;
+  const bar = `${prefix}-app-bar`;
+  const hosts = [`${scaffold}>${bar}[slot=top]`, `${scaffold}>:not(${bar})[slot=top]>${bar}`];
+  return `${hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join()}{position:static}`;
+};
+
+// A constructed stylesheet belongs to the document whose constructor made it.
+const pageSheets = new WeakMap<Document, Map<string, CSSStyleSheet>>();
+const pageFallbacks = new WeakMap<Document | ShadowRoot, Set<string>>();
+/** Installs the page rule in the root a scaffold stands in, once per prefix. */
+const adoptPageRules = (host: HTMLElement): void => {
+  const scope = host.getRootNode() as Document | ShadowRoot;
+  const page = host.ownerDocument;
+  const prefix = host.localName.slice(0, -TAG.length - 1);
+  if (pageFallbacks.get(scope)?.has(prefix)) return;
+  try {
+    const Sheet = page.defaultView?.CSSStyleSheet;
+    const adopted = scope.adoptedStyleSheets;
+    if (Sheet && adopted) {
+      const sheets = pageSheets.get(page) ?? new Map<string, CSSStyleSheet>();
+      pageSheets.set(page, sheets);
+      let sheet = sheets.get(prefix);
+      if (!sheet) {
+        sheet = new Sheet();
+        sheet.replaceSync(scaffoldPageRules(prefix));
+        sheets.set(prefix, sheet);
+      }
+      if (!adopted.includes(sheet)) scope.adoptedStyleSheets = [...adopted, sheet];
+      return;
+    }
+  } catch {
+    // A scope that refuses constructed sheets can still use the page rule.
+  }
+  const style = page.createElement("style");
+  style.textContent = scaffoldPageRules(prefix);
+  (scope === page ? page.head ?? page.documentElement : scope).appendChild(style);
+  const prefixes = pageFallbacks.get(scope) ?? new Set<string>();
+  prefixes.add(prefix);
+  pageFallbacks.set(scope, prefixes);
+};
+
+/** The request before the selected pane changes: cancelable. */
+export type ScaffoldPaneRequestEvent = CustomEvent<{ pane: ScaffoldPane; from: ScaffoldPane }>;
+export type ScaffoldPaneChangeEvent = CustomEvent<{ pane: ScaffoldPane; visible: ScaffoldPane[] }>;
+export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
+
+export interface ScaffoldElement extends HTMLElement {
+  /** The layout: `list-detail`, `supporting-pane` or `feed`. The `layout` attribute. */
+  layout: ScaffoldLayout;
+  /** The selected pane. Writing it, or the `pane` attribute, changes it without asking and without an event. */
+  pane: ScaffoldPane;
+  /** The side of the supporting pane. The `supporting` attribute. */
+  supporting: Side;
+  /** The size class of the frame; also the `size` attribute, which the element writes. */
+  readonly size: ScaffoldSize;
+  /** The panes shown, in the order they are on screen. */
+  readonly visible: ScaffoldPane[];
+  /** Asks (`panerequest`, cancelable), then shows the pane; true when the scaffold changed it. */
+  show: (pane: ScaffoldPane) => boolean;
+  /** Asks, then shows the layout's first pane. */
+  dismiss: () => boolean;
+}
+
+/** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
+const TAG = "scaffold";
+const ATTRIBUTES = ["layout", "pane", "supporting", "list-label", "detail-label", "main-label", "supporting-label", "feed-label"];
+
+const text = { type: "string" } as const;
+
+/**
+ * What an adapter reads of the element: the attributes an app writes, `pane`
+ * as the one live property (its attribute is its default), the events and the
+ * slots. `size` and `visible` are the element's to say, so they are not here.
+ * The element does not read this object: an app with no adapter does not carry it.
+ */
+export const scaffoldSpec = {
+  name: "scaffold",
+  model: "pane",
+  attributes: {
+    layout: text, pane: text, supporting: text,
+    "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text,
+  },
+  properties: { pane: {} },
+  events: { panerequest: {}, panechange: {}, sizechange: {} },
+  slots: ["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed"],
+} as const satisfies ComponentSpec;
+
+const createScaffoldClass = (): CustomElementConstructor => {
+  class Scaffold extends HTMLElement {
+    static observedAttributes = ATTRIBUTES;
+
+    #controller: ScaffoldController | null = null;
+    #tree: HTMLElement | null = null;
+    #reflection: readonly [string, string] | null = null;
+
+    constructor() {
+      super();
+      // A declarative root is kept as it is: attaching another would empty it.
+      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    }
+
+    connectedCallback(): void {
+      // A property set before the element was defined shadows the accessor.
+      const self = this as unknown as Record<string, unknown>;
+      for (const name of ["layout", "pane", "supporting"]) {
+        if (Object.hasOwn(this, name)) {
+          const value = self[name];
+          delete self[name];
+          self[name] = value;
+        }
+      }
+      this.#wire();
+      adoptPageRules(this);
+    }
+
+    disconnectedCallback(): void {
+      this.#controller?.destroy();
+      this.#controller = null;
+    }
+
+    attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
+      const controller = this.#controller;
+      // A subclass may have made another write before passing this reaction on.
+      if (!controller || this.getAttribute(name) !== value) return;
+      if (name === "layout") this.#wire();
+      else if (name === "pane") {
+        const current = controller.getPane();
+        // A nested app write can even repeat the reflected value after removing
+        // it. It is a new command if the pane in force has changed in between.
+        if (this.#reflection?.[0] === name && this.#reflection[1] === value && value === current) return;
+        const layout = this.layout;
+        const next = (value ?? PANES[layout][0]) as ScaffoldPane;
+        if (PANES[layout].includes(next)) controller.setPane(next);
+        else {
+          controller.setPane(next); // Warn about the invalid input.
+          if (this.#controller === controller && this.getAttribute(name) === value) this.#reflect(name, controller.getPane());
+        }
+      } else if (name === "supporting") {
+        // As written, so that a side that is not one is said; on another layout a side is not a fault.
+        if (this.layout === "supporting-pane") controller.setSupporting((value ?? "trailing") as Side);
+      } else this.#cell(name.slice(0, -6) as ScaffoldPane)?.setAttribute("aria-label", value ?? paneLabel(name.slice(0, -6) as ScaffoldPane));
+    }
+
+    get layout(): ScaffoldLayout {
+      return layoutOf(this.getAttribute("layout"));
+    }
+    set layout(value: ScaffoldLayout) {
+      this.setAttribute("layout", value);
+    }
+
+    get pane(): ScaffoldPane {
+      return this.#controller?.getPane() ?? paneOf(this.layout, this.getAttribute("pane"));
+    }
+    set pane(value: ScaffoldPane) {
+      if (value !== this.pane) this.setAttribute("pane", value);
+    }
+
+    get supporting(): Side {
+      // A detached tree retains its cells, but its side is no longer in force.
+      return sideOf((this.#controller && this.#tree?.getAttribute("data-supporting")) ?? this.getAttribute("supporting"));
+    }
+    set supporting(value: Side) {
+      this.setAttribute("supporting", value);
+    }
+
+    get size(): ScaffoldSize {
+      return this.#controller?.getSize() ?? "compact";
+    }
+
+    get visible(): ScaffoldPane[] {
+      return this.#controller?.getVisible() ?? [];
+    }
+
+    show(pane: ScaffoldPane): boolean {
+      return this.#controller?.show(pane) ?? false;
+    }
+
+    dismiss(): boolean {
+      return this.#controller?.dismiss() ?? false;
+    }
+
+    #reflect(name: string, value: string): void {
+      if (this.getAttribute(name) === value) return;
+      const previous = this.#reflection;
+      this.#reflection = [name, value];
+      try {
+        this.setAttribute(name, value);
+      } finally {
+        this.#reflection = previous;
+      }
+    }
+
+    #cell(name: ScaffoldPane): HTMLElement | null {
+      return this.#tree?.querySelector(`.${BLOCK}__pane--${name}`) ?? null;
+    }
+
+    /** Whether a slot of the tree has anything assigned to it. */
+    #filled(part: string): boolean {
+      const slot = this.#tree?.querySelector<HTMLSlotElement>(`.${BLOCK}__${part} > slot`);
+      return !!slot && slot.assignedNodes().length > 0;
+    }
+
+    /** Keeps the tree that is there when it is this layout's, writes it otherwise, and wires it. */
+    #wire(): void {
+      const root = this.shadowRoot as ShadowRoot;
+      const layout = this.layout;
+      const names = PANES[layout];
+      this.#controller?.destroy();
+
+      // This layout's tree with all its cells is kept, whatever their order and
+      // their names: the side and the labels in force are applied below.
+      let tree = root.querySelector<HTMLElement>(`.${BLOCK}[data-layout="${layout}"]`);
+      if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${BLOCK}__pane--${name}`))) {
+        root.querySelector(`.${BLOCK}`)?.remove();
+        const made = document.createElement("template");
+        made.innerHTML = scaffoldTree({ layout, supporting: this.getAttribute("supporting"), pane: this.getAttribute("pane") });
+        tree = made.content.firstElementChild as HTMLElement;
+        root.append(tree);
+      }
+      this.#tree = tree;
+      // A root the server wrote brings its stylesheet, and one styled before keeps
+      // it. Otherwise the registered one is adopted; a sheet constructed in
+      // another document cannot be, and its text goes in a style element.
+      if (!root.querySelector("style,link")) {
+        try {
+          if (!root.adoptedStyleSheets?.length) applyStyles(root, STYLES);
+        } catch {
+          const style = this.ownerDocument.createElement("style");
+          style.textContent = STYLES.map((name) => styleText(name)).join("");
+          root.prepend(style);
+        }
+      }
+
+      const part = (name: string): HTMLElement => (tree as HTMLElement).querySelector(`.${BLOCK}__${name}`) as HTMLElement;
+      const cells = new Map(names.map((name) => [name, part(`pane--${name}`)]));
+      for (const [name, cell] of cells) cell.setAttribute("aria-label", this.getAttribute(`${name}-label`) ?? paneLabel(name));
+      const fire = (type: string, detail: unknown, cancelable = false): boolean =>
+        this.dispatchEvent(new CustomEvent(type, { detail, cancelable, bubbles: true, composed: true }));
+      const controller = createController(
+        { root: tree, panes: part("panes"), grid: part("grid"), state: part("state"), cells },
+        layout,
+        // The side the tree has now; the side in force is applied below, by moving a cell.
+        { pane: this.getAttribute("pane") as ScaffoldPane, supporting: sideOf(tree.getAttribute("data-supporting")) },
+        {
+          filled: (name) => this.#filled(`pane--${name}`),
+          beside: () => this.#filled("leading") || this.#filled("trailing"),
+          ask: (pane, from) => fire("panerequest", { pane, from }, true),
+          // The host says what is true when it becomes true: before focus moves
+          // and apart from any report. With no `pane` attribute the first pane
+          // is what the host already says.
+          selected: (pane) => {
+            if ((this.getAttribute("pane") ?? names[0]) !== pane) this.#reflect("pane", pane);
+          },
+          sized: (size) => this.#reflect("size", size),
+          // A report carries what was sampled and writes nothing.
+          changed: (pane, visible) => fire("panechange", { pane, visible }),
+          resized: (size) => fire("sizechange", { size }),
+        },
+      );
+      this.#controller = controller;
+      if (layout === "supporting-pane") controller.setSupporting((this.getAttribute("supporting") ?? "trailing") as Side);
+      const pane = this.getAttribute("pane");
+      if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());
+    }
+  }
+  return Scaffold;
+};
+
+let base: CustomElementConstructor | null = null;
+const registered = new Set<CustomElementConstructor>();
+
+/**
+ * Registers `<m-scaffold>` (or with another prefix); a repeated call is a
+ * no-op. Returns the tag. Browser only: importing this module touches no DOM.
+ *
+ * Import `material/elements/css/scaffold` first: it registers the stylesheet
+ * the element adopts.
+ */
+export const defineScaffold = (options: { prefix?: string } = {}): string => {
+  const tag = `${options.prefix ?? DEFAULT_PREFIX}-${TAG}`;
+  if (customElements.get(tag)) return tag;
+  registerStyles({ [HOST]: SCAFFOLD_HOST_STYLES });
+  base ??= createScaffoldClass();
+  // A constructor registers once per registry: another prefix needs its own subclass.
+  const ctor: CustomElementConstructor = registered.size === 0 ? base : class extends base {};
+  customElements.define(tag, ctor);
+  registered.add(ctor);
+  return tag;
+};
