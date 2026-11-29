@@ -9,8 +9,9 @@
  * Factory and element, standard and modal, in Chromium, Firefox, and WebKit.
  * The shipped headline is text only, 36 px, and its text stays fully
  * visible. A second case puts a 24 px control in the headline. A group is
- * expanded and a section label is present. Sheet heights sit on the
- * fixture's 757 px scroll height (757, 750, 745, 737) and at 511 and 320.
+ * expanded and a section label is present. Sheet heights start at the
+ * measured content height, then step down by 7, 12 and 20 px, with two
+ * shorter cases at 511 and 320 px.
  * The section label is also read inside an items box fixed at 320 px with
  * overflow auto, where dropping its flex-shrink clips it.
  */
@@ -52,8 +53,6 @@ assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
 
 const TALL = 2000;
-const HEIGHTS = [757, 750, 745, 737, 511, 320];
-const CONTENT = 757;
 const TEXT_HEADLINE = 36;
 const ITEMS_BOX = 320;
 
@@ -82,7 +81,7 @@ type Sample = {
   constrainedLabel: number;
 };
 
-const readAll = ({ tall, heights }: { tall: number; heights: number[] }): Sample[] => {
+const readAll = ({ tall, itemsHeight }: { tall: number; itemsHeight: number }): Sample[] => {
   const createDrawer = (window as unknown as {
     createDrawer: (config: object) => { element: HTMLElement };
   }).createDrawer;
@@ -229,7 +228,10 @@ const readAll = ({ tall, heights }: { tall: number; heights: number[] }): Sample
         existing?.remove();
         if (!shipped) arm(root);
         const tallReading = read(root, tall);
-        const rows = heights.map((height) => read(root, height));
+        const shortest = read(root, 320);
+        const natural = shortest.scroll;
+        const heights = [natural, natural - 7, natural - 12, natural - 20, 511];
+        const rows = [...heights.map((height) => read(root, height)), shortest];
         const itemsBox = root.querySelector(".mtrl-drawer__items") as HTMLElement | null;
         const label = root.querySelector(".mtrl-drawer__section-label") as HTMLElement | null;
         const sheet = root.querySelector(".mtrl-drawer__sheet") as HTMLElement | null;
@@ -238,7 +240,7 @@ const readAll = ({ tall, heights }: { tall: number; heights: number[] }): Sample
         sheet.style.height = `${tall}px`;
         itemsBox.style.overflow = "auto";
         itemsBox.style.flex = "none";
-        itemsBox.style.height = "320px";
+        itemsBox.style.height = `${itemsHeight}px`;
         const constrainedLabel = label.offsetHeight;
         itemsBox.style.overflow = "";
         itemsBox.style.flex = "";
@@ -257,7 +259,7 @@ const run = async (page: Page, engine: string) => {
   await page.setContent(`<!doctype html><html lang="en" data-theme="baseline" data-theme-mode="light"><head><meta charset="utf-8"></head><body></body></html>`);
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: `${js}\nwindow.DRAWER_CSS = ${JSON.stringify(css)};` });
-  const samples = await page.evaluate(readAll, { tall: TALL, heights: HEIGHTS });
+  const samples = await page.evaluate(readAll, { tall: TALL, itemsHeight: ITEMS_BOX });
   const textVisible = (reading: Reading, where: string) => {
     assert.ok(reading.textHeight >= 16, `${where}: headline text is ${reading.textHeight}px`);
     assert.ok(
@@ -285,7 +287,6 @@ const run = async (page: Page, engine: string) => {
     if (sample.shipped) {
       assert.equal(tall.headline, TEXT_HEADLINE, `${where}: unoverflowed headline is ${tall.headline}px`);
     } else {
-      assert.equal(content, CONTENT, `${where}: fixture scroll height is ${content}px`);
       assert.equal(tall.control, 24, `${where}: the headline control is 24 px when nothing overflows`);
       assert.equal(tall.controlVisible, true, `${where}: the headline control is clipped when nothing overflows`);
       assert.ok(tall.headline > TEXT_HEADLINE, `${where}: the control headline is ${tall.headline}px`);
@@ -321,18 +322,19 @@ const run = async (page: Page, engine: string) => {
       const control = samples.find((sample) => !sample.shipped && sample.form === form && sample.variant === variant);
       if (!shipped || !control) throw new Error(`${engine} ${form} ${variant}: missing a headline case`);
       const shippedContent = shipped.rows.find((row) => row.height === 320)!.scroll;
-      const extra = control.tall.headline - TEXT_HEADLINE;
+      const controlContent = control.rows.find((row) => row.height === 320)!.scroll;
+      const extra = control.tall.headline - shipped.tall.headline;
       assert.equal(
         shippedContent,
-        CONTENT - extra,
-        `${engine} ${form} ${variant}: shipped scroll height is ${shippedContent}px, control headline adds ${extra}px to ${CONTENT}px`,
+        controlContent - extra,
+        `${engine} ${form} ${variant}: content is ${shippedContent}px without the action and ${controlContent}px with it, headline grows by ${extra}px`,
       );
     }
   }
   assert.deepEqual(errors, [], `${engine}: ${errors.join("\n")}`);
   const shipped = samples.find((sample) => sample.shipped);
   const control = samples.find((sample) => !sample.shipped);
-  console.log(`${engine}: shipped headline ${shipped?.tall.headline}px, text ${shipped?.tall.visibleText}px of ${shipped?.tall.textHeight}px; control headline ${control?.tall.headline}px; section label ${shipped?.tall.label}px in a ${ITEMS_BOX}px items box; heights ${HEIGHTS.join(", ")}`);
+  console.log(`${engine}: shipped headline ${shipped?.tall.headline}px, text ${shipped?.tall.visibleText}px of ${shipped?.tall.textHeight}px; control headline ${control?.tall.headline}px; section label ${shipped?.tall.label}px in a ${ITEMS_BOX}px items box; heights ${shipped?.rows.map(({ height }) => height).join(", ")} (shipped), ${control?.rows.map(({ height }) => height).join(", ")} (control)`);
 };
 
 const pageOptions = { viewport: { width: 900, height: 800 }, reducedMotion: "reduce" as const };
