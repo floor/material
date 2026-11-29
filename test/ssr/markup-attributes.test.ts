@@ -182,6 +182,15 @@ const readmeList = (): string[] => {
   return [...section!.matchAll(/^- `([^`]+)` on `<m-([^>]+)>`/gm)].map((match) => `${match[2]} ${match[1]}`).sort();
 };
 
+test("the README names the scaffold server entry's children and trustedChildren", () => {
+  const readme = readFileSync("README.md", "utf8");
+  const section = readme.split("## Markup and sanitizing")[1] ?? "";
+  expect(section).toContain("`renderScaffold`");
+  expect(section).toContain("`trustedChildren`");
+  expect(section).toContain("never through the policy");
+  expect(section).toContain("user content never goes there");
+});
+
 test("the README lists the attributes that take markup, and only those", () => {
   const declared = decls.map((decl) => decl.name).sort();
   expect(Object.keys(parents).sort()).toEqual(declared);

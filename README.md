@@ -918,6 +918,8 @@ The policy sees every string, the library's own icons included; a `TrustedHTML` 
 
 These attributes are markup. With no policy set they are written as HTML, in the browser and when the server entry or one of the four bridges renders the element. An avatar attribute is not a person's name or an image URL.
 
+`renderScaffold` from `material/components/scaffold/server` writes its `children` string through the same policy. Its `trustedChildren` option is markup the app composed and trusts: it is written as given, never through the policy, and user content never goes there. The scaffold's template, its page rule and its host attributes are the library's own text and do not go through it.
+
 <!-- markup-attributes -->
 
 On the element:
