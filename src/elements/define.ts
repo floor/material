@@ -46,6 +46,8 @@ export type Config = Record<string, unknown>;
 
 export interface AttributeSpec<C> {
   type: AttributeType;
+  /** @internal Value the reflecting getter reports while the attribute is absent. */
+  default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
   /** Applies a change after creation. Omitted: the component is recreated. */
@@ -861,7 +863,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     Object.defineProperty(proto, property, {
       configurable: true,
       get(this: HTMLElement) {
-        return read(this, name, attribute.type);
+        return read(this, name, attribute.type) ?? attribute.default ?? null;
       },
       set(this: HTMLElement, value: unknown) {
         write(this, name, attribute.type, value);
