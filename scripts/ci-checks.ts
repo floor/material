@@ -66,6 +66,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
+  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
@@ -126,6 +127,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
   "listbox:check": ["listbox", "list"],
+  "form-control-state:check": ["text-field", "search", "select"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };
@@ -136,7 +138,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "button-group", "checkbox", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field",
+  "badge", "button-group", "checkbox", "extended-fab", "icon-button", "loading-indicator", "radios",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
