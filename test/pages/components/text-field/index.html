@@ -46,9 +46,40 @@
       <h2 id="rtl-heading">Right to left</h2>
     </section>
   </div>
+  <section aria-labelledby="form-state-heading">
+    <h2 id="form-state-heading">Interaction</h2>
+    <h3>Form value across input type changes</h3>
+    <p>Type a sample word and switch the input type twice. The form keeps the entry and restoration state stays empty after the switch.</p>
+    <form id="form-state-example">
+      <m-text-field id="form-state-field" name="sample" label="Sample entry"></m-text-field>
+      <button id="form-state-toggle" type="button">Use password type</button>
+    </form>
+    <output id="form-state-measure" aria-live="polite"></output>
+  </section>
 </main>
 <script type="module">
   import { createTextField } from "../../../../dist/index.js";
+  import "../../../../dist/elements/css/text-field.js";
+  import { defineTextField } from "../../../../dist/elements/text-field.js";
+
+  defineTextField();
+  const stateField = document.getElementById("form-state-field");
+  const stateForm = document.getElementById("form-state-example");
+  const stateToggle = document.getElementById("form-state-toggle");
+  const stateMeasure = document.getElementById("form-state-measure");
+  const writeFormValue = stateField.internals.setFormValue.bind(stateField.internals);
+  stateField.internals.setFormValue = (...args) => {
+    writeFormValue(...args);
+    const submitted = new FormData(stateForm).has("sample");
+    const state = args.length === 1 ? args[0] : args[1];
+    stateMeasure.textContent = `Submitted value ${submitted ? "present" : "absent"} · Restoration state ${state ? "present" : "empty"}`;
+  };
+  stateToggle.addEventListener("click", () => {
+    const showingText = stateField.getAttribute("type") === "password";
+    stateField.setAttribute("type", showingText ? "text" : "password");
+    stateToggle.textContent = showingText ? "Use password type" : "Use text type";
+  });
+  stateField.value = "";
 
   const samples = [
     { variant: "filled", label: "Email address", value: "ada@example.com" },
