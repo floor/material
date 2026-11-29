@@ -286,6 +286,21 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     outline-offset: 2px;
 }
 
+// Compact docked views fill the viewport and have no edge against the page.
+@include m.breakpoint-up("sm") {
+    @include m.high-contrast {
+        .#{$component}--contained.#{$component}--docked.#{$component}--view .#{$component}__content,
+        .#{$component}--divided.#{$component}--docked.#{$component}--view .#{$component}__surface {
+            outline: 1px solid CanvasText;
+            outline-offset: -1px;
+        }
+
+        .#{$component}--divided.#{$component}--docked.#{$component}--view .#{$component}__surface {
+            border-radius: v.shape("extra-large");
+        }
+    }
+}
+
 @include m.high-contrast {
     .#{$component}--bar.#{$component}--focused:not(.#{$component}--disabled) .#{$component}__container {
         outline: 3px solid Highlight;

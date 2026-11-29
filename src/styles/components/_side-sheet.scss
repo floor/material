@@ -191,6 +191,13 @@ $component: "#{base.$prefix}-side-sheet";
             @include m.elevation(1);
         }
 
+        @include m.high-contrast {
+            .#{$component}__container:not(:focus-visible) {
+                outline: 1px solid CanvasText;
+                outline-offset: -1px;
+            }
+        }
+
         // Only the modal sheet rounds, on its inner edge: CornerLarge where it
         // faces the page. The standard one is square (MDC
         // Sheet.Side.Docked.Container.Shape = Corner.None),

@@ -194,6 +194,13 @@ $component: "#{base.$prefix}-bottom-sheet";
         }
     }
 
+    @include m.high-contrast {
+        &--modal .#{$component}__container:not(:focus-visible) {
+            outline: 1px solid CanvasText;
+            outline-offset: -1px;
+        }
+    }
+
     // A standard sheet has no scrim and does not block the page
     &--standard {
         pointer-events: none;

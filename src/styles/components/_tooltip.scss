@@ -46,6 +46,13 @@ $arrow-size: 8px;
     overflow: visible;
   }
 
+  @include m.high-contrast {
+    &:not(:focus-visible) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+
   // States
   // Opaque: the plain tooltip is inverse-surface itself, not a tint of it
   &--visible {

@@ -65,6 +65,7 @@ export const GROUPS: readonly Group[] = [
   { group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox", checks: ["forced-colors-edges:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check"] },
@@ -126,6 +127,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
+  "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
   "listbox:check": ["listbox", "list"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
@@ -137,7 +139,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field", "timepicker",
+  "badge", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
