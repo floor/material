@@ -225,11 +225,14 @@ describe("the pull request rules", () => {
 
 describe("a main release import into next", () => {
   const preview = assemble(CHANGELOG, [fragment("preview.md", "Changed", "Preview.")], "3.15.0-next.1", "2026-11-16").changelog;
-  const stable = assemble(CHANGELOG, [fragment("fix.md", "Fixed", "Stable fix.")], "3.14.2", "2026-11-17").changelog;
+  const older = assemble(CHANGELOG, [fragment("fix.md", "Fixed", "Stable fix.")], "3.14.2", "2026-11-17").changelog;
+  const stable = assemble(older, [fragment("newest.md", "Fixed", "Next stable fix.")], "3.14.3", "2026-11-18").changelog;
   const section = stable.slice(stable.indexOf("## [3.14.2]"), stable.indexOf("## [3.14.1]"));
+  const newerSection = stable.slice(stable.indexOf("## [3.14.3]"), stable.indexOf("## [3.14.2]"));
   const link = stable.split("\n").find(line => line.startsWith("[3.14.2]: "))!;
-  const imported = preview.replace("## [3.15.0-next.1]", section + "## [3.15.0-next.1]")
-    .replace("[3.15.0-next.1]:", link + "\n[3.15.0-next.1]:");
+  const newerLink = stable.split("\n").find(line => line.startsWith("[3.14.3]: "))!;
+  const imported = preview.replace("## [3.14.1]", section + "## [3.14.1]")
+    .replace("[3.14.1]:", link + "\n[3.14.1]:");
 
   function fixture(run: (repo: {
     commit: (label: string, files: Record<string, string>, parents: string[]) => string;
@@ -302,7 +305,7 @@ describe("a main release import into next", () => {
   });
 
   test.each([
-    ["invented section", imported.replace("[3.14.2]", "[3.14.3]")],
+    ["invented section", imported.replace("[3.14.2]", "[3.14.9]")],
     ["edited stable section", imported.replace("Stable fix.", "Stable fix in this PR.")],
     ["edited stable link", imported.replace(link, link.replace("compare/", "releases/"))],
     ["existing preview prose", imported.replace("Preview.", "Edited preview.")],
@@ -316,13 +319,24 @@ describe("a main release import into next", () => {
   });
 
   test.each([
-    ["section", preview.replace("## [3.14.1]", section + "## [3.14.1]").replace("[3.15.0-next.1]:", link + "\n[3.15.0-next.1]:")],
-    ["link", preview.replace("## [3.15.0-next.1]", section + "## [3.15.0-next.1]").replace("[3.14.1]:", link + "\n[3.14.1]:")],
+    ["section above next.1", imported.replace(section, "").replace("## [3.15.0-next.1]", section + "## [3.15.0-next.1]")],
+    ["section below the previous stable release", imported.replace(section, "").replace("[Unreleased]:", section + "[Unreleased]:")],
+    ["link above next.1", imported.replace(link + "\n", "").replace("[3.15.0-next.1]:", link + "\n[3.15.0-next.1]:")],
+    ["link below the previous stable release", imported.replace(link + "\n", "").replace("[3.14.0]:", link + "\n[3.14.0]:")],
   ])("rejects a released %s outside its canonical position", (_block, changelog) => {
     fixture(({ commit, check, base, main }) => {
       const result = check(commit("sync", { ...resolved, "CHANGELOG.md": changelog }, [base, main]));
       expect(result.exitCode).toBe(1);
       expect(result.stderr.toString()).toContain("may only add exact stable release sections and links");
+    });
+  });
+
+  test("accepts two stable releases together in descending version order", () => {
+    fixture(({ commit, check, base, main }) => {
+      const valid = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
+      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": valid }, [base, main])).exitCode).toBe(0);
+      const reversed = valid.replace(newerSection + section, section + newerSection);
+      expect(check(commit("reversed import", { ...resolved, "CHANGELOG.md": reversed }, [base, main])).exitCode).toBe(1);
     });
   });
 

@@ -245,7 +245,9 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
 
 // The ranges include their terminating newlines so the expected import
 // retains the exact spacing and bytes of both parents.
-function changelogBlocks(text: string) {
+type ChangelogBlock = { version: string; start: number; content: string };
+
+function changelogBlocks(text: string): { sections: ChangelogBlock[]; links: ChangelogBlock[] } {
   const linkMarker = text.lastIndexOf("\n[Unreleased]: ");
   const linkStart = linkMarker < 0 ? text.length : linkMarker + 1;
   const headings = [...text.slice(0, linkStart).matchAll(/^## \[([^\]\n]+)\](?: - \d{4}-\d{2}-\d{2})?\n/gm)];
@@ -262,30 +264,58 @@ function changelogBlocks(text: string) {
   return { sections, links };
 }
 
+function versionParts(version: string): number[] | undefined {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-next\.(\d+))?$/.exec(version);
+  if (!match) return undefined;
+  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? Infinity : Number(match[4])];
+}
+
+function compareVersions(left: readonly number[], right: readonly number[]): number {
+  for (let index = 0; index < left.length; index++) {
+    if (left[index]! > right[index]!) return 1;
+    if (left[index]! < right[index]!) return -1;
+  }
+  return 0;
+}
+
+function releaseInsertionPoint(blocks: readonly ChangelogBlock[], version: readonly number[]): number {
+  const older = blocks.find(block => {
+    const current = versionParts(block.version);
+    return current !== undefined && compareVersions(version, current) > 0;
+  });
+  if (older) return older.start;
+  const last = blocks.at(-1)!;
+  return last.start + last.content.length;
+}
+
 function importsReleasedSections(base: string, head: string, main: string): boolean {
   const before = changelogBlocks(base);
   const proposed = changelogBlocks(head);
   const released = changelogBlocks(main);
   const existing = new Set([...before.sections, ...before.links].map(block => block.version));
   const requested = new Set(proposed.sections.map(block => block.version));
-  const unreleased = before.sections.find(block => block.version === "Unreleased");
-  const unreleasedLink = before.links.find(block => block.version === "Unreleased");
-  if (!unreleased || !unreleasedLink) return false;
+  if (!before.sections.some(block => block.version === "Unreleased") ||
+      !before.links.some(block => block.version === "Unreleased")) return false;
 
-  let sections = "";
-  let links = "";
-  for (const section of released.sections) {
-    const { version } = section;
-    if (!/^\d+\.\d+\.\d+$/.test(version) || existing.has(version) || !requested.has(version)) continue;
-    const link = released.links.find(block => block.version === version);
+  const newSections = released.sections
+    .filter(({ version }) => /^\d+\.\d+\.\d+$/.test(version) && !existing.has(version) && requested.has(version))
+    .map(section => ({ section, version: versionParts(section.version)! }))
+    .sort((left, right) => compareVersions(right.version, left.version));
+  const insertions = new Map<number, string>();
+  const insert = (at: number, content: string) => insertions.set(at, (insertions.get(at) ?? "") + content);
+  for (const { section, version } of newSections) {
+    const link = released.links.find(block => block.version === section.version);
     if (!link) return false;
-    sections += section.content;
-    links += link.content;
+    insert(releaseInsertionPoint(before.sections, version), section.content);
+    insert(releaseInsertionPoint(before.links, version), link.content);
   }
-  // Insert directly after the Unreleased section and link in the base.
-  const sectionAt = unreleased.start + unreleased.content.length;
-  const linkAt = unreleasedLink.start + unreleasedLink.content.length;
-  return head === base.slice(0, sectionAt) + sections + base.slice(sectionAt, linkAt) + links + base.slice(linkAt);
+
+  // Copy only the imported blocks. Existing sections, headings and links
+  // keep their bytes and their positions relative to one another.
+  for (const [at, content] of [...insertions].sort(([left], [right]) => right - left)) {
+    base = base.slice(0, at) + content + base.slice(at);
+  }
+  return head === base;
 }
 
 // ---------------------------------------------------------------------------
@@ -420,7 +450,7 @@ async function checkCommand(): Promise<void> {
   if (changelogChanged && typeof mainSync === "string") {
     errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
   } else if (verified && !verified.allowChangelog) {
-    errors.push("CHANGELOG.md: a main release import may only add exact stable release sections and links from its main parent, directly after Unreleased");
+    errors.push("CHANGELOG.md: a main release import may only add exact stable release sections and links from its main parent, in descending version order");
   }
   for (const path of declarations) {
     if (!verified?.handResolved.has(path)) errors.push(`${resolutionPrefix}${path} does not name a hand-resolved source path`);
