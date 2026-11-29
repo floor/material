@@ -96,6 +96,8 @@ $bare-icon: 'button:not([class*="#{$p}-"]):has(> svg)';
 
   #{$edges} > #{$bare-icon},
   slot:is([name="leading"], [name="trailing"])::slotted(#{$bare-icon}) {
+    display: var(--#{$p}-compat-app-bar-button-display, inline-flex);
+    margin-inline: size(0px, 16px);
     min-width: size(48px, 0px);
     min-height: size(48px, 0px);
   }
@@ -104,15 +106,6 @@ $bare-icon: 'button:not([class*="#{$p}-"]):has(> svg)';
     --#{$bar}-compat-outer: 12px;
 
     #{$edges} > #{$bare-icon} { padding: size(0px, 8px); }
-
-    // Some engines discard the core rule, which groups a factory button and
-    // the same selector in ::slotted(). They already use the earlier layout.
-    @supports selector(slot::slotted(#{$bare-icon})) {
-      #{$edges} > #{$bare-icon} {
-        display: var(--#{$p}-compat-app-bar-button-display, inline-flex);
-        margin-inline: size(0px, 16px);
-      }
-    }
   }
 }
 

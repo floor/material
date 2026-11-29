@@ -211,8 +211,8 @@ appearance for app bars, clickable cards, drawer labels, segmented lists,
 select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
 
 Explicit component settings and the tabs' CSS overrides still win. On custom
-elements, use `caret="false"`, `compact-close="false"`, or `ripple` on a
-clickable card to select the 3.17 style.
+elements, use `caret="false"` or `compact-close="false"` to select the 3.17
+style. A clickable card selects it with `ripple`.
 
 For a wrapper inside an app's shadow root, load the migration CSS in that root
 as well so its compatibility attribute applies.

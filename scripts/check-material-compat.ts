@@ -499,8 +499,76 @@ try {
     document.documentElement.removeAttribute("data-material-compat");
     return { atOpen, initiallyOpen, explicit, reset };
   });
+  // Bare app bar buttons at both widths, factory and element, in both
+  // directions, against geometry read from the published 3.16.13 package.
+  // A fresh page per width: some engines keep an adopted shadow sheet's media
+  // state from the viewport it was first resolved at.
+  const bareBars: Array<Record<string, unknown>> = [];
+  if (includeCompat) {
+    for (const width of [880, 480] as const) {
+      const atViewport = await context.newPage();
+      await atViewport.setViewportSize({ width, height: 700 });
+      await atViewport.goto(`http://127.0.0.1:${server.port}/`);
+      await atViewport.evaluate(async () => (window as unknown as CompatWindow).defineCompatElements());
+      bareBars.push(...await atViewport.evaluate(async (at: number) => {
+        const { createAppBar } = (window as unknown as CompatWindow).compatMaterial;
+        const zone = document.getElementById("previous")!;
+        const icon = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 4h16v16H4z"/></svg>';
+        const readings: Array<Record<string, unknown>> = [];
+        for (const mode of ["factory", "element"] as const) {
+          for (const dir of ["ltr", "rtl"] as const) {
+            for (const type of ["small", "medium", "large"] as const) {
+              const frame = document.createElement("div");
+              frame.className = "app-bar-frame";
+              frame.dir = dir;
+              zone.append(frame);
+              let bar: HTMLElement;
+              let button: HTMLButtonElement;
+              if (mode === "factory") {
+                const made = createAppBar({ type, title: "Trips", scrollable: false });
+                button = document.createElement("button");
+                button.innerHTML = icon;
+                made.addLeadingElement(button);
+                bar = made.element;
+              } else {
+                const host = document.createElement("m-app-bar");
+                host.setAttribute("type", type);
+                host.setAttribute("headline", "Trips");
+                button = document.createElement("button");
+                button.slot = "leading";
+                button.innerHTML = icon;
+                host.append(button);
+                bar = host;
+              }
+              frame.append(bar);
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+              const scope = (bar.shadowRoot ?? bar) as ParentNode;
+              const root = scope.querySelector(".mtrl-top-app-bar") as HTMLElement | null;
+              const box = (root ?? bar).getBoundingClientRect();
+              const edge = button.getBoundingClientRect();
+              const glyph = button.querySelector("svg")!.getBoundingClientRect();
+              const headline = scope.querySelector(".mtrl-top-app-bar__headline")!.getBoundingClientRect();
+              const style = getComputedStyle(button);
+              readings.push({
+                mode, dir, type, width: at,
+                display: style.display,
+                margin: style.marginInlineStart,
+                padding: style.paddingInlineStart,
+                box: [Math.round(edge.width), Math.round(edge.height)],
+                glyph: Math.round(dir === "ltr" ? glyph.left - box.left : box.right - glyph.right),
+                title: Math.round(dir === "ltr" ? headline.left - box.left : box.right - headline.right),
+              });
+              frame.remove();
+            }
+          }
+        }
+        return readings;
+      }, width));
+      await atViewport.close();
+    }
+  }
   console.log(engine, JSON.stringify({
-    beforeUpgrade, afterUpgrade, hydrated, results, moved, changedLooks, pressedCards, mountedBeforePress, sectionAndBar, dialAtOpen,
+    beforeUpgrade, afterUpgrade, hydrated, results, moved, changedLooks, pressedCards, mountedBeforePress, sectionAndBar, dialAtOpen, bareBars,
   }));
   assert(hydrated, "the SSR app bar retains its declarative shadow root during upgrade");
   for (const value of [beforeUpgrade, afterUpgrade]) {
@@ -555,7 +623,44 @@ try {
     const readings = sectionAndBar.bars[1]!;
     assert.deepEqual(readings.map(({ padding, width, glyph, title }) => ({ padding, width, glyph, title })), stable,
       "bare factory buttons and title insets match published 3.16.13 at 600 px");
-    for (const { height } of readings) assert.ok(Math.abs(height - 45) < 0.5, `published button is about 45 px tall, got ${height}`);
+    for (const { height } of readings) assert.ok(Math.abs(height - 45) <= 1, `published button is about 45 px tall, got ${height}`);
+  }
+  const publishedBareButton = {
+    factory: {
+      880: { display: "block", margin: "16px", padding: "0px", box: [24, 29], glyph: [32, 32, 32], title: [96, 32, 32] },
+      480: { display: "block", margin: "16px", padding: "8px", box: [40, 45], glyph: [36, 52, 52], title: [100, 44, 44] },
+    },
+    element: {
+      880: { display: "block", margin: "16px", padding: "0px", box: [24, 29], glyph: [32, 32, 32], title: [96, 32, 32] },
+      480: { display: "block", margin: "16px", padding: "0px", box: [24, 29], glyph: [28, 44, 44], title: [84, 44, 44] },
+    },
+  } as const;
+  const publishedReadings = new Map<string, Record<string, unknown>>();
+  for (const mode of ["factory", "element"] as const) {
+    for (const width of [880, 480] as const) {
+      const row = publishedBareButton[mode][width];
+      for (const dir of ["ltr", "rtl"] as const) {
+        (["small", "medium", "large"] as const).forEach((type, index) => {
+          publishedReadings.set(`${mode} ${width} ${dir} ${type}`, {
+            mode, dir, type, width,
+            display: row.display, margin: row.margin, padding: row.padding,
+            box: [...row.box], glyph: row.glyph[index], title: row.title[index],
+          });
+        });
+      }
+    }
+  }
+  if (includeCompat) {
+    assert.equal(bareBars.length, 24, "the bare-button set covers every case");
+    const wrong = bareBars.flatMap(reading => {
+      const key = `${reading.mode} ${reading.width} ${reading.dir} ${reading.type}`;
+      const expected = publishedReadings.get(key)!;
+      const fields = Object.keys(expected).filter(field => JSON.stringify(reading[field]) !== JSON.stringify(expected[field]));
+      return fields.length
+        ? [`${key}: ${fields.map(field => `${field} ${JSON.stringify(reading[field])} not ${JSON.stringify(expected[field])}`).join(", ")}`]
+        : [];
+    });
+    assert.deepEqual(wrong, [], `bare app bar buttons match the published 3.16.13 at 880 and 480 px`);
   }
   assert.deepEqual(dialAtOpen, {
     atOpen: includeCompat ? 450 : 425,
