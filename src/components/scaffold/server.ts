@@ -20,7 +20,7 @@
  */
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
-import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree } from "./element";
+import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
 import type { ScaffoldPane } from "./types";
 
 /**
@@ -115,7 +115,7 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
   Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
 
 /** What `scaffoldTree` reads of the same snapshot. */
-const treeOptions = (values: ReadonlyMap<string, string>): { layout?: string; pane?: string; supportingPosition?: string; labels?: Partial<Record<ScaffoldPane, string>> } => {
+const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed"] as const) {
     const label = values.get(`${pane}-label`);

@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
+import { PANES, SUPPORTING_POSITIONS } from "../src/components/scaffold/controller";
 import { SCAFFOLD_HOST_STYLES, scaffoldSpec, scaffoldTree, type ScaffoldElement, type ScaffoldTreeOptions } from "../src/components/scaffold/element";
 
 const root = resolve(import.meta.dir, "..");
@@ -943,22 +944,22 @@ try {
     checked += 7;
   }
 
-  // Every layout, both sides, each pane, with a label that needs escaping: the
-  // tree the element built serialises to the server string. One attribute
-  // differing in one writer fails this.
+  // Every layout, both positions and every pane, from the panes and positions
+  // the scaffold exports, with a label that needs escaping. The tree the
+  // element built serialises to the server string. Both writers take
+  // ScaffoldTreeOptions. One attribute changed in either writer's result fails
+  // the comparison. This file is what `scaffold:check` runs.
   {
     const raw = "a\"b<c&d\r";
-    const layouts = {
-      "list-detail": ["list", "detail"],
-      "supporting-pane": ["main", "supporting"],
-      feed: ["feed"],
-    } as const;
-    for (const layout of Object.keys(layouts) as (keyof typeof layouts)[]) {
-      for (const side of ["leading", "trailing"] as const) {
-        for (const pane of layouts[layout]) {
-          const names = layouts[layout];
+    const changed = (markup: string): string => markup.replace('role="group"', 'role="region"');
+    let drifted = false;
+    for (const layout of Object.keys(PANES) as (keyof typeof PANES)[]) {
+      for (const side of SUPPORTING_POSITIONS) {
+        for (const pane of PANES[layout]) {
+          const names = PANES[layout];
           const labels = Object.fromEntries(names.map((name) => [name, raw]));
-          const expected = scaffoldTree({ layout, supportingPosition: side, pane, labels });
+          const options: ScaffoldTreeOptions = { layout, supportingPosition: side, pane, labels };
+          const expected = scaffoldTree(options);
           const page = await browser.newPage();
           await page.setContent("<!doctype html><body></body>");
           await page.addScriptTag({ content: js });
@@ -978,11 +979,39 @@ try {
             return write(host.shadowRoot!.querySelector(".mtrl-scaffold")!);
           }, { layout, side, pane, raw, names: [...names] });
           assert.equal(actual, expected, `${layout}, ${side}, pane ${pane}: the element tree is the server string`);
+          if (!drifted) {
+            assert.notEqual(changed(expected), actual, "one attribute changed in the string writer is not the element tree");
+            assert.notEqual(changed(actual), expected, "one attribute changed in the element tree is not the server string");
+            drifted = true;
+            checked += 2;
+          }
           await page.close();
           checked++;
         }
       }
     }
+  }
+
+  // A served tree with one attribute wrong is kept as it is. Nothing at run
+  // time would show that drift: the panes still show. The parity test is what
+  // compares the two writers, so it is not redundant.
+  {
+    const tree = scaffoldTree({ layout: "list-detail", pane: "list" }).replace('role="group"', 'role="region"');
+    const markup = `<m-scaffold id="s" layout="list-detail"><template shadowrootmode="open"><style>${SCAFFOLD_HOST_STYLES}${css}</style>${tree}</template>${BOTH}</m-scaffold>`;
+    const kept = await open(markup, 900, "later");
+    await kept.page.evaluate(() => {
+      (window as unknown as { root: Element | null }).root = document.getElementById("s")!.shadowRoot!.querySelector(".mtrl-scaffold");
+    });
+    await kept.define();
+    const outcome = await kept.page.evaluate(() => {
+      const root = document.getElementById("s")!.shadowRoot!.querySelector(".mtrl-scaffold");
+      const roles = [...(root?.querySelectorAll(".mtrl-scaffold__pane") ?? [])].map((node) => node.getAttribute("role"));
+      return { kept: root !== null && root === (window as unknown as { root: Element | null }).root, roles };
+    });
+    assert.deepEqual(outcome, { kept: true, roles: ["region", "group"] }, "a served tree with one attribute wrong is kept as it is");
+    assert.deepEqual((await kept.read()).visible, ["list", "detail"], "and the panes still show, so nothing at run time shows the drift");
+    await kept.page.close();
+    checked += 2;
   }
 
   // The header, not a meta tag. A client-created scaffold builds, a layout

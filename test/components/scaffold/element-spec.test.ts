@@ -81,12 +81,13 @@ suite("an attribute or a property is not also a slot", () => {
       const hits = sharedWithASlot(entry.spec as ComponentSpec);
       return hits.length ? [`${name}: ${hits.join(", ")}`] : [];
     }).sort();
-    // Read from the specs and left unchanged.
-    expect(found).toEqual([
+    // One concept, a string or a node. Left unchanged.
+    const kept = [
       "bottomSheet: headline",
       "card: headline, subhead",
       "dialog: headline",
       "sideSheet: headline",
-    ]);
+    ];
+    expect(found).toEqual(kept);
   });
 });

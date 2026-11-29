@@ -13,20 +13,21 @@
 import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
-import { createController, paneLabel, paneOrder, PANES, type ScaffoldController } from "./controller";
+import { createController, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";
 const STYLES = [HOST, "scaffold"] as const;
-type Side = "leading" | "trailing";
+type Side = (typeof SUPPORTING_POSITIONS)[number];
 
 /** The host fills the box it is given; the tree inside does the rest. */
 export const SCAFFOLD_HOST_STYLES = ":host{display:block;block-size:100%;min-block-size:0}";
 
 const layoutOf = (value: string | null): ScaffoldLayout =>
   Object.hasOwn(PANES, value as string) ? (value as ScaffoldLayout) : "list-detail";
-const sideOf = (value: string | null | undefined): Side => (value === "leading" ? "leading" : "trailing");
+const sideOf = (value: string | null | undefined): Side =>
+  (SUPPORTING_POSITIONS as readonly string[]).includes(value ?? "") ? (value as Side) : "trailing";
 /** The pane a value names in a layout, or the layout's first pane. */
 const paneOf = (layout: ScaffoldLayout, value: string | null | undefined): ScaffoldPane =>
   PANES[layout].includes(value as ScaffoldPane) ? (value as ScaffoldPane) : (PANES[layout][0] as ScaffoldPane);
