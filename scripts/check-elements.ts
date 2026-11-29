@@ -8854,7 +8854,8 @@ try {
             <button id="tl-opener" type="button" style="margin-left: 40px">Open</button></div>
           <div id="tl-cover" style="position: relative; z-index: 9999; height: 400px; background: rgb(255, 0, 0)"></div>
           <button id="tl-outside" type="button">Outside</button>`;
-        window.scrollTo(0, 300);
+        // Both geometry reads use the same viewport offset.
+        window.scrollTo({ top: 300, behavior: "instant" });
       }, { shadow, css: menuCss });
     };
 
@@ -8964,8 +8965,9 @@ try {
         const { element } = (window as unknown as TopWin).__tl.menu;
         const { top, left, width, height } = element.getBoundingClientRect();
         const style = getComputedStyle(element);
-        return { top, left, width, height, background: style.backgroundColor, shadow: style.boxShadow };
+        return { top, left, width, height, background: style.backgroundColor, shadow: style.boxShadow, scrolled: window.scrollY };
       });
+      assert.equal(expected.scrolled, 300, `${where}: the page is scrolled for the unlayered reading`);
       await page.evaluate(() => void (window as unknown as TopWin).__tl.menu.close());
       await wait(450);
 
@@ -8994,7 +8996,7 @@ try {
       assert.equal(shown.inRoot, true, `${where}: the surface is in the opener's root`);
       assert.equal(shown.besideOpener, true, `${where}: the surface is next to its opener`);
       assert.equal(shown.popoverOpen, true, `${where}: the surface is :popover-open`);
-      assert.equal(shown.scrolled, 300, "the page is scrolled");
+      assert.equal(shown.scrolled, 300, `${where}: the page is scrolled for the top-layer reading`);
       for (const key of ["top", "left", "width", "height"] as const) {
         assert.ok(Math.abs(shown.rect[key] - expected[key]) <= 1, `${where}: ${key} ${shown.rect[key]} is the unlayered menu's ${expected[key]}`);
       }
