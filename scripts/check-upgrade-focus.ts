@@ -157,49 +157,120 @@ try {
       await page.close();
     }
 
-    // The destination is disabled by the time it is built: focus is not moved to it, nor to another.
+    // The destination is disabled by the time it is built. A link destination: disabled, it is
+    // built with no href and the role of a link, still an element focus() can reach (tabindex
+    // -1), so only the check of the tag and the role keeps focus off it; a disabled button
+    // could not be focused at all and would prove nothing.
     {
-      const page = await open(render(THREE));
+      const page = await open(render([["home", "Home"], ["search", "Search", 'href="#search"'], ["library", "Library"]]));
       await tabTo(page, "search");
+      assert.equal((await active(page)).tag, "a", `${name}: the destination is a link`);
       await page.evaluate(() => { (document.getElementById("nav") as HTMLElement).children[1]!.setAttribute("disabled", ""); });
       await upgrade(page);
+      assert.equal(await page.evaluate(() => (document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']")?.getAttribute("aria-disabled")), "true", `${name}: it is built disabled`);
       assert.equal((await active(page)).key, null, `${name}: a disabled destination does not take focus back`);
       checked += 1;
       await page.close();
     }
 
-    // Focus elsewhere on the page is not touched.
+    // A control that is not a destination but carries the id of one that the build will
+    // create (declared after the server rendered): its key is unique in both trees, so only
+    // the component's own class tells it apart. It is not noted, and focus is not moved to
+    // the real destination.
     {
-      const page = await open(render(THREE));
-      await page.locator("#after").focus();
+      const page = await open(render([["home", "Home"], ["library", "Library"]]));
+      await page.evaluate(() => {
+        const host = document.getElementById("nav") as HTMLElement;
+        const stray = document.createElement("button");
+        stray.dataset.id = "search";
+        stray.textContent = "Not a destination";
+        host.shadowRoot!.append(stray);
+        stray.focus();
+        const declared = host.firstElementChild!.cloneNode(true) as HTMLElement;
+        declared.setAttribute("value", "search");
+        declared.textContent = "Search";
+        host.append(declared);
+      });
+      assert.equal((await active(page)).key, "search", `${name}: the stray control holds focus before the upgrade`);
       await upgrade(page);
-      assert.equal(await page.evaluate(() => document.activeElement?.id), "after", `${name}: focus outside the element stays`);
+      assert.equal(await page.evaluate(() => !!(document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']")), true, `${name}: the build has a real Search`);
+      assert.equal((await active(page)).key, null, `${name}: a control that is not a destination is not restored`);
       checked += 1;
       await page.close();
     }
 
-    // Something took focus between the capture and the restore, and gave it up again
-    // (a blur handler that focuses a field and removes it): focus is not taken back.
+    // Between the capture and the restore, inside the build. The page hangs a hook on the
+    // moment the build appends the new tree to the root: it runs in the same task in every
+    // engine, where a blur handler would run in Chromium only.
+    const duringBuild = (page: Page, what: "takes focus and gives it up" | "takes focus and gives it up, hidden from the document" | "takes focus and keeps it, hidden from the window" | "fires a made-up focusin"): Promise<void> =>
+      page.evaluate((what: string) => {
+        const root = (document.getElementById("nav") as HTMLElement).shadowRoot as ShadowRoot;
+        const append = root.append.bind(root);
+        if (what.includes("hidden from the window")) {
+          // The stated bound of the listener: one added to the window first, in capture, hides the event.
+          window.addEventListener("focusin", (event) => event.stopImmediatePropagation(), true);
+        }
+        if (what.includes("hidden from the document")) {
+          // A listener added before the library's, on the document in capture, that stops the event there.
+          document.addEventListener("focusin", (event) => event.stopImmediatePropagation(), true);
+        }
+        root.append = (...nodes: Array<Node | string>): void => {
+          append(...nodes);
+          if (what.startsWith("fires")) {
+            window.dispatchEvent(new FocusEvent("focusin"));
+            document.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+            return;
+          }
+          const field = document.createElement("input");
+          field.id = "taken";
+          document.body.append(field);
+          field.focus();
+          if (!what.includes("keeps it")) field.remove();
+        };
+      }, what);
+
+    // Something took focus and gave it up again: the page is active at the restore, and focus is not taken back.
     {
       const page = await open(render(THREE));
       await tabTo(page, "search");
-      await page.evaluate(() => {
-        const host = document.getElementById("nav") as HTMLElement;
-        const give = (): void => {
-          const field = document.createElement("input");
-          document.body.append(field);
-          field.focus();
-          field.remove();
-        };
-        // The old node's removal blurs it in Chromium; elsewhere nothing fires, so the
-        // handler is also hung on the host's own disconnect-free build by a focusin spy.
-        host.shadowRoot!.activeElement!.addEventListener("blur", give);
-        (window as unknown as { gave: () => boolean }).gave = () => document.activeElement === document.body;
-      });
-      const blurFires = requested === "chromium";
+      await duringBuild(page, "takes focus and gives it up");
       await upgrade(page);
-      if (blurFires) assert.equal((await active(page)).key, null, `${name}: a focus that came and went during the build is honoured`);
-      else assert.equal((await active(page)).key, "search", `${name}: no blur fires here on removal, so focus is restored`);
+      assert.equal((await active(page)).key, null, `${name}: a focus that came and went during the build is honoured`);
+      checked += 1;
+      await page.close();
+    }
+
+    // The same, with a listener on the document that stops the event before any later listener there.
+    {
+      const page = await open(render(THREE));
+      await tabTo(page, "search");
+      await duringBuild(page, "takes focus and gives it up, hidden from the document");
+      await upgrade(page);
+      assert.equal((await active(page)).key, null, `${name}: seen from the window, before the document`);
+      checked += 1;
+      await page.close();
+    }
+
+    // Past the listener's bound (the event hidden by an earlier listener on the window), a focus
+    // that is still held is still not taken: the restore looks at what is active.
+    {
+      const page = await open(render(THREE));
+      await page.evaluate(() => undefined);
+      await tabTo(page, "search");
+      await duringBuild(page, "takes focus and keeps it, hidden from the window");
+      await upgrade(page);
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "taken", `${name}: focus held elsewhere is not taken, even unheard`);
+      checked += 1;
+      await page.close();
+    }
+
+    // A focusin a script made up is not a focus: the handoff goes through.
+    {
+      const page = await open(render(THREE));
+      await tabTo(page, "search");
+      await duringBuild(page, "fires a made-up focusin");
+      await upgrade(page);
+      assert.equal((await active(page)).key, "search", `${name}: a made-up focusin does not drop the handoff`);
       checked += 1;
       await page.close();
     }

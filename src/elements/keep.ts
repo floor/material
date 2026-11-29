@@ -60,13 +60,17 @@ export const capture = (root: ShadowRoot, keep: KeepSpec): Kept | null => {
   // Any focus between here and the restore is someone else's choice, even one
   // that is gone again by then: a handler that focused a field and removed it
   // leaves the body active, which alone would look like nothing happened.
-  const view = root.ownerDocument;
-  const seen = (): void => {
-    kept.stale = true;
+  // Heard on the window, in capture, so a listener on the document cannot stop
+  // it first; and only a focus the browser reports, not an event a script made
+  // up. The bound: a listener added to the window before this one, in capture,
+  // that stops the event at once hides that focus from everyone after it.
+  const view = root.ownerDocument.defaultView;
+  const seen = (event: Event): void => {
+    if (event.isTrusted) kept.stale = true;
   };
-  if (kept.focus) view.addEventListener("focusin", seen, true);
+  if (kept.focus) view?.addEventListener("focusin", seen, true);
   kept.release = (): void => {
-    view.removeEventListener("focusin", seen, true);
+    view?.removeEventListener("focusin", seen, true);
     kept.release = () => {};
   };
   // An upgrade builds in the task that constructs. Whatever happens, nothing
@@ -79,11 +83,6 @@ export const capture = (root: ShadowRoot, keep: KeepSpec): Kept | null => {
   return kept;
 };
 
-const focusable = (node: Element): boolean =>
-  !node.matches(":disabled") &&
-  node.getAttribute("aria-disabled") !== "true" &&
-  !node.closest("[inert]") &&
-  node.getClientRects().length > 0;
 
 /**
  * What the element layer calls: the capture and the restore of one spec. The
@@ -122,6 +121,10 @@ export const restore = (root: ShadowRoot, keep: KeepSpec, kept: Kept): void => {
   if ((now && now !== root.ownerDocument.body && now !== root.host) || root.activeElement) return;
   const found = withKey(root, keep, wanted.key);
   const target = found.length === 1 ? found[0] : null;
-  if (!target || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role || !focusable(target)) return;
+  // The same control: one key, the same tag and the same role. A link
+  // destination disabled in between is built with no href and the role of a
+  // link, which is another control. A natively disabled, inert or unrendered
+  // control cannot take focus, so focus() itself refuses those.
+  if (!target || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role) return;
   (target as HTMLElement).focus({ preventScroll: true });
 };

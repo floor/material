@@ -109,10 +109,14 @@ export const updateBadge = (item: DestinationConfig, element: HTMLElement, cls: 
 
 /**
  * A destination's key, for the element layer to find it again after an upgrade:
- * the id its element carries (`createDestination`). Null for any other node.
+ * the id its element carries, read only from an element with the component's
+ * own destination class (`createDestination` writes both). Null for any other
+ * node, whatever attributes it carries.
+ *
+ * @param cls - The component's part class, as `createDestination` takes it
  */
-export const destinationKey = (node: Element): string | null =>
-  (node.localName === "a" || node.localName === "button") ? ((node as HTMLElement).dataset.id ?? null) : null;
+export const destinationKey = (cls: PartClass) => (node: Element): string | null =>
+  node.classList.contains(cls("__item")) ? ((node as HTMLElement).dataset.id ?? null) : null;
 
 /** The destination's element: a link or a button, its indicator, icon, label and badge. */
 export const createDestination = (item: DestinationConfig, cls: PartClass): HTMLElement => {

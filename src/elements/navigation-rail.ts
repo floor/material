@@ -136,7 +136,7 @@ const navigationRailSpec = {
   // A destination focused in server markup is still focused after the upgrade,
   // and the rail, which scrolls its own destinations, stays where it was.
   keep: keeping({
-    focus: destinationKey,
+    focus: destinationKey((part) => `${PREFIX}-navigation-rail${part}`),
     scroll: (root: ShadowRoot): Record<string, Element | null> => ({ rail: root.querySelector(`.${PREFIX}-navigation-rail`) }),
   }),
   attributes: {

@@ -14,6 +14,7 @@ g.document = dom.window.document;
 g.HTMLElement = dom.window.HTMLElement;
 g.Element = dom.window.Element;
 g.Node = dom.window.Node;
+g.FocusEvent = dom.window.FocusEvent;
 
 import { capture, restore, type KeepSpec } from "../../src/elements/keep";
 
@@ -114,13 +115,25 @@ describe("restore", () => {
     }
   });
 
-  test("a disabled control does not take focus back", () => {
+  test("a control whose role changed is another control", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
     const kept = capture(root, keep)!;
-    rebuild(root, ["a", "b"], ["b"]);
+    rebuild(root, ["a", "b"]);
+    button("b").setAttribute("role", "link");
     restore(root, keep, kept);
     expect(root.activeElement).toBeNull();
+  });
+
+  test("a focusin a script made up does not drop the handoff", () => {
+    const { root, button } = host(["a", "b"]);
+    button("b").focus();
+    const kept = capture(root, keep)!;
+    rebuild(root, ["a", "b"]);
+    window.dispatchEvent(new FocusEvent("focusin"));
+    expect(kept.stale).toBe(false);
+    restore(root, keep, kept);
+    expect(root.activeElement).toBe(button("b"));
   });
 
   test("a focus taken in between is honoured, even one that is gone again", () => {
