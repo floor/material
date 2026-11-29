@@ -16,7 +16,7 @@
 /**
  * @typedef {Object} PageOptions
  * @property {string} name The component's src/components folder name.
- * @property {{density?: boolean, forms?: {label: string, render: () => void}[]}} [toolbar]
+ * @property {{density?: boolean, forms?: {label: string, render: () => void}[], switches?: {label: string, on?: boolean, change: (checked: boolean) => void}[]}} [toolbar]
  *   Toolbar switches the page opts into.
  */
 
@@ -128,11 +128,19 @@ const buildShell = (options, commit) => {
   });
   toolbar.append(darkSwitch, rtlSwitch);
   if (options.toolbar?.density) {
-    const select = document.createElement("select");
+    // A Material select, outlined and compact so it sits on the bar beside
+    // the switches. It keeps its own density: the page density it sets must
+    // not resize the control that sets it.
+    const select = document.createElement("m-select");
+    select.setAttribute("variant", "outlined");
+    select.setAttribute("density", "compact");
+    select.setAttribute("label", "Density");
+    select.setAttribute("value", "0");
+    select.style.cssText = "width:120px;--mtrl-density:0";
     for (const density of [0, -1, -2, -3, -4, -5]) {
-      const option = document.createElement("option");
-      option.value = String(density);
-      option.textContent = `density ${density}`;
+      const option = document.createElement("m-select-option");
+      option.setAttribute("value", String(density));
+      option.textContent = String(density).replace("-", "−");
       select.append(option);
     }
     select.addEventListener("change", () => {
@@ -142,6 +150,11 @@ const buildShell = (options, commit) => {
     toolbar.append(select);
   }
   toolbar.append(slowSwitch);
+  for (const extra of options.toolbar?.switches ?? []) {
+    const el = switch_(extra.label, extra.on);
+    el.addEventListener("change", () => extra.change(el.checked));
+    toolbar.append(el);
+  }
   if (options.toolbar?.forms) {
     for (const form of options.toolbar.forms) {
       const el = document.createElement("m-button");
@@ -244,12 +257,14 @@ export async function initPage(options) {
   await import("../../../dist/elements/css/top-app-bar.js");
   await import("../../../dist/elements/css/switch.js");
   await import("../../../dist/elements/css/button.js");
-  const { defineDrawer, defineNavigationRail, defineAppBar, defineSwitch, defineButton } = await import("../../../dist/elements/index.js");
+  await import("../../../dist/elements/css/select.js");
+  const { defineDrawer, defineNavigationRail, defineAppBar, defineSwitch, defineButton, defineSelect } = await import("../../../dist/elements/index.js");
   defineDrawer();
   defineNavigationRail();
   defineAppBar();
   defineSwitch();
   defineButton();
+  defineSelect();
 
   const commit = await fetch("/__commit").then((r) => r.text()).catch(() => "unknown");
   const { content } = buildShell(options, commit);
