@@ -6,6 +6,9 @@ import { launchChromium } from "./browser-profile";
 import type { MenuComponent, MenuConfig } from "../src/components/menu";
 import type { DeferredMenuComponent } from "../src/components/menu/deferred";
 
+type MenuModule = typeof import("../src/components/menu");
+type DeferredMenuModule = typeof import("../src/components/menu/deferred");
+
 declare global {
   interface Window {
     initialMenu: MenuComponent;
@@ -71,7 +74,7 @@ async function snapshot(page: Page) {
 async function setup(page: Page, mode: "body" | "container" | "top" | "manual" | "detached" | "cancel"): Promise<void> {
   await page.goto(server.url.href);
   await page.evaluate(async mode => {
-    const { createMenu } = await import("/index/index.js") as typeof import("../src/components/menu");
+    const { createMenu } = await import(new URL("/index/index.js", location.href).href) as MenuModule;
     const outside = document.querySelector<HTMLButtonElement>("#outside")!;
     const frame = document.createElement("div");
     frame.style.cssText = "position:relative; margin:32px; width:400px; height:220px";
@@ -155,7 +158,7 @@ try {
         await setup(page, "body");
         await rendered(page);
         await page.evaluate(async () => {
-          const { createMenu } = await import("/index/index.js") as typeof import("../src/components/menu");
+          const { createMenu } = await import(new URL("/index/index.js", location.href).href) as MenuModule;
           const other = document.createElement("button");
           other.id = "other-opener";
           other.textContent = "More";
@@ -179,7 +182,7 @@ try {
         const path = "**/deferred/*.js";
         // Load the facade and its static dependencies before holding the implementation.
         await page.evaluate(async () => {
-          const { createDeferredMenu } = await import("/deferred/deferred.js") as typeof import("../src/components/menu/deferred");
+          const { createDeferredMenu } = await import(new URL("/deferred/deferred.js", location.href).href) as DeferredMenuModule;
           Object.assign(window, { createDeferredMenu });
         });
         let release!: () => void;
@@ -190,7 +193,7 @@ try {
           const pending = await page.evaluate(() => {
             const opener = document.querySelector<HTMLButtonElement>("#outside")!;
             const events: string[] = [];
-            const create = (window as unknown as { createDeferredMenu: typeof import("../src/components/menu/deferred").createDeferredMenu }).createDeferredMenu;
+            const create = (window as unknown as { createDeferredMenu: DeferredMenuModule["createDeferredMenu"] }).createDeferredMenu;
             window.initialEvents = events;
             window.deferredStartup = create({ opener, visible: true, items: [{ id: "copy", text: "Copy" }],
               on: { open: () => events.push("open"), close: () => events.push("close") } });
