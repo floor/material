@@ -35,6 +35,23 @@ import { directionArmsPrelude, sassOptions } from "./build-styles";
 import { settle } from "./browser-settle";
 import { DEFAULT_OFFSET } from "../src/components/tooltip/types";
 
+type Kind = "factory" | "element";
+type TooltipGeometry = { gap: number; centre: number; scale: number };
+
+declare global {
+  interface Window {
+    R: ShadowRoot;
+    Z: {
+      root(zoom: number): void;
+      mountMenu(root: ShadowRoot, kind: Kind): Promise<{ dx: number; gap: number }>;
+      mountTooltip(root: ShadowRoot, kind: Kind): Promise<TooltipGeometry>;
+      dragCarousel(root: ShadowRoot, kind: Kind): Promise<{ seen: number }>;
+      slottedTooltip(zoom: number): Promise<TooltipGeometry & { painted: number }>;
+    };
+    effectiveZoom(element: Element): number;
+  }
+}
+
 const entry = resolve("scripts/zoom-shadow-entry.ts");
 const bundle = await Bun.build({ entrypoints: [entry], target: "browser", format: "esm", minify: true });
 assert(bundle.success, String(bundle.logs));
