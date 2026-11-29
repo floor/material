@@ -103,7 +103,7 @@ window.lateMount = async ({ pool = 0, forms = [], channel = true }) => {
 };
 // A listener that mounts, during the pass, a waiting root the pass has already checked.
 // The earlier root was created first, so it is checked before the trigger; 40 more wait behind them.
-window.reentrant = async (secondTree) => {
+window.reentrant = async (secondTree, changes = 2) => {
   errors.length = 0;
   const shadowed = () => {
     const host = document.createElement("div");
@@ -122,10 +122,14 @@ window.reentrant = async (secondTree) => {
   await tasks(3);
   const stop = onDirectionChange(trigger.element, () => second.inner.append(earlier.element));
   first.inner.append(trigger.element);
-  // Two observed document changes, one microtask apart; then nothing.
+  // One observed document change; then nothing. The listener's own mount is
+  // read because tell() starts the pass it owes. The changes parameter keeps
+  // the old two-change control covered.
   document.body.append(document.createElement("i"));
-  await Promise.resolve();
-  document.body.append(document.createElement("i"));
+  if (changes > 1) {
+    await Promise.resolve();
+    document.body.append(document.createElement("i"));
+  }
   await until(() => rtl(trigger) && rtl(earlier));
   const result = { errors: [...errors], trigger: rtl(trigger), earlier: rtl(earlier), earlierConnected: earlier.element.isConnected };
   stop();
@@ -161,11 +165,17 @@ window.throwProbe = async () => {
   const stopSecond = onDirectionChange(r1.element, () => { second += 1; });
   dir.append(r1.element, r2.element);
   await tasks(2);
+  // Both roots after the RTL mount, then after the switch back to LTR.
+  const mounted = {
+    r1: r1.element.classList.contains("mtrl-rtl"),
+    r2: r2.element.classList.contains("mtrl-rtl"),
+  };
   dir.dir = "ltr";
   await tasks(3);
   const result = {
     first,
     second,
+    mounted,
     r1: r1.element.classList.contains("mtrl-rtl"),
     r2: r2.element.classList.contains("mtrl-rtl"),
     errors: [...errors],
@@ -179,18 +189,54 @@ window.throwProbe = async () => {
 window.continueProbe = async () => {
   errors.length = 0;
   const tree = closedTree("rtl");
+  // The observer's callback checks at most 16 waiting roots; sixteen fillers
+  // ahead of the thrower put it in the MessageChannel step, where an unwound
+  // exception used to latch the continuation chain.
+  const fillers = [];
+  for (let i = 0; i < 16; i++) fillers.push(createButton({ text: 'Filler ' + i }));
   const thrower = createButton({ text: "Thrower" });
   const later = createButton({ text: "Later" });
+  const realChannel = window.MessageChannel;
+  let channels = 0;
+  let closed = 0;
+  class CountedChannel extends realChannel {
+    constructor() {
+      super();
+      channels += 1;
+      for (const port of [this.port1, this.port2]) {
+        const close = port.close.bind(port);
+        port.close = () => { closed += 1; close(); };
+      }
+    }
+  }
+  window.MessageChannel = CountedChannel;
   const stop = onDirectionChange(thrower.element, () => { throw new Error("boom"); });
-  await tasks(3); // both roots now wait
+  await tasks(3); // all roots now wait
   tree.inner.append(thrower.element);
   const second = closedTree("rtl");
   second.inner.append(later.element);
   document.body.append(document.createElement("i"));
   const idle = await until(() => later.element.classList.contains("mtrl-rtl"));
-  const result = { errors: [...errors], laterRead: later.element.classList.contains("mtrl-rtl"), idle };
-  stop(); thrower.destroy(); later.destroy(); tree.host.remove(); second.host.remove();
+  await tasks(2);
+  window.MessageChannel = realChannel;
+  const result = { errors: [...errors], laterRead: later.element.classList.contains("mtrl-rtl"), idle, channels, closed };
+  stop(); thrower.destroy(); later.destroy();
+  fillers.forEach((component) => component.destroy());
+  tree.host.remove(); second.host.remove();
   return result;
+};
+
+// 5. The same throw with no reporter: the fallback defers the error to a
+// microtask, so the listeners after it and the pass still run.
+window.throwNoReporter = async () => {
+  errors.length = 0;
+  const realReport = window.reportError;
+  if (realReport) delete window.reportError;
+  try {
+    return await window.throwProbe();
+  } finally {
+    if (realReport) window.reportError = realReport;
+  }
 };
 
 // 3. A listener that moves the root from the unwatched tree it connected in
@@ -217,10 +263,14 @@ window.moveProbe = async () => {
 // tree: the pass must start from the listener, with no further DOM change.
 window.holeProbe = async () => {
   errors.length = 0;
-  const earlier = createButton({ text: "Earlier" });
-  await tasks(3); // earlier now waits
+  // Both closed trees exist before any waiting root does, and their document
+  // mutations are drained: the trigger's mount then runs settle in the
+  // creation microtask, with no observer callback in between.
   const first = closedTree("rtl");
   const second = closedTree("rtl");
+  await tasks(3);
+  const earlier = createButton({ text: "Earlier" });
+  await tasks(3); // earlier now waits
   const trigger = createButton({ text: "Trigger" });
   const stop = onDirectionChange(trigger.element, () => { if (!earlier.element.isConnected) second.inner.append(earlier.element); });
   first.inner.append(trigger.element); // same task as its creation: settle reads it
@@ -250,24 +300,35 @@ const run = async (page: Page, engine: string): Promise<void> => {
     page.evaluate((options) => (window as unknown as { lateMount: (options: Options) => Promise<Result> }).lateMount(options), options);
 
   // The three faults and both holes, measured against the module under test.
-  type Thrown = { first: number; second: number; r1: boolean; r2: boolean; errors: string[] };
+  type Thrown = { first: number; second: number; mounted: { r1: boolean; r2: boolean }; r1: boolean; r2: boolean; errors: string[] };
   const thrown = await page.evaluate(() => (window as unknown as { throwProbe: () => Promise<Thrown> }).throwProbe());
-  console.log(`MEASURE ${engine}, a throwing listener: callbacks ${thrown.first}/${thrown.second}, r1 rtl=${thrown.r1}, peer r2 rtl=${thrown.r2}, errors ${JSON.stringify(thrown.errors)}`);
+  console.log(`MEASURE ${engine}, a throwing listener: callbacks ${thrown.first}/${thrown.second}, mounted rtl=${thrown.mounted.r1}/${thrown.mounted.r2}, after ltr rtl=${thrown.r1}/${thrown.r2}, errors ${JSON.stringify(thrown.errors)}`);
   // Engines prefix the error event's message differently ("Uncaught Error:
   // boom" in Chromium, "Error: boom" in WebKit); the report itself is what
   // matters, once per delivery, and is counted with the prefix stripped.
   const reported = (errors: string[]): string[] => errors.map((message) => message.replace(/^Uncaught /, ""));
   if (gate("throw")) {
-    assert.deepEqual({ ...thrown, errors: reported(thrown.errors) }, { first: 2, second: 2, r1: false, r2: false, errors: ["Error: boom", "Error: boom"] },
+    assert.deepEqual({ ...thrown, errors: reported(thrown.errors) }, { first: 2, second: 2, mounted: { r1: true, r2: true }, r1: false, r2: false, errors: ["Error: boom", "Error: boom"] },
     `${engine}: a throwing listener skipped the listeners after it or the roots beside it (${JSON.stringify(thrown)})`);
   }
 
-  type Continued = { errors: string[]; laterRead: boolean; idle: boolean };
+  type Continued = { errors: string[]; laterRead: boolean; idle: boolean; channels: number; closed: number };
   const continued = await page.evaluate(() => (window as unknown as { continueProbe: () => Promise<Continued> }).continueProbe());
-  console.log(`MEASURE ${engine}, a throw inside the waiting pass: later root read=${continued.laterRead}, idle=${continued.idle}, errors ${JSON.stringify(continued.errors)}`);
+  console.log(`MEASURE ${engine}, a throw inside the waiting pass: later root read=${continued.laterRead}, idle=${continued.idle}, channels ${continued.channels} closed ${continued.closed}, errors ${JSON.stringify(continued.errors)}`);
   if (gate("continue")) {
-    assert.deepEqual({ ...continued, errors: continued.errors.map((message) => message.replace(/^Uncaught /, "")) }, { errors: ["Error: boom"], laterRead: true, idle: true },
+    // The throw came from the posted step (a channel was made), the later root
+    // was still read, and the chain closed both of its ports.
+    assert.deepEqual({ ...continued, errors: continued.errors.map((message) => message.replace(/^Uncaught /, "")) }, { errors: ["Error: boom"], laterRead: true, idle: true, channels: 1, closed: 2 },
     `${engine}: a throw during the waiting pass latched the continuation (${JSON.stringify(continued)})`);
+  }
+
+  // The same throw with no reporter: the fallback defers it to a microtask,
+  // and the delivery and the pass carry on.
+  const unreported = await page.evaluate(() => (window as unknown as { throwNoReporter: () => Promise<Thrown> }).throwNoReporter());
+  console.log(`MEASURE ${engine}, a throwing listener with no reportError: callbacks ${unreported.first}/${unreported.second}, mounted rtl=${unreported.mounted.r1}/${unreported.mounted.r2}, errors ${JSON.stringify(unreported.errors)}`);
+  if (gate("reporter")) {
+    assert.deepEqual({ ...unreported, errors: reported(unreported.errors) }, { first: 2, second: 2, mounted: { r1: true, r2: true }, r1: false, r2: false, errors: ["Error: boom", "Error: boom"] },
+      `${engine}: without reportError the throw unwound the delivery (${JSON.stringify(unreported)})`);
   }
 
   type Moved = { errors: string[]; rtl: boolean; ltr: boolean };
@@ -294,10 +355,15 @@ const run = async (page: Page, engine: string): Promise<void> => {
   type Reentrant = { errors: string[]; trigger: boolean; earlier: boolean; earlierConnected: boolean };
   const reentrant: Array<[string, Reentrant]> = [];
   for (const secondTree of [false, true]) {
-    const where = secondTree ? "in a second shadow tree nobody watches" : "in the same shadow tree";
-    const result = await page.evaluate((secondTree) => (window as unknown as { reentrant: (second: boolean) => Promise<Reentrant> }).reentrant(secondTree), secondTree);
-    console.log(`MEASURE ${engine}, a listener mounts a checked root ${where}: trigger read=${result.trigger}, the mounted root read=${result.earlier}`);
-    reentrant.push([where, result]);
+    for (const changes of [1, 2]) {
+      const where = `${secondTree ? "in a second shadow tree nobody watches" : "in the same shadow tree"}, after ${changes === 1 ? "one change" : "two changes"}`;
+      const result = await page.evaluate(
+        (setup) => (window as unknown as { reentrant: (second: boolean, changes: number) => Promise<Reentrant> }).reentrant(setup.secondTree, setup.changes),
+        { secondTree, changes },
+      );
+      console.log(`MEASURE ${engine}, a listener mounts a checked root ${where}: trigger read=${result.trigger}, the mounted root read=${result.earlier}`);
+      reentrant.push([where, result]);
+    }
   }
   for (const [where, result] of reentrant) {
     assert.deepEqual(result, { errors: [], trigger: true, earlier: true, earlierConnected: true },
