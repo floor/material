@@ -23,8 +23,8 @@
  * a fragment merge in either order with no conflict and the same output.
  *
  * The check runs on every pull request: a change under `src/` adds a fragment,
- * and no branch except `release/*` edits CHANGELOG.md. It reads the pull
- * request's base from CHANGELOG_BASE and its branch from GITHUB_HEAD_REF.
+ * and CHANGELOG.md is edited on release branches or when importing the
+ * exact stable release notes from main into next. CI supplies the PR refs.
  */
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -189,31 +189,41 @@ export function assemble(
 /** Fragments are consumed under the release branch; other branches keep them. */
 const isReleaseBranch = (branch: string): boolean => branch === "release" || branch.startsWith("release/") || branch.startsWith("refs/heads/release/");
 
+type MainSync = {
+  allowChangelog: boolean;
+  sourcePaths: ReadonlySet<string>;
+  handResolved: ReadonlySet<string>;
+};
+
+const touchedPaths = (changes: readonly Change[]) =>
+  changes.flatMap(change => change.from === undefined ? [change.path] : [change.from, change.path]);
+
 export interface ChangeSet {
   branch: string;
   changes: readonly Change[];
   /** Fragment sources by path, for every fragment the change adds or edits. */
   fragments: ReadonlyMap<string, string>;
+  mainSync?: MainSync;
 }
 
 /** The rules a pull request's diff must satisfy. Returns one message per failure. */
-export function lintChanges({ branch, changes, fragments }: ChangeSet): string[] {
+export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet): string[] {
   const errors: string[] = [];
   // A rename touches both names: a move out of src/ still changed src code,
   // and a move onto CHANGELOG.md is still a direct changelog edit.
-  const touched = changes.flatMap(change => change.from === undefined ? [change.path] : [change.from, change.path]);
+  const touched = touchedPaths(changes);
   const added = changes.filter(change => change.status.startsWith("A"));
   const fragmentsAdded = added.filter(change => isFragment(change.path));
   const fragmentsRemoved = changes.filter(change =>
     isFragment(change.path) ? change.status.startsWith("D") : change.from !== undefined && isFragment(change.from));
-  const srcChanged = touched.some(path => path.startsWith("src/"));
+  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
 
   if (!release) {
-    if (touched.includes("CHANGELOG.md")) {
+    if (touched.includes("CHANGELOG.md") && !mainSync?.allowChangelog) {
       errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
     }
-    if (srcChanged && fragmentsAdded.length === 0) {
+    if (needsFragment && fragmentsAdded.length === 0) {
       errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
     }
     if (fragmentsRemoved.length > 0) {
@@ -231,6 +241,81 @@ export function lintChanges({ branch, changes, fragments }: ChangeSet): string[]
     }
   }
   return errors;
+}
+
+// The ranges include their terminating newlines so the expected import
+// retains the exact spacing and bytes of both parents.
+type ChangelogBlock = { version: string; start: number; content: string };
+
+function changelogBlocks(text: string): { sections: ChangelogBlock[]; links: ChangelogBlock[] } {
+  const linkMarker = text.lastIndexOf("\n[Unreleased]: ");
+  const linkStart = linkMarker < 0 ? text.length : linkMarker + 1;
+  const headings = [...text.slice(0, linkStart).matchAll(/^## \[([^\]\n]+)\](?: - \d{4}-\d{2}-\d{2})?\n/gm)];
+  const sections = headings.map((heading, index) => ({
+    version: heading[1]!,
+    start: heading.index,
+    content: text.slice(heading.index, headings[index + 1]?.index ?? linkStart),
+  }));
+  const links = [...text.slice(linkStart).matchAll(/^\[([^\]\n]+)\]: [^\n]+(?:\n|$)/gm)].map(link => ({
+    version: link[1]!,
+    start: linkStart + link.index,
+    content: link[0],
+  }));
+  return { sections, links };
+}
+
+function versionParts(version: string): number[] | undefined {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-next\.(\d+))?$/.exec(version);
+  if (!match) return undefined;
+  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? Infinity : Number(match[4])];
+}
+
+function compareVersions(left: readonly number[], right: readonly number[]): number {
+  for (let index = 0; index < left.length; index++) {
+    if (left[index]! > right[index]!) return 1;
+    if (left[index]! < right[index]!) return -1;
+  }
+  return 0;
+}
+
+function releaseInsertionPoint(blocks: readonly ChangelogBlock[], version: readonly number[]): number {
+  const older = blocks.find(block => {
+    const current = versionParts(block.version);
+    return current !== undefined && compareVersions(version, current) > 0;
+  });
+  if (older) return older.start;
+  const last = blocks.at(-1)!;
+  return last.start + last.content.length;
+}
+
+function importsReleasedSections(base: string, head: string, main: string): boolean {
+  const before = changelogBlocks(base);
+  const proposed = changelogBlocks(head);
+  const released = changelogBlocks(main);
+  const existing = new Set([...before.sections, ...before.links].map(block => block.version));
+  const requested = new Set(proposed.sections.map(block => block.version));
+  if (!before.sections.some(block => block.version === "Unreleased") ||
+      !before.links.some(block => block.version === "Unreleased")) return false;
+
+  const newSections = released.sections
+    .filter(({ version }) => /^\d+\.\d+\.\d+$/.test(version) && !existing.has(version) && requested.has(version))
+    .map(section => ({ section, version: versionParts(section.version)! }))
+    .sort((left, right) => compareVersions(right.version, left.version));
+  const insertions = new Map<number, string>();
+  const insert = (at: number, content: string) => insertions.set(at, (insertions.get(at) ?? "") + content);
+  for (const { section, version } of newSections) {
+    const link = released.links.find(block => block.version === section.version);
+    if (!link) return false;
+    insert(releaseInsertionPoint(before.sections, version), section.content);
+    insert(releaseInsertionPoint(before.links, version), link.content);
+  }
+
+  // Copy only the imported blocks. Existing sections, headings and links
+  // keep their bytes and their positions relative to one another.
+  for (const [at, content] of [...insertions].sort(([left], [right]) => right - left)) {
+    base = base.slice(0, at) + content + base.slice(at);
+  }
+  return head === base;
 }
 
 // ---------------------------------------------------------------------------
@@ -256,15 +341,80 @@ async function assembleCommand(version: string | undefined, date: string | undef
   console.log(`\nAssembled ${fragments.length} fragment(s) into ${version}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
 }
 
-async function git(args: string[]): Promise<string> {
+async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean } = {}): Promise<string> {
   const child = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
-    new Response(child.stdout).text(),
+    new Response(child.stdout).arrayBuffer(),
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  if (code !== 0) throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
-  return stdout;
+  if (code !== 0 && !(code === 1 && options.allowExitOne)) {
+    throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
+  }
+  return Buffer.from(stdout).toString(options.encoding ?? "utf8");
+}
+
+async function sourceEntries(ref: string): Promise<Map<string, string>> {
+  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", "src"]);
+  const sources = new Map<string, string>();
+  for (const entry of entries.split("\0").filter(Boolean)) {
+    const tab = entry.indexOf("\t");
+    // Include the mode with the blob ID so a mode change needs review too.
+    sources.set(entry.slice(tab + 1), entry.slice(0, tab));
+  }
+  return sources;
+}
+
+async function verifySourceImports(base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[]) {
+  const common = (await git(["merge-base", base, main])).trim();
+  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main]));
+  const mainPaths = new Set(touchedPaths(mainChanges));
+  const relevant = [...new Set(touched)].filter(path => path.startsWith("src/") && mainPaths.has(path));
+  const sourcePaths = new Set<string>();
+  const handResolved = new Set<string>();
+  if (relevant.length === 0) return { sourcePaths, handResolved };
+
+  const [merge, headEntries, mainEntries] = await Promise.all([
+    git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { allowExitOne: true }),
+    sourceEntries(head),
+    sourceEntries(main),
+  ]);
+  const [tree, ...unmerged] = merge.split("\0");
+  if (!tree) throw new Error("git merge-tree did not return a tree");
+  const conflicts = new Set(unmerged);
+  const mergedEntries = await sourceEntries(tree);
+  for (const path of relevant) {
+    const proposed = headEntries.get(path);
+    if (proposed === mainEntries.get(path) || (!conflicts.has(path) && proposed === mergedEntries.get(path))) {
+      sourcePaths.add(path);
+    } else {
+      handResolved.add(path);
+      if (declarations.includes(path)) sourcePaths.add(path);
+    }
+  }
+  return { sourcePaths, handResolved };
+}
+
+async function verifyMainSync(
+  base: string, head: string, touched: readonly string[], declarations: readonly string[],
+): Promise<MainSync | string> {
+  const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head])).trim().split(" ");
+  const baseOid = (await git(["rev-parse", base])).trim();
+  if (!firstParent || !mainParent || extra.length || firstParent !== baseOid) {
+    return "the PR tip must be a two-parent merge with the PR base as its first parent";
+  }
+  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true })).trim();
+  if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
+
+  let allowChangelog = true;
+  if (touched.includes("CHANGELOG.md")) {
+    // Latin-1 maps the bytes one-to-one, including UTF-8 and line endings.
+    const [before, proposed, released] = await Promise.all([base, head, mainParent].map(
+      ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1" }),
+    ));
+    allowChangelog = importsReleasedSections(before!, proposed!, released!);
+  }
+  return { allowChangelog, ...(await verifySourceImports(base, head, mainParent, touched, declarations)) };
 }
 
 async function checkCommand(): Promise<void> {
@@ -277,15 +427,40 @@ async function checkCommand(): Promise<void> {
   const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   const head = process.env.CHANGELOG_HEAD ?? "HEAD";
   const changes = parseNameStatus(await git(["diff", "--name-status", "-z", base, head]));
+  const touched = touchedPaths(changes);
+  const changelogChanged = touched.includes("CHANGELOG.md");
+  const resolutionPrefix = "Merge-resolution: ";
+  const declarations = (process.env.CHANGELOG_PR_BODY ?? "").split(/\r?\n/)
+    .filter(line => line.startsWith(resolutionPrefix))
+    .map(line => line.slice(resolutionPrefix.length));
+  const mainSync = process.env.CHANGELOG_BASE_REF === "next" && !isReleaseBranch(branch) &&
+      (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")))
+    ? await verifyMainSync(base, head, touched, declarations)
+    : undefined;
   const fragments = new Map<string, string>();
   for (const change of changes) {
     // Every fragment that exists after the change is parsed, so an edit to an
     // existing fragment cannot pass here and break the release assembler.
     if (!change.status.startsWith("D") && isFragment(change.path)) {
-      fragments.set(change.path, await readFile(change.path, "utf8"));
+      fragments.set(change.path, await git(["show", `${head}:${change.path}`]));
     }
   }
-  const errors = lintChanges({ branch, changes, fragments });
+  const verified = typeof mainSync === "object" ? mainSync : undefined;
+  const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
+  if (changelogChanged && typeof mainSync === "string") {
+    errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
+  } else if (verified && !verified.allowChangelog) {
+    errors.push("CHANGELOG.md: a main release import may only add exact stable release sections and links from its main parent, in descending version order");
+  }
+  for (const path of declarations) {
+    if (!verified?.handResolved.has(path)) errors.push(`${resolutionPrefix}${path} does not name a hand-resolved source path`);
+  }
+  const added = changes.filter(change => change.path.startsWith(`${FRAGMENT_DIR}/`) && change.status.startsWith("A")).length;
+  if (!added && verified) {
+    for (const path of verified.handResolved) {
+      if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);
+    }
+  }
   if (errors.length > 0) {
     for (const error of errors) console.error(`changelog:check: ${error}`);
     throw new Error(`${errors.length} changelog rule(s) failed`);
@@ -294,7 +469,10 @@ async function checkCommand(): Promise<void> {
     console.log(`changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`);
     return;
   }
-  const added = changes.filter(change => change.path.startsWith(`${FRAGMENT_DIR}/`) && change.status.startsWith("A")).length;
+  if (verified) {
+    console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
+    return;
+  }
   console.log(`changelog:check: ${added} fragment(s); ${changes.some(change => change.path.startsWith("src/")) ? "src/ change has one" : "no src/ change"}`);
 }
 
