@@ -9,6 +9,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
 import { createTooltip } from "../../../../dist/components/tooltip/index.js";
 import { DEFAULT_OFFSET } from "../../../../dist/components/tooltip/types.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
@@ -101,6 +102,25 @@ scenario(states, {
     const tooltip = createTooltip({ text: "Save", target: button, variant: "rich" });
     tooltip.element.id = "tip-rich";
   },
+});
+
+const contrastTips = new Map();
+scenario(states, {
+  title: "Plain and rich edges in forced colours",
+  lookFor: "Enable forced colours and show either tooltip by focusing or hovering over its button.",
+  expected: "Each visible tooltip retains a 1 px system-colour edge.",
+  mount: (body) => {
+    for (const variant of ["plain", "rich"]) {
+      const button = trigger(`Show ${variant} edge example`);
+      body.append(button);
+      const tooltip = createTooltip({ target: button, variant, text: "Find this draft in your library." });
+      contrastTips.set(variant, tooltip);
+    }
+  },
+  measure: () => [...contrastTips].map(([variant, tooltip]) => {
+    const surface = tooltip.element.matches(".mtrl-tooltip--visible") ? tooltip.element : null;
+    return `${variant}: ${readOutline(surface)}`;
+  }).join(" · "),
 });
 
 const interaction = section(main, "Interaction");

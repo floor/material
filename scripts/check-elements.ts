@@ -4972,13 +4972,28 @@ try {
     assert.deepEqual(await state(), { events: [{ detail: { value: "a" }, target: "nr" }], value: "a", attribute: "b", current: "a" });
     check("navigation rail: a click dispatches one change from the host; the live value moves, the attribute stays");
 
+    // WebKit does not focus a button on a click, so reach the item with Tab:
+    // the arrow case stays a keyboard case in every engine. The tab stop is
+    // the selected item (b), and ArrowDown must leave it for the next item.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press(tabKey);
+    assert.deepEqual(await page.evaluate(() => {
+      const rail = document.getElementById("nr")!;
+      const active = rail.shadowRoot?.activeElement as HTMLElement | null;
+      return { inRail: !!active, id: active?.dataset.id };
+    }), { inRail: true, id: "b" }, "Tab reaches the selected item");
+
     await page.keyboard.press("ArrowDown");
+    assert.equal(await page.evaluate(() => {
+      const rail = document.getElementById("nr")!;
+      return (rail.shadowRoot?.activeElement as HTMLElement | null)?.dataset.id;
+    }), "c", "ArrowDown moves focus to the next item");
     await page.keyboard.press("Enter");
     assert.deepEqual((await state()).events, [
       { detail: { value: "a" }, target: "nr" },
-      { detail: { value: "b" }, target: "nr" },
+      { detail: { value: "c" }, target: "nr" },
     ]);
-    assert.equal((await state()).current, "b");
+    assert.equal((await state()).current, "c");
     check("navigation rail: arrow keys move focus and Enter selects, dispatching change");
 
     const silent = await page.evaluate(() => {
