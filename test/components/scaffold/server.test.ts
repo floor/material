@@ -16,6 +16,12 @@ afterEach(() => {
   configureHTML(null);
 });
 
+test("importing the scaffold server entry registers its own root writer", () => {
+  const globals = globalThis as unknown as Record<symbol, { root?: typeof scaffoldRoot } | undefined>;
+  const writer = globals[Symbol.for("mtrl.scaffold.ssr")];
+  expect(writer?.root).toBe(scaffoldRoot);
+});
+
 describe("the registered stylesheet is raw text", () => {
   test("a replacement sheet is written as the root's style, unchanged", () => {
     registerStyles({ scaffold: "x{y:z}" });
