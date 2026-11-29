@@ -23,7 +23,7 @@ const COMMANDS = [
   "comparators:check",
   "ssr-worker:check",
   // the browser checks
-  "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check",
+  "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
   "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check",
   // the same SSR checks on the lowest peer version package.json allows
   "solid-ssr:floor", "vue-ssr:floor",
