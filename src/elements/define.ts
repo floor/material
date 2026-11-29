@@ -97,7 +97,9 @@ export interface FormSpec<C> {
    * The state the browser keeps for the control, to hand back through
    * `restore` when it restores the form (history navigation, autofill).
    */
-  state?: (component: C) => string;
+  state?: (component: C, host: HTMLElement) => string | null;
+  /** Whether a restoration state may be applied to this host. */
+  acceptsState?: (host: HTMLElement, component: C | null) => boolean;
   restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
 }
@@ -525,13 +527,14 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     }
 
     formStateRestoreCallback(state: unknown): void {
-      if (typeof state !== "string" || !spec.form?.restore) return;
-      this.#dirty = true; // a restored state is the user's, as natively
+      const form = spec.form;
+      if (typeof state !== "string" || !form?.restore || form.acceptsState?.(this, this.component) === false) return;
       if (!this.component) {
         this.#restoreState = state; // applied once the component is built
         return;
       }
-      this.#quietly(() => spec.form?.restore?.(this.component as C, state));
+      this.#dirty = true; // a restored state is the user's, as natively
+      this.#quietly(() => form.restore?.(this.component as C, state));
       this.#syncForm();
     }
 
@@ -685,7 +688,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
-        this.#quietly(() => spec.form?.restore?.(component, state));
+        if (spec.form?.acceptsState?.(this, component) !== false) {
+          this.#dirty = true;
+          this.#quietly(() => spec.form?.restore?.(component, state));
+        }
       }
 
       if (spec.form?.activate) {
@@ -819,7 +825,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
       const value = form.value(this.component, this);
-      if (form.state) internals.setFormValue(value, form.state(this.component));
+      if (form.state) internals.setFormValue(value, form.state(this.component, this));
       else internals.setFormValue(value);
       // Not again while it stays valid: setting the validity was most of a
       // property set's cost, and a toggled checkbox that is not required
