@@ -93,7 +93,8 @@ declare global {
     fixtureErrors: string[];
     hydrateFixture(): void;
     mountFixture(): void;
-    updateFixture(key: "label" | "default", value: string): void;
+    updateFixture(key: "label", value: string): void;
+    updateFixture(key: "default", value: string | undefined): void;
     fixtureBefore: {
       cell: Element | null;
       style: Element | null;
@@ -321,16 +322,24 @@ try {
               await frame();
               const label = element.getAttribute("title");
               const afterLabel = sample();
+              window.updateFixture("default", undefined);
+              await frame();
+              const afterRemoval = sample();
+              window.updateFixture("default", "list");
+              await frame();
+              const afterSameDefault = sample();
               window.updateFixture("default", "feed");
               await frame();
-              const afterDefault = sample();
+              const afterDifferentDefault = sample();
               observer.disconnect();
-              return { label, afterLabel, afterDefault };
+              return { label, afterLabel, afterRemoval, afterSameDefault, afterDifferentDefault };
             });
             assert.deepEqual(states, {
               label: "Updated list",
               afterLabel: ["detail", "detail", 0, 0],
-              afterDefault: ["detail", "detail", 0, 0],
+              afterRemoval: ["detail", "detail", 0, 0],
+              afterSameDefault: ["detail", "detail", 0, 0],
+              afterDifferentDefault: ["detail", "detail", 0, 0],
             });
           } finally { await page.close(); }
         });
