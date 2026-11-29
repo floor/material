@@ -135,7 +135,8 @@ export const createController = (
 
   const known = (next: ScaffoldPane): boolean => {
     if (names.includes(next)) return true;
-    warnDev("Scaffold", `no "${next}" pane in ${layout}`);
+    // String(): a template throws on a Symbol, and this value is not checked yet.
+    warnDev("Scaffold", `no "${String(next)}" pane in ${layout}`);
     return false;
   };
 
@@ -212,7 +213,7 @@ export const createController = (
     setSupporting(next) {
       if (destroyed) return;
       if (layout !== "supporting-pane" || (next !== "leading" && next !== "trailing")) {
-        warnDev("Scaffold", `no "${next}" side in ${layout}`);
+        warnDev("Scaffold", `no "${String(next)}" side in ${layout}`);
         return;
       }
       if (next === side) return;

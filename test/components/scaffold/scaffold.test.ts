@@ -231,6 +231,19 @@ describe('a value the app writes', () => {
   });
 });
 
+describe('a value that is not a word', () => {
+  test('a Symbol is refused like any unknown name, and nothing throws', () => {
+    const scaffold = createScaffold({ layout: 'supporting-pane', panes: { main: el('a'), supporting: el('b') } });
+    const odd = Symbol('odd') as never;
+    expect(scaffold.show(odd)).toBe(false);
+    expect(scaffold.setPane(odd)).toBe(scaffold);
+    expect(scaffold.setSupporting(odd)).toBe(scaffold);
+    expect(scaffold.getPane()).toBe('main');
+    expect(scaffold.element.getAttribute('data-supporting')).toBe('trailing');
+    expect(createScaffold({ layout: odd }).element.getAttribute('data-layout')).toBe('list-detail');
+  });
+});
+
 describe('the layout option', () => {
   const cellsOf = (root: HTMLElement): string[] =>
     [...root.querySelectorAll('.mtrl-scaffold__pane')].map((cell) => cell.className.match(/pane--(\w+)/)![1]!);
