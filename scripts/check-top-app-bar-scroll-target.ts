@@ -129,7 +129,7 @@ window.oneTarget = async () => {
   const second = makeList(null);
   second.className = "list";
   second.removeAttribute("id");
-  const bar = createTopAppBar({ title: "Inbox", type: "medium", scrollTarget: ".list" });
+  const bar = createAppBar({ title: "Inbox", type: "medium", scrollTarget: ".list" });
   slot.append(bar.element);
   await settled(bar);
   second.scrollTop = 200;
@@ -148,7 +148,7 @@ window.oneTarget = async () => {
   scoped.append(Object.assign(document.createElement("div"), { style: "height:1500px" }));
   document.body.append(scoped);
   scoped.scrollTop = 200;
-  const scopedBar = createTopAppBar({ title: "Inbox", type: "medium", scrollTarget: ":scope > body > #scoped" });
+  const scopedBar = createAppBar({ title: "Inbox", type: "medium", scrollTarget: ":scope > body > #scoped" });
   slot.append(scopedBar.element);
   const scopedAtCreation = (await settled(scopedBar)).scrolled;
   scoped.scrollTop = 0;
