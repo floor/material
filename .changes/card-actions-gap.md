@@ -1,3 +1,0 @@
-Section: Fixed
-
-**Card actions spacing.** Two actions in `<m-card>`'s actions slot had no gap: the row spaced its children with margins, and the slot, `display: contents`, took the margins and passed nothing on. A row whose only child is a slot now carries the spacing itself — an 8 dp column gap and 16 dp inline padding, the card's own left/right padding (m3.material.io/components/cards/specs, "Measurements") — so the element and the framework wrappers' `display: contents` span match the factory's 8 dp between actions and 16 dp to the edge. The factory's own rules and geometry are unchanged. An app that added its own margin to slotted actions now gets that margin in addition to the row's 8 dp gap.
