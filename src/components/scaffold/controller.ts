@@ -10,11 +10,8 @@ export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
   feed: ["feed"],
 };
 
-export const LABELS: Record<ScaffoldPane, string> = {
-  list: "List", detail: "Detail", main: "Main", supporting: "Supporting", feed: "Feed",
-};
-
-const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
+/** A pane's default name for assistive technology: "List", "Detail", "Main", "Supporting", "Feed". */
+export const paneLabel = (pane: ScaffoldPane): string => (pane[0] as string).toUpperCase() + pane.slice(1);
 
 /** The panes of a layout in the order they are in the document and on screen. */
 export const paneOrder = (layout: ScaffoldLayout, side: "leading" | "trailing"): ScaffoldPane[] =>
@@ -81,10 +78,10 @@ export const createController = (
 
   const rendered = (name: ScaffoldPane): boolean => (cells.get(name) as HTMLElement).getClientRects().length > 0;
   const visible = (): ScaffoldPane[] => order.filter(rendered);
-  const size = (): ScaffoldSize => {
-    const read = getComputedStyle(state).getPropertyValue(`--${PREFIX}-scaffold-size`).trim() as ScaffoldSize;
-    return SIZES.includes(read) ? read : "compact";
-  };
+  // The class the stylesheet's queries wrote; with no layout there is none, and
+  // the answer is the narrowest.
+  const size = (): ScaffoldSize =>
+    (getComputedStyle(state).getPropertyValue(`--${PREFIX}-scaffold-size`).trim() || "compact") as ScaffoldSize;
 
   // The focused element, as the roots the scaffold stands in know it, the
   // innermost first: a shadow root has an active element even when it is
@@ -138,14 +135,14 @@ export const createController = (
 
   const known = (next: ScaffoldPane): boolean => {
     if (names.includes(next)) return true;
-    warnDev("Scaffold", `the ${layout} layout has no "${String(next)}" pane`);
+    warnDev("Scaffold", `no "${next}" pane in ${layout}`);
     return false;
   };
 
   const show = (next: ScaffoldPane): boolean => {
     if (destroyed || !known(next) || next === selected) return false;
     if (!owner.filled(next)) {
-      warnDev("Scaffold", `the "${next}" pane has nothing in it`);
+      warnDev("Scaffold", `the "${next}" pane is empty`);
       return false;
     }
     if (!owner.ask(next, selected) || destroyed) return false;
@@ -165,7 +162,7 @@ export const createController = (
     const width = panes.getBoundingClientRect().width;
     if (width >= 320) return;
     warned = true;
-    warnDev("Scaffold", `the regions beside the panes leave them ${Math.round(width * 10) / 10}px; under 320px this combination is not supported`);
+    warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px is not supported`);
   };
 
   // One observer, on the element the queries style: its size changes when the
@@ -215,7 +212,7 @@ export const createController = (
     setSupporting(next) {
       if (destroyed) return;
       if (layout !== "supporting-pane" || (next !== "leading" && next !== "trailing")) {
-        warnDev("Scaffold", layout !== "supporting-pane" ? `the ${layout} layout has no supporting pane to move` : `"${String(next)}" is not a side`);
+        warnDev("Scaffold", `no "${next}" side in ${layout}`);
         return;
       }
       if (next === side) return;

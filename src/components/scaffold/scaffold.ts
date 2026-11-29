@@ -4,7 +4,7 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
-import { createController, LABELS, PANES, paneOrder } from "./controller";
+import { createController, paneLabel, PANES, paneOrder } from "./controller";
 import type {
   ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
@@ -55,7 +55,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     cell.classList.add(cls(`__pane--${name}`));
     cell.tabIndex = -1;
     cell.setAttribute("role", "group");
-    cell.setAttribute("aria-label", options.labels?.[name] ?? LABELS[name]);
+    cell.setAttribute("aria-label", options.labels?.[name] ?? paneLabel(name));
     const content = options.panes?.[name];
     if (content) cell.append(content);
     cells.set(name, cell);
