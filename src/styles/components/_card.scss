@@ -61,6 +61,13 @@ $component: '#{base.$prefix}-card';
   
   // === Variants - use proper theme colors ===
   
+  @include m.high-contrast {
+    &--elevated,
+    &--filled {
+      @include m.high-contrast-edge($overlay: true);
+    }
+  }
+
   // Elevated: ElevatedCardTokens. Level 1 at rest, 2 hovered, back to 1 when
   // pressed or focused, 4 while dragged.
   &--elevated {

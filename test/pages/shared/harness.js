@@ -40,7 +40,10 @@ const HUMAN = {
   progress: "Progress",
   radios: "Radio buttons",
   select: "Select",
+  datepicker: "Date picker",
   timepicker: "Time picker",
+  search: "Search",
+  "side-sheet": "Side sheet",
   "extended-fab": "Extended FAB",
   slider: "Slider",
   tooltip: "Tooltip",
@@ -48,8 +51,8 @@ const HUMAN = {
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "timepicker", "extended-fab", "list", "tooltip"] },
-  { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "datepicker", "timepicker", "search", "extended-fab", "list", "tooltip"] },
+  { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "side-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },
 ];
