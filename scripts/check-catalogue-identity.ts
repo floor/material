@@ -337,22 +337,32 @@ for (const [name, entry] of optInEntries) {
     problems.push(`opt-in style entry ${name}: its JS module must import exactly its declared dependencies and its own CSS, found ${JSON.stringify(shipped)}`);
   }
   if (!Object.hasOwn(branchScripts, `${name}:check`)) problems.push(`declared opt-in entry ${name} has no ${name}:check script`);
-  // Its element, when it exports one, ships the module the key names.
-  if (Object.hasOwn(branchExports, `./components/${name}/element`) && !branch.has(`dist/components/${name}/element.js`)) {
-    problems.push(`declared opt-in entry ${name} does not ship dist/components/${name}/element.js`);
+  // Each key ships both files it names: the module and its declaration. The
+  // entry's own, and its element's when it exports one.
+  const named = [`dist/components/${name}/index.d.ts`,
+    ...(Object.hasOwn(branchExports, `./components/${name}/element`) ? [`dist/components/${name}/element.js`, `dist/components/${name}/element.d.ts`] : [])];
+  for (const member of named) {
+    if (!branch.has(member)) problems.push(`declared opt-in entry ${name} does not ship ${member}`);
   }
   // Its shadow stylesheet, when the manifest marks one: both files, and a module
   // that registers the text of its own CSS and nothing else, as the build
   // writes it (scripts/build-styles.ts, `optInElementStyleModule`). The text is
   // then in no shared module, so nothing rides in behind the new subpath.
+  // Compared as bytes: decoding first would read an invalid byte as the
+  // replacement character, and two different files as the same text.
   if (entry.shadow) {
-    const css = branch.get(`dist/elements/css/${name}.css`)?.toString();
-    const module = branch.get(`dist/elements/css/${name}.js`)?.toString();
+    const css = branch.get(`dist/elements/css/${name}.css`);
+    const module = branch.get(`dist/elements/css/${name}.js`);
     for (const [file, body] of [[`${name}.css`, css], [`${name}.js`, module]] as const) {
       if (body === undefined) problems.push(`declared opt-in entry ${name} is marked shadow and does not ship dist/elements/css/${file}`);
     }
-    if (css !== undefined && module !== undefined && module !== optInElementStyleModule(name, css)) {
-      problems.push(`opt-in shadow stylesheet ${name}: its JS module must register exactly the text of its own CSS, found ${JSON.stringify(module.slice(0, 160))}`);
+    if (css !== undefined && module !== undefined) {
+      const text = css.toString("utf8");
+      if (!Buffer.from(text, "utf8").equals(css)) {
+        problems.push(`opt-in shadow stylesheet ${name}: dist/elements/css/${name}.css is not valid UTF-8`);
+      } else if (!Buffer.from(optInElementStyleModule(name, text), "utf8").equals(module)) {
+        problems.push(`opt-in shadow stylesheet ${name}: its JS module must register exactly the text of its own CSS, found ${JSON.stringify(module.toString("utf8").slice(0, 160))}`);
+      }
     }
   }
 }

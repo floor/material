@@ -20,7 +20,7 @@ import { optInElementStyleModule } from "../../scripts/build-styles";
 const script = join(import.meta.dir, "..", "..", "scripts", "check-catalogue-identity.ts");
 
 /** An npm-style tarball of the files: every member under package/, as npm pack writes. */
-const pack = (root: string, name: string, files: Record<string, string>): string => {
+const pack = (root: string, name: string, files: Record<string, string | Buffer>): string => {
   const source = join(root, `${name}-src`);
   for (const [member, body] of Object.entries(files)) {
     const target = join(source, "package", member);
@@ -206,7 +206,9 @@ describe("catalogue identity gate", () => {
     });
     const files = (name: string): Record<string, string> => ({
       [`dist/components/${name}/index.js`]: "export {};\n",
+      [`dist/components/${name}/index.d.ts`]: "export {};\n",
       [`dist/components/${name}/element.js`]: "export {};\n",
+      [`dist/components/${name}/element.d.ts`]: "export {};\n",
       [`dist/styles/${name}.js`]: `\nimport "./${name}.css";\n`,
       [`dist/styles/${name}.css`]: `@layer mtrl.${name}{${shadowCss}}`,
       [`src/styles/components/_${name}.scss`]: "// the partial\n",
@@ -215,7 +217,7 @@ describe("catalogue identity gate", () => {
       [`dist/elements/css/${name}.css`]: shadowCss,
       [`dist/elements/css/${name}.js`]: text,
     });
-    const tarballs = (exports: Record<string, unknown>, added: Record<string, string>, script = "scaffold"): { code: number; out: string } => {
+    const tarballs = (exports: Record<string, unknown>, added: Record<string, string | Buffer>, script = "scaffold"): { code: number; out: string } => {
       const root = mkdtempSync(join(tmpdir(), "identity-opt-in-"));
       try {
         const base = pack(root, "base", defaults);
@@ -292,12 +294,40 @@ describe("catalogue identity gate", () => {
       expect(verdict.out).toContain("does not ship dist/elements/css/scaffold.css");
     });
 
-    test("the element key without its module fails", () => {
-      const without = files("scaffold");
-      delete without["dist/components/scaffold/element.js"];
-      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...without, ...shadowPair("scaffold") });
+    test("a key without either file it names fails: the module or the declaration", () => {
+      for (const missing of ["element.js", "element.d.ts", "index.d.ts"]) {
+        const without = files("scaffold");
+        delete without[`dist/components/scaffold/${missing}`];
+        const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...without, ...shadowPair("scaffold") });
+        expect(verdict.code).not.toBe(0);
+        expect(verdict.out).toContain(`does not ship dist/components/scaffold/${missing}`);
+      }
+    });
+
+    test("the shadow module is compared as bytes: one that only reads the same as text fails", () => {
+      // CSS that holds U+FFFD, and a module whose bytes carry one invalid byte in its place:
+      // decoded as text, the two are the same string.
+      const css = `${shadowCss}.mark::after{content:"\uFFFD"}`;
+      const canonical = Buffer.from(optInElementStyleModule("scaffold", css), "utf8");
+      const mark = canonical.indexOf(Buffer.from("\uFFFD", "utf8"));
+      expect(mark).toBeGreaterThan(0);
+      const malformed = Buffer.concat([canonical.subarray(0, mark), Buffer.from([0xff]), canonical.subarray(mark + 3)]);
+      expect(malformed.toString()).toBe(canonical.toString());
+      const pair = { "dist/elements/css/scaffold.css": css, "dist/elements/css/scaffold.js": malformed };
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), ...pair });
       expect(verdict.code).not.toBe(0);
-      expect(verdict.out).toContain("does not ship dist/components/scaffold/element.js");
+      expect(verdict.out).toContain("opt-in shadow stylesheet scaffold");
+      // The same CSS with the module the build writes passes: the character itself is not the fault.
+      const sound = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), "dist/elements/css/scaffold.css": css, "dist/elements/css/scaffold.js": canonical });
+      expect(sound.code).toBe(0);
+    });
+
+    test("a shadow stylesheet that is not valid UTF-8 fails", () => {
+      const css = Buffer.concat([Buffer.from(shadowCss, "utf8"), Buffer.from([0xff])]);
+      const pair = { "dist/elements/css/scaffold.css": css, "dist/elements/css/scaffold.js": optInElementStyleModule("scaffold", css.toString()) };
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), ...pair });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("is not valid UTF-8");
     });
   });
 
