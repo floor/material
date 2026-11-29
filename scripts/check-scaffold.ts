@@ -24,6 +24,7 @@ if (!named) {
   // then each engine in a process of its own.
   const runs = [
     ["scripts/check-scaffold-package.ts"],
+    ["scripts/check-scaffold-frame.ts"],
     ...Object.keys(engines).map((engine) => ["scripts/check-scaffold.ts", `--engine=${engine}`]),
     // The element, on the same stylesheet and controller: its attributes, events and slots, and the server's tree kept.
     ...Object.keys(engines).map((engine) => ["scripts/check-scaffold-element.ts", `--engine=${engine}`]),

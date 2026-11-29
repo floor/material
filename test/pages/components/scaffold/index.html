@@ -12,6 +12,21 @@
 .stage { overflow-x: auto; }
 .frame { box-sizing: content-box; height: 420px; overflow: hidden; resize: horizontal; border: 1px dashed var(--mtrl-sys-color-outline, #999); }
 .frame > m-scaffold { height: 100%; }
+.navigation-frame { container-type: inline-size; position: relative; }
+.navigation-frame > m-scaffold { --mtrl-scaffold-frame-container-type: normal; }
+.navigation-frame > .rail-placeholder { display: none; }
+@container (width >= 600px) {
+  .navigation-frame > m-scaffold {
+    inline-size: calc(100% - 80px);
+    margin-inline-start: 80px;
+    --mtrl-scaffold-frame-leading-padding: 0px;
+    --mtrl-scaffold-frame-leading-display: none;
+  }
+  .navigation-frame > .rail-placeholder {
+    display: grid; position: absolute; inset-block: 0; inset-inline-start: 0;
+    inline-size: 80px; place-items: center; background: var(--mtrl-sys-color-surface-container);
+  }
+}
 .widths { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .message { padding: 16px; }
 .message h4 { margin: 0 0 8px; }
@@ -105,6 +120,27 @@ scenario(section(main, "Variants & sizes"), {
     return `Frame ${Math.round(scaffold.getBoundingClientRect().width)} px · ${scaffold.size} · shown: ${scaffold.visible.join(" + ") || "none"} · list ${round(panes.list)} · detail ${round(panes.detail)} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
   },
   mount: (body) => { wide = mail(body); },
+});
+
+let navigationFrame;
+scenario(section(main, "Variants & sizes"), {
+  title: "A navigation frame drives a narrower scaffold",
+  lookFor: "Switch between 599 and 600 px. The rail placeholder appears at 600 px.",
+  expected: "At 600 px the scaffold is 520 px wide and reports Medium, with 0 px leading and 24 px trailing padding.",
+  measure: () => {
+    const { frame, scaffold } = navigationFrame;
+    const area = scaffold.shadowRoot.querySelector(".mtrl-scaffold__area");
+    const inset = getComputedStyle(area);
+    return `Frame ${frame.clientWidth} px · scaffold ${scaffold.clientWidth} px · ${scaffold.size} · leading ${inset.paddingInlineStart} · trailing ${inset.paddingInlineEnd}`;
+  },
+  mount: (body) => {
+    navigationFrame = mail(body, { width: 599, widths: [599, 600, 840] });
+    navigationFrame.frame.classList.add("navigation-frame");
+    const rail = document.createElement("div");
+    rail.className = "rail-placeholder";
+    rail.textContent = "Rail";
+    navigationFrame.frame.append(rail);
+  },
 });
 
 let served;
