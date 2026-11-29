@@ -33,6 +33,13 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // Process configuration with defaults
   const componentConfig = createConfig(config);
 
+  // A selector the page cannot parse is refused here, before anything is
+  // built: thrown later, it would leave the listeners of a bar nobody holds.
+  // With `scrollable: false` the target is not used, and not read.
+  if (componentConfig.scrollable && typeof componentConfig.scrollTarget === "string") {
+    document.querySelector(componentConfig.scrollTarget);
+  }
+
   // Create base component
   const component = createBase(componentConfig);
 
@@ -132,41 +139,59 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // Track scrolled state
   let isScrolled = false;
 
-  // Handle scrolling behavior if enabled
+  // A scroll position becomes the scrolled state: the class, and onScroll,
+  // once per change.
+  const applyScroll = (position: number): void => {
+    const shouldBeScrolled =
+      position > (componentConfig.scrollThreshold ?? TOP_APP_BAR_DEFAULTS.SCROLL_THRESHOLD);
+    if (isScrolled === shouldBeScrolled) return;
+    isScrolled = shouldBeScrolled;
+    withLifecycleComponent.element.classList.toggle(
+      `${component.getClass("top-app-bar")}--scrolled`,
+      isScrolled
+    );
+    componentConfig.onScroll?.(isScrolled);
+  };
+
+  // Follow scrolling if enabled: the element `scrollTarget` gives, or the
+  // window when there is none.
   if (componentConfig.scrollable) {
-    const handleScroll = () => {
-      const shouldBeScrolled =
-        window.scrollY > (componentConfig.scrollThreshold ?? TOP_APP_BAR_DEFAULTS.SCROLL_THRESHOLD);
-
-      if (isScrolled !== shouldBeScrolled) {
-        isScrolled = shouldBeScrolled;
-
-        // Toggle scrolled class
-        if (isScrolled) {
-          withLifecycleComponent.element.classList.add(
-            `${component.getClass("top-app-bar")}--scrolled`
-          );
-        } else {
-          withLifecycleComponent.element.classList.remove(
-            `${component.getClass("top-app-bar")}--scrolled`
-          );
-        }
-
-        // Call the onScroll callback if provided
-        componentConfig.onScroll?.(isScrolled);
-      }
+    const target = componentConfig.scrollTarget;
+    const owner = withLifecycleComponent.element.ownerDocument;
+    // A selector names one element: the first that matches it in the bar's
+    // document, read anew when the bar is created and on every scroll, so the
+    // two never disagree. A scroll event does not bubble, so its listener is
+    // at the document in the capture phase: it hears an element rendered after
+    // the bar, and one that replaces the first. It does not hear a shadow
+    // tree, whose scroll events stay inside it: a target there is given as
+    // the element.
+    const selected = typeof target === "string";
+    const listened: EventTarget = target == null ? window : selected ? owner : target;
+    const read = (): number | undefined =>
+      target == null
+        ? window.scrollY
+        : typeof target === "string"
+          ? owner.querySelector(target)?.scrollTop
+          : target.scrollTop;
+    const onTargetScroll = (event: Event): void => {
+      // The document hears every scroll in it: only the target's own counts.
+      // Compared as the same node, not matched again: a second element that
+      // matches the selector, or a scroller nested in the target, is not it.
+      if (typeof target === "string" && event.composedPath()[0] !== owner.querySelector(target)) return;
+      const position = read();
+      if (position !== undefined) applyScroll(position);
     };
+    // The first reading comes before the listener is added: it may call
+    // onScroll, and an error thrown there must leave nothing listening for a
+    // bar that was never returned.
+    const first = read();
+    if (first !== undefined) applyScroll(first);
+    listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
 
-    // Add scroll event listener
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    // Initial check
-    handleScroll();
-
-    // Clean up event listener on destroy
+    // Stop following on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
-      window.removeEventListener("scroll", handleScroll);
+      listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
       originalDestroy();
     };
   }

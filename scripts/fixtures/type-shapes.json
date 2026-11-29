@@ -2478,6 +2478,13 @@
       "\"wide\""
     ]
   },
+  "TopAppBarConfig.scrollTarget": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "TopLayerKind": {
     "kind": "union",
     "members": [
