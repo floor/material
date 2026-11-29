@@ -121,13 +121,41 @@ export const createController = (
     (cells.get(selected) as HTMLElement).focus({ preventScroll: true });
   };
 
-  // The size and the visible panes last seen, for the width's reports. Every
-  // call that changes the visible panes leaves them current here, so the
-  // width never reports a change a call already made.
+  // The size and the visible panes last seen, for the width's reports. What a
+  // call changed and what the width changed are told apart: a call made after
+  // the layout changed but before the observer ran (in the same task, or from a
+  // size listener) must not overwrite the width's baseline with panes that
+  // already carry the width's change. The baseline is the visible set as the
+  // width last reported it, compared without order (a change of side moves the
+  // cells, not the set), and the pane area's own layout width says whether the
+  // width has moved since the baseline was taken.
   let lastSize: ScaffoldSize | null = null;
   let lastVisible = "";
+  let seenWidth = 0;
+  let seenSize: ScaffoldSize = "compact";
+  // Set while the observer runs: a call from a listener leaves the width's
+  // report to the observer, and one that reports its own change marks it so
+  // the width does not follow with a second, older one.
+  let observing = false;
+  let reported = false;
 
-  const apply = (next: ScaffoldPane): void => {
+  const key = (paneList: ScaffoldPane[]): string => [...paneList].sort().join(" ");
+  // The pane area's layout width: computed style is the used value in layout
+  // px, untouched by a transform on an ancestor, unlike its rectangle.
+  const measuredWidth = (): number => {
+    const width = Number.parseFloat(getComputedStyle(panes).width);
+    return Number.isFinite(width) ? width : 0;
+  };
+  // Whether the width has moved since the baseline was taken, as far as the
+  // controller can see before the observer runs.
+  const pending = (): boolean => size() !== seenSize || measuredWidth() !== seenWidth;
+  const remember = (): void => {
+    lastVisible = key(visible());
+    seenWidth = measuredWidth();
+    seenSize = size();
+  };
+
+  const apply = (next: ScaffoldPane, reports: boolean): void => {
     const held = focusedPane();
     selected = next;
     // From the first change on, a pane that enters slides in. Never before:
@@ -135,7 +163,19 @@ export const createController = (
     root.setAttribute("data-moved", "");
     root.setAttribute("data-pane", next);
     followFocus(held);
-    lastVisible = visible().join(" ");
+    if (reports) {
+      // The call's own report is the last word on the panes, so the width does
+      // not follow it; from a listener the observer would otherwise report the
+      // same set again.
+      reported = true;
+      remember();
+    } else if (!observing && !pending()) {
+      // A silent write at a steady width updates the baseline, as the app's own
+      // value: the width after it reports its own change, not the write. Made
+      // after the width moved, it leaves the baseline alone so the width's
+      // change is reported with the pane the app wrote.
+      remember();
+    }
   };
 
   const known = (next: ScaffoldPane): boolean => {
@@ -152,7 +192,7 @@ export const createController = (
       return false;
     }
     if (!owner.ask(next, selected) || destroyed) return false;
-    apply(next);
+    apply(next, true);
     owner.changed(selected, visible());
     return true;
   };
@@ -161,11 +201,15 @@ export const createController = (
   // margins: under that the combination is not supported. Said once, in
   // development. The observer calls this with a layout only, and the observed
   // element also changes size when the pane area crosses 320px, so a region
-  // made wider inside one size class is seen.
+  // made wider inside one size class is seen. The width is the pane area's
+  // layout width, as the fit query decides it: a transform on an ancestor
+  // changes the rectangle and not the layout. A mounted pane area of no width
+  // warns; a scaffold that is not rendered is caught before this, by the
+  // observer's own test of a layout.
   let warned = false;
   const warnNarrow = (now: ScaffoldSize): void => {
     if (warned || now === "compact" || !owner.beside()) return;
-    const width = panes.getBoundingClientRect().width;
+    const width = measuredWidth();
     if (width >= 320) return;
     warned = true;
     warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px is not supported`);
@@ -176,12 +220,11 @@ export const createController = (
   const observer = typeof ResizeObserver === "function"
     ? new ResizeObserver(() => {
         if (destroyed) return;
-        // With no layout (not in a document, or not rendered) there is nothing
-        // to report, and the layout that comes next is a first one again.
-        if (!state.getClientRects().length) {
-          lastSize = null;
-          return;
-        }
+        // With no layout (not in a document, or hidden) there is nothing to
+        // report now, and the last layout the scaffold had stays the baseline:
+        // an instance laid out, hidden, resized and shown reports its change,
+        // and only one that was never laid out is silent at its first layout.
+        if (!state.getClientRects().length) return;
         const nowSize = size();
         warnNarrow(nowSize);
         // A pane hidden by the width: focus inside it goes to the pane shown.
@@ -189,19 +232,22 @@ export const createController = (
         // A first layout reports nothing: it is what the scaffold starts from.
         if (lastSize === null) {
           lastSize = nowSize;
-          lastVisible = visible().join(" ");
+          remember();
           return;
         }
         const sizeChanged = lastSize !== nowSize;
         lastSize = nowSize;
+        // The size's listeners run before the panes are read, so a call one of
+        // them makes is reported by the call, and the width's own change is
+        // judged against the baseline as the width left it.
+        observing = true;
+        reported = false;
         if (sizeChanged) owner.resized(nowSize);
+        observing = false;
         if (destroyed) return;
-        // Read after the size's listeners: one of them may have changed the
-        // pane, and that call has reported it.
         const nowVisible = visible();
-        if (nowVisible.join(" ") === lastVisible) return;
-        lastVisible = nowVisible.join(" ");
-        owner.changed(selected, nowVisible);
+        if (key(nowVisible) !== lastVisible && !reported) owner.changed(selected, nowVisible);
+        remember();
       })
     : null;
   observer?.observe(state);
@@ -213,7 +259,7 @@ export const createController = (
     show,
     dismiss: () => show(first),
     setPane(next) {
-      if (!destroyed && known(next) && next !== selected) apply(next);
+      if (!destroyed && known(next) && next !== selected) apply(next, false);
     },
     setSupporting(next) {
       if (destroyed) return;
@@ -240,7 +286,8 @@ export const createController = (
       moving.scrollTop = top;
       moving.scrollLeft = left;
       root.setAttribute("data-supporting", side);
-      lastVisible = visible().join(" ");
+      // The visible set is the same, in another order: the baseline compares
+      // without order and is left alone.
     },
     destroy() {
       destroyed = true;
