@@ -9,9 +9,16 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { defineExtendedFab, defineFab, defineIconButton } from "../../../../dist/elements/index.js";
+import "../../../../dist/elements/css/extended-fab.js";
+import "../../../../dist/elements/css/fab.js";
+import "../../../../dist/elements/css/icon-button.js";
 import { createButton } from "../../../../dist/components/button/index.js";
 import { configureHTML } from "../../../../dist/core/index.js";
 await initPage({ name: "button" });
+defineIconButton();
+defineFab();
+defineExtendedFab();
 const main = document.getElementById("tp-main");
 
 const samples = [];
@@ -67,6 +74,56 @@ scenario(section(main, "States"), {
     body.append(toggle.element);
   },
   measure: () => `${toggle.element.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected"} · ${getComputedStyle(toggle.element).borderTopLeftRadius} corner`,
+});
+
+const formReadouts = [];
+scenario(section(main, "Edge cases"), {
+  title: "Form buttons named after form methods",
+  lookFor: "edit a field, submit it, then reset it in the same row",
+  expected: "Submit records the edited value. Reset returns the field to Initial.",
+  mount: (body) => {
+    for (const [tag, label] of [
+      ["m-button", "Button"],
+      ["m-icon-button", "Icon button"],
+      ["m-fab", "FAB"],
+      ["m-extended-fab", "Extended FAB"],
+    ]) {
+      const form = document.createElement("form");
+      form.className = "tp-row";
+      form.setAttribute("aria-label", label);
+      const input = Object.assign(document.createElement("input"), { name: "sample", defaultValue: "Initial" });
+      const inputLabel = document.createElement("label");
+      inputLabel.append(`${label} `, input);
+      form.append(inputLabel);
+      const entry = { label, submits: 0, resets: 0, submitted: "—", input };
+      formReadouts.push(entry);
+      for (const [type, name, action, path] of [
+        ["submit", "requestSubmit", "Submit", "M3 12l5 5L21 4"],
+        ["reset", "reset", "Reset", "M3 11h5m-5 0V6m0 5a9 9 0 1 1 2 7"],
+      ]) {
+        const button = document.createElement(tag);
+        button.setAttribute("type", type);
+        button.setAttribute("name", name);
+        button.setAttribute("aria-label", action);
+        if (tag === "m-icon-button" || tag === "m-fab") {
+          button.setAttribute("icon", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${path}"/></svg>`);
+        } else {
+          button.textContent = action;
+        }
+        form.append(button);
+      }
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        entry.submits++;
+        entry.submitted = new FormData(form).get("sample");
+      });
+      form.addEventListener("reset", () => { entry.resets++; });
+      body.append(form);
+    }
+  },
+  measure: () => formReadouts.map(({ label, submits, resets, submitted, input }) =>
+    `${label} · field ${input.value} · submits ${submits} (last ${submitted}) · resets ${resets}`,
+  ).join(" / "),
 });
 </script>
 </body>

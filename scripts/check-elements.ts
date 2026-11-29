@@ -34,6 +34,7 @@ import { checkButtonIconPosition } from "./check-button-icon-position";
 import { checkSheetVariant } from "./check-sheet-variant-browser";
 import { checkButtonToggle } from "./check-button-toggle";
 import { checkButtonGroupPress } from "./check-button-group-press-browser";
+import { checkFormButtonNames } from "./check-form-button-browser";
 import { checkFocusVisibility } from "./check-focus-visibility";
 import { checkMenuConsumerFocus, checkStalledMenuFocus } from "./check-menu-opening-focus";
 import { checkMenuDensePadding } from "./check-menu-dense-padding";
@@ -1264,6 +1265,8 @@ try {
     assert.deepEqual(parity.element, parity.factory);
     check("extended fab: renders as the factory does with the global stylesheet");
   }
+
+  await checkFormButtonNames(page, check);
 
   // ---------------------------------------------------------------- fab corners
   // A FAB in a corner keeps that corner in every state. The state layer sets
