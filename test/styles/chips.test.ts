@@ -150,12 +150,13 @@ describe('the secondary action mirrors in every artefact', () => {
         '\n  transform: translateY(-50%);' +
         '\n}',
     );
-    expect(arms).toContain(
-      ':where(.mtrl-rtl) .mtrl-chip__remove::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), :where(:host(.mtrl-rtl)) .mtrl-chip__remove::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), [dir=rtl] .mtrl-chip__remove::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), :where(.mtrl-rtl) .mtrl-chip__trailing-action::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), :where(:host(.mtrl-rtl)) .mtrl-chip__trailing-action::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), [dir=rtl] .mtrl-chip__trailing-action::before:not(:where(.mtrl-ltr, .mtrl-ltr *)) {' +
-        '\n  right: auto;' +
-        '\n  left: 0;' +
-        '\n}',
+    // WebKit requires the direction guard on the button, before ::before.
+    const selectors = ["remove", "trailing-action"].flatMap(part =>
+      [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
+        `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
+      )
     );
+    expect(arms).toContain(`${selectors.join(", ")} {\n  right: auto;\n  left: 0;\n}`);
     // No logical end inset is left for a bundler to lower into :lang().
     expect(arms).not.toContain('inset-inline-end');
   });
