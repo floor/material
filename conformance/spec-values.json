@@ -422,6 +422,36 @@
     "section": "Tokens & specs · Button group standard - Size - Small · Button group small between space",
     "read": "2026-11-26"
   },
+  "button-group/pressed-corner/l": {
+    "value": "12dp",
+    "url": "https://m3.material.io/components/button-groups/specs",
+    "section": "Tokens & specs · Button group connected - Size - Large · Pressed inner corner",
+    "read": "2026-11-29"
+  },
+  "button-group/pressed-corner/m": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/button-groups/specs",
+    "section": "Tokens & specs · Button group connected - Size - Medium · Pressed inner corner",
+    "read": "2026-11-29"
+  },
+  "button-group/pressed-corner/s": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/button-groups/specs",
+    "section": "Tokens & specs · Button group connected - Size - Small · Pressed inner corner",
+    "read": "2026-11-29"
+  },
+  "button-group/pressed-corner/xl": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/button-groups/specs",
+    "section": "Tokens & specs · Button group connected - Size - Xlarge · Pressed inner corner",
+    "read": "2026-11-29"
+  },
+  "button-group/pressed-corner/xs": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/button-groups/specs",
+    "section": "Tokens & specs · Button group connected - Size - Xsmall · Pressed inner corner",
+    "read": "2026-11-29"
+  },
   "card/container-colour/elevated": {
     "value": "SurfaceContainerLow",
     "url": "https://m3.material.io/components/cards/specs",
