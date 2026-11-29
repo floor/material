@@ -17,6 +17,22 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.16.14] - 2026-11-29
+
+Restores spacing between card actions, corrects pressed corners in connected button groups, and preserves inline padding in dense menus.
+
+### Fixed
+
+- **Card actions spacing.** Two actions in `<m-card>`'s actions slot had no gap: the row spaced its children with margins, and the slot, `display: contents`, took the margins and passed nothing on. A row whose only child is a slot now carries the spacing itself — an 8 dp column gap and 16 dp inline padding, the card's own left/right padding (m3.material.io/components/cards/specs, "Measurements") — so the element and the framework wrappers' `display: contents` span match the factory's 8 dp between actions and 16 dp to the edge. The factory's own rules and geometry are unchanged. An app that added its own margin to slotted actions now gets that margin in addition to the row's 8 dp gap.
+- **Button groups.** A connected group's pressed inner corner follows its size: 4dp at extra-small, small and medium, 12dp at large and 16dp at extra-large (https://m3.material.io/components/button-groups/specs, read 2026-11-29).
+- **Dense menu padding.** A dense vertical menu keeps the 4 dp inline container padding it shares with the vertical menu, so its items and labels sit 4 dp further in (label 12 to 16 dp), and the dense menu's ending padding is logical: in RTL the item leads with 12 dp instead of 32 dp and the trailing 32 dp (36 dp on a submenu item) moves to the ending side, so the label stays clear of the submenu arrow. Dense grouped and baseline dense do not move in LTR; in RTL their labels go from 36 dp to 16 dp and from 32 dp to 12 dp. The default vertical menu does not move. Density on the web reduces the top and bottom padding only (m3.material.io/components/menus/guidelines, "Density").
+
+### Size
+
+The normalized release measurement was **930,357 B** packed (**+442 B** since v3.16.13),
+**5,306,038 B** unpacked and **1,304 files**.
+The root JavaScript bundle was **138,515 B** gzip.
+
 ## [3.16.13] - 2026-11-29
 
 Fixes the 3.16.12 component-mounting regression, improves carousel and ripple performance, and corrects component layout and interaction.
@@ -7618,7 +7634,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.16.13...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.16.14...HEAD
+[3.16.14]: https://github.com/floor/material/compare/v3.16.13...v3.16.14
 [3.16.13]: https://github.com/floor/material/compare/v3.16.12...v3.16.13
 [3.16.12]: https://github.com/floor/material/compare/v3.16.11...v3.16.12
 [3.16.11]: https://github.com/floor/material/compare/v3.16.10...v3.16.11
