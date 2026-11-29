@@ -29,6 +29,14 @@
  * without that engine; CI must run all three. `PROBE=throw,continue,move,hole`
  * is a measurement aid only: a named probe's reading prints without its
  * assertion.
+ *
+ * A limit, measured and named rather than fixed: in the reporter fallback
+ * (no `reportError` in the embedding), the error is rethrown in a microtask
+ * after the delivery loop, so a window `error` handler that mounts an
+ * already checked root into a second closed tree runs after the rescan
+ * `tell` started; that root waits for the next observed document change.
+ * With the native reporter the handler runs inside the delivery and the
+ * mount is part of the pass.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
