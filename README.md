@@ -634,7 +634,11 @@ The same HTML policy as [Markup and sanitizing](#markup-and-sanitizing) applies 
 
 The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest: measured page sizes for each mode, the limits of the React and Svelte bridges (`Suspense`, context), and how a server-rendered host meets the pre-upgrade stylesheet.
 
-With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. Checkboxes, switches and radio groups keep pre-upgrade changes to their checked state. Rebuilt text fields return to their server defaults. A native input slotted by the app keeps its node, focus and text.
+With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll. A native input slotted by the app keeps its node, focus and text.
+
+A text field that keeps an edit still submits its live value. Its browser form-restoration state stays empty for the life of that element, through later edits, rebuilds and resets. The handoff skips password fields and markup from older releases.
+
+Text handoff can end a composition in progress. The rebuilt field loses the browser’s autofill marker and recalculates validity from a script-assigned value, which omits the native user-only length flag.
 
 The upgrade checks cover Chromium, Firefox and WebKit with plain markup and the four framework bridges. An app’s controlled value takes precedence after upgrade. An edit that returns to the server default behaves like an untouched control. Sliders start responding after upgrade.
 

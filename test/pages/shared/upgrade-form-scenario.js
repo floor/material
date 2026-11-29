@@ -2,6 +2,13 @@
 import { section, scenario } from "./harness.js";
 
 const controls = {
+  "text-field": {
+    define: "defineTextField",
+    attributes: 'label="Sample entry" value="Default"',
+    fields: '<input part="input" aria-label="Sample entry" value="Default" data-mtrl-text-origin="editable">',
+    action: "Edit the sample entry and select some text",
+    expected: "The field keeps the edit and selection. It submits the live value and leaves browser restoration state empty.",
+  },
   checkbox: {
     define: "defineCheckbox",
     attributes: 'value="yes" label="Include details"',
@@ -30,7 +37,7 @@ export function upgradeFormScenario(main, kind) {
   scenario(section(main, "Edge cases"), {
     title: "Form edits before upgrade",
     lookFor: `${control.action}, then press Upgrade control.`,
-    expected: "The control keeps the edit and the form now submits it.",
+    expected: control.expected ?? "The control keeps the edit and the form now submits it.",
     mount(body) {
       const frame = document.createElement("iframe");
       const output = document.createElement("output");
@@ -40,7 +47,7 @@ export function upgradeFormScenario(main, kind) {
         const doc = frame.contentDocument;
         const root = doc?.getElementById("subject")?.shadowRoot;
         if (!root) return;
-        for (const event of ["change"]) root.addEventListener(event, update, true);
+        for (const event of ["input", "change", "select"]) root.addEventListener(event, update, true);
         doc.addEventListener("material-form-upgraded", update);
         update();
       });
@@ -62,6 +69,13 @@ export function upgradeFormScenario(main, kind) {
           button.disabled = true;
           await import("/dist/elements/css/${kind}.js");
           const element = await import("/dist/elements/${kind}.js");
+          ${kind === "text-field" ? `
+          const field = document.getElementById("subject");
+          const set = ElementInternals.prototype.setFormValue;
+          ElementInternals.prototype.setFormValue = function (...args) {
+            set.apply(this, args);
+            field.dataset.restoration = args.length === 2 && args[1] === null ? "empty" : "present";
+          };` : ""}
           element.${control.define}();
           document.dispatchEvent(new Event("material-form-upgraded"));
         }, { once: true });
@@ -78,6 +92,10 @@ function measure(frame, kind) {
   const after = !!frame.contentWindow.customElements.get(host.localName);
   const submitted = new frame.contentWindow.FormData(document.getElementById("form")).get("q");
   const input = inputs[0];
+  if (kind === "text-field") {
+    const selection = `${input.selectionStart}–${input.selectionEnd}`;
+    return `${after ? "Upgraded" : "Before upgrade"} · Selection ${selection} · Form value ${JSON.stringify(submitted)} · Restoration state ${host.dataset.restoration ?? "not yet written"}`;
+  }
   const value = kind === "radios"
       ? Array.from(inputs).find(input => input.checked)?.value ?? "no selection"
       : input.checked ? "checked" : "unchecked";

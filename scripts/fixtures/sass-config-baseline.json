@@ -542,6 +542,7 @@
     "elements/icon-button.js": "a6f4f3a14cfecb3e3f69580c6159d6a66ada363c7765fbbc3814c1485d40281c",
     "elements/index.js": "b639876519b91e08e2bc1f3306bcdf33b1ef74c438303f951555b1dd33efe627",
     "elements/keep-checked.js": "2ed89b11200da640283046dc756832b0d48833704287d79dc452cdf390c05ce9",
+    "elements/keep-text.js": "87da5d678e0a2799da94bca1fcc68e0361d99cf0515b6602d7d082f17f1f741f",
     "elements/keep.js": "92d8a96ff2a83a692cfb5b8359196cfddfe05fac4f7032c801fcfc7c26ff8719",
     "elements/lifecycle.js": "728b8a7f363795d6c386e749b12d580e1c61f8f8d5277055aec0d9ce33361e85",
     "elements/list.js": "9b0ef5a3b0621689dc234e4f4048393843300c53e41855a308ab3bce57853ead",
@@ -601,7 +602,7 @@
     "elements/styles.js": "ff4747782cf207a02aceca5323d4503235feddca9357caae3d3d7bc07eb69322",
     "elements/switch.js": "29a632df269cb8c1d3734a495bbf3464a4d17b1d785e3eecec80e94524f4cfa3",
     "elements/tabs.js": "99e7c71d29eb2f783cf4de38698fb2d6a4060330ed5666ba0d48a52a010b1a71",
-    "elements/text-field.js": "6054d4cf682a60f3629578db264f1b778bca38c4d7621d19ef20a5e6a0baaedb",
+    "elements/text-field.js": "d9fa92370c743fa0b59e6403bdd2f3a090a4dde5783ddf1498fa2b7b09aaff3c",
     "elements/timepicker.js": "765bdb0829577b371283f7e806368eb31613d989cf0cf7b28919ee4ecaaacee0",
     "elements/toolbar.js": "5dcb6028c74c62de3536e7df94f0247a6893b04f794052e9b1da4517f63d3982",
     "elements/tooltip.js": "3d097f0f358ad70446a5c26c7d262f64932ced4647006ff0395e6d3f2d81440a",
@@ -980,8 +981,8 @@
       }
     ],
     "modes": {
-      "inline": "e54eb7c1ceb57d6f66e72e7d0ae5b042aaab4565406d86ac1a54431aa4e37b91",
-      "link": "260113e4ea7cbea6618cfb46f54f9dc82441bdd1eb1c4497da92a451604869f7"
+      "inline": "f5e893dcf6c704caba10bf9b6e28c5ff43836aab8ca5e76d997d4ab5a10c4849",
+      "link": "30518af068a273efe7ee9bb287cbd1e52c18f86d22409cfbf6eae92bad90a733"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"
   }

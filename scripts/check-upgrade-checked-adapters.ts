@@ -1,4 +1,4 @@
-// Hydrate a checked control's own server markup in each published adapter.
+// Hydrate a form control's own server markup in each published adapter.
 import assert from "node:assert/strict";
 import { mkdtemp, unlink, rmdir } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
@@ -9,28 +9,33 @@ import { compile } from "svelte/compiler";
 const root = resolve(import.meta.dir, "..");
 const dist = resolve(process.env.CHECKED_ADAPTER_DIST ?? resolve(root, "dist"));
 const adapters = ["react", "vue", "solid", "svelte"] as const;
+const text = process.argv.includes("--text-field");
+const file = text ? "text-field" : "checkbox";
+const exported = text ? "TextField" : "Checkbox";
+const model = text ? '{ value: "Seed" } : { defaultValue: "Seed" }' : '{ checked: false } : { defaultChecked: false }';
 type Adapter = typeof adapters[number];
 const fixtures = {
   props: `const props = controlled => ({
-    id: "subject", name: "q", value: "yes", "aria-label": "Choice",
-    ...(controlled ? { checked: false } : { defaultChecked: false })
+    id: "subject", name: "q", "aria-label": "Choice",
+    ${text ? "" : 'value: "yes",'}
+    ...(controlled ? ${model})
   });`,
   App: resolve(root, "scripts/upgrade-checked-app.svelte"),
 };
 
 const loading = {
-  react: `import React from "react"; import { Checkbox } from "${dist}/react/checkbox.js";`,
-  vue: `import { createSSRApp, h } from "vue"; import { MCheckbox } from "${dist}/vue/checkbox.js";`,
-  solid: `import { createComponent } from "solid-js"; import { Checkbox } from "${dist}/solid/checkbox.js";`,
+  react: `import React from "react"; import { ${exported} as Field } from "${dist}/react/${file}.js";`,
+  vue: `import { createSSRApp, h } from "vue"; import { M${exported} as Field } from "${dist}/vue/${file}.js";`,
+  solid: `import { createComponent } from "solid-js"; import { ${exported} as Field } from "${dist}/solid/${file}.js";`,
   svelte: `import App from "${fixtures.App}";`,
 };
 const server = {
   react: `import { renderToString } from "react-dom/server";
-    export const render = controlled => renderToString(React.createElement(Checkbox, props(controlled)));`,
+    export const render = controlled => renderToString(React.createElement(Field, props(controlled)));`,
   vue: `import { renderToString } from "@vue/server-renderer";
-    export const render = controlled => renderToString(createSSRApp({ render: () => h(MCheckbox, props(controlled)) }));`,
+    export const render = controlled => renderToString(createSSRApp({ render: () => h(Field, props(controlled)) }));`,
   solid: `import { generateHydrationScript, renderToString } from "solid-js/web";
-    export const render = controlled => renderToString(() => createComponent(Checkbox, props(controlled)));
+    export const render = controlled => renderToString(() => createComponent(Field, props(controlled)));
     export { generateHydrationScript as head };`,
   svelte: `import { render as renderApp } from "svelte/server";
     export const render = controlled => renderApp(App, { props: props(controlled) }).body;`,
@@ -40,17 +45,17 @@ const client = {
     window.hydrateCase = controlled => {
       function App() {
         React.useEffect(() => { window.caseReady = true; }, []);
-        return React.createElement(Checkbox, props(controlled));
+        return React.createElement(Field, props(controlled));
       }
       hydrateRoot(document.querySelector("#root"), React.createElement(App));
     };`,
   vue: `window.hydrateCase = controlled => {
-    createSSRApp({ render: () => h(MCheckbox, props(controlled)) }).mount("#root");
+    createSSRApp({ render: () => h(Field, props(controlled)) }).mount("#root");
     window.caseReady = true;
   };`,
   solid: `import { hydrate } from "solid-js/web";
     window.hydrateCase = controlled => {
-      hydrate(() => createComponent(Checkbox, props(controlled)), document.querySelector("#root"));
+      hydrate(() => createComponent(Field, props(controlled)), document.querySelector("#root"));
       window.caseReady = true;
     };`,
   svelte: `import { hydrate } from "svelte";
@@ -64,7 +69,7 @@ async function bundle(adapter: Adapter, target: "browser" | "bun"): Promise<stri
   const inBrowser = target === "browser";
   const path = resolve(root, "scripts/upgrade-checked-adapter-entry.ts");
   const side = inBrowser
-    ? `import { defineCheckbox } from "${dist}/elements/checkbox.js"; window.defineCase = defineCheckbox;
+    ? `import { define${exported} } from "${dist}/elements/${file}.js"; window.defineCase = define${exported};
        ${client[adapter]}`
     : `import "${dist}/ssr/${adapter}.js"; ${server[adapter]}`;
   const result = await Bun.build({
@@ -84,10 +89,10 @@ async function bundle(adapter: Adapter, target: "browser" | "bun"): Promise<stri
         plugin.onLoad({ filter: /./, namespace: "svelte-compiled" }, async ({ path }) => ({
           contents: compile(path === fixtures.App ? `
     <script>
-      import Checkbox from "${dist}/svelte/Checkbox.svelte";
+      import Field from "${dist}/svelte/${exported}.svelte";
       let props = $props();
     </script>
-    <Checkbox {...props} />`
+    <Field {...props} />`
             : await Bun.file(path).text(), { filename: path, generate: inBrowser ? "client" : "server" }).js.code,
           loader: "js",
         }));
@@ -142,18 +147,30 @@ try {
             const host = page.locator("#subject");
             assert.equal(await host.evaluate(node => !!node.shadowRoot && !customElements.get(node.localName)), true);
             const input = page.locator("#subject input");
-            await input.focus();
-            await page.keyboard.press("Space");
-            assert.equal(await input.isChecked(), true);
+            if (text) {
+              await input.fill("Edited");
+              assert.equal(await input.inputValue(), "Edited");
+            } else {
+              await input.focus();
+              await page.keyboard.press("Space");
+              assert.equal(await input.isChecked(), true);
+            }
             await page.addScriptTag({ content: fixture.code });
             if (definedFirst) await page.evaluate(() => (window as unknown as { defineCase(): void }).defineCase());
             await page.evaluate(controlled => (window as unknown as { hydrateCase(controlled: boolean): void }).hydrateCase(controlled), controlled);
-            await page.waitForFunction(() => (window as unknown as { caseReady?: boolean }).caseReady === true && !!customElements.get("m-checkbox"));
+            await page.waitForFunction(tag =>
+              (window as unknown as { caseReady?: boolean }).caseReady === true && !!customElements.get(tag), "m-" + file);
             await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
             assert.deepEqual(errors, []);
-            assert.equal(await input.isChecked(), !controlled);
             const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
-            assert.equal(submitted, controlled ? null : "yes");
+            if (text) {
+              const value = controlled ? "Seed" : "Edited";
+              assert.equal(await input.inputValue(), value);
+              assert.equal(submitted, value);
+            } else {
+              assert.equal(await input.isChecked(), !controlled);
+              assert.equal(submitted, controlled ? null : "yes");
+            }
             passed++;
             console.log(label + " | passed");
           } catch (error) {
