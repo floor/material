@@ -1106,23 +1106,43 @@ describe('carousel scroll layout: what a slide is told', () => {
     fade: item.style.getPropertyValue('--mtrl-carousel-fade'),
   });
 
-  test('styles written on a slide from outside are put right when the slide next moves', () => {
+  test('styles written on a slide from outside are put right once the scroll has settled', async () => {
     const { carousel, scroller, items } = mount();
     scrollTo(scroller, 400);
     const shown = items.filter((item) => !told(item).hidden);
-    const before = shown.map((item) => item.style.transform);
+    expect(shown.length).toBeGreaterThan(1);
     shown.forEach(spoil);
     scrollTo(scroller, 403);
+    // The scroll stops here. A moment later every slide is told everything again.
+    await new Promise((resolve) => setTimeout(resolve, 500));
     const fresh = mount();
     scrollTo(fresh.scroller, 403);
-    // The slides the scroll moved: each is told everything again, as a fresh carousel has it.
-    const moved = shown.filter((item, index) => item.style.transform !== before[index]);
-    expect(moved.length).toBeGreaterThan(1);
-    for (const item of moved) expect(owned(item)).toEqual(owned(fresh.items[items.indexOf(item)]!));
+    for (const item of shown) {
+      const twin = fresh.items[items.indexOf(item)]!;
+      expect(owned(item)).toEqual(owned(twin));
+      expect(told(item)).toEqual(told(twin));
+    }
     for (const made of [fresh.carousel, carousel]) {
       made.destroy();
       made.element.remove();
     }
+  });
+
+  test('while the scroll goes on, nothing is rewritten for a slide whose value did not change; destroy drops the pending heal', async () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 400);
+    const shown = items.filter((item) => !told(item).hidden);
+    shown.forEach(spoil);
+    // Still scrolling: every 100 ms the position moves on, so the heal waits.
+    for (let step = 1; step <= 4; step++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      scrollTo(scroller, 400 + step);
+    }
+    expect(shown.some((item) => item.style.getPropertyValue('--mtrl-carousel-fade') === '0.123')).toBe(true);
+    carousel.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(shown.some((item) => item.style.getPropertyValue('--mtrl-carousel-fade') === '0.123')).toBe(true);
+    carousel.element.remove();
   });
 
   test('styles written on a slide from outside are put right when the slide comes back into view', () => {
@@ -1137,6 +1157,58 @@ describe('carousel scroll layout: what a slide is told', () => {
     last.style.clipPath = 'inset(50%)';
     scrollTo(scroller, 1500);
     expect(owned(last)).toEqual(atEnd);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  // What a slide is told, written out by hand: the figures are the same with
+  // the layout as it was before numbers replaced the string key, read once
+  // from both. Each write the layout makes has a value here that no code in
+  // the library computed for this test.
+  const expected: Array<[variant: 'multi-browse' | 'hero' | 'full-screen', position: number, slides: Array<[start: number, inset: number, fade: string]>]> = [
+    ['multi-browse', 400, [[-164.2, 135, '0.015'], [-59.5, 52.5, '0.617'], [176, 0, '1.000'], [429.78, 34.22, '0.750'], [590.89, 92.67, '0.324'], [658.61, 127.61, '0.069']]],
+    ['hero', 300, [[-153.55, 146.45, '0.609'], [244.53, 215.47, '0.425'], [423.97, 365.08, '0.026'], [483, 371, '0.011']]],
+    ['full-screen', 250, [[-131.3, 118.7, '0.516'], [139.7, 126.3, '0.484'], [297.6, 245, '0.000']]],
+  ];
+  for (const [variant, position, slides] of expected) {
+    test(`${variant} at ${position}: each slide's transform, clip, inset and fade are the expected ones`, () => {
+      const vertical = variant === 'full-screen';
+      const { carousel, scroller, items } = mount({ variant });
+      scrollTo(scroller, position, vertical);
+      const numbers = (text: string): number[] => (text.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+      slides.forEach(([start, inset, fade], index) => {
+        const item = items[index]!;
+        expect(item.style.visibility).toBe('');
+        // translate3d(x, y, 0): the axis that moves, and nothing on the other.
+        expect(item.style.transform.startsWith('translate3d(')).toBe(true);
+        const [, x, y] = numbers(item.style.transform) as [number, number, number];
+        expect(vertical ? y : x).toBeCloseTo(start, 2);
+        expect(vertical ? x : y).toBe(0);
+        // The custom property: `0 <inset>px`, or `<inset>px 0` when vertical.
+        const property = item.style.getPropertyValue('--mtrl-carousel-inset');
+        expect(property.endsWith(vertical ? 'px 0' : 'px')).toBe(true);
+        expect(property.startsWith('0 ')).toBe(!vertical);
+        expect(numbers(vertical ? property.replace(/ 0$/, '') : property.replace(/^0 /, ''))[0]).toBeCloseTo(inset, 2);
+        // The clip: none for a whole slide, else the same inset on the scroll axis.
+        if (inset === 0) {
+          expect(item.style.clipPath).toBe('');
+        } else {
+          expect(item.style.clipPath.startsWith(vertical ? 'inset(' : 'inset(0 ')).toBe(true);
+          expect(item.style.clipPath).toContain(vertical ? 'px 0 round ' : 'px round ');
+          expect(numbers(item.style.clipPath.slice(vertical ? 6 : 8).split('px')[0]!)[0]).toBeCloseTo(inset, 2);
+        }
+        expect(item.style.getPropertyValue('--mtrl-carousel-fade')).toBe(fade);
+      });
+      carousel.destroy();
+      carousel.element.remove();
+    });
+  }
+
+  test('a slide out of view is hidden, and one in view is not', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 0);
+    expect(items[0]!.style.visibility).toBe('');
+    expect(items[items.length - 1]!.style.visibility).toBe('hidden');
     carousel.destroy();
     carousel.element.remove();
   });
