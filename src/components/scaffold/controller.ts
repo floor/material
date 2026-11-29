@@ -122,17 +122,17 @@ export const createController = (
   };
 
   // The size and the visible panes last seen, for the width's reports. What a
-  // call changed and what the width changed are told apart: a call made after
-  // the layout changed but before the observer ran (in the same task, or from a
-  // size listener) must not overwrite the width's baseline with panes that
-  // already carry the width's change. The baseline is the visible set as the
-  // width last reported it, compared without order (a change of side moves the
-  // cells, not the set), and the pane area's own layout width says whether the
-  // width has moved since the baseline was taken.
+  // call changed and what the width changed are told apart by the visible set,
+  // not by a width: the observer fires on the state element's sentinel, which
+  // moves only when the class or the fit does, so a resize within one fit and
+  // one class leaves the baseline alone while the pane area's width changes.
+  // A call made after the layout changed but before the observer ran (in the
+  // same task, or from a size listener) finds the visible set away from the
+  // baseline and leaves it for the observer to report. The baseline is the
+  // visible set as the width last reported it, compared without order (a
+  // change of side moves the cells, not the set).
   let lastSize: ScaffoldSize | null = null;
   let lastVisible = "";
-  let seenWidth = 0;
-  let seenSize: ScaffoldSize = "compact";
   // Set while the observer runs: a call from a listener leaves the width's
   // report to the observer, and one that reports its own change marks it so
   // the width does not follow with a second, older one.
@@ -146,17 +146,16 @@ export const createController = (
     const width = Number.parseFloat(getComputedStyle(panes).width);
     return Number.isFinite(width) ? width : 0;
   };
-  // Whether the width has moved since the baseline was taken, as far as the
-  // controller can see before the observer runs.
-  const pending = (): boolean => size() !== seenSize || measuredWidth() !== seenWidth;
   const remember = (): void => {
     lastVisible = key(visible());
-    seenWidth = measuredWidth();
-    seenSize = size();
   };
 
   const apply = (next: ScaffoldPane, reports: boolean): void => {
     const held = focusedPane();
+    // The width's own change, as it stands before this call: the visible set
+    // away from the baseline. A silent write leaves the baseline alone then,
+    // so the observer reports the width's change with the pane written.
+    const widthPending = observing || key(visible()) !== lastVisible;
     selected = next;
     // From the first change on, a pane that enters slides in. Never before:
     // the panes a page loads with do not move.
@@ -169,11 +168,9 @@ export const createController = (
       // same set again.
       reported = true;
       remember();
-    } else if (!observing && !pending()) {
+    } else if (!widthPending) {
       // A silent write at a steady width updates the baseline, as the app's own
-      // value: the width after it reports its own change, not the write. Made
-      // after the width moved, it leaves the baseline alone so the width's
-      // change is reported with the pane the app wrote.
+      // value: the width after it reports its own change, not the write.
       remember();
     }
   };
