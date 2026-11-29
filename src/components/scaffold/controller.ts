@@ -1,5 +1,6 @@
 // src/components/scaffold/controller.ts
 import { PREFIX } from "../../core/config";
+import { shadowHost } from "../../core/dom/shadow-host";
 import { warnDev } from "../../core/utils/warn";
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
@@ -108,8 +109,10 @@ export const createController = (
   const active = (): Element | null => {
     let scope = root.getRootNode() as Document | ShadowRoot;
     let found = scope.activeElement ?? null;
-    while (!found && (scope as ShadowRoot).host) {
-      scope = (scope as ShadowRoot).host.getRootNode() as Document | ShadowRoot;
+    while (!found) {
+      const host = shadowHost(scope);
+      if (!host) break;
+      scope = host.getRootNode() as Document | ShadowRoot;
       found = scope.activeElement ?? null;
     }
     while (found?.shadowRoot?.activeElement) found = found.shadowRoot.activeElement;
@@ -121,7 +124,7 @@ export const createController = (
   const focusedPane = (): ScaffoldPane | null => {
     for (let node: Node | null = active(); node; ) {
       for (const [name, cell] of cells) if (node === cell) return name;
-      node = (node as Element).assignedSlot ?? node.parentNode ?? (node as ShadowRoot).host ?? null;
+      node = (node as Element).assignedSlot ?? node.parentNode ?? shadowHost(node);
     }
     return null;
   };

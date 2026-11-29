@@ -1,4 +1,5 @@
 // src/elements/keep-text.ts
+import { shadowHost } from "../core/dom/shadow-host";
 import type { Keeping } from "./keep";
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
@@ -19,8 +20,8 @@ export const keepingText = (
 ): Keeping => ({
   capture(root, expire) {
     const field = ownedControl(root);
-    const host = root.host as HTMLElement;
-    if (!field || !canKeep(host, field) || field.getAttribute(TEXT_ORIGIN) !== "editable" ||
+    const host = shadowHost(root) as HTMLElement | null;
+    if (!field || !host || !canKeep(host, field) || field.getAttribute(TEXT_ORIGIN) !== "editable" ||
         !editable(host) || !editable(field)) return null;
     const value = field.value;
     if (value === field.defaultValue) return null;

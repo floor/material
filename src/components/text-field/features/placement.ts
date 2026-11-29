@@ -3,6 +3,7 @@ import {
   BaseComponent,
   ElementComponent,
 } from "../../../core/compose/component";
+import { shadowHost } from "../../../core/dom/shadow-host";
 
 /**
  * The floated label is Body Small (12sp) drawn from Body Large (16sp)
@@ -248,8 +249,8 @@ export const withPlacement =
       component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
     // Unless it is in a shadow root, where an ancestor's `dir` does not reach
     // the stylesheet: there one measure sets --rtl. Asked in the
-    // batch, as the field has no root yet; a root with a host is a shadow root.
-    const inShadowRoot = (): (() => void) => ((component.element.getRootNode() as ShadowRoot).host ? measure() : () => {});
+    // batch, as the field has no root yet.
+    const inShadowRoot = (): (() => void) => (shadowHost(component.element.getRootNode()) ? measure() : () => {});
     if (needsPlacement) schedulePositionUpdate();
     else schedule(inShadowRoot);
 

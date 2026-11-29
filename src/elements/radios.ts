@@ -15,6 +15,7 @@
  * @module elements
  */
 
+import { shadowHost } from "../core/dom/shadow-host";
 import createRadios from "../components/radios";
 import type { RadioOptionConfig, RadiosComponent, RadiosConfig } from "../components/radios/types";
 import {
@@ -138,8 +139,11 @@ const radiosSpec = {
       detail: (payload) => ({ value: (payload as { value: string | null }).value }),
     },
   },
-  keep: keepingChecked(root => radioEdit(root, declaredRadios(root.host as HTMLElement)
-    .filter(option => !option.disabled).map(option => option.value))),
+  keep: keepingChecked(root => {
+    const host = shadowHost(root) as HTMLElement | null;
+    if (!host) return null;
+    return radioEdit(root, declaredRadios(host).filter(option => !option.disabled).map(option => option.value));
+  }),
   form: {
     value: (c) => c.getValue(),
     control: validityControl,

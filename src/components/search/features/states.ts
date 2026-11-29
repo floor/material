@@ -20,6 +20,7 @@ import { paintNamedIcon } from "./structure";
 import { hideFromTopLayer, showInTopLayer, onModalEscape, type ModalEscape } from "../../../core/dom/layer";
 import { activeElementOf } from "../../../core/dom/focus";
 import { effectiveZoom } from "../../../core/dom/zoom";
+import { shadowHost } from "../../../core/dom/shadow-host";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 /**
  * Adds state management features to the search component
@@ -93,11 +94,8 @@ export const withStates =
     if (!(typeof nativeZoom === "number" && nativeZoom > 0)) {
       // The computed-style fallback walks parentElement, so cross each
       // shadow boundary to include the host and its ancestors.
-      let root = surface.getRootNode();
-      while ("host" in root) {
-        const host = (root as ShadowRoot).host;
+      for (let host = shadowHost(surface.getRootNode()); host; host = shadowHost(host.getRootNode())) {
         zoom *= effectiveZoom(host);
-        root = host.getRootNode();
       }
     }
     surface.style.setProperty(property("top"), `${box.top / zoom}px`);
