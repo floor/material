@@ -262,6 +262,21 @@ try {
     checked += 2;
   }
 
+  // Upgrade replays a supporting position assigned before definition.
+  {
+    const early = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900, "later");
+    await early.host((host) => { host.supportingPosition = "leading"; });
+    await early.define();
+    const side = await early.host((host) => ({
+      attribute: host.getAttribute("supporting-position"),
+      tree: host.shadowRoot!.querySelector(".mtrl-scaffold")?.getAttribute("data-supporting"),
+      shadowsAccessor: Object.hasOwn(host, "supportingPosition"),
+    }));
+    assert.deepEqual(side, { attribute: "leading", tree: "leading", shadowsAccessor: false }, "supportingPosition set before definition reaches the tree");
+    await early.page.close();
+    checked++;
+  }
+
   // The supporting side, the labels and the layout, changed on the host.
   {
     const sided = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900);
