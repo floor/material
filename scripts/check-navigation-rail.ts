@@ -11,6 +11,8 @@ declare global {
     interface Window {
         rail: NavigationRailComponent;
         mountRail: (config: NavigationRailConfig) => void;
+        startupRail: HTMLElementTagNameMap["m-navigation-rail"];
+        railStateEvents: string[];
     }
 }
 const artifacts = resolve('analysis/navigation-rail');
@@ -53,6 +55,16 @@ const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(request) {
             return new Response(js, { headers: { 'Content-Type': 'text/javascript' } });
         if (url.pathname === '/nav-elements.js')
             return new Response(elementJs, { headers: { 'Content-Type': 'text/javascript' } });
+        if (url.pathname === '/element-startup') return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/full.css"></head>
+<body><button id="outside">Outside navigation</button>
+<m-navigation-rail layout="modal" expanded aria-label="Startup navigation">
+<m-navigation-rail-item value="inbox" icon='${itemIcon}'>Inbox</m-navigation-rail-item>
+</m-navigation-rail><script>
+window.startupRail = document.querySelector("m-navigation-rail");
+window.railStateEvents = [];
+for (const name of ["expand", "collapse"]) window.startupRail.addEventListener(name, () => window.railStateEvents.push(name));
+document.querySelector("#outside").focus();
+</script><script type="module" src="/nav-elements.js"></script></body></html>`, { headers: { 'Content-Type': 'text/html' } });
         if (url.pathname === '/element') return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/full.css"><style>body{margin:0;display:flex;height:100vh}</style></head>
 <body><div id="host"><m-navigation-rail value="inbox" no-toggle>
 <m-navigation-rail-item value="inbox" icon='${itemIcon}'>Inbox</m-navigation-rail-item>
@@ -75,6 +87,81 @@ const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(request) {
   document.querySelector('#outside').onclick=()=>window.rail.expand();
   </script></body></html>`, { headers: { 'Content-Type': 'text/html' } });
     } });
+async function checkModalElementStartup(page: Page, engine: string): Promise<string[]> {
+    const failures: string[] = [];
+    const read = () => page.evaluate(async () => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        const rail = window.startupRail;
+        const shadow = rail.shadowRoot!;
+        const dialog = shadow.querySelector('dialog')!;
+        const outside = document.querySelector<HTMLElement>('#outside')!;
+        const insideFocus = dialog.contains(shadow.activeElement);
+        outside.focus();
+        return {
+            expanded: rail.expanded,
+            nativeOpen: dialog.open,
+            topLayer: dialog.matches(':modal'),
+            visible: dialog.getBoundingClientRect().width > 0 && getComputedStyle(dialog).display !== 'none',
+            insideFocus,
+            outsideBlocked: document.activeElement !== outside,
+            toggle: dialog.querySelector('[aria-expanded]')?.getAttribute('aria-expanded'),
+            events: [...window.railStateEvents],
+        };
+    });
+    const expected = {
+        expanded: true, nativeOpen: true, topLayer: true, visible: true,
+        insideFocus: true, outsideBlocked: true, toggle: 'true', events: [],
+    };
+    for (const mode of ['markup upgrade', 'insertion in shadow', 'cancelled insertion'] as const) {
+        await page.goto(new URL('element-startup', server.url).href);
+        await page.waitForFunction(() => Reflect.get(window, 'navigationElementsReady') === true);
+        if (mode !== 'markup upgrade') {
+            await page.evaluate(({ icon, cancel }) => {
+                window.startupRail.remove();
+                const mount = document.createElement('div');
+                document.body.append(mount);
+                const root = mount.attachShadow({ mode: 'open' });
+                const rail = document.createElement('m-navigation-rail');
+                rail.setAttribute('layout', 'modal');
+                rail.expanded = true;
+                const item = document.createElement('m-navigation-rail-item');
+                item.setAttribute('icon', icon);
+                item.textContent = 'Inbox';
+                rail.append(item);
+                window.railStateEvents = [];
+                for (const name of ['expand', 'collapse']) rail.addEventListener(name, () => window.railStateEvents.push(name));
+                window.startupRail = rail;
+                document.querySelector<HTMLButtonElement>('#outside')!.focus();
+                root.append(rail);
+                if (cancel) rail.expanded = false;
+            }, { icon: itemIcon, cancel: mode === 'cancelled insertion' });
+        }
+        const actual = await read();
+        if (mode === 'cancelled insertion') {
+            assert.deepEqual(actual, {
+                expanded: false, nativeOpen: false, topLayer: false, visible: false,
+                insideFocus: false, outsideBlocked: false, toggle: 'false', events: [],
+            }, `${engine}: a quiet collapse cancels modal startup`);
+            continue;
+        }
+        if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+            failures.push(`${engine} ${mode}: expected visible native modal with focus inside and no startup event, measured ${JSON.stringify(actual)}`);
+        }
+        // On the old build, the same rail still opens on a later explicit call.
+        if (!actual.topLayer) {
+            await page.evaluate(() => { window.startupRail.collapse(); window.startupRail.expand(); });
+            assert.equal((await read()).topLayer, true, `${engine}: explicit expand control`);
+        }
+        await page.keyboard.press('Escape');
+        const closed = await read();
+        assert.equal(closed.expanded, false, `${engine}: Escape reflects collapse`);
+        assert.equal(closed.topLayer, false, `${engine}: Escape leaves the top layer`);
+        assert.deepEqual(closed.events, actual.topLayer ? ['collapse'] : ['collapse', 'expand', 'collapse']);
+    }
+    if (!failures.length) console.log(`${engine}: modal rail startup, local focus, quiet cancellation and Escape passed`);
+    return failures;
+}
+
 async function checkModalGeometry(page: Page, url: string, engine: string): Promise<string[]> {
     const failures: string[] = [];
     await page.goto(url);
@@ -137,6 +224,8 @@ try {
     const webkitBrowser = await webkit.launch({ headless: true });
     try {
         const webkitPage = await webkitBrowser.newPage({ reducedMotion: 'reduce' });
+        modalFailures.push(...await checkModalElementStartup(page, 'chromium'));
+        modalFailures.push(...await checkModalElementStartup(webkitPage, 'webkit'));
         for (const url of urls) {
             modalFailures.push(...await checkModalGeometry(page, url, 'chromium'));
             modalFailures.push(...await checkModalGeometry(webkitPage, url, 'webkit'));
