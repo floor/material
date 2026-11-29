@@ -1,0 +1,35 @@
+import { expect, test } from "bun:test";
+import { scaffoldAdapterAdditions } from "../../scripts/identity-scaffold-adapters";
+
+const key = "./react/scaffold";
+const targets = { types: "./dist/react/scaffold.d.ts", import: "./dist/react/scaffold.js" };
+const shipment = {
+  baseExports: {},
+  exports: { [key]: targets },
+  scripts: { "scaffold-adapters:check": "bun run scripts/check-scaffold-adapters.ts" },
+  members: new Set(["dist/react/scaffold.d.ts", "dist/react/scaffold.js", "dist/react/unrelated.js"]),
+  optIn: new Set(["scaffold"]),
+};
+
+test("only the React scaffold export and its two packed members are admitted", () => {
+  const additions = scaffoldAdapterAdditions(shipment);
+  expect([...additions.keys]).toEqual([key]);
+  expect([...additions.members]).toEqual(["dist/react/scaffold.d.ts", "dist/react/scaffold.js"]);
+  expect(additions.problems).toEqual([]);
+  expect(scaffoldAdapterAdditions({ ...shipment, exports: { "./react/unrelated": targets } }).keys.size).toBe(0);
+  expect(scaffoldAdapterAdditions({ ...shipment, baseExports: shipment.exports }).members.size).toBe(0);
+});
+
+test("the scaffold adapter targets, members and browser check are required", () => {
+  for (const overrides of [
+    { exports: { [key]: { ...targets, import: "./dist/react/index.js" } } },
+    { members: new Set(["dist/react/scaffold.js"]) },
+    { scripts: { "scaffold-adapters:check": "bun test" } },
+    { optIn: new Set<string>() },
+  ]) {
+    const additions = scaffoldAdapterAdditions({ ...shipment, ...overrides });
+    expect(additions.keys.size).toBe(0);
+    expect(additions.members.size).toBe(0);
+    expect(additions.problems).toHaveLength(1);
+  }
+});

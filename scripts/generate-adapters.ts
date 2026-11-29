@@ -299,12 +299,16 @@ const files = (framework: Framework): Map<string, string> => new Map([
 
 /** Hand-written files in an adapter folder; anything else there is generated. */
 const OWN = new Set(["create.ts", "css.d.ts"]);
+const optInFiles = new Set(["src/react/scaffold.ts"]);
 
 const check = process.argv.includes("--check");
 let stale = false;
 for (const framework of frameworks) {
   const expected = files(framework);
-  const present = readdirSync(`src/${framework.dir}`).filter((file) => !OWN.has(file)).map((file) => `src/${framework.dir}/${file}`);
+  const present = readdirSync(`src/${framework.dir}`)
+    .filter((file) => !OWN.has(file))
+    .map((file) => `src/${framework.dir}/${file}`)
+    .filter((file) => !optInFiles.has(file));
   for (const target of present.filter((file) => !expected.has(file))) {
     if (check) {
       console.error(`${target} is not generated any more: run bun run adapters:generate`);

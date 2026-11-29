@@ -919,7 +919,7 @@ These attributes are markup. With no policy set they are written as HTML, in the
 
 Use `renderScaffold` from `material/components/scaffold/server` to render a scaffold. The `children` string goes through the same policy. The renderer reads only the options object's own keys.
 
-Import `material/components/scaffold/server` in the server process to enable declarative roots for scaffold adapters.
+Import `material/components/scaffold/server` in the server process to enable declarative roots for scaffold adapters. The adapters read `defaultPane` on mount. Use the live pane prop to change the pane afterwards.
 
 The `trustedChildren` option is markup the app composed and trusts: it is written as given, never through the policy, and user content never goes there. The scaffold's template, its page rule and its host attributes are the library's own text and do not go through it.
 

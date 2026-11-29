@@ -80,6 +80,12 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       const { renderToString } = await import("react-dom/server");
       return { body: renderToString(h(App, { mode })), head: "" };
     }
+    export async function otherTags() {
+      await import("material/ssr/react");
+      const bridge = globalThis[Symbol.for("mtrl.ssr")];
+      const tags = ["m-button", "m-text-field", "m-app-bar", "x-button", "x-app-bar"];
+      return tags.map(tag => bridge.react(tag, { id: "probe" }, h("span", null, "Probe"), tag[0]));
+    }
     export async function hydrate(target, mode) {
       const { hydrateRoot } = await import("react-dom/client");
       hydrateRoot(target, h(App, { mode }), { onRecoverableError: error => window.fixtureErrors.push(String(error)) });
@@ -198,7 +204,7 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
       function hydrate(target, mode) { hydrateSvelte(App, { target, props: { mode } }); }
     `;
     const source = framework === "svelte" ? svelteEntry : app(framework, baseline);
-    const entry = side === "server" ? source : source.replace("export async function render", "async function render");
+    const entry = side === "server" ? source : source.replace("export async function render", "async function render").replace("export async function otherTags", "async function otherTags");
     const client = `
       window.hydrateFixture = () => {
         const scope = document.querySelector("fixture-shell")?.shadowRoot ?? document;
@@ -229,8 +235,10 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
   };
   const server = await build("server");
   const client = await build("client");
+  const built = await import(server.path);
   return {
-    render: (await import(server.path)).render as (mode: FixtureMode, setup: ServerSetup) => Promise<{ body: string; head: string }>,
+    otherTags: built.otherTags as (() => Promise<string[]>) | undefined,
+    render: built.render as (mode: FixtureMode, setup: ServerSetup) => Promise<{ body: string; head: string }>,
     client: await client.text(),
   };
 }

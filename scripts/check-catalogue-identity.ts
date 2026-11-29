@@ -42,6 +42,7 @@ import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-st
 import { componentStyles } from "./style-manifest";
 import { optInElementStyleModule } from "./build-styles";
 import { allowsScaffoldWriterEffect, serverEntryProblems } from "./identity-server-entry";
+import { scaffoldAdapterAdditions, scaffoldAdaptersCheck } from "./identity-scaffold-adapters";
 
 const sole = (directory: string): string => {
   const tarballs = readdirSync(directory).filter(name => name.endsWith(".tgz"));
@@ -177,6 +178,14 @@ const additionsOnly = (before: Buffer, after: Buffer): boolean => {
 };
 
 const problems: string[] = [];
+const adapterAdditions = scaffoldAdapterAdditions({
+  baseExports: mainExports,
+  exports: branchExports,
+  scripts: (branchPkg.scripts ?? {}) as Record<string, unknown>,
+  members: new Set(branch.keys()),
+  optIn: new Set(Object.entries(componentStyles).filter(([, entry]) => entry.optIn).map(([name]) => name)),
+});
+problems.push(...adapterAdditions.problems);
 const scopedChanges: string[] = [];
 let identicalMembers = 0;
 // A new optional stylesheet adds catalogue references. Permit only its exact
@@ -240,6 +249,7 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   const inBranch = branch.get(member);
   if (inMain === undefined) {
     if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
+      adapterAdditions.members.has(member) ||
       (addsCompat && compatMembers.has(member))) continue;
     const inputs = memberChanges(member, true);
     if (inputs.length) {
@@ -307,7 +317,7 @@ for (const key of Object.keys(branchExports)) {
       types: `./dist/components/${serverKey[1]}/server.d.ts`,
       import: `./dist/components/${serverKey[1]}/server.js`,
     });
-  if (!optInExport && !optInElement && !optInServer && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
+  if (!optInExport && !optInElement && !optInServer && !adapterAdditions.keys.has(key) && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
     problems.push(`new export key ${key} outside the catalogue data allowlist`);
   }
 }
@@ -339,7 +349,8 @@ for (const key of Object.keys(branchScripts)) {
   const optInServerCheck = serverCheckKey !== null && serverEntries.has(serverCheckKey[1]!)
     && branchScripts[key] === `bun run scripts/check-${serverCheckKey[1]}-server.ts`;
   const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === compatCheckCommand;
-  if (!/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {
+  const adapterCheck = key === scaffoldAdaptersCheck && adapterAdditions.keys.size > 0;
+  if (!adapterCheck && !/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {
     problems.push(`new script ${key} outside the catalogue gate allowlist`);
   }
 }

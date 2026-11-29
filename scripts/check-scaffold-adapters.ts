@@ -6,18 +6,32 @@ import { buildAdapterFixture, frameworks, type FixtureMode, type Framework } fro
 const baseline = process.argv.includes("--baseline");
 type Fixture = Awaited<ReturnType<typeof buildAdapterFixture>>;
 type Served = Awaited<ReturnType<Fixture["render"]>>;
+const shippedFrameworks: readonly Framework[] = ["react"];
+const enabled = baseline ? frameworks : shippedFrameworks;
+const only = process.argv.find(arg => arg.startsWith("--framework="))?.split("=")[1];
+const active = only ? enabled.filter(framework => framework === only) : enabled;
+assert(active.length, "Choose a shipped scaffold framework");
 const fixtures = new Map<Framework, Fixture>();
 const noWriter = new Map<Framework, Served>();
 const standalone = new Map<Framework, Served>();
-for (const framework of frameworks) {
+for (const framework of active) {
   const fixture = await buildAdapterFixture(framework, baseline);
   fixtures.set(framework, fixture);
   noWriter.set(framework, await fixture.render("route", "script-only"));
 }
 for (const [framework, fixture] of fixtures) standalone.set(framework, await fixture.render("route", "standalone"));
+for (const [framework, fixture] of fixtures) {
+  if (baseline || !fixture.otherTags) continue;
+  const before = await fixture.otherTags();
+  assert(before.every(output => typeof output === "string" && output.length > 0), "the framework bridge rendered its original tags");
+  const withBridge = await fixture.render("route", "normal");
+  assert(withBridge.body.includes('<template shadowrootmode="open">'), "the scaffold used its writer with the bridge installed");
+  assert.deepEqual(await fixture.otherTags(), before, `${framework} keeps the bytes of other tags with either prefix`);
+}
 const pageRule = scaffoldPageRules("m");
 
 const preupgrade = await Bun.file("dist/elements/preupgrade.css").text();
+const lateStyles = await Bun.file("dist/styles.css").text();
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -98,7 +112,7 @@ try {
   for (const engine of chosen ? [engines[chosen]] : Object.values(engines)) {
     const browser = await engine.launch();
     try {
-      for (const framework of frameworks) {
+      for (const framework of active) {
         const name = `${engine.name()} ${framework}`;
         for (const scoped of [false, true]) {
           await check(`${name} 46/50 ${scoped ? "app shadow root" : "document"}`, async () => {
@@ -108,6 +122,11 @@ try {
             page.on("pageerror", error => errors.push(error.message));
             page.on("console", message => {
               if (["warning", "error"].includes(message.type())) errors.push(message.text());
+            });
+            const releaseStyles = Promise.withResolvers<void>();
+            await page.route("**/late-scaffold-styles.css", async route => {
+              await releaseStyles.promise;
+              await route.fulfill({ contentType: "text/css", body: lateStyles });
             });
             try {
               await trial(page, framework, "route", scoped ? "&scope" : "");
@@ -135,7 +154,22 @@ try {
                 };
                 sample();
               });
+              const requested = page.waitForRequest("**/late-scaffold-styles.css");
+              await page.evaluate(() => {
+                const scope = document.querySelector("fixture-shell")?.shadowRoot ?? document.head;
+                const link = document.createElement("link");
+                link.id = "late-sheet";
+                link.rel = "stylesheet";
+                link.href = "/late-scaffold-styles.css";
+                scope.append(link);
+              });
+              await requested;
               await hydrate(page, framework);
+              releaseStyles.resolve();
+              await page.locator("#late-sheet").evaluate(async node => {
+                const link = node as HTMLLinkElement;
+                if (!link.sheet) await new Promise(resolve => link.addEventListener("load", resolve, { once: true }));
+              });
               const hydrated = await host(page).evaluate(async element => {
                 for (let i = 0; i < 3; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
                 const before = window.fixtureBefore;
@@ -160,7 +194,10 @@ try {
               assert.deepEqual([...errors, ...hydrated.errors], [], "hydration has no error or warning");
               await page.mouse.click(point.x, point.y);
               assert(await noFocus(page), "pressing the margin after upgrade leaves focus alone");
-            } finally { await page.close(); }
+            } finally {
+              releaseStyles.resolve();
+              await page.close();
+            }
           });
         }
         await check(`${name} script-only upgrade`, async () => {

@@ -651,6 +651,7 @@
     "react/progress.js": "cc6e3bae5affcb37b5fbb0e380f6bbcc91d527cab1631b26483517bd8db4763d",
     "react/radio.js": "78bc631e9e5ae155f6b43e709f4a69fa4606b5940cef5893054dca9f6e4d0bc8",
     "react/radios.js": "e4326e75493d2e4dd2bff9fe9a55db089dd05ec4bc22ce5da3a1881c71bcb136",
+    "react/scaffold.js": "560baff79cac75f94a59164ecb3c51ef0387864187d2d849eb9736e50b2084fe",
     "react/search-suggestion.js": "d431758aeab3022f066c6d33508afd19d059a383060ffecad3763119affd6859",
     "react/search.js": "2696265473b9054b79672a095246897ca7aec147c01b298c93fd6e741c4d03e9",
     "react/select-option.js": "9c284531a75b80f1c839a7b610d455b7ce1786cf0a534ffac7e00f91cba47f62",
