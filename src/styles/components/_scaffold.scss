@@ -1,0 +1,246 @@
+// src/styles/components/_scaffold.scss
+//
+// The scaffold's optional stylesheet, `material/styles/scaffold`: the whole
+// layout. It is not part of the full stylesheet. The factory builds the tree and
+// keeps the selected pane; nothing here needs script.
+//
+// Read on 2026-11-29:
+//   https://m3.material.io/foundations/layout/breakpoints/overview
+//     Compact under 600dp, medium 600-839dp, expanded 840-1199dp, large
+//     1200-1599dp, extra-large 1600dp+.
+//   https://m3.material.io/foundations/layout/breakpoints/compact
+//     "Margins are 16dp from the leading and trailing edge of the window."
+//     "Use a single pane in compact layouts."
+//   https://m3.material.io/foundations/layout/breakpoints/medium
+//     "Medium layouts have margins of 24dp." A single pane is recommended.
+//   https://m3.material.io/foundations/layout/breakpoints/expanded
+//     "the fixed pane should have a width of 360dp by default"; margins 24dp,
+//     "The spacer between panes is 24dp."
+//   https://m3.material.io/foundations/layout/breakpoints/large-extra-large
+//     "the fixed pane should have a width of 412dp by default"; margins 24dp.
+//
+// Two widths decide, each read by a container query:
+//
+//   The frame's (the scaffold's own inline size) gives the size class, and the
+//   class gives the margins, the fixed pane's width and whether two panes are
+//   wanted (from 840px).
+//
+//   The pane area's (the box the panes share, inside the margins) gives the
+//   fit: two panes show only if the flexible one keeps 320px, the width at
+//   which WCAG 2.2 asks content to reflow (1.4.10). So the area needs the fixed
+//   pane, the 24px gap and 320px: 704px or 756px. Under that one pane shows,
+//   the selected one, whatever the class. 320px is this library's floor, not a
+//   Material value.
+//
+// The class's choices reach the panes as inherited custom properties; the fit
+// queries choose between those and the one-pane values. A property the class
+// has not set is invalid, so its fallback (one pane) applies.
+//
+// The margins are the area's padding and the fit's container sits inside them
+// with no padding of its own: Firefox does not evaluate a container's queries
+// again when only its padding changes, and kept two panes on load a few pixels
+// under the threshold.
+@use "../../styles/abstract/base" as base;
+
+$component: "#{base.$prefix}-scaffold";
+$p: "--#{base.$prefix}-scaffold";
+$one-column: minmax(0, 1fr);
+
+.#{$component} {
+  display: grid;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  // The frame. A container cannot be styled by its own queries, so the grid
+  // below never changes: side regions that are not rendered leave their
+  // columns empty.
+  container-type: inline-size;
+  grid-template-columns: auto $one-column auto;
+  grid-template-rows: auto $one-column auto;
+  grid-template-areas:
+    "leading top trailing"
+    "leading area trailing"
+    "leading bottom trailing";
+
+  &__top {
+    grid-area: top;
+    min-inline-size: 0;
+
+    // The app bar lies over the top of its positioned container; in the top
+    // region it is in the flow, so the panes start under it.
+    > .#{base.$prefix}-top-app-bar {
+      position: static;
+    }
+  }
+
+  &__bottom {
+    grid-area: bottom;
+    min-inline-size: 0;
+  }
+
+  // Not rendered under 600px: Material puts a bar or a modal there.
+  &__leading,
+  &__trailing {
+    display: none;
+    min-block-size: 0;
+  }
+
+  &__leading {
+    grid-area: leading;
+  }
+
+  &__trailing {
+    grid-area: trailing;
+  }
+
+  &__area {
+    grid-area: area;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding-inline: var(#{$p}-margin-leading, 16px) var(#{$p}-margin-trailing, 16px);
+    #{$p}-size: compact;
+    #{$p}-step: 1px;
+    // One pane: the first of the layout, unless the second is selected.
+    #{$p}-first: block;
+    #{$p}-second: none;
+  }
+
+  &[data-pane="detail"] &__area,
+  &[data-pane="supporting"] &__area {
+    #{$p}-first: none;
+    #{$p}-second: block;
+  }
+
+  &__panes {
+    block-size: 100%;
+    container-type: inline-size;
+  }
+
+  &__grid {
+    position: relative;
+    display: grid;
+    block-size: 100%;
+    column-gap: 24px;
+    grid-template-columns: $one-column;
+    grid-auto-columns: $one-column;
+    // Two panes, the fixed one first: list-detail, and a supporting pane at
+    // the leading side.
+    #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
+    #{$p}-columns-412: var(#{$p}-fixed-412) #{$one-column};
+  }
+
+  &[data-layout="supporting-pane"][data-supporting="trailing"] &__grid {
+    #{$p}-columns-360: #{$one-column} var(#{$p}-fixed-360);
+    #{$p}-columns-412: #{$one-column} var(#{$p}-fixed-412);
+  }
+
+  &__pane {
+    #{$p}-one: var(#{$p}-first);
+    display: var(#{$p}-one);
+    min-inline-size: 0;
+    min-block-size: 0;
+    // The pane scrolls in its own cell, which keeps its offset while hidden.
+    overflow: auto;
+    // Focus is moved here when the pane that held it is hidden; it is a
+    // place to continue from, not a control.
+    outline: none;
+
+    &--detail,
+    &--supporting {
+      #{$p}-one: var(#{$p}-second);
+    }
+  }
+
+  // The element the queries style, for the factory to read: the class by
+  // inheritance, its width by class and its height by fit, so one size
+  // observer on it sees either change whatever the scaffold's own box does.
+  &__state {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(#{$p}-step);
+    block-size: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+// The class, from the frame's width.
+@container (width >= 600px) {
+  .#{$component}__leading,
+  .#{$component}__trailing {
+    display: block;
+  }
+
+  .#{$component}__area {
+    padding-inline: var(#{$p}-margin-leading, 24px) var(#{$p}-margin-trailing, 24px);
+    #{$p}-size: medium;
+    #{$p}-step: 2px;
+  }
+}
+
+@container (width >= 840px) {
+  .#{$component}:not([data-layout="feed"]) .#{$component}__area {
+    #{$p}-fixed-360: 360px;
+    #{$p}-two-360: block;
+    #{$p}-fits-360: 1px;
+  }
+
+  .#{$component}__area {
+    #{$p}-size: expanded;
+    #{$p}-step: 3px;
+  }
+}
+
+@container (width >= 1200px) {
+  .#{$component}:not([data-layout="feed"]) .#{$component}__area {
+    #{$p}-fixed-360: initial;
+    #{$p}-two-360: initial;
+    #{$p}-fits-360: initial;
+    #{$p}-fixed-412: 412px;
+    #{$p}-two-412: block;
+    #{$p}-fits-412: 1px;
+  }
+
+  .#{$component}__area {
+    #{$p}-size: large;
+    #{$p}-step: 4px;
+  }
+}
+
+@container (width >= 1600px) {
+  .#{$component}__area {
+    #{$p}-size: extra-large;
+    #{$p}-step: 5px;
+  }
+}
+
+// The fit, from the pane area's width: the fixed pane, the gap and 320px.
+@container (width >= 704px) {
+  .#{$component}__grid {
+    grid-template-columns: var(#{$p}-columns-360, #{$one-column});
+  }
+
+  .#{$component}__pane {
+    display: var(#{$p}-two-360, var(#{$p}-one));
+  }
+
+  .#{$component}__state {
+    block-size: var(#{$p}-fits-360, 0);
+  }
+}
+
+@container (width >= 756px) {
+  .#{$component}__grid {
+    grid-template-columns: var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column}));
+  }
+
+  .#{$component}__pane {
+    display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
+  }
+
+  .#{$component}__state {
+    block-size: var(#{$p}-fits-412, var(#{$p}-fits-360, 0));
+  }
+}
