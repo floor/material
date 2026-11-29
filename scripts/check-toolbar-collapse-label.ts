@@ -115,7 +115,10 @@ try {
       await page.goto(server.url.href);
       await ready(page);
       const expanded = await read(page, "pair");
+      const nested = await read(page, "nested");
       assert.equal(expanded.position, "static");
+      assert(expanded.labelWidth > 1, "the expanded label has its full width");
+      assert.equal(expanded.mark, false);
       await scroll(page, 240);
       const iconItems = [
         ["pair", "Both"], ["wrapped", "Wrapped"], ["split", "Split"],
@@ -123,21 +126,34 @@ try {
       ] as const;
       for (const [id, label] of iconItems) await collapsed(page, id, label);
       assert.equal(await page.locator("#toolbar").getByRole("button", { name: "Both", exact: true }).count(), 1);
-      assert.equal((await read(page, "plain")).position, "static", "text-only items keep their label");
-      assert.equal((await read(page, "nested")).position, "static", "an expanded inner toolbar owns its items");
+      const plain = await read(page, "plain");
+      assert.equal(plain.position, "static", "text-only items keep their label");
+      assert(plain.labelWidth > 1, "text-only labels keep their full width");
+      assert.deepEqual(await read(page, "nested"), nested, "an expanded inner toolbar owns its items");
+      await page.evaluate(() => { document.documentElement.dir = "rtl"; });
+      for (const [id, label] of iconItems) await collapsed(page, id, label);
+      await page.evaluate(() => { document.documentElement.dir = "ltr"; });
       assert.equal(await page.locator("#icon-only").getAttribute("data-mtrl-toolbar-collapsed"), null);
 
-      await page.locator("#pair").evaluate((host) => { host.className = "app-item"; });
+      for (const id of ["pair", "plain", "wrapped"]) {
+        await page.locator(`#${id}`).evaluate((host) => { host.className = "app-item"; });
+      }
       await page.locator("#toolbar").evaluate((host) => { host.className = "app-toolbar"; });
       await collapsed(page, "pair", "Both");
+      await collapsed(page, "wrapped", "Wrapped");
+      assert.deepEqual(await read(page, "plain"), plain);
 
       await append(page, "toolbar", "added");
       await append(page, "wrapper", "deep-added");
       await append(page, "wrapper", "late", "x-late");
       await page.evaluate(() => (Reflect.get(window, "defineLateButton") as () => void)());
       for (const id of ["added", "deep-added", "late"]) await collapsed(page, id, id);
-      await page.locator("#deep-added").evaluate((host) => document.body.append(host));
-      assert.equal((await read(page, "deep-added")).position, "static", "moving an item outside restores its label");
+      for (const id of ["added", "deep-added"]) {
+        await page.locator(`#${id}`).evaluate((host) => document.body.append(host));
+        const moved = await read(page, id);
+        assert.equal(moved.mark, false);
+        assert.equal(moved.position, "static", "moving an item outside restores its label");
+      }
 
       const markerWrites = await page.locator("#toolbar").evaluate(async (host) => {
         const wrapper = host.querySelector("#wrapper")!;

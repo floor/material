@@ -27,6 +27,7 @@ const state = { slow: false, measures: [] };
 const HUMAN = {
   button: "Button",
   card: "Card",
+  toolbar: "Toolbar",
   "button-group": "Button group",
   dialog: "Dialog",
   drawer: "Navigation drawer",
@@ -48,7 +49,7 @@ const HUMAN = {
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "timepicker", "extended-fab", "list", "tooltip"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "timepicker", "extended-fab", "list", "toolbar", "tooltip"] },
   { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },

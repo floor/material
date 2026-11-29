@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toolbar</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import "../../../../dist/elements/css/toolbar.js";
+import { defineButton } from "../../../../dist/elements/button.js";
+import { defineToolbar } from "../../../../dist/elements/toolbar.js";
+
+defineButton();
+defineToolbar();
+
+const main = await initPage({ name: "toolbar" });
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
+const button = (label) => {
+  const item = document.createElement("m-button");
+  item.setAttribute("label", label);
+  item.setAttribute("icon", icon);
+  return item;
+};
+
+let outer;
+let direct;
+let wrapped;
+let nested;
+const read = (item) => {
+  const label = item.shadowRoot.querySelector(".mtrl-button__text");
+  const control = item.shadowRoot.querySelector(".mtrl-button");
+  const width = Math.round(label.getBoundingClientRect().width * 100) / 100;
+  const style = getComputedStyle(control);
+  return `${label.textContent} ${width} px, target ${style.minWidth}, inset ${style.paddingInlineStart}/${style.paddingInlineEnd}`;
+};
+
+scenario(section(main, "Interaction"), {
+  title: "Icon labels follow their own collapsing toolbar",
+  lookFor: "Scroll the page down and back to the top. Compare the direct item, the item inside a shadow root, and the item in the expanded inner toolbar.",
+  expected: "Direct and Wrapped get a 1 px label, a 48 px minimum target, and 12 px padding on both sides when collapsed. Nested keeps its label.",
+  mount: (body) => {
+    outer = document.createElement("m-toolbar");
+    outer.setAttribute("aria-label", "Collapsing actions");
+    outer.setAttribute("scroll-behavior", "collapse");
+    outer.style.cssText = "position:sticky;top:0";
+    direct = button("Direct");
+    wrapped = button("Wrapped");
+    const wrap = document.createElement("div");
+    wrap.attachShadow({ mode: "open" }).append(wrapped);
+    const inner = document.createElement("m-toolbar");
+    inner.setAttribute("aria-label", "Expanded actions");
+    nested = button("Nested");
+    inner.append(nested);
+    outer.append(direct, wrap, inner);
+    const room = document.createElement("div");
+    room.style.height = "100vh";
+    body.append(outer, room);
+  },
+  measure: () => {
+    const collapsed = outer.shadowRoot.querySelector(".mtrl-toolbar--collapsed");
+    return [collapsed ? "Collapsed" : "Expanded", read(direct), read(wrapped), read(nested)].join(" · ");
+  },
+});
+</script>
+</body>
+</html>
