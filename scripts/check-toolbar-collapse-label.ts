@@ -151,9 +151,9 @@ try {
       assert.equal(await page.locator("#icon-only").getAttribute("data-mtrl-toolbar-collapsed"), null);
 
       for (const id of ["pair", "plain", "wrapped"]) {
-        await page.locator(`#${id}`).evaluate((host) => { host.className = "app-item"; });
+        await page.locator(`#${id}`).evaluate((host) => { (host as HTMLElement).className = "app-item"; });
       }
-      await page.locator("#toolbar").evaluate((host) => { host.className = "app-toolbar"; });
+      await page.locator("#toolbar").evaluate((host) => { (host as HTMLElement).className = "app-toolbar"; });
       await collapsed(page, "pair", "Both");
       await collapsed(page, "wrapped", "Wrapped");
       assert.deepEqual(await read(page, "plain"), plain);
