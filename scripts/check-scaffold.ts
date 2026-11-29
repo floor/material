@@ -52,7 +52,7 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const js = await build.outputs[0]!.text();
 
-type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supporting?: string; development?: boolean };
+type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supporting?: string; development?: boolean; transform?: number };
 type Reading = { size: string; list: number | null; detail: number | null; leading: number | null; visible: string[]; overflow: number };
 
 const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
@@ -61,7 +61,7 @@ try {
   // A fresh page per case: a layout that is right only after a resize must not pass a cold load.
   const open = async (setup: Setup, context: Record<string, unknown> = {}) => {
     const page = await browser.newPage({ viewport: { width: 1800, height: 700 }, ...context });
-    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
+    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px}${setup.transform ? `#wrap{transform:scale(${setup.transform})}` : ""}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
     const warnings: string[] = [];
     page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
     // What a bundler's development mode gives the library: without it nothing warns.
@@ -435,6 +435,86 @@ try {
     assert.deepEqual(await plain.log(), ["sizechange:medium", "panechange:list:list"], "control: the width's own change is still reported");
     await plain.page.close();
     checked += 8;
+  }
+
+  // A call made after the width changed, in the same task or from a size listener,
+  // does not swallow the width's own change: the two are told apart. The width's
+  // report carries the pane selection and the panes on screen as they are then.
+  {
+    // A fit-only change at the same class, then a side change in the same task.
+    const fit = await open({ frame: 900, layout: "supporting-pane", leading: 80 });
+    assert.deepEqual((await fit.read()).visible, ["main", "supporting"], "900px with an 80px region shows both panes");
+    await fit.page.evaluate(() => {
+      (document.getElementById("leading") as HTMLElement).style.width = "160px";
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading");
+    });
+    await fit.settle();
+    assert.deepEqual(await fit.log(), ["panechange:main:main"], "the fit hides the supporting pane, and a side change in the same task does not swallow it");
+    assert.deepEqual((await fit.read()).visible, ["main"], "and main is the pane on screen");
+    await fit.page.close();
+
+    // A silent write in the same task: it reports nothing itself, and the width's change still comes.
+    const silent = await open({ frame: 900, layout: "supporting-pane", leading: 80 });
+    await silent.page.evaluate(() => {
+      (document.getElementById("leading") as HTMLElement).style.width = "160px";
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setPane("supporting");
+    });
+    await silent.settle();
+    assert.deepEqual(await silent.log(), ["panechange:supporting:supporting"], "a silent write after the fit changed: the width's change is reported with the pane written");
+    await silent.page.close();
+
+    // A size listener that changes the side while the class is reported.
+    const listener = await open({ frame: 900, layout: "supporting-pane" });
+    await listener.page.evaluate(() => {
+      const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+      scaffold.on("sizechange", () => { scaffold.setSupporting("leading"); });
+    });
+    await listener.resize(700);
+    assert.deepEqual(await listener.log(), ["sizechange:medium", "panechange:main:main"], "a side change from a size listener: the class, then the panes the width hid");
+    await listener.page.close();
+
+    // The control that must keep passing: a silent write at a steady width reports nothing,
+    // and the width after it reports its own change once.
+    const steady = await open({ frame: 700 });
+    await steady.page.evaluate(() => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setPane("detail"); });
+    await steady.settle();
+    assert.deepEqual(await steady.log(), [], "a silent write at a steady width reports nothing");
+    await steady.resize(500);
+    assert.deepEqual(await steady.log(), ["sizechange:compact"], "and the width after it reports its size, not the written pane");
+    await steady.page.close();
+    checked += 4;
+  }
+
+  // The 320px warning reads the layout width, not the rendered rectangle: a
+  // transform on an ancestor changes the rectangle and not the layout.
+  {
+    const told = (warnings: string[]): string[] => warnings.filter((text) => /Scaffold/.test(text) && /320px/.test(text));
+    const scaled = await open({ frame: 600, leading: 233, development: true, transform: 2 });
+    assert.equal((await scaled.read()).size, "medium", "the transformed case is at 600px, medium");
+    assert.equal(told(scaled.warnings).length, 1, "a 319px pane area under scale(2) warns");
+    assert.match(told(scaled.warnings)[0]!, /319px/, "the warning names the layout width, not the 638px rectangle");
+    await scaled.page.close();
+    const shrunk = await open({ frame: 600, leading: 231, development: true, transform: 0.5 });
+    assert.deepEqual(told(shrunk.warnings), [], "a 321px pane area under scale(.5) stays quiet");
+    await shrunk.page.close();
+    checked += 3;
+  }
+
+  // An instance laid out, then hidden, resized and shown, reports its change: only an
+  // instance that has never been laid out is silent at its first layout.
+  {
+    const reveal = await open({ frame: 900 });
+    assert.deepEqual((await reveal.read()).visible, ["list", "detail"], "900px shows both panes before hiding");
+    await reveal.page.evaluate(() => { (document.getElementById("wrap") as HTMLElement).style.display = "none"; });
+    await reveal.settle();
+    await reveal.page.evaluate(() => { (document.getElementById("wrap") as HTMLElement).style.width = "700px"; });
+    await reveal.settle();
+    await reveal.page.evaluate(() => { (document.getElementById("wrap") as HTMLElement).style.display = ""; });
+    await reveal.settle();
+    assert.deepEqual(await reveal.log(), ["sizechange:medium", "panechange:list:list"], "laid out, hidden, resized and shown: the class, then the panes");
+    assert.deepEqual((await reveal.read()).visible, ["list"], "and the list is the pane on screen");
+    await reveal.page.close();
+    checked += 1;
   }
 
   // What the trim must not have changed, on a mounted scaffold in a plain page (no
