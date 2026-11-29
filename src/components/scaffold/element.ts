@@ -30,7 +30,9 @@ const sideOf = (value: string | null | undefined): Side => (value === "leading" 
 /** The pane a value names in a layout, or the layout's first pane. */
 const paneOf = (layout: ScaffoldLayout, value: string | null | undefined): ScaffoldPane =>
   PANES[layout].includes(value as ScaffoldPane) ? (value as ScaffoldPane) : (PANES[layout][0] as ScaffoldPane);
-const escape = (text: string): string => text.replace(/[&<"]/g, (c) => `&#${c.charCodeAt(0)};`);
+// A carriage return is written as a character reference, as the default
+// renderer writes attribute text: the parser would turn a literal one into LF.
+const escape = (text: string): string => text.replace(/[&<"\r]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** What the tree is made from: the host's attributes, by name. */
 export interface ScaffoldTreeOptions {

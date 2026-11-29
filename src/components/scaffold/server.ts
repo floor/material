@@ -18,6 +18,7 @@
  * and call `defineScaffold()`.
  * @module components/scaffold/server
  */
+import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree } from "./element";
 import type { ScaffoldPane } from "./types";
@@ -36,26 +37,52 @@ export interface ScaffoldRenderAttributes {
 /**
  * `prefix` is the tag prefix, `m` by default — the same option
  * `renderElement` takes.
+ *
+ * `trustedChildren` is markup written after `children` as given, never through
+ * the HTML policy. It is for markup the app composed and trusts; user content
+ * never goes there.
  */
 export interface ScaffoldRenderOptions {
   readonly prefix?: string;
+  readonly trustedChildren?: string;
 }
 
 const TAG = "scaffold";
 const PREFIX = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const NAME = /^[a-z][a-z0-9_.:-]*$/;
-const escape = (text: string): string => text.replace(/[&<"]/g, (character) => `&#${character.charCodeAt(0)};`);
+// The escaping the default renderer writes: text escaped, a carriage return
+// kept through the parser as a character reference, quotes escaped.
+const escapeText = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r/g, "&#13;");
+const escapeAttribute = (text: string): string => escapeText(text).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+const OPTIONS = new Set(["prefix", "trustedChildren"]);
 
 const prefixOf = (options: ScaffoldRenderOptions): string => {
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
+  for (const key of Reflect.ownKeys(options)) {
+    if (typeof key !== "string" || !OPTIONS.has(key)) throw new TypeError(`Invalid render option: ${String(key)}`);
+  }
   const prefix = options.prefix ?? DEFAULT_PREFIX;
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
   return prefix;
 };
 
-/** The attributes as text, in the order given, with what cannot be written refused. */
-const attributeText = (attributes: ScaffoldRenderAttributes): string => {
+/** A children input: a string, refused otherwise, with no coercion. */
+const childrenOf = (value: unknown, what: string): string => {
+  if (typeof value !== "string") throw new TypeError(`${what} must be an HTML string`);
+  return value;
+};
+
+/**
+ * One normalised snapshot of the attributes: lower-cased names, each value's
+ * final text, validated once. The host's markup and the tree are both written
+ * from it, so a non-enumerable property, a number or `true`, and a carriage
+ * return cannot differ between them.
+ */
+const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, string> => {
   if (!attributes || typeof attributes !== "object" || Array.isArray(attributes)) throw new TypeError("Attributes must be a record");
-  let text = "";
+  const values = new Map<string, string>();
   const seen = new Set<string>();
   for (const key of Reflect.ownKeys(attributes)) {
     if (typeof key !== "string") throw new TypeError("Attribute names must be strings");
@@ -67,32 +94,53 @@ const attributeText = (attributes: ScaffoldRenderAttributes): string => {
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {
       throw new TypeError(`Invalid value for attribute: ${key}`);
     }
-    const written = value === true ? "" : String(value);
-    if (written.includes("\0")) throw new TypeError(`NUL in attribute: ${key}`);
-    text += ` ${name}="${escape(written)}"`;
+    const text = value === true ? "" : String(value);
+    if (text.includes("\0")) throw new TypeError(`NUL in attribute: ${key}`);
+    values.set(name, text);
   }
-  return text;
+  return values;
 };
 
-/** What `scaffoldTree` reads of the host's attributes. */
-const treeOptions = (attributes: ScaffoldRenderAttributes): { layout?: string; pane?: string; supporting?: string; labels?: Partial<Record<ScaffoldPane, string>> } => {
-  const lower = new Map(Object.entries(attributes).map(([key, value]) => [key.toLowerCase(), value]));
+/** The host's attributes as markup, in the order they were given. */
+const attributeText = (values: ReadonlyMap<string, string>): string =>
+  Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
+
+/** What `scaffoldTree` reads of the same snapshot. */
+const treeOptions = (values: ReadonlyMap<string, string>): { layout?: string; pane?: string; supporting?: string; labels?: Partial<Record<ScaffoldPane, string>> } => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed"] as const) {
-    const label = lower.get(`${pane}-label`);
-    if (typeof label === "string") labels[pane] = label;
+    const label = values.get(`${pane}-label`);
+    if (label !== undefined) labels[pane] = label;
   }
-  const text = (name: string): string | undefined => {
-    const value = lower.get(name);
-    return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
-  };
-  return { layout: text("layout"), pane: text("pane"), supporting: text("supporting"), labels };
+  return { layout: values.get("layout"), pane: values.get("pane"), supporting: values.get("supporting"), labels };
 };
 
-/** The registered shadow stylesheet's text; the built entry imports its module first. */
+/**
+ * The registered shadow stylesheet's text; the built entry imports its module
+ * first. Written raw, so it is refused when it could close its `<style>` or
+ * carry NUL — registerStyles is public — as the default renderer refuses it.
+ */
+/**
+ * The app's HTML policy, when one is set, applied to `children` only: the
+ * template, the page rule and the host's attributes are the library's own
+ * text. The policy is read from the same module `material` exports
+ * `configureHTML` from — there is no state of this entry's own. Its return is
+ * written as text; no return is refused, where `renderElement`'s sink clears
+ * the element.
+ */
+const throughPolicy = (html: string): string => {
+  const policy = getHTMLPolicy();
+  if (!policy) return html;
+  const result = policy.sanitize(html) as unknown;
+  if (typeof result === "string") return result;
+  if (result === null || result === undefined) throw new TypeError("The HTML policy returned no markup");
+  return String(result);
+};
+
 const sheetText = (): string => {
   const text = styleText("scaffold");
   if (text === undefined) throw new TypeError("Missing scaffold CSS module: import material/elements/css/scaffold");
+  if (text.includes("\0") || /<\/style/i.test(text)) throw new TypeError("Unsafe raw text in <style>");
   return text;
 };
 
@@ -102,7 +150,8 @@ const sheetText = (): string => {
  * it in a `<template>` of their own.
  */
 export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string {
-  return `<style>${SCAFFOLD_HOST_STYLES}\n${sheetText()}</style>${scaffoldTree(treeOptions(attributes))}`;
+  const values = snapshot(attributes);
+  return `<style>${SCAFFOLD_HOST_STYLES}\n${sheetText()}</style>${scaffoldTree(treeOptions(values))}`;
 }
 
 /**
@@ -132,6 +181,8 @@ export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX): string {
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
   const prefix = prefixOf(options);
   const tag = `${prefix}-${TAG}`;
-  if (typeof children !== "string") throw new TypeError("Children must be an HTML string");
-  return `<${tag}${attributeText(attributes)}>${scaffoldTemplate(attributes, options)}${scaffoldPageStyle(prefix)}${children}</${tag}>`;
+  const light = throughPolicy(childrenOf(children, "Children"));
+  const trusted = options.trustedChildren === undefined ? "" : childrenOf(options.trustedChildren, "trustedChildren");
+  const values = snapshot(attributes);
+  return `<${tag}${attributeText(values)}>${scaffoldTemplate(attributes, options)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
 }
