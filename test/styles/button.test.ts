@@ -31,6 +31,8 @@ const value = (selector: string, property: string): string | undefined =>
     .filter((v): v is string => v !== undefined)
     .pop();
 
+const toolbarPadding = (fallback: string): string => `var(--mtrl-button-toolbar-padding, ${fallback})`;
+
 beforeAll(() => {
   css = compileString(`@use 'components/button';`, {
     loadPaths: ['src/styles'],
@@ -43,18 +45,18 @@ describe('button stylesheet: sizes (ButtonXSmall…XLargeTokens.kt)', () => {
   // 4dp a step, with a 28dp floor for small buttons and 32dp for other sizes.
   const density = (base: string, floor = 32) => `max(${floor}px, ${base} + 4px * var(--mtrl-density, 0))`;
   const sizes: Record<string, { height: string; padding: string; gap: string; icon: string; font: string }> = {
-    xs: { height: '32px', padding: '0 12px', gap: '4px', icon: '20px', font: '14px' },
-    s: { height: '40px', padding: '0 16px', gap: '8px', icon: '20px', font: '14px' },
-    m: { height: '56px', padding: '0 24px', gap: '8px', icon: '24px', font: '16px' },
-    l: { height: '96px', padding: '0 48px', gap: '12px', icon: '32px', font: '24px' },
-    xl: { height: '136px', padding: '0 64px', gap: '16px', icon: '40px', font: '32px' },
+    xs: { height: '32px', padding: '12px', gap: '4px', icon: '20px', font: '14px' },
+    s: { height: '40px', padding: '16px', gap: '8px', icon: '20px', font: '14px' },
+    m: { height: '56px', padding: '24px', gap: '8px', icon: '24px', font: '16px' },
+    l: { height: '96px', padding: '48px', gap: '12px', icon: '32px', font: '24px' },
+    xl: { height: '136px', padding: '64px', gap: '16px', icon: '40px', font: '32px' },
   };
 
   for (const [size, expected] of Object.entries(sizes)) {
     test(`${size}: container, spacing, icon and label`, () => {
       const block = rule(`.mtrl-button--${size}`);
       expect(declaration(block, 'height')).toBe(density(expected.height, size === 's' ? 28 : 32));
-      expect(declaration(block, 'padding')).toBe(expected.padding);
+      expect(declaration(block, 'padding')).toBe(`0 ${toolbarPadding(expected.padding)}`);
       expect(declaration(block, 'gap')).toBe(expected.gap);
       expect(declaration(block, 'font-size')).toBe(expected.font);
       expect(value(`.mtrl-button--${size} .mtrl-button__icon, .mtrl-button--${size} .mtrl-button__progress, .mtrl-button--${size} .mtrl-button__progress.mtrl-progress`, 'width')).toBe(expected.icon);
@@ -64,8 +66,8 @@ describe('button stylesheet: sizes (ButtonXSmall…XLargeTokens.kt)', () => {
   test('the default button is the s size', () => {
     const block = rule('.mtrl-button');
     expect(declaration(block, 'height')).toBe(density('40px', 28));
-    expect(declaration(block, 'padding')).toBe('0 16px');
-    expect(declaration(block, 'min-width')).toBe('58px');
+    expect(declaration(block, 'padding')).toBe(`0 ${toolbarPadding('16px')}`);
+    expect(declaration(block, 'min-width')).toBe('var(--mtrl-button-toolbar-min-width, 58px)');
     expect(declaration(block, 'border-radius')).toBe('var(--mtrl-button-shape, max(14px, 20px + 2px * var(--mtrl-density, 0)))');
   });
 
@@ -193,13 +195,13 @@ describe('button stylesheet: colour styles', () => {
   });
 
   test('text button padding', () => {
-    expect(value('.mtrl-button--text', 'padding')).toBe('0 12px');
-    expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe('12px 16px');
-    expect(value('.mtrl-button--text.mtrl-button--m', 'padding')).toBe('0 24px');
+    expect(value('.mtrl-button--text', 'padding')).toBe(`0 ${toolbarPadding('12px')}`);
+    expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe(`${toolbarPadding('12px')} ${toolbarPadding('16px')}`);
+    expect(value('.mtrl-button--text.mtrl-button--m', 'padding')).toBe(`0 ${toolbarPadding('24px')}`);
   });
 
   test('small button keeps 12dp on the icon side', () => {
-    expect(value('.mtrl-button--s.mtrl-button--icon', 'padding-inline-start')).toBe('12px');
+    expect(value('.mtrl-button--s.mtrl-button--icon', 'padding-inline-start')).toBe(toolbarPadding('12px'));
   });
 });
 
