@@ -35,12 +35,16 @@ interface Row {
   itemInset: number;
   itemPad: [string, string];
   labelInset: number;
+  labelTrailing: number;
+  labelScroll: number;
   iconInset: number | null;
   checkedLabelInset: number | null;
   groupInset: number | null;
   width: number;
   height: number;
   labelClient: number;
+  /** The parent menu's submenu trigger, read beside the child surface. */
+  trigger: { pad: [string, string]; labelInset: number; labelTrailing: number } | null;
 }
 
 /** The factory surface the page exposes on `window.mtrl`. */
@@ -170,12 +174,15 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
         itemInset: round(inset(dir === "ltr" ? itemBox.left : itemBox.right, c)),
         itemPad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd],
         labelInset: round(inset(dir === "ltr" ? labelBox.left : labelBox.right, c)),
+        labelTrailing: round(dir === "ltr" ? itemBox.right - labelBox.right : labelBox.left - itemBox.left),
+        labelScroll: label.scrollWidth,
         iconInset: iconBox ? round(inset(dir === "ltr" ? iconBox.left : iconBox.right, c)) : null,
         checkedLabelInset: selectedLabel ? round(inset(dir === "ltr" ? selectedLabel.left : selectedLabel.right, c)) : null,
         groupInset: group ? round(inset(dir === "ltr" ? group.getBoundingClientRect().left : group.getBoundingClientRect().right, c)) : null,
         width: round(c.width),
         height: round(itemBox.height),
         labelClient: label.clientWidth,
+        trigger: null,
       };
     };
 
@@ -252,13 +259,22 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     }
     const moreItem = Array.from(surface.querySelectorAll<HTMLElement>(".mtrl-menu__item")).find(node => node.textContent?.includes("More"))!;
     const box = moreItem.getBoundingClientRect();
+    // The trigger's own room for the arrow: the label is the second child of
+    // the item, and the ending padding carries the 36 px the arrow sits in.
+    const itemStyle = getComputedStyle(moreItem);
+    const labelBox = moreItem.querySelector(".mtrl-menu__item-text")!.getBoundingClientRect();
+    const trigger = {
+      pad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd],
+      labelInset: Math.round((dir === "ltr" ? labelBox.left - box.left : box.right - labelBox.right) * 100) / 100,
+      labelTrailing: Math.round((dir === "ltr" ? box.right - labelBox.right : labelBox.left - box.left) * 100) / 100,
+    };
     (window as unknown as { __firstSurface?: HTMLElement }).__firstSurface = surface;
     (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu = () => {
       close();
       opener.remove();
       document.body.querySelectorAll("m-menu").forEach(host => host.remove());
     };
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, trigger };
   }, { mode, dir });
   await page.mouse.move(point.x, point.y);
   await page.waitForTimeout(350);
@@ -290,14 +306,17 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
       itemInset: round(inset(dir === "ltr" ? itemBox.left : itemBox.right, c)),
       itemPad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd] as [string, string],
       labelInset: round(inset(dir === "ltr" ? labelBox.left : labelBox.right, c)),
+      labelTrailing: round(dir === "ltr" ? itemBox.right - labelBox.right : labelBox.left - itemBox.left),
+      labelScroll: label.scrollWidth,
       iconInset: null, checkedLabelInset: null, groupInset: null,
       width: round(c.width), height: round(itemBox.height), labelClient: label.clientWidth,
+      trigger: null,
     };
     (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu?.();
     document.body.dir = "";
     return row;
   }, { dir });
-  return { ...row, mode, dir } as Row;
+  return { ...row, mode, dir, trigger: point.trigger } as Row;
 };
 
 export async function checkMenuDensePadding(page: Page, webkit: boolean, check: (name: string) => void): Promise<void> {
@@ -319,16 +338,30 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
     if (row.itemInset !== want.itemInset) problems.push(`${at}: item inset ${row.itemInset} not ${want.itemInset}`);
     if (JSON.stringify(row.itemPad) !== JSON.stringify(want.itemPad)) problems.push(`${at}: item inline padding ${row.itemPad.join("/")} not ${want.itemPad.join("/")}`);
     if (row.labelInset !== want.labelInset) problems.push(`${at}: label inset ${row.labelInset} not ${want.labelInset}`);
+    if (row.checkedLabelInset !== null && row.checkedLabelInset !== want.labelInset) problems.push(`${at}: checked item label inset ${row.checkedLabelInset} not ${want.labelInset}`);
     if (row.iconInset !== want.iconInset) problems.push(`${at}: icon inset ${row.iconInset} not ${want.iconInset}`);
     if (row.groupInset !== want.groupInset) problems.push(`${at}: group inset ${row.groupInset} not ${want.groupInset}`);
+    // The trigger whose arrow sits in the 36 px end padding: the label keeps
+    // its 12 px start and 36 px trailing room in both directions, or the label
+    // slides over the arrow.
+    if (row.case === "vertical-dense-submenu") {
+      const trigger = row.trigger;
+      if (!trigger) problems.push(`${at}: the trigger was not read`);
+      else {
+        if (JSON.stringify(trigger.pad) !== JSON.stringify(["12px", "36px"])) problems.push(`${at}: trigger inline padding ${trigger.pad.join("/")} not 12/36`);
+        if (trigger.labelInset !== 12) problems.push(`${at}: trigger label leading ${trigger.labelInset} not 12`);
+        if (trigger.labelTrailing !== 36) problems.push(`${at}: trigger label trailing room ${trigger.labelTrailing} not 36`);
+      }
+    }
     check(`menu dense padding ${at}`);
   }
   // The long label: the menu takes the room it needs up to its 280 px maximum,
-  // and stays one line; the figures say whether it grew or the label lost room.
+  // stays one line and truncates the label with an ellipsis there.
   for (const row of rows.filter(entry => entry.case === "vertical-dense-wide")) {
     const at = `${engine} ${row.mode} ${row.dir} wide label`;
-    if (!(row.width >= 112 && row.width <= 280)) problems.push(`${at}: menu stays inside 112-280 px, got ${row.width}`);
+    if (row.width !== 280) problems.push(`${at}: the long label reaches the 280 px cap, got ${row.width}`);
     if (row.height !== 32) problems.push(`${at}: the dense item keeps one 32 px line, got ${row.height}`);
+    if (!(row.labelScroll > row.labelClient)) problems.push(`${at}: the label truncates with an ellipsis (${row.labelScroll} > ${row.labelClient})`);
     check(`menu dense padding ${at}: ${row.width} px menu, ${row.labelClient} px label, one line`);
   }
   assert.deepEqual(problems, [], `${engine}: dense menu insets match the documented density behaviour`);

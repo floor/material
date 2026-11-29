@@ -78,9 +78,42 @@
     },
   });
 
+  scenario(variants, {
+    title: "The dense vertical menu",
+    lookFor: "the dense menu's 32dp items inside the vertical container's 4dp padding, with the submenu arrow clear of the label.",
+    expected: "container inline padding 4px, item inset 4px, label inset 16px, and the submenu trigger reserving 36px at the end.",
+    mount: (body) => {
+      window.__dense = menuOf(body, {
+        dense: true,
+        items: [
+          { id: "d1", text: "Alpha", icon },
+          { id: "d2", text: "Beta" },
+          { id: "d3", text: "More", hasSubmenu: true, submenu: [{ id: "d31", text: "Deep" }] },
+        ],
+      });
+      window.__dense.setSelected("d2");
+    },
+    measure: () => {
+      const menu = window.__dense;
+      if (!menu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+      const surface = menu.element;
+      const items = surface.querySelectorAll(".mtrl-menu__item");
+      const item = items[0];
+      const host = surface.getBoundingClientRect();
+      const inset = (node) => Math.round((node.getBoundingClientRect().left - host.left) * 100) / 100;
+      const trigger = items[items.length - 1];
+      return json({
+        containerPadding: [getComputedStyle(surface).paddingInlineStart, getComputedStyle(surface).paddingInlineEnd],
+        itemInset: inset(item),
+        labelInset: inset(item.querySelector(".mtrl-menu__item-text")),
+        itemHeight: Math.round(item.getBoundingClientRect().height),
+        triggerEndPadding: getComputedStyle(trigger).paddingInlineEnd,
+      });
+    },
+  });
+
   // ----------------------------------------------------------------- States
-  const states = section(main, "States");
-  scenario(states, {
+  const states = section(main, "States");  scenario(states, {
     title: "A selected baseline item and a submenu item",
     lookFor: "the selected item's check and the submenu arrow at the item's end.",
     expected: "the item keeps 12dp end padding; the content reserves 30dp for the 18dp check and 36dp for the 24dp arrow, each with the 12dp between elements.",
