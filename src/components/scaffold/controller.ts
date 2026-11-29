@@ -1,6 +1,5 @@
 // src/components/scaffold/controller.ts
 import { PREFIX } from "../../core/config";
-import { deepActiveElement } from "../../core/dom/focus";
 import { warnDev } from "../../core/utils/warn";
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
@@ -87,10 +86,26 @@ export const createController = (
     return SIZES.includes(read) ? read : "compact";
   };
 
+  // The focused element, as the roots the scaffold stands in know it, the
+  // innermost first: a shadow root has an active element even when it is
+  // closed and the document cannot see into it. A root with none is passed
+  // (focus may be in content slotted from outside it); then down through open
+  // roots to the element itself.
+  const active = (): Element | null => {
+    let scope = root.getRootNode() as Document | ShadowRoot;
+    let found = scope.activeElement ?? null;
+    while (!found && (scope as ShadowRoot).host) {
+      scope = (scope as ShadowRoot).host.getRootNode() as Document | ShadowRoot;
+      found = scope.activeElement ?? null;
+    }
+    while (found?.shadowRoot?.activeElement) found = found.shadowRoot.activeElement;
+    return found;
+  };
+
   // The pane that holds focus, through slots and shadow hosts: a field inside
   // a custom element in a pane is not found by contains().
   const focusedPane = (): ScaffoldPane | null => {
-    for (let node: Node | null = deepActiveElement(); node; ) {
+    for (let node: Node | null = active(); node; ) {
       for (const [name, cell] of cells) if (node === cell) return name;
       node = (node as Element).assignedSlot ?? node.parentNode ?? (node as ShadowRoot).host ?? null;
     }

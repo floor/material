@@ -455,6 +455,51 @@ try {
     checked += 2;
   }
 
+  // The factory in a shadow root the app owns: focus is in the list, the detail is requested
+  // with one pane, and focus ends on the detail's container. In an open root, in a closed
+  // one (which the document cannot see into), and with the pane's content slotted from
+  // outside the root (focus is then in no node of that root).
+  for (const mode of ["open", "closed", "open, the content slotted from outside"] as const) {
+    const page = await browser.newPage({ viewport: { width: 1800, height: 700 } });
+    await page.setContent(`<!doctype html><html><head><style>body{margin:0}</style></head><body><input id="outside"><div id="host"></div></body></html>`);
+    await page.addScriptTag({ content: js });
+    const result = await page.evaluate(async ({ mode, css }: { mode: string; css: string }) => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      const host = document.getElementById("host") as HTMLElement;
+      const shadow = host.attachShadow({ mode: mode === "closed" ? "closed" : "open" });
+      const style = document.createElement("style");
+      style.textContent = css;
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "width:500px;height:300px";
+      shadow.append(style, wrap);
+      const field = document.createElement("input");
+      const list = document.createElement("div");
+      if (mode.includes("slotted")) {
+        const slot = document.createElement("slot");
+        slot.name = "list";
+        list.append(slot);
+        field.slot = "list";
+        host.append(field);
+      } else {
+        list.append(field);
+      }
+      const detail = document.createElement("div");
+      detail.textContent = "Detail";
+      const scaffold = createScaffold({ panes: { list, detail }, container: wrap });
+      await frames();
+      field.focus();
+      const before = (mode.includes("slotted") ? document.activeElement : shadow.activeElement) === field;
+      const accepted = scaffold.show("detail");
+      await frames();
+      const active = shadow.activeElement;
+      return { before, accepted, on: active?.getAttribute("aria-label") ?? null, cell: !!active?.classList.contains("mtrl-scaffold__pane--detail"), visible: scaffold.getVisible() };
+    }, { mode, css });
+    assert.deepEqual(result, { before: true, accepted: true, on: "Detail", cell: true, visible: ["detail"] }, `in an app's shadow root (${mode}): focus goes from the hidden list to the detail`);
+    await page.close();
+    checked += 1;
+  }
+
   // A scaffold inside a pane of another. The inner one answers to its own state and its own
   // width: its class query resolves against its own frame (the nearest container), never
   // the outer one, and nothing the outer one selects or sets reaches its parts.
