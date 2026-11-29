@@ -234,16 +234,16 @@ export const createController = (
         }
         const sizeChanged = lastSize !== nowSize;
         lastSize = nowSize;
-        // The size's listeners run before the panes are read, so a call one of
-        // them makes is reported by the call, and the width's own change is
-        // judged against the baseline as the width left it.
+        // The width's answer, taken before any listener runs: did the layout
+        // change the visible set? A call from a listener neither creates nor
+        // removes that answer, and the panes it carries are read after them.
+        const widthChanged = key(visible()) !== lastVisible;
         observing = true;
         reported = false;
         if (sizeChanged) owner.resized(nowSize);
         observing = false;
         if (destroyed) return;
-        const nowVisible = visible();
-        if (key(nowVisible) !== lastVisible && !reported) owner.changed(selected, nowVisible);
+        if (widthChanged && !reported) owner.changed(selected, visible());
         remember();
       })
     : null;
