@@ -4,7 +4,7 @@
  * The fixed row divides the width evenly with no minimum, as Compose's TabRow
  * does (`tabWidth = tabRowWidth / tabCount`, no minimum; the label slot is a
  * plain Text with no maxLines or overflow, so it wraps and is clipped).
- * FLO-1792: the 90px minimum belongs to the scrollable row only.
+ * The 90px minimum belongs to the scrollable row only.
  *
  * Runs the factory (`createTabs({ scrollable: false })`) in the three engines:
  *
