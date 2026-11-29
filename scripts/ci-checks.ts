@@ -71,6 +71,7 @@ export const GROUPS: readonly Group[] = [
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-checked-state:check", "upgrade-text-state:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
+  { group: "form-reconnect", browsers: "chromium firefox webkit", checks: ["form-reconnect:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check"] },
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
@@ -103,6 +104,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "upgrade-checked-state:check": ["checkbox", "switch", "radios"],
   "upgrade-text-state:check": ["text-field"],
   "form-control-state:check": ["text-field", "search", "select"],
+  "form-reconnect:check": ["button", "checkbox", "datepicker", "icon-button", "radios", "search", "select", "slider", "switch", "text-field", "timepicker"],
   "toolbar-card:check": ["toolbar", "card"],
   "toolbar-collapse-label:check": ["toolbar", "button", "split-button"],
   "card-state-layers:check": ["card"],
@@ -151,7 +153,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "chips", "extended-fab", "icon-button", "loading-indicator",
+  "badge", "chips", "extended-fab", "loading-indicator",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */

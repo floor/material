@@ -238,6 +238,12 @@ describe("imports between components", () => {
     expect(result.reason).toContain("badge");
   });
 
+  test("the form reconnect check follows each form-model component", () => {
+    for (const name of COVERS["form-reconnect:check"]!) {
+      expect(withGraph([`src/components/${name}/index.ts`]).checks).toContain("form-reconnect:check");
+    }
+  });
+
   test("a stylesheet change follows the same imports", () => {
     expect(withGraph(["src/styles/components/_menu.scss"]).checks).toContain("select:check");
   });
