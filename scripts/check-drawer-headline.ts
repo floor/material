@@ -57,6 +57,7 @@ type Reading = {
   headline: number;
   label: number;
   control: number;
+  controlVisible: boolean;
   scrolls: boolean;
   reachable: boolean;
   expanded: boolean;
@@ -134,6 +135,9 @@ const readAll = ({ tall, heights }: { tall: number; heights: number[] }): Sample
     const headlineHeight = headline.offsetHeight;
     const labelHeight = label.offsetHeight;
     const controlHeight = control.offsetHeight;
+    const controlBox = control.getBoundingClientRect();
+    const headlineBox = headline.getBoundingClientRect();
+    const controlVisible = controlBox.top >= headlineBox.top && controlBox.bottom <= headlineBox.bottom + 1;
     const lastHeight = last.offsetHeight;
     const scrolls = sheet.scrollHeight > sheet.clientHeight;
     sheet.scrollTop = sheet.scrollHeight;
@@ -148,6 +152,7 @@ const readAll = ({ tall, heights }: { tall: number; heights: number[] }): Sample
       headline: headlineHeight,
       label: labelHeight,
       control: controlHeight,
+      controlVisible,
       scrolls,
       reachable,
       expanded: Boolean(group),
@@ -160,9 +165,11 @@ const readAll = ({ tall, heights }: { tall: number; heights: number[] }): Sample
   const arm = (root: ParentNode): void => {
     const headline = root.querySelector(".mtrl-drawer__headline");
     if (!headline) throw new Error("the drawer has no headline");
-    const control = document.createElement("span");
+    const control = document.createElement("button");
+    control.type = "button";
+    control.setAttribute("aria-label", "Headline action");
     control.setAttribute("data-headline-control", "");
-    control.style.cssText = "display:inline-block;width:24px;height:24px";
+    control.style.cssText = "display:inline-block;vertical-align:middle;width:24px;height:24px;padding:0;border:0";
     headline.append(control);
   };
 
@@ -221,6 +228,7 @@ const run = async (page: Page, engine: string) => {
     const where = `${engine} ${sample.form} ${sample.variant}`;
     const tall = sample.tall;
     assert.equal(tall.control, 24, `${where}: the headline control is 24 px when nothing overflows`);
+    assert.equal(tall.controlVisible, true, `${where}: the headline control is clipped when nothing overflows`);
     assert.equal(tall.expanded, true, `${where}: the group is expanded`);
     assert.ok(tall.lastHeight > 0, `${where}: the last destination has no height`);
     assert.ok(tall.headline >= 36, `${where}: unoverflowed headline is ${tall.headline}px`);
@@ -238,6 +246,7 @@ const run = async (page: Page, engine: string) => {
         `${where}: section label at ${row.height}px is ${row.label}px, unoverflowed is ${tall.label}px`,
       );
       assert.equal(row.control, 24, `${where}: the headline control at ${row.height}px`);
+      assert.equal(row.controlVisible, true, `${where}: the headline control is clipped at ${row.height}px`);
       assert.equal(row.scrolls, true, `${where}: the ${row.height}px sheet does not scroll (${row.scroll} / ${row.client})`);
     }
     const shortest = sample.rows.find((row) => row.height === 320);

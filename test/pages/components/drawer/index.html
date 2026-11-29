@@ -502,15 +502,18 @@ const paintOverflow = () => {
     root = drawer.element;
   }
   const headline = root?.querySelector(".mtrl-drawer__headline");
-  const control = document.createElement("span");
-  control.style.cssText = "display:inline-block;width:24px;height:24px";
+  const control = document.createElement("button");
+  control.type = "button";
+  control.textContent = "+";
+  control.setAttribute("aria-label", "Example headline action");
+  control.style.cssText = "display:inline-block;vertical-align:middle;width:24px;height:24px;padding:0;border:0";
   headline?.append(control);
   const sheet = root?.querySelector(".mtrl-drawer__sheet");
   if (sheet) sheet.style.height = "320px";
 };
 scenario(edge, {
   title: "Headline when the items overflow",
-  lookFor: "a 320 px sheet whose destinations overflow, and the headline's height",
+  lookFor: "the headline and its action before scrolling, and the Last destination at the bottom of the drawer",
   expected: "The headline keeps the height it has when nothing overflows (the line plus the 24 px control), the sheet scrolls, and the last destination is reachable (m3 navigation drawer guidelines, Behavior, Scrolling).",
   measure: () => {
     const shadow = overflowBox.querySelector("m-drawer")?.shadowRoot ?? overflowBox;
@@ -520,10 +523,10 @@ scenario(edge, {
     const last = shadow.querySelector('[data-id="last"]');
     if (!headline || !sheet) return "no drawer";
     const scrolls = sheet.scrollHeight > sheet.clientHeight;
-    if (last) sheet.scrollTop = sheet.scrollHeight;
     const sheetBox = sheet.getBoundingClientRect();
     const lastBox = last?.getBoundingClientRect();
-    const reachable = !!lastBox && lastBox.bottom <= sheetBox.bottom + 1 && lastBox.bottom > sheetBox.top;
+    const remainingScroll = sheet.scrollHeight - sheet.clientHeight - sheet.scrollTop;
+    const reachable = !!lastBox && lastBox.height > 0 && lastBox.bottom <= sheetBox.bottom + remainingScroll + 1;
     return `headline ${headline.offsetHeight} px · section label ${label ? label.offsetHeight : "missing"} px · sheet ${scrolls ? "scrolls" : "does not scroll"} · last ${reachable ? "reachable" : "not reachable"}`;
   },
   mount: (body) => {
