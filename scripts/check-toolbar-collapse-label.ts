@@ -17,7 +17,6 @@ const contents = `
   ${item("pair", "Both")}
   <m-button id="plain" label="Text only"></m-button>
   <div id="wrapper">${item("wrapped", "Wrapped")}</div>
-  <m-toolbar id="inner" aria-label="Inner actions">${item("nested", "Nested")}</m-toolbar>
   ${item("split", "Split", "m-split-button")}
   ${item("renamed", "Renamed", "x-save")}
   <m-icon-button id="icon-only" aria-label="Icon only" icon='${icon}'></m-icon-button>
@@ -25,11 +24,19 @@ const contents = `
 `;
 const outer = { id: "toolbar", "aria-label": "Actions", "scroll-behavior": "collapse" };
 const cold = renderElement("m-toolbar", outer, item("pair", "Both"));
-const html = (serverRendered: boolean): string => `<!doctype html>
+const nestedContents = `
+  ${item("outer-item", "Outer")}
+  <m-toolbar id="inner" aria-label="Inner actions">${item("nested", "Nested")}</m-toolbar>
+`;
+const html = (fixture: "/" | "/nested" | "/ssr"): string => {
+  const serverRendered = fixture === "/ssr";
+  const items = fixture === "/nested" ? nestedContents : contents;
+  const toolbar = `<m-toolbar id="toolbar" aria-label="Actions" scroll-behavior="collapse">${items}</m-toolbar>`;
+  return `<!doctype html>
 <html data-theme="baseline">
 <link rel="stylesheet" href="/dist/styles.css">
 <style>body{margin:0;min-height:2000px}#toolbar{position:fixed;inset:auto 0 0}</style>
-${serverRendered ? cold : `<m-toolbar id="toolbar" aria-label="Actions" scroll-behavior="collapse">${contents}</m-toolbar>`}
+${serverRendered ? cold : toolbar}
 <script type="module">
 window.defineFixture = async () => {
   await import("/dist/elements/css/toolbar.js");
@@ -52,14 +59,15 @@ window.defineFixture = async () => {
 ${serverRendered ? "" : "await window.defineFixture();"}
 window.ready = true;
 </script>`;
+};
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/" || pathname === "/ssr") {
-      return new Response(html(pathname === "/ssr"), { headers: { "Content-Type": "text/html" } });
+    if (pathname === "/" || pathname === "/nested" || pathname === "/ssr") {
+      return new Response(html(pathname), { headers: { "Content-Type": "text/html" } });
     }
     if (pathname.startsWith("/dist/")) {
       const file = resolve(dist, pathname.slice(6));
@@ -112,10 +120,18 @@ try {
     const browser = await engine.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, reducedMotion: "reduce" });
+      await page.goto(new URL("/nested", server.url).href);
+      await ready(page);
+      const nested = await read(page, "nested");
+      assert.equal(nested.position, "static");
+      assert(nested.labelWidth > 1, "the inner toolbar starts with a visible label");
+      await scroll(page, 240);
+      assert.deepEqual(await read(page, "nested"), nested, "an expanded inner toolbar owns its items");
+      console.log(`${engine.name()}: an expanded inner toolbar keeps its own label and target`);
+
       await page.goto(server.url.href);
       await ready(page);
       const expanded = await read(page, "pair");
-      const nested = await read(page, "nested");
       assert.equal(expanded.position, "static");
       assert(expanded.labelWidth > 1, "the expanded label has its full width");
       assert.equal(expanded.mark, false);
@@ -129,7 +145,6 @@ try {
       const plain = await read(page, "plain");
       assert.equal(plain.position, "static", "text-only items keep their label");
       assert(plain.labelWidth > 1, "text-only labels keep their full width");
-      assert.deepEqual(await read(page, "nested"), nested, "an expanded inner toolbar owns its items");
       await page.evaluate(() => { document.documentElement.dir = "rtl"; });
       for (const [id, label] of iconItems) await collapsed(page, id, label);
       await page.evaluate(() => { document.documentElement.dir = "ltr"; });

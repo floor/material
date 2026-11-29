@@ -26,10 +26,14 @@ const button = (label) => {
   return item;
 };
 
-let outer;
-let direct;
-let wrapped;
-let nested;
+const makeToolbar = (label, collapses = false) => {
+  const toolbar = document.createElement("m-toolbar");
+  toolbar.setAttribute("aria-label", label);
+  if (collapses) toolbar.setAttribute("scroll-behavior", "collapse");
+  return toolbar;
+};
+
+const state = (toolbar) => toolbar.shadowRoot.querySelector(".mtrl-toolbar--collapsed") ? "Collapsed" : "Expanded";
 const read = (item) => {
   const label = item.shadowRoot.querySelector(".mtrl-button__text");
   const control = item.shadowRoot.querySelector(".mtrl-button");
@@ -38,33 +42,42 @@ const read = (item) => {
   return `${label.textContent} ${width} px, target ${style.minWidth}, inset ${style.paddingInlineStart}/${style.paddingInlineEnd}`;
 };
 
+const slotted = makeToolbar("Collapsing actions", true);
+const direct = button("Direct");
+const wrapped = button("Wrapped");
+const wrap = document.createElement("div");
+wrap.attachShadow({ mode: "open" }).append(wrapped);
+slotted.append(direct, wrap);
+
 scenario(section(main, "Interaction"), {
-  title: "Icon labels follow their own collapsing toolbar",
-  lookFor: "Scroll the page down and back to the top. Compare the direct item, the item inside a shadow root, and the item in the expanded inner toolbar.",
-  expected: "Direct and Wrapped get a 1 px label, a 48 px minimum target, and 12 px padding on both sides when collapsed. Nested keeps its label.",
-  mount: (body) => {
-    outer = document.createElement("m-toolbar");
-    outer.setAttribute("aria-label", "Collapsing actions");
-    outer.setAttribute("scroll-behavior", "collapse");
-    outer.style.cssText = "position:sticky;top:0";
-    direct = button("Direct");
-    wrapped = button("Wrapped");
-    const wrap = document.createElement("div");
-    wrap.attachShadow({ mode: "open" }).append(wrapped);
-    const inner = document.createElement("m-toolbar");
-    inner.setAttribute("aria-label", "Expanded actions");
-    nested = button("Nested");
-    inner.append(nested);
-    outer.append(direct, wrap, inner);
-    const room = document.createElement("div");
-    room.style.height = "100vh";
-    body.append(outer, room);
-  },
-  measure: () => {
-    const collapsed = outer.shadowRoot.querySelector(".mtrl-toolbar--collapsed");
-    return [collapsed ? "Collapsed" : "Expanded", read(direct), read(wrapped), read(nested)].join(" · ");
-  },
+  title: "Icon labels collapse through a shadow root",
+  lookFor: "Scroll down and back to the top. Compare the direct item and the item inside a shadow root.",
+  expected: "Direct and Wrapped get a 1 px label, a 48 px minimum target, and 12 px padding on both sides when collapsed.",
+  mount: (body) => body.append(slotted),
+  measure: () => [state(slotted), read(direct), read(wrapped)].join(" · "),
 });
+
+const outer = makeToolbar("Outer actions", true);
+const inner = makeToolbar("Inner actions");
+const outerItem = button("Outer");
+const innerItem = button("Nested");
+inner.append(innerItem);
+outer.append(outerItem, inner);
+
+scenario(section(main, "Edge cases"), {
+  title: "An expanded inner toolbar keeps its labels",
+  lookFor: "Scroll down until the outer toolbar collapses. Compare the Outer and Nested buttons.",
+  expected: "Outer shrinks to a 1 px label. Nested keeps its full label and original spacing while the inner toolbar is expanded. In Chromium it previously collapsed with Outer.",
+  mount: (body) => body.append(outer),
+  measure: () => [
+    `Outer ${state(outer).toLowerCase()}`, read(outerItem),
+    `Inner ${state(inner).toLowerCase()}`, read(innerItem),
+  ].join(" · "),
+});
+
+const room = document.createElement("div");
+room.style.height = "100vh";
+main.append(room);
 </script>
 </body>
 </html>
