@@ -24,7 +24,7 @@ for (const [title, width, count] of [["Five tabs at 320 px", 320, 5], ["Three ta
     title,
     lookFor: `The row is ${width} px wide and each tab is a section of it; no tab is cut off.`,
     expected: count === 5
-      ? "Five 64 px tabs, all reachable, labels cut without an ellipsis."
+      ? "Five 64 px tabs, all reachable, labels cut with an ellipsis, as today."
       : "Three 200 px tabs, unchanged from before the 90 px minimum left the fixed row.",
     mount: (body) => {
       body.style.width = `${width}px`;
