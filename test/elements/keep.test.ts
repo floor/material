@@ -125,6 +125,16 @@ describe("restore", () => {
     expect(root.activeElement).toBeNull();
   });
 
+  test("a control disabled for assistive technology does not take focus back", () => {
+    const { root, button } = host(["a", "b"]);
+    button("b").focus();
+    const kept = capture(root, keep)!;
+    rebuild(root, ["a", "b"]);
+    button("b").setAttribute("aria-disabled", "true");
+    restore(root, keep, kept);
+    expect(root.activeElement).toBeNull();
+  });
+
   test("a focusin a script made up does not drop the handoff", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();

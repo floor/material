@@ -159,8 +159,8 @@ try {
 
     // The destination is disabled by the time it is built. A link destination: disabled, it is
     // built with no href and the role of a link, still an element focus() can reach (tabindex
-    // -1), so only the check of the tag and the role keeps focus off it; a disabled button
-    // could not be focused at all and would prove nothing.
+    // -1); a disabled button could not be focused at all and would prove nothing. Two checks
+    // refuse it here, the role and the disabled state; the next case leaves only the second.
     {
       const page = await open(render([["home", "Home"], ["search", "Search", 'href="#search"'], ["library", "Library"]]));
       await tabTo(page, "search");
@@ -169,6 +169,56 @@ try {
       await upgrade(page);
       assert.equal(await page.evaluate(() => (document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']")?.getAttribute("aria-disabled")), "true", `${name}: it is built disabled`);
       assert.equal((await active(page)).key, null, `${name}: a disabled destination does not take focus back`);
+      checked += 1;
+      await page.close();
+    }
+
+    // The same, when the server link already carried the role of a link: the tag and the role
+    // match the disabled link the build makes, and focus() would accept it (tabindex -1), so
+    // only the refusal of a target disabled for assistive technology keeps focus off it.
+    {
+      const page = await open(render([["home", "Home"], ["search", "Search", 'href="#search"'], ["library", "Library"]]));
+      await tabTo(page, "search");
+      await page.evaluate(() => {
+        const host = document.getElementById("nav") as HTMLElement;
+        host.shadowRoot!.querySelector("[data-id='search']")!.setAttribute("role", "link");
+        host.children[1]!.setAttribute("disabled", "");
+      });
+      await upgrade(page);
+      const built = await page.evaluate(() => {
+        const node = (document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']") as HTMLElement;
+        return { tag: node.localName, role: node.getAttribute("role"), disabled: node.getAttribute("aria-disabled") };
+      });
+      assert.deepEqual(built, { tag: "a", role: "link", disabled: "true" }, `${name}: built as a disabled link with the same tag and role`);
+      assert.equal((await active(page)).key, null, `${name}: a link disabled for assistive technology does not take focus back`);
+      checked += 1;
+      await page.close();
+    }
+
+    // The key stays and the control under it is another one. A link whose declaration lost
+    // its address before the upgrade is built as a button: another tag.
+    {
+      const page = await open(render([["home", "Home"], ["search", "Search", 'href="#search"'], ["library", "Library"]]));
+      await tabTo(page, "search");
+      await page.evaluate(() => { (document.getElementById("nav") as HTMLElement).children[1]!.removeAttribute("href"); });
+      await upgrade(page);
+      assert.equal(await page.evaluate(() => (document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']")?.localName), "button", `${name}: it is built as a button`);
+      assert.equal((await active(page)).key, null, `${name}: a control with another tag does not take focus back`);
+      checked += 1;
+      await page.close();
+    }
+
+    // And server markup that gave the destination a role the build does not give it (markup
+    // from another version of the renderer): the same tag, another role.
+    {
+      const page = await open(render(THREE));
+      await tabTo(page, "search");
+      await page.evaluate(() => {
+        (document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']")!.setAttribute("role", "tab");
+      });
+      await upgrade(page);
+      assert.notEqual(await page.evaluate(() => (document.getElementById("nav") as HTMLElement).shadowRoot!.querySelector("[data-id='search']")?.getAttribute("role")), "tab", `${name}: the build gives it another role`);
+      assert.equal((await active(page)).key, null, `${name}: a control with another role does not take focus back`);
       checked += 1;
       await page.close();
     }

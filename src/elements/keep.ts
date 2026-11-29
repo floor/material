@@ -121,10 +121,12 @@ export const restore = (root: ShadowRoot, keep: KeepSpec, kept: Kept): void => {
   if ((now && now !== root.ownerDocument.body && now !== root.host) || root.activeElement) return;
   const found = withKey(root, keep, wanted.key);
   const target = found.length === 1 ? found[0] : null;
-  // The same control: one key, the same tag and the same role. A link
-  // destination disabled in between is built with no href and the role of a
-  // link, which is another control. A natively disabled, inert or unrendered
-  // control cannot take focus, so focus() itself refuses those.
-  if (!target || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role) return;
+  // The same control: one key, the same tag and the same role, and not
+  // disabled for assistive technology. That last one is the state focus()
+  // does not refuse by itself: a disabled link destination is built with
+  // tabindex -1, and it has the tag and the role of a server link that carried
+  // the role already. A natively disabled, inert or unrendered control cannot
+  // take focus, so nothing is checked for those.
+  if (!target || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role || target.getAttribute("aria-disabled") === "true") return;
   (target as HTMLElement).focus({ preventScroll: true });
 };
