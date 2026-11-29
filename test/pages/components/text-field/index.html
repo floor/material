@@ -56,6 +56,16 @@
       <button id="form-state-toggle" type="button">Use password type</button>
     </form>
     <output id="form-state-measure" aria-live="polite"></output>
+    <h3>Form values across a disconnect</h3>
+    <p>Set the sample values or edit the ordinary field, then reconnect both inputs. The edited entries stay in the form, the password's restoration state is null, and Reset restores the defaults.</p>
+    <form id="reconnect-example">
+      <m-text-field id="reconnect-text" name="text" label="Ordinary sample" value="Default"></m-text-field>
+      <m-text-field id="reconnect-password" name="password" label="Synthetic password" type="password" autocomplete="off"></m-text-field>
+      <button id="reconnect-fill" type="button">Set sample values</button>
+      <button id="reconnect-move" type="button">Reconnect after a microtask</button>
+      <button type="reset">Reset</button>
+    </form>
+    <output id="reconnect-measure" aria-live="polite"></output>
   </section>
   <div id="upgrade-example"></div>
 </main>
@@ -89,6 +99,46 @@
     stateField.setAttribute("autocomplete", statePreference.checked ? "on" : "off");
   });
   stateField.value = "";
+
+  const reconnectForm = document.getElementById("reconnect-example");
+  const reconnectText = document.getElementById("reconnect-text");
+  const reconnectPassword = document.getElementById("reconnect-password");
+  const reconnectFill = document.getElementById("reconnect-fill");
+  const reconnectMove = document.getElementById("reconnect-move");
+  const reconnectMeasure = document.getElementById("reconnect-measure");
+  let explicitNull;
+  const writePasswordValue = reconnectPassword.internals.setFormValue.bind(reconnectPassword.internals);
+  reconnectPassword.internals.setFormValue = (...args) => {
+    writePasswordValue(...args);
+    explicitNull = args.length === 2 && args[1] === null;
+  };
+  function measureReconnect(prefix = "") {
+    const submitted = new FormData(reconnectForm);
+    const password = reconnectPassword.value;
+    const state = explicitNull === undefined ? "pending sample" : explicitNull ? "explicit null" : "unexpected state";
+    reconnectMeasure.textContent = `${prefix}Text "${reconnectText.value}" · Submitted "${submitted.get("text")}" · Dirty ${reconnectText.dirty}`
+      + ` · Password ${password ? "present" : "empty"} · Submission ${submitted.get("password") === password ? "matches" : "differs"} · Restoration ${state}`;
+  }
+  reconnectFill.addEventListener("click", () => {
+    reconnectText.value = "App sample";
+    reconnectPassword.value = "Synthetic fixture";
+    measureReconnect();
+  });
+  reconnectMove.addEventListener("click", async () => {
+    const text = reconnectText.value;
+    const password = reconnectPassword.value;
+    const component = reconnectText.component;
+    reconnectText.remove();
+    reconnectPassword.remove();
+    await Promise.resolve();
+    reconnectForm.prepend(reconnectText, reconnectPassword);
+    const rebuilt = reconnectText.component !== component;
+    const kept = reconnectText.value === text && reconnectPassword.value === password;
+    measureReconnect(`Rebuilt ${rebuilt} · Kept values ${kept} · `);
+  });
+  reconnectForm.addEventListener("input", () => measureReconnect());
+  reconnectForm.addEventListener("reset", () => requestAnimationFrame(() => measureReconnect()));
+  measureReconnect();
 
   const samples = [
     { variant: "filled", label: "Email address", value: "ada@example.com" },
