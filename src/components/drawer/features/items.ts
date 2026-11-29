@@ -21,12 +21,25 @@ const hasModifiers = (event: MouseEvent | KeyboardEvent) => event.ctrlKey || eve
 const enabled = (element: HTMLElement) => !element.matches('[disabled], [aria-disabled="true"]');
 const visible = (element: HTMLElement) => enabled(element) && !element.closest("[inert], [hidden]");
 
+const hasHeaderSelection = (header: HTMLElement): boolean => {
+  const selection = header.ownerDocument.getSelection() as (Selection & {
+    getComposedRanges?(options: { shadowRoots: ShadowRoot[] }): StaticRange[];
+  }) | null;
+  if (!selection) return false;
+  const root = header.getRootNode();
+  const range = root instanceof ShadowRoot ? selection.getComposedRanges?.({ shadowRoots: [root] })[0] : undefined;
+  // A selection inside a shadow tree can be retargeted as a collapsed selection.
+  if (range?.collapsed ?? selection.isCollapsed) return false;
+  return header.contains(range?.startContainer ?? selection.anchorNode)
+    || header.contains(range?.endContainer ?? selection.focusNode);
+};
+
 interface Section {
   id: string;
   index: number;
   label: string;
   group: HTMLElement;
-  /** The header row: a label, not a control. */
+  /** The section label or destination row. */
   header: HTMLElement;
   /** The chevron icon button that opens and closes the section. */
   button: HTMLElement;
@@ -331,12 +344,9 @@ export const withItems =
         const group = document.createElement("div");
         group.className = cls(DRAWER_CLASSES.GROUP);
         group.dataset.sectionId = id;
-        // The header is a label; only its chevron is a control, an icon
-        // button with its own state layer (Google's own consoles draw
-        // sections this way). A section has no page of its own.
-        // A selectable section's header is a destination of its own (a link
-        // or a button that selects it); the chevron then sits beside it,
-        // not inside it, since a control cannot hold another control.
+        // A destination and its chevron are sibling controls. A plain
+        // section delegates pointer activation to its label row and keeps
+        // the chevron as its keyboard control.
         const selectable = isSelectableSection(item);
         const selfActive = selectable && !!activeId && activeId === id && !item.disabled;
         const header = selectable
@@ -392,8 +402,22 @@ export const withItems =
         const active = !!activeId && item.items!.some(child => isDestination(child) && !child.disabled && child.id === activeId);
         paintParent(section, active);
         paintSection(section, item.expanded ?? active);
-        button.addEventListener("click", event => {
-          if (!item.disabled) setExpanded(section, !section.expanded, event);
+        const hitArea = selectable ? button : header;
+        let selectedOnPress = false;
+        if (!selectable && !item.disabled) {
+          header.addEventListener("pointerdown", event => {
+            // A click can clear the range before its click listener runs.
+            selectedOnPress = !button.contains(event.target as Node) && hasHeaderSelection(header);
+          });
+        }
+        hitArea.addEventListener("click", event => {
+          if (item.disabled) return;
+          if (!button.contains(event.target as Node)) {
+            if (event.button !== 0 || (event.detail > 0 && (selectedOnPress || hasHeaderSelection(header)))) return;
+            button.focus({ preventScroll: true });
+            if (group.parentElement !== itemsContainer) return;
+          }
+          setExpanded(section, !section.expanded, event);
         });
         mountRipple(button, item.disabled);
       });

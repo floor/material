@@ -451,7 +451,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         // HOVER / FOCUS / PRESSED STATES
         // ======================================================================
 
-        &:hover:not(:is([disabled], [aria-disabled="true"], .#{$component}__item--header)) {
+        &:hover:not(:is([disabled], [aria-disabled="true"])):not(:where(&--header:has(> .#{$component}__item-toggle:hover))) {
             color: t.color("on-surface");
 
             .#{$component}__active-indicator::after {
@@ -470,7 +470,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
         }
 
-        &:active:not(:is([disabled], [aria-disabled="true"], .#{$component}__item--header)) {
+        &:active:not(:is([disabled], [aria-disabled="true"])):not(:where(&--header:has(> .#{$component}__item-toggle:is(:hover, :active)))) {
             color: t.color("on-surface");
 
             // A rippled item leaves the press to its ripple.
@@ -520,15 +520,6 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         // opacities win over this floor.
         &--has-active:not(&--header, &--selectable) .#{$component}__active-indicator::after {
             opacity: v.state("hover-state-layer-opacity");
-        }
-
-        // A section header is a label, not a control: it takes no hover or
-        // press layer and keeps the default cursor. Only its chevron, an
-        // icon button, answers the pointer. While the section is collapsed
-        // and holds the current page, the header carries the selected pill
-        // instead of its hidden child; once open, the child has it again.
-        &--header {
-            cursor: default;
         }
 
         // Section rows sit above the plain rows and take no vertical touch
@@ -723,7 +714,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     // The section chevron as an icon button (owner, 2026-11-28, after
     // Google's own consoles): a round button as tall as the row at every
     // density — 56dp at rest, 36dp dense — that ends on the indicator's end.
-    // Its state layer is the only hover feedback a section header gives.
+    // It owns its state layer across its whole touch target.
     // Below 48dp the touch target widens to 48dp, keeping the row height.
     &__item-toggle {
         position: relative;
@@ -977,6 +968,11 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
         &__divider {
             background-color: currentColor;
+        }
+
+        &__item--header:not([aria-disabled="true"]):is(:hover, :active):not(:has(> &__item-toggle:is(:hover, :active))) {
+            outline: 1px solid CanvasText;
+            outline-offset: 1px;
         }
 
         // The chevron button's state layer is hidden in forced colors: an
