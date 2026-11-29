@@ -143,6 +143,35 @@ scenario(section(main, "Interaction"), {
   },
 });
 
+let removing;
+const removalReports = [];
+scenario(section(main, "Interaction"), {
+  title: "Clear the pane during focus handoff",
+  lookFor: "Choose Write detail or Request detail. As focus reaches Detail, its focus listener clears the pane attribute.",
+  expected: "Focus returns to List and the pane attribute stays absent. A request reports its Detail snapshot once. A direct write is silent.",
+  measure: () => {
+    const { scaffold } = removing;
+    const focus = scaffold.shadowRoot.activeElement?.getAttribute("aria-label") ?? "outside";
+    return `Pane ${scaffold.pane} · attribute ${scaffold.getAttribute("pane") ?? "absent"} · focus ${focus} · ${removalReports.join(" → ") || "no pane report"}`;
+  },
+  mount: (body) => {
+    removing = mail(body, { width: 412, widths: [] });
+    const { scaffold, row } = removing;
+    const list = scaffold.shadowRoot.querySelector(".mtrl-scaffold__pane--list");
+    const detail = scaffold.shadowRoot.querySelector(".mtrl-scaffold__pane--detail");
+    scaffold.addEventListener("panechange", (event) => removalReports.push(`panechange ${event.detail.pane}`));
+    const replay = (request) => {
+      removalReports.length = 0;
+      scaffold.removeAttribute("pane");
+      list.focus();
+      detail.addEventListener("focus", () => scaffold.removeAttribute("pane"), { once: true });
+      if (request) scaffold.show("detail");
+      else scaffold.setAttribute("pane", "detail");
+    };
+    row.append(button("Write detail", () => replay(false)), button("Request detail", () => replay(true)));
+  },
+});
+
 let nested;
 scenario(section(main, "Edge cases"), {
   title: "A scaffold in a pane of another",

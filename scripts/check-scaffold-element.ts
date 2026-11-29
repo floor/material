@@ -558,6 +558,8 @@ try {
       other.body.style.cssText = "margin:0;height:300px";
       Object.defineProperty(other, "adoptedStyleSheets", { get: () => [], set: () => { throw new Error("refused"); } });
       other.body.append(host);
+      host.remove();
+      other.body.append(host);
       await new Promise((done) => (frame.contentWindow as Window).requestAnimationFrame(() => (frame.contentWindow as Window).requestAnimationFrame(done)));
       return { visible: host.visible, accepted: host.show("detail"), pane: host.pane, styles: other.head.querySelectorAll("style").length };
     });
