@@ -943,6 +943,93 @@ try {
     checked += 7;
   }
 
+  // Every layout, both sides, each pane, with a label that needs escaping: the
+  // tree the element built serialises to the server string. One attribute
+  // differing in one writer fails this.
+  {
+    const raw = "a\"b<c&d\r";
+    const layouts = {
+      "list-detail": ["list", "detail"],
+      "supporting-pane": ["main", "supporting"],
+      feed: ["feed"],
+    } as const;
+    for (const layout of Object.keys(layouts) as (keyof typeof layouts)[]) {
+      for (const side of ["leading", "trailing"] as const) {
+        for (const pane of layouts[layout]) {
+          const names = layouts[layout];
+          const labels = Object.fromEntries(names.map((name) => [name, raw]));
+          const expected = scaffoldTree({ layout, supporting: side, pane, labels });
+          const page = await browser.newPage();
+          await page.setContent("<!doctype html><body></body>");
+          await page.addScriptTag({ content: js });
+          const actual = await page.evaluate(({ layout, side, pane, raw, names }) => {
+            (window as unknown as { defineScaffold: () => string }).defineScaffold();
+            const host = document.createElement("m-scaffold");
+            host.setAttribute("layout", layout);
+            host.setAttribute("supporting", side);
+            host.setAttribute("pane", pane);
+            for (const name of names) host.setAttribute(`${name}-label`, raw);
+            document.body.append(host);
+            const escapeText = (text: string): string => text.replace(/[&<"\r]/g, (c) => `&#${c.charCodeAt(0)};`);
+            const write = (node: Element): string => {
+              const attrs = [...node.attributes].map((attribute) => ` ${attribute.name}="${escapeText(attribute.value)}"`).join("");
+              return `<${node.localName}${attrs}>${[...node.children].map((child) => write(child)).join("")}</${node.localName}>`;
+            };
+            return write(host.shadowRoot!.querySelector(".mtrl-scaffold")!);
+          }, { layout, side, pane, raw, names: [...names] });
+          assert.equal(actual, expected, `${layout}, ${side}, pane ${pane}: the element tree is the server string`);
+          await page.close();
+          checked++;
+        }
+      }
+    }
+  }
+
+  // The header, not a meta tag. A client-created scaffold builds, a layout
+  // change builds the other tree, and a served scaffold keeps its root. The
+  // control is a string assigned to a template: where the header is enforced,
+  // that assignment throws.
+  {
+    const csp = { "Content-Security-Policy": "require-trusted-types-for 'script'" };
+    const page = await browser.newPage();
+    await page.route("http://scaffold.local/**", async (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/app.js")) await route.fulfill({ contentType: "text/javascript", headers: csp, body: js });
+      else await route.fulfill({
+        contentType: "text/html",
+        headers: csp,
+        body: `<!doctype html><body>${served("", "")}<div id="made"></div><script src="/app.js"></script><script>
+const host = document.getElementById("s");
+const before = host.shadowRoot.querySelector(".mtrl-scaffold");
+const probe = document.createElement("template");
+let probeError = null;
+try { probe.innerHTML = "<div></div>"; } catch (caught) { probeError = caught instanceof Error ? caught.name : "thrown"; }
+window.defineScaffold();
+const after = host.shadowRoot.querySelector(".mtrl-scaffold");
+let built;
+try {
+  const made = document.createElement("m-scaffold");
+  document.getElementById("made").append(made);
+  const first = made.shadowRoot.querySelector(".mtrl-scaffold").getAttribute("data-layout");
+  made.setAttribute("layout", "feed");
+  const next = made.shadowRoot.querySelector(".mtrl-scaffold");
+  built = { error: null, first, next: next.getAttribute("data-layout"), feed: !!next.querySelector(".mtrl-scaffold__pane--feed") };
+} catch (caught) { built = { error: caught instanceof Error ? caught.name : "thrown" }; }
+window.result = { kept: before === after, probeError, built };
+</script></body>`,
+      });
+    });
+    await page.goto("http://scaffold.local/");
+    const state = await page.evaluate(() => (window as unknown as { result: { kept: boolean; probeError: string | null; built: { error: string | null; first?: string; next?: string; feed?: boolean } } }).result);
+    console.log(`  ${requested}: require-trusted-types-for ${state.probeError ? `enforced (${state.probeError})` : "not enforced"}`);
+    assert.equal(state.built.error, null, "a client-created scaffold builds");
+    assert.equal(state.built.first, "list-detail", "the first tree is list-detail");
+    assert.deepEqual([state.built.next, state.built.feed], ["feed", true], "a layout change builds the other tree");
+    assert.equal(state.kept, true, "a served scaffold keeps its root");
+    await page.close();
+    checked += 4;
+  }
+
   console.log(`ok scaffold element (${requested}): ${checked} checks`);
 } finally {
   await browser.close();
