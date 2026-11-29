@@ -2720,6 +2720,38 @@
       "status": "public"
     }
   ],
+  "scaffold/server": [
+    {
+      "name": "renderScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldPageStyle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRenderAttributes",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRenderOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldRoot",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldTemplate",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
   "search": [
     {
       "name": "createSearch",

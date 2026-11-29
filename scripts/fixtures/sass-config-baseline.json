@@ -225,6 +225,7 @@
     "components/scaffold/element.js": "f91a653bfeb623263f5bb09fd5341e654778679aeb3cc33b8d5170f50cf7dd67",
     "components/scaffold/index.js": "c73f83253f79ecf06df2b833ea465aeca7a3c8e5b8edc67a49c02cfd48076fb5",
     "components/scaffold/scaffold.js": "e32794baaa72f4980355611241230c743a3e6b1c5918b9d2a8db7bb269986050",
+    "components/scaffold/server.js": "16d6a5c26d766fc284e56565fe4c8880e2939330f27772da63fed6b2fcc66474",
     "components/search/api.js": "e6426be5643906d8a2788a1152fc926380041b2ce8b6a6e93383a898f28d9e82",
     "components/search/config.js": "90c3d8de87829ca4af9de98d943bc8bde09050168c1300fa7a593e8f7f9e1edf",
     "components/search/constants.js": "bc80dca504d7005bfc53059f8869573a019484e73bde6713721792ff831c0a71",

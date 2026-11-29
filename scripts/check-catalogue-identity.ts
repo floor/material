@@ -209,6 +209,22 @@ const optInMember = (member: string): string | undefined => {
   const component = /^dist\/components\/([\w-]+)\/(?:[\w.-]+\.js|[\w.-]+\.d\.ts)$/.exec(member);
   return component && newOptIn.has(component[1]!) ? component[1] : undefined;
 };
+// A declared opt-in entry's server subpath, `./components/<name>/server`: the
+// module a page imports on the server. It is allowed only for an entry the
+// manifest declares opt-in, at its own key with both targets exact, with its
+// module and declaration, and with its own `<name>-server:check` script running
+// exactly `scripts/check-<name>-server.ts`. Refused, and each is a negative case
+// this allowance must keep failing: the same key on a default component, a key
+// whose targets are not that module, a module file at that path that the export
+// map never names, and a script that runs anything else.
+const serverEntries = new Set(optInEntries
+  .filter(([name]) => Object.hasOwn(branchExports, `./components/${name}/server`))
+  .map(([name]) => name));
+const SERVER_MEMBER = /^dist\/components\/([\w-]+)\/server(?:\.js|\.d\.ts)$/;
+const serverMemberOf = (member: string): string | undefined => {
+  const name = SERVER_MEMBER.exec(member)?.[1];
+  return name !== undefined && serverEntries.has(name) ? name : undefined;
+};
 try {
   validateOptionalStyleProfiles(new Map([...branch]
     .filter(([path]) => path.startsWith("dist/styles/"))
@@ -220,7 +236,7 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   const inMain = main.get(member);
   const inBranch = branch.get(member);
   if (inMain === undefined) {
-    if (allowed(member) || optionalAdditions.has(member) || optInMember(member) ||
+    if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
       (addsCompat && compatMembers.has(member))) continue;
     const inputs = memberChanges(member, true);
     if (inputs.length) {
@@ -281,7 +297,14 @@ for (const key of Object.keys(branchExports)) {
       types: `./dist/components/${elementKey[1]}/element.d.ts`,
       import: `./dist/components/${elementKey[1]}/element.js`,
     });
-  if (!optInExport && !optInElement && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
+  // A declared opt-in entry's server subpath, with both targets exact.
+  const serverKey = /^\.\/components\/([\w-]+)\/server$/.exec(key);
+  const optInServer = serverKey !== null && serverEntries.has(serverKey[1]!)
+    && JSON.stringify(branchExports[key]) === JSON.stringify({
+      types: `./dist/components/${serverKey[1]}/server.d.ts`,
+      import: `./dist/components/${serverKey[1]}/server.js`,
+    });
+  if (!optInExport && !optInElement && !optInServer && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
     problems.push(`new export key ${key} outside the catalogue data allowlist`);
   }
 }
@@ -299,8 +322,12 @@ for (const key of Object.keys(branchScripts)) {
   const profileCheck = addsProfile && key === "button-profile:check" && branchScripts[key] === "bun run scripts/check-button-profile.ts";
   const checkKey = /^([\w-]+):check$/.exec(key);
   const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
+  // A declared opt-in entry's server check: `<name>-server:check`, running its own file.
+  const serverCheckKey = /^([\w-]+)-server:check$/.exec(key);
+  const optInServerCheck = serverCheckKey !== null && serverEntries.has(serverCheckKey[1]!)
+    && branchScripts[key] === `bun run scripts/check-${serverCheckKey[1]}-server.ts`;
   const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === compatCheckCommand;
-  if (!/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !compatCheck) {
+  if (!/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {
     problems.push(`new script ${key} outside the catalogue gate allowlist`);
   }
 }

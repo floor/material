@@ -226,6 +226,10 @@
       "types": "./dist/components/scaffold/element.d.ts",
       "import": "./dist/components/scaffold/element.js"
     },
+    "./components/scaffold/server": {
+      "types": "./dist/components/scaffold/server.d.ts",
+      "import": "./dist/components/scaffold/server.js"
+    },
     "./components/list/constants": {
       "types": "./dist/components/list/constants.d.ts",
       "import": "./dist/components/list/constants.js"
@@ -653,6 +657,7 @@
     "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
     "scaffold:check": "bun run scripts/check-scaffold.ts",
+    "scaffold-server:check": "bun run scripts/check-scaffold-server.ts",
     "form-control-state:check": "bun run scripts/check-form-control-state.ts",
     "boolean-value-default:check": "bun run scripts/check-boolean-value-default.ts",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",
