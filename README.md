@@ -179,6 +179,13 @@ Without a leading control, the title starts 16 dp from the edge. Medium and larg
 titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
 `inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
 
+### Split-button chevron alignment
+
+A closed split button offsets its chevron toward the leading edge for optical
+alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
+placement. On `<m-split-button>`, use `chevron-alignment="center"`.
+The chevron is centered while the menu is open.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`

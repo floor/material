@@ -16,11 +16,12 @@ const main = document.getElementById("tp-main");
 const sizes = ["xs", "s", "m", "l", "xl"];
 /** The interaction scenario's own row: the readout measures those buttons. */
 let interactionRow = null;
-const build = (size, dir) => {
+const build = (size, dir, chevronAlignment) => {
   const split = createSplitButton({
     text: "Save",
     size,
     trailingLabel: "More",
+    chevronAlignment,
     items: [
       { id: "save-as", text: "Save as…" },
       { id: "rename", text: "Rename" },
@@ -31,11 +32,11 @@ const build = (size, dir) => {
   split.element.dataset.dir = dir;
   return split.element;
 };
-const mountRow = (body, dir) => {
+const mountRow = (body, dir, chevronAlignment) => {
   const row = document.createElement("div");
   row.className = "tp-row";
   row.dir = dir;
-  for (const size of sizes) row.append(build(size, dir));
+  for (const size of sizes) row.append(build(size, dir, chevronAlignment));
   body.append(row);
   return row;
 };
@@ -77,7 +78,7 @@ scenario(states, {
 
 const interaction = section(main, "Interaction");
 scenario(interaction, {
-  title: "Open and close both halves",
+  title: "Open and close with centered alignment",
   lookFor: "the menu opens; the trailing button's corner rounds off; the chevron turns",
   expected: "the chevron turns about its centre of mass — the painted mass stays put",
   measure: () => {
@@ -131,7 +132,34 @@ scenario(interaction, {
     }
     return out.join(" · ") || "no split buttons mounted yet";
   },
-  mount: (body) => { interactionRow = mountRow(body, "ltr"); },
+  mount: (body) => { interactionRow = mountRow(body, "ltr", "center"); },
+});
+
+const opticalRows = [];
+scenario(interaction, {
+  title: "Optical chevron alignment",
+  lookFor: "the closed chevron sits slightly toward Save; open the menu to see it center",
+  expected: "XS to XL offsets are −1, −1, −2, −3, −6 px in LTR, mirrored in RTL. The open chevron and the center option read 0 px.",
+  measure: () => opticalRows.map(({ label, row }) => {
+    const offsets = [...row.querySelectorAll(".mtrl-split-button__trailing")].map(button => {
+      const box = button.getBoundingClientRect();
+      const glyph = button.querySelector(".mtrl-split-button__chevron").getBoundingClientRect();
+      return (glyph.left + glyph.width / 2 - box.left - box.width / 2).toFixed(2);
+    });
+    return label + " " + offsets.join(", ") + " px";
+  }).join(" · "),
+  mount: body => {
+    for (const [label, dir, alignment] of [
+      ["LTR", "ltr", "optical"],
+      ["RTL", "rtl", "optical"],
+      ["Centered", "ltr", "center"],
+    ]) {
+      const caption = document.createElement("p");
+      caption.textContent = label;
+      body.append(caption);
+      opticalRows.push({ label, row: mountRow(body, dir, alignment) });
+    }
+  },
 });
 
 const hitSamples = [];
@@ -162,8 +190,8 @@ scenario(interaction, {
 const edge = section(main, "Edge cases");
 scenario(edge, {
   title: "RTL and dark",
-  lookFor: "mirrored corners; the chevron stays centred",
-  expected: "identical centre offsets in RTL",
+  lookFor: "mirrored corners and chevron offsets",
+  expected: "the closed chevron shifts toward the leading half in RTL",
   mount: (body) => { mountRow(body, "rtl"); },
 });
 </script>
