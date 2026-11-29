@@ -231,6 +231,34 @@ describe('a value the app writes', () => {
   });
 });
 
+describe('the layout option', () => {
+  const cellsOf = (root: HTMLElement): string[] =>
+    [...root.querySelectorAll('.mtrl-scaffold__pane')].map((cell) => cell.className.match(/pane--(\w+)/)![1]!);
+
+  test('undefined is the same as omitted: list-detail', () => {
+    for (const config of [{}, { layout: undefined }]) {
+      const scaffold = createScaffold({ ...config, panes: { list: el('a'), detail: el('b') } });
+      expect(scaffold.element.getAttribute('data-layout')).toBe('list-detail');
+      expect(cellsOf(scaffold.element)).toEqual(['list', 'detail']);
+      expect(scaffold.getPane()).toBe('list');
+    }
+  });
+
+  test('an undefined side is trailing', () => {
+    const scaffold = createScaffold({ layout: 'supporting-pane', supporting: undefined, panes: { main: el('a'), supporting: el('b') } });
+    expect(scaffold.element.getAttribute('data-supporting')).toBe('trailing');
+    expect(cellsOf(scaffold.element)).toEqual(['main', 'supporting']);
+  });
+
+  test('a layout that does not exist is taken as list-detail, whatever the word', () => {
+    for (const word of ['grid', 'constructor', 'toString', '']) {
+      const scaffold = createScaffold({ layout: word as never, panes: { list: el('a'), detail: el('b') } });
+      expect(scaffold.element.getAttribute('data-layout')).toBe('list-detail');
+      expect(cellsOf(scaffold.element)).toEqual(['list', 'detail']);
+    }
+  });
+});
+
 describe('the supporting side', () => {
   const supportingPane = (extra: Record<string, unknown> = {}) =>
     createScaffold({ layout: 'supporting-pane', panes: { main: el('main'), supporting: el('aside') }, container: document.body, ...extra });

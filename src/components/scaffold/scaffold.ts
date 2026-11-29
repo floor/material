@@ -4,7 +4,7 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
-import { createController, LABELS, paneOrder } from "./controller";
+import { createController, LABELS, PANES, paneOrder } from "./controller";
 import type {
   ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
@@ -19,8 +19,10 @@ const ORDER = ["leading", "top", "area", "trailing", "bottom"] as const;
  * controller keeps the selected pane and asks before it changes it.
  */
 export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldComponent {
-  const options = createComponentConfig({ layout: "list-detail", supporting: "trailing" } as ScaffoldConfig, config, "scaffold") as ScaffoldConfig;
-  const layout = options.layout as ScaffoldLayout;
+  const options = createComponentConfig({} as ScaffoldConfig, config, "scaffold") as ScaffoldConfig;
+  // Read after the merge: an explicit undefined replaces a default there. A
+  // layout that does not exist is taken as the default one.
+  const layout: ScaffoldLayout = Object.hasOwn(PANES, options.layout as string) ? (options.layout as ScaffoldLayout) : "list-detail";
 
   const component = pipe(createBase, withElement(createElementConfig(options, { tag: "div" })), withLifecycle())(options);
   const root: HTMLElement = component.element;

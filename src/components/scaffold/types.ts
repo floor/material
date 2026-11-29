@@ -38,7 +38,7 @@ export interface ScaffoldEvents {
 }
 
 export interface ScaffoldConfig {
-  /** @default "list-detail" */
+  /** A value that is not a layout is taken as the default. @default "list-detail" */
   layout?: ScaffoldLayout;
   /** The bar above the panes, such as an app bar */
   top?: HTMLElement;
@@ -59,7 +59,6 @@ export interface ScaffoldConfig {
   /** Appended to this element when given */
   container?: HTMLElement;
   class?: string;
-  prefix?: string;
   componentName?: string;
 }
 
