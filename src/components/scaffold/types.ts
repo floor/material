@@ -29,8 +29,14 @@ export interface ScaffoldEvents {
   /** Before a request changes the pane. Cancelable. */
   panerequest: ScaffoldPaneRequest;
   /**
-   * After the selected pane or the panes on screen changed, by an accepted
-   * request or by a change of width. Not for a value written with `setPane()`.
+   * Reports an accepted request or a width change, with width payloads
+   * captured before focus and delivered after focus and any `sizechange`.
+   *
+   * A callback may change the live layout before the width event arrives.
+   * An accepted `show()` during focus or `sizechange` reports synchronously
+   * before the pending width report. Getters read the live layout.
+   * The observer can coalesce a resize and its reversal in one task.
+   * A `setPane()` write is silent.
    */
   panechange: { pane: ScaffoldPane; visible: ScaffoldPane[] };
   /** After the size class changed. */
