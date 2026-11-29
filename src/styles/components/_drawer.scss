@@ -6,6 +6,7 @@
 @use "../../styles/abstract/theme" as t;
 
 $component: "#{base.$prefix}-drawer";
+$standard-border-width: 1px;
 
 // Must match DRAWER_DEFAULTS.WIDTH in constants.ts
 // Only used as a CSS fallback if --#{base.$prefix}-drawer-width is not set by JS
@@ -27,6 +28,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 // ==========================================================================
 
 .#{$component} {
+    --#{$component}-item-border-offset: 0px;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -127,6 +129,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     // ========================================================================
 
     &--standard {
+        // Give destination rows the width taken up by the sheet border.
+        --#{$component}-item-border-offset: #{$standard-border-width};
         position: relative;
         z-index: auto;
         pointer-events: auto;
@@ -190,7 +194,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         // leaving it on the side the sheet was mounted under.
         &.#{$component}--start {
             .#{$component}__sheet {
-                border-inline-end: 1px solid t.color("outline-variant");
+                border-inline-end: $standard-border-width solid t.color("outline-variant");
                 border-top-right-radius: 0;
                 border-bottom-right-radius: 0;
             }
@@ -205,9 +209,13 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
         &.#{$component}--end {
             .#{$component}__sheet {
-                border-inline-start: 1px solid t.color("outline-variant");
+                border-inline-start: $standard-border-width solid t.color("outline-variant");
                 border-top-left-radius: 0;
                 border-bottom-left-radius: 0;
+            }
+
+            .#{$component}__item {
+                inset-inline-start: -$standard-border-width;
             }
 
             @include m.rtl {
@@ -331,7 +339,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         display: flex;
         align-items: center;
         position: relative;
-        width: calc(100% - 24px);
+        width: calc(100% - 24px + var(--#{$component}-item-border-offset));
         // Density takes 4dp a step off the pill, down to the 36dp floor that
         // is also the dense option's height.
         min-height: f.density(56px, 36px);
@@ -635,7 +643,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         // so the shift is a margin, not a padding. The indent token's
         // default reproduces the measured 12px shift.
         margin-inline-start: calc(12px + var(--#{base.$prefix}-drawer-child-indent, 12px));
-        width: calc(100% - 24px - var(--#{base.$prefix}-drawer-child-indent, 12px));
+        width: calc(100% - 24px - var(--#{$component}-child-indent, 12px) + var(--#{$component}-item-border-offset));
     }
 
     // A section header without an icon is a title for its group, as in
@@ -644,7 +652,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     &__group:not(:has(> &__item--header > &__item-icon, > &__item-row > &__item > &__item-icon)) > &__group-items &__item--child {
         $indent: var(--#{base.$prefix}-drawer-section-child-indent, 0px);
         margin-inline-start: calc(12px + #{$indent});
-        width: calc(100% - 24px - #{$indent});
+        width: calc(100% - 24px - #{$indent} + var(--#{$component}-item-border-offset));
     }
 
     &__item-chevron {
@@ -688,11 +696,11 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         display: flex;
         flex-direction: column;
 
-        // On the indicator's end, 12dp from the drawer's edge.
+        // Match the row's end inset, including the standard sheet's border allowance.
         > .#{$component}__item-toggle {
             position: absolute;
             top: 50%;
-            inset-inline-end: 12px;
+            inset-inline-end: calc(12px - var(--#{$component}-item-border-offset));
             margin: 0;
             transform: translateY(-50%);
         }

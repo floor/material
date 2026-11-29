@@ -47,7 +47,7 @@ import { join, resolve } from "node:path";
 import * as sass from "sass";
 
 import { createPackageFixture, run } from "./package-fixture";
-import { FILES, headingSlugs, installSectionProblems, parse, type Block } from "./readme-blocks";
+import { FILES, headingSlugs, installSectionProblems, parse, readmeSentences, type Block } from "./readme-blocks";
 import { classifyLink } from "./readme-links";
 import { README_SIZE_ROWS, formatReadmeSize, readmeSizeTable } from "./readme-sizes";
 
@@ -129,9 +129,8 @@ for (const doc of docs) {
     const rendered = unit.replace(/\]\([^)]*\)/g, "]").replace(/[`*[\]]/g, "").replace(/\s+/g, " ");
     const start = `${doc.file}: "${rendered.slice(0, 50)}…"`;
     if (rendered.length > MAX_PARAGRAPH) fail(`${start} is ${rendered.length} characters as rendered: over ${MAX_PARAGRAPH}, about four lines`);
-    for (const sentence of unit.split(/(?<=[.:;?!])\s+/)) {
-      const spans = sentence.match(/`[^`\n]+`/g)?.length ?? 0;
-      if (spans > MAX_SPANS) fail(`${start} has a sentence with ${spans} code spans, more than ${MAX_SPANS}: "${sentence.slice(0, 70)}…"`);
+    for (const { text, codeSpans } of readmeSentences(unit)) {
+      if (codeSpans > MAX_SPANS) fail(`${start} has a sentence with ${codeSpans} code spans, more than ${MAX_SPANS}: "${text.slice(0, 70)}…"`);
     }
   }
 }

@@ -230,18 +230,23 @@ $container: "#{base.$prefix}-chips";
     // the icon it overflowed by 7px, which a scrolling chip set would scroll to. It
     // was only under pointer: coarse, only vertically, and the remove button 32 wide.
     &__action::before { content: ""; position: absolute; inset-inline: 0; inset-block: -8px; }
-    &__remove::before, &__trailing-action::before {
-        content: "";
-        position: absolute;
-        top: 50%;
-        // The 48dp box runs back from the chip's end edge, as on main. The
-        // end inset goes through the direction switch, so the artefacts a
-        // consumer bundler lowers carry the physical side with its arm and
-        // no :lang() lowering can drag the box off the end edge.
-        @include d.end(0);
-        width: 48px;
-        height: 48px;
-        transform: translateY(-50%);
+    &__remove, &__trailing-action {
+        &::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            @include d.end(0, $arm: false);
+            width: 48px;
+            height: 48px;
+            transform: translateY(-50%);
+        }
+        // Match the direction on the button so the guard precedes ::before.
+        @include d.arms {
+            &::before {
+                right: auto;
+                left: 0;
+            }
+        }
     }
 }
 

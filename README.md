@@ -1073,6 +1073,19 @@ What a page meets keeps the name:
 - the `m-` tags;
 - the `mtrl.*` cascade layers.
 
+## Maintenance
+
+material is maintained by AI coding agents under the project owner's review. Every change
+goes through review and testing by agents from a different lab than its author, and by CI.
+
+- A reported defect is reproduced in a browser outside any website.
+- A confirmed defect is fixed in a patch release with the check that reproduces it, or in the next
+  minor when the fix changes a component's look, with an option that keeps the old look.
+- There is no response-time commitment.
+
+The commitments behind that are in [CHARTER.md](CHARTER.md). To contribute, see
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
 ## Contributing
 
 Contributions are welcome. [CONTRIBUTING.md](.github/CONTRIBUTING.md) covers the development setup, conventions and the distribution checks.
