@@ -10,7 +10,9 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createNavigationRail } from "../../../../dist/components/navigation-rail/index.js";
-import { defineNavigationRail } from "../../../../dist/elements/index.js";
+import "../../../../dist/elements/css/navigation-rail.js";
+import { defineNavigationRail } from "../../../../dist/elements/navigation-rail.js";
+defineNavigationRail();
 import { lateUpgrade } from "../../shared/late-upgrade.js";
 
 const main = await initPage({ name: "navigation-rail" });
@@ -45,7 +47,43 @@ scenario(section(main, "Variants & sizes"), {
   },
 });
 
-scenario(section(main, "Interaction"), {
+const interaction = section(main, "Interaction");
+let startupRail;
+scenario(interaction, {
+  title: "Modal rail expanded on mount",
+  lookFor: "Mount the expanded rail and press Escape.",
+  expected: "The rail opens and takes focus into its dialog. Escape closes it and clears expanded.",
+  measure: () => {
+    const shadow = startupRail?.shadowRoot;
+    const dialog = shadow?.querySelector("dialog");
+    return JSON.stringify({
+      expanded: startupRail?.expanded ?? false,
+      modal: dialog?.matches(":modal") ?? false,
+      focusedInside: dialog?.contains(shadow.activeElement) ?? false,
+    });
+  },
+  mount: (body) => {
+    const mount = document.createElement("button");
+    mount.type = "button";
+    mount.textContent = "Mount expanded rail";
+    mount.addEventListener("click", () => {
+      startupRail?.remove();
+      mount.focus();
+      startupRail = document.createElement("m-navigation-rail");
+      startupRail.setAttribute("layout", "modal");
+      startupRail.setAttribute("expanded", "");
+      startupRail.setAttribute("aria-label", "Startup navigation");
+      const item = document.createElement("m-navigation-rail-item");
+      item.setAttribute("icon", icon);
+      item.textContent = "Inbox";
+      startupRail.append(item);
+      body.append(startupRail);
+    });
+    body.append(mount);
+  },
+});
+
+scenario(interaction, {
   title: "Expanded modal rail hit width",
   lookFor: "open the rail and click inside either edge of the Inbox or Saved row, beyond the pill. Repeat with RTL enabled.",
   expected: "the row selects all the way to both edges. At the default width the rail and target are 280 px, and the pill is 212 px.",
