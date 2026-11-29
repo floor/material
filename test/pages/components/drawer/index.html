@@ -501,20 +501,13 @@ const paintOverflow = () => {
     overflowBox.append(drawer.element);
     root = drawer.element;
   }
-  const headline = root?.querySelector(".mtrl-drawer__headline");
-  const control = document.createElement("button");
-  control.type = "button";
-  control.textContent = "+";
-  control.setAttribute("aria-label", "Example headline action");
-  control.style.cssText = "display:inline-block;vertical-align:middle;width:24px;height:24px;padding:0;border:0";
-  headline?.append(control);
   const sheet = root?.querySelector(".mtrl-drawer__sheet");
   if (sheet) sheet.style.height = "320px";
 };
 scenario(edge, {
   title: "Headline when the items overflow",
-  lookFor: "the headline and its action before scrolling, and the Last destination at the bottom of the drawer",
-  expected: "The headline keeps the height it has when nothing overflows (the line plus the 24 px control), the sheet scrolls, and the last destination is reachable (m3 navigation drawer guidelines, Behavior, Scrolling).",
+  lookFor: "the headline before scrolling, and the Last destination at the bottom of the drawer",
+  expected: "The headline keeps its height when the destinations overflow, the sheet scrolls, and the last destination is reachable (m3 navigation drawer guidelines, Behavior, Scrolling).",
   measure: () => {
     const shadow = overflowBox.querySelector("m-drawer")?.shadowRoot ?? overflowBox;
     const headline = shadow.querySelector(".mtrl-drawer__headline");
