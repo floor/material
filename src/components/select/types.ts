@@ -129,6 +129,14 @@ export interface SelectConfig {
   };
 
   /**
+   * The popup surface. The default has SurfaceContainer and 4 px corners.
+   * `"expressive"` keeps the menu variant's original surface.
+   * A supplied menu variant or colour also keeps its surface unless
+   * `popupSurface` is set explicitly.
+   */
+  popupSurface?: "baseline" | "expressive";
+
+  /**
    * `"top"` renders the menu next to the field, in the field's own tree (a
    * shadow root included), and shows it in the browser's top layer: above
    * every z-index and outside any clipping ancestor. `menu.container` is then

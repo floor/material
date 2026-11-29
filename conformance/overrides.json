@@ -1685,7 +1685,7 @@
       "value": "SurfaceContainer",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "select/menu-container-colour/outlined/popup": {
@@ -1701,7 +1701,7 @@
       "value": "SurfaceContainer",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "select/menu-container-shape/filled/popup": {
@@ -1710,7 +1710,7 @@
       "value": "CornerExtraSmall",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26",
+      "read": "2026-11-28",
       "resolved": {
         "radius": "4dp"
       }
@@ -1732,7 +1732,7 @@
       "value": "CornerExtraSmall",
       "url": "https://m3.material.io/components/menus/specs",
       "section": "Measurements",
-      "read": "2026-11-26",
+      "read": "2026-11-28",
       "resolved": {
         "radius": "4dp"
       }
@@ -2156,10 +2156,24 @@
     }
   },
   "tabs/label-line-height/primary/rest": {
-    "reason": "The released tab typography uses TitleSmall, including its 20 sp line height."
+    "reason": "TitleSmall and LabelLarge share their baseline metrics. This row compares the TitleSmall line height.",
+    "compose": {
+      "value": "20.0sp",
+      "file": "TypeScaleTokens.kt",
+      "symbol": "TitleSmallLineHeight",
+      "line": 237,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L237"
+    }
   },
   "tabs/label-line-height/secondary/rest": {
-    "reason": "The released tab typography uses TitleSmall, including its 20 sp line height."
+    "reason": "TitleSmall and LabelLarge share their baseline metrics. This row compares the TitleSmall line height.",
+    "compose": {
+      "value": "20.0sp",
+      "file": "TypeScaleTokens.kt",
+      "symbol": "TitleSmallLineHeight",
+      "line": 237,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L237"
+    }
   },
   "text-field/height/filled": {
     "reason": "The released field sets a 56dp minimum height.",
@@ -2521,7 +2535,7 @@
       "value": "4dp",
       "url": "https://m3.material.io/components/app-bars/specs",
       "section": "Small top app bar",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "4dp",
@@ -2585,7 +2599,7 @@
       "value": "16dp",
       "url": "https://m3.material.io/components/app-bars/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "16dp",
@@ -2601,7 +2615,7 @@
       "value": "16dp",
       "url": "https://m3.material.io/components/app-bars/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "16dp",
@@ -2617,7 +2631,7 @@
       "value": "4dp",
       "url": "https://m3.material.io/components/app-bars/specs",
       "section": "Small top app bar",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     },
     "compose": {
       "value": "4dp",

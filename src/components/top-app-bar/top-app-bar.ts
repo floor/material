@@ -92,6 +92,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     attributes: {
       role: "banner",
       "aria-label": "Top app bar",
+      ...(componentConfig.insetLayout ? { "data-inset-layout": componentConfig.insetLayout } : {}),
     },
     interactive: true,
   })(component);

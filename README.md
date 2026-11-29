@@ -162,11 +162,22 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 
 For an input chip that acts or removes an item without toggling selection, pass `selectable: false` to `createInputChip`. For an input `<m-chip>`, set `selectable="false"`. The main action is a button and the remove button stays available.
 
+Set `--mtrl-tabs-container-color: transparent` on the tab group to restore its transparent container. Set `--mtrl-tabs-label-line-height: 1.2` to restore the old label line height of 16.8 px at the default font size.
+
+Dialog size `large` is deprecated and is planned for removal in 4.0. Use `medium` for the same 560 px maximum, or `fullscreen` for a dialog that fills the viewport.
+
 Three names change, additively:
 
 - **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
+
+### App bar insets
+
+Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
+Without a leading control, the title starts 16 dp from the edge. Medium and large
+titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
+`inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
 
 ### Factory control labels
 
@@ -556,6 +567,8 @@ A card can act as the primary control (`clickable`) or contain child buttons and
 Opt in with `promoteChildActions` or `promote-child-actions` when that clickable card should keep its child actions. The card becomes an article, Tab reaches those children, and the development warning stays off.
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
+
+A clickable card shows its press as a ripple: a wave from the pointer, at the pressed opacity, over the card. To keep the static pressed state layer instead, with no wave, pass `ripple: false` to the factory. On the element, set `no-ripple`. The wave is the card's own press: a press on a child action of a card that promotes its child actions starts none, and neither does any press on a disabled card.
 
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 

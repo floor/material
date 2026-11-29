@@ -360,6 +360,12 @@
       "\"outlined\""
     ]
   },
+  "CarouselConfig": {
+    "kind": "extends",
+    "bases": [
+      "Omit<BaseComponentConfig, \"class\">"
+    ]
+  },
   "CarouselSlide.content": {
     "kind": "union",
     "members": [
@@ -1704,6 +1710,13 @@
       "null"
     ]
   },
+  "SelectConfig.popupSurface": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
+    ]
+  },
   "SelectConfig.variant": {
     "kind": "union",
     "members": [
@@ -2234,6 +2247,13 @@
       "string"
     ]
   },
+  "TimePickerConfig.dialSpring": {
+    "kind": "union",
+    "members": [
+      "\"default-spatial\"",
+      "\"fast-spatial\""
+    ]
+  },
   "TimePickerInputEvent": {
     "kind": "extends",
     "bases": [
@@ -2442,6 +2462,13 @@
     "kind": "extends",
     "bases": [
       "ElementComponent"
+    ]
+  },
+  "TopAppBarConfig.insetLayout": {
+    "kind": "union",
+    "members": [
+      "\"standard\"",
+      "\"wide\""
     ]
   },
   "TopAppBarConfig.scrollTarget": {

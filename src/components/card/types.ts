@@ -84,6 +84,14 @@ export interface CardConfig {
    */
   clickable?: boolean;
   /**
+   * The press of a clickable card. By default the press is a ripple: a wave
+   * from the pointer, in the card's content colour at the pressed opacity.
+   * `false` keeps the static pressed state layer, with no wave. A card that is
+   * not clickable has no ripple either way.
+   * @default true
+   */
+  ripple?: boolean;
+  /**
    * Opt in so a clickable card with nested actions is an article container,
    * not a button. The tab stop moves to the child controls, and Enter or
    * Space on a child does not activate the card. Off by default.

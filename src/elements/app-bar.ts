@@ -7,6 +7,7 @@
  * `slot="leading"` takes the navigation icon button and `slot="trailing"` the
  * action icon buttons. `type` is `small`, `center`, `medium` or `large`, as
  * the factory names them.
+ * Use `inset-layout="wide"` for wider edge and title insets.
  *
  * The bar shows its scrolled state once the window scrolls past
  * `scroll-threshold`; `no-scroll` turns that off and `no-compress` keeps a
@@ -132,6 +133,14 @@ export const createBarSpec = (name: string) => ({
       update: (c, v) => {
         const text = headlineText(c);
         if (text) text.textContent = v === null ? "" : String(v);
+      },
+    },
+    "inset-layout": {
+      type: "string",
+      config: "insetLayout",
+      update: (c, v) => {
+        if (v === "standard" || v === "wide") c.element.setAttribute("data-inset-layout", v);
+        else c.element.removeAttribute("data-inset-layout");
       },
     },
     "no-scroll": { type: "boolean" },
