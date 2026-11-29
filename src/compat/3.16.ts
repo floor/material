@@ -30,6 +30,14 @@ const snackbarPrefixes = new WeakMap<HTMLElement, string>();
 const dialAnchors = new WeakMap<HTMLElement, HTMLElement>();
 const dialOptions = new WeakMap<HTMLElement, string | null>();
 
+function resolveDial(dialog: HTMLElement, spring?: string): void {
+  const explicit = dialOptions.has(dialog) ? dialOptions.get(dialog) : spring;
+  const anchor = dialAnchors.get(dialog);
+  const source = anchor?.isConnected ? anchor : dialog;
+  dialog.toggleAttribute("data-default-dial-spring", explicit === "default-spatial" ||
+    (explicit !== "fast-spatial" && uses316Appearance(source, PREFIX)));
+}
+
 registerAppearanceCompat({
   caret(target, surface, arrow, config) {
     if (config.caret !== undefined) return arrow;
@@ -49,34 +57,34 @@ registerAppearanceCompat({
     dialAnchors.set(dialog, anchor);
   },
   dial(dialog, spring, animate) {
-    if (!animate) return;
-    const explicit = dialOptions.has(dialog) ? dialOptions.get(dialog) : spring;
-    if (explicit === "default-spatial" || explicit === "fast-spatial") return;
-    dialog.toggleAttribute("data-default-dial-spring", uses316Appearance(dialAnchors.get(dialog) ?? dialog, "mtrl"));
+    if (animate) resolveDial(dialog, spring);
   },
   dialOption(dialog, spring) {
     dialOptions.set(dialog, spring);
+    resolveDial(dialog);
   },
-  select(source, menu, config) {
+  select(source, config) {
     if (config.popupSurface === "baseline" || config.popupSurface === "expressive"
       || config.menu?.variant !== undefined || config.menu?.color !== undefined) return;
-    const prefix = config.prefix || "mtrl";
+    const prefix = config.prefix || PREFIX;
     let restore: (() => void) | undefined;
-    menu.on("open", () => menu.whenReady(() => {
-      if (!menu.isOpen()) return;
-      menu.element.classList.add(`${prefix}-select__menu--inherited-surface`);
+    return surface => {
+      surface.classList.add(`${prefix}-select__menu--inherited-surface`);
       if (config.menu?.container) {
         restore?.();
-        restore = carryAppearance(source, menu.element, prefix);
+        restore = carryAppearance(source, surface, prefix);
       }
-    }));
+    };
   },
   list(root, tone, rowSpacing) {
     if (tone === "surface") root.classList.add(`${PREFIX}-list--tone-surface`);
     if (rowSpacing === "uniform") root.classList.add(`${PREFIX}-list--row-spacing-uniform`);
   },
   cardRipple(root, ripple, refuse) {
-    let suspended = false;
+    // An automatic card can be created detached. Its first press resolves
+    // which scope owns the ripple.
+    ripple.unmount(root);
+    let suspended = true;
     const beforePress = () => {
       const inZone = uses316Appearance(root, PREFIX);
       if (inZone === suspended) return;

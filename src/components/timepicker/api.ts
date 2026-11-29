@@ -127,6 +127,7 @@ export const createTimePickerAPI = (
     // The dialog is in the component's own element; an app that
     // only calls open() never put that element in the page.
     if (!baseComponent.element.isConnected && !dialog.isConnected) document.body.append(baseComponent.element);
+    compat?.dial(dialogElement, config.dialSpring, true);
     // Whatever really had focus, through any shadow roots.
     const active = deepActiveElement();
     returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;

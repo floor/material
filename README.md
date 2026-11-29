@@ -203,6 +203,8 @@ import "material/compat/3.16";
 
 For custom elements, use `material/compat/3.16-elements` as the runtime import.
 Import it before defining elements or rendering their shadow roots on the server.
+For linked SSR, preserve the distribution layout so the optional sheet resolves
+at `../../compat/3.16.css` relative to `cssBase`.
 
 Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
 appearance for app bars, clickable cards, drawer labels, segmented lists,
@@ -214,6 +216,13 @@ clickable card to select the 3.17 style.
 
 For a wrapper inside an app's shadow root, load the migration CSS in that root
 as well so its compatibility attribute applies.
+
+**Drawer section limits.** Compatibility restores the 12 px child indent and
+uses the earlier height-and-fade motion within the preview's reveal panel. The
+header stays a label and its chevron stays a separate focusable button. The
+switch cannot restore the old header click, hover, or tab stop, or replace the
+new reveal structure. Keep using `material@3.16.13` if the app needs the original
+section interaction.
 
 ### Factory control labels
 

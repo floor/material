@@ -529,11 +529,10 @@ export const withMenu =
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
         ...(config.menu ?? {}),
+        prepareSurface: compat?.select(component.element, config),
       },
       initialItems,
     );
-
-    compat?.select(component.element, menu, config);
 
     // The pointer and the focus that precede a first open start the menu's
     // chunk, so it arrives with the gesture that opens the listbox

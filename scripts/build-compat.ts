@@ -5,7 +5,7 @@ import { sassOptions } from "./build-styles";
 import { recordCatalogueInputs, recordCatalogueSourceOutput, type CatalogueInputGraph } from "./catalogue-input-graph";
 
 export const compatRuntimeFile = "compat/3.16.js";
-export const compatCssFile = "elements/css/compat-3.16.css";
+export const compatCssFile = "compat/3.16.css";
 export const compatElementFile = "compat/3.16-elements.js";
 export const compatFiles = [compatCssFile, compatElementFile, compatRuntimeFile] as const;
 

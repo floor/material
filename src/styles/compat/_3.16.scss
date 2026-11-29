@@ -13,6 +13,9 @@ $mode: --#{$p}-compat-316;
 :host([data-material-compat="3.16"]) {
   #{$mode}: 1;
   --#{$p}-drawer-selected-label-weight: 700;
+  --#{$p}-drawer-section-child-indent: 12px;
+  --#{$p}-drawer-section-reveal-scale: 1;
+  --#{$p}-compat-app-bar-button-display: block;
 }
 
 @function size($standard, $previous, $flag: $mode) {
@@ -99,6 +102,17 @@ $bare-icon: 'button:not([class*="#{$p}-"]):has(> svg)';
 
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$bar}-compat-outer: 12px;
+
+    #{$edges} > #{$bare-icon} { padding: size(0px, 8px); }
+
+    // Some engines discard the core rule, which groups a factory button and
+    // the same selector in ::slotted(). They already use the earlier layout.
+    @supports selector(slot::slotted(#{$bare-icon})) {
+      #{$edges} > #{$bare-icon} {
+        display: var(--#{$p}-compat-app-bar-button-display, inline-flex);
+        margin-inline: size(0px, 16px);
+      }
+    }
   }
 }
 

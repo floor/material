@@ -10,7 +10,7 @@ import type { renderElement as render } from "../src/ssr";
 
 const dist = resolve(import.meta.dir, "../dist");
 const includeCompat = !process.argv.includes("--core");
-const compatCss = "/dist/elements/css/compat-3.16.css";
+const compatCss = "/dist/compat/3.16.css";
 if (!includeCompat) {
   for (const path of ["styles.css", "styles/base.css", "elements/css/top-app-bar.css", "elements/css/tabs.css"]) {
     assert(!(await Bun.file(resolve(dist, path)).text()).includes("data-material-compat"), `${path} excludes the migration rules`);
@@ -46,14 +46,16 @@ const server = Bun.serve({
               import("/dist/elements/css/card.js"),
               import("/dist/elements/css/drawer.js"),
               import("/dist/elements/css/list.js"),
+              import("/dist/elements/css/timepicker.js"),
             ]);
-            const { defineAppBar, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList } = await import("/dist/elements/index.js");
+            const { defineAppBar, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
             defineAppBar();
             defineSplitButton();
             defineSnackbar();
             defineCard();
             defineNavigationDrawer();
             defineList();
+            defineTimepicker();
           };
         </script>`, { headers: { "Content-Type": "text/html" } });
     }
@@ -161,6 +163,7 @@ try {
         popup = menuContainer.querySelector(".mtrl-select__menu.mtrl-menu--visible");
       }
       if (!popup) throw new Error("the select did not open in its portal");
+      const firstRadius = Number.parseFloat(getComputedStyle(popup).borderTopLeftRadius);
       // Include the expressive menu's existing corner transition.
       await Promise.allSettled(popup.getAnimations().map(animation => animation.finished));
       const radius = parseFloat(getComputedStyle(popup).borderTopLeftRadius);
@@ -199,7 +202,7 @@ try {
         lineHeight: Math.round(lineHeight * 100) / 100,
         list: pixel(listColor) === pixel(color("surface-container")) ? "surface-container"
           : pixel(listColor) === pixel(color("surface")) ? "surface" : listColor,
-        radius, caret, duration,
+        firstRadius, radius, caret, duration,
       };
       row.remove();
       menuContainer.remove();
@@ -376,10 +379,12 @@ try {
     return { drawerWeights, listSpacing, cardRipples };
   });
   const pressedCards = [];
+  const mountedBeforePress = [];
   const factoryTarget = "#compat-pressed-factory";
   const elementTarget = "#compat-pressed-element";
   for (const [target, card] of [[factoryTarget, factoryTarget], [elementTarget, `${elementTarget} .mtrl-card`]]) {
     const pressed = page.locator(card);
+    mountedBeforePress.push(await pressed.evaluate(node => !!node.querySelector(".mtrl-ripple")));
     await pressed.hover();
     await page.mouse.down();
     pressedCards.push(await settle(page, {
@@ -391,15 +396,121 @@ try {
     }));
     await page.mouse.up();
   }
-  console.log(engine, JSON.stringify({ beforeUpgrade, afterUpgrade, hydrated, results, moved, changedLooks, pressedCards }));
+  await page.setViewportSize({ width: 600, height: 680 });
+  const sectionAndBar = await page.evaluate(() => {
+    const { createAppBar, createDrawer } = (window as unknown as CompatWindow).compatMaterial;
+    const current = document.getElementById("current")!;
+    const previous = document.getElementById("previous")!;
+    const icon = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 4h16v16H4z"/></svg>';
+    const barSettings = [[current, undefined], [previous, undefined], [previous, "standard"]] as const;
+    const bars = barSettings.map(([scope, insetLayout]) => (["small", "medium", "large"] as const).map(type => {
+      const bar = createAppBar({ type, title: "Trips", scrollable: false, insetLayout });
+      const leading = document.createElement("button");
+      leading.innerHTML = icon;
+      bar.addLeadingElement(leading);
+      const frame = document.createElement("div");
+      frame.className = "app-bar-frame";
+      scope.append(frame);
+      frame.append(bar.element);
+      const start = bar.element.getBoundingClientRect().left;
+      const button = leading.getBoundingClientRect();
+      const reading = {
+        padding: Number.parseFloat(getComputedStyle(leading).paddingInlineStart),
+        width: button.width,
+        height: button.height,
+        glyph: leading.querySelector("svg")!.getBoundingClientRect().left - start,
+        title: bar.getHeadlineElement().getBoundingClientRect().left - start,
+      };
+      bar.destroy();
+      frame.remove();
+      return reading;
+    }));
+    const sections = [false, true].flatMap(element => ["ltr", "rtl"].map(dir => {
+      const items = (id: string) => [{ id: `${id}-child`, label: "Child" }];
+      const host = element ? document.createElement("m-navigation-drawer") : createDrawer({
+        variant: "standard", open: true, items: [
+          { id: "top", label: "Top" },
+          { id: "plain", type: "section", label: "Plain", expanded: true, items: items("plain") },
+          { id: "icon", type: "section", label: "Icon", icon, expanded: true, items: items("icon") },
+        ],
+      }).element;
+      if (element) {
+        host.setAttribute("open", "");
+        host.innerHTML = `<m-navigation-drawer-item value="top">Top</m-navigation-drawer-item>
+          <m-navigation-drawer-item value="plain" label="Plain" expanded>
+            <m-navigation-drawer-item value="plain-child">Child</m-navigation-drawer-item>
+          </m-navigation-drawer-item>
+          <m-navigation-drawer-item value="icon" label="Icon" icon='${icon}' expanded>
+            <m-navigation-drawer-item value="icon-child">Child</m-navigation-drawer-item>
+          </m-navigation-drawer-item>`;
+      }
+      const frame = document.createElement("div");
+      frame.dir = dir;
+      frame.append(host);
+      const read = () => {
+        const root = host.shadowRoot ?? host;
+        const bounds = (id: string) => root.querySelector(`[data-id="${id}"] .mtrl-drawer__active-indicator`)!.getBoundingClientRect();
+        const top = bounds("top");
+        return ["plain-child", "icon-child"].map(id => {
+          const child = bounds(id);
+          return dir === "ltr" ? [child.left - top.left, top.right - child.right] : [top.right - child.right, child.left - top.left];
+        });
+      };
+      current.append(frame);
+      const outside = read();
+      previous.append(frame);
+      const inside = read();
+      host.style.setProperty("--mtrl-drawer-section-child-indent", "20px");
+      const explicit = read();
+      frame.remove();
+      return { outside, inside, explicit };
+    }));
+    return { bars, sections };
+  });
+  const dialAtOpen = await page.evaluate(async () => {
+    const { createTimePicker } = (window as unknown as CompatWindow).compatMaterial;
+    const duration = (root: ParentNode) => Number.parseFloat(getComputedStyle(
+      root.querySelector(".mtrl-time-picker__dial-face")!,
+    ).transitionDuration) * 1000;
+    const ready = async (root: ParentNode) => {
+      const deadline = performance.now() + 2000;
+      while (!root.querySelector("dialog[open]") && performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+      }
+      if (!root.querySelector("dialog[open]")) throw new Error("the initially open time picker did not show");
+    };
+    document.documentElement.setAttribute("data-material-compat", "3.16");
+    const detached = createTimePicker({ title: "Detached" });
+    detached.open();
+    const atOpen = duration(detached.dialogElement);
+    detached.destroy();
+    const eager = createTimePicker({ title: "Initially open", open: true });
+    await ready(eager.element);
+    const initiallyOpen = duration(eager.dialogElement);
+    eager.destroy();
+    const element = document.createElement("m-timepicker");
+    element.setAttribute("dial-spring", "fast-spatial");
+    document.getElementById("previous")!.append(element);
+    (element as HTMLElement & { show: () => void }).show();
+    const explicit = duration(element.shadowRoot!);
+    element.removeAttribute("dial-spring");
+    const reset = duration(element.shadowRoot!);
+    element.remove();
+    document.documentElement.removeAttribute("data-material-compat");
+    return { atOpen, initiallyOpen, explicit, reset };
+  });
+  console.log(engine, JSON.stringify({
+    beforeUpgrade, afterUpgrade, hydrated, results, moved, changedLooks, pressedCards, mountedBeforePress, sectionAndBar, dialAtOpen,
+  }));
   assert(hydrated, "the SSR app bar retains its declarative shadow root during upgrade");
   for (const value of [beforeUpgrade, afterUpgrade]) {
     assert.equal(value, includeCompat ? 32 : 16, "SSR title inset");
   }
   const linked = renderElement("m-app-bar", { headline: "Server" }, "", { styles: "link", cssBase: "/dist/elements/css" });
-  assert.equal(linked.includes(compatCss), includeCompat, "SSR links the shadow addon only when registered");
-  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", radius: 4, caret: false, duration: 425 };
-  const previous = { edge: 40, inset: 16, offset: 0, close: 40, tabs: "transparent", lineHeight: 1.2, list: "surface-container", radius: 16, caret: true, duration: 450 };
+  const links = Array.from(linked.matchAll(/href="([^"]+)"/g), ([, href]) => new URL(href!, server.url).pathname);
+  assert.equal(links.includes(compatCss), includeCompat, "SSR links the shadow addon only when registered");
+  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 4, radius: 4, caret: false, duration: 425 };
+  const previous = { edge: 40, inset: 16, offset: 0, close: 40, tabs: "transparent", lineHeight: 1.2, list: "surface-container", firstRadius: 16, radius: 16, caret: true, duration: 450 };
   assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)" }, previous]);
   assert.deepEqual(moved, includeCompat ? {
     offsets: [0, -1, -1, 0, -1, 0],
@@ -426,6 +537,32 @@ try {
     if (includeCompat) assert.deepEqual(pressed, { wave: false, layer: 0.1 });
     else assert.equal(pressed?.wave, true);
   }
+  assert.deepEqual(mountedBeforePress, [!includeCompat, !includeCompat], "automatic cards in the zone have no mounted ripple");
+  const section = {
+    outside: [[0, 0], [12, 0]],
+    inside: [[includeCompat ? 12 : 0, 0], [12, 0]],
+    explicit: [[20, 0], [12, 0]],
+  };
+  assert.deepEqual(sectionAndBar.sections, Array.from({ length: 4 }, () => section),
+    "drawer children match the published inset in both directions, and the app's token wins");
+  assert.deepEqual(sectionAndBar.bars[2], sectionAndBar.bars[0], "explicit standard app bar geometry wins inside the zone");
+  if (includeCompat) {
+    const stable = [
+      { padding: 8, width: 40, glyph: 36, title: 100 },
+      { padding: 8, width: 40, glyph: 52, title: 44 },
+      { padding: 8, width: 40, glyph: 52, title: 44 },
+    ];
+    const readings = sectionAndBar.bars[1]!;
+    assert.deepEqual(readings.map(({ padding, width, glyph, title }) => ({ padding, width, glyph, title })), stable,
+      "bare factory buttons and title insets match published 3.16.13 at 600 px");
+    for (const { height } of readings) assert.ok(Math.abs(height - 45) < 0.5, `published button is about 45 px tall, got ${height}`);
+  }
+  assert.deepEqual(dialAtOpen, {
+    atOpen: includeCompat ? 450 : 425,
+    initiallyOpen: includeCompat ? 450 : 425,
+    explicit: 425,
+    reset: includeCompat ? 450 : 425,
+  }, "the dial resolves its scope before opening and after removal of an explicit spring");
   assert.match(renderElement("m-snackbar", { "compact-close": false, message: "Saved" }), /compact-close="false"/);
   assert.match(renderElement("m-tooltip", { caret: false, text: "Tip" }), /caret="false"/);
   assert.deepEqual(errors, []);

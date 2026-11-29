@@ -14,9 +14,10 @@ export const renderStyles = (spec: ElementSpec<ElementComponent>, options: Rende
   const names = styleNames([...SHADOW_BASE_STYLES, ...spec.styles]);
   if (options.styles === "link") {
     const base = options.cssBase.replace(/\/$/, "");
-    return [`hosts/${spec.name}`, ...names].map(name =>
-      `<link rel="stylesheet" href="${escapeAttribute(`${base}/${name}.css`)}">`,
-    ).join("");
+    return [`hosts/${spec.name}`, ...names].map(name => {
+      const path = name === "compat-3.16" ? "../../compat/3.16.css" : `${name}.css`;
+      return `<link rel="stylesheet" href="${escapeAttribute(`${base}/${path}`)}">`;
+    }).join("");
   }
   const sources = [styleText(`host:${spec.name}`) ?? hostStyleText(spec), ...names.map(name => {
     const text = styleText(name);

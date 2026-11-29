@@ -59,8 +59,8 @@
       "import": "./dist/compat/3.16.js"
     },
     "./compat/3.16.css": {
-      "types": "./dist/elements/css/compat-3.16.css.d.ts",
-      "default": "./dist/elements/css/compat-3.16.css"
+      "types": "./dist/compat/3.16.css.d.ts",
+      "default": "./dist/compat/3.16.css"
     },
     "./compat/3.16-elements": {
       "types": "./dist/compat/3.16-elements.d.ts",
