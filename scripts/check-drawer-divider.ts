@@ -173,12 +173,15 @@ async function checkSectionIndents(page: Page, engine: string) {
         if (mode === "both overrides") fixture.style.setProperty("--mtrl-drawer-section-child-indent", "12px");
         for (const [api, root] of [["factory", factory.element], ["element", element.shadowRoot!]] as const) {
           const top = bounds(root, "top");
-          for (const { id, icon } of sections) {
+          for (const { id, icon, selectable } of sections) {
             const child = bounds(root, `${id}-child`);
             const start = dir === "ltr" ? child.left - top.left : top.right - child.right;
             const end = dir === "ltr" ? top.right - child.right : child.left - top.left;
             const expected = icon ? (mode === "default" ? 12 : 20) : (mode === "both overrides" ? 12 : 0);
-            cases.push({ dir, mode, api, id, start, end, expected });
+            const header = bounds(root, id);
+            const toggle = root.querySelector(`.mtrl-drawer__item-toggle[data-id="${id}"]`)!.getBoundingClientRect();
+            const toggleEnd = selectable ? (dir === "ltr" ? toggle.right - header.right : toggle.left - header.left) : null;
+            cases.push({ dir, mode, api, id, start, end, expected, toggleEnd });
           }
         }
       }
@@ -187,10 +190,13 @@ async function checkSectionIndents(page: Page, engine: string) {
     fixture.remove();
     return cases;
   });
-  for (const { dir, mode, api, id, start, end, expected } of readings) {
+  for (const { dir, mode, api, id, start, end, expected, toggleEnd } of readings) {
     const label = `${engine} ${api} ${dir} ${mode}, ${id}`;
     assert.ok(Math.abs(start - expected) <= 0.5, `${label}: start inset ${start}, expected ${expected}`);
     assert.ok(Math.abs(end) <= 0.5, `${label}: end inset ${end}, expected 0`);
+    if (toggleEnd !== null) {
+      assert.ok(Math.abs(toggleEnd) <= 0.5, `${label}: selectable chevron end inset ${toggleEnd}, expected 0`);
+    }
   }
   console.log(`${engine}: section child indents and aligned ends passed in all ${readings.length} factory and element cases`);
 }

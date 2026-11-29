@@ -8,6 +8,11 @@
 @use '../../styles/abstract/theme' as t;
 
 $component: '#{base.$prefix}-top-app-bar';
+$icon-button: '#{base.$prefix}-icon-button';
+$small-icon: '.#{$icon-button}:not(.#{$icon-button}--xs, .#{$icon-button}--m, .#{$icon-button}--l, .#{$icon-button}--xl, .#{$icon-button}--narrow, .#{$icon-button}--wide)';
+$slotted-small-icon: '[data-mtrl-icon-button]:is(:not([size]), [size="s"]):is(:not([width]), [width="default"])';
+$bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
+
 
 .#{$component} {
   // Core Properties
@@ -224,8 +229,13 @@ $component: '#{base.$prefix}-top-app-bar';
 
   // Mobile screen adjustments
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
-    // Reduce side padding slightly on small screens
-    padding: 0 12px;
+    &[data-inset-layout="wide"] {
+      padding: 0 12px;
+
+      :is(.#{$component}__leading, .#{$component}__trailing) button {
+        padding: 8px;
+      }
+    }
 
     .#{$component}__leading:not(:empty):not([data-empty]) {
       margin-right: 16px;
@@ -243,16 +253,44 @@ $component: '#{base.$prefix}-top-app-bar';
     .#{$component}__trailing {
       gap: 4px;
     }
-    
-    // Make icon buttons slightly smaller
-    .#{$component}__leading,
-    .#{$component}__trailing {
-      button {
-        padding: 8px;
-      }
-    }
+
   }
   
+  // AppBarTokens.LeadingSpace and TrailingSpace. The title uses its own
+  // 16dp inset when the leading slot is empty or the title is on its own row.
+  &:not([data-inset-layout="wide"]) {
+    padding-inline: 4px;
+
+    .#{$component}__leading:is(:empty, [data-empty]) {
+      inline-size: 12px;
+    }
+
+    &:is(.#{$component}--medium, .#{$component}--large):not(:where(.#{$component}--scrolled.#{$component}--compressible)) {
+      padding-inline: 0;
+
+      .#{$component}__row:first-child { padding-inline: 4px; }
+      .#{$component}__row:last-child { padding-inline: 16px; }
+      .#{$component}__headline { margin-inline: 0; }
+    }
+
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$small-icon},
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$slotted-small-icon}) {
+      --#{base.$prefix}-app-bar-icon-button-size: 48px;
+    }
+
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-icon},
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-icon}) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-width: 48px;
+      min-height: 48px;
+      margin-inline: 0;
+      padding: 0;
+    }
+  }
+
   // Reduced motion support
   @include m.reduced-motion {
     transition-duration: 0.01ms;

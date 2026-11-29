@@ -34,6 +34,23 @@ export function installSectionProblems(file: string, text: string, version: stri
   return problems;
 }
 
+/** Sentences and their inline code counts for the README readability rules. */
+export function* readmeSentences(prose: string): Iterable<{ text: string; codeSpans: number }> {
+  let start = 0;
+  let codeSpans = 0;
+  // Consume matching backtick runs before looking for whitespace after prose punctuation.
+  for (const match of prose.matchAll(/(?<!`)(`+)(?!`)[\s\S]+?(?<!`)\1(?!`)|(?<=[.:;?!])\s+/g)) {
+    if (match[1]) {
+      codeSpans++;
+      continue;
+    }
+    yield { text: prose.slice(start, match.index), codeSpans };
+    start = match.index + match[0].length;
+    codeSpans = 0;
+  }
+  if (start < prose.length) yield { text: prose.slice(start), codeSpans };
+}
+
 export interface Block {
   file: string;
   line: number;

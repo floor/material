@@ -80,6 +80,11 @@ $component: "#{base.$prefix}-bottom-sheet";
         transform: translateY(100%);
         transition: m.spring(transform, fast-effects);
 
+        // Without the handle, inset the first visible headline or content.
+        &:where(:not(:has(> .#{$component}__handle))) {
+            padding-block-start: 24px;
+        }
+
         &:focus {
             outline: none;
         }

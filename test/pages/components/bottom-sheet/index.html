@@ -5,11 +5,17 @@
 <title>bottom-sheet</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <link rel="stylesheet" href="../../shared/harness.css">
+<style>
+/* The harness gives its section headings a margin. */
+.tp-scenario .mtrl-bottom-sheet__title { margin: 0; }
+</style>
 </head>
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createBottomSheet } from "../../../../dist/components/bottom-sheet/index.js";
+import "../../../../dist/elements/css/bottom-sheet.js";
+import { defineBottomSheet } from "../../../../dist/elements/bottom-sheet.js";
 await initPage({ name: "bottom-sheet", toolbar: { density: true } });
 const main = document.getElementById("tp-main");
 
@@ -66,6 +72,57 @@ scenario(interaction, {
 });
 
 const edge = section(main, "Edge cases");
+const insetSamples = [];
+scenario(edge, {
+  title: "Sheets without a drag handle",
+  lookFor: "the first headline or content block has room below the top edge",
+  expected: "24 px top inset for both factory and custom element sheets",
+  measure: () => insetSamples.map(({ label, first, container }) => {
+    const inset = first.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    return `${label} ${inset.toFixed(0)} px`;
+  }).join(" · "),
+  mount: (body) => {
+    defineBottomSheet();
+    for (const api of ["Factory", "Element"]) {
+      for (const headline of [true, false]) {
+        const label = `${api} ${headline ? "headline" : "content"}`;
+        const box = document.createElement("div");
+        box.style.cssText = "position:relative;min-height:140px;overflow:hidden";
+        box.textContent = label;
+        body.append(box);
+        const content = document.createElement("div");
+        content.textContent = "Content";
+        let root;
+        if (api === "Factory") {
+          const sheet = createBottomSheet({
+            variant: "standard",
+            dragHandle: false,
+            title: headline ? "Headline" : undefined,
+            content: headline ? undefined : content,
+            ariaLabel: label,
+          });
+          box.append(sheet.element);
+          sheet.expand();
+          root = sheet.element;
+        } else {
+          const host = document.createElement("m-bottom-sheet");
+          host.setAttribute("no-drag-handle", "");
+          host.setAttribute("aria-label", label);
+          if (headline) host.setAttribute("headline", "Headline");
+          else host.append(content);
+          box.append(host);
+          host.setAttribute("expanded", "");
+          host.setAttribute("open", "");
+          root = host.shadowRoot;
+        }
+        const container = root.querySelector(".mtrl-bottom-sheet__container");
+        container.parentElement.style.position = "absolute";
+        const first = headline ? root.querySelector(".mtrl-bottom-sheet__title") : content;
+        insetSamples.push({ label, first, container });
+      }
+    }
+  },
+});
 scenario(edge, {
   title: "RTL, dark, sparse events",
   lookFor: "the drag mirrors; sparse pointer events still settle",

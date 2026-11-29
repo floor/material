@@ -172,6 +172,13 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
+### App bar insets
+
+Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
+Without a leading control, the title starts 16 dp from the edge. Medium and large
+titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
+`inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
@@ -560,6 +567,8 @@ A card can act as the primary control (`clickable`) or contain child buttons and
 Opt in with `promoteChildActions` or `promote-child-actions` when that clickable card should keep its child actions. The card becomes an article, Tab reaches those children, and the development warning stays off.
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
+
+A clickable card shows its press as a ripple: a wave from the pointer, at the pressed opacity, over the card. To keep the static pressed state layer instead, with no wave, pass `ripple: false` to the factory. On the element, set `no-ripple`. The wave is the card's own press: a press on a child action of a card that promotes its child actions starts none, and neither does any press on a disabled card.
 
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 
@@ -1063,6 +1072,19 @@ What a page meets keeps the name:
 - the `--mtrl-` custom properties;
 - the `m-` tags;
 - the `mtrl.*` cascade layers.
+
+## Maintenance
+
+material is maintained by AI coding agents under the project owner's review. Every change
+goes through review and testing by agents from a different lab than its author, and by CI.
+
+- A reported defect is reproduced in a browser outside any website.
+- A confirmed defect is fixed in a patch release with the check that reproduces it, or in the next
+  minor when the fix changes a component's look, with an option that keeps the old look.
+- There is no response-time commitment.
+
+The commitments behind that are in [CHARTER.md](CHARTER.md). To contribute, see
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Contributing
 
