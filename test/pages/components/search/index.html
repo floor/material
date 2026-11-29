@@ -12,8 +12,76 @@
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { readOutline } from "../../shared/forced-colors.js";
 import { createSearch } from "../../../../dist/components/search/index.js";
+import "../../../../dist/elements/css/ripple.js";
+import "../../../../dist/elements/css/search.js";
+import { defineSearch } from "../../../../dist/elements/search.js";
+
+defineSearch();
 
 const main = await initPage({ name: "search" });
+const focus = section(main, "Input focus");
+const icon = '<svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m6 14 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const suggestions = ["Invoice from Lumen", "Ada Vale", "Trip to Lisbon"];
+const pageOutline = document.createElement("style");
+pageOutline.textContent = ":focus-visible { outline: 5px solid #b00068; outline-offset: 4px; }";
+const toggle = document.createElement("input");
+toggle.type = "checkbox";
+toggle.addEventListener("change", () => {
+  if (toggle.checked) document.head.append(pageOutline);
+  else pageOutline.remove();
+});
+const label = document.createElement("label");
+label.append(toggle, " Apply a page-wide focus outline");
+main.insertBefore(label, focus);
+
+const focusExample = ({ element, collapsed }) => {
+  const wrapper = document.createElement("div");
+  wrapper.style.maxWidth = "420px";
+  if (element) {
+    const search = document.createElement("m-search");
+    search.setAttribute("placeholder", "Search mail");
+    search.setAttribute("view-mode", "docked");
+    search.setAttribute("variant", "contained");
+    search.setAttribute("leading-icon", icon);
+    search.setAttribute("full-width", "");
+    search.toggleAttribute("no-expand-on-focus", collapsed);
+    for (const text of suggestions) {
+      const item = document.createElement("m-search-suggestion");
+      item.textContent = text;
+      search.append(item);
+    }
+    wrapper.append(search);
+  } else {
+    wrapper.append(createSearch({
+      placeholder: "Search mail", viewMode: "docked", variant: "contained",
+      leadingIcon: icon, suggestions, expandOnFocus: !collapsed, fullWidth: true,
+    }).element);
+  }
+  return wrapper;
+};
+
+for (const element of [false, true]) {
+  for (const collapsed of [false, true]) {
+    let example;
+    scenario(focus, {
+      title: (element ? "Custom element" : "Factory") + (collapsed ? " · collapsed" : " · docked"),
+      lookFor: "Click the field, then try reaching it with Tab. Repeat with the page-wide outline on.",
+      expected: collapsed ? "Tab gives the bar a 3 px focus ring." : "The caret shows focus in the docked view. Forced colours add a thin underline.",
+      mount: (body) => { example = focusExample({ element, collapsed }); body.append(example); },
+      measure: () => {
+        const root = example.querySelector("m-search")?.shadowRoot ?? example;
+        const input = root.querySelector(".mtrl-search__input");
+        const bar = root.querySelector(".mtrl-search__container");
+        const outline = (node) => {
+          const style = getComputedStyle(node);
+          return style.outlineStyle === "none" ? "none" : style.outlineWidth;
+        };
+        return "Input " + outline(input) + " · bar " + outline(bar);
+      },
+    });
+  }
+}
+
 const examples = new Map();
 scenario(section(main, "States"), {
   title: "Docked results edge in forced colours",

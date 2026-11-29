@@ -4,6 +4,7 @@ import type { SearchComponent } from "../types";
 import { SearchConfig, SearchStructure, SearchSuggestion, SearchViewMode } from "../types";
 import { SEARCH_CLASSES, SEARCH_EVENTS } from "../constants";
 import { activeElementOf } from "../../../core/dom/focus";
+import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 
 /**
  * Normalizes suggestions to SearchSuggestion[] format
@@ -32,6 +33,8 @@ const normalizeSuggestions = (
  */
 /** What this feature reads off the component it is handed. */
 interface InputHost {
+  element: HTMLElement;
+  resources?: CleanupScope;
   getClass: (name: string) => string;
   // SearchStructure, not a loose record of elements. The record said
   // `HTMLElement | undefined` where the real thing has `HTMLElement | null`,
@@ -74,6 +77,7 @@ export const withInput =
   // text field's withDensity (#109).
   <C extends InputHost>(component: C) => {
   // Initialize state
+  const resources = getCleanup(component);
   let currentValue = config.value || "";
   let currentPlaceholder = config.placeholder || "Search";
   let suggestions: SearchSuggestion[] = normalizeSuggestions(config.suggestions);
@@ -285,6 +289,23 @@ export const withInput =
 
     if (!input) return;
 
+    // Text inputs match :focus-visible after a click. The bar also needs to
+    // know how focus arrived, including Tab from outside the search. Typing
+    // in a focused input only changes the modality of the next focus.
+    const document = input.ownerDocument;
+    const pointerClass = getClass("search--pointer-focus");
+    let pointer = false;
+    const onPointer = (): void => { pointer = true; };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Tab" || (!event.metaKey && !event.altKey && !event.ctrlKey)) pointer = false;
+    };
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    resources.add(() => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
+    });
+
     // Opens the view where focus alone cannot: the input already has focus
     // after a suggestion was chosen.
     // Only with focus: a script setting the value and dispatching `input` is
@@ -303,6 +324,7 @@ export const withInput =
 
     // Focus event
     input.addEventListener("focus", (e: FocusEvent) => {
+      component.element.classList.toggle(pointerClass, pointer);
       if (component.states?.updateFocusedState) {
         component.states.updateFocusedState(true);
       }
@@ -316,6 +338,7 @@ export const withInput =
 
     // Blur event
     input.addEventListener("blur", (e: FocusEvent) => {
+      component.element.classList.remove(pointerClass);
       if (component.states?.updateFocusedState) {
         component.states.updateFocusedState(false);
       }
@@ -419,7 +442,7 @@ export const withInput =
 
   // Initialize event listeners after structure is ready
   setTimeout(() => {
-    setupEventListeners();
+    if (!resources.destroyed) setupEventListeners();
   }, 0);
 
   // Return enhanced component with input features
