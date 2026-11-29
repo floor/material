@@ -204,3 +204,45 @@ export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, childr
   const tag = `${prefix}-${TAG}`;
   return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
 }
+
+type Framework = "react" | "vue" | "solid";
+type BridgeRender = (tag: string, ...args: unknown[]) => unknown;
+type Bridge = Partial<Record<Framework, BridgeRender>>;
+type InstalledAnswer = { readonly tags: Set<string>; readonly render: BridgeRender };
+
+const globals = globalThis as unknown as Record<symbol, unknown>;
+const installed = new Map<Framework, WeakMap<BridgeRender, InstalledAnswer>>();
+
+function installAnswer(framework: Framework, tag: string): void {
+  const bridge = globals[Symbol.for("mtrl.ssr")] as Bridge | undefined;
+  const base = bridge?.[framework];
+  if (!bridge || !base) return;
+
+  let answers = installed.get(framework);
+  if (!answers) {
+    answers = new WeakMap();
+    installed.set(framework, answers);
+  }
+  let answer = answers.get(base);
+  if (!answer) {
+    const tags = new Set<string>();
+    const render: BridgeRender = (name, ...args) => {
+      if (!tags.has(name)) return base(name, ...args);
+      if (framework === "vue") return "";
+      return framework === "solid" ? args[1] : undefined;
+    };
+    answer = { tags, render };
+    answers.set(base, answer);
+    answers.set(render, answer);
+  }
+  answer.tags.add(tag);
+  bridge[framework] = answer.render;
+}
+
+// Opt-in adapter entries read the writer during server rendering. The writer
+// imports no shared SSR bridge and never changes the default shadow renderer.
+globals[Symbol.for("mtrl.scaffold.ssr")] = {
+  root: scaffoldRoot,
+  pageStyle: scaffoldPageStyle,
+  install: installAnswer,
+};

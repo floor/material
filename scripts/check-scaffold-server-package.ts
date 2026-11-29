@@ -114,6 +114,58 @@ await run(["node", nodeScript], directory);
 const bundled = await Bun.build({ entrypoints: [bundleEntry], target: "node", format: "esm", outdir: directory, naming: "policy-bundle.mjs", packages: "bundle" });
 assert(bundled.success, String(bundled.logs));
 await run(["node", bundleOut], directory);
+const writerEntry = join(directory, "writer.ts");
+await writeFile(writerEntry, `
+import "material/components/scaffold/server";
+import assert from "node:assert/strict";
+const writer = globalThis[Symbol.for("mtrl.scaffold.ssr")];
+assert.equal(typeof writer?.root, "function", "a bare server import registers its root writer");
+assert.equal(typeof globalThis[Symbol.for("mtrl.ssr")], "undefined", "the writer loads no default bridge");
+assert(writer.root({ pane: "detail" }).includes('data-pane="detail"'));
+`);
+const writerBundle = await Bun.build({
+  entrypoints: [writerEntry], target: "node", format: "esm", outdir: directory, naming: "writer.mjs",
+});
+assert(writerBundle.success, String(writerBundle.logs));
+await run(["node", writerBundle.outputs[0]!.path], directory);
+
+const { build: viteBuild } = await import("vite");
+const viteWriter = async (name: string): Promise<string> => {
+  const result = await viteBuild({
+    root: directory, configFile: false, envFile: false, logLevel: "error",
+    ssr: { noExternal: ["material"] },
+    build: {
+      ssr: writerEntry, write: false, minify: false,
+      rolldownOptions: { cwd: directory, output: { codeSplitting: false } },
+    },
+  });
+  assert(!("on" in result), "Unexpected Vite watcher");
+  const chunks = (Array.isArray(result) ? result : [result]).flatMap(output =>
+    output.output.filter(chunk => chunk.type === "chunk"));
+  assert.equal(chunks.length, 1, "the writer test is one server chunk");
+  const output = join(directory, name);
+  await writeFile(output, chunks[0]!.code);
+  return output;
+};
+await run(["node", await viteWriter("writer-vite.mjs")], directory);
+
+// The installed manifest is a scratch copy. Removing the declaration must
+// drop the import when a bundler honors sideEffects.
+const manifestFile = join(installed, "package.json");
+const manifestText = readFileSync(manifestFile, "utf8");
+const manifest = JSON.parse(manifestText) as { sideEffects: string[] };
+const effect = "**/components/scaffold/server.js";
+assert(manifest.sideEffects.includes(effect));
+try {
+  manifest.sideEffects = manifest.sideEffects.filter(path => path !== effect);
+  await writeFile(manifestFile, JSON.stringify(manifest));
+  const withoutEffect = await viteWriter("writer-vite-without-effect.mjs");
+  await assert.rejects(run(["node", withoutEffect], directory), /a bare server import registers its root writer/);
+} finally {
+  await writeFile(manifestFile, manifestText);
+}
+console.log("ok writer registration: Bun and Vite/Rolldown keep the bare import; Vite removes it without sideEffects");
+
 const shipped = readFileSync(join(installed, "dist/components/scaffold/server.js"));
 console.log(`ok packed policy: Node ESM and a bundled server build; dist/components/scaffold/server.js ${shipped.length} B raw / ${gzipSync(shipped, { level: 9 }).length} B gzip, its own policy read included`);
 console.log(`ok scaffold server package: rejects the tag under two prefixes, absent from ${WITHOUT.length} default files, its own entry renders`);

@@ -16,6 +16,54 @@ afterEach(() => {
   configureHTML(null);
 });
 
+test("importing the scaffold server entry registers its own root writer", () => {
+  const globals = globalThis as unknown as Record<symbol, { root?: typeof scaffoldRoot } | undefined>;
+  const writer = globals[Symbol.for("mtrl.scaffold.ssr")];
+  expect(writer?.root).toBe(scaffoldRoot);
+});
+
+test("the writer wraps only the requested framework and prefix", () => {
+  type Render = (tag: string, props?: unknown, children?: unknown, prefix?: unknown) => unknown;
+  const globals = globalThis as unknown as Record<symbol, unknown>;
+  const key = Symbol.for("mtrl.ssr");
+  const previous = globals[key];
+  const writer = globals[Symbol.for("mtrl.scaffold.ssr")] as {
+    install(framework: "react" | "vue" | "solid", tag: string): void;
+  };
+  const base: Render = (tag, props, children, prefix) => [tag, props, children, prefix];
+  const bridge = { shadow: base, react: base, vue: base, solid: base };
+  globals[key] = bridge;
+  try {
+    writer.install("react", "m-scaffold");
+    const answer = bridge.react;
+    writer.install("react", "x-scaffold");
+    expect(bridge.react).toBe(answer);
+    expect(bridge.react("m-scaffold")).toBeUndefined();
+    expect(bridge.react("x-scaffold")).toBeUndefined();
+    expect(bridge.react("x-button", { id: "save" }, "Save", "x"))
+      .toEqual(base("x-button", { id: "save" }, "Save", "x"));
+    expect(bridge.shadow).toBe(base);
+    expect(bridge.vue).toBe(base);
+    expect(bridge.solid).toBe(base);
+
+    const replacement: Render = () => "replacement";
+    bridge.react = replacement;
+    writer.install("react", "m-scaffold");
+    expect(bridge.react("m-scaffold")).toBeUndefined();
+    expect(bridge.react("m-button")).toBe("replacement");
+
+    writer.install("vue", "m-scaffold");
+    writer.install("solid", "m-scaffold");
+    const children = { t: "<div>children</div>" };
+    expect(bridge.vue("m-scaffold", {}, children, "m")).toBe("");
+    expect(bridge.solid("m-scaffold", {}, children, "m")).toBe(children);
+    expect(bridge.shadow).toBe(base);
+  } finally {
+    if (previous === undefined) delete globals[key];
+    else globals[key] = previous;
+  }
+});
+
 describe("the registered stylesheet is raw text", () => {
   test("a replacement sheet is written as the root's style, unchanged", () => {
     registerStyles({ scaffold: "x{y:z}" });
