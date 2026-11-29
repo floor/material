@@ -116,6 +116,16 @@ Node and Bun use the server entries. Under the `workerd` and `worker` export con
 
 Wrangler selects `workerd`. For Vite webworker SSR, set `ssr.target: "webworker"` and `ssr.noExternal: ["material"]`; also set `ssr.resolve.conditions: ["workerd", "worker", "browser"]` so default webworker browser conditions do not select the stub. CI checks the packed package and four framework renders in pinned workerd without Node compatibility. Guide: [md3.io/docs/server-rendering](https://md3.io/docs/server-rendering/).
 
+With declarative shadow DOM the server's markup shows the component before its script arrives, and a person can use its inputs. What they change there is lost when the element upgrades: focus is lost, and edited values return to the server defaults. This is about the controls a component builds; a native input the app slots in keeps its node, focus and text.
+
+Measured in 3.16.13 and 3.17.0-next.2, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. A composition in progress may be interrupted at the upgrade. Controls that need script, such as sliders, do not respond yet.
+
+A navigation bar or rail now restores focus to the same enabled destination when focus hasn't moved elsewhere. A scrolled rail also keeps its place.
+
+A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
+
+Load the element code as early as possible; for a form that must work without script, use native controls until then.
+
 ## Themes
 
 The baseline theme applies by default and follows the system light or dark preference. Eleven more are in the full stylesheet, each in light and dark, with three contrast levels:
@@ -138,7 +148,7 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.3 kB |
 | `createButton`, without code splitting (the progress indicator included) | 14.9 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.5 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 140.2 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 140.5 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.5 kB |

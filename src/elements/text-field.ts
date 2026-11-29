@@ -36,6 +36,20 @@ export type TextFieldElementComponent = TextFieldComponent & {
   select: () => void;
 };
 
+const passwordFields = new WeakSet<HTMLElement>();
+const passwordType = (type: unknown): boolean =>
+  typeof type === "string" && type.trim().toLowerCase() === "password";
+
+const acceptsState = (host: HTMLElement, component: TextFieldElementComponent | null): boolean => {
+  // A revealed password remains outside browser form-restoration state.
+  // The host carries that decision across rebuilds of its native input.
+  if (component?.input.type === "password" || passwordType(host.getAttribute("type")) ||
+      (!component && passwordType(Object.getOwnPropertyDescriptor(host, "type")?.value))) {
+    passwordFields.add(host);
+  }
+  return !passwordFields.has(host);
+};
+
 const create = (config: TextFieldConfig): TextFieldElementComponent => {
   const field = createTextField(config);
   const input = field.input;
@@ -159,7 +173,8 @@ const textFieldSpec = {
     control: (c) => c.input,
     events: ["input", "change"],
     activate: (c) => c.input.focus(),
-    state: (c) => c.getValue(),
+    state: (c, host) => acceptsState(host, c) ? c.getValue() : null,
+    acceptsState,
     restore: (c, state) => void c.setValue(state),
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },

@@ -56,6 +56,13 @@ const server = Bun.serve({
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/+/, "");
     if (path === "__commit") return new Response(await headSha, { headers: { "Content-Type": "text/plain" } });
+    // This example also imports a local framework peer.
+    if (path === "test/pages/components/solid-forms/example.js") {
+      const bundle = await Bun.build({ entrypoints: [resolve(root, path)], target: "browser" });
+      return bundle.success
+        ? new Response(bundle.outputs[0], { headers: { "Content-Type": "text/javascript; charset=utf-8" } })
+        : new Response("Build the package and install development dependencies before opening the Solid forms example.", { status: 500 });
+    }
     // The index is the test-pages directory. `/` opens it.
     if (path === "" || path === "test/pages") return Response.redirect(`${url.origin}/test/pages/${url.search}`, 308);
     // A directory route without its slash makes the browser resolve relative

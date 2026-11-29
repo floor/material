@@ -36,6 +36,33 @@ for (const kind of ["standard", "connected"]) {
     ).join(" / "),
   });
 }
+
+const states = section(main, "States");
+const pressed = [];
+scenario(states, {
+  title: "Connected pressed corners by size",
+  lookFor: "the middle button's resting inner corner and its pressed corner",
+  expected: "resting 4, 8, 8, 16 and 20 px; pressed 4, 4, 4, 12 and 16 px",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const size of ["xs", "s", "m", "l", "xl"]) {
+      const { element } = createButtonGroup({
+        kind: "connected", size, buttons: [{ text: "A" }, { text: "B" }, { text: "C" }],
+      });
+      pressed.push({ size, button: element.querySelector(".mtrl-button-group__button--middle") });
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => pressed.map(({ size, button }) => {
+    button.style.transitionDuration = "0s";
+    const resting = getComputedStyle(button).borderTopLeftRadius;
+    button.classList.add("mtrl-button--active");
+    const held = getComputedStyle(button).borderTopLeftRadius;
+    button.classList.remove("mtrl-button--active");
+    return `${size} resting ${resting} pressed ${held}`;
+  }).join(" / "),
+});
 </script>
 </body>
 </html>
