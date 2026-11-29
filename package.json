@@ -607,6 +607,7 @@
     "card-state-layers:check": "bun run scripts/check-card-state-layers.ts",
     "card-names:check": "bun run scripts/check-card-names.ts",
     "card-actions-gap:check": "bun run scripts/check-elements.ts card-actions-gap && bun run scripts/check-elements.ts card-actions-gap --webkit",
+    "card-vertical-actions:check": "bun run scripts/check-card-vertical-actions.ts",
     "browser-settle:check": "bun run scripts/check-browser-settle.ts",
     "menu-item-checked:check": "bun run scripts/check-menu-item-checked.ts",
     "menu-focus-ring:check": "bun run scripts/check-menu-focus-ring.ts",
