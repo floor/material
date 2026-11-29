@@ -891,13 +891,17 @@ describe("the waiting roots: what a change to the pass must keep", () => {
   };
   type Module = typeof import("../../../src/core/dom/direction");
   /**
-   * A copy of the module for one test. A test that drops a message leaves its
-   * copy with a chain of steps that never ends, which would decide what the
-   * tests after it see.
+   * A copy of the module for one invocation. A test that drops a message leaves
+   * its copy with a chain of steps that never ends, which would decide what the
+   * tests after it see — and a rerun of the same test is a test after it, so the
+   * specifier has to differ on every call, not only per test name.
    */
   const copy = async (name: string): Promise<Module> => {
-    const specifier = `../../../src/core/dom/direction?${name}`;
-    return await import(specifier) as Module;
+    // The counter lives on the global object: a rerun re-evaluates this file, which
+    // resets a module-level one, while the import cache that made the bug survives.
+    const seen = globalThis as { __directionCopies?: number };
+    seen.__directionCopies = (seen.__directionCopies ?? 0) + 1;
+    return await import(`../../../src/core/dom/direction?${name}-${seen.__directionCopies}`) as Module;
   };
   /** `count` roots kept detached past their task, in the order they wait. */
   const waitingRoots = async (count: number, module: Module = own) => {
@@ -1011,6 +1015,10 @@ describe("the waiting roots: what a change to the pass must keep", () => {
 
   test("after one lost message, two late roots in turn are read by the callbacks alone", async () => {
     const { other, inner, roots, release } = await waitingRoots(300, await copy("lost"));
+    // The pass the setup may still owe (its settle runs in a microtask) finishes on the
+    // real channel before the fake one is installed, so the messages this test drops are
+    // its own and the late root cannot be read by a chain that started before it.
+    await idle();
     const channel = holdChannel();
     try {
       let lost = 0;
@@ -1035,6 +1043,7 @@ describe("the waiting roots: what a change to the pass must keep", () => {
   test("a lost message and the wall clock set back an hour: the late root is still read", async () => {
     const { other, inner, roots, release } = await waitingRoots(300, await copy("clock"));
     const late = roots[299]!;
+    await idle();
     const channel = holdChannel();
     const realDate = Date.now;
     try {
@@ -1086,8 +1095,11 @@ describe("the waiting roots: what a change to the pass must keep", () => {
         expect(checks.count() - before).toBeLessThanOrEqual(256);
       }
 
-      // The newer pass is intact: its messages alone, with no further change, read the root.
-      for (let step = 0; step < 20 && channel.held.length; step++) channel.held.shift()!();
+      // The newer pass is intact: its messages alone, with no further change, read the
+      // root. Each delivery checks at least one of the waiting roots, so the pool's size
+      // bounds the deliveries it can take; a fixed count would stop short whenever the
+      // per-delivery bound is lowered.
+      for (let step = 0; step < roots.length && channel.held.length; step++) channel.held.shift()!();
       expect(marks(roots[598]!)).toBe("mtrl-rtl");
       expect(channel.held.length).toBe(0);
     } finally {
