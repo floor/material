@@ -41,6 +41,7 @@ import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { componentStyles } from "./style-manifest";
 import { optInElementStyleModule } from "./build-styles";
+import { serverEntryProblems } from "./identity-server-entry";
 
 const sole = (directory: string): string => {
   const tarballs = readdirSync(directory).filter(name => name.endsWith(".tgz"));
@@ -216,9 +217,11 @@ const optInMember = (member: string): string | undefined => {
 // exactly `scripts/check-<name>-server.ts`. Refused, and each is a negative case
 // this allowance must keep failing: the same key on a default component, a key
 // whose targets are not that module, a module file at that path that the export
-// map never names, and a script that runs anything else.
+// map never names, and a script that runs anything else. The allowance is for a
+// key new over the base: once the server subpath is packed on the base its own
+// bytes and script are frozen like every other member.
 const serverEntries = new Set(optInEntries
-  .filter(([name]) => Object.hasOwn(branchExports, `./components/${name}/server`))
+  .filter(([name]) => Object.hasOwn(branchExports, `./components/${name}/server`) && !Object.hasOwn(mainExports, `./components/${name}/server`))
   .map(([name]) => name));
 const SERVER_MEMBER = /^dist\/components\/([\w-]+)\/server(?:\.js|\.d\.ts)$/;
 const serverMemberOf = (member: string): string | undefined => {
@@ -309,6 +312,15 @@ for (const key of Object.keys(branchExports)) {
   }
 }
 const branchScripts = (branchPkg.scripts ?? {}) as Record<string, unknown>;
+// A declared opt-in entry's server subpath ships complete: its module, its
+// declaration and its own check script, all or none (scripts/identity-server-entry.ts,
+// with one case per refused shape in test/build/catalogue-server-entry.test.ts).
+for (const problem of serverEntryProblems({
+  exports: Object.fromEntries(Object.entries(branchExports).filter(([key]) => !Object.hasOwn(mainExports, key))),
+  scripts: branchScripts,
+  members: new Set(branch.keys()),
+  optIn: new Set(optInEntries.map(([name]) => name)),
+})) problems.push(problem);
 const mainScripts = (mainPkg.scripts ?? {}) as Record<string, unknown>;
 for (const key of Object.keys(mainScripts)) {
   if (!Object.hasOwn(branchScripts, key)) {
