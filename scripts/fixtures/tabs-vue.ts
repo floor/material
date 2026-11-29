@@ -1,14 +1,13 @@
 // The Vue adapter over the tabs element: the `scrollable` prop, false then
-// true then false again. Boolean values only: unsetting the prop to undefined
-// is a known adapter fault, filed apart, and this fixture never does it.
+// true, false again, and finally undefined to restore the default.
 import { createApp, defineComponent, h, onMounted, ref } from "vue";
 import { MTab, MTabs } from "../../dist/vue/index.js";
 
 const App = defineComponent(() => {
-  const scrollable = ref(false);
+  const scrollable = ref<boolean | undefined>(false);
   onMounted(() => {
     (window as unknown as { api?: unknown }).api = {
-      setScrollable: (value: boolean) => {
+      setScrollable: (value: boolean | undefined) => {
         scrollable.value = value;
       },
     };

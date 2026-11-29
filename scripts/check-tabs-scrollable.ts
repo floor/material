@@ -14,7 +14,7 @@
  * 2. fixed with icons: the row is 64px tall (48px without).
  * 3. the attribute set and removed at runtime: the row changes, the selection
  *    follows `value`, the rebuild fires no `change`.
- * 4. absent, empty and `"true"`: the scrollable row, unchanged.
+ * 4. absent, empty and `"true"`: the scrollable row and a true property.
  * 5. right to left: the fixed row mirrors, the tabs keep equal widths.
  * 6. five fixed tabs at a 320px viewport: the row keeps each tab's 90px
  *    minimum and is 450px wide, extending past the container and the viewport;
@@ -25,7 +25,8 @@
  * 8. the server render: the attribute in the markup, the fixed shadow in the
  *    server's own sheet, hydration changing nothing.
  * 9. the React adapter: `scrollable={false}` writes the attribute, a re-render
- *    with true writes "" and the scroll row comes back.
+ *    with true writes "" and the scroll row comes back. Clearing the Vue prop
+ *    removes the attribute and restores the scrollable default.
  *
  *   bun run build && bun run scripts/check-tabs-scrollable.ts
  */
@@ -78,8 +79,7 @@ const reactJs = await reactBuild.outputs[0]!.text();
 
 // The other three adapters, each bundled as its own app's build bundles it:
 // Vue through its dev defines, Solid through babel-preset-solid, Svelte through
-// the compiler. The Vue fixture keeps the prop boolean: unsetting it to
-// undefined is a known adapter fault, filed apart, and is not exercised here.
+// the compiler.
 const vueDefines = {
   "process.env.NODE_ENV": '"development"',
   __VUE_OPTIONS_API__: "true",
@@ -178,6 +178,7 @@ type Reading = {
   lefts: number[];
   widths: number[];
   scroll: boolean;
+  scrollable: boolean | null;
   scrollPart: boolean;
   rowHeight: number;
   truncation: number;
@@ -186,7 +187,7 @@ type Reading = {
 };
 
 const read = (page: Page): Promise<Reading> => page.evaluate(() => {
-  const host = document.getElementById("tabs") as HTMLElement & { shadowRoot: ShadowRoot; value?: string | null };
+  const host = document.getElementById("tabs") as HTMLElement & { shadowRoot: ShadowRoot; scrollable: boolean | null; value?: string | null };
   const surface = host.shadowRoot;
   const row = surface.querySelector<HTMLElement>(".mtrl-tabs")!;
   const tabs = [...surface.querySelectorAll<HTMLElement>('[role="tab"]')];
@@ -198,6 +199,7 @@ const read = (page: Page): Promise<Reading> => page.evaluate(() => {
     lefts: tabs.map((tab) => Math.round(box(tab).left)),
     widths: tabs.map((tab) => Math.round(box(tab).width)),
     scroll: !!surface.querySelector(".mtrl-tabs__scroll"),
+    scrollable: host.scrollable,
     scrollPart: !!surface.querySelector('[part~="scroll"]'),
     rowHeight: Math.round(box(row).height),
     truncation: labels.filter((label) => label.scrollWidth > label.clientWidth + 1).length,
@@ -237,6 +239,7 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       const row = await read(fixed.page);
       expectFixed(row, "fixed");
       for (const width of row.widths) assert.ok(Math.abs(width - 200) <= 1, `fixed: equal division, widths ${row.widths}`);
+      assert.equal(row.scrollable, false, "fixed: the property reads false");
       assert.equal(row.rowHeight, 48, "fixed: the row is 48px tall");
       assert.deepEqual(fixed.errors, [], "fixed: no page errors");
       await fixed.page.close();
@@ -273,6 +276,7 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       await runtime.page.waitForTimeout(100);
       const restored = await read(runtime.page);
       assert.equal(restored.scroll, true, "runtime off: the scroll row is back");
+      assert.equal(restored.scrollable, true, "runtime off: removing the attribute restores the default property");
       assert.equal(restored.value, "t", "runtime off: the live selection is still the second tab");
       assert.equal(await runtime.page.evaluate(() => (window as unknown as { changes: number }).changes), 0, "runtime: the rebuilds fire no change");
       await runtime.page.close();
@@ -282,6 +286,7 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
         const plain = await open(mode === null ? "" : `scrollable=${mode}`);
         const scrollable = await read(plain.page);
         const what = mode === null ? "absent" : mode === "" ? "empty" : "true";
+        assert.equal(scrollable.scrollable, true, `${what}: the property reads true`);
         assert.equal(scrollable.scroll, true, `${what}: the scroll container exists`);
         assert.equal(scrollable.scrollPart, true, `${what}: the scroll part exists`);
         assert.equal(scrollable.direction, "column", `${what}: the root stays a column`);
@@ -340,8 +345,7 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
 
       // 9. The four adapters, each passing the prop as a boolean-value in both
       // directions: false -> "false" and the fixed row, true -> "" and the
-      // scroll row, false again -> "false". The Vue fixture never unsets the
-      // prop to undefined (a known adapter fault, filed apart).
+      // scroll row, false again -> "false". Vue also clears the prop.
       const state = (target: Page, id: string) => target.evaluate((id: string) => {
         const host = document.getElementById(id) as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
         const row = host?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tabs");
@@ -369,6 +373,11 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
           await tab.waitForFunction((id: string) => document.getElementById(id)?.getAttribute("scrollable") === "false", id, { timeout: 5000 });
           const fixedBack = await state(tab, id);
           assert.deepEqual(fixedBack, { attribute: "false", scroll: false, direction: "row" }, `${name}: false again writes "false" and the fixed row returns`);
+          if (name === "vue") {
+            await tab.evaluate(() => (window as unknown as { api: { setScrollable: (value: undefined) => void } }).api.setScrollable(undefined));
+            await tab.waitForFunction((id: string) => !document.getElementById(id)?.hasAttribute("scrollable"), id, { timeout: 5000 });
+            assert.deepEqual(await state(tab, id), { attribute: null, scroll: true, direction: "column" }, "vue: clearing restores the scrollable row");
+          }
         } finally {
           await tab.close();
         }
