@@ -497,6 +497,74 @@ try {
     checked += 9;
   }
 
+  // The same table with the call inside the observer's own listener, where the
+  // width's answer is taken before any listener runs: a silent write neither
+  // creates nor removes the width's change, a reporting call is the last word,
+  // and a fit that changed nothing in the panes stays quiet.
+  {
+    const listener = async (call: "setPane" | "show"): Promise<{ log: string[]; visible: string[] }> => {
+      const run = await open({ frame: 900 });
+      await run.page.evaluate((call: string) => {
+        const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+        if (call === "setPane") scaffold.on("sizechange", () => { scaffold.setPane("detail"); });
+        else scaffold.on("sizechange", () => { scaffold.show("detail"); });
+      }, call);
+      await run.resize(700);
+      const result = { log: await run.log(), visible: (await run.read()).visible };
+      await run.page.close();
+      return result;
+    };
+    // One pane through the fit change: the width changed nothing in the panes.
+    const silentSame = await (async () => {
+      const run = await open({ frame: 700 });
+      await run.page.evaluate(() => {
+        const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+        scaffold.on("sizechange", () => { scaffold.setPane("detail"); });
+      });
+      await run.resize(500);
+      const result = { log: await run.log(), visible: (await run.read()).visible };
+      await run.page.close();
+      return result;
+    })();
+    assert.deepEqual(silentSame, { log: ["sizechange:compact"], visible: ["detail"] }, "a silent write from a size listener, one pane throughout: the size, and no change of panes");
+    // One pane through the fit change, a reporting call: the call's own report is the last word.
+    const shownSame = await (async () => {
+      const run = await open({ frame: 700 });
+      await run.page.evaluate(() => {
+        const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+        scaffold.on("sizechange", () => { scaffold.show("detail"); });
+      });
+      await run.resize(500);
+      const result = { log: await run.log(), visible: (await run.read()).visible };
+      await run.page.close();
+      return result;
+    })();
+    assert.deepEqual(shownSame, { log: ["sizechange:compact", "panechange:detail:detail"], visible: ["detail"] }, "an accepted request from a size listener, one pane throughout: its own report, once");
+    // Two panes narrowing to one, a silent write from the listener: the width's change, with the pane written.
+    const silentFit = await listener("setPane");
+    assert.deepEqual(silentFit, { log: ["sizechange:medium", "panechange:detail:detail"], visible: ["detail"] }, "a silent write from a size listener as the fit hides a pane: the width's change, with the pane written");
+    // The same two panes, the silent write in the resize's task: the same answer.
+    const writeFirst = await open({ frame: 900 });
+    await writeFirst.page.evaluate(() => {
+      const wrap = document.getElementById("wrap") as HTMLElement;
+      wrap.style.width = "700px";
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setPane("detail");
+    });
+    await writeFirst.settle();
+    assert.deepEqual({ log: await writeFirst.log(), visible: (await writeFirst.read()).visible }, { log: ["sizechange:medium", "panechange:detail:detail"], visible: ["detail"] }, "a silent write in the resize's task as the fit hides a pane: the width's change, with the pane written");
+    await writeFirst.page.close();
+    // A resize that changes no pane, the write in its task: nothing at all.
+    const sameFit = await open({ frame: 700 });
+    await sameFit.page.evaluate(() => {
+      (document.getElementById("wrap") as HTMLElement).style.width = "710px";
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setPane("detail");
+    });
+    await sameFit.settle();
+    assert.deepEqual({ log: await sameFit.log(), visible: (await sameFit.read()).visible }, { log: [], visible: ["detail"] }, "a silent write in the task of a resize that changes no pane: nothing, and the detail is shown");
+    await sameFit.page.close();
+    checked += 5;
+  }
+
   // The 320px warning reads the layout width, not the rendered rectangle: a
   // transform on an ancestor changes the rectangle and not the layout.
   {
