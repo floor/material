@@ -1014,3 +1014,202 @@ describe('carousel uncontained accessibility and keyboard navigation', () => {
   });
 });
 
+
+// What a scroll event tells each slide. The layout keeps what a slide was last
+// told as numbers and writes a style only when its own number changes, so
+// these hold it to two things: a carousel scrolled step by step ends where a
+// fresh one scrolled straight there does, and a style whose value did not
+// change is not written again.
+describe('carousel scroll layout: what a slide is told', () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ title: `Slide ${i}` }));
+  const mount = (config: Parameters<typeof createCarousel>[0] = {}) => {
+    const carousel = createCarousel({ slides: many.slice(0, 11), ...config });
+    const scroller = sized(carousel, 800, 500);
+    document.body.append(carousel.element);
+    // A change to the slides is what lays a sized carousel out in JSDOM.
+    carousel.addSlide(many[11]!);
+    const items = [...carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item')];
+    return { carousel, scroller, items };
+  };
+  const scrollTo = (scroller: HTMLElement, position: number, vertical = false) => {
+    if (vertical) scroller.scrollTop = position;
+    else scroller.scrollLeft = position;
+    scroller.dispatchEvent(new dom.window.Event('scroll'));
+  };
+  const told = (item: HTMLElement, vertical = false) => {
+    const numbers = (item.style.transform.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+    return {
+      hidden: item.style.visibility === 'hidden',
+      start: (vertical ? numbers[2] : numbers[1]) ?? 0,
+      inset: Number.parseFloat((item.style.getPropertyValue('--mtrl-carousel-inset').match(/-?\d+(\.\d+)?(e-?\d+)?(?=px)/) ?? ['0'])[0]!),
+      fade: Number.parseFloat(item.style.getPropertyValue('--mtrl-carousel-fade') || '1'),
+    };
+  };
+  const positions = [0, 40, 163, 700, 1500, 2400, 1500, 700, 163, 41, 40, 0, 333, 333, 1200];
+
+  for (const variant of ['multi-browse', 'hero', 'hero-center', 'uncontained', 'full-screen'] as const) {
+    test(`${variant}: scrolled step by step, every slide is where a fresh carousel scrolled straight there puts it`, () => {
+      const vertical = variant === 'full-screen';
+      const stepped = mount({ variant });
+      let shown = 0;
+      for (const position of positions) {
+        scrollTo(stepped.scroller, position, vertical);
+        const fresh = mount({ variant });
+        scrollTo(fresh.scroller, position, vertical);
+        stepped.items.forEach((item, index) => {
+          const a = told(item, vertical);
+          const b = told(fresh.items[index]!, vertical);
+          expect(a.hidden).toBe(b.hidden);
+          if (a.hidden) return;
+          shown++;
+          // A style is rewritten when its value moves by a hundredth of a pixel
+          // (a thousandth, for the fade): no further apart than that step.
+          expect(Math.abs(a.start - b.start)).toBeLessThanOrEqual(0.0101);
+          expect(Math.abs(a.inset - b.inset)).toBeLessThanOrEqual(0.0101);
+          expect(Math.abs(a.fade - b.fade)).toBeLessThanOrEqual(0.0011);
+        });
+        fresh.carousel.destroy();
+        fresh.carousel.element.remove();
+      }
+      expect(shown).toBeGreaterThan(positions.length);
+      stepped.carousel.destroy();
+      stepped.carousel.element.remove();
+    });
+  }
+
+  test('a scroll event that moves nothing writes no style', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 163);
+    const observer = new dom.window.MutationObserver(() => {});
+    for (const item of items) observer.observe(item, { attributes: true, attributeFilter: ['style'] });
+    scrollTo(scroller, 163);
+    scrollTo(scroller, 163);
+    expect(observer.takeRecords().length).toBe(0);
+    observer.disconnect();
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  // getElements() hands the slides out, so a page can write on them. The
+  // styles the layout owns are put right the next time the slide moves, and
+  // when it comes back into view.
+  const spoil = (item: HTMLElement) => {
+    item.style.visibility = 'hidden';
+    item.style.clipPath = 'inset(50%)';
+    item.style.setProperty('--mtrl-carousel-inset', '0 99px');
+    item.style.setProperty('--mtrl-carousel-fade', '0.123');
+  };
+  const owned = (item: HTMLElement) => ({
+    visibility: item.style.visibility,
+    clipPath: item.style.clipPath,
+    inset: item.style.getPropertyValue('--mtrl-carousel-inset'),
+    fade: item.style.getPropertyValue('--mtrl-carousel-fade'),
+  });
+
+  test('a slide that only moves is told its transform, and not its inset or its fade again', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 400);
+    // The slides that are whole: no inset, full fade, and still so 3px further.
+    const whole = items.filter((item) => !told(item).hidden && told(item).inset === 0 && told(item).fade === 1);
+    expect(whole.length).toBeGreaterThan(0);
+    const before = whole.map((item) => item.style.transform);
+    const writes: string[] = [];
+    for (const item of whole) {
+      const setProperty = item.style.setProperty.bind(item.style);
+      item.style.setProperty = (name: string, value: string | null, priority?: string) => {
+        writes.push(name);
+        setProperty(name, value, priority);
+      };
+    }
+    scrollTo(scroller, 403);
+    const moved = whole.filter((item, index) => item.style.transform !== before[index] && told(item).inset === 0 && told(item).fade === 1);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(writes).toEqual([]);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  test('styles written on a slide from outside are put right when the slide comes back into view', () => {
+    const { carousel, scroller, items } = mount();
+    const last = items[items.length - 1]!;
+    scrollTo(scroller, 1500);
+    const atEnd = owned(last);
+    expect(atEnd.visibility).toBe('');
+    spoil(last);
+    scrollTo(scroller, 0);
+    expect(last.style.visibility).toBe('hidden');
+    last.style.clipPath = 'inset(50%)';
+    scrollTo(scroller, 1500);
+    expect(owned(last)).toEqual(atEnd);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  // What a slide is told, written out by hand: the figures are the same with
+  // the layout as it was before numbers replaced the string key, read once
+  // from both. Each write the layout makes has a value here that no code in
+  // the library computed for this test.
+  const expected: Array<[variant: 'multi-browse' | 'hero' | 'full-screen', position: number, slides: Array<[start: number, inset: number, fade: string]>]> = [
+    ['multi-browse', 400, [[-164.2, 135, '0.015'], [-59.5, 52.5, '0.617'], [176, 0, '1.000'], [429.78, 34.22, '0.750'], [590.89, 92.67, '0.324'], [658.61, 127.61, '0.069']]],
+    ['hero', 300, [[-153.55, 146.45, '0.609'], [244.53, 215.47, '0.425'], [423.97, 365.08, '0.026'], [483, 371, '0.011']]],
+    ['full-screen', 250, [[-131.3, 118.7, '0.516'], [139.7, 126.3, '0.484'], [297.6, 245, '0.000']]],
+  ];
+  for (const [variant, position, slides] of expected) {
+    test(`${variant} at ${position}: each slide's transform, clip, inset and fade are the expected ones`, () => {
+      const vertical = variant === 'full-screen';
+      const { carousel, scroller, items } = mount({ variant });
+      scrollTo(scroller, position, vertical);
+      const numbers = (text: string): number[] => (text.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+      slides.forEach(([start, inset, fade], index) => {
+        const item = items[index]!;
+        expect(item.style.visibility).toBe('');
+        // translate3d(x, y, 0): the axis that moves, and nothing on the other.
+        expect(item.style.transform.startsWith('translate3d(')).toBe(true);
+        const [, x, y] = numbers(item.style.transform) as [number, number, number];
+        expect(vertical ? y : x).toBeCloseTo(start, 2);
+        expect(vertical ? x : y).toBe(0);
+        // The custom property: `0 <inset>px`, or `<inset>px 0` when vertical.
+        const property = item.style.getPropertyValue('--mtrl-carousel-inset');
+        expect(property.endsWith(vertical ? 'px 0' : 'px')).toBe(true);
+        expect(property.startsWith('0 ')).toBe(!vertical);
+        expect(numbers(vertical ? property.replace(/ 0$/, '') : property.replace(/^0 /, ''))[0]).toBeCloseTo(inset, 2);
+        // The clip: none for a whole slide, else the same inset on the scroll axis.
+        if (inset === 0) {
+          expect(item.style.clipPath).toBe('');
+        } else {
+          expect(item.style.clipPath.startsWith(vertical ? 'inset(' : 'inset(0 ')).toBe(true);
+          expect(item.style.clipPath).toContain(vertical ? 'px 0 round ' : 'px round ');
+          expect(numbers(item.style.clipPath.slice(vertical ? 6 : 8).split('px')[0]!)[0]).toBeCloseTo(inset, 2);
+        }
+        expect(item.style.getPropertyValue('--mtrl-carousel-fade')).toBe(fade);
+      });
+      carousel.destroy();
+      carousel.element.remove();
+    });
+  }
+
+  test('a slide out of view is hidden, and one in view is not', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 0);
+    expect(items[0]!.style.visibility).toBe('');
+    expect(items[items.length - 1]!.style.visibility).toBe('hidden');
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  test('a slide that leaves the view and comes back is shown again where it was', () => {
+    const { carousel, scroller, items } = mount();
+    // The last slide: out of view at the start, in view at the end.
+    const last = items[items.length - 1]!;
+    expect(told(last).hidden).toBe(true);
+    scrollTo(scroller, 1500);
+    const atEnd = told(last);
+    expect(atEnd.hidden).toBe(false);
+    scrollTo(scroller, 0);
+    expect(told(last).hidden).toBe(true);
+    scrollTo(scroller, 1500);
+    expect(told(last)).toEqual(atEnd);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+});
