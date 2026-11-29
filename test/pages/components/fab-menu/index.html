@@ -51,6 +51,23 @@ scenario(states, {
 });
 
 const interaction = section(main, "Interaction");
+let escapeMenu;
+let closes = 0;
+scenario(interaction, {
+  title: "Escape after opening the list with a pointer",
+  lookFor: "Click the FAB, then press Escape.",
+  expected: "The list closes once, and focus stays on the FAB.",
+  measure: () => JSON.stringify({
+    open: escapeMenu.isOpen(),
+    fabFocused: document.activeElement === escapeMenu.fab,
+    closeEvents: closes,
+  }),
+  mount: (body) => {
+    escapeMenu = mount(body, "none", false, "list");
+    escapeMenu.on("close", () => closes++);
+  },
+});
+
 scenario(interaction, {
   title: "Long list: fit then shift",
   lookFor: "the menu fits the window; when it cannot, it shifts just enough",

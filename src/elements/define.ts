@@ -26,6 +26,7 @@ import { PREFIX } from "../core/config";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
 import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles } from "./styles";
+import type { Kept, Keeping } from "./keep";
 
 /** The part of a component the element relies on. */
 export interface ElementComponent {
@@ -185,6 +186,12 @@ export interface ElementSpec<C extends ElementComponent> {
    * falls back to recreating.
    */
   observeChildren?: boolean | ((host: ElementHost<C>, component: C) => boolean);
+  /**
+   * What the element keeps when it is defined over server-rendered markup a
+   * person has already used: focus on a control the component can name by a
+   * stable key, and the offsets of its own scrollers: `keeping()` of `keep.ts`.
+   */
+  keep?: Keeping;
 }
 
 export interface DefineOptions {
@@ -423,6 +430,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #pending = new Map<string, unknown>();
     #restoreState: string | null = null;
+    #kept: Kept | null = null;
     #silent = 0;
     /** The model was changed by the user or by script: its attributes no longer move it. */
     #dirty = false;
@@ -438,6 +446,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     constructor() {
       super();
+      // A declarative root is emptied by attachShadow: note first what the
+      // person did in it. An element created by script has none.
+      const declared = spec.keep ? this.shadowRoot : null;
+      if (declared && spec.keep) this.#kept = spec.keep.capture(declared);
       this.attachShadow({ mode: "open", delegatesFocus: true });
       this.internals = spec.form && typeof this.attachInternals === "function" ? this.attachInternals() : null;
       if (backed.length) {
@@ -722,6 +734,13 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
 
       this.#syncForm();
+
+      // The first build over server markup: back on the new nodes what was noted.
+      const kept = this.#kept;
+      if (kept && spec.keep) {
+        this.#kept = null;
+        spec.keep.restore(root, kept);
+      }
     }
 
     /**

@@ -120,6 +120,8 @@ With declarative shadow DOM the server's markup shows the component before its s
 
 Measured in 3.16.13 and 3.17.0-next.2, in Chromium, Firefox and WebKit, with plain markup and the four framework bridges. A composition in progress may be interrupted at the upgrade. Controls that need script, such as sliders, do not respond yet.
 
+A navigation bar or rail now restores focus to the same enabled destination when focus hasn't moved elsewhere. A scrolled rail also keeps its place.
+
 A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
 
 Load the element code as early as possible; for a form that must work without script, use native controls until then.
