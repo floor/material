@@ -232,6 +232,11 @@ export function buildModules(outdir: string, graph?: CatalogueInputGraph) {
       // banners stay: `stripShippedModules` removes indentation and blank lines
       // afterwards and never reprints, so stack traces still name the code.
       text = stripRuntimeComments(filename, text);
+      // The scaffold's server entry reads its stylesheet from the registry, as
+      // the default server entry reads the elements' CSS: importing its own
+      // opt-in module first fills it, so a consumer needs no setup. The text is
+      // written by buildStyles; this entry is the only consumer of that file.
+      if (member === "components/scaffold/server.js") text = 'import "../../elements/css/scaffold.js";\n' + text;
     }
     if (filename.endsWith(".d.ts")) {
       // Keep the public hover cut before the reachability pass removes
