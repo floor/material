@@ -1,0 +1,3 @@
+Section: Fixed
+
+**Card actions spacing.** The actions row spaced its children with margins on `> *`; in the element the only child is the `display: contents` slot, so two actions had no gap and sat 8 dp from the edge instead of 16 dp, and the framework wrappers' `display: contents` span had the same result. The gap and the side inset now belong to the container (`column-gap: 8px`, 16 dp inline padding), so the element carries the factory's 8 dp between actions and 16 dp to the edge; the vertical and full-bleed variants keep the factory's geometry and a wrapped row keeps the factory's 0 dp between rows. 16 dp is the card's own left/right padding (m3.material.io/components/cards/specs, "Measurements").
