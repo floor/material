@@ -20,7 +20,6 @@ import { paintNamedIcon } from "./structure";
 import { hideFromTopLayer, showInTopLayer, onModalEscape, type ModalEscape } from "../../../core/dom/layer";
 import { activeElementOf } from "../../../core/dom/focus";
 import { effectiveZoom } from "../../../core/dom/zoom";
-import { shadowHost } from "../../../core/dom/shadow-host";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 /**
  * Adds state management features to the search component
@@ -88,16 +87,9 @@ export const withStates =
     if (!surface) return;
     const box = component.element.getBoundingClientRect();
     // The rect is in viewport pixels, while the fixed surface takes lengths
-    // in its own zoomed space. Its zoom can differ from the bar's.
-    let zoom = effectiveZoom(surface);
-    const nativeZoom = (surface as Element & { currentCSSZoom?: number }).currentCSSZoom;
-    if (!(typeof nativeZoom === "number" && nativeZoom > 0)) {
-      // The computed-style fallback walks parentElement, so cross each
-      // shadow boundary to include the host and its ancestors.
-      for (let host = shadowHost(surface.getRootNode()); host; host = shadowHost(host.getRootNode())) {
-        zoom *= effectiveZoom(host);
-      }
-    }
+    // in its own zoomed space. Its zoom can differ from the bar's, and the
+    // helper reads it across shadow boundaries on either path.
+    const zoom = effectiveZoom(surface);
     surface.style.setProperty(property("top"), `${box.top / zoom}px`);
     surface.style.setProperty(property("left"), `${box.left / zoom}px`);
     surface.style.setProperty(property("width"), `${box.width / zoom}px`);

@@ -67,6 +67,7 @@ export const GROUPS: readonly Group[] = [
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check"] },
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check"] },
   { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
+  { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check"] },
   { group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" },
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check"] },
@@ -164,6 +165,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "boolean-value-default:check": ["card", "snackbar", "tooltip"],
   "search-input-focus:check": ["search"],
   "search-zoom:check": ["search"],
+  "zoom-shadow:check": ["menu", "tooltip", "carousel"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };

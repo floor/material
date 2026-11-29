@@ -16,6 +16,7 @@ import "../../../../dist/elements/css/tooltip.js";
 import { createTooltip } from "../../../../dist/components/tooltip/index.js";
 import { DEFAULT_OFFSET } from "../../../../dist/components/tooltip/types.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
+import { mountTooltipZoomFallback } from "./zoom-fallback.js";
 defineTooltip();
 await initPage({ name: "tooltip" });
 const main = document.getElementById("tp-main");
@@ -348,6 +349,9 @@ booleanOption(edge, {
   tag: "m-tooltip", attribute: "caret", property: "caret", defaultValue: false,
   attributes: { text: "Example tooltip" }, feature: ".mtrl-tooltip__arrow",
 });
+
+// --------------------------------------------------------- Zoom fallback
+mountTooltipZoomFallback(section(main, "Zoom fallback"));
 </script>
 </body>
 </html>

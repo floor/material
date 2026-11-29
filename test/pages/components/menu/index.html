@@ -16,6 +16,7 @@
   import { createMenu } from "../../../../dist/index.js";
   import { defineMenu } from "../../../../dist/elements/menu.js";
   import "../../../../dist/elements/css/menu.js";
+  import { mountMenuZoomFallback } from "./zoom-fallback.js";
 
   const main = await initPage({ name: "menu" });
   const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
@@ -322,6 +323,9 @@
       });
     },
   });
+
+  // --------------------------------------------------------- Zoom fallback
+  mountMenuZoomFallback(section(main, "Zoom fallback"));
 </script>
 </body>
 </html>
