@@ -7,7 +7,8 @@
  * The layout compares what a slide was told as numbers and writes a style
  * only when its value changed, so it would not notice. A slide that comes
  * back into view is told everything again; this checks that in Chromium and
- * WebKit against a fresh carousel at the same scroll position.
+ * WebKit by writing over the same slide's styles, taking it out of view and
+ * back, and comparing what it is told before and after.
  *
  * `--skip-missing-webkit` is the explicit local escape for a machine without
  * WebKit; CI must run both.

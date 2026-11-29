@@ -1106,6 +1106,29 @@ describe('carousel scroll layout: what a slide is told', () => {
     fade: item.style.getPropertyValue('--mtrl-carousel-fade'),
   });
 
+  test('a slide that only moves is told its transform, and not its inset or its fade again', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 400);
+    // The slides that are whole: no inset, full fade, and still so 3px further.
+    const whole = items.filter((item) => !told(item).hidden && told(item).inset === 0 && told(item).fade === 1);
+    expect(whole.length).toBeGreaterThan(0);
+    const before = whole.map((item) => item.style.transform);
+    const writes: string[] = [];
+    for (const item of whole) {
+      const setProperty = item.style.setProperty.bind(item.style);
+      item.style.setProperty = (name: string, value: string | null, priority?: string) => {
+        writes.push(name);
+        setProperty(name, value, priority);
+      };
+    }
+    scrollTo(scroller, 403);
+    const moved = whole.filter((item, index) => item.style.transform !== before[index] && told(item).inset === 0 && told(item).fade === 1);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(writes).toEqual([]);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
   test('styles written on a slide from outside are put right when the slide comes back into view', () => {
     const { carousel, scroller, items } = mount();
     const last = items[items.length - 1]!;
