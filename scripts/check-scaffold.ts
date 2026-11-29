@@ -11,6 +11,7 @@
 // and 412px from 1200px, and a flexible pane that keeps 320px or is not shown.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { chromium, firefox, webkit } from "playwright";
 import * as sass from "sass";
 import type * as Scaffold from "../src/components/scaffold";
@@ -23,7 +24,7 @@ if (!named) {
   // then each engine in a process of its own.
   const runs = [["scripts/check-scaffold-package.ts"], ...Object.keys(engines).map((engine) => ["scripts/check-scaffold.ts", `--engine=${engine}`])];
   for (const args of runs) {
-    const run = Bun.spawnSync(["bun", "run", ...args], { cwd: root, stdio: ["inherit", "inherit", "inherit"] });
+    const run = Bun.spawnSync(["bun", "run", ...args], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
     if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
   }
   process.exit(0);
@@ -409,12 +410,12 @@ try {
     assert.deepEqual(await asked.log(), ["sizechange:compact"], "and a narrower frame does not report it again");
     await asked.page.close();
 
-    // A listener that changes the pane while the size is reported: its own report is the
-    // last word, and the width does not follow it with an older set of panes.
+    // A request from the listener reports immediately. The width still
+    // delivers the pane and visible set it captured before that listener.
     const reentrant = await open({ frame: 900 });
     await call(reentrant.page, "ask in a size listener");
     await reentrant.resize(700);
-    assert.deepEqual(await reentrant.log(), ["sizechange:medium", "panechange:detail:detail"], "a pane requested from a size listener is reported once, as it is");
+    assert.deepEqual(await reentrant.log(), ["sizechange:medium", "panechange:detail:detail", "panechange:list:list"], "the request reports once, then the width reports its captured pane");
     assert.deepEqual((await reentrant.read()).visible, ["detail"], "and it is the pane shown");
     await reentrant.page.close();
 
@@ -437,9 +438,8 @@ try {
     checked += 8;
   }
 
-  // A call made after the width changed, in the same task or from a size listener,
-  // does not swallow the width's own change: the two are told apart. The width's
-  // report carries the pane selection and the panes on screen as they are then.
+  // The width reports its own observation. A call before the observation
+  // supplies the selected pane and order that the observer captures.
   {
     // A fit-only change at the same class, then a side change in the same task.
     const fit = await open({ frame: 900, layout: "supporting-pane", leading: 80 });
@@ -497,10 +497,8 @@ try {
     checked += 9;
   }
 
-  // The same table with the call inside the observer's own listener, where the
-  // width's answer is taken before any listener runs: a silent write neither
-  // creates nor removes the width's change, a reporting call is the last word,
-  // and a fit that changed nothing in the panes stays quiet.
+  // A listener can write a pane without creating or removing the captured
+  // width report. If the fit stays the same, only an accepted request reports.
   {
     const listener = async (call: "setPane" | "show"): Promise<{ log: string[]; visible: string[] }> => {
       const run = await open({ frame: 900 });
@@ -540,10 +538,11 @@ try {
       return result;
     })();
     assert.deepEqual(shownSame, { log: ["sizechange:compact", "panechange:detail:detail"], visible: ["detail"] }, "an accepted request from a size listener, one pane throughout: its own report, once");
-    // Two panes narrowing to one, a silent write from the listener: the width's change, with the pane written.
+    // Two panes narrowing to one, a silent write from the listener: the width
+    // reports the pane it captured, and the live layout shows the written pane.
     const silentFit = await listener("setPane");
-    assert.deepEqual(silentFit, { log: ["sizechange:medium", "panechange:detail:detail"], visible: ["detail"] }, "a silent write from a size listener as the fit hides a pane: the width's change, with the pane written");
-    // The same two panes, the silent write in the resize's task: the same answer.
+    assert.deepEqual(silentFit, { log: ["sizechange:medium", "panechange:list:list"], visible: ["detail"] }, "a silent write from a size listener leaves the captured width report intact");
+    // A write in the resize task is already visible when the observer samples.
     const writeFirst = await open({ frame: 900 });
     await writeFirst.page.evaluate(() => {
       const wrap = document.getElementById("wrap") as HTMLElement;
@@ -563,6 +562,197 @@ try {
     assert.deepEqual({ log: await sameFit.log(), visible: (await sameFit.read()).visible }, { log: [], visible: ["detail"] }, "a silent write in the task of a resize that changes no pane: nothing, and the detail is shown");
     await sameFit.page.close();
     checked += 5;
+  }
+
+  // Hold selection fixed when deciding what the width changed. Exercise requests
+  // before, during and after that decision in both visible and revealed layouts.
+  {
+    type Call = "setPane" | "show" | "setSupporting" | "none";
+    type Moment = "before" | "sizechange" | "panechange" | "after";
+    const transitions = [
+      { from: 700, to: 500, fromSize: "medium", toSize: "compact", fromTwo: false, toTwo: false },
+      { from: 900, to: 1200, fromSize: "expanded", toSize: "large", fromTwo: true, toTwo: true },
+      { from: 900, to: 700, fromSize: "expanded", toSize: "medium", fromTwo: true, toTwo: false },
+      { from: 700, to: 900, fromSize: "medium", toSize: "expanded", fromTwo: false, toTwo: true },
+      { from: 700, to: 700, fromSize: "medium", toSize: "medium", fromTwo: false, toTwo: false },
+      { from: 900, to: 900, fromSize: "expanded", toSize: "expanded", fromTwo: true, toTwo: true },
+    ];
+    const moments: Moment[] = ["before", "sizechange", "panechange", "after"];
+    const calls: Call[] = ["setPane", "show", "setSupporting"];
+    const actions: { call: Call; moment: Moment }[] = [
+      { call: "none", moment: "before" },
+      ...calls.flatMap(call => moments.map(moment => ({ call, moment }))),
+    ];
+    const cases = transitions.flatMap(transition =>
+      (transition.from === transition.to ? [true] : [false, true]).flatMap(hidden =>
+        actions.map(action => ({ ...transition, hidden, ...action }))));
+    const run = await open({ frame: 700 }, { reducedMotion: "reduce" });
+    const readings = await run.page.evaluate(async (cases) => {
+      const w = window as unknown as {
+        createScaffold: typeof Scaffold.createScaffold;
+        scaffold: Scaffold.ScaffoldComponent;
+      };
+      const wrapper = document.getElementById("wrap") as HTMLElement;
+      const settle = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      w.scaffold.destroy();
+      const results = [];
+      for (const test of cases) {
+        wrapper.style.display = "";
+        wrapper.style.width = `${test.from}px`;
+        const scaffold = w.createScaffold({
+          layout: "supporting-pane",
+          panes: { main: document.createElement("div"), supporting: document.createElement("div") },
+          container: wrapper,
+        });
+        const log: string[] = [];
+        const call = () => {
+          if (test.call === "setSupporting") scaffold.setSupporting("leading");
+          if (test.call === "setPane") scaffold.setPane("supporting");
+          if (test.call === "show") scaffold.show("supporting");
+        };
+        let calledFromPane = false;
+        scaffold.on("sizechange", ({ size }) => {
+          log.push(`sizechange:${size}`);
+          if (test.moment === "sizechange") call();
+        });
+        scaffold.on("panechange", ({ pane, visible }) => {
+          log.push(`panechange:${pane}:${visible.join("+")}`);
+          if (test.moment === "panechange" && !calledFromPane) {
+            calledFromPane = true;
+            call();
+          }
+        });
+        await settle();
+        if (test.hidden) {
+          wrapper.style.display = "none";
+          await settle();
+        }
+        if (test.moment === "before") call();
+        wrapper.style.width = `${test.to}px`;
+        if (test.hidden) await settle();
+        const whileHidden = test.hidden ? [...log] : [];
+        wrapper.style.display = "";
+        await settle();
+        if (test.moment === "after") {
+          call();
+          await settle();
+        }
+        results.push({ log, whileHidden, selected: scaffold.getPane(), visible: scaffold.getVisible() });
+        scaffold.destroy();
+      }
+      return results;
+    }, cases);
+    await run.page.close();
+
+    const outcomes = cases.map((test, index) => {
+      let selected = "main";
+      let ordered = ["main", "supporting"];
+      const log: string[] = [];
+      const shown = (two: boolean) => two ? ordered : [selected];
+      const report = (visible: string[]) => log.push(`panechange:${selected}:${visible.join("+")}`);
+      const call = (visible: () => string[]) => {
+        if (test.call === "setSupporting") ordered = ["supporting", "main"];
+        if (test.call === "setPane" || test.call === "show") selected = "supporting";
+        if (test.call === "show") report(visible());
+      };
+      if (test.moment === "before") call(() => test.hidden ? [] : shown(test.fromTwo));
+      const whileHidden = test.hidden ? [...log] : [];
+      const sizeChanged = test.fromSize !== test.toSize;
+      const fitChanged = test.fromTwo !== test.toTwo;
+      const callInSize = sizeChanged && test.moment === "sizechange";
+      const widthReport = fitChanged ? `panechange:${selected}:${shown(test.toTwo).join("+")}` : null;
+      if (sizeChanged) log.push(`sizechange:${test.toSize}`);
+      if (callInSize) call(() => shown(test.toTwo));
+      if (widthReport) {
+        log.push(widthReport);
+        if (test.moment === "panechange") call(() => shown(test.toTwo));
+      }
+      if (test.moment === "after") call(() => shown(test.toTwo));
+      return {
+        name: `${test.hidden ? "revealed" : "shown"} ${test.from} → ${test.to}, ${test.call} ${test.moment}`,
+        actual: readings[index],
+        expected: { log, whileHidden, selected, visible: shown(test.toTwo) },
+      };
+    });
+
+    // These callbacks change layout again. Record both deliveries rather than
+    // assuming the document still has the geometry sampled by the observer.
+    const cycle = ["sizechange:medium", "panechange:list:list", "sizechange:expanded", "panechange:list:list+detail"];
+    const callbacks = [
+      { name: "restore from a width panechange", frame: 900, width: 700, trigger: "panechange", expected: cycle },
+      { name: "restore from focus handoff", frame: 900, width: 700, trigger: "focus", expected: ["focus:list", ...cycle] },
+      { name: "select from focus handoff", frame: 900, width: 700, trigger: "focus write", expected: ["focus:list", "sizechange:medium", "panechange:list:list"] },
+      { name: "restore and request from sizechange", frame: 900, width: 700, trigger: "size show", expected: ["sizechange:medium", "panechange:detail:list+detail", "panechange:list:list", "sizechange:expanded", "panechange:detail:list+detail"] },
+      { name: "widen from a class-only sizechange", frame: 700, width: 500, trigger: "sizechange", expected: ["sizechange:compact", "sizechange:expanded", "panechange:list:list+detail"] },
+      { name: "hide from sizechange and reveal there", frame: 900, width: 700, trigger: "hide", expected: ["sizechange:medium", "panechange:list:list", "reveal"] },
+      { name: "hide and reveal between observer deliveries", frame: 900, width: 700, trigger: "brief hide", expected: ["sizechange:medium", "panechange:list:list", "reveal"] },
+      { name: "add a region and select, then remove it", frame: 900, width: 900, trigger: "region", expected: ["panechange:detail:detail", "panechange:detail:list+detail"] },
+    ];
+    for (const test of callbacks) {
+      const row = await open({ frame: test.frame }, { reducedMotion: "reduce" });
+      if (test.trigger.startsWith("focus")) await row.page.locator("#detail-in").focus();
+      const actual = await row.page.evaluate(async ({ trigger, width }) => {
+        const { scaffold, log } = window as unknown as { scaffold: Scaffold.ScaffoldComponent; log: string[] };
+        const wrapper = document.getElementById("wrap") as HTMLElement;
+        const nextFrame = () => new Promise<void>(done => requestAnimationFrame(() => done()));
+        const settle = async () => { for (let frame = 0; frame < 4; frame++) await nextFrame(); };
+        const restore = () => { wrapper.style.width = "900px"; };
+        if (trigger === "panechange") {
+          scaffold.on("panechange", ({ visible }) => { if (visible.length === 1) restore(); });
+        }
+        if (trigger.startsWith("focus")) {
+          scaffold.element.querySelector('[aria-label="List"]')!.addEventListener("focus", () => {
+            log.push(`focus:${scaffold.getVisible().join("+")}`);
+            if (trigger === "focus write") scaffold.setPane("detail");
+            else restore();
+          }, { once: true });
+        }
+        if (trigger === "size show") {
+          scaffold.on("sizechange", ({ size }) => {
+            if (size !== "medium") return;
+            restore();
+            scaffold.show("detail");
+          });
+        }
+        if (trigger === "sizechange") {
+          scaffold.on("sizechange", ({ size }) => { if (size === "compact") restore(); });
+        }
+        const reveal = () => {
+          log.push("reveal");
+          wrapper.style.display = "";
+        };
+        if (trigger === "hide" || trigger === "brief hide") {
+          scaffold.on("sizechange", ({ size }) => {
+            if (size !== "medium") return;
+            wrapper.style.display = "none";
+            if (trigger === "brief hide") queueMicrotask(reveal);
+          });
+        }
+        wrapper.style.width = `${width}px`;
+        if (trigger === "region") {
+          const rail = document.createElement("div");
+          rail.style.width = "160px";
+          scaffold.setRegion("leading", rail).setPane("detail");
+        }
+        await settle();
+        if (trigger === "hide") reveal();
+        if (trigger === "region") scaffold.setRegion("leading", null);
+        await settle();
+        return { log, whileHidden: [], selected: scaffold.getPane(), visible: scaffold.getVisible() };
+      }, test);
+      await row.page.close();
+      const expected = {
+        log: test.expected,
+        whileHidden: [],
+        selected: ["region", "focus write", "size show"].includes(test.trigger) ? "detail" : "list",
+        visible: test.trigger === "focus write" ? ["detail"] :
+          test.trigger.endsWith("hide") ? ["list"] : ["list", "detail"],
+      };
+      outcomes.push({ name: test.name, actual, expected });
+    }
+    const failures = outcomes.filter(({ actual, expected }) => !isDeepStrictEqual(actual, expected));
+    assert.deepEqual(failures, [], "scaffold width report table");
+    checked += outcomes.length;
   }
 
   // The 320px warning reads the layout width, not the rendered rectangle: a
