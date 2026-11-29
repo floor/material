@@ -218,11 +218,10 @@ For a wrapper inside an app's shadow root, load the migration CSS in that root
 as well so its compatibility attribute applies.
 
 **Drawer section limits.** Compatibility restores the 12 px child indent and
-uses the earlier height-and-fade motion within the preview's reveal panel. The
-header of a section without its own destination responds to clicks and shows
-hover and press feedback in either mode. The chevron stays the section's only
-tab stop. The switch does not restore the full-row tab stop or the earlier
-reveal structure. Use the latest 3.16.x release if the app needs those.
+earlier height-and-fade timing within the preview reveal. A section without a
+destination responds to pointer clicks and shows hover and press feedback in
+either mode. Its chevron is the only tab stop. Use the latest 3.16.x release
+for the full-row tab stop and earlier reveal structure.
 
 ### Factory control labels
 
