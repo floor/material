@@ -491,7 +491,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     disconnectedCallback(): void {
       // A move is a disconnect then a connect in the same task: keep the component.
       queueMicrotask(() => {
-        if (!this.isConnected) this.#teardown();
+        if (this.isConnected) return;
+        // Keep dirty form models on the host until its next build.
+        if (spec.form && this.#dirty && this.component) {
+          for (const name of backed) this.#pending.set(name, this.getProperty(name));
+        }
+        this.#teardown();
       });
     }
 

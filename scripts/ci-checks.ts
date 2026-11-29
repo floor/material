@@ -68,6 +68,7 @@ export const GROUPS: readonly Group[] = [
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check"] },
+  { group: "form-reconnect", browsers: "chromium firefox webkit", checks: ["form-reconnect:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
@@ -96,6 +97,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "navigation-rail:check": ["navigation-rail"],
   "upgrade-focus:check": ["navigation-bar", "navigation-rail"],
   "form-control-state:check": ["text-field", "search", "select"],
+  "form-reconnect:check": ["button", "checkbox", "datepicker", "icon-button", "radios", "search", "select", "slider", "switch", "text-field", "timepicker"],
   "toolbar-card:check": ["toolbar", "card"],
   "card-state-layers:check": ["card"],
   "card-names:check": ["card"],
@@ -141,7 +143,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "timepicker",
+  "badge", "chips", "extended-fab", "loading-indicator",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
