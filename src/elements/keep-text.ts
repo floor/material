@@ -34,7 +34,7 @@ export const keepingText = (
       // All form writes from now on use explicit null for browser history.
       // Set the policy before applying the live value and syncing submission.
       suppressHistory(host);
-      (host as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback(value);
+      (host as HTMLElement & { value: string }).value = value;
       if (selectionStart !== null && selectionEnd !== null && control.selectionStart !== null && control.value === value) {
         control.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? "none");
       }
