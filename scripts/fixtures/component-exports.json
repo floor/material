@@ -2680,11 +2680,6 @@
       "status": "public"
     },
     {
-      "name": "scaffoldDescription",
-      "kind": "value",
-      "status": "public"
-    },
-    {
       "name": "ScaffoldElement",
       "kind": "type",
       "status": "public"
@@ -2707,6 +2702,11 @@
     {
       "name": "ScaffoldSizeChangeEvent",
       "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldSpec",
+      "kind": "value",
       "status": "public"
     },
     {

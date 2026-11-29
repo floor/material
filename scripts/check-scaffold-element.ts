@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
-import { SCAFFOLD_HOST_STYLES, scaffoldTree, type ScaffoldElement, type ScaffoldTreeOptions } from "../src/components/scaffold/element";
+import { SCAFFOLD_HOST_STYLES, scaffoldSpec, scaffoldTree, type ScaffoldElement, type ScaffoldTreeOptions } from "../src/components/scaffold/element";
 
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
@@ -153,6 +153,15 @@ try {
     checked += 3;
   }
 
+  // The element follows the attributes its spec gives the adapters, under the spec's name.
+  {
+    const named = await open(written("", BOTH), 500);
+    const followed = await named.page.evaluate(() => (customElements.get("m-scaffold") as unknown as { observedAttributes: string[] }).observedAttributes);
+    assert.deepEqual([followed, "m-scaffold"], [Object.keys(scaffoldSpec.attributes), `m-${scaffoldSpec.name}`], "the attributes the element follows are the spec's");
+    await named.page.close();
+    checked += 1;
+  }
+
   // The pane the markup names is the one shown; the three layouts.
   {
     const named = await open(written('pane="detail"', BOTH), 500);
@@ -204,7 +213,7 @@ try {
     assert.deepEqual([await set.log(), (await set.read()).visible, (await set.read()).paneAttribute], [[], ["list"], "list"], "the property written: shown, reflected, nothing reported");
     await set.host((host) => host.removeAttribute("pane"));
     await set.settle();
-    assert.deepEqual((await set.read()).visible, ["list"], "the attribute removed: the layout's first pane");
+    assert.deepEqual([(await set.read()).visible, (await set.read()).paneAttribute, await set.log()], [["list"], null, []], "the attribute removed: the layout's first pane, no attribute written back, nothing reported");
     await set.page.close();
 
     const owned = await open(written('pane="list"', BOTH), 500);
@@ -277,6 +286,18 @@ try {
     }));
     assert.deepEqual(tree, { label: odd, cells: 2, stray: 0 }, "a label with a quote, an angle bracket and an ampersand is written as text");
     await quoted.page.close();
+    checked += 1;
+
+    // The same name in the tree a server writes, before any script: it is one attribute's text.
+    const attribute = odd.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const fromServer = await open(served(`list-label="${attribute}"`, BOTH, { labels: { list: odd } }), 500, "later");
+    const parsed = await fromServer.host((host) => ({
+      label: host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list")!.getAttribute("aria-label"),
+      cells: host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane").length,
+      stray: host.shadowRoot!.querySelectorAll("c, [b]").length,
+    }));
+    assert.deepEqual(parsed, { label: odd, cells: 2, stray: 0 }, "the same label in the server's tree is one attribute's text");
+    await fromServer.page.close();
     checked += 1;
 
     const relaid = await open(written("", BOTH + pane("feed")), 900);
@@ -385,6 +406,230 @@ try {
     await edge.define();
     assert.deepEqual((await edge.read()).visible, expected, `and the same after the script, at ${frame}px with a ${region}px region`);
     await edge.page.close();
+    checked += 2;
+  }
+
+  // The host says the pane and the size when they are committed: before focus moves, and
+  // apart from any report. A report carries what was sampled; it never writes on the host.
+  {
+    // A size listener selects another pane: the selection made last is the one that stays.
+    for (const how of ["writes the property", "calls show()"] as const) {
+      const later = await open(written("", BOTH), 900);
+      await later.page.evaluate((how: string) => {
+        const host = document.getElementById("s") as ScaffoldElement;
+        host.addEventListener("sizechange", () => {
+          if (how === "calls show()") host.show("detail");
+          else host.pane = "detail";
+        }, { once: true });
+      }, how);
+      await later.resize(700);
+      const reading = await later.read();
+      assert.deepEqual([reading.pane, reading.paneAttribute, reading.visible], ["detail", "detail", ["detail"]], `a size listener ${how}: the newer selection stays, on the host and on screen`);
+      await later.page.close();
+      checked += 1;
+    }
+
+    // Focus is handed to the pane shown after the host says what is true.
+    const handed = await open(written('pane="list"', BOTH), 500);
+    const atRequest = await handed.page.evaluate(async () => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const seen: string[] = [];
+      host.shadowRoot!.querySelector(".mtrl-scaffold__pane--detail")!.addEventListener("focus", () => seen.push(`${host.pane}/${host.getAttribute("pane")}`));
+      (document.getElementById("list-in") as HTMLElement).focus();
+      host.show("detail");
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return seen;
+    });
+    assert.deepEqual(atRequest, ["detail/detail"], "when focus reaches the detail after a request, the property and the attribute both say detail");
+    await handed.page.close();
+    const narrowed = await open(written("", BOTH), 900);
+    await narrowed.page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      (window as unknown as { seen: string[] }).seen = [];
+      host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list")!.addEventListener("focus", () => (window as unknown as { seen: string[] }).seen.push(`${host.size}/${host.getAttribute("size")}`));
+      (document.getElementById("detail-in") as HTMLElement).focus();
+    });
+    await narrowed.resize(700);
+    assert.deepEqual(await narrowed.page.evaluate(() => (window as unknown as { seen: string[] }).seen), ["medium/medium"], "when focus reaches the list after the frame narrowed, the property and the attribute both say medium");
+    await narrowed.page.close();
+
+    // First wired while not rendered, then shown: the host says the size of its first layout, and nobody is told.
+    const hidden = await open("", 900);
+    await hidden.page.evaluate((markup: string) => {
+      const wrap = document.getElementById("wrap") as HTMLElement;
+      wrap.style.display = "none";
+      wrap.innerHTML = markup;
+    }, written("", BOTH));
+    await hidden.settle();
+    await hidden.page.evaluate(() => { (document.getElementById("wrap") as HTMLElement).style.display = ""; });
+    await hidden.settle();
+    const shown = await hidden.read();
+    assert.deepEqual([shown.size, shown.sizeAttribute, shown.visible, await hidden.log()], ["expanded", "expanded", ["list", "detail"], []], "wired while hidden, then shown: the size on the host is the first layout's, and nothing is reported");
+    await hidden.page.close();
+    checked += 3;
+  }
+
+  // The server's tree is kept when a label or the side changed between the server and the
+  // script: the label in force is applied, and the cell is moved as it is at runtime.
+  {
+    const relabelled = await open(served('list-label="Original"', BOTH, { labels: { list: "Original" } }), 500, "later");
+    await cells(relabelled.page);
+    await relabelled.host((host) => host.setAttribute("list-label", "Updated"));
+    await relabelled.define();
+    const label = await relabelled.host((host) => host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list")!.getAttribute("aria-label"));
+    assert.deepEqual([label, await sameCells(relabelled.page)], ["Updated", true], "a label changed before definition: the kept cell takes the name in force");
+    await relabelled.page.close();
+
+    const light = pane("main") + pane("supporting");
+    const turned = await open(served('layout="supporting-pane"', light, { layout: "supporting-pane" }), 900, "later");
+    await cells(turned.page);
+    await turned.page.evaluate(() => {
+      const host = document.getElementById("s") as HTMLElement;
+      (window as unknown as { slots: Element[] }).slots = [...host.shadowRoot!.querySelectorAll("slot")];
+      (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--supporting") as HTMLElement).scrollTop = 300;
+      (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--main") as HTMLElement).scrollTop = 300;
+      host.setAttribute("supporting", "leading");
+    });
+    await turned.define();
+    const after = await turned.page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const cell = (name: string): HTMLElement => host.shadowRoot!.querySelector(`.mtrl-scaffold__pane--${name}`) as HTMLElement;
+      const slots = [...host.shadowRoot!.querySelectorAll("slot")];
+      return {
+        first: cell("supporting").getBoundingClientRect().left < cell("main").getBoundingClientRect().left,
+        slots: (window as unknown as { slots: Element[] }).slots.every((slot) => slots.includes(slot)),
+        scroll: [Math.round(cell("main").scrollTop), Math.round(cell("supporting").scrollTop)],
+        visible: host.visible,
+      };
+    });
+    assert.deepEqual([after, await sameCells(turned.page)], [{ first: true, slots: true, scroll: [300, 300], visible: ["supporting", "main"] }, true], "the side changed before definition: the server's cells and slots are kept and moved, with their scroll");
+    await turned.page.close();
+    checked += 2;
+  }
+
+  // Moved into another document (a same-origin frame): it is wired there, styled there, and
+  // the page rule is adopted there. A tree made by script, and one the server wrote.
+  for (const [how, markup, when] of [["made by script", written("", BOTH), "first"], ["from the server", served("", BOTH), "later"]] as const) {
+    const moved = await open(markup, 900, when);
+    if (when === "later") await moved.define();
+    const there = await moved.page.evaluate(async () => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:900px;height:300px;border:0";
+      document.body.append(frame);
+      const other = frame.contentDocument as Document;
+      other.body.style.cssText = "margin:0;height:300px";
+      let thrown = "";
+      try {
+        other.body.append(host);
+      } catch (error) {
+        thrown = String(error);
+      }
+      await new Promise((done) => (frame.contentWindow as Window).requestAnimationFrame(() => (frame.contentWindow as Window).requestAnimationFrame(done)));
+      const list = other.getElementById("list") as HTMLElement;
+      const detail = other.getElementById("detail") as HTMLElement;
+      return {
+        thrown,
+        widths: [Math.round(list.getBoundingClientRect().width), Math.round(detail.getBoundingClientRect().width)],
+        visible: host.visible,
+        accepted: host.show("detail"),
+        rule: other.adoptedStyleSheets.length,
+      };
+    });
+    assert.deepEqual(there, { thrown: "", widths: [360, 468], visible: ["list", "detail"], accepted: true, rule: 1 }, `${how}, moved into another document: laid out, wired, the page rule adopted there`);
+    assert.equal(await moved.page.evaluate(() => { const host = (document.querySelector("iframe") as HTMLIFrameElement).contentDocument!.getElementById("s") as ScaffoldElement; host.setAttribute("pane", "detail"); return host.pane; }), "detail", `${how}, in the other document: it answers a written pane`);
+    await moved.page.close();
+    checked += 2;
+  }
+
+  // A document that refuses adopted stylesheets: the page rule is not there, and the element
+  // is wired all the same.
+  {
+    const refused = await open(written("", BOTH), 900);
+    const there = await refused.page.evaluate(async () => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:900px;height:300px;border:0";
+      document.body.append(frame);
+      const other = frame.contentDocument as Document;
+      other.body.style.cssText = "margin:0;height:300px";
+      Object.defineProperty(other, "adoptedStyleSheets", { get: () => [], set: () => { throw new Error("refused"); } });
+      other.body.append(host);
+      await new Promise((done) => (frame.contentWindow as Window).requestAnimationFrame(() => (frame.contentWindow as Window).requestAnimationFrame(done)));
+      return { visible: host.visible, accepted: host.show("detail"), pane: host.pane };
+    });
+    assert.deepEqual(there, { visible: ["list", "detail"], accepted: true, pane: "detail" }, "where the page rule cannot be adopted, the element is still wired");
+    await refused.page.close();
+    checked += 1;
+  }
+
+  // A value that is not a pane of the layout is corrected on the host to the pane in force,
+  // by attribute and by property; out of the page the property does not echo it; and a
+  // changed layout leaves the host saying the new layout's pane.
+  {
+    const odd = await open(written('pane="detail"', BOTH + pane("feed")), 500);
+    await odd.host((host) => { host.pane = "unknown" as never; });
+    assert.deepEqual([(await odd.read()).pane, (await odd.read()).paneAttribute, (await odd.read()).visible], ["detail", "detail", ["detail"]], "a property that is not a pane: the host still says the pane in force");
+    await odd.host((host) => host.setAttribute("pane", "nope"));
+    assert.deepEqual([(await odd.read()).pane, (await odd.read()).paneAttribute], ["detail", "detail"], "an attribute that is not a pane: corrected to the pane in force");
+    const away = await odd.page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const parent = host.parentNode as Node;
+      host.remove();
+      host.setAttribute("pane", "nope");
+      const said = host.pane;
+      host.setAttribute("pane", "detail");
+      parent.appendChild(host);
+      return said;
+    });
+    assert.equal(away, "list", "out of the page, a value that is not a pane is read as the layout's first pane");
+    await odd.host((host) => { host.layout = "feed"; });
+    await odd.settle();
+    assert.deepEqual([(await odd.read()).pane, (await odd.read()).paneAttribute, (await odd.read()).visible], ["feed", "feed", ["feed"]], "the layout changed: the host says the new layout's pane");
+    await odd.page.close();
+    const wrong = await open(written('pane="unknown"', BOTH), 900);
+    await wrong.resize(700);
+    assert.deepEqual([(await wrong.read()).paneAttribute, await wrong.log()], ["list", ["sizechange:medium [size=medium]", "panechange:list:list [pane=list]"]], "a pane that is not one in the markup is corrected when the element is wired, not at a later report");
+    await wrong.page.close();
+    checked += 5;
+  }
+
+  // The supporting side as it is written reaches the controller in supporting-pane only:
+  // a side that is not one is said in development; a side on another layout is not a fault.
+  {
+    const said = (warnings: string[]): number => warnings.filter((text) => /Scaffold/.test(text) && /side/.test(text)).length;
+    const centred = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900, "first", true);
+    await centred.host((host) => { host.supporting = "center" as never; });
+    assert.deepEqual([said(centred.warnings), (await centred.read()).visible], [1, ["main", "supporting"]], "supporting=center: said once, the side in force unchanged");
+    await centred.page.close();
+    const early = await open(written("", BOTH), 900, "first", true);
+    await early.host((host) => { host.supporting = "leading"; });
+    assert.equal(said(early.warnings), 0, "a side written on list-detail is not a fault");
+    await early.page.close();
+    checked += 2;
+  }
+
+  // The scaffold's root does not delegate focus. A press in the frame's margin, beside the
+  // panes, focuses nothing: with delegated focus the first pane's container would take it.
+  // A press on a pane's own empty space focuses that pane's container, which shows no ring
+  // and scrolls nothing.
+  for (const [how, markup, when] of [["made by script", written("", `<div slot="list" id="list" style="height:100%"></div>` + pane("detail")), "first"], ["from the server", served("", `<div slot="list" id="list" style="height:100%"></div>` + pane("detail")), "later"]] as const) {
+    const pressed = await open(markup, 900, when);
+    if (when === "later") await pressed.define();
+    const where = await pressed.page.evaluate(() => (document.getElementById("s") as HTMLElement).getBoundingClientRect().top);
+    await pressed.page.mouse.click(10, where + 150);
+    const margin = await pressed.page.evaluate(() => {
+      const host = document.getElementById("s") as HTMLElement;
+      return { delegates: host.shadowRoot!.delegatesFocus, active: document.activeElement === document.body, inside: host.shadowRoot!.activeElement === null };
+    });
+    assert.deepEqual(margin, { delegates: false, active: true, inside: true }, `${how}: a press in the margin focuses nothing`);
+    await pressed.page.mouse.click(150, where + 150);
+    const inPane = await pressed.page.evaluate(() => {
+      const cell = (document.getElementById("s") as HTMLElement).shadowRoot!.activeElement as HTMLElement | null;
+      return { on: cell?.getAttribute("aria-label") ?? null, ring: cell ? getComputedStyle(cell).outlineStyle : null, scrolled: cell ? Math.round(cell.scrollTop) : null };
+    });
+    assert.deepEqual(inPane, { on: "List", ring: "none", scrolled: 0 }, `${how}: a press on a pane's empty space focuses its container, with no ring and no scroll`);
+    await pressed.page.close();
     checked += 2;
   }
 
