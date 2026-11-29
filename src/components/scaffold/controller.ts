@@ -39,6 +39,15 @@ export interface ScaffoldOwner {
   beside: () => boolean;
   /** Asks before the selected pane changes; false refuses. */
   ask: (pane: ScaffoldPane, from: ScaffoldPane) => boolean;
+  /**
+   * The selected pane is now this one: told when it is committed, before focus
+   * moves and whether or not anything is reported. For an owner that says the
+   * pane somewhere of its own (an element's attribute).
+   */
+  selected?: (pane: ScaffoldPane) => void;
+  /** The size class is now this one, the first layout's included: told the same way. */
+  sized?: (size: ScaffoldSize) => void;
+  /** A report: what was sampled when the change was seen. It commits nothing. */
   changed: (pane: ScaffoldPane, visible: ScaffoldPane[]) => void;
   resized: (size: ScaffoldSize) => void;
 }
@@ -140,6 +149,7 @@ export const createController = (
     // The first selection change enables the entering pane's transition.
     root.setAttribute("data-moved", "");
     root.setAttribute("data-pane", next);
+    owner.selected?.(next);
     followFocus(held);
   };
 
@@ -201,6 +211,7 @@ export const createController = (
           : null;
         lastSize = size;
         lastFit = fit;
+        if (size !== previousSize) owner.sized?.(size);
 
         reportingWidth = true;
         try {
