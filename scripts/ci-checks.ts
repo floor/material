@@ -63,6 +63,7 @@ export const GROUPS: readonly Group[] = [
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check"] },
+  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check"] },
   { group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
@@ -145,6 +146,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "scaffold-adapters:check": ["scaffold"],
   "form-control-state:check": ["text-field", "search", "select"],
   "boolean-value-default:check": ["card", "snackbar", "tooltip"],
+  "search-zoom:check": ["search"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };

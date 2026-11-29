@@ -19,6 +19,7 @@ import { PREFIX } from "../../../core/config";
 import { paintNamedIcon } from "./structure";
 import { hideFromTopLayer, showInTopLayer, onModalEscape, type ModalEscape } from "../../../core/dom/layer";
 import { activeElementOf } from "../../../core/dom/focus";
+import { effectiveZoom } from "../../../core/dom/zoom";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 /**
  * Adds state management features to the search component
@@ -85,9 +86,23 @@ export const withStates =
     const surface = component.structure?.surface;
     if (!surface) return;
     const box = component.element.getBoundingClientRect();
-    surface.style.setProperty(property("top"), `${box.top}px`);
-    surface.style.setProperty(property("left"), `${box.left}px`);
-    surface.style.setProperty(property("width"), `${box.width}px`);
+    // The rect is in viewport pixels, while the fixed surface takes lengths
+    // in its own zoomed space. Its zoom can differ from the bar's.
+    let zoom = effectiveZoom(surface);
+    const nativeZoom = (surface as Element & { currentCSSZoom?: number }).currentCSSZoom;
+    if (!(typeof nativeZoom === "number" && nativeZoom > 0)) {
+      // The computed-style fallback walks parentElement, so cross each
+      // shadow boundary to include the host and its ancestors.
+      let root = surface.getRootNode();
+      while ("host" in root) {
+        const host = (root as ShadowRoot).host;
+        zoom *= effectiveZoom(host);
+        root = host.getRootNode();
+      }
+    }
+    surface.style.setProperty(property("top"), `${box.top / zoom}px`);
+    surface.style.setProperty(property("left"), `${box.left / zoom}px`);
+    surface.style.setProperty(property("width"), `${box.width / zoom}px`);
   };
   // A press on the scrim closes the docked view. A popover's backdrop is not
   // its own target, as a dialog's is: the press lands on whatever is under it,
