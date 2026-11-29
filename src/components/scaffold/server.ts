@@ -58,20 +58,29 @@ const escapeAttribute = (text: string): string => escapeText(text).replace(/"/g,
 
 const OPTIONS = new Set(["prefix", "trustedChildren"]);
 
-const prefixOf = (options: ScaffoldRenderOptions): string => {
-  if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
-  for (const key of Reflect.ownKeys(options)) {
-    if (typeof key !== "string" || !OPTIONS.has(key)) throw new TypeError(`Invalid render option: ${String(key)}`);
-  }
-  const prefix = options.prefix ?? DEFAULT_PREFIX;
-  if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return prefix;
-};
-
 /** A children input: a string, refused otherwise, with no coercion. */
 const childrenOf = (value: unknown, what: string): string => {
   if (typeof value !== "string") throw new TypeError(`${what} must be an HTML string`);
   return value;
+};
+
+/** Options, read once: unknown keys, the prefix and trustedChildren. */
+const optionsOf = (options: ScaffoldRenderOptions): { prefix: string; trusted: string } => {
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
+  let prefix: unknown = DEFAULT_PREFIX;
+  let trusted = "";
+  for (const key of Reflect.ownKeys(options)) {
+    if (typeof key !== "string" || !OPTIONS.has(key)) throw new TypeError(`Invalid render option: ${String(key)}`);
+    if (key === "prefix") {
+      const value = options.prefix;
+      if (value !== undefined) prefix = value;
+    } else {
+      const value = options.trustedChildren;
+      if (value !== undefined) trusted = childrenOf(value, "trustedChildren");
+    }
+  }
+  if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
+  return { prefix, trusted };
 };
 
 /**
@@ -147,14 +156,20 @@ const sheetText = (): string => {
   return text;
 };
 
+/** The root and the template, written from a snapshot this call already took. */
+const writeRoot = (values: ReadonlyMap<string, string>): string =>
+  `<style>${SCAFFOLD_HOST_STYLES}\n${sheetText()}</style>${scaffoldTree(treeOptions(values))}`;
+
+const writeTemplate = (values: ReadonlyMap<string, string>): string =>
+  `<template shadowrootmode="open">${writeRoot(values)}</template>`;
+
 /**
  * The declarative root's inner markup: the host's rule, the stylesheet and the
  * tree, in that order. `scaffoldTemplate` wraps it; the framework adapters put
  * it in a `<template>` of their own.
  */
 export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string {
-  const values = snapshot(attributes);
-  return `<style>${SCAFFOLD_HOST_STYLES}\n${sheetText()}</style>${scaffoldTree(treeOptions(values))}`;
+  return writeRoot(snapshot(attributes));
 }
 
 /**
@@ -162,8 +177,8 @@ export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string 
  * no focus delegation, so a press in the frame's margin focuses nothing.
  */
 export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, options: ScaffoldRenderOptions = {}): string {
-  prefixOf(options);
-  return `<template shadowrootmode="open">${scaffoldRoot(attributes)}</template>`;
+  optionsOf(options);
+  return writeTemplate(snapshot(attributes));
 }
 
 /**
@@ -182,10 +197,10 @@ export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX): string {
  * gave, its declarative root, the page rule and the app's children.
  */
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
-  const prefix = prefixOf(options);
-  const tag = `${prefix}-${TAG}`;
-  const light = throughPolicy(childrenOf(children, "Children"));
-  const trusted = options.trustedChildren === undefined ? "" : childrenOf(options.trustedChildren, "trustedChildren");
+  const { prefix, trusted } = optionsOf(options);
+  const body = childrenOf(children, "Children");
   const values = snapshot(attributes);
-  return `<${tag}${attributeText(values)}>${scaffoldTemplate(attributes, options)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
+  const light = throughPolicy(body);
+  const tag = `${prefix}-${TAG}`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
 }
