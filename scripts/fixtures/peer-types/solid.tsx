@@ -1,6 +1,6 @@
 import { Button } from "material/solid";
 
-export const ok = <Button disabled={false} onChange={(event) => { const value: string = event.detail.value; void value; }} />;
+export const ok = <Button name="save" form="settings" disabled={false} onChange={(event) => { const value: string = event.detail.value; void value; }} />;
 
 // @ts-expect-error disabled is a boolean
 export const bad = <Button disabled={"no"} onChange={(event) => { const value: string = event.detail.value; void value; }} />;
