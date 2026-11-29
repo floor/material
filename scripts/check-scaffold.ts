@@ -349,6 +349,146 @@ try {
     checked += 6;
   }
 
+  // A scaffold inside a pane of another. The inner one answers to its own state and its own
+  // width: its class query resolves against its own frame (the nearest container), never
+  // the outer one, and nothing the outer one selects or sets reaches its parts.
+  {
+    type Outer = { frame: number; layout?: string; pane?: string; supporting?: string; moved?: boolean };
+    type Inner = { width: number; layout?: string; pane?: string; leading?: number };
+    type Nested = { size: string; visible: string[]; widths: Record<string, number | null>; order: string[]; leading: boolean; running: number; outer: string[] };
+    const nested = async (outer: Outer, inner: Inner): Promise<Nested> => {
+      const page = await browser.newPage({ viewport: { width: 1800, height: 700 } });
+      await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{height:300px}</style></head><body><div id="wrap" style="width:${outer.frame}px"></div></body></html>`);
+      await page.addScriptTag({ content: js });
+      const result = await page.evaluate(async ({ outer, inner }: { outer: Outer; inner: Inner }) => {
+        const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+        const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        const box = (id: string, width?: number): HTMLElement => {
+          const node = document.createElement("div");
+          node.id = id;
+          node.style.cssText = `${width ? `width:${width}px;` : ""}height:100%`;
+          return node;
+        };
+        const panesOf = (layout: string, prefix: string): Record<string, HTMLElement> =>
+          Object.fromEntries((layout === "supporting-pane" ? ["main", "supporting"] : layout === "feed" ? ["feed"] : ["list", "detail"]).map((name) => [name, box(`${prefix}-${name}`)]));
+        const outerLayout = outer.layout ?? "list-detail";
+        const outerPanes = panesOf(outerLayout, "outer");
+        const first = createScaffold({
+          layout: outerLayout as Scaffold.ScaffoldLayout,
+          panes: outerPanes,
+          ...(outer.pane ? { pane: outer.pane as Scaffold.ScaffoldPane } : {}),
+          ...(outer.supporting ? { supporting: outer.supporting as "leading" | "trailing" } : {}),
+          container: document.getElementById("wrap") as HTMLElement,
+        });
+        if (outer.moved) {
+          // A change and back: the outer one is marked as moved from here on.
+          const names = first.getVisible().length === 1 ? Object.keys(outerPanes) : [];
+          first.setPane((names[1] ?? outer.pane ?? "detail") as Scaffold.ScaffoldPane);
+          first.setPane((outer.pane ?? names[0] ?? "list") as Scaffold.ScaffoldPane);
+          await frames();
+          await Promise.all(document.getAnimations().map((animation) => animation.finished));
+        }
+        // The inner one stands in the outer pane that is selected, in a box of its own width.
+        const host = box("inner-frame", inner.width);
+        (outerPanes[first.getPane()] as HTMLElement).append(host);
+        const innerLayout = inner.layout ?? "list-detail";
+        const innerPanes = panesOf(innerLayout, "inner");
+        const second = createScaffold({
+          layout: innerLayout as Scaffold.ScaffoldLayout,
+          panes: innerPanes,
+          ...(inner.pane ? { pane: inner.pane as Scaffold.ScaffoldPane } : {}),
+          ...(inner.leading ? { leading: box("inner-leading", inner.leading) } : {}),
+          container: host,
+        });
+        const cells = [...second.element.querySelectorAll<HTMLElement>(":scope > .mtrl-scaffold__area .mtrl-scaffold__pane")];
+        const running = cells.reduce((count, cell) => count + cell.getAnimations().length, 0);
+        await frames();
+        const rendered = (node: HTMLElement | null): boolean => !!node && node.getClientRects().length > 0;
+        return {
+          size: second.getSize(),
+          visible: second.getVisible(),
+          widths: Object.fromEntries(Object.entries(innerPanes).map(([name, node]) => [name, rendered(node) ? Math.round(node.getBoundingClientRect().width) : null])),
+          order: Object.entries(innerPanes).filter(([, node]) => rendered(node)).sort(([, a], [, b]) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(([name]) => name),
+          leading: rendered(document.getElementById("inner-leading")),
+          running,
+          outer: first.getVisible(),
+        };
+      }, { outer, inner });
+      await page.close();
+      return result;
+    };
+
+    // The outer one shows its detail; the inner one, compact, has its list selected.
+    const selected = await nested({ frame: 1300, pane: "detail" }, { width: 500, leading: 80 });
+    assert.deepEqual([selected.outer, selected.size, selected.visible, selected.widths], [["list", "detail"], "compact", ["list"], { list: 468, detail: null }], "nested: the outer selected pane does not select the inner one's");
+    assert.equal(selected.leading, false, "nested: the inner class is its own frame's, so its side region is not rendered at 500px inside a 1300px frame");
+    // The inner frame's own class, at each side of 600px, inside a large outer frame.
+    assert.equal((await nested({ frame: 1300, pane: "detail" }, { width: 700, leading: 80 })).size, "medium", "nested: 700px inside 1300px is medium");
+    assert.equal((await nested({ frame: 1300, pane: "detail" }, { width: 700, leading: 80 })).leading, true, "nested: and its side region is rendered from 600px");
+    // The outer one has its supporting pane at the trailing side; the inner list-detail keeps its fixed pane first.
+    const sides = await nested({ frame: 1300, layout: "supporting-pane", supporting: "trailing" }, { width: 900 });
+    assert.deepEqual([sides.order, sides.widths.list], [["list", "detail"], 360], "nested: the outer side does not turn the inner columns round");
+    // The outer one is not a feed; the inner one is, and stays one pane across its frame.
+    const feed = await nested({ frame: 1300, pane: "detail" }, { width: 900, layout: "feed" });
+    assert.deepEqual([feed.visible, feed.widths.feed], [["feed"], 852], "nested: a feed inside a list-detail is one pane across its frame");
+    // The outer class wants two panes; the inner one is medium, with room for them, and shows one.
+    for (const [frame, width] of [[1000, 800], [1300, 808]] as const) {
+      const medium = await nested({ frame, pane: "detail" }, { width });
+      assert.deepEqual([medium.size, medium.visible], ["medium", ["list"]], `nested: a ${width}px medium frame inside a ${frame}px one shows one pane`);
+    }
+    // The outer one has moved; an inner one created after that does not slide in.
+    assert.equal((await nested({ frame: 700, moved: true }, { width: 400 })).running, 0, "nested: nothing moves when a scaffold is created inside one that has moved");
+    // The review's setup: a 900px outer scaffold with its detail selected and a compact inner
+    // one in that pane. What each says it shows and what it renders, with the two selections
+    // different, then each changed on its own: the other one's does not follow.
+    {
+      const page = await browser.newPage({ viewport: { width: 1800, height: 700 } });
+      await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{height:300px;width:900px}</style></head><body><div id="wrap"></div></body></html>`);
+      await page.addScriptTag({ content: js });
+      const steps = await page.evaluate(async () => {
+        const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+        const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        const box = (width?: number): HTMLElement => {
+          const node = document.createElement("div");
+          node.style.cssText = `${width ? `width:${width}px;` : ""}height:100%`;
+          return node;
+        };
+        const outerPanes = { list: box(), detail: box() };
+        const innerPanes = { list: box(), detail: box() };
+        const outer = createScaffold({ panes: outerPanes, pane: "detail", container: document.getElementById("wrap") as HTMLElement });
+        const host = box(400);
+        outerPanes.detail.append(host);
+        const inner = createScaffold({ panes: innerPanes, container: host });
+        const rendered = (panes: Record<string, HTMLElement>): string =>
+          Object.entries(panes).filter(([, node]) => node.getClientRects().length > 0).map(([name]) => name).join("+");
+        const read = (): Record<string, string[]> => ({
+          outer: [outer.getPane(), outer.getVisible().join("+")],
+          inner: [inner.getPane(), inner.getVisible().join("+"), rendered(innerPanes)],
+        });
+        await frames();
+        const steps = [read()];
+        inner.setPane("detail");
+        await frames();
+        steps.push(read());
+        outer.setPane("list");
+        await frames();
+        steps.push(read());
+        inner.setPane("list");
+        await frames();
+        steps.push(read());
+        return steps;
+      });
+      assert.deepEqual(steps, [
+        { outer: ["detail", "list+detail"], inner: ["list", "list", "list"] },
+        { outer: ["detail", "list+detail"], inner: ["detail", "detail", "detail"] },
+        { outer: ["list", "list+detail"], inner: ["detail", "detail", "detail"] },
+        { outer: ["list", "list+detail"], inner: ["list", "list", "list"] },
+      ], "nested: each scaffold's selection is its own, said and rendered");
+      await page.close();
+    }
+    checked += 10;
+  }
+
   // Motion: a pane that enters by a request slides in; nothing moves at creation, on a
   // change of width, or under reduced motion.
   {

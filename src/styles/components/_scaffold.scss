@@ -100,17 +100,53 @@ $one-column: minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
     padding-inline: var(#{$p}-margin-leading, 16px) var(#{$p}-margin-trailing, 16px);
+    // Everything the parts below read is declared here, on the scaffold's own
+    // area, and every state of the root reaches it as root > area. So a
+    // scaffold that stands in a pane of another takes nothing from the outer
+    // one: not its selected pane, not its side, not what its class wants.
     #{$p}-size: compact;
     #{$p}-step: 1px;
     // One pane: the first of the layout, unless the second is selected.
     #{$p}-first: block;
     #{$p}-second: none;
+    // What a class sets from 840px and from 1200px (see the queries).
+    #{$p}-fixed-360: initial;
+    #{$p}-two-360: initial;
+    #{$p}-fits-360: initial;
+    #{$p}-still-360: initial;
+    #{$p}-fixed-412: initial;
+    #{$p}-two-412: initial;
+    #{$p}-fits-412: initial;
+    #{$p}-still-412: initial;
+    // Two panes, the fixed one first: list-detail, and a supporting pane at
+    // the leading side.
+    #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
+    #{$p}-columns-412: var(#{$p}-fixed-412) #{$one-column};
+    // Nothing moves until the selected pane has changed once.
+    #{$p}-motion: none;
+    #{$p}-from: none;
   }
 
-  &[data-pane="detail"] &__area,
-  &[data-pane="supporting"] &__area {
+  &[data-pane="detail"] > &__area,
+  &[data-pane="supporting"] > &__area {
     #{$p}-first: none;
     #{$p}-second: block;
+  }
+
+  &[data-layout="supporting-pane"][data-supporting="trailing"] > &__area {
+    #{$p}-columns-360: #{$one-column} var(#{$p}-fixed-360);
+    #{$p}-columns-412: #{$one-column} var(#{$p}-fixed-412);
+  }
+
+  // A pane that enters after the selected pane changed slides in from the
+  // trailing side, on the spring the sheets slide on. The pane that leaves is
+  // not rendered from that moment, so nothing on screen is out of reach. Not
+  // at creation (the first change marks the root), not when the width shows a
+  // second pane (two panes stand still: see the fit queries), and not under
+  // reduced motion.
+  &[data-moved] > &__area {
+    #{$p}-motion: #{m.spring(translate, default-spatial)};
+    #{$p}-from: 100% 0;
   }
 
   &__panes {
@@ -127,20 +163,12 @@ $one-column: minmax(0, 1fr);
     column-gap: 24px;
     grid-template-columns: $one-column;
     grid-auto-columns: $one-column;
-    // Two panes, the fixed one first: list-detail, and a supporting pane at
-    // the leading side.
-    #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
-    #{$p}-columns-412: var(#{$p}-fixed-412) #{$one-column};
-  }
-
-  &[data-layout="supporting-pane"][data-supporting="trailing"] &__grid {
-    #{$p}-columns-360: #{$one-column} var(#{$p}-fixed-360);
-    #{$p}-columns-412: #{$one-column} var(#{$p}-fixed-412);
   }
 
   &__pane {
     #{$p}-one: var(#{$p}-first);
     display: var(#{$p}-one);
+    transition: var(#{$p}-motion);
     min-inline-size: 0;
     min-block-size: 0;
     // The pane scrolls in its own cell, which keeps its offset while hidden.
@@ -169,24 +197,15 @@ $one-column: minmax(0, 1fr);
   }
 }
 
-// A pane that enters after the selected pane changed slides in from the
-// trailing side, on the spring the sheets slide on. The pane that leaves is not
-// rendered from that moment, so nothing on screen is out of reach. Not at
-// creation (the factory marks the first change), not when the width shows a
-// second pane (two panes stand still: see the fit queries), and not under
-// reduced motion.
-.#{$component}[data-moved] .#{$component}__pane {
-  transition: m.spring(translate, default-spatial);
-}
-
+// Where the entering pane starts from: outside its box at the trailing side.
 @starting-style {
-  .#{$component}[data-moved] .#{$component}__pane {
-    translate: var(#{$p}-enter-from, 100%) 0;
+  .#{$component}__pane {
+    translate: var(#{$p}-from);
   }
 }
 
-@include m.rtl-selector(".#{$component}__pane") {
-  #{$p}-enter-from: -100%;
+@include m.rtl-selector(".#{$component}[data-moved] > .#{$component}__area") {
+  #{$p}-from: -100% 0;
 }
 
 // The class, from the frame's width.
@@ -204,7 +223,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 840px) {
-  .#{$component}:not([data-layout="feed"]) .#{$component}__area {
+  .#{$component}:not([data-layout="feed"]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
@@ -218,7 +237,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 1200px) {
-  .#{$component}:not([data-layout="feed"]) .#{$component}__area {
+  .#{$component}:not([data-layout="feed"]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
@@ -250,10 +269,7 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}__pane {
     display: var(#{$p}-two-360, var(#{$p}-one));
-  }
-
-  .#{$component}[data-moved] .#{$component}__pane {
-    transition: var(#{$p}-still-360, #{m.spring(translate, default-spatial)});
+    transition: var(#{$p}-still-360, var(#{$p}-motion));
   }
 
   .#{$component}__state {
@@ -268,10 +284,7 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}__pane {
     display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
-  }
-
-  .#{$component}[data-moved] .#{$component}__pane {
-    transition: var(#{$p}-still-412, var(#{$p}-still-360, #{m.spring(translate, default-spatial)}));
+    transition: var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion)));
   }
 
   .#{$component}__state {
@@ -280,7 +293,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @include m.reduced-motion {
-  .#{$component}[data-moved] .#{$component}__pane {
+  .#{$component}__pane {
     transition: none;
   }
 }
