@@ -24,7 +24,6 @@ import type {
 export const defaultConfig: Partial<ListConfig<ListItem>> = {
   variant: LIST_VARIANTS.STANDARD,
   rowSpacing: 'uniform',
-  tone: LIST_TONES.SURFACE,
 
   // Static data
   items: [],
@@ -58,10 +57,10 @@ export const createBaseConfig = (
     : LIST_VARIANTS.STANDARD;
   // An unknown row spacing is the default.
   const rowSpacing = merged.rowSpacing === 'lines' ? 'lines' : 'uniform';
-  // An unknown tone is the default.
+  // An omitted or invalid tone falls back to the current appearance.
   const tone = Object.values(LIST_TONES).includes(merged.tone as ListTone)
     ? (merged.tone as ListTone)
-    : LIST_TONES.SURFACE;
+    : undefined;
   return { ...merged, variant, rowSpacing, tone, items: merged.items ?? [] };
 };
 

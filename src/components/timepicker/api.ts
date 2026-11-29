@@ -15,6 +15,7 @@ import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
 import type { ElementComponent } from '../../core/compose/component';
+import { compat } from '../../core/dom/compat';
 import { setFormValue } from '../../core/dom/form-value';
 import { deepActiveElement } from '../../core/dom/focus';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';
@@ -69,6 +70,7 @@ export const createTimePickerAPI = (
     const event = { value: getValue(), draftValue: format(timeValue) };
     options.events.emit(EVENTS.INPUT, event);
   };
+  compat?.dialAnchor(dialogElement, baseComponent.element);
   const render = () => {
     renderTimePicker(dialogElement, timeValue, config, notifyInput);
     setFormValue(formValue, getValue());

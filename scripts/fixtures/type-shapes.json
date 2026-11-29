@@ -3,6 +3,7 @@
     "kind": "union",
     "members": [
       "\"boolean\"",
+      "\"boolean-value\"",
       "\"number\"",
       "\"string\""
     ]

@@ -138,7 +138,7 @@ const tooltipSpec = {
       update: (c, v) => void c.setPosition((v ?? "bottom") as TooltipPosition),
     },
     variant: { type: "string", config: "variant" },
-    caret: { type: "boolean", config: "caret" },
+    caret: { type: "boolean-value", config: "caret" },
     "show-delay": { type: "number", config: "showDelay" },
     "hide-delay": { type: "number", config: "hideDelay" },
     "no-show-on-hover": { type: "boolean", config: "noShowOnHover" },

@@ -1,4 +1,5 @@
 // src/components/tooltip/api.ts
+import { compat } from "../../core/dom/compat";
 import {
   TooltipComponent,
   TooltipConfig,
@@ -79,12 +80,12 @@ export const withAPI =
       else el.removeAttribute("aria-describedby");
     };
 
-    const arrowElement = config.caret === true ? document.createElement("div") : null;
+    let arrowElement = config.caret === true ? document.createElement("div") : null;
     if (arrowElement) {
       arrowElement.className = `${component.getClass("tooltip")}__arrow`;
       component.element.appendChild(arrowElement);
     }
-    const offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
+    let offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
 
     // Add to body (but hidden initially). A top-layer tooltip waits for its
     // target, and as a closed popover it renders nothing until shown.
@@ -467,6 +468,10 @@ export const withAPI =
 
         const showTooltip = () => {
           if (!target || menuOpen()) return this;
+          if (compat) {
+            arrowElement = compat.caret(target, component.element, arrowElement, config);
+            offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
+          }
 
           if (exitTimer !== null) window.clearTimeout(exitTimer);
           exitTimer = null;

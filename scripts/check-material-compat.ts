@@ -1,0 +1,320 @@
+#!/usr/bin/env bun
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { webkit } from "playwright";
+import { launchChromium } from "./browser-profile";
+import type * as Material from "../src";
+import type { renderElement as render } from "../src/ssr";
+
+const dist = resolve(import.meta.dir, "../dist");
+const includeCompat = !process.argv.includes("--core");
+const compatCss = "/dist/elements/css/compat-3.16.css";
+if (!includeCompat) {
+  for (const path of ["styles.css", "styles/base.css", "elements/css/top-app-bar.css", "elements/css/tabs.css"]) {
+    assert(!(await Bun.file(resolve(dist, path)).text()).includes("data-material-compat"), `${path} excludes the migration rules`);
+  }
+}
+if (includeCompat) await import(pathToFileURL(resolve(dist, "elements/css/compat-3.16.js")).href);
+const { renderElement } = await import(pathToFileURL(resolve(dist, "ssr/index.js")).href) as { renderElement: typeof render };
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path === "/") {
+      return new Response(`<!doctype html>
+        <html lang="en" data-theme="baseline">
+        <link rel="stylesheet" href="/dist/styles.css">
+        <link rel="stylesheet" href="/dist/elements/preupgrade.css">
+        ${includeCompat ? `<link rel="stylesheet" href="${compatCss}">` : ""}
+        <style>body { margin: 16px } .app-bar-frame { position: relative; height: 120px; }</style>
+        <div data-material-compat="3.16" class="app-bar-frame" id="ssr">
+          ${renderElement("m-app-bar", { headline: "Server", type: "medium", "no-scroll": true })}
+        </div>
+        <div id="current"></div><div id="previous" data-material-compat="3.16"></div>
+        <script type="module">
+          import * as api from "/dist/index.js";
+          window.compatMaterial = api;
+          window.defineCompatElements = async () => {
+            await Promise.all([
+              ${includeCompat ? 'import("/dist/elements/css/compat-3.16.js"),' : ""}
+              import("/dist/elements/css/top-app-bar.js"),
+              import("/dist/elements/css/split-button.js"),
+              import("/dist/elements/css/snackbar.js"),
+            ]);
+            const { defineAppBar, defineSplitButton, defineSnackbar } = await import("/dist/elements/index.js");
+            defineAppBar();
+            defineSplitButton();
+            defineSnackbar();
+          };
+        </script>`, { headers: { "Content-Type": "text/html" } });
+    }
+    if (!path.startsWith("/dist/")) return new Response(null, { status: 404 });
+    const file = resolve(dist, path.slice("/dist/".length));
+    if (!file.startsWith(dist + "/")) return new Response(null, { status: 404 });
+    return new Response(Bun.file(file));
+  },
+});
+const useWebkit = process.argv.includes("--webkit");
+const browser = useWebkit ? await webkit.launch({ headless: true }) : undefined;
+const context = browser ? await browser.newContext() : await launchChromium({ headless: true });
+const engine = useWebkit ? "webkit" : "chromium";
+
+type CompatWindow = Window & {
+  compatMaterial: typeof Material;
+  defineCompatElements: () => Promise<void>;
+};
+
+try {
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(`http://127.0.0.1:${server.port}/`);
+  const srTitleInset = () => page.locator("#ssr m-app-bar").evaluate(host => {
+    const bar = host.shadowRoot!.querySelector(".mtrl-top-app-bar")!;
+    const headline = bar.querySelector(".mtrl-top-app-bar__headline")!;
+    return headline.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+  });
+  const beforeUpgrade = await srTitleInset();
+  const hydrated = await page.evaluate(async () => {
+    const host = document.querySelector("#ssr m-app-bar")!;
+    const root = host.shadowRoot;
+    await (window as unknown as CompatWindow).defineCompatElements();
+    await new Promise(requestAnimationFrame);
+    return root === host.shadowRoot;
+  });
+  const afterUpgrade = await srTitleInset();
+
+  const settings = [
+    { root: "current", explicit: false, oldOptions: false },
+    { root: "previous", explicit: false, oldOptions: false },
+    { root: "previous", explicit: true, oldOptions: false },
+    { root: "current", explicit: true, oldOptions: true },
+  ];
+  const results = [];
+  for (const settingsAtMount of settings) {
+    results.push(await page.evaluate(async ({ root, explicit, oldOptions }) => {
+      const { createAppBar, createIconButton, createSplitButton, createSnackbar, createTabs,
+        createList, createSelect, createTooltip, createTimePicker } = (window as unknown as CompatWindow).compatMaterial;
+      const parent = document.getElementById(root)!;
+      const row = document.createElement("section");
+      parent.append(row);
+      const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+      const frame = document.createElement("div");
+      frame.className = "app-bar-frame";
+      row.append(frame);
+      const bar = createAppBar({ title: "Trips", scrollable: false, insetLayout: explicit ? (oldOptions ? "wide" : "standard") : undefined });
+      const action = createIconButton({ icon, ariaLabel: "Back" }).element;
+      bar.addLeadingElement(action);
+      frame.append(bar.element);
+      const edge = action.getBoundingClientRect();
+      const inset = edge.left - bar.element.getBoundingClientRect().left;
+
+      const split = createSplitButton({ text: "Save", chevronAlignment: explicit ? (oldOptions ? "center" : "optical") : undefined });
+      row.append(split.element);
+      const arrow = split.trailingElement.querySelector("svg")!.getBoundingClientRect();
+      const trail = split.trailingElement.getBoundingClientRect();
+      const offset = arrow.left + arrow.width / 2 - trail.left - trail.width / 2;
+
+      const snackbar = createSnackbar({ message: "Saved", dismissible: true, compactClose: explicit ? oldOptions : undefined });
+      row.append(snackbar.element);
+      snackbar.show();
+      const close = parseFloat(getComputedStyle(snackbar.closeButton!).width);
+      const tabs = createTabs({ tabs: [{ text: "Trips", value: "trips", state: "active" }] });
+      row.append(tabs.element);
+      if (explicit) {
+        tabs.element.style.setProperty("--mtrl-tabs-container-color", oldOptions ? "transparent" : "rgb(12, 34, 56)");
+        tabs.element.style.setProperty("--mtrl-tabs-label-line-height", oldOptions ? "1.2" : "20px");
+      }
+      const tabColor = getComputedStyle(tabs.element).backgroundColor;
+      const label = tabs.element.querySelector<HTMLElement>(".mtrl-button__text");
+      if (!label) throw new Error("the tab has a label");
+      const lineHeight = parseFloat(getComputedStyle(label).lineHeight) / parseFloat(getComputedStyle(label).fontSize);
+
+      const list = createList({ variant: "segmented", tone: explicit ? (oldOptions ? "surface-container" : "surface") : undefined, items: [{ id: "one", text: "One" }] });
+      row.append(list.element);
+      const item = list.element.querySelector(".mtrl-list__item")!;
+      const listColor = getComputedStyle(item).backgroundColor;
+
+      const menuContainer = document.createElement("div");
+      if (root === "current") menuContainer.setAttribute("data-material-compat", "3.16");
+      document.body.append(menuContainer);
+      const select = createSelect({
+        label: "Plan", options: [{ id: "one", text: "One" }],
+        popupSurface: explicit ? (oldOptions ? "expressive" : "baseline") : undefined,
+        menu: { container: menuContainer },
+      });
+      row.append(select.element);
+      select.open();
+      let popup: HTMLElement | null = null;
+      const timeout = performance.now() + 2000;
+      while (!popup && performance.now() < timeout) {
+        await new Promise(requestAnimationFrame);
+        popup = menuContainer.querySelector(".mtrl-select__menu.mtrl-menu--visible");
+      }
+      if (!popup) throw new Error("the select did not open in its portal");
+      // Include the expressive menu's existing corner transition.
+      await Promise.allSettled(popup.getAnimations().map(animation => animation.finished));
+      const radius = parseFloat(getComputedStyle(popup).borderTopLeftRadius);
+      select.close();
+
+      const anchor = document.createElement("button");
+      anchor.textContent = "Tooltip anchor";
+      row.append(anchor);
+      anchor.scrollIntoView({ block: "center" });
+      const tip = createTooltip({ text: "Tip", showDelay: 0, caret: explicit ? oldOptions : undefined }).setTarget(anchor);
+      tip.show(true);
+      const caret = !!tip.element.querySelector(".mtrl-tooltip__arrow");
+      tip.destroy();
+
+      const picker = createTimePicker({ title: "Time", value: "09:00", dialSpring: explicit ? (oldOptions ? "default-spatial" : "fast-spatial") : undefined });
+      row.append(picker.element);
+      picker.open();
+      const dial = picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__dial-face")!;
+      const hour = dial.querySelector('[role="option"]')!;
+      hour.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+      const duration = parseFloat(getComputedStyle(dial).transitionDuration) * 1000;
+      picker.destroy();
+
+      const pixel = (color: string) => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return String(ctx.getImageData(0, 0, 1, 1).data);
+      };
+      const color = (role: string) => getComputedStyle(row).getPropertyValue("--mtrl-sys-color-" + role).trim();
+      const measured = {
+        edge: edge.width, inset, offset, close,
+        tabs: pixel(tabColor) === pixel("transparent") ? "transparent"
+          : pixel(tabColor) === pixel(color("surface")) ? "surface" : tabColor,
+        lineHeight: Math.round(lineHeight * 100) / 100,
+        list: pixel(listColor) === pixel(color("surface-container")) ? "surface-container"
+          : pixel(listColor) === pixel(color("surface")) ? "surface" : listColor,
+        radius, caret, duration,
+      };
+      row.remove();
+      menuContainer.remove();
+      snackbar.destroy();
+      select.destroy();
+      return measured;
+    }, settingsAtMount));
+  }
+  const moved = await page.evaluate(async data => {
+    const { createTooltip, createTimePicker } = (window as unknown as CompatWindow).compatMaterial;
+    const legacy = document.getElementById("previous")!;
+    const standard = document.getElementById("current")!;
+    const outer = document.createElement("div");
+    const shadow = outer.attachShadow({ mode: "open" });
+    const slot = document.createElement("slot");
+    shadow.append(slot);
+    const split = document.createElement("m-split-button");
+    split.setAttribute("label", "Save");
+    outer.append(split);
+    legacy.append(outer);
+
+    const offset = () => {
+      const button = split.shadowRoot!.querySelector(".mtrl-split-button__trailing")!.getBoundingClientRect();
+      const icon = split.shadowRoot!.querySelector(".mtrl-split-button__chevron")!.getBoundingClientRect();
+      return icon.left + icon.width / 2 - button.left - button.width / 2;
+    };
+    const offsets = [offset()];
+    standard.append(outer);
+    offsets.push(offset());
+    standard.setAttribute("data-material-compat", "unknown");
+    offsets.push(offset());
+    standard.setAttribute("data-material-compat", "3.16");
+    offsets.push(offset());
+    split.setAttribute("chevron-alignment", "optical");
+    offsets.push(offset());
+    standard.removeAttribute("data-material-compat");
+
+    const scoped = document.createElement("div");
+    scoped.setAttribute("data-material-compat", "3.16");
+    scoped.append(slot);
+    shadow.append(scoped);
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = data.compat ? data.css : "/dist/styles/split-button.css";
+    shadow.append(css);
+    await new Promise<void>((resolve, reject) => {
+      css.addEventListener("load", () => resolve(), { once: true });
+      css.addEventListener("error", () => reject(new Error("shadow stylesheet failed")), { once: true });
+    });
+    split.removeAttribute("chevron-alignment");
+    offsets.push(offset());
+
+    const anchor = document.createElement("button");
+    anchor.textContent = "Nested tooltip";
+    outer.append(anchor);
+    anchor.scrollIntoView({ block: "center" });
+    const tip = createTooltip({ text: "Tip", showDelay: 0 }).setTarget(anchor);
+    const measureTip = () => {
+      tip.show(true);
+      return [!!tip.element.querySelector(".mtrl-tooltip__arrow"),
+        Math.round(parseFloat(tip.element.style.top) - anchor.getBoundingClientRect().bottom)];
+    };
+    const tips = [measureTip()];
+    standard.append(anchor);
+    anchor.scrollIntoView({ block: "center" });
+    tips.push(measureTip());
+    tip.destroy();
+
+    const picker = createTimePicker({ title: "Time", value: "09:00", container: document.body });
+    outer.append(picker.element);
+    picker.open();
+    const animate = () => {
+      const dial = picker.dialogElement.querySelector(".mtrl-time-picker__dial-face")!;
+      const option = dial.querySelector('[role="option"]')!;
+      option.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+      return parseFloat(getComputedStyle(dial).transitionDuration) * 1000;
+    };
+    const springs = [animate()];
+    standard.append(picker.element);
+    springs.push(animate());
+    picker.destroy();
+
+    const snackbar = document.createElement("m-snackbar") as HTMLElement & { compactClose: boolean };
+    snackbar.setAttribute("message", "Saved");
+    snackbar.setAttribute("dismissible", "");
+    legacy.append(snackbar);
+    const buttonWidth = () => parseFloat(getComputedStyle(snackbar.shadowRoot!.querySelector(".mtrl-snackbar__close")!).width);
+    const closeWidths = [buttonWidth()];
+    snackbar.setAttribute("compact-close", "false");
+    closeWidths.push(buttonWidth());
+    snackbar.compactClose = true;
+    closeWidths.push(buttonWidth());
+
+    return { offsets, tips, springs, closeWidths };
+  }, { compat: includeCompat, css: compatCss });
+  console.log(engine, JSON.stringify({ beforeUpgrade, afterUpgrade, hydrated, results, moved }));
+  assert(hydrated, "the SSR app bar retains its declarative shadow root during upgrade");
+  for (const value of [beforeUpgrade, afterUpgrade]) {
+    assert.equal(value, includeCompat ? 32 : 16, "SSR title inset");
+  }
+  const linked = renderElement("m-app-bar", { headline: "Server" }, "", { styles: "link", cssBase: "/dist/elements/css" });
+  assert.equal(linked.includes(compatCss), includeCompat, "SSR links the shadow addon only when registered");
+  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", radius: 4, caret: false, duration: 425 };
+  const previous = { edge: 40, inset: 16, offset: 0, close: 40, tabs: "transparent", lineHeight: 1.2, list: "surface-container", radius: 16, caret: true, duration: 450 };
+  assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)" }, previous]);
+  assert.deepEqual(moved, includeCompat ? {
+    offsets: [0, -1, -1, 0, -1, 0],
+    tips: [[true, 8], [false, 4]],
+    springs: [450, 425],
+    closeWidths: [40, 48, 40],
+  } : {
+    offsets: [-1, -1, -1, -1, -1, -1],
+    tips: [[false, 4], [false, 4]],
+    springs: [425, 425],
+    closeWidths: [48, 48, 40],
+  });
+  assert.match(renderElement("m-snackbar", { "compact-close": false, message: "Saved" }), /compact-close="false"/);
+  assert.match(renderElement("m-tooltip", { caret: false, text: "Tip" }), /caret="false"/);
+  assert.deepEqual(errors, []);
+  console.log(`${engine}: ${includeCompat ? "opt-in compatibility" : "core defaults"} and explicit overrides match`);
+} finally {
+  await context.close();
+  await browser?.close();
+  server.stop();
+}

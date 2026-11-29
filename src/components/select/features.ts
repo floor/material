@@ -1,4 +1,5 @@
 // src/components/select/features.ts
+import { compat } from "../../core/dom/compat";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
@@ -531,6 +532,8 @@ export const withMenu =
       },
       initialItems,
     );
+
+    compat?.select(component.element, menu, config);
 
     // The pointer and the focus that precede a first open start the menu's
     // chunk, so it arrives with the gesture that opens the listbox

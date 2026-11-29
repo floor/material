@@ -1,5 +1,6 @@
 // src/components/timepicker/render.ts
 
+import { compat } from "../../core/dom/compat";
 import {
   ResolvedTimePickerConfig,
   TimeValue,
@@ -317,6 +318,7 @@ export const renderTimePicker = (
     show(minutesInput, timeValue.minutes);
     show(secondsInput, timeValue.seconds ?? 0);
     markPeriod();
+    compat?.dial(container, config.dialSpring, animate);
     dial.update(timeValue, activeSelector, animate);
   };
 
@@ -349,6 +351,7 @@ export const renderTimePicker = (
 
   // Initial renders (including setValue) retain their hand animation.
   // Field changes jump; a DOM-only server has no computed styles.
+  compat?.dial(container, config.dialSpring, typeof getComputedStyle === "function");
   dial.update(timeValue, activeSelector, typeof getComputedStyle === "function");
 
   // The mode toggle is handled once, by the API, which re-renders the picker and

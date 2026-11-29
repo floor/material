@@ -1,6 +1,6 @@
 // src/ssr/styles.ts
 import { hostStyleText, SHADOW_BASE_STYLES, type ElementSpec, type ElementComponent } from "../elements/define";
-import { styleText } from "../elements/styles";
+import { styleNames, styleText } from "../elements/styles";
 import { escapeAttribute, rawText } from "./serialize";
 import { pruneStyles } from "./prune-styles";
 import type { RenderOptions } from "./render-element";
@@ -11,7 +11,7 @@ import type { RenderOptions } from "./render-element";
  * no set.
  */
 export const renderStyles = (spec: ElementSpec<ElementComponent>, options: RenderOptions, present?: ReadonlySet<string>): string => {
-  const names = [...SHADOW_BASE_STYLES, ...spec.styles];
+  const names = styleNames([...SHADOW_BASE_STYLES, ...spec.styles]);
   if (options.styles === "link") {
     const base = options.cssBase.replace(/\/$/, "");
     return [`hosts/${spec.name}`, ...names].map(name =>

@@ -1,4 +1,5 @@
 // src/components/snackbar/features.ts
+import { compat } from '../../core/dom/compat';
 import createButton from '../button';
 import createIconButton from '../icon-button';
 import { BaseComponent, SnackbarConfig, SnackbarTimer } from './types';
@@ -55,6 +56,7 @@ export const withCloseButton = (config: SnackbarConfig) =>
       prefix,
       class: config.compactClose ? `${closeClass} ${closeClass}--compact` : closeClass,
     });
+    compat?.snackbar(component.element, button.element, config);
 
     component.element.classList.add(`${prefix}-${SNACKBAR_CLASSES.DISMISSIBLE}`);
     component.element.appendChild(button.element);

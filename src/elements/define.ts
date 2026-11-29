@@ -39,7 +39,7 @@ interface Subscribable {
   off?: (event: string, handler: (payload: never) => void) => unknown;
 }
 
-export type AttributeType = "string" | "boolean" | "number";
+export type AttributeType = "string" | "boolean" | "boolean-value" | "number";
 export type AttributeValue = string | boolean | number | null;
 export type Config = Record<string, unknown>;
 
@@ -281,7 +281,7 @@ export const hostStyleText = (spec: { hostStyles?: string }): string => {
 // Types derived from a spec, for the elements and the framework adapters.
 
 type Camel<S extends string> = S extends `${infer H}-${infer T}` ? `${H}${Capitalize<Camel<T>>}` : S;
-type ValueOf<T> = T extends "boolean" ? boolean : T extends "number" ? number : string;
+type ValueOf<T> = T extends "boolean" | "boolean-value" ? boolean : T extends "number" ? number : string;
 type Get<S, K extends string> = S extends { [P in K]: infer V } ? V : Record<never, never>;
 
 /** Attributes as properties, camelCased: `supporting-text` is `supportingText`. */
@@ -354,6 +354,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
   const raw = host.getAttribute(name);
   if (type === "boolean") return raw !== null;
   if (raw === null) return null;
+  if (type === "boolean-value") return raw !== "false";
   if (type === "number") {
     const n = Number(raw);
     return Number.isNaN(n) ? null : n;
@@ -369,6 +370,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 const write = (host: HTMLElement, name: string, type: AttributeType, value: unknown): void => {
   if (type === "boolean") host.toggleAttribute(name, value !== false && value !== null && value !== undefined);
   else if (value === null || value === undefined) host.removeAttribute(name);
+  else if (type === "boolean-value") host.setAttribute(name, value === false || value === "false" ? "false" : "");
   else host.setAttribute(name, String(value));
 };
 
@@ -590,7 +592,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
         if (!attribute.config) continue;
         const value = read(this, name, attribute.type);
-        if (value !== null && value !== false) config[attribute.config] = value;
+        if (value !== null && (value !== false || attribute.type === "boolean-value")) {
+          config[attribute.config] = value;
+        }
       }
       if (spec.slot) {
         // The factory places the slot where its text goes; the attribute is

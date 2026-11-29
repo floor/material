@@ -15,7 +15,6 @@ import { supportsTopLayer } from "../../core/dom/layer";
 export const defaultConfig: TooltipConfig = {
   position: TOOLTIP_DEFAULTS.POSITION,
   variant: TOOLTIP_DEFAULTS.VARIANT,
-  caret: TOOLTIP_DEFAULTS.CARET,
   visible: TOOLTIP_DEFAULTS.VISIBLE,
   showDelay: TOOLTIP_DEFAULTS.SHOW_DELAY,
   hideDelay: TOOLTIP_DEFAULTS.HIDE_DELAY,

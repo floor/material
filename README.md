@@ -192,6 +192,28 @@ alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
 placement. On `<m-split-button>`, use `chevron-alignment="center"`.
 The chevron is centered while the menu is open.
 
+### Keep the 3.16 appearance
+
+Load the migration CSS after the component styles and import its runtime.
+
+```ts
+import "material/compat/3.16.css";
+import "material/compat/3.16";
+```
+
+For custom elements, use `material/compat/3.16-elements` as the runtime import.
+Import it before defining elements or rendering their shadow roots on the server.
+
+Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
+appearance for app bars, split buttons, tabs, snackbars, tooltips, select popups,
+segmented lists, and the time picker dial.
+
+Explicit component settings and the tabs' CSS overrides still win. On custom
+elements, use `caret="false"` or `compact-close="false"` to select the 3.17 style.
+
+For a wrapper inside an app's shadow root, load the migration CSS in that root
+as well so its compatibility attribute applies.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
