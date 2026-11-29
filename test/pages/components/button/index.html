@@ -10,6 +10,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createButton } from "../../../../dist/components/button/index.js";
+import { configureHTML } from "../../../../dist/core/index.js";
 await initPage({ name: "button" });
 const main = document.getElementById("tp-main");
 
@@ -31,6 +32,29 @@ scenario(section(main, "Variants & sizes"), {
   measure: () => samples.map(button =>
     `${button.textContent.trim()} · ${button.getBoundingClientRect().height} px tall · ${getComputedStyle(button, "::after").height} hit area`,
   ).join(" / "),
+});
+
+const policy = { seen: [], buttons: [] };
+scenario(section(main, "States"), {
+  title: "Icon markup and the HTML policy",
+  lookFor: "Compare the three buttons: an object and an array icon with a policy set, then the no-policy control. The policy replaces the inert marker it receives.",
+  expected: "With a policy configured, both values are converted to text and passed through it (POLICY), the array as its text; the control, mounted with no policy, writes its icon as markup (MARKER).",
+  mount: (body) => {
+    const marker = '<span data-probe="inert">MARKER</span>';
+    configureHTML({ sanitize: (html) => { policy.seen.push(html); return html.replaceAll("MARKER", "POLICY"); } });
+    const object = createButton({ icon: { toString: () => marker } }).element;
+    const array = createButton({ icon: [marker] }).element;
+    configureHTML(null);
+    const control = createButton({ icon: { toString: () => marker } }).element;
+    for (const button of [object, array, control]) button.className += " tp-policy";
+    policy.buttons = [object, array, control];
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    row.append(...policy.buttons);
+    body.append(row);
+  },
+  measure: () => policy.buttons.map((button, index) =>
+    `${["object", "array", "control"][index]}: ${button.innerHTML.includes("POLICY") ? "POLICY" : button.innerHTML.includes("MARKER") ? "MARKER" : "nothing"}`,
+  ).join(" · ") + ` · the policy saw ${policy.seen.length} value(s)`,
 });
 
 let toggle;

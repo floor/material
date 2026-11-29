@@ -57,13 +57,22 @@ describe('setHTML', () => {
     expect(el.innerHTML).toBe('<b>x</b>');
   });
 
-  test('a TrustedHTML-like value is written without going through the policy', () => {
+  test('a value the page brands as TrustedHTML is written directly; a lookalike goes through the policy', () => {
     const seen: string[] = [];
     configureHTML({ sanitize: (html) => { seen.push(html); return html; } });
     const el = document.createElement('div');
-    setHTML(el, { toString: () => '<i>trusted</i>' });
-    expect(el.innerHTML).toBe('<i>trusted</i>');
-    expect(seen).toEqual([]);
+    const trusted = { toString: () => '<i>trusted</i>' };
+    (globalThis as unknown as { trustedTypes?: unknown }).trustedTypes = { isHTML: (value: unknown) => value === trusted };
+    try {
+      setHTML(el, trusted as unknown as string);
+      expect(el.innerHTML).toBe('<i>trusted</i>');
+      expect(seen).toEqual([]);
+      setHTML(el, { toString: () => '<b>lookalike</b>' } as unknown as string);
+      expect(el.innerHTML).toBe('<b>lookalike</b>');
+      expect(seen).toEqual(['<b>lookalike</b>']);
+    } finally {
+      delete (globalThis as unknown as { trustedTypes?: unknown }).trustedTypes;
+    }
   });
 
   test('empty markup empties the element without a policy call', () => {
