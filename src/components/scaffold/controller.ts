@@ -104,6 +104,12 @@ export const createController = (
     (cells.get(selected) as HTMLElement).focus({ preventScroll: true });
   };
 
+  // The size and the visible panes last seen, for the width's reports. Every
+  // call that changes the visible panes leaves them current here, so the
+  // width never reports a change a call already made.
+  let lastSize: ScaffoldSize | null = null;
+  let lastVisible = "";
+
   const apply = (next: ScaffoldPane): void => {
     const held = focusedPane();
     selected = next;
@@ -112,6 +118,7 @@ export const createController = (
     root.setAttribute("data-moved", "");
     root.setAttribute("data-pane", next);
     followFocus(held);
+    lastVisible = visible().join(" ");
   };
 
   const known = (next: ScaffoldPane): boolean => {
@@ -147,24 +154,35 @@ export const createController = (
 
   // One observer, on the element the queries style: its size changes when the
   // size class or the fit changes, whatever the scaffold's own box does.
-  let lastSize: ScaffoldSize | null = null;
-  let lastVisible = "";
   const observer = typeof ResizeObserver === "function"
     ? new ResizeObserver(() => {
         if (destroyed) return;
+        // With no layout (not in a document, or not rendered) there is nothing
+        // to report, and the layout that comes next is a first one again.
+        if (!state.getClientRects().length) {
+          lastSize = null;
+          return;
+        }
         const nowSize = size();
-        const before = lastVisible;
         warnNarrow(nowSize);
         // A pane hidden by the width: focus inside it goes to the pane shown.
         followFocus(focusedPane());
-        const nowVisible = visible();
-        const initial = lastSize === null;
+        // A first layout reports nothing: it is what the scaffold starts from.
+        if (lastSize === null) {
+          lastSize = nowSize;
+          lastVisible = visible().join(" ");
+          return;
+        }
         const sizeChanged = lastSize !== nowSize;
         lastSize = nowSize;
-        lastVisible = nowVisible.join(" ");
-        if (initial) return;
         if (sizeChanged) owner.resized(nowSize);
-        if (before !== lastVisible) owner.changed(selected, nowVisible);
+        if (destroyed) return;
+        // Read after the size's listeners: one of them may have changed the
+        // pane, and that call has reported it.
+        const nowVisible = visible();
+        if (nowVisible.join(" ") === lastVisible) return;
+        lastVisible = nowVisible.join(" ");
+        owner.changed(selected, nowVisible);
       })
     : null;
   observer?.observe(state);
@@ -203,6 +221,7 @@ export const createController = (
       moving.scrollTop = top;
       moving.scrollLeft = left;
       root.setAttribute("data-supporting", side);
+      lastVisible = visible().join(" ");
     },
     destroy() {
       destroyed = true;

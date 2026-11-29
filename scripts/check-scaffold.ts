@@ -349,6 +349,91 @@ try {
     checked += 6;
   }
 
+  // What the width reports after the pane was changed by a call, as exact sequences: the
+  // visible panes the next report is compared with are the ones the call left.
+  {
+    const call = (page: import("playwright").Page, what: string): Promise<void> => page.evaluate((what: string) => {
+      const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
+      if (what === "write") scaffold.setPane("detail");
+      if (what === "ask") scaffold.show("detail");
+      if (what === "ask in a size listener") scaffold.on("sizechange", () => { scaffold.show("detail"); });
+    }, what);
+
+    const written = await open({ frame: 700 });
+    await call(written.page, "write");
+    await written.settle();
+    assert.deepEqual(await written.log(), [], "a written pane reports nothing");
+    await written.resize(500);
+    assert.deepEqual(await written.log(), ["sizechange:compact"], "after a written pane, a narrower frame reports its size and no change of panes");
+    assert.deepEqual((await written.read()).visible, ["detail"], "and the detail is still the pane shown");
+    await written.page.close();
+
+    const asked = await open({ frame: 700 });
+    await call(asked.page, "ask");
+    await asked.settle();
+    assert.deepEqual(await asked.log(), ["panechange:detail:detail"], "an accepted request reports its change once");
+    await asked.resize(500);
+    assert.deepEqual(await asked.log(), ["sizechange:compact"], "and a narrower frame does not report it again");
+    await asked.page.close();
+
+    // A listener that changes the pane while the size is reported: its own report is the
+    // last word, and the width does not follow it with an older set of panes.
+    const reentrant = await open({ frame: 900 });
+    await call(reentrant.page, "ask in a size listener");
+    await reentrant.resize(700);
+    assert.deepEqual(await reentrant.log(), ["sizechange:medium", "panechange:detail:detail"], "a pane requested from a size listener is reported once, as it is");
+    assert.deepEqual((await reentrant.read()).visible, ["detail"], "and it is the pane shown");
+    await reentrant.page.close();
+
+    // A change of side changes the order of the visible panes and reports nothing; a wider
+    // frame after it reports its size, not that order as a change of panes.
+    const sided = await open({ frame: 900, layout: "supporting-pane" });
+    await sided.page.evaluate(() => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading"); });
+    await sided.settle();
+    assert.deepEqual(await sided.log(), [], "a change of side reports nothing");
+    await sided.resize(1300);
+    assert.deepEqual(await sided.log(), ["sizechange:large"], "after a change of side, a wider frame reports its size and no change of panes");
+    await sided.page.close();
+    checked += 2;
+
+    // Without a listener the width reports its own change, as before.
+    const plain = await open({ frame: 900 });
+    await plain.resize(700);
+    assert.deepEqual(await plain.log(), ["sizechange:medium", "panechange:list:list"], "control: the width's own change is still reported");
+    await plain.page.close();
+    checked += 8;
+  }
+
+  // A factory created with no container and mounted later: its first layout reports
+  // nothing, as a factory created in its container does; what follows is reported.
+  {
+    const page = await browser.newPage({ viewport: { width: 1800, height: 700 } });
+    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{height:300px;width:900px}</style></head><body><div id="wrap"></div></body></html>`);
+    await page.addScriptTag({ content: js });
+    const late = await page.evaluate(async () => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      const scaffold = createScaffold({ panes: { list: document.createElement("div"), detail: document.createElement("div") } });
+      const log: string[] = [];
+      scaffold.on("sizechange", ({ size }) => log.push(`sizechange:${size}`));
+      scaffold.on("panechange", ({ pane, visible }) => log.push(`panechange:${pane}:${visible.join("+")}`));
+      // Long enough for an observer on a detached node to deliver.
+      await frames();
+      await frames();
+      const wrap = document.getElementById("wrap") as HTMLElement;
+      wrap.append(scaffold.element);
+      await frames();
+      const mounted = { log: log.splice(0), size: scaffold.getSize(), visible: scaffold.getVisible() };
+      wrap.style.width = "700px";
+      await frames();
+      return { mounted, after: log.splice(0) };
+    });
+    assert.deepEqual(late.mounted, { log: [], size: "expanded", visible: ["list", "detail"] }, "mounted later: the first layout reports nothing");
+    assert.deepEqual(late.after, ["sizechange:medium", "panechange:list:list"], "mounted later: the next change of width is reported");
+    await page.close();
+    checked += 2;
+  }
+
   // A scaffold inside a pane of another. The inner one answers to its own state and its own
   // width: its class query resolves against its own frame (the nearest container), never
   // the outer one, and nothing the outer one selects or sets reaches its parts.
