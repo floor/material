@@ -1,12 +1,18 @@
 #!/usr/bin/env bun
-/**
- * A factory component created detached, kept past its task, then mounted in
+/** A factory component created detached, kept past its task, then mounted in
  * a shadow tree the library does not watch yet: no DOM record reports that
  * mount, so its direction is read by the pass over the waiting roots that
- * follows the page's next DOM change (core/dom/direction). In Chromium and in
- * WebKit:
+ * follows the page's next DOM change (core/dom/direction), or by the pass a
+ * listener starts from `tell`. In Chromium, Firefox and WebKit:
  *
- * - the component is read after that change with no further one, alone and
+ * - the three faults and both holes of the pass: a throwing listener skips no
+ *   listener after it and no root beside it, and its exception is reported
+ *   (`reportError`, the platform's uncaught report) rather than unwound; a
+ *   throw during the waiting pass does not latch its continuation; a listener
+ *   that moves the root between unwatched trees is read where it lands; a
+ *   listener that mounts an older waiting root into a second unwatched tree in
+ *   the settle path still has the pass started for it;
+ * - the component is read after a change with no further one, alone and
  *   beside 1,000 components kept detached; the check waits for the result
  *   itself, up to five seconds, and prints when it came (on the change's
  *   callback, one task after) without asserting it: that is the pass's
@@ -16,15 +22,17 @@
  * - with no `MessageChannel`, a component alone is still read;
  * - a listener told of that component's direction mounts another waiting
  *   component the pass has already checked, in the same shadow tree or in a
- *   second one nobody watches: after two changes a microtask apart, both are
- *   read once the page is idle.
+ *   second one nobody watches: both are read once the page is idle.
  *
- * These are cases a change to the pass must keep. `--skip-missing-webkit` is
- * the explicit local escape for a machine without WebKit; CI must run both.
+ * These are cases a change to the pass must keep. `--skip-missing-webkit` and
+ * `--skip-missing-firefox` are the explicit local escapes for a machine
+ * without that engine; CI must run all three. `PROBE=throw,continue,move,hole`
+ * is a measurement aid only: a named probe's reading prints without its
+ * assertion.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { webkit, type Page } from "playwright";
+import { firefox, webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 
 const bundle = await Bun.build({ entrypoints: [resolve("scripts/direction-late-mount-entry.ts")], target: "browser", format: "esm" });
@@ -126,6 +134,102 @@ window.reentrant = async (secondTree) => {
   second.host.remove();
   return result;
 };
+
+// --- The three faults and both holes of the direction pass (FLO review, shape 3).
+// Each returns the readings a review needs; assertions live outside.
+const closedTree = (dir) => {
+  const host = document.createElement("div");
+  const inner = document.createElement("div");
+  inner.dir = dir;
+  host.attachShadow({ mode: "closed" }).append(inner);
+  document.body.append(host);
+  return { host, inner };
+};
+
+// 1. A throwing listener: the listeners after it still run, the peer root in
+// the same batch still reflects, and the error is reported (never swallowed).
+window.throwProbe = async () => {
+  errors.length = 0;
+  const r1 = createButton({ text: "Thrower" });
+  const r2 = createButton({ text: "Peer" });
+  const dir = document.createElement("div");
+  dir.dir = "rtl";
+  document.body.append(dir);
+  let first = 0;
+  let second = 0;
+  const stopFirst = onDirectionChange(r1.element, () => { first += 1; throw new Error("boom"); });
+  const stopSecond = onDirectionChange(r1.element, () => { second += 1; });
+  dir.append(r1.element, r2.element);
+  await tasks(2);
+  dir.dir = "ltr";
+  await tasks(3);
+  const result = {
+    first,
+    second,
+    r1: r1.element.classList.contains("mtrl-rtl"),
+    r2: r2.element.classList.contains("mtrl-rtl"),
+    errors: [...errors],
+  };
+  stopFirst(); stopSecond(); r1.destroy(); r2.destroy(); dir.remove();
+  return result;
+};
+
+// 2. A throw while the waiting pass runs: the continuation chain is not
+// latched, so a second waiting root is still read.
+window.continueProbe = async () => {
+  errors.length = 0;
+  const tree = closedTree("rtl");
+  const thrower = createButton({ text: "Thrower" });
+  const later = createButton({ text: "Later" });
+  const stop = onDirectionChange(thrower.element, () => { throw new Error("boom"); });
+  await tasks(3); // both roots now wait
+  tree.inner.append(thrower.element);
+  const second = closedTree("rtl");
+  second.inner.append(later.element);
+  document.body.append(document.createElement("i"));
+  const idle = await until(() => later.element.classList.contains("mtrl-rtl"));
+  const result = { errors: [...errors], laterRead: later.element.classList.contains("mtrl-rtl"), idle };
+  stop(); thrower.destroy(); later.destroy(); tree.host.remove(); second.host.remove();
+  return result;
+};
+
+// 3. A listener that moves the root from the unwatched tree it connected in
+// to another unwatched tree: the root is read where it lands.
+window.moveProbe = async () => {
+  errors.length = 0;
+  const from = closedTree("rtl");
+  const to = closedTree("ltr");
+  const root = createButton({ text: "Mover" });
+  const stop = onDirectionChange(root.element, () => { if (root.element.parentElement === from.inner) to.inner.append(root.element); });
+  await tasks(3);
+  from.inner.append(root.element);
+  // The mount into the closed tree leaves no record: the pass starts with a
+  // document change, as it does for any late root.
+  document.body.append(document.createElement("i"));
+  await tasks(4);
+  const result = { errors: [...errors], rtl: root.element.classList.contains("mtrl-rtl"), ltr: root.element.classList.contains("mtrl-ltr") };
+  stop(); root.destroy(); from.host.remove(); to.host.remove();
+  return result;
+};
+
+// 4. Hole (b): a root mounted in the task that created it, into an unwatched
+// tree, whose listener mounts an older waiting root into a second unwatched
+// tree: the pass must start from the listener, with no further DOM change.
+window.holeProbe = async () => {
+  errors.length = 0;
+  const earlier = createButton({ text: "Earlier" });
+  await tasks(3); // earlier now waits
+  const first = closedTree("rtl");
+  const second = closedTree("rtl");
+  const trigger = createButton({ text: "Trigger" });
+  const stop = onDirectionChange(trigger.element, () => { if (!earlier.element.isConnected) second.inner.append(earlier.element); });
+  first.inner.append(trigger.element); // same task as its creation: settle reads it
+  await tasks(4);
+  const result = { errors: [...errors], earlierRead: earlier.element.classList.contains("mtrl-rtl"), earlierConnected: earlier.element.isConnected };
+  stop(); trigger.destroy(); earlier.destroy(); first.host.remove(); second.host.remove();
+  return result;
+};
+
 window.ready = true;
 </script></body></html>`,
       { headers: { "Content-Type": "text/html" } },
@@ -136,11 +240,54 @@ window.ready = true;
 type Result = { thrown: string; errors: string[]; beforeChange: boolean; onCallback: boolean; afterTask: boolean; idle: boolean };
 type Options = { pool?: number; forms?: string[]; channel?: boolean };
 
+/** A local measurement aid: with PROBE set, a named probe's result prints but is not asserted. */
+const quiet = new Set((process.env.PROBE ?? "").split(",").filter(Boolean));
+const gate = (name: string): boolean => !quiet.has(name);
 const run = async (page: Page, engine: string): Promise<void> => {
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   const lateMount = (options: Options): Promise<Result> =>
     page.evaluate((options) => (window as unknown as { lateMount: (options: Options) => Promise<Result> }).lateMount(options), options);
+
+  // The three faults and both holes, measured against the module under test.
+  type Thrown = { first: number; second: number; r1: boolean; r2: boolean; errors: string[] };
+  const thrown = await page.evaluate(() => (window as unknown as { throwProbe: () => Promise<Thrown> }).throwProbe());
+  console.log(`MEASURE ${engine}, a throwing listener: callbacks ${thrown.first}/${thrown.second}, r1 rtl=${thrown.r1}, peer r2 rtl=${thrown.r2}, errors ${JSON.stringify(thrown.errors)}`);
+  // Engines prefix the error event's message differently ("Uncaught Error:
+  // boom" in Chromium, "Error: boom" in WebKit); the report itself is what
+  // matters, once per delivery, and is counted with the prefix stripped.
+  const reported = (errors: string[]): string[] => errors.map((message) => message.replace(/^Uncaught /, ""));
+  if (gate("throw")) {
+    assert.deepEqual({ ...thrown, errors: reported(thrown.errors) }, { first: 2, second: 2, r1: false, r2: false, errors: ["Error: boom", "Error: boom"] },
+    `${engine}: a throwing listener skipped the listeners after it or the roots beside it (${JSON.stringify(thrown)})`);
+  }
+
+  type Continued = { errors: string[]; laterRead: boolean; idle: boolean };
+  const continued = await page.evaluate(() => (window as unknown as { continueProbe: () => Promise<Continued> }).continueProbe());
+  console.log(`MEASURE ${engine}, a throw inside the waiting pass: later root read=${continued.laterRead}, idle=${continued.idle}, errors ${JSON.stringify(continued.errors)}`);
+  if (gate("continue")) {
+    assert.deepEqual({ ...continued, errors: continued.errors.map((message) => message.replace(/^Uncaught /, "")) }, { errors: ["Error: boom"], laterRead: true, idle: true },
+    `${engine}: a throw during the waiting pass latched the continuation (${JSON.stringify(continued)})`);
+  }
+
+  type Moved = { errors: string[]; rtl: boolean; ltr: boolean };
+  const moved = await page.evaluate(() => (window as unknown as { moveProbe: () => Promise<Moved> }).moveProbe());
+  console.log(`MEASURE ${engine}, a listener moves the root between unwatched trees: rtl=${moved.rtl}, ltr=${moved.ltr}, errors ${JSON.stringify(moved.errors)}`);
+  // In an LTR page the right outcome is no class at all: `mtrl-ltr` is only
+  // carried under an RTL `dir` ancestor. The fault on main is the stale
+  // `mtrl-rtl` from the tree it left.
+  if (gate("move")) {
+    assert.deepEqual(moved, { errors: [], rtl: false, ltr: false },
+    `${engine}: a moved root kept the class of the tree it left (${JSON.stringify(moved)})`);
+  }
+
+  type Hole = { errors: string[]; earlierRead: boolean; earlierConnected: boolean };
+  const hole = await page.evaluate(() => (window as unknown as { holeProbe: () => Promise<Hole> }).holeProbe());
+  console.log(`MEASURE ${engine}, a listener mounts a waiting root into a second unwatched tree in the settle path: read=${hole.earlierRead}`);
+  if (gate("hole")) {
+    assert.deepEqual(hole, { errors: [], earlierRead: true, earlierConnected: true },
+    `${engine}: the settle path did not start the pass for a waiting root a listener mounted (${JSON.stringify(hole)})`);
+  }
 
   // First, and both measured before either is asserted, so that a run against
   // another copy of the module shows the two of them whatever stops it later.
@@ -191,6 +338,17 @@ try {
   }
   if (safari) {
     try { await run(await safari.newPage(), "webkit"); } finally { await safari.close(); }
+  }
+
+  let mozilla: Awaited<ReturnType<typeof firefox.launch>> | null = null;
+  try {
+    mozilla = await firefox.launch({ headless: true });
+  } catch (error) {
+    if (!process.argv.includes("--skip-missing-firefox")) throw error;
+    console.log("direction late mount: Firefox not installed here, skipped by --skip-missing-firefox");
+  }
+  if (mozilla) {
+    try { await run(await mozilla.newPage(), "firefox"); } finally { await mozilla.close(); }
   }
   console.log("Direction late mount check passed.");
 } finally {
