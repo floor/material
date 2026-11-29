@@ -17,6 +17,18 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.3] - 2026-11-29
+
+This preview carries the 3.16.14 fixes for card action spacing, connected button-group pressed corners, and dense menu padding.
+
+### Fixed
+
+- **FAB menu.** Opening the list with a pointer focuses the FAB in WebKit. Escape then closes the list and keeps focus on the FAB.
+- **Text field form restoration.** The text field element passed a password’s value to the browser as form-restoration state. In Chromium, navigating Back could refill the field from that state. This affected 3.0.0 through 3.16.14 and previews 3.0.0-next.0, 3.0.0-next.1, 3.17.0-next.1 and 3.17.0-next.2. Version 1.0.4 was unaffected. Firefox and WebKit did not restore the native text control in the same test, so their results were inconclusive. A field that is or was a password now supplies no form-restoration state. Chromium Back no longer refills it from that state. Upgrade to 3.17.0-next.3, or 3.16.15 for stable.
+- **Menu.** A factory menu created with `visible: true` appears beside its opener without moving focus. If the opener is detached, the menu waits for it to connect. Once visible, it participates in the normal menu dismissal and replacement behavior.
+- **Navigation rail.** A modal rail declared with `expanded` opens in the top layer when the element first connects, with native modal focus and Escape dismissal.
+- **Server rendering.** A destination of a server-rendered navigation bar or navigation rail that has focus when the elements are defined keeps it, with its focus ring, and a scrolled rail stays where it was. Defining an element builds its component again, so the focused control used to be replaced and focus fell to the page. The destination is found again by its own value, never by position; when anything else has taken focus in between, focus is left alone. Other elements, and text typed or boxes checked before the script arrives, are not covered by this change. A menu that is already open and anchored to a control inside an element that is then defined still closes.
+
 ## [3.17.0-next.2] - 2026-11-29
 
 This preview lowers carousel scroll allocations, adds element-targeted app bar scrolling, and offers an opt-in switch for the 3.16 appearance.
@@ -7698,7 +7710,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.2...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.3...HEAD
+[3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
 [3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
