@@ -1,13 +1,20 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { compileString } from 'sass';
 
-// A press moves a corner to the smallest shape of the group: the 4dp pressed
-// corner of a connected group (ConnectedButtonGroupSmallTokens
-// PressedInnerCornerCornerSize), from at most the 68dp selected pill of an xl
-// button (half of 136dp). A spring that overshoots more than 4dp over that
-// 64dp range paints the corner below zero, square for a few frames.
-const LONGEST_PRESS_RANGE = 68 - 4;
-const PRESSED_CORNER = 4;
+// A press moves a selected pill toward the pressed inner corner of its size:
+// 16→4, 20→4, 28→4, 48→12 and 68→16 (half the container height, down to the
+// pressed corner). Specs read 2026-11-29:
+// https://m3.material.io/components/button-groups/specs
+// Every one of those travels stays above zero on both springs. The fast
+// spring still swings the xl corner several dp past 16, so the press keeps
+// the gentler default spatial spring.
+const TRAVELS = [
+  { from: 16, to: 4 },
+  { from: 20, to: 4 },
+  { from: 28, to: 4 },
+  { from: 48, to: 12 },
+  { from: 68, to: 16 },
+];
 
 let css: string;
 const value = (selector: string, property: string) =>
@@ -38,7 +45,10 @@ describe('button group press motion', () => {
     test(`${child}: the press takes a spring that cannot drive the corner below zero`, () => {
       const pressed = timing(value(`.mtrl-button-group > ${child}:active`, 'transition')!, 'border-radius');
       expect(pressed.duration).toBe('450ms');
-      expect(overshoot(pressed.easing) * LONGEST_PRESS_RANGE).toBeLessThan(PRESSED_CORNER);
+      for (const travel of TRAVELS) {
+        expect(overshoot(pressed.easing) * (travel.from - travel.to)).toBeLessThan(travel.to);
+      }
+      expect(overshoot(pressed.easing) * (68 - 16)).toBeLessThan(1);
     });
 
     test(`${child}: release and selection keep the fast spatial spring, and every other timing is unchanged`, () => {
@@ -46,8 +56,11 @@ describe('button group press motion', () => {
       const pressed = value(`.mtrl-button-group > ${child}:active`, 'transition')!;
       const radius = timing(rest, 'border-radius');
       expect(radius.duration).toBe('425ms');
-      // the fast spring on its own would overshoot past the pressed corner
-      expect(overshoot(radius.easing) * LONGEST_PRESS_RANGE).toBeGreaterThan(PRESSED_CORNER);
+      for (const travel of TRAVELS) {
+        expect(overshoot(radius.easing) * (travel.from - travel.to)).toBeLessThan(travel.to);
+      }
+      // the fast spring stays above zero, and still swings an xl corner by more than 1dp
+      expect(overshoot(radius.easing) * (68 - 16)).toBeGreaterThan(1);
       for (const property of ['background-color', 'color', 'box-shadow', 'border-color', 'width', 'padding', 'gap']) {
         expect(timing(pressed, property)).toEqual(timing(rest, property));
       }

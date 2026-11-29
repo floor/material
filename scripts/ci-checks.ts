@@ -43,6 +43,7 @@ export const GROUPS: readonly Group[] = [
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
+  { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "components-b", browsers: "chromium", checks: ["consumer:check", "tabs:check", "tooltip:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check"] },
@@ -51,7 +52,7 @@ export const GROUPS: readonly Group[] = [
   { group: "menu-deferred", browsers: "chromium", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
   { group: "menu-focus-ring", browsers: "webkit", checks: ["menu-focus-ring:check"] },
-  { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-opening-focus:check"] },
+  { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-opening-focus:check", "menu-dense-padding:check"] },
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check"] },
@@ -65,7 +66,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
-  { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check"] },
+  { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a"] },
@@ -81,6 +82,7 @@ export const GROUPS: readonly Group[] = [
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
   "carousel-reference:check": ["carousel"],
+  "button-group-pressed-corner:check": ["button-group"],
   "tabs:check": ["tabs"],
   "tooltip:check": ["tooltip"],
   "tooltip-menu:check": ["tooltip", "menu"],
@@ -93,6 +95,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "toolbar-card:check": ["toolbar", "card"],
   "card-state-layers:check": ["card"],
   "card-names:check": ["card"],
+  "card-actions-gap:check": ["card"],
   "split-button:check": ["split-button"],
   "select:check": ["select"],
   "datepicker-deferred:check": ["datepicker"],
@@ -112,6 +115,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "menu-focus-ring:check": ["menu"],
   "menu-drifts:check": ["menu"],
   "menu-opening-focus:check": ["menu"],
+  "menu-dense-padding:check": ["menu"],
   "fab-menu-ripple:check": ["fab-menu", "fab"],
   "fab-menu-position:check": ["fab-menu", "fab"],
   "fab-menu-items:check": ["fab-menu", "fab"],
@@ -132,7 +136,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "button-group", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field", "timepicker",
+  "badge", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field", "timepicker",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */

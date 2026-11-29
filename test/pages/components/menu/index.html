@@ -78,9 +78,46 @@
     },
   });
 
+  scenario(variants, {
+    title: "The dense vertical menu",
+    lookFor: "32px items with a plain Beta label and a submenu arrow clear of the label.",
+    expected: "4px container inline padding, 4px item inset, 16px from the menu's inline start to Beta, and 36px end padding on the submenu trigger.",
+    mount: (body) => {
+      window.__dense = menuOf(body, {
+        dense: true,
+        items: [
+          { id: "d1", text: "Alpha", icon },
+          { id: "d2", text: "Beta" },
+          { id: "d3", text: "More", hasSubmenu: true, submenu: [{ id: "d31", text: "Deep" }] },
+        ],
+      });
+      window.__dense.setSelected("d2");
+    },
+    measure: () => {
+      const menu = window.__dense;
+      if (!menu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+      const surface = menu.element;
+      const item = surface.querySelector('.mtrl-menu__item[data-id="d2"]');
+      const trigger = surface.querySelector('.mtrl-menu__item[data-id="d3"]');
+      const host = surface.getBoundingClientRect();
+      const surfaceStyle = getComputedStyle(surface);
+      const inset = (node) => {
+        const box = node.getBoundingClientRect();
+        const distance = surfaceStyle.direction === "rtl" ? host.right - box.right : box.left - host.left;
+        return Math.round(distance * 100) / 100;
+      };
+      return json({
+        containerPadding: [surfaceStyle.paddingInlineStart, surfaceStyle.paddingInlineEnd],
+        itemInset: inset(item),
+        betaLabelInset: inset(item.querySelector(".mtrl-menu__item-text")),
+        itemHeight: Math.round(item.getBoundingClientRect().height),
+        triggerEndPadding: getComputedStyle(trigger).paddingInlineEnd,
+      });
+    },
+  });
+
   // ----------------------------------------------------------------- States
-  const states = section(main, "States");
-  scenario(states, {
+  const states = section(main, "States");  scenario(states, {
     title: "A selected baseline item and a submenu item",
     lookFor: "the selected item's check and the submenu arrow at the item's end.",
     expected: "the item keeps 12dp end padding; the content reserves 30dp for the 18dp check and 36dp for the 24dp arrow, each with the 12dp between elements.",

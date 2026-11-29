@@ -337,6 +337,18 @@ $component: '#{base.$prefix}-card';
       }
     }
     
+    // The element's row holds the actions slot, and a slot is display:
+    // contents, so the child margins above reach nothing. A row whose only
+    // child is a slot carries the gap and the edge itself: 8dp between
+    // actions and the card's own 16dp left/right padding
+    // (m3.material.io/components/cards/specs, "Measurements"). The factory's
+    // buttons are not a slot, so its row keeps the margins above and does not
+    // move.
+    &:has(> slot) {
+      padding: 8px 16px;
+      column-gap: 8px;
+    }
+
     // Full-bleed actions
     &--full-bleed {
       padding: 0;
