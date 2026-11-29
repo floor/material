@@ -501,8 +501,9 @@ try {
   });
   // Bare app bar buttons at both widths, factory and element, in both
   // directions, against geometry read from the published 3.16.13 package.
-  // A fresh page per width: some engines keep an adopted shadow sheet's media
-  // state from the viewport it was first resolved at.
+  // A fresh page per width: an adopted shadow sheet's media state can stick
+  // from the viewport it was first resolved at when no app bar is mounted
+  // during the resize; not seen when an app bar stays mounted, same in 3.16.13.
   const bareBars: Array<Record<string, unknown>> = [];
   if (includeCompat) {
     for (const width of [880, 480] as const) {
@@ -550,13 +551,14 @@ try {
               const headline = scope.querySelector(".mtrl-top-app-bar__headline")!.getBoundingClientRect();
               const style = getComputedStyle(button);
               readings.push({
-                mode, dir, type, width: at,
+                mode, dir, type, viewport: at,
                 display: style.display,
                 margin: style.marginInlineStart,
                 padding: style.paddingInlineStart,
-                box: [Math.round(edge.width), Math.round(edge.height)],
-                glyph: Math.round(dir === "ltr" ? glyph.left - box.left : box.right - glyph.right),
-                title: Math.round(dir === "ltr" ? headline.left - box.left : box.right - headline.right),
+                width: edge.width,
+                height: edge.height,
+                glyph: dir === "ltr" ? glyph.left - box.left : box.right - glyph.right,
+                title: dir === "ltr" ? headline.left - box.left : box.right - headline.right,
               });
               frame.remove();
             }
@@ -627,12 +629,12 @@ try {
   }
   const publishedBareButton = {
     factory: {
-      880: { display: "block", margin: "16px", padding: "0px", box: [24, 29], glyph: [32, 32, 32], title: [96, 32, 32] },
-      480: { display: "block", margin: "16px", padding: "8px", box: [40, 45], glyph: [36, 52, 52], title: [100, 44, 44] },
+      880: { display: "block", margin: "16px", padding: "0px", width: 24, height: 29, glyph: [32, 32, 32], title: [96, 32, 32] },
+      480: { display: "block", margin: "16px", padding: "8px", width: 40, height: 45, glyph: [36, 52, 52], title: [100, 44, 44] },
     },
     element: {
-      880: { display: "block", margin: "16px", padding: "0px", box: [24, 29], glyph: [32, 32, 32], title: [96, 32, 32] },
-      480: { display: "block", margin: "16px", padding: "0px", box: [24, 29], glyph: [28, 44, 44], title: [84, 44, 44] },
+      880: { display: "block", margin: "16px", padding: "0px", width: 24, height: 29, glyph: [32, 32, 32], title: [96, 32, 32] },
+      480: { display: "block", margin: "16px", padding: "0px", width: 24, height: 29, glyph: [28, 44, 44], title: [84, 44, 44] },
     },
   } as const;
   const publishedReadings = new Map<string, Record<string, unknown>>();
@@ -642,9 +644,8 @@ try {
       for (const dir of ["ltr", "rtl"] as const) {
         (["small", "medium", "large"] as const).forEach((type, index) => {
           publishedReadings.set(`${mode} ${width} ${dir} ${type}`, {
-            mode, dir, type, width,
             display: row.display, margin: row.margin, padding: row.padding,
-            box: [...row.box], glyph: row.glyph[index], title: row.title[index],
+            boxWidth: row.width, boxHeight: row.height, glyph: row.glyph[index], title: row.title[index],
           });
         });
       }
@@ -653,12 +654,23 @@ try {
   if (includeCompat) {
     assert.equal(bareBars.length, 24, "the bare-button set covers every case");
     const wrong = bareBars.flatMap(reading => {
-      const key = `${reading.mode} ${reading.width} ${reading.dir} ${reading.type}`;
+      const key = `${reading.mode} ${reading.viewport} ${reading.dir} ${reading.type}`;
       const expected = publishedReadings.get(key)!;
-      const fields = Object.keys(expected).filter(field => JSON.stringify(reading[field]) !== JSON.stringify(expected[field]));
-      return fields.length
-        ? [`${key}: ${fields.map(field => `${field} ${JSON.stringify(reading[field])} not ${JSON.stringify(expected[field])}`).join(", ")}`]
-        : [];
+      const problems: string[] = [];
+      for (const field of ["display", "margin", "padding"] as const) {
+        if (reading[field] !== expected[field]) problems.push(`${field} ${JSON.stringify(reading[field])} not ${JSON.stringify(expected[field])}`);
+      }
+      // The height measures 29.5 on CI's WebKit, so it compares within 1 px.
+      // The width, the glyph's leading edge and the title's leading edge are
+      // what moves on screen and compare exactly.
+      if (reading.width !== expected.boxWidth) problems.push(`width ${reading.width} not ${expected.boxWidth}`);
+      const height = reading.height as number;
+      const wantedHeight = expected.boxHeight as number;
+      if (!(Math.abs(height - wantedHeight) <= 1)) problems.push(`height ${height} not ${wantedHeight} within 1 px`);
+      for (const field of ["glyph", "title"] as const) {
+        if (reading[field] !== expected[field]) problems.push(`${field} ${JSON.stringify(reading[field])} not ${JSON.stringify(expected[field])}`);
+      }
+      return problems.length ? [`${key}: ${problems.join(", ")}`] : [];
     });
     assert.deepEqual(wrong, [], `bare app bar buttons match the published 3.16.13 at 880 and 480 px`);
   }
