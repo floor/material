@@ -52,8 +52,9 @@ const readRows = (page: Page, dir: "ltr" | "rtl"): Promise<Row[]> =>
     const doc = document;
     const api = (window as unknown as MtrlWindow).mtrl;
     const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const previous = doc.body.dir;
-    doc.body.dir = dir;
+    // Leave no dir attribute behind on the shared page when there was none.
+    const previous = doc.body.getAttribute("dir");
+    doc.body.setAttribute("dir", dir);
     const rows: Row[] = [];
     const button = (): HTMLButtonElement => {
       const node = doc.createElement("button");
@@ -161,7 +162,8 @@ const readRows = (page: Page, dir: "ltr" | "rtl"): Promise<Row[]> =>
     await element("element clickable", 2, { clickable: true });
     await element("element density", 2, { density: "-3" });
     await element("element narrow", 3, { width: 160 });
-    doc.body.dir = previous;
+    if (previous === null) doc.body.removeAttribute("dir");
+    else doc.body.setAttribute("dir", previous);
     return rows;
   }, dir);
 
