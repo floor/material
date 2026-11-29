@@ -6,9 +6,10 @@
  *
  * `.mtrl-card__actions` spaced its children with margins on `> *`. In the
  * element the only child is the `display:contents` slot, so the margins
- * reached nothing (gap 0, 8 px to the edge instead of 16 px), and the
- * framework wrappers put the slotted children in a `display:contents` span
- * for the same reason. The check drives the factory, the plain element and
+ * reached nothing (gap 0, 8 px to the edge instead of 16 px). Vue assigns
+ * the slot directly, so the plain element case is its shape; React, Solid
+ * and Svelte put the slotted children in a `display:contents` span, which
+ * the span case models. The check drives the factory, the plain element and
  * the span form through the rows the brief lists: one, two and three
  * actions, every alignment, narrow wrapping, the vertical and full-bleed
  * factory variants, a clickable promoted card and a density level, LTR and
@@ -41,7 +42,7 @@ interface Row {
 /** The factories the fixture page exposes on `window.mtrl`. */
 interface MtrlWindow {
   mtrl: {
-    createCard: (config: Record<string, unknown>) => { element: HTMLElement; destroy: () => void };
+    createCard: (config: Record<string, unknown>) => { element: HTMLElement; destroy: () => void; setActions: (actions: HTMLElement) => void };
     createCardActions: (config: Record<string, unknown>) => HTMLElement;
   };
 }
