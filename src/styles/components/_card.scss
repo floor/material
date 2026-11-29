@@ -62,10 +62,9 @@ $component: '#{base.$prefix}-card';
   // === Variants - use proper theme colors ===
   
   @include m.high-contrast {
-    &--elevated:not(:focus-visible),
-    &--filled:not(:focus-visible) {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
+    &--elevated,
+    &--filled {
+      @include m.high-contrast-edge($overlay: true);
     }
   }
 

@@ -18,12 +18,13 @@ const examples = new Map();
 scenario(section(main, "States"), {
   title: "Docked results edge in forced colours",
   lookFor: "Enable forced colours and open each search from its input in a wide window.",
-  expected: "Contained results have their own 1 px edge. Divided search has one edge around the bar and results together. Fullscreen search fills the window.",
+  expected: "The collapsed bar and the contained pill have edges. Divided search has one outer edge and a visible divider. The results of fullscreen or compact searches have no outer edge.",
   mount: (body) => {
     for (const [label, variant, viewMode, boundary] of [
       ["Contained (docked)", "contained", "docked", "content"],
       ["Divided (docked)", "divided", "docked", "surface"],
-      ["Fullscreen", "contained", "fullscreen", "surface"],
+      ["Contained (fullscreen)", "contained", "fullscreen", "content"],
+      ["Divided (fullscreen)", "divided", "fullscreen", "surface"],
     ]) {
       const search = createSearch({ variant, viewMode, placeholder: label, suggestions: ["Projects", "Recent files"] });
       search.element.style.width = "100%";
@@ -33,8 +34,14 @@ scenario(section(main, "States"), {
     }
   },
   measure: () => [...examples].map(([label, [root, boundary]]) => {
-    const surface = root.matches(".mtrl-search--view") ? root.querySelector(`.mtrl-search__${boundary}`) : null;
-    return `${label}: ${readOutline(surface)}`;
+    const bar = root.querySelector(".mtrl-search__container");
+    if (!root.matches(".mtrl-search--view")) return `${label} bar: ${readOutline(bar)}`;
+    const surface = root.querySelector(`.mtrl-search__${boundary}`);
+    const divider = root.querySelector(".mtrl-search__divider");
+    const detail = boundary === "content"
+      ? `pill: ${readOutline(bar)}`
+      : `divider: ${getComputedStyle(divider).backgroundColor}`;
+    return `${label} results: ${readOutline(surface)}, ${detail}`;
   }).join(" · "),
 });
 </script>

@@ -82,9 +82,8 @@ $component: '#{base.$prefix}-datepicker';
     &::backdrop { background: t.alpha('scrim', 0.32); }
   }
   @include m.high-contrast {
-    &__calendar:not(.#{$component}--fullscreen):not(:focus-visible) {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
+    &__calendar:not(.#{$component}--fullscreen) {
+      @include m.high-contrast-edge;
     }
   }
 

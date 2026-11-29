@@ -18,10 +18,7 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   display: inline-block;
   
   @include m.high-contrast {
-    &__dialog:not(:focus-visible) {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
-    }
+    &__dialog { @include m.high-contrast-edge; }
   }
 
   // A native modal <dialog>: the browser centres it in the top layer and

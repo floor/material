@@ -135,10 +135,10 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
   }
 
   @include m.high-contrast {
-    &--list.#{$component}--open .#{$component}__fab:not(:focus-visible),
-    &--list.#{$component}--open .#{$component}__item:not(:focus-visible) {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
+    &__item { @include m.high-contrast-edge; }
+
+    &--list.#{$component}--open .#{$component}__fab {
+      @include m.high-contrast-edge($overlay: true);
     }
   }
 

@@ -60,6 +60,7 @@ scenario(states, {
 });
 
 let contrastSheet;
+let contrastLayer;
 scenario(states, {
   title: "Modal edge in forced colours",
   lookFor: "Enable forced colours, open a modal sheet, and Tab through its controls.",
@@ -71,6 +72,7 @@ scenario(states, {
       opener.textContent = `Open modal sheet (${layer} layer)`;
       opener.addEventListener("click", () => {
         contrastSheet?.destroy();
+        contrastLayer = layer;
         contrastSheet = createBottomSheet({ variant: "modal", layer, title: "Actions",
           content: "<button type='button'>Example control</button>" });
         body.append(contrastSheet.element);
@@ -79,7 +81,10 @@ scenario(states, {
       body.append(opener);
     }
   },
-  measure: () => readOutline(contrastSheet?.element.querySelector(".mtrl-bottom-sheet__container")),
+  measure: () => {
+    if (!contrastSheet) return "closed";
+    return `${contrastLayer}: ${readOutline(contrastSheet.element.querySelector(".mtrl-bottom-sheet__container"))}`;
+  },
 });
 
 const interaction = section(main, "Interaction");

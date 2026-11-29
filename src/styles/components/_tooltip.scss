@@ -47,10 +47,7 @@ $arrow-size: 8px;
   }
 
   @include m.high-contrast {
-    &:not(:focus-visible) {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
-    }
+    @include m.high-contrast-edge;
   }
 
   // States

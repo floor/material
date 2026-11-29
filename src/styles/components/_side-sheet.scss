@@ -71,6 +71,14 @@ $component: "#{base.$prefix}-side-sheet";
             outline: none;
         }
 
+        // Keep the edge for pointer focus. The keyboard ring below wins
+        // at the same specificity.
+        @include m.high-contrast {
+            .#{$component}--modal & {
+                @include m.high-contrast-edge;
+            }
+        }
+
         &:focus-visible {
             outline: 3px solid t.color("secondary");
             outline-offset: -3px;
@@ -189,13 +197,6 @@ $component: "#{base.$prefix}-side-sheet";
         .#{$component}__container {
             background-color: t.color("surface-container-low");
             @include m.elevation(1);
-        }
-
-        @include m.high-contrast {
-            .#{$component}__container:not(:focus-visible) {
-                outline: 1px solid CanvasText;
-                outline-offset: -1px;
-            }
         }
 
         // Only the modal sheet rounds, on its inner edge: CornerLarge where it

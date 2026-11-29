@@ -47,6 +47,7 @@ scenario(variants, {
   },
 });
 let contrastSheet;
+let contrastLayer;
 scenario(section(main, "States"), {
   title: "Modal edge in forced colours",
   lookFor: "Enable forced colours, open a modal sheet, and Tab through its controls.",
@@ -58,6 +59,7 @@ scenario(section(main, "States"), {
       opener.textContent = `Open modal sheet (${layer} layer)`;
       opener.addEventListener("click", () => {
         contrastSheet?.destroy();
+        contrastLayer = layer;
         contrastSheet = createSideSheet({ variant: "modal", layer, title: "Filters",
           content: "<button type='button'>Example control</button>" });
         body.append(contrastSheet.element);
@@ -66,7 +68,10 @@ scenario(section(main, "States"), {
       body.append(opener);
     }
   },
-  measure: () => readOutline(contrastSheet?.element.querySelector(".mtrl-side-sheet__container")),
+  measure: () => {
+    if (!contrastSheet) return "closed";
+    return `${contrastLayer}: ${readOutline(contrastSheet.element.querySelector(".mtrl-side-sheet__container"))}`;
+  },
 });
 
 </script>

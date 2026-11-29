@@ -55,7 +55,7 @@ let contrastMenu;
 scenario(states, {
   title: "List edge in forced colours",
   lookFor: "Enable forced colours, open the FAB menu and Tab between a pill and the close button.",
-  expected: "Each resting pill and close button has a 1 px system-colour edge. The focused control has its 3 px keyboard ring.",
+  expected: "The pill edge thickens to 3 px on focus. The close button keeps its 1 px edge and adds a separate 3 px keyboard ring.",
   mount: (body) => { contrastMenu = mount(body, "top-end", false, "list"); },
   measure: () => {
     const openMenu = contrastMenu?.element.matches(".mtrl-fab-menu--open") ? contrastMenu.element : null;

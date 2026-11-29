@@ -119,10 +119,12 @@
   scenario(section(main, "States"), {
     title: "Elevated and filled edges in forced colours",
     lookFor: "Enable forced colours and Tab between the cards. Compare with the outlined card.",
-    expected: "Elevated and filled cards keep a 1 px system-colour edge and show the 3 px keyboard ring on focus. The outlined card keeps its border.",
+    expected: "Elevated and filled cards keep a 1 px edge around their media and add a separate 3 px keyboard ring on focus. The outlined card keeps its border.",
     mount: (body) => {
       for (const variant of ["elevated", "filled", "outlined"]) {
-        const card = createCard({ variant, clickable: true, content: { text: `${variant} example` } });
+        const media = document.createElement("div");
+      media.style.cssText = "display:block;width:100%;height:120px;background:var(--mtrl-sys-color-secondary-container)";
+      const card = createCard({ variant, clickable: true, media: { element: media, aspectRatio: "16:9" }, content: { text: `${variant} example` } });
         contrastCards.set(variant, card.element);
         body.append(card.element);
       }

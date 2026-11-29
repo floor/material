@@ -89,6 +89,14 @@ $component: "#{base.$prefix}-bottom-sheet";
             outline: none;
         }
 
+        // Keep the edge for pointer focus. The keyboard ring below wins
+        // at the same specificity.
+        @include m.high-contrast {
+            .#{$component}--modal & {
+                @include m.high-contrast-edge;
+            }
+        }
+
         // Focus ring uses the secondary role (FocusIndicatorColor)
         &:focus-visible {
             outline: 3px solid t.color("secondary");
@@ -191,13 +199,6 @@ $component: "#{base.$prefix}-bottom-sheet";
             opacity: 1;
             visibility: visible;
             transition: m.spring(opacity, default-effects), visibility 0s;
-        }
-    }
-
-    @include m.high-contrast {
-        &--modal .#{$component}__container:not(:focus-visible) {
-            outline: 1px solid CanvasText;
-            outline-offset: -1px;
         }
     }
 

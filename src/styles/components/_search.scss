@@ -286,28 +286,6 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     outline-offset: 2px;
 }
 
-// Compact docked views fill the viewport and have no edge against the page.
-@include m.breakpoint-up("sm") {
-    @include m.high-contrast {
-        .#{$component}--contained.#{$component}--docked.#{$component}--view .#{$component}__content,
-        .#{$component}--divided.#{$component}--docked.#{$component}--view .#{$component}__surface {
-            outline: 1px solid CanvasText;
-            outline-offset: -1px;
-        }
-
-        .#{$component}--divided.#{$component}--docked.#{$component}--view .#{$component}__surface {
-            border-radius: v.shape("extra-large");
-        }
-    }
-}
-
-@include m.high-contrast {
-    .#{$component}--bar.#{$component}--focused:not(.#{$component}--disabled) .#{$component}__container {
-        outline: 3px solid Highlight;
-        outline-offset: 2px;
-    }
-}
-
 // ============================================================================
 // Icon buttons: leading, clear, trailing
 // ============================================================================
@@ -489,6 +467,36 @@ button.#{$component}__avatar {
     height: 1px;
     background-color: t.color("outline");
     flex-shrink: 0;
+}
+
+@include m.high-contrast {
+    .#{$component}--bar .#{$component}__container,
+    .#{$component}--contained .#{$component}__container {
+        @include m.high-contrast-edge;
+    }
+
+    .#{$component}__divider {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
+
+    // Compact docked views fill the viewport. On wider windows the divided
+    // frame's edge sits outside the positioned header and results.
+    @include m.breakpoint-up("sm") {
+        .#{$component}--contained.#{$component}--docked.#{$component}--view .#{$component}__content {
+            @include m.high-contrast-edge;
+        }
+
+        .#{$component}--divided.#{$component}--docked.#{$component}--view .#{$component}__surface {
+            @include m.high-contrast-edge(0);
+            border-radius: v.shape("extra-large");
+        }
+    }
+
+    .#{$component}--bar.#{$component}--focused:not(.#{$component}--disabled) .#{$component}__container {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+    }
 }
 
 // ============================================================================
