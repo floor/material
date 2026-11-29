@@ -29,22 +29,24 @@
   .ds-events { margin: 16px 0 0; padding: 0; list-style: none; font: 12px/18px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mtrl-sys-color-on-surface-variant); }
   .ds-steps { margin: 4px 0 16px; padding-inline-start: 20px; list-style: decimal; }
   .ds-steps li { margin: 2px 0; }
-  .ds-controls { display: flex; flex-wrap: wrap; gap: 24px; margin: 0 0 16px; font: 14px/20px Roboto, system-ui, sans-serif; }
-  .ds-controls label { display: inline-flex; align-items: center; gap: 8px; }
-  /* The comparison window puts the m3 site's child indent back on every
-     section, for the owner to compare with the aligned rows. */
-  .ds-indented .mtrl-drawer__group .mtrl-drawer__group-items .mtrl-drawer__item--child {
-    /* !important: the aligned rule's :has() selector outweighs any page
-       selector, and this window is only a comparison. */
-    margin-inline-start: calc(12px + var(--mtrl-drawer-child-indent, 12px)) !important;
-    width: calc(100% - 24px - var(--mtrl-drawer-child-indent, 12px)) !important;
-  }
+  .ds-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin: 0 0 16px; font: 14px/20px Roboto, system-ui, sans-serif; }
+  .ds-control { display: inline-flex; align-items: center; gap: 12px; }
+  .ds-control m-slider { width: 200px; }
+  .ds-control output { min-width: 4.5em; font-variant-numeric: tabular-nums; }
+  .ds-controls m-select { width: 220px; }
+  /* The comparison window gives the sections without an icon the m3 site's
+     child indent, through the token. */
+  .ds-indented { --mtrl-drawer-section-child-indent: 12px; }
 </style>
 </head>
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createDrawer } from "../../../../dist/components/drawer/index.js";
+import "../../../../dist/elements/css/slider.js";
+import { defineSlider } from "../../../../dist/elements/index.js";
+
+defineSlider();
 
 // Drawer sections, drawn the way Google's own consoles draw them (Search
 // Console, read by the owner on 2026-11-28). A section with no page of its
@@ -52,6 +54,8 @@ import { createDrawer } from "../../../../dist/components/drawer/index.js";
 // the row, opens and closes it. A section with a page (Performance) is a
 // destination of its own, with the chevron beside it.
 let form = "factory";
+// The toolbar's Icons switch: off draws every drawer without a single icon.
+let icons = true;
 const painters = new Set();
 const repaint = () => { for (const paint of painters) paint(); };
 const host = () => document.getElementById("tp-main");
@@ -118,6 +122,7 @@ const consoleItems = (active, { securityOpen = true } = {}) => [
 ].map(function mark(item) {
   if (item.id) label[item.id] = item.label;
   const next = { ...item, active: item.id === active };
+  if (!icons) delete next.icon;
   return item.items ? { ...next, items: item.items.map(mark) } : next;
 });
 
@@ -187,6 +192,9 @@ await initPage({
   name: "drawer sections",
   toolbar: {
     density: true,
+    switches: [
+      { label: "Icons", on: true, change: (on) => { icons = on; repaint(); } },
+    ],
     forms: [
       { label: "Factory", render: () => { form = "factory"; repaint(); } },
       { label: "Element", render: () => { form = "element"; repaint(); } },
@@ -268,27 +276,41 @@ scenario(motion, {
   mount: (body) => {
     const controls = document.createElement("div");
     controls.className = "ds-controls";
+    // Material controls: two sliders and an outlined select.
     controls.innerHTML = `
-      <label>Duration <input type="range" min="0" max="1000" step="50" value="250" data-token="duration"> <output>250 ms</output></label>
-      <label>Easing <select data-token="easing">
-        <option value="">emphasized (default)</option>
-        <option value="cubic-bezier(0.2, 0, 0, 1)">standard</option>
-        <option value="linear">linear</option>
-      </select></label>
-      <label>Reveal scale <input type="range" min="0" max="1" step="0.1" value="0" data-token="scale"> <output>0</output></label>`;
+      <span class="ds-control">Duration
+        <m-slider data-token="duration" min="0" max="1000" step="50" value="250" aria-label="Duration"></m-slider>
+        <output>250 ms</output></span>
+      <m-select data-token="easing" variant="outlined" density="compact" label="Easing" value="emphasized">
+        <m-select-option value="emphasized">emphasized (default)</m-select-option>
+        <m-select-option value="cubic-bezier(0.2, 0, 0, 1)">standard</m-select-option>
+        <m-select-option value="linear">linear</m-select-option>
+      </m-select>
+      <span class="ds-control">Reveal scale
+        <m-slider data-token="scale" min="0" max="1" step="0.1" value="0" aria-label="Reveal scale"></m-slider>
+        <output>0</output></span>`;
     const app = appWindow("Tuned", { active: "pages" });
-    const apply = () => {
-      const duration = controls.querySelector('[data-token="duration"]');
-      const easing = controls.querySelector('[data-token="easing"]');
-      const scale = controls.querySelector('[data-token="scale"]');
-      duration.nextElementSibling.textContent = `${duration.value} ms`;
-      scale.nextElementSibling.textContent = scale.value;
-      app.nav.style.setProperty("--mtrl-drawer-section-motion-duration", `${duration.value}ms`);
-      if (easing.value) app.nav.style.setProperty("--mtrl-drawer-section-motion-easing", easing.value);
-      else app.nav.style.removeProperty("--mtrl-drawer-section-motion-easing");
-      app.nav.style.setProperty("--mtrl-drawer-section-reveal-scale", scale.value);
+    const duration = controls.querySelector('[data-token="duration"]');
+    const easing = controls.querySelector('[data-token="easing"]');
+    const scale = controls.querySelector('[data-token="scale"]');
+    // Before the elements upgrade, the value property is not there yet: read
+    // the attribute, the slider's default.
+    const read = (slider) => {
+      const live = Number(slider.value);
+      return Number.isFinite(live) ? live : Number(slider.getAttribute("value"));
     };
-    controls.addEventListener("input", apply);
+    const apply = () => {
+      const ms = read(duration);
+      const reveal = Math.round(read(scale) * 10) / 10;
+      duration.nextElementSibling.textContent = `${ms} ms`;
+      scale.nextElementSibling.textContent = String(reveal);
+      app.nav.style.setProperty("--mtrl-drawer-section-motion-duration", `${ms}ms`);
+      if (easing.value && easing.value !== "emphasized") app.nav.style.setProperty("--mtrl-drawer-section-motion-easing", easing.value);
+      else app.nav.style.removeProperty("--mtrl-drawer-section-motion-easing");
+      app.nav.style.setProperty("--mtrl-drawer-section-reveal-scale", String(reveal));
+    };
+    for (const control of [duration, scale]) control.addEventListener("input", apply);
+    for (const control of [duration, easing, scale]) control.addEventListener("change", apply);
     apply();
     body.append(controls, app.figure);
   },
