@@ -402,17 +402,14 @@ $component: '#{base.$prefix}-card';
         box-sizing: border-box;
         width: calc(100% - 16px);
         margin-block: 4px;
-        margin-inline: 8px;
       }
 
       > *:first-child {
         margin-block-start: 8px;
-        margin-inline: 8px;
       }
 
       > *:last-child {
         margin-block-end: 8px;
-        margin-inline: 8px;
       }
 
       // The direction rule on the shared row is one class heavier than this
