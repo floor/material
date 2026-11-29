@@ -37,6 +37,7 @@ interface Row {
   labelInset: number;
   labelTrailing: number;
   labelScroll: number;
+  labelTextOverflow: string;
   iconInset: number | null;
   checkedLabelInset: number | null;
   groupInset: number | null;
@@ -165,7 +166,7 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
       const label = item.querySelector<HTMLElement>(".mtrl-menu__item-text")!;
       const labelBox = label.getBoundingClientRect();
       const iconBox = surface.querySelector<HTMLElement>(".mtrl-menu__item-icon")?.getBoundingClientRect();
-      const selected = surface.querySelector<HTMLElement>(".mtrl-menu__item--selected");
+      const selected = surface.querySelector<HTMLElement>('.mtrl-menu__item--selected[data-id="one"]');
       const selectedLabel = selected?.querySelector<HTMLElement>(".mtrl-menu__item-text")?.getBoundingClientRect();
       const group = surface.querySelector<HTMLElement>(".mtrl-menu__group");
       return {
@@ -176,6 +177,7 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
         labelInset: round(inset(dir === "ltr" ? labelBox.left : labelBox.right, c)),
         labelTrailing: round(dir === "ltr" ? itemBox.right - labelBox.right : labelBox.left - itemBox.left),
         labelScroll: label.scrollWidth,
+        labelTextOverflow: getComputedStyle(label).textOverflow,
         iconInset: iconBox ? round(inset(dir === "ltr" ? iconBox.left : iconBox.right, c)) : null,
         checkedLabelInset: selectedLabel ? round(inset(dir === "ltr" ? selectedLabel.left : selectedLabel.right, c)) : null,
         groupInset: group ? round(inset(dir === "ltr" ? group.getBoundingClientRect().left : group.getBoundingClientRect().right, c)) : null,
@@ -308,6 +310,7 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
       labelInset: round(inset(dir === "ltr" ? labelBox.left : labelBox.right, c)),
       labelTrailing: round(dir === "ltr" ? itemBox.right - labelBox.right : labelBox.left - itemBox.left),
       labelScroll: label.scrollWidth,
+      labelTextOverflow: getComputedStyle(label).textOverflow,
       iconInset: null, checkedLabelInset: null, groupInset: null,
       width: round(c.width), height: round(itemBox.height), labelClient: label.clientWidth,
       trigger: null,
@@ -331,9 +334,12 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
   const engine = webkit ? "webkit" : "chromium";
   const problems: string[] = [];
   for (const row of rows) {
+    const at = `${engine} ${row.mode} ${row.dir} ${row.case}`;
+    if (row.case !== "vertical-dense-submenu" && row.checkedLabelInset === null) {
+      problems.push(`${at}: the selected item has no label`);
+    }
     const want = expected[row.case];
     if (!want) continue;
-    const at = `${engine} ${row.mode} ${row.dir} ${row.case}`;
     if (JSON.stringify(row.padding) !== JSON.stringify(want.padding)) problems.push(`${at}: container inline padding ${row.padding.join("/")} not ${want.padding.join("/")}`);
     if (row.itemInset !== want.itemInset) problems.push(`${at}: item inset ${row.itemInset} not ${want.itemInset}`);
     if (JSON.stringify(row.itemPad) !== JSON.stringify(want.itemPad)) problems.push(`${at}: item inline padding ${row.itemPad.join("/")} not ${want.itemPad.join("/")}`);
@@ -361,7 +367,8 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
     const at = `${engine} ${row.mode} ${row.dir} wide label`;
     if (row.width !== 280) problems.push(`${at}: the long label reaches the 280 px cap, got ${row.width}`);
     if (row.height !== 32) problems.push(`${at}: the dense item keeps one 32 px line, got ${row.height}`);
-    if (!(row.labelScroll > row.labelClient)) problems.push(`${at}: the label truncates with an ellipsis (${row.labelScroll} > ${row.labelClient})`);
+    if (!(row.labelScroll > row.labelClient)) problems.push(`${at}: the label overflows its box (${row.labelScroll} > ${row.labelClient})`);
+    if (row.labelTextOverflow !== "ellipsis") problems.push(`${at}: text-overflow is ${row.labelTextOverflow}, expected ellipsis`);
     check(`menu dense padding ${at}: ${row.width} px menu, ${row.labelClient} px label, one line`);
   }
   assert.deepEqual(problems, [], `${engine}: dense menu insets match the documented density behaviour`);

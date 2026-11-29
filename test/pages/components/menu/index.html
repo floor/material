@@ -80,8 +80,8 @@
 
   scenario(variants, {
     title: "The dense vertical menu",
-    lookFor: "the dense menu's 32dp items inside the vertical container's 4dp padding, with the submenu arrow clear of the label.",
-    expected: "container inline padding 4px, item inset 4px, label inset 16px, and the submenu trigger reserving 36px at the end.",
+    lookFor: "32px items with a plain Beta label and a submenu arrow clear of the label.",
+    expected: "4px container inline padding, 4px item inset, 16px from the menu's inline start to Beta, and 36px end padding on the submenu trigger.",
     mount: (body) => {
       window.__dense = menuOf(body, {
         dense: true,
@@ -97,15 +97,19 @@
       const menu = window.__dense;
       if (!menu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
       const surface = menu.element;
-      const items = surface.querySelectorAll(".mtrl-menu__item");
-      const item = items[0];
+      const item = surface.querySelector('.mtrl-menu__item[data-id="d2"]');
+      const trigger = surface.querySelector('.mtrl-menu__item[data-id="d3"]');
       const host = surface.getBoundingClientRect();
-      const inset = (node) => Math.round((node.getBoundingClientRect().left - host.left) * 100) / 100;
-      const trigger = items[items.length - 1];
+      const surfaceStyle = getComputedStyle(surface);
+      const inset = (node) => {
+        const box = node.getBoundingClientRect();
+        const distance = surfaceStyle.direction === "rtl" ? host.right - box.right : box.left - host.left;
+        return Math.round(distance * 100) / 100;
+      };
       return json({
-        containerPadding: [getComputedStyle(surface).paddingInlineStart, getComputedStyle(surface).paddingInlineEnd],
+        containerPadding: [surfaceStyle.paddingInlineStart, surfaceStyle.paddingInlineEnd],
         itemInset: inset(item),
-        labelInset: inset(item.querySelector(".mtrl-menu__item-text")),
+        betaLabelInset: inset(item.querySelector(".mtrl-menu__item-text")),
         itemHeight: Math.round(item.getBoundingClientRect().height),
         triggerEndPadding: getComputedStyle(trigger).paddingInlineEnd,
       });
