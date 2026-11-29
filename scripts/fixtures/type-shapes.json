@@ -1616,6 +1616,19 @@
       "\"trailing\""
     ]
   },
+  "ScaffoldElement": {
+    "kind": "extends",
+    "bases": [
+      "HTMLElement"
+    ]
+  },
+  "ScaffoldElement.supporting": {
+    "kind": "union",
+    "members": [
+      "\"leading\"",
+      "\"trailing\""
+    ]
+  },
   "ScaffoldLayout": {
     "kind": "union",
     "members": [
@@ -1651,6 +1664,27 @@
       "\"extra-large\"",
       "\"large\"",
       "\"medium\""
+    ]
+  },
+  "ScaffoldTreeOptions.layout": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.pane": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.supporting": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
     ]
   },
   "SchemeMode": {

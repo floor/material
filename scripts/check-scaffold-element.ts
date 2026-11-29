@@ -1,0 +1,501 @@
+// `<m-scaffold>` in a real browser: the element made by script, and the element
+// defined over a tree the server wrote. What it must show is what the factory's
+// check shows (scripts/check-scaffold.ts): the same stylesheet and the same
+// controller do the work. This check is about what only the element has: its
+// attributes and properties, its events on the host, its slots, and above all
+// that it keeps the nodes it finds.
+//
+//   bun run scripts/check-scaffold-element.ts [--engine=chromium|firefox|webkit]
+//
+// The server's markup is made here from `scaffoldTree`, the function a server
+// renderer calls, inside a declarative shadow root with the stylesheet inline.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+import * as sass from "sass";
+import { SCAFFOLD_HOST_STYLES, scaffoldTree, type ScaffoldElement, type ScaffoldTreeOptions } from "../src/components/scaffold/element";
+
+const root = resolve(import.meta.dir, "..");
+const engines = { chromium, firefox, webkit };
+const requested = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
+assert(requested in engines, `Unknown engine: ${requested}`);
+
+const compile = (entry: string): string => sass.compileString(`@use "${entry}";`, {
+  loadPaths: [resolve(root, "src/styles")],
+  style: "compressed",
+  logger: sass.Logger.silent,
+}).css;
+const css = compile("components/scaffold");
+// The real app bar element, for the top region: its own sheet and the shared ripple sheet.
+const barStyles = { ripple: compile("utilities/ripple"), "top-app-bar": compile("components/top-app-bar") };
+const build = await Bun.build({
+  entrypoints: ["scaffold-element-entry.ts"], target: "browser", format: "iife",
+  plugins: [{
+    name: "scaffold-element-check",
+    setup(plugin) {
+      plugin.onResolve({ filter: /^scaffold-element-entry\.ts$/ }, () => ({ path: resolve(root, "scaffold-element-entry.ts") }));
+      plugin.onLoad({ filter: /scaffold-element-entry\.ts$/ }, () => ({
+        contents: `import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
+import { defineAppBar } from ${JSON.stringify(resolve(root, "src/elements/app-bar.ts"))};
+registerStyles({ scaffold: ${JSON.stringify(css)}, ...${JSON.stringify(barStyles)} });
+window.defineScaffold = defineScaffold;
+window.defineAppBar = defineAppBar;
+`,
+        loader: "ts",
+      }));
+    },
+  }],
+});
+assert(build.success, String(build.logs));
+const js = await build.outputs[0]!.text();
+
+// A pane the app gives: a field, and enough under it to scroll.
+const pane = (slot: string): string => `<div slot="${slot}" id="${slot}"><input id="${slot}-in"><div style="height:2000px"></div></div>`;
+const BOTH = pane("list") + pane("detail");
+/** The element as an app writes it. */
+const written = (attributes: string, light: string): string => `<m-scaffold id="s" ${attributes}>${light}</m-scaffold>`;
+/** The element as a server writes it: the same, with its tree and stylesheet in a declarative root. */
+const served = (attributes: string, light: string, tree: ScaffoldTreeOptions = {}): string =>
+  `<m-scaffold id="s" ${attributes}><template shadowrootmode="open"><style>${SCAFFOLD_HOST_STYLES}${css}</style>${scaffoldTree(tree)}</template>${light}</m-scaffold>`;
+
+type Reading = {
+  size: string; sizeAttribute: string | null; pane: string; paneAttribute: string | null; visible: string[];
+  widths: Record<string, number | null>; focus: string | null;
+};
+
+const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
+let checked = 0;
+try {
+  // `first`: the element is defined, then the markup arrives (made by script).
+  // `later`: the markup is parsed, declarative root included, and define() is the test's to call.
+  const open = async (markup: string, width: number, when: "first" | "later" = "first", development = false) => {
+    const page = await browser.newPage({ viewport: { width: 1800, height: 700 } });
+    const warnings: string[] = [];
+    page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
+    const shell = (inner: string): string =>
+      `<!doctype html><html><head><style>body{margin:0}#wrap{height:300px;width:${width}px}</style></head><body><input id="outside"><div id="wrap">${inner}</div></body></html>`;
+    await page.setContent(shell(when === "later" ? markup : ""));
+    // What a bundler's development mode gives the library: without it nothing warns.
+    if (development) await page.evaluate(() => { (window as unknown as { process: unknown }).process = { env: { NODE_ENV: "development" } }; });
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => {
+      const log: string[] = [];
+      const host = (): HTMLElement | null => document.getElementById("s");
+      document.addEventListener("panerequest", (event) => {
+        const { pane, from } = (event as CustomEvent).detail;
+        log.push(`panerequest:${pane}:${from}`);
+      });
+      // What the host says at the moment each report is heard.
+      document.addEventListener("panechange", (event) => {
+        const { pane, visible } = (event as CustomEvent).detail;
+        log.push(`panechange:${pane}:${visible.join("+")} [pane=${host()?.getAttribute("pane")}]`);
+      });
+      document.addEventListener("sizechange", (event) => {
+        log.push(`sizechange:${(event as CustomEvent).detail.size} [size=${host()?.getAttribute("size")}]`);
+      });
+      Object.assign(window, { log });
+    });
+    const settle = (): Promise<void> => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const define = async (): Promise<void> => {
+      await page.evaluate(() => { (window as unknown as { defineScaffold: () => string }).defineScaffold(); });
+      await settle();
+    };
+    if (when === "first") {
+      await page.evaluate(() => { (window as unknown as { defineScaffold: () => string }).defineScaffold(); });
+      await page.evaluate((markup: string) => { (document.getElementById("wrap") as HTMLElement).innerHTML = markup; }, markup);
+    }
+    await settle();
+    const read = (): Promise<Reading> => page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const width = (id: string): number | null => {
+        const node = document.getElementById(id);
+        return node && node.getClientRects().length > 0 ? Math.round(node.getBoundingClientRect().width * 10) / 10 : null;
+      };
+      const active = host.shadowRoot?.activeElement ?? document.activeElement;
+      return {
+        size: host.size, sizeAttribute: host.getAttribute("size"), pane: host.pane, paneAttribute: host.getAttribute("pane"), visible: host.visible,
+        widths: Object.fromEntries(["list", "detail", "main", "supporting", "feed"].filter((id) => document.getElementById(id)).map((id) => [id, width(id)])),
+        focus: active?.getAttribute("aria-label") || active?.id || null,
+      };
+    });
+    const log = (): Promise<string[]> => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
+    const resize = async (next: number): Promise<void> => {
+      await page.evaluate((next: number) => { (document.getElementById("wrap") as HTMLElement).style.width = `${next}px`; }, next);
+      await settle();
+    };
+    const host = <T>(run: (host: ScaffoldElement) => T): Promise<T> => page.evaluate(`(${run.toString()})(document.getElementById("s"))`) as Promise<T>;
+    return { page, read, log, resize, settle, define, host, warnings };
+  };
+  const cells = (page: Page): Promise<void> => page.evaluate(() => {
+    const host = document.getElementById("s") as HTMLElement;
+    (window as unknown as { cells: Element[] }).cells = [...host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane, .mtrl-scaffold, .mtrl-scaffold__state")];
+  });
+  const sameCells = (page: Page): Promise<boolean> => page.evaluate(() => {
+    const host = document.getElementById("s") as HTMLElement;
+    const now = [...host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane, .mtrl-scaffold, .mtrl-scaffold__state")];
+    const kept = (window as unknown as { cells: Element[] }).cells;
+    // The same nodes, in whatever order: a change of side moves one of them.
+    return kept.length === now.length && kept.every((node) => now.includes(node));
+  });
+
+  // Made by script: the layout at each size class is the factory's, through the slots.
+  for (const [width, size, visible, list, detail] of [
+    [500, "compact", ["list"], 468, null], [700, "medium", ["list"], 652, null],
+    [900, "expanded", ["list", "detail"], 360, 468], [1300, "large", ["list", "detail"], 412, 816],
+  ] as const) {
+    const made = await open(written("", BOTH), width);
+    const reading = await made.read();
+    assert.deepEqual([reading.size, reading.visible, reading.widths], [size, visible, { list, detail }], `made by script at ${width}px`);
+    assert.equal(reading.sizeAttribute, size, `at ${width}px the host says its size, and no listener was told`);
+    assert.deepEqual(await made.log(), [], `at ${width}px nothing is reported at the first layout`);
+    await made.page.close();
+    checked += 3;
+  }
+
+  // The pane the markup names is the one shown; the three layouts.
+  {
+    const named = await open(written('pane="detail"', BOTH), 500);
+    assert.deepEqual([(await named.read()).visible, (await named.read()).pane], [["detail"], "detail"], "pane=detail in the markup shows the detail");
+    await named.page.close();
+    const supporting = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900);
+    assert.deepEqual((await supporting.read()).widths, { main: 468, supporting: 360 }, "supporting-pane: main flexible, supporting 360px");
+    await supporting.page.close();
+    const feed = await open(written('layout="feed"', pane("feed")), 900);
+    assert.deepEqual([(await feed.read()).visible, (await feed.read()).widths], [["feed"], { feed: 852 }], "feed: one pane across the frame");
+    await feed.page.close();
+    checked += 3;
+  }
+
+  // A request: asked on the host, then the host says the new pane, then the report.
+  {
+    const asked = await open(written("", BOTH), 500);
+    assert.equal(await asked.host((host) => host.show("detail")), true, "an accepted request answers true");
+    assert.deepEqual(await asked.log(), ["panerequest:detail:list", "panechange:detail:detail [pane=detail]"], "request, then the attribute, then the report");
+    assert.deepEqual([(await asked.read()).visible, (await asked.read()).focus], [["detail"], null], "the detail is shown; focus was not in a pane and is not moved");
+    assert.equal(await asked.host((host) => host.dismiss()), true, "dismiss() asks for the first pane");
+    assert.deepEqual(await asked.log(), ["panerequest:list:detail", "panechange:list:list [pane=list]"], "and reports it");
+    await asked.page.close();
+
+    // Refused: nothing changes and nothing else is said.
+    const refused = await open(written("", BOTH), 500);
+    await refused.page.evaluate(() => document.addEventListener("panerequest", (event) => event.preventDefault()));
+    assert.equal(await refused.host((host) => host.show("detail")), false, "a refused request answers false");
+    assert.deepEqual([await refused.log(), (await refused.read()).visible, (await refused.read()).paneAttribute], [["panerequest:detail:list"], ["list"], null], "refused: one request, the list still shown, no attribute written");
+    await refused.page.close();
+
+    // A pane with nothing in its slot cannot be shown.
+    const empty = await open(written("", pane("list")), 500);
+    assert.equal(await empty.host((host) => host.show("detail")), false, "an empty pane is not shown");
+    assert.deepEqual(await empty.log(), [], "and nobody is asked");
+    await empty.page.close();
+    checked += 9;
+  }
+
+  // The app writes the pane: by attribute and by property, silently; and the pattern where
+  // the app owns the pane (it refuses the request and writes the value itself).
+  {
+    const set = await open(written("", BOTH), 500);
+    await set.host((host) => host.setAttribute("pane", "detail"));
+    await set.settle();
+    assert.deepEqual([await set.log(), (await set.read()).visible, (await set.read()).pane], [[], ["detail"], "detail"], "the attribute written: shown, nothing reported");
+    await set.host((host) => { host.pane = "list"; });
+    await set.settle();
+    assert.deepEqual([await set.log(), (await set.read()).visible, (await set.read()).paneAttribute], [[], ["list"], "list"], "the property written: shown, reflected, nothing reported");
+    await set.host((host) => host.removeAttribute("pane"));
+    await set.settle();
+    assert.deepEqual((await set.read()).visible, ["list"], "the attribute removed: the layout's first pane");
+    await set.page.close();
+
+    const owned = await open(written('pane="list"', BOTH), 500);
+    const values = await owned.page.evaluate(async () => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const took: Array<string | null> = [];
+      new MutationObserver((records) => { for (const record of records) took.push(record.oldValue, host.getAttribute("pane")); })
+        .observe(host, { attributes: true, attributeFilter: ["pane"], attributeOldValue: true });
+      host.addEventListener("panerequest", (event) => {
+        event.preventDefault();
+        host.pane = (event as CustomEvent).detail.pane;
+      });
+      const answer = host.show("detail");
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return { answer, took, visible: host.visible };
+    });
+    assert.deepEqual(values, { answer: false, took: ["list", "detail"], visible: ["detail"] }, "the app owns the pane: list, then detail, and nothing between");
+    assert.deepEqual(await owned.log(), ["panerequest:detail:list"], "one request and no report: the app made the change");
+    await owned.page.close();
+    checked += 5;
+  }
+
+  // The width: the host says the size before the report is heard; the fit alone changes
+  // the panes with no size report.
+  {
+    const sized = await open(written("", BOTH), 900);
+    await sized.resize(700);
+    assert.deepEqual(await sized.log(), ["sizechange:medium [size=medium]", "panechange:list:list [pane=null]"], "narrower: the size on the host, then its report, then the panes");
+    await sized.resize(900);
+    assert.deepEqual(await sized.log(), ["sizechange:expanded [size=expanded]", "panechange:list:list+detail [pane=null]"], "wider again");
+    await sized.page.close();
+    checked += 2;
+  }
+
+  // A property set before the element is defined is not lost, and does not shadow the accessor.
+  {
+    const early = await open(written("", BOTH), 500, "later");
+    await early.host((host) => { host.pane = "detail"; });
+    await early.define();
+    assert.deepEqual([(await early.read()).visible, (await early.read()).paneAttribute], [["detail"], "detail"], "a pane set before definition is applied");
+    assert.equal(await early.host((host) => Object.hasOwn(host, "pane")), false, "and the accessor is the element's again");
+    await early.page.close();
+    checked += 2;
+  }
+
+  // The supporting side, the labels and the layout, changed on the host.
+  {
+    const sided = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900);
+    await cells(sided.page);
+    await sided.host((host) => { host.supporting = "leading"; });
+    await sided.settle();
+    const first = await sided.page.evaluate(() => (document.getElementById("supporting") as HTMLElement).getBoundingClientRect().left < (document.getElementById("main") as HTMLElement).getBoundingClientRect().left);
+    assert.deepEqual([first, (await sided.read()).visible, await sameCells(sided.page)], [true, ["supporting", "main"], true], "supporting=leading: first on screen, the same cells");
+    await sided.page.close();
+
+    const labelled = await open(written('detail-label="Détail"', BOTH), 500);
+    const label = (): Promise<Array<string | null>> => labelled.host((host) => ["list", "detail"].map((name) => host.shadowRoot!.querySelector(`.mtrl-scaffold__pane--${name}`)!.getAttribute("aria-label")));
+    assert.deepEqual(await label(), ["List", "Détail"], "a pane is named by its attribute, or in English");
+    await labelled.host((host) => { host.setAttribute("list-label", "Liste"); host.removeAttribute("detail-label"); });
+    assert.deepEqual(await label(), ["Liste", "Detail"], "and renamed when the attribute changes");
+    await labelled.page.close();
+
+    // A name with the characters that end an attribute or open a tag is a name, not markup.
+    const odd = 'a"b<c&d';
+    const quoted = await open(`<m-scaffold id="s" list-label="${odd.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}">${BOTH}</m-scaffold>`, 500);
+    const tree = await quoted.host((host) => ({
+      label: host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list")!.getAttribute("aria-label"),
+      cells: host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane").length,
+      stray: host.shadowRoot!.querySelectorAll("c, [b]").length,
+    }));
+    assert.deepEqual(tree, { label: odd, cells: 2, stray: 0 }, "a label with a quote, an angle bracket and an ampersand is written as text");
+    await quoted.page.close();
+    checked += 1;
+
+    const relaid = await open(written("", BOTH + pane("feed")), 900);
+    await relaid.host((host) => { host.layout = "feed"; });
+    await relaid.settle();
+    assert.deepEqual([(await relaid.read()).visible, (await relaid.read()).widths], [["feed"], { list: null, detail: null, feed: 852 }], "the layout changed: the feed's tree, the other panes not rendered");
+    await relaid.page.close();
+    checked += 4;
+  }
+
+  // Focus: in a field of a slotted pane, the pane hidden by a request and by the width.
+  {
+    const focused = await open(written("", BOTH), 500);
+    await focused.page.evaluate(() => (document.getElementById("list-in") as HTMLElement).focus());
+    await focused.host((host) => host.show("detail"));
+    await focused.settle();
+    assert.equal((await focused.read()).focus, "Detail", "by a request: focus goes to the detail's container");
+    await focused.page.close();
+    const narrowed = await open(written("", BOTH), 900);
+    await narrowed.page.evaluate(() => (document.getElementById("detail-in") as HTMLElement).focus());
+    await narrowed.resize(700);
+    assert.equal((await narrowed.read()).focus, "List", "by the width: focus goes to the pane shown");
+    await narrowed.page.evaluate(() => (document.getElementById("outside") as HTMLElement).focus());
+    await narrowed.resize(900);
+    await narrowed.resize(700);
+    assert.equal(await narrowed.page.evaluate(() => document.activeElement?.id), "outside", "focus outside the scaffold is not touched");
+    await narrowed.page.close();
+    checked += 3;
+  }
+
+  // Taken out of the page and put back: the same tree, wired again, and one report per change.
+  {
+    const moved = await open(written("", BOTH), 500);
+    await cells(moved.page);
+    const away = await moved.page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const parent = host.parentNode as Node;
+      host.remove();
+      // Out of the page it holds nothing: no request is accepted, no pane is shown.
+      const out = { accepted: host.show("detail"), visible: host.visible, size: host.size };
+      parent.appendChild(host);
+      return out;
+    });
+    assert.deepEqual(away, { accepted: false, visible: [], size: "compact" }, "out of the page the element is unwired");
+    await moved.settle();
+    await moved.log();
+    assert.equal(await sameCells(moved.page), true, "reconnected: the tree is the same nodes");
+    await moved.host((host) => host.show("detail"));
+    assert.deepEqual(await moved.log(), ["panerequest:detail:list", "panechange:detail:detail [pane=detail]"], "reconnected: one request and one report");
+    await moved.page.close();
+    checked += 3;
+  }
+
+  // The server's tree, defined later. A pane scrolled, a field focused in it, and a property
+  // set, all before the script: the cells are the same nodes afterwards, with the scroll, the
+  // focus and the value; nothing is reported.
+  {
+    const late = await open(served("", BOTH), 500, "later");
+    const before = await late.page.evaluate(() => {
+      const host = document.getElementById("s") as HTMLElement;
+      const cell = host.shadowRoot?.querySelector(".mtrl-scaffold__pane--list") as HTMLElement | null;
+      if (!cell) return null;
+      (document.getElementById("list-in") as HTMLInputElement).value = "typed";
+      cell.scrollTop = 300;
+      return { scroll: Math.round(cell.scrollTop), list: Math.round((document.getElementById("list") as HTMLElement).getBoundingClientRect().width), detail: (document.getElementById("detail") as HTMLElement).getClientRects().length };
+    });
+    assert.deepEqual(before, { scroll: 300, list: 468, detail: 0 }, "before the script: the server's tree lays the panes out and the list scrolls");
+    await cells(late.page);
+    await late.page.evaluate(() => (document.getElementById("list-in") as HTMLElement).focus({ preventScroll: true }));
+    await late.page.evaluate(() => { ((document.getElementById("s") as HTMLElement).shadowRoot!.querySelector(".mtrl-scaffold__pane--list") as HTMLElement).scrollTop = 300; });
+    await late.define();
+    const after = await late.page.evaluate(() => {
+      const host = document.getElementById("s") as ScaffoldElement;
+      const cell = host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list") as HTMLElement;
+      return { scroll: Math.round(cell.scrollTop), active: document.activeElement?.id, value: (document.getElementById("list-in") as HTMLInputElement).value, styles: host.shadowRoot!.querySelectorAll("style").length, adopted: host.shadowRoot!.adoptedStyleSheets.length };
+    });
+    assert.equal(await sameCells(late.page), true, "defined later: the cells, the root and the observed node are the same nodes");
+    assert.deepEqual(after, { scroll: 300, active: "list-in", value: "typed", styles: 1, adopted: 0 }, "defined later: the scroll, the focus and the typed text stay, and the server's stylesheet is the only one");
+    assert.deepEqual([await late.log(), (await late.read()).sizeAttribute, (await late.read()).visible], [[], "compact", ["list"]], "defined later: nothing reported, the size said on the host");
+    assert.equal(await late.host((host) => host.show("detail")), true, "and it works: a request is accepted");
+    await late.page.close();
+
+    // The server wrote the detail as selected: it is shown before the script, and the same after.
+    const selected = await open(served('pane="detail"', BOTH, { pane: "detail" }), 500, "later");
+    const shown = (): Promise<number[]> => selected.page.evaluate(() => ["list", "detail"].map((id) => (document.getElementById(id) as HTMLElement).getClientRects().length));
+    assert.deepEqual(await shown(), [0, 1], "pane=detail from the server: the detail is shown before the script");
+    await selected.define();
+    assert.deepEqual([await shown(), (await selected.read()).pane, await selected.log()], [[0, 1], "detail", []], "and after it, with nothing reported");
+    await selected.page.close();
+    checked += 7;
+  }
+
+  // The fit at its threshold, from the server's markup, on a cold load: a leading region
+  // that leaves the pane area at the threshold shows two panes; 4px and 8px under it show
+  // one. This pins the arithmetic before and after the script. It is not a control for the
+  // margins being outside the fit's container: the stylesheet with the margins as that
+  // container's own padding passes these rows in the three engines.
+  // At 900px the fixed pane is 360px and the threshold 704px; at 1300px it is 412px and 756px.
+  for (const [frame, region, expected] of [
+    [900, 148, ["list", "detail"]], [900, 152, ["list"]], [900, 156, ["list"]],
+    [1300, 496, ["list", "detail"]], [1300, 500, ["list"]], [1300, 504, ["list"]],
+  ] as const) {
+    const edge = await open(served("", BOTH + `<div slot="leading" style="width:${region}px;height:100%"></div>`), frame, "later");
+    const visible = await edge.page.evaluate(() => ["list", "detail"].filter((id) => (document.getElementById(id) as HTMLElement).getClientRects().length > 0));
+    assert.deepEqual(visible, expected, `from the server at ${frame}px with a ${region}px region (pane area ${frame - region - 48}px)`);
+    await edge.define();
+    assert.deepEqual((await edge.read()).visible, expected, `and the same after the script, at ${frame}px with a ${region}px region`);
+    await edge.page.close();
+    checked += 2;
+  }
+
+  // The development warning reaches the element's slots: a slotted region that leaves the
+  // panes under 320px is said once; a region that leaves them room is not.
+  {
+    const region = (width: number): string => `<div slot="leading" style="width:${width}px;height:100%"></div>`;
+    const narrow = await open(written("", BOTH + region(400)), 700, "first", true);
+    assert.deepEqual(narrow.warnings.map((text) => /Scaffold/.test(text) && /320px/.test(text)), [true], "a slotted 400px region at 700px: one warning that names the 320px");
+    await narrow.page.close();
+    const roomy = await open(written("", BOTH + region(200)), 700, "first", true);
+    assert.deepEqual(roomy.warnings, [], "a slotted 200px region at 700px: nothing said");
+    await roomy.page.close();
+    checked += 2;
+  }
+
+  // A scaffold in a pane of another: each answers to its own frame and its own state.
+  {
+    const inner = `<div slot="detail" id="detail"><div style="width:400px;height:100%"><m-scaffold id="inner"><div slot="list" id="inner-list"></div><div slot="detail" id="inner-detail"></div></m-scaffold></div></div>`;
+    const nested = await open(written('pane="detail"', pane("list") + inner), 900);
+    const reading = await nested.page.evaluate(() => {
+      const outer = document.getElementById("s") as ScaffoldElement;
+      const within = document.getElementById("inner") as ScaffoldElement;
+      const rendered = (id: string): boolean => (document.getElementById(id) as HTMLElement).getClientRects().length > 0;
+      return { outer: [outer.size, outer.pane, outer.visible.join("+")], inner: [within.size, within.pane, within.visible.join("+")], rendered: [rendered("inner-list"), rendered("inner-detail")] };
+    });
+    assert.deepEqual(reading, { outer: ["expanded", "detail", "list+detail"], inner: ["compact", "list", "list"], rendered: [true, false] }, "nested: the inner element's class is its own frame's and its selection its own");
+    await nested.page.close();
+    checked += 1;
+  }
+
+  // An app bar in the top region is in the flow: the row is the bar's height and the panes
+  // start under it. Slotted directly and inside one wrapper, as an adapter writes it; a bar
+  // nested in a pane is left alone; in an app's own shadow root; with another tag prefix.
+  {
+    const bar = (prefix = "m"): string => `<${prefix}-app-bar slot="top" headline="Inbox" id="bar"></${prefix}-app-bar>`;
+    const measure = (page: Page): Promise<{ row: number; pane: number; position: string; inner: string | null }> => page.evaluate(() => {
+      const find = (id: string): HTMLElement | null => {
+        const app = document.getElementById("app");
+        return (app?.shadowRoot ?? (window as unknown as { appRoot?: ShadowRoot }).appRoot ?? document).getElementById(id) as HTMLElement | null;
+      };
+      const host = find("s") as HTMLElement;
+      const part = (element: HTMLElement | null): string | null =>
+        element?.shadowRoot ? getComputedStyle(element.shadowRoot.querySelector("[part~='top-app-bar']") as HTMLElement).position : null;
+      const top = host.shadowRoot!.querySelector(".mtrl-scaffold__top") as HTMLElement;
+      return {
+        row: Math.round(top.getBoundingClientRect().height),
+        pane: Math.round((find("list") as HTMLElement).getBoundingClientRect().top - host.getBoundingClientRect().top),
+        position: part(find("bar")) as string,
+        inner: part(find("inner-bar")),
+      };
+    });
+    const withBar = async (markup: string, bars: string[] = ["m"]) => {
+      const opened = await open("", 900);
+      await opened.page.evaluate(({ markup, bars }: { markup: string; bars: string[] }) => {
+        const w = window as unknown as { defineScaffold: (o?: object) => string; defineAppBar: (o?: object) => string };
+        for (const prefix of bars) { w.defineAppBar({ prefix }); w.defineScaffold({ prefix }); }
+        (document.getElementById("wrap") as HTMLElement).innerHTML = markup;
+      }, { markup, bars });
+      await opened.settle();
+      return opened;
+    };
+
+    const direct = await withBar(written("", bar() + BOTH));
+    assert.deepEqual(await measure(direct.page), { row: 64, pane: 64, position: "static", inner: null }, "an app bar slotted in top: a 64px row, the panes under it");
+    await direct.page.close();
+
+    const wrapped = await withBar(written("", `<span slot="top" style="display:contents"><m-app-bar headline="Inbox" id="bar"></m-app-bar></span>` + BOTH));
+    assert.deepEqual(await measure(wrapped.page), { row: 64, pane: 64, position: "static", inner: null }, "the bar inside one wrapper, as an adapter writes it");
+    await wrapped.page.close();
+
+    // A bar inside a pane is the app's own business: it keeps the position it had.
+    const lone = await withBar(`<div style="position:relative;height:100px"><m-app-bar headline="Alone" id="bar"></m-app-bar></div>`.replace("</div>", `</div>${written("", BOTH)}`));
+    const alone = (await measure(lone.page)).position;
+    await lone.page.close();
+    assert.notEqual(alone, "static", "control: outside a scaffold the bar is not in the flow");
+    const inside = await withBar(written("", bar() + `<div slot="list" id="list"><m-app-bar headline="Nested" id="inner-bar"></m-app-bar></div>` + pane("detail")));
+    assert.deepEqual([(await measure(inside.page)).position, (await measure(inside.page)).inner], ["static", alone], "a bar inside a pane keeps the position it has outside a scaffold");
+    await inside.page.close();
+
+    // A bar inside the slotted bar is not the one the rule is for.
+    const within = await withBar(written("", `<m-app-bar slot="top" headline="Inbox" id="bar"><m-app-bar slot="trailing" headline="In" id="inner-bar"></m-app-bar></m-app-bar>` + BOTH));
+    assert.deepEqual([(await measure(within.page)).position, (await measure(within.page)).inner], ["static", alone], "a bar nested in the slotted bar keeps the position it has outside a scaffold");
+    await within.page.close();
+    checked += 1;
+
+    // In a shadow root the app owns, the rule is adopted into that root.
+    const owned = await open("", 900);
+    await owned.page.evaluate(({ markup }: { markup: string }) => {
+      const w = window as unknown as { defineScaffold: () => string; defineAppBar: () => string; appRoot: ShadowRoot };
+      w.defineAppBar();
+      w.defineScaffold();
+      const app = document.createElement("div");
+      app.style.cssText = "display:block;height:100%";
+      (document.getElementById("wrap") as HTMLElement).append(app);
+      w.appRoot = app.attachShadow({ mode: "closed" });
+      w.appRoot.innerHTML = markup;
+    }, { markup: written("", bar() + BOTH) });
+    await owned.settle();
+    assert.deepEqual(await measure(owned.page), { row: 64, pane: 64, position: "static", inner: null }, "in an app's own shadow root, closed: the rule is adopted there");
+    assert.equal(await owned.page.evaluate(() => document.adoptedStyleSheets.length), 0, "and not into the document, where no scaffold stands");
+    await owned.page.close();
+
+    // Another tag prefix: the rule names that prefix's tags.
+    const prefixed = await withBar(`<x-scaffold id="s">${bar("x")}${BOTH}</x-scaffold>`, ["x"]);
+    assert.deepEqual(await measure(prefixed.page), { row: 64, pane: 64, position: "static", inner: null }, "with the tag prefix x: x-scaffold and x-app-bar");
+    await prefixed.page.close();
+    checked += 7;
+  }
+
+  console.log(`ok scaffold element (${requested}): ${checked} checks`);
+} finally {
+  await browser.close();
+}

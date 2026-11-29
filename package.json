@@ -222,6 +222,10 @@
       "types": "./dist/components/scaffold/index.d.ts",
       "import": "./dist/components/scaffold/index.js"
     },
+    "./components/scaffold/element": {
+      "types": "./dist/components/scaffold/element.d.ts",
+      "import": "./dist/components/scaffold/element.js"
+    },
     "./components/list/constants": {
       "types": "./dist/components/list/constants.d.ts",
       "import": "./dist/components/list/constants.js"

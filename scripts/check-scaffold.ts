@@ -22,7 +22,12 @@ const named = process.argv.find((arg) => arg.startsWith("--engine="))?.split("="
 if (!named) {
   // The one command: where the scaffold is in the build and where it is not,
   // then each engine in a process of its own.
-  const runs = [["scripts/check-scaffold-package.ts"], ...Object.keys(engines).map((engine) => ["scripts/check-scaffold.ts", `--engine=${engine}`])];
+  const runs = [
+    ["scripts/check-scaffold-package.ts"],
+    ...Object.keys(engines).map((engine) => ["scripts/check-scaffold.ts", `--engine=${engine}`]),
+    // The element, on the same stylesheet and controller: its attributes, events and slots, and the server's tree kept.
+    ...Object.keys(engines).map((engine) => ["scripts/check-scaffold-element.ts", `--engine=${engine}`]),
+  ];
   for (const args of runs) {
     const run = Bun.spawnSync(["bun", "run", ...args], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
     if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
@@ -157,11 +162,12 @@ try {
   await expectPanes("1200px, a 400px leading region", { frame: 1200, leading: 400 }, { size: "large", list: 752, detail: null });
   await expectPanes("1200px, a 404px leading region", { frame: 1200, leading: 404 }, { size: "large", list: 748, detail: null });
   await expectPanes("1000px, a 248px leading region: the area is 704px", { frame: 1000, leading: 248 }, { size: "expanded", list: 360, detail: 320 });
-  // 4px and 8px under the threshold, on a cold load. Firefox keeps two panes there when
-  // the margins are the query container's own padding and the tree comes from server
-  // markup. This factory builds its tree in one go, where that fault does not show (the
-  // stylesheet mutated that way still passes here): the element's check, over server
-  // markup, is the one that can catch it. These rows pin the arithmetic at the threshold.
+  // 4px and 8px under the threshold, on a cold load. These rows pin the arithmetic at the
+  // threshold. They are not a control for the reason the margins are outside the fit's
+  // container: on a stand-in, Firefox kept two panes there when the margins were the query
+  // container's own padding (the scaffold spec's width probe), but this stylesheet mutated
+  // that way passes here, and passes the element's check over server markup too, in the
+  // three engines. The structure is kept; no check here would catch its loss.
   await expectPanes("1000px, a 252px leading region: the area is 700px, loaded", { frame: 1000, leading: 252 }, { size: "expanded", list: 700, detail: null });
   await expectPanes("1000px, a 256px leading region: the area is 696px, loaded", { frame: 1000, leading: 256 }, { size: "expanded", list: 696, detail: null });
 

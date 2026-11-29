@@ -2668,6 +2668,58 @@
       "status": "public"
     }
   ],
+  "scaffold/element": [
+    {
+      "name": "defineScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCAFFOLD_HOST_STYLES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldDescription",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldPageRules",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneChangeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneRequestEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSizeChangeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldTree",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldTreeOptions",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "search": [
     {
       "name": "createSearch",
