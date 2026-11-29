@@ -1,5 +1,6 @@
 import type { EventCallback } from "../../core/state/emitter";
 import { eventsFrom, type EventsFrom } from "../../core/dom/layer";
+import { shadowHost } from "../../core/dom/shadow-host";
 import { focusWithin } from "./features/layer";
 import { menuOpened, menuClosed } from "./features/registry";
 import type {
@@ -129,7 +130,7 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
   const usable = (): boolean => {
     if (!opener.isConnected || opener.matches(":disabled, [disabled], [aria-disabled='true']") ||
       (config.container && !config.container.isConnected)) return false;
-    for (let node: Element | undefined = opener; node;) {
+    for (let node: Element | null = opener; node;) {
       if (node.closest("[inert], [hidden], dialog:not([open])") ||
         getComputedStyle(node).display === "none" || getComputedStyle(node).visibility === "hidden") return false;
       // Display is not inherited: the opener can compute to inline-block
@@ -137,8 +138,7 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
       for (let parent = node.parentElement; parent; parent = parent.parentElement) {
         if (getComputedStyle(parent).display === "none") return false;
       }
-      const root = node.getRootNode();
-      node = "host" in root ? (root as ShadowRoot).host : undefined;
+      node = shadowHost(node.getRootNode());
     }
     return true;
   };
@@ -182,8 +182,10 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
     observer.observe(document, options);
     // Document observers do not cross shadow boundaries. Watch each root
     // containing the opener too, including changes to an outer shadow host.
-    for (let root = opener.getRootNode(); "host" in root; root = (root as ShadowRoot).host.getRootNode()) {
+    let root = opener.getRootNode();
+    for (let host = shadowHost(root); host; host = shadowHost(root)) {
       observer.observe(root, options);
+      root = host.getRootNode();
     }
   };
   const click = (event: MouseEvent): void => {

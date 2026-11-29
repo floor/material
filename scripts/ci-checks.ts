@@ -70,6 +70,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-edges", browsers: "chromium firefox", checks: ["forced-colors-edges:check"] },
+  { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-checked-state:check", "upgrade-text-state:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
