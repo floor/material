@@ -1090,25 +1090,53 @@ describe('carousel scroll layout: what a slide is told', () => {
     carousel.element.remove();
   });
 
-  test('a slide that only moves is told its transform, and not its inset or its fade again', () => {
+  // getElements() hands the slides out, so a page can write on them. The
+  // styles the layout owns are put right the next time the slide moves, and
+  // when it comes back into view.
+  const spoil = (item: HTMLElement) => {
+    item.style.visibility = 'hidden';
+    item.style.clipPath = 'inset(50%)';
+    item.style.setProperty('--mtrl-carousel-inset', '0 99px');
+    item.style.setProperty('--mtrl-carousel-fade', '0.123');
+  };
+  const owned = (item: HTMLElement) => ({
+    visibility: item.style.visibility,
+    clipPath: item.style.clipPath,
+    inset: item.style.getPropertyValue('--mtrl-carousel-inset'),
+    fade: item.style.getPropertyValue('--mtrl-carousel-fade'),
+  });
+
+  test('styles written on a slide from outside are put right when the slide next moves', () => {
     const { carousel, scroller, items } = mount();
     scrollTo(scroller, 400);
-    // The slides that are whole: no inset, full fade, and still so 3px further.
-    const whole = items.filter((item) => !told(item).hidden && told(item).inset === 0 && told(item).fade === 1);
-    expect(whole.length).toBeGreaterThan(0);
-    const before = whole.map((item) => item.style.transform);
-    const writes: string[] = [];
-    for (const item of whole) {
-      const setProperty = item.style.setProperty.bind(item.style);
-      item.style.setProperty = (name: string, value: string | null, priority?: string) => {
-        writes.push(name);
-        setProperty(name, value, priority);
-      };
-    }
+    const shown = items.filter((item) => !told(item).hidden);
+    const before = shown.map((item) => item.style.transform);
+    shown.forEach(spoil);
     scrollTo(scroller, 403);
-    const moved = whole.filter((item, index) => item.style.transform !== before[index] && told(item).inset === 0 && told(item).fade === 1);
-    expect(moved.length).toBeGreaterThan(0);
-    expect(writes).toEqual([]);
+    const fresh = mount();
+    scrollTo(fresh.scroller, 403);
+    // The slides the scroll moved: each is told everything again, as a fresh carousel has it.
+    const moved = shown.filter((item, index) => item.style.transform !== before[index]);
+    expect(moved.length).toBeGreaterThan(1);
+    for (const item of moved) expect(owned(item)).toEqual(owned(fresh.items[items.indexOf(item)]!));
+    for (const made of [fresh.carousel, carousel]) {
+      made.destroy();
+      made.element.remove();
+    }
+  });
+
+  test('styles written on a slide from outside are put right when the slide comes back into view', () => {
+    const { carousel, scroller, items } = mount();
+    const last = items[items.length - 1]!;
+    scrollTo(scroller, 1500);
+    const atEnd = owned(last);
+    expect(atEnd.visibility).toBe('');
+    spoil(last);
+    scrollTo(scroller, 0);
+    expect(last.style.visibility).toBe('hidden');
+    last.style.clipPath = 'inset(50%)';
+    scrollTo(scroller, 1500);
+    expect(owned(last)).toEqual(atEnd);
     carousel.destroy();
     carousel.element.remove();
   });

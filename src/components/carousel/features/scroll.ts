@@ -139,9 +139,10 @@ export const withScroll = (config: CarouselConfig) =>
     let currentIndex = Math.max(0, config.initialSlide ?? CAROUSEL_DEFAULTS.INITIAL_SLIDE);
     // What each slide was last told, as numbers: its start and its inset in
     // hundredths of a pixel, its fade in thousandths, and whether it is hidden
-    // (NaN until told). A scroll event compares numbers and writes only the
-    // style whose number changed: built as a string key for every slide on
-    // every event, the same comparison was most of what a scroll allocated.
+    // (NaN until told). A scroll event compares the numbers and writes a
+    // slide's styles when one of them changed: built as a string key for every
+    // slide on every event, the same comparison was much of what a scroll
+    // allocated.
     let placed = new WeakMap<HTMLElement, Float64Array>();
     // Where layout() has each slide placed and the shift ranges interpolated:
     // one object and one list for the carousel's life, written on every event.
@@ -402,26 +403,23 @@ export const withScroll = (config: CarouselConfig) =>
           }
           continue;
         }
-        if (told[3] !== 0) {
-          told[3] = 0;
-          el.style.visibility = "";
-        }
         const startKey = Math.round(start * 100);
-        if (told[0] !== startKey) {
-          told[0] = startKey;
-          el.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
-        }
         const insetKey = Math.round(inset * 100);
-        if (told[1] !== insetKey) {
-          told[1] = insetKey;
-          el.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
-          el.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
-        }
         const fadeKey = Math.round(fade * 1000);
-        if (told[2] !== fadeKey) {
-          told[2] = fadeKey;
-          el.style.setProperty(fadeProperty, fade.toFixed(3));
-        }
+        if (told[3] === 0 && told[0] === startKey && told[1] === insetKey && told[2] === fadeKey) continue;
+        // One of them changed, or the slide is back in view: all of its styles
+        // are written, as they always were. A style that something outside the
+        // library wrote on a slide is put right the next time the slide moves
+        // or returns.
+        told[0] = startKey;
+        told[1] = insetKey;
+        told[2] = fadeKey;
+        told[3] = 0;
+        el.style.visibility = "";
+        el.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+        el.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
+        el.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
+        el.style.setProperty(fadeProperty, fade.toFixed(3));
       }
 
       if (pending !== null) {
