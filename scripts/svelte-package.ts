@@ -9,7 +9,7 @@ import { recordCatalogueInputs, type CatalogueInputGraph } from "./catalogue-inp
 // `switch` has `switchElement`, `defineSwitch` and `SwitchSpec`; declaration
 // `tab` has `tabDeclaration` and `TabAttributes`.
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { elements } from "../src/elements";
 import { camel, declarationDeprecations, declarationModules, elementDeprecations, elementModules, pascal } from "./element-modules";
@@ -83,6 +83,10 @@ export async function emitSvelte(outdir: string, graph?: CatalogueInputGraph): P
   const dir = `${outdir}/svelte`;
   await mkdir(dir, { recursive: true });
   const exports: string[] = [];
+  for (const name of ["Scaffold.svelte", "Scaffold.svelte.d.ts"]) {
+    await copyFile(join(import.meta.dir, "../src/svelte", name), join(dir, name));
+    if (graph) recordCatalogueInputs(graph.members, `dist/svelte/${name}`, [`src/svelte/${name}`]);
+  }
 
   if (graph) {
     const entries = [...elementModules, ...declarationModules];

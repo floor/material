@@ -59,3 +59,19 @@ test("the Solid allowance admits its own entry pair and requires the browser che
   expect(scaffoldAdapterAdditions({ ...solid, scripts: {} }).problems).toHaveLength(1);
   expect(scaffoldAdapterAdditions({ ...solid, exports: { [solidKey]: targets } }).problems).toHaveLength(1);
 });
+
+test("the Svelte allowance admits its two members and exact Svelte condition", () => {
+  const svelteKey = "./svelte/scaffold";
+  const file = "./dist/svelte/Scaffold.svelte";
+  const svelteTargets = { types: file + ".d.ts", svelte: file, import: file };
+  const svelte = {
+    ...shipment,
+    exports: { [svelteKey]: svelteTargets },
+    members: new Set([file.slice(2), file.slice(2) + ".d.ts", "dist/svelte/index.js"]),
+  };
+  const additions = scaffoldAdapterAdditions(svelte);
+  expect([...additions.keys]).toEqual([svelteKey]);
+  expect([...additions.members]).toEqual([file.slice(2) + ".d.ts", file.slice(2)]);
+  expect(scaffoldAdapterAdditions({ ...svelte, exports: { [svelteKey]: { ...svelteTargets, svelte: "./dist/svelte/index.js" } } }).problems).toHaveLength(1);
+  expect(scaffoldAdapterAdditions({ ...svelte, members: new Set([file.slice(2)]) }).problems).toHaveLength(1);
+});

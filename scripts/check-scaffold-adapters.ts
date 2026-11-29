@@ -6,11 +6,19 @@ import { buildAdapterFixture, frameworks, type FixtureMode, type Framework } fro
 const baseline = process.argv.includes("--baseline");
 type Fixture = Awaited<ReturnType<typeof buildAdapterFixture>>;
 type Served = Awaited<ReturnType<Fixture["render"]>>;
-const shippedFrameworks: readonly Framework[] = ["react", "vue", "solid"];
+const shippedFrameworks: readonly Framework[] = ["react", "vue", "solid", "svelte"];
 const enabled = baseline ? frameworks : shippedFrameworks;
 const only = process.argv.find(arg => arg.startsWith("--framework="))?.split("=")[1];
 const active = only ? enabled.filter(framework => framework === only) : enabled;
 assert(active.length, "Choose a shipped scaffold framework");
+if (!baseline && active.length > 1) {
+  // Each framework's bundled server entry installs its own bridge.
+  const failed = active.filter(framework => Bun.spawnSync([
+    "bun", "run", import.meta.path, ...process.argv.slice(2), `--framework=${framework}`,
+  ], { stdio: ["ignore", "inherit", "inherit"] }).exitCode !== 0);
+  assert.deepEqual(failed, [], "Scaffold adapters with failures");
+  process.exit(0);
+}
 const fixtures = new Map<Framework, Fixture>();
 const noWriter = new Map<Framework, Served>();
 const standalone = new Map<Framework, Served>();

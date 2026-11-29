@@ -461,6 +461,11 @@
       "svelte": "./dist/svelte/index.js",
       "import": "./dist/svelte/index.js"
     },
+    "./svelte/scaffold": {
+      "types": "./dist/svelte/Scaffold.svelte.d.ts",
+      "svelte": "./dist/svelte/Scaffold.svelte",
+      "import": "./dist/svelte/Scaffold.svelte"
+    },
     "./core": {
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/index.js"

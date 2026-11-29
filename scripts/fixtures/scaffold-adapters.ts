@@ -188,18 +188,24 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
 
 const svelteApp = (baseline: boolean): string => `
 <script>
-  import { flushSync } from "svelte";
+  import { flushSync, onMount } from "svelte";
   import Scaffold from "${baseline ? "./Baseline.svelte" : "material/svelte/scaffold"}";
   import { Button } from "material/svelte";
   ${handlers}
   let { mode } = $props();
   let pane = $state(initial(mode));
+  let defaultPane = $state(defaultFor(mode));
+  let title = $state(undefined);
+  onMount(() => { window.updateFixture = (key, value) => flushSync(() => {
+    if (key === "default") defaultPane = value;
+    else title = value;
+  }); });
   const change = handlers(mode, next => flushSync(() => { pane = next; }));
 </script>
-<Scaffold layout="list-detail" defaultPane={defaultFor(mode)} pane={liveFor(mode, pane)}
+<Scaffold layout="list-detail" {defaultPane} {title} pane={liveFor(mode, pane)}
   onpanerequest={change.request} onpanechange={change.change} onsizechange={change.size}>
   {#snippet list()}
-    <div><input id="list-input" value="list value"><Button id="nested">Nested</Button></div>
+    <div><input id="list-input"><Button id="nested">Nested</Button></div>
   {/snippet}
   {#snippet detail()}
     {#if mode === "nested"}<Scaffold id="inner" layout="feed">{#snippet feed()}<p>Inner</p>{/snippet}</Scaffold>
@@ -232,6 +238,12 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
       export async function render(mode, setup) {
         ${serverSetup("svelte", baseline)}
         return renderSvelte(App, { props: { mode } });
+      }
+      export async function otherTags() {
+        await import("material/ssr/svelte");
+        const bridge = globalThis[Symbol.for("mtrl.ssr")];
+        const tags = ["m-button", "m-text-field", "m-app-bar", "x-button", "x-app-bar"];
+        return tags.map(tag => bridge.svelte(tag, { id: "probe" }, undefined, [], tag[0]));
       }
     ` : `
       import { hydrate as hydrateSvelte } from "svelte";

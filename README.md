@@ -46,7 +46,7 @@ React, Vue, Svelte and Solid are optional peer dependencies: material uses the o
 | React | `material/react` | React 18 and 19, Next.js |
 | Vue | `material/vue` | Vue 3, Nuxt |
 | Svelte | `material/svelte` | Svelte 5, SvelteKit |
-| Solid | `material/solid` | SolidJS, SolidStart |
+| Solid | `material/solid` | Solid, SolidStart |
 | Vanilla factories | `material` | The smallest bundles and full control |
 
 Every app imports the base stylesheet once: the theme, the tokens a component reads, and the ripple. Type classes and the type scale are `material/styles/typography` (see [Styles](#styles)).
@@ -918,6 +918,8 @@ The policy sees every string, the library's own icons included; a `TrustedHTML` 
 These attributes are markup. With no policy set they are written as HTML, in the browser and when the server entry or one of the four bridges renders the element. An avatar attribute is not a person's name or an image URL.
 
 Use `renderScaffold` from `material/components/scaffold/server` to render a scaffold. The `children` string goes through the same policy. The renderer reads only the options object's own keys.
+
+The scaffold adapters have their own entry points. React uses `material/react/scaffold` and Vue uses `material/vue/scaffold`. Solid uses `material/solid/scaffold` and Svelte uses `material/svelte/scaffold`.
 
 Import `material/components/scaffold/server` in the server process to enable declarative roots for scaffold adapters. The adapters read `defaultPane` on mount. Use the live pane prop to change the pane afterwards.
 
