@@ -7,6 +7,7 @@ import { recordCatalogueInputs, recordCatalogueSourceOutput, type CatalogueInput
 export const compatRuntimeFile = "compat/3.16.js";
 export const compatCssFile = "elements/css/compat-3.16.css";
 export const compatElementFile = "elements/css/compat-3.16.js";
+export const compatFiles = [compatCssFile, compatElementFile, compatRuntimeFile] as const;
 
 export async function buildCompat(outdir: string, banner: string, graph?: CatalogueInputGraph): Promise<void> {
   const source = "src/styles/compat/_3.16.scss";
