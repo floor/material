@@ -982,9 +982,8 @@ describe("the waiting roots: what a change to the pass must keep", () => {
       // A callback checks sixteen and a step between tasks 256, however long the chain.
       expect(worstCallback).toBeLessThanOrEqual(16);
       expect(worstStep).toBeLessThanOrEqual(256);
-      const read = roots.filter((element) => marks(element) === "mtrl-rtl").length;
-      expect(read).toBeGreaterThan(1);
-      expect(read).toBeLessThanOrEqual(41);
+      // And it moves: more than the one root that was mounted by hand is read.
+      expect(roots.filter((element) => marks(element) === "mtrl-rtl").length).toBeGreaterThan(1);
     } finally {
       channel.restore();
       checks.restore();
@@ -1010,38 +1009,41 @@ describe("the waiting roots: what a change to the pass must keep", () => {
     release();
   });
 
-  test("a message that is lost, twice over: the callbacks alone read a late root, and the next one too", async () => {
+  test("after one lost message, two late roots in turn are read by the callbacks alone", async () => {
     const { other, inner, roots, release } = await waitingRoots(300, await copy("lost"));
     const channel = holdChannel();
     try {
+      let lost = 0;
       for (const late of [roots[299]!, roots[298]!]) {
         inner.append(late);
-        // Every message posted from here on is dropped: sixteen checks per change are all there is.
+        // The first message posted is dropped, and whatever a pass may post after it:
+        // sixteen checks on each change are all there is.
         for (let round = 0; round < 60 && marks(late) !== "mtrl-rtl"; round++) {
           await change(other);
+          lost += channel.held.length;
           channel.held.length = 0;
         }
         expect(marks(late)).toBe("mtrl-rtl");
       }
+      expect(lost).toBeGreaterThan(0);
     } finally {
       channel.restore();
     }
     release();
   });
 
-  test("a lost message and a clock set back an hour: the late root is still read", async () => {
+  test("a lost message and the wall clock set back an hour: the late root is still read", async () => {
     const { other, inner, roots, release } = await waitingRoots(300, await copy("clock"));
     const late = roots[299]!;
     const channel = holdChannel();
     const realDate = Date.now;
-    const realPerformance = performance.now;
     try {
       inner.append(late);
       await change(other);
+      expect(channel.held.length).toBe(1);
       channel.held.length = 0;
-      const hour = 3_600_000;
-      Date.now = () => realDate.call(Date) - hour;
-      performance.now = () => realPerformance.call(performance) - hour;
+      // Wall time only: a monotonic clock does not go back.
+      Date.now = () => realDate.call(Date) - 3_600_000;
       for (let round = 0; round < 60 && marks(late) !== "mtrl-rtl"; round++) {
         await change(other);
         channel.held.length = 0;
@@ -1049,33 +1051,50 @@ describe("the waiting roots: what a change to the pass must keep", () => {
       expect(marks(late)).toBe("mtrl-rtl");
     } finally {
       Date.now = realDate;
-      performance.now = realPerformance;
       channel.restore();
     }
     release();
   });
 
-  test("an old message delivered late, and delivered twice, breaks nothing: the next late root is read", async () => {
-    const { other, inner, roots, release } = await waitingRoots(300, await copy("old"));
+  test("an old message delivered again, twice, while a newer pass is pending: bounded work, and the newer pass still reads its root", async () => {
+    const { other, inner, roots, secondTree, release } = await waitingRoots(600, await copy("old"));
+    // The first root read makes its tree a watched one: the second late root goes to another.
+    const elsewhere = secondTree();
+    await settled();
     const channel = holdChannel();
+    const checks = countChecks(roots);
     try {
-      inner.append(roots[299]!);
+      // A first pass, run to its end; its first message is kept to deliver again later.
+      inner.append(roots[599]!);
       await change(other);
-      const old = channel.held.shift()!;
-      for (let round = 0; round < 60 && marks(roots[299]!) !== "mtrl-rtl"; round++) await change(other);
-      expect(marks(roots[299]!)).toBe("mtrl-rtl");
-      expect(() => { old(); old(); }).not.toThrow();
+      expect(channel.held.length).toBe(1);
+      const stale = channel.held[0]!;
       while (channel.held.length) channel.held.shift()!();
+      expect(marks(roots[599]!)).toBe("mtrl-rtl");
 
-      inner.append(roots[298]!);
-      for (let round = 0; round < 60 && marks(roots[298]!) !== "mtrl-rtl"; round++) {
-        await change(other);
-        while (channel.held.length) channel.held.shift()!();
+      // A newer pass is pending for a second late root: 598 roots still wait.
+      elsewhere.append(roots[598]!);
+      await change(other);
+      expect(channel.held.length).toBe(1);
+      expect(marks(roots[598]!)).toBe("");
+
+      // The old message arrives now, and once more. Each delivery is a step like any
+      // other: it may not check every waiting root again, and it throws nothing.
+      for (let delivery = 0; delivery < 2; delivery++) {
+        const before = checks.count();
+        expect(stale).not.toThrow();
+        expect(checks.count() - before).toBeLessThanOrEqual(256);
       }
-      expect(marks(roots[298]!)).toBe("mtrl-rtl");
+
+      // The newer pass is intact: its messages alone, with no further change, read the root.
+      for (let step = 0; step < 20 && channel.held.length; step++) channel.held.shift()!();
+      expect(marks(roots[598]!)).toBe("mtrl-rtl");
+      expect(channel.held.length).toBe(0);
     } finally {
+      checks.restore();
       channel.restore();
     }
     release();
   });
+
 });

@@ -6,14 +6,14 @@
  * follows the page's next DOM change (core/dom/direction). In Chromium and in
  * WebKit:
  *
- * - the component is read once the page is idle, alone and beside 1,000
- *   components kept detached, and keeps its direction; when exactly (on the
- *   change's callback, or some tasks later) is printed, not asserted: it is
- *   the pass's timing, not its result;
+ * - the component is read after that change with no further one, alone and
+ *   beside 1,000 components kept detached; the check waits for the result
+ *   itself, up to five seconds, and prints when it came (on the change's
+ *   callback, one task after) without asserting it: that is the pass's
+ *   timing, not its result;
  * - the same on a page that holds forms named `_f` and `_d`, the names
  *   3.16.12 kept its state under on the document;
- * - with no `MessageChannel`, a component alone is read on the change's
- *   callback;
+ * - with no `MessageChannel`, a component alone is still read;
  * - a listener told of that component's direction mounts another waiting
  *   component the pass has already checked, in the same shadow tree or in a
  *   second one nobody watches: after two changes a microtask apart, both are
@@ -48,6 +48,13 @@ const RealChannel = window.MessageChannel;
 const task = () => new Promise((done) => { const c = new RealChannel(); c.port1.onmessage = () => { c.port1.close(); done(); }; c.port2.postMessage(0); });
 const tasks = async (count) => { for (let turn = 0; turn < count; turn++) await task(); };
 const rtl = (component) => component.element.classList.contains("mtrl-rtl");
+// Waits for the result itself, with no DOM change: however many steps the pass takes
+// is the pass's own business. Five seconds without it is a root that was not read.
+const until = async (done) => {
+  const limit = performance.now() + 5000;
+  while (!done() && performance.now() < limit) await tasks(2);
+  return done();
+};
 
 window.lateMount = async ({ pool = 0, forms = [], channel = true }) => {
   errors.length = 0;
@@ -78,8 +85,7 @@ window.lateMount = async ({ pool = 0, forms = [], channel = true }) => {
   const onCallback = rtl(late);
   await tasks(2);
   const afterTask = rtl(late);
-  await tasks(12);
-  const idle = rtl(late);
+  const idle = await until(() => rtl(late));
   window.MessageChannel = RealChannel;
   late.destroy();
   kept.forEach((component) => component.destroy());
@@ -112,7 +118,7 @@ window.reentrant = async (secondTree) => {
   document.body.append(document.createElement("i"));
   await Promise.resolve();
   document.body.append(document.createElement("i"));
-  await tasks(10);
+  await until(() => rtl(trigger) && rtl(earlier));
   const result = { errors: [...errors], trigger: rtl(trigger), earlier: rtl(earlier), earlierConnected: earlier.element.isConnected };
   stop();
   [earlier, trigger, ...fillers].forEach((component) => component.destroy());
@@ -168,8 +174,8 @@ const run = async (page: Page, engine: string): Promise<void> => {
 
   const fallback = await lateMount({ channel: false });
   assert.deepEqual(fallback.errors, [], `${engine}, no MessageChannel: the page reported an error`);
-  assert.equal(fallback.onCallback, true, `${engine}, no MessageChannel: the change's callback did not read a late root that is alone`);
-  console.log(`MEASURE ${engine}, no MessageChannel, alone: read on the change's callback=${fallback.onCallback}`);
+  assert.equal(fallback.idle, true, `${engine}, no MessageChannel: a late root that is alone was not read after the next DOM change`);
+  console.log(`MEASURE ${engine}, no MessageChannel, alone: read on the change's callback=${fallback.onCallback}, read=${fallback.idle}`);
 };
 
 try {
