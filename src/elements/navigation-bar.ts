@@ -21,6 +21,9 @@
  */
 
 import createNavigationBar from "../components/navigation-bar";
+import { destinationKey } from "../core/navigation/destinations";
+import { keeping } from "./keep";
+import { PREFIX } from "../core/config";
 import type { NavigationBarComponent, NavigationBarConfig, NavigationBarItemConfig } from "../components/navigation-bar/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -49,6 +52,8 @@ const navigationBarSpec = {
   create: (config) => createNavigationBar(config as NavigationBarConfig),
   styles: ["navigation-bar"],
   hostStyles: ":host{display:block}",
+  // A destination focused in server markup is still focused after the upgrade.
+  keep: keeping({ focus: destinationKey((part) => `${PREFIX}-navigation-bar${part}`) }),
   attributes: {
     value: { type: "string", update: (c, v) => void c.setActive(v === null ? null : String(v)) },
     "item-layout": { type: "string", config: "itemLayout" },

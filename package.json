@@ -596,6 +596,7 @@
     "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts",
     "navigation-bar:check": "bun run scripts/check-navigation-bar.ts",
     "navigation-rail:check": "bun run scripts/check-navigation-rail.ts",
+    "upgrade-focus:check": "bun run scripts/check-upgrade-focus.ts && bun run scripts/check-upgrade-focus.ts --engine=firefox && bun run scripts/check-upgrade-focus.ts --engine=webkit",
     "carousel:check": "bun run scripts/check-carousel.ts && bun run scripts/check-carousel-click-drag.ts && bun run scripts/check-carousel-zoom-drag.ts",
     "carousel-reference:check": "bun run scripts/check-carousel-reference.ts",
     "button-group-pressed-corner:check": "bun run scripts/check-button-group-pressed-corner.ts",
