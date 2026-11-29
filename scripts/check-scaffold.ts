@@ -3,7 +3,8 @@
 // factory reports and does with focus when the width changes. The stylesheet
 // does the layout with no script; the factory only reads it.
 //
-//   bun run scripts/check-scaffold.ts [--engine=chromium|firefox|webkit]
+//   bun run scripts/check-scaffold.ts                    the package check, then the three engines
+//   bun run scripts/check-scaffold.ts --engine=firefox   one engine (chromium, firefox or webkit)
 //
 // Every expected width is arithmetic from the documented values: margins 16px
 // under 600px and 24px from 600px, a 24px gap, a fixed pane of 360px from 840px
@@ -16,7 +17,18 @@ import type * as Scaffold from "../src/components/scaffold";
 
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
-const requested = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
+const named = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
+if (!named) {
+  // The one command: where the scaffold is in the build and where it is not,
+  // then each engine in a process of its own.
+  const runs = [["scripts/check-scaffold-package.ts"], ...Object.keys(engines).map((engine) => ["scripts/check-scaffold.ts", `--engine=${engine}`])];
+  for (const args of runs) {
+    const run = Bun.spawnSync(["bun", "run", ...args], { cwd: root, stdio: ["inherit", "inherit", "inherit"] });
+    if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
+  }
+  process.exit(0);
+}
+const requested: string = named;
 assert(requested in engines, `Unknown engine: ${requested}`);
 
 const css = sass.compileString('@use "components/scaffold";', {
@@ -640,6 +652,37 @@ try {
     checked += 10;
   }
 
+  // The same change of side where the browser has no moveBefore: the method is masked on
+  // the grid, so every engine takes the insertBefore path. The cell that holds focus is not
+  // the one moved, so focus stays; the moved pane's scroll is written back.
+  for (const held of ["detail", "list"] as const) {
+    const { page, settle } = await open({ frame: 900, layout: "supporting-pane" });
+    const moved = held === "detail" ? "main" : "supporting";
+    const result = await page.evaluate(async ({ held, moved }: { held: string; moved: string }) => {
+      const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      const cell = (name: string): HTMLElement => document.querySelector(`.mtrl-scaffold__pane--${name}`) as HTMLElement;
+      const grid = document.querySelector(".mtrl-scaffold__grid") as HTMLElement;
+      Object.defineProperty(grid, "moveBefore", { value: undefined, configurable: true });
+      (document.getElementById(`${held}-in`) as HTMLElement).focus();
+      cell(moved).scrollTop = 300;
+      await frames();
+      const before = Math.round(cell(moved).scrollTop);
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading");
+      const atOnce = Math.round(cell(moved).scrollTop);
+      await frames();
+      return {
+        masked: typeof (grid as unknown as { moveBefore?: unknown }).moveBefore,
+        before, atOnce, after: Math.round(cell(moved).scrollTop),
+        active: document.activeElement?.id ?? null,
+        first: cell("supporting").getBoundingClientRect().left < cell("main").getBoundingClientRect().left ? "supporting" : "main",
+      };
+    }, { held, moved });
+    await settle();
+    assert.deepEqual(result, { masked: "undefined", before: 300, atOnce: 300, after: 300, active: `${held}-in`, first: "supporting" }, `without moveBefore, focus in ${held}: focus and the moved pane's scroll stay`);
+    await page.close();
+    checked += 1;
+  }
+
   // Motion: a pane that enters by a request slides in; nothing moves at creation, on a
   // change of width, or under reduced motion.
   {
@@ -651,10 +694,28 @@ try {
     const show = (page: import("playwright").Page, pane: string): Promise<boolean> => page.evaluate((pane: string) =>
       (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.show(pane as Scaffold.ScaffoldPane), pane);
 
+    // Where the slide starts, as a signed percentage of the pane's width.
+    const start = (page: import("playwright").Page, pane: string): Promise<number> => page.evaluate((pane: string) => {
+      const [transition] = (document.querySelector(`.mtrl-scaffold__pane--${pane}`) as HTMLElement).getAnimations();
+      const first = (transition?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
+      return parseFloat(String(first?.translate ?? "NaN"));
+    }, pane);
+
+    // Right to left, the trailing side is the left: the pane starts there.
+    const mirrored = await open({ frame: 700 });
+    await mirrored.page.evaluate(() => { (document.getElementById("wrap") as HTMLElement).dir = "rtl"; });
+    await mirrored.settle();
+    await show(mirrored.page, "detail");
+    assert.deepEqual(await running(mirrored.page, "detail"), ["translate"], "right to left, the entering pane slides in too");
+    assert.equal(await start(mirrored.page, "detail"), -100, "right to left, it starts one width to the left");
+    await mirrored.page.close();
+    checked += 3;
+
     const narrow = await open({ frame: 700 });
     assert.deepEqual(await running(narrow.page, "list"), [], "nothing moves at creation");
     await show(narrow.page, "detail");
     assert.deepEqual(await running(narrow.page, "detail"), ["translate"], "the entering pane slides in after a request");
+    assert.equal(await start(narrow.page, "detail"), 100, "left to right, it starts one width to the right");
     await narrow.page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     assert.equal(await narrow.page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-scaffold__pane--detail") as HTMLElement).translate), "none", "it ends at rest");
     // Back, interrupted at once by the opposite request: it ends on the pane asked for last.
