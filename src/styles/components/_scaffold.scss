@@ -47,6 +47,21 @@ $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
 $one-column: minmax(0, 1fr);
 
+// Reset the frame's private overrides on every standalone scaffold.
+:host,
+.#{$component} {
+  #{$p}-frame-container-type: initial;
+  #{$p}-frame-leading-padding: initial;
+  #{$p}-frame-leading-display: initial;
+}
+
+// A framed element receives the overrides on its slotted host.
+:host > .#{$component} {
+  #{$p}-frame-container-type: inherit;
+  #{$p}-frame-leading-padding: inherit;
+  #{$p}-frame-leading-display: inherit;
+}
+
 .#{$component} {
   display: grid;
   box-sizing: border-box;
@@ -55,7 +70,7 @@ $one-column: minmax(0, 1fr);
   // The frame. A container cannot be styled by its own queries, so the grid
   // below never changes: side regions that are not rendered leave their
   // columns empty.
-  container-type: inline-size;
+  container-type: var(#{$p}-frame-container-type, inline-size);
   grid-template-columns: auto $one-column auto;
   grid-template-rows: auto $one-column auto;
   grid-template-areas:
@@ -99,7 +114,7 @@ $one-column: minmax(0, 1fr);
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: 0;
-    padding-inline: var(#{$p}-margin-leading, 16px) var(#{$p}-margin-trailing, 16px);
+    padding-inline: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, 16px)) var(#{$p}-margin-trailing, 16px);
     // Everything the parts below read is declared here, on the scaffold's own
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
@@ -210,13 +225,15 @@ $one-column: minmax(0, 1fr);
 
 // The class, from the frame's width.
 @container (width >= 600px) {
-  .#{$component}__leading,
+  .#{$component}__leading {
+    display: var(#{$p}-frame-leading-display, block);
+  }
   .#{$component}__trailing {
     display: block;
   }
 
   .#{$component}__area {
-    padding-inline: var(#{$p}-margin-leading, 24px) var(#{$p}-margin-trailing, 24px);
+    padding-inline: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, 24px)) var(#{$p}-margin-trailing, 24px);
     #{$p}-size: medium;
     #{$p}-step: 2px;
   }
