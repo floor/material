@@ -1,0 +1,3 @@
+Section: Added
+
+**Scaffold server entry (opt-in).** `renderScaffold` from `material/components/scaffold/server`, with `scaffoldTemplate`, `scaffoldRoot` and `scaffoldPageStyle` for framework adapters: the `<m-scaffold>` markup written as strings, with no DOM, no element registry and no factory run. It inlines the scaffold's stylesheet and the tree `scaffoldTree` builds, writes no focus delegation, and writes the app bar's page rule as the host's first light child, so a bar in `top` is in the flow at first paint in the document or in an app's own shadow root. A page painted from it upgrades in place, with its scroll, focus and typed text. The default server entry still rejects the tag and carries none of it.

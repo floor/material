@@ -41,7 +41,7 @@ export const constantsNames = (): string[] =>
  * imports on purpose, which the component's index does not re-export, so
  * their bytes stay out of that component's own graph.
  */
-export const extraSubpaths = (): string[] => ["scaffold/element", "tabs/responsive"];
+export const extraSubpaths = (): string[] => ["scaffold/element", "scaffold/server", "tabs/responsive"];
 
 /** The `material/components/<name>/deferred` subpaths, pinned beside the indexes */
 export const deferredNames = (): string[] =>

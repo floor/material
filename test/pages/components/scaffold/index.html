@@ -25,6 +25,7 @@ import { createList } from "../../../../dist/components/list/index.js";
 import { createButton } from "../../../../dist/components/button/index.js";
 import "../../../../dist/elements/css/scaffold.js";
 import { defineScaffold } from "../../../../dist/components/scaffold/element.js";
+import { renderScaffold } from "../../../../dist/components/scaffold/server.js";
 
 defineScaffold();
 const main = await initPage({ name: "scaffold" });
@@ -103,6 +104,39 @@ scenario(section(main, "Variants & sizes"), {
     return `Frame ${Math.round(scaffold.getBoundingClientRect().width)} px · ${scaffold.size} · shown: ${scaffold.visible.join(" + ") || "none"} · list ${round(panes.list)} · detail ${round(panes.detail)} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
   },
   mount: (body) => { wide = mail(body); },
+});
+
+let served;
+scenario(section(main, "Server rendering"), {
+  title: "The served scaffold: the server entry's own markup",
+  lookFor: "Press each width. This frame is renderScaffold's string, as a server writes it, not the factory's tree.",
+  expected: "The same layout as the first scenario at every width, with the entry's stylesheet inline in the declarative root, no delegated focus, and the app bar's page rule as the host's first light child.",
+  measure: () => {
+    const { frame, holder } = served;
+    const host = holder.firstElementChild;
+    const top = host?.shadowRoot?.querySelector(".mtrl-scaffold__top");
+    return `Frame ${Math.round(frame.getBoundingClientRect().width)} px · ${host?.getAttribute("size") ?? "no element"} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
+  },
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "900px";
+    const holder = document.createElement("div");
+    holder.style.height = "100%";
+    const rows = MAIL.map(([, headline, text]) => `<div class="message"><h4>${headline}</h4><p>${text}</p></div>`).join("");
+    const markup = renderScaffold({ layout: "list-detail" },
+      `<m-app-bar slot="top" headline="Inbox"></m-app-bar>` +
+      `<div slot="list" style="overflow:auto">${rows}</div>` +
+      `<article slot="detail" class="message"><h4>${MAIL[0][1]}</h4><p>${MAIL[0][2]}</p></article>`);
+    if (typeof holder.setHTMLUnsafe === "function") holder.setHTMLUnsafe(markup);
+    else holder.innerHTML = markup;
+    frame.append(holder);
+    const row = document.createElement("div");
+    row.className = "widths";
+    row.append(...[360, 700, 900, 1300].map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
+    body.append(row, stage(frame));
+    served = { frame, holder };
+  },
 });
 
 let supporting;
