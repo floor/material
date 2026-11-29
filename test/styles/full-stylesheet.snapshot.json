@@ -294,6 +294,7 @@
     ".mtrl-card__actions--vertical>*",
     ".mtrl-card__actions--vertical>*:first-child",
     ".mtrl-card__actions--vertical>*:last-child",
+    ".mtrl-card__actions:has(>slot)",
     ".mtrl-card__actions>*",
     ".mtrl-card__actions>*:first-child",
     ".mtrl-card__actions>*:last-child",
