@@ -46,8 +46,8 @@ export interface ScaffoldTreeOptions {
 /**
  * The scaffold's shadow tree as markup: the regions and the panes of the
  * layout, each with its slot, in the order they are on screen. The element
- * writes it when it finds none; a server writes the same inside
- * `<template shadowrootmode="open">`, after the stylesheet.
+ * builds the same cells with DOM calls when it finds none; a server writes
+ * this string inside `<template shadowrootmode="open">`, after the stylesheet.
  */
 export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const layout = layoutOf(options.layout ?? null);
