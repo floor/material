@@ -1943,6 +1943,7 @@
     ".mtrl-tabs--primary:has(.mtrl-button.mtrl-tab--icon-and-text)",
     ".mtrl-tabs--responsive-small .mtrl-button.mtrl-tab",
     ".mtrl-tabs--scrollable",
+    ".mtrl-tabs--scrollable .mtrl-button.mtrl-tab",
     ".mtrl-tabs--scrollable .mtrl-tabs__scroll",
     ".mtrl-tabs--scrollable .mtrl-tabs__scroll::-webkit-scrollbar",
     ".mtrl-tabs--secondary",

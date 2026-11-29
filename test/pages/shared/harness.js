@@ -48,11 +48,12 @@ const HUMAN = {
   "extended-fab": "Extended FAB",
   slider: "Slider",
   tooltip: "Tooltip",
+  tabs: "Tabs",
 };
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "datepicker", "timepicker", "search", "extended-fab", "list", "toolbar", "tooltip"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "datepicker", "timepicker", "search", "extended-fab", "list", "toolbar", "tooltip", "tabs"] },
   { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "side-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },
