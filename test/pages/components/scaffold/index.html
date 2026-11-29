@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>scaffold</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+/* The frame stands for the window: the scaffold answers to its width, not the page's. */
+.frame { height: 420px; max-width: 100%; overflow: hidden; resize: horizontal; border: 1px dashed var(--mtrl-sys-color-outline, #999); }
+.frame > m-scaffold { height: 100%; }
+.widths { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.message { padding: 16px; }
+.message h4 { margin: 0 0 8px; }
+.inner-frame { height: 260px; border: 1px dashed var(--mtrl-sys-color-outline-variant, #ccc); }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createList } from "../../../../dist/components/list/index.js";
+import { createButton } from "../../../../dist/components/button/index.js";
+import "../../../../dist/elements/css/scaffold.js";
+import { defineScaffold } from "../../../../dist/components/scaffold/element.js";
+
+defineScaffold();
+const main = await initPage({ name: "scaffold" });
+
+const MAIL = [
+  ["budget", "Budget review", "Maya: the figures for the third quarter are in the sheet."],
+  ["launch", "Launch checklist", "Noor: two items left before Thursday."],
+  ["lunch", "Lunch on Friday", "Ilya: the place by the canal, at one."],
+  ["travel", "Travel to Lyon", "Sam: trains are booked, seats 41 and 42."],
+];
+const button = (text, press) => {
+  const made = createButton({ size: "s", text });
+  made.element.addEventListener("click", press);
+  return made.element;
+};
+const round = (node) => (node && node.getClientRects().length ? `${Math.round(node.getBoundingClientRect().width)} px` : "not shown");
+
+// One mail scaffold in a frame, with buttons that set the frame's width.
+const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 900, 1300] } = {}) => {
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  frame.style.width = `${width}px`;
+  const scaffold = document.createElement("m-scaffold");
+  scaffold.setAttribute("layout", layout);
+
+  const bar = document.createElement("m-app-bar");
+  bar.slot = "top";
+  bar.setAttribute("headline", "Inbox");
+
+  const [first, second] = layout === "supporting-pane" ? ["main", "supporting"] : ["list", "detail"];
+  const list = createList({ ariaLabel: "Messages", items: MAIL.map(([id, headline, supporting]) => ({ id, headline, supportingText: supporting })) });
+  list.element.slot = first;
+  const article = document.createElement("article");
+  article.slot = second;
+  article.className = "message";
+  const open = ([, headline, text]) => {
+    article.replaceChildren();
+    const title = document.createElement("h4");
+    title.textContent = headline;
+    const copy = document.createElement("p");
+    copy.textContent = text;
+    article.append(title, copy, button("Back to the list", () => scaffold.dismiss()));
+  };
+  open(MAIL[0]);
+  list.element.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-id]");
+    const found = row && MAIL.find(([id]) => id === row.dataset.id);
+    if (!found) return;
+    open(found);
+    scaffold.show(second);
+  });
+
+  scaffold.append(bar, list.element, article);
+  frame.append(scaffold);
+  const row = document.createElement("div");
+  row.className = "widths";
+  row.append(...widths.map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
+  body.append(row, frame);
+  return { scaffold, frame, row, panes: { [first]: list.element, [second]: article } };
+};
+
+let wide;
+scenario(section(main, "Variants & sizes"), {
+  title: "List and detail, by the frame's width",
+  lookFor: "Press each width, or drag the corner of the dashed frame. The frame stands for the window.",
+  expected: "Under 840 px one pane, with 16 px margins under 600 px and 24 px from 600 px. From 840 px the list is 360 px and the detail takes the rest, 24 px apart; from 1200 px the list is 412 px. The app bar is above the panes at every width, never over them.",
+  measure: () => {
+    const { scaffold, frame, panes } = wide;
+    const top = scaffold.shadowRoot?.querySelector(".mtrl-scaffold__top");
+    return `Frame ${Math.round(frame.getBoundingClientRect().width)} px · ${scaffold.size} · shown: ${scaffold.visible.join(" + ") || "none"} · list ${round(panes.list)} · detail ${round(panes.detail)} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
+  },
+  mount: (body) => { wide = mail(body); },
+});
+
+let supporting;
+scenario(section(main, "Variants & sizes"), {
+  title: "Supporting pane, and its side",
+  lookFor: "At 900 px press Move, then Tab through the frame. Narrow it to 700 px.",
+  expected: "The supporting pane is 360 px at the side the button names, and the Tab order follows the screen. Under 840 px only the main pane shows.",
+  measure: () => `${supporting.scaffold.size} · supporting at the ${supporting.scaffold.supporting} side · shown: ${supporting.scaffold.visible.join(" + ") || "none"}`,
+  mount: (body) => {
+    supporting = mail(body, { layout: "supporting-pane", widths: [700, 900, 1300] });
+    supporting.row.append(button("Move the supporting pane", () => {
+      supporting.scaffold.supporting = supporting.scaffold.supporting === "leading" ? "trailing" : "leading";
+    }));
+  },
+});
+
+let phone;
+let said = [];
+let refuse = false;
+scenario(section(main, "Interaction"), {
+  title: "Open a message and come back, with one pane",
+  lookFor: "Press a message, then Back to the list. Do it again with Refuse turned on. Use the keyboard too: Tab to a message, Enter, and watch where focus is.",
+  expected: "The detail slides in from the trailing side and the list is not shown; Back returns to the list where it was scrolled. Each change is asked first (panerequest), then reported once (panechange). With Refuse on, the request is refused and nothing changes. When the pane that had focus is hidden, focus goes to the pane now shown.",
+  measure: () => `shown: ${phone.scaffold.visible.join(" + ") || "none"} · pane="${phone.scaffold.getAttribute("pane") ?? ""}" · last: ${said.slice(-3).join("  →  ") || "nothing yet"}`,
+  mount: (body) => {
+    phone = mail(body, { width: 412, widths: [412, 900] });
+    phone.scaffold.addEventListener("panerequest", (event) => {
+      said.push(`panerequest ${event.detail.from} to ${event.detail.pane}${refuse ? " (refused)" : ""}`);
+      if (refuse) event.preventDefault();
+    });
+    phone.scaffold.addEventListener("panechange", (event) => said.push(`panechange ${event.detail.pane} [${event.detail.visible.join(" + ")}]`));
+    phone.scaffold.addEventListener("sizechange", (event) => said.push(`sizechange ${event.detail.size}`));
+    const toggle = button("Refuse: off", () => {
+      refuse = !refuse;
+      toggle.querySelector(".mtrl-button__text, span")?.replaceChildren(`Refuse: ${refuse ? "on" : "off"}`);
+    });
+    phone.row.append(toggle);
+  },
+});
+
+let nested;
+scenario(section(main, "Edge cases"), {
+  title: "A scaffold in a pane of another",
+  lookFor: "The inner scaffold is in the detail pane of the outer one, which has its detail selected.",
+  expected: "The inner one answers to its own width (compact, one pane, its list) whatever the outer one shows.",
+  measure: () => `outer: ${nested.outer.size}, ${nested.outer.visible.join(" + ")} · inner: ${nested.inner.size}, ${nested.inner.visible.join(" + ")}`,
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "900px";
+    const outer = document.createElement("m-scaffold");
+    outer.setAttribute("pane", "detail");
+    const list = document.createElement("div");
+    list.slot = "list";
+    list.className = "message";
+    list.textContent = "The outer list";
+    const holder = document.createElement("div");
+    holder.slot = "detail";
+    holder.className = "inner-frame";
+    holder.style.width = "400px";
+    const inner = document.createElement("m-scaffold");
+    for (const name of ["list", "detail"]) {
+      const pane = document.createElement("div");
+      pane.slot = name;
+      pane.className = "message";
+      pane.textContent = `The inner ${name}`;
+      inner.append(pane);
+    }
+    holder.append(inner);
+    outer.append(list, holder);
+    frame.append(outer);
+    body.append(frame);
+    nested = { outer, inner };
+  },
+});
+
+let feed;
+scenario(section(main, "Edge cases"), {
+  title: "Feed: one pane at every width",
+  lookFor: "Press each width.",
+  expected: "One pane across the frame inside the margins, at every width; the size word follows the width.",
+  measure: () => `${feed.scaffold.size} · shown: ${feed.scaffold.visible.join(" + ") || "none"} · feed ${round(feed.pane)}`,
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "900px";
+    const scaffold = document.createElement("m-scaffold");
+    scaffold.setAttribute("layout", "feed");
+    const pane = document.createElement("div");
+    pane.slot = "feed";
+    pane.className = "message";
+    pane.textContent = "The feed";
+    scaffold.append(pane);
+    frame.append(scaffold);
+    const row = document.createElement("div");
+    row.className = "widths";
+    row.append(...[360, 700, 900, 1300].map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
+    body.append(row, frame);
+    feed = { scaffold, pane };
+  },
+});
+</script>
+</body>
+</html>
