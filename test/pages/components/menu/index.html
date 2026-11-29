@@ -109,6 +109,41 @@
 
   // ------------------------------------------------------------- Interaction
   const interaction = section(main, "Interaction");
+  let initiallyVisibleMenu;
+  let startupButton;
+  let startupAnchor;
+  scenario(interaction, {
+    title: "Initially visible factory menu",
+    lookFor: "Create the menu. It appears by the Actions button while focus stays on Create menu.",
+    expected: "The menu is on screen and Actions reports expanded. Clicking elsewhere closes it.",
+    mount: (body) => {
+      startupButton = document.createElement("button");
+      startupButton.type = "button";
+      startupButton.textContent = "Create menu";
+      body.append(startupButton);
+      startupAnchor = opener(body);
+      startupAnchor.textContent = "Actions";
+      startupButton.addEventListener("click", () => {
+        initiallyVisibleMenu?.destroy();
+        startupButton.focus();
+        initiallyVisibleMenu = createMenu({
+          opener: startupAnchor,
+          visible: true,
+          items: [{ id: "copy", text: "Copy" }],
+        });
+      });
+    },
+    measure: () => {
+      const surface = initiallyVisibleMenu?.element;
+      return json({
+        visible: !!surface?.isConnected && surface.getBoundingClientRect().height > 0 &&
+          getComputedStyle(surface).visibility !== "hidden" && Number(getComputedStyle(surface).opacity) > 0,
+        expanded: startupAnchor?.getAttribute("aria-expanded"),
+        createButtonFocused: document.activeElement === startupButton,
+      });
+    },
+  });
+
   scenario(interaction, {
     title: "The vibrant leading icon follows the item's state",
     lookFor: "open the vibrant menu, then hover an item, arrow onto it with the keyboard, and press it.",
