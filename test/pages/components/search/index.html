@@ -9,6 +9,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { mountSearchZoom } from "./zoom.js";
 import { createSearch } from "../../../../dist/components/search/index.js";
 import "../../../../dist/elements/css/ripple.js";
 import "../../../../dist/elements/css/search.js";
@@ -78,6 +79,8 @@ for (const element of [false, true]) {
     });
   }
 }
+
+mountSearchZoom(section(main, "Edge cases"));
 </script>
 </body>
 </html>
