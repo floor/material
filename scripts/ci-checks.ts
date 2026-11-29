@@ -43,6 +43,7 @@ export const GROUPS: readonly Group[] = [
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
+  { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "components-b", browsers: "chromium", checks: ["consumer:check", "tabs:check", "tooltip:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check"] },
@@ -81,6 +82,7 @@ export const GROUPS: readonly Group[] = [
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
   "carousel-reference:check": ["carousel"],
+  "button-group-pressed-corner:check": ["button-group"],
   "tabs:check": ["tabs"],
   "tooltip:check": ["tooltip"],
   "tooltip-menu:check": ["tooltip", "menu"],
@@ -131,7 +133,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "button-group", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field", "timepicker",
+  "badge", "checkbox", "chips", "extended-fab", "icon-button", "loading-indicator", "radios", "text-field", "timepicker",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
