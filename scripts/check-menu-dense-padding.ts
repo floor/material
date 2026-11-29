@@ -1,0 +1,336 @@
+#!/usr/bin/env bun
+// scripts/check-menu-dense-padding.ts
+/**
+ * The dense menu's container and item insets, read at main and fixed here.
+ *
+ * m3.material.io/components/menus/guidelines, "Density": "On web only,
+ * density levels control the spacing between elements. Increasing density
+ * decreases the top and bottom padding." A dense vertical menu therefore
+ * keeps its 4 px inline container padding; the item's ending padding is the
+ * room for the trailing mark and must be logical, so the leading inset is the
+ * same in both directions.
+ *
+ * The check drives the factory and the element, in LTR and RTL, on Chromium
+ * and WebKit, at every row: the default and dense vertical menus, the dense
+ * submenu, the dense grouped menu, the baseline dense menu, each with plain,
+ * icon and checked items. It also holds the rows that must not move (default,
+ * grouped, baseline dense in LTR) and measures the menu width and the label's
+ * room with a long label, so a container that takes 8 px more is recorded as
+ * the menu growing or the label losing the room.
+ *
+ *   bun run build && bun run scripts/check-menu-dense-padding.ts
+ *   bun run build && bun run scripts/check-menu-dense-padding.ts --webkit
+ */
+import assert from "node:assert/strict";
+import type { Page } from "playwright";
+
+const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+const longLabel = "A menu item label long enough to reach the maximum menu width";
+
+interface Row {
+  case: string;
+  mode: "factory" | "element";
+  dir: "ltr" | "rtl";
+  padding: [string, string];
+  itemInset: number;
+  itemPad: [string, string];
+  labelInset: number;
+  iconInset: number | null;
+  checkedLabelInset: number | null;
+  groupInset: number | null;
+  width: number;
+  height: number;
+  labelClient: number;
+}
+
+/** The factory surface the page exposes on `window.mtrl`. */
+interface MenuHandle {
+  element: HTMLElement;
+  open: () => void;
+  close: () => void;
+  setSelected: (id: string | null) => void;
+}
+
+interface MtrlWindow {
+  mtrl: { createMenu: (config: Record<string, unknown>) => MenuHandle };
+}
+
+interface Expected {
+  padding: [string, string];
+  itemInset: number;
+  itemPad: [string, string];
+  labelInset: number;  iconInset: number | null;
+  groupInset: number | null;
+}
+
+/** The published insets after the fix: logical leading values, both directions. */
+const expected: Record<string, Expected> = {
+  "vertical-default": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["16px", "16px"], labelInset: 20, iconInset: null, groupInset: null },
+  "vertical-default-marks": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["16px", "16px"], labelInset: 20, iconInset: 20, groupInset: null },
+  "vertical-dense": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: null, groupInset: null },
+  "vertical-dense-marks": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: 16, groupInset: null },
+  "vertical-dense-grouped": { padding: ["0px", "0px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: null, groupInset: 0 },
+  "baseline-dense": { padding: ["0px", "0px"], itemInset: 0, itemPad: ["12px", "32px"], labelInset: 12, iconInset: null, groupInset: null },
+  "baseline-dense-marks": { padding: ["0px", "0px"], itemInset: 0, itemPad: ["12px", "32px"], labelInset: 12, iconInset: 12, groupInset: null },
+  "vertical-dense-submenu": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: null, groupInset: null },
+};
+
+const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): Promise<Row[]> =>
+  page.evaluate(async ({ mode, dir, icon, longLabel }) => {
+    const api = (window as unknown as MtrlWindow).mtrl;
+    const doc = document;
+    const settle = () => Promise.all([document.fonts.ready]).then(() =>
+      new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const previousDirection = doc.body.dir;
+    doc.body.dir = dir;
+    let serial = 0;
+    const openerFor = (): HTMLButtonElement => {
+      const opener = doc.createElement("button");
+      opener.textContent = `Open ${serial++}`;
+      opener.style.cssText = "position:fixed;inset-inline-start:0;inset-block-start:0;opacity:0;pointer-events:none";
+      doc.body.append(opener);
+      return opener;
+    };
+    const items = (kind: string): Array<Record<string, unknown>> => {
+      switch (kind) {
+        case "plain": return [{ id: "one", text: "One" }, { id: "two", text: "Two" }, { id: "three", text: "Three" }];
+        case "marks": return [{ id: "one", text: "One" }, { id: "two", text: "Two", icon }, { id: "three", text: "Three" }];
+        case "grouped": return [
+          { id: "one", text: "One" }, { id: "two", text: "Two" }, { type: "gap" },
+          { id: "three", text: "Three" }, { id: "four", text: "Four" },
+        ];
+        case "wide": return [{ id: "one", text: longLabel }, { id: "two", text: "Two" }];
+        default: throw new Error(kind);
+      }
+    };
+    const elementHost = (kind: string): HTMLElement => {
+      const host = doc.createElement("m-menu");
+      const append = (kindName: string, parent: Element) => {
+        for (const item of items(kindName)) {
+          if (item.type === "gap") {
+            const gap = doc.createElement("m-menu-item");
+            gap.setAttribute("gap", "");
+            parent.append(gap);
+            continue;
+          }
+          const child = doc.createElement("m-menu-item");
+          child.setAttribute("value", String(item.id));
+          child.setAttribute("label", String(item.text));
+          if (item.icon) child.setAttribute("icon", String(item.icon));
+          parent.append(child);
+        }
+      };
+      append(kind, host);
+      return host;
+    };
+    const open = async (entry: { attributes: Record<string, string>; config: Record<string, unknown>; kind: string }) => {
+      if (mode === "factory") {
+        const menu = api.createMenu({ opener: openerFor(), items: items(entry.kind), ...entry.config });
+        menu.open();
+        await settle();
+        // The reveal animates the surface's height; read the settled layout.
+        await new Promise(resolve => setTimeout(resolve, 400));
+        menu.setSelected("one");
+        await settle();
+        return { surface: menu.element as HTMLElement, close: () => menu.close() };
+      }
+      const host = elementHost(entry.kind);
+      for (const [name, value] of Object.entries(entry.attributes)) host.setAttribute(name, value);
+      const opener = openerFor();
+      host.setAttribute("anchor", opener.id = `dense-opener-${serial}`);
+      doc.body.append(host);
+      await customElements.whenDefined("m-menu");
+      await settle();
+      (host as unknown as { show: () => void }).show();
+      await settle();
+      // The reveal animates the surface's height; read the settled layout.
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const component = (host as unknown as { component: { element: HTMLElement; close: () => void; setSelected: (id: string | null) => void } }).component;
+      component.setSelected("one");
+      await settle();
+      return { surface: component.element, close: () => component.close() };
+    };
+    const inset = (x: number, c: DOMRect) => dir === "ltr" ? x - c.left : c.right - x;
+    const round = (value: number) => Math.round(value * 100) / 100;
+    const read = (surface: HTMLElement, name: string): Row => {
+      const c = surface.getBoundingClientRect();
+      const style = getComputedStyle(surface);
+      const item = surface.querySelector<HTMLElement>(".mtrl-menu__item")!;
+      const itemBox = item.getBoundingClientRect();
+      const itemStyle = getComputedStyle(item);
+      const label = item.querySelector<HTMLElement>(".mtrl-menu__item-text")!;
+      const labelBox = label.getBoundingClientRect();
+      const iconBox = surface.querySelector<HTMLElement>(".mtrl-menu__item-icon")?.getBoundingClientRect();
+      const selected = surface.querySelector<HTMLElement>(".mtrl-menu__item--selected");
+      const selectedLabel = selected?.querySelector<HTMLElement>(".mtrl-menu__item-text")?.getBoundingClientRect();
+      const group = surface.querySelector<HTMLElement>(".mtrl-menu__group");
+      return {
+        case: name, mode, dir,
+        padding: [style.paddingInlineStart, style.paddingInlineEnd],
+        itemInset: round(inset(dir === "ltr" ? itemBox.left : itemBox.right, c)),
+        itemPad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd],
+        labelInset: round(inset(dir === "ltr" ? labelBox.left : labelBox.right, c)),
+        iconInset: iconBox ? round(inset(dir === "ltr" ? iconBox.left : iconBox.right, c)) : null,
+        checkedLabelInset: selectedLabel ? round(inset(dir === "ltr" ? selectedLabel.left : selectedLabel.right, c)) : null,
+        groupInset: group ? round(inset(dir === "ltr" ? group.getBoundingClientRect().left : group.getBoundingClientRect().right, c)) : null,
+        width: round(c.width),
+        height: round(itemBox.height),
+        labelClient: label.clientWidth,
+      };
+    };
+
+    const cases: Array<{ name: string; kind: string; config: Record<string, unknown>; attributes: Record<string, string> }> = [
+      { name: "vertical-default", kind: "plain", config: {}, attributes: {} },
+      { name: "vertical-default-marks", kind: "marks", config: {}, attributes: {} },
+      { name: "vertical-dense", kind: "plain", config: { dense: true }, attributes: { dense: "" } },
+      { name: "vertical-dense-marks", kind: "marks", config: { dense: true }, attributes: { dense: "" } },
+      { name: "vertical-dense-grouped", kind: "grouped", config: { dense: true }, attributes: { dense: "" } },
+      { name: "baseline-dense", kind: "plain", config: { variant: "baseline", dense: true }, attributes: { variant: "baseline", dense: "" } },
+      { name: "baseline-dense-marks", kind: "marks", config: { variant: "baseline", dense: true }, attributes: { variant: "baseline", dense: "" } },
+      { name: "vertical-dense-wide", kind: "wide", config: { dense: true }, attributes: { dense: "" } },
+    ];
+    const rows: Row[] = [];
+    for (const entry of cases) {
+      const opened = await open(entry);
+      rows.push(read(opened.surface, entry.name));
+      opened.close();
+      await settle();
+    }
+    doc.body.querySelectorAll("m-menu").forEach(host => host.remove());
+    doc.body.dir = previousDirection;
+    return rows;
+  }, { mode, dir, icon, longLabel });
+
+/** Opens the dense submenu with a real pointer and reads the second surface. */
+const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): Promise<Row> => {
+  const point = await page.evaluate(async ({ mode, dir }) => {
+    const api = (window as unknown as MtrlWindow).mtrl;
+    const doc = document;
+    const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    doc.body.dir = dir;
+    const opener = doc.createElement("button");
+    opener.textContent = "Submenu opener";
+    opener.style.cssText = "position:fixed;inset-inline-start:0;inset-block-start:0;opacity:0;pointer-events:none";
+    doc.body.append(opener);
+    let surface: HTMLElement;
+    let close: () => void;
+    if (mode === "factory") {
+      const menu = api.createMenu({
+        opener, dense: true,
+        items: [
+          { id: "one", text: "One" },
+          { id: "more", text: "More", hasSubmenu: true, submenu: [{ id: "child", text: "Child" }, { id: "other", text: "Other" }] },
+        ],
+      });
+      menu.open();
+      await new Promise(resolve => setTimeout(resolve, 400));
+      surface = menu.element;
+      close = () => menu.close();
+    } else {
+      const host = doc.createElement("m-menu");
+      host.setAttribute("dense", "");
+      host.setAttribute("anchor", opener.id = "dense-submenu-opener");
+      const one = doc.createElement("m-menu-item");
+      one.setAttribute("value", "one");
+      one.setAttribute("label", "One");
+      const more = doc.createElement("m-menu-item");
+      more.setAttribute("value", "more");
+      more.setAttribute("label", "More");
+      const child = doc.createElement("m-menu-item");
+      child.setAttribute("value", "child");
+      child.setAttribute("label", "Child");
+      more.append(child);
+      host.append(one, more);
+      doc.body.append(host);
+      await customElements.whenDefined("m-menu");
+      await settle();
+      (host as unknown as { show: () => void }).show();
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const component = (host as unknown as { component: { element: HTMLElement; close: () => void } }).component;
+      surface = component.element;
+      close = () => component.close();
+    }
+    const moreItem = Array.from(surface.querySelectorAll<HTMLElement>(".mtrl-menu__item")).find(node => node.textContent?.includes("More"))!;
+    const box = moreItem.getBoundingClientRect();
+    (window as unknown as { __firstSurface?: HTMLElement }).__firstSurface = surface;
+    (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu = () => {
+      close();
+      opener.remove();
+      document.body.querySelectorAll("m-menu").forEach(host => host.remove());
+    };
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }, { mode, dir });
+  await page.mouse.move(point.x, point.y);
+  await page.waitForTimeout(350);
+  const row = await page.evaluate(async ({ dir }) => {
+    const doc = document;
+    const roots = [doc, ...Array.from(doc.querySelectorAll("m-menu")).map(host => host.shadowRoot).filter((root): root is ShadowRoot => root !== null)];
+    const surfaces = () => roots.flatMap(root => Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu")));
+    const first = (window as unknown as { __firstSurface?: HTMLElement }).__firstSurface;
+    let submenu: HTMLElement | null = null;
+    const deadline = performance.now() + 3000;
+    while (!submenu && performance.now() < deadline) {
+      await new Promise(requestAnimationFrame);
+      submenu = surfaces().find(surface => surface !== first && surface.className.includes("mtrl-menu--visible")) ?? null;
+    }
+    if (!submenu) throw new Error("the dense submenu did not open");
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const inset = (x: number, c: DOMRect) => dir === "ltr" ? x - c.left : c.right - x;
+    const round = (value: number) => Math.round(value * 100) / 100;
+    const c = submenu.getBoundingClientRect();
+    const style = getComputedStyle(submenu);
+    const item = submenu.querySelector<HTMLElement>(".mtrl-menu__item")!;
+    const itemBox = item.getBoundingClientRect();
+    const itemStyle = getComputedStyle(item);
+    const label = item.querySelector<HTMLElement>(".mtrl-menu__item-text")!;
+    const labelBox = label.getBoundingClientRect();
+    const row = {
+      case: "vertical-dense-submenu", mode: "factory", dir,
+      padding: [style.paddingInlineStart, style.paddingInlineEnd] as [string, string],
+      itemInset: round(inset(dir === "ltr" ? itemBox.left : itemBox.right, c)),
+      itemPad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd] as [string, string],
+      labelInset: round(inset(dir === "ltr" ? labelBox.left : labelBox.right, c)),
+      iconInset: null, checkedLabelInset: null, groupInset: null,
+      width: round(c.width), height: round(itemBox.height), labelClient: label.clientWidth,
+    };
+    (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu?.();
+    document.body.dir = "";
+    return row;
+  }, { dir });
+  return { ...row, mode, dir } as Row;
+};
+
+export async function checkMenuDensePadding(page: Page, webkit: boolean, check: (name: string) => void): Promise<void> {
+  await page.waitForFunction(() => "ready" in window && (window as unknown as { ready?: boolean }).ready === true);
+  const rows: Row[] = [];
+  for (const mode of ["factory", "element"] as const) {
+    for (const dir of ["ltr", "rtl"] as const) {
+      rows.push(...await readRows(page, mode, dir));
+      rows.push(await readSubmenu(page, mode, dir));
+    }
+  }
+  const engine = webkit ? "webkit" : "chromium";
+  const problems: string[] = [];
+  for (const row of rows) {
+    const want = expected[row.case];
+    if (!want) continue;
+    const at = `${engine} ${row.mode} ${row.dir} ${row.case}`;
+    if (JSON.stringify(row.padding) !== JSON.stringify(want.padding)) problems.push(`${at}: container inline padding ${row.padding.join("/")} not ${want.padding.join("/")}`);
+    if (row.itemInset !== want.itemInset) problems.push(`${at}: item inset ${row.itemInset} not ${want.itemInset}`);
+    if (JSON.stringify(row.itemPad) !== JSON.stringify(want.itemPad)) problems.push(`${at}: item inline padding ${row.itemPad.join("/")} not ${want.itemPad.join("/")}`);
+    if (row.labelInset !== want.labelInset) problems.push(`${at}: label inset ${row.labelInset} not ${want.labelInset}`);
+    if (row.iconInset !== want.iconInset) problems.push(`${at}: icon inset ${row.iconInset} not ${want.iconInset}`);
+    if (row.groupInset !== want.groupInset) problems.push(`${at}: group inset ${row.groupInset} not ${want.groupInset}`);
+    check(`menu dense padding ${at}`);
+  }
+  // The long label: the menu takes the room it needs up to its 280 px maximum,
+  // and stays one line; the figures say whether it grew or the label lost room.
+  for (const row of rows.filter(entry => entry.case === "vertical-dense-wide")) {
+    const at = `${engine} ${row.mode} ${row.dir} wide label`;
+    if (!(row.width >= 112 && row.width <= 280)) problems.push(`${at}: menu stays inside 112-280 px, got ${row.width}`);
+    if (row.height !== 32) problems.push(`${at}: the dense item keeps one 32 px line, got ${row.height}`);
+    check(`menu dense padding ${at}: ${row.width} px menu, ${row.labelClient} px label, one line`);
+  }
+  assert.deepEqual(problems, [], `${engine}: dense menu insets match the documented density behaviour`);
+  console.log(`${engine}: ${rows.length} dense menu readings match the documented insets`);
+}

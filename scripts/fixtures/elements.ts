@@ -27,6 +27,7 @@ import createList from "../../dist/components/list/index.js";
 import createCard from "../../dist/components/card/index.js";
 import createCarousel from "../../dist/components/carousel/index.js";
 import createTabs from "../../dist/components/tabs/index.js";
+import createMenu from "../../dist/components/menu/index.js";
 // The shared feature a component composes with to add a badge, for the badge
 // checks: it is not a factory or an element, and no built-in uses it.
 import { withBadge } from "../../dist/core/compose/features/index.js";
@@ -40,7 +41,7 @@ const factories = {
   createTextField,
   createRadios,
   createNavigationRail, createDrawer, createTopAppBar, createBottomAppBar, createBottomAppBarToolbar, createToolbar, createFabMenu,
-  createList, createCard, createCarousel, createTabs,
+  createList, createCard, createCarousel, createTabs, createMenu,
 };
 Object.assign(window, { mtrl: { ...elements, ...factories, withBadge }, ready: true });
 
