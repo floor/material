@@ -35,6 +35,13 @@ export interface TopAppBarConfig {
    * Title text to display in the app bar
    */
   title?: string;
+
+  /**
+   * Use wider edge and title insets with 40 dp edge controls, or the standard
+   * Material 3 insets with 48 dp edge controls.
+   * @default "standard"
+   */
+  insetLayout?: "standard" | "wide";
   
   /**
    * Whether to enable scrolling behavior
