@@ -755,6 +755,92 @@ try {
     checked += outcomes.length;
   }
 
+  // The observer hands off focus using the new layout before either width
+  // event. Read all three pieces of live state in the focus handler.
+  {
+    const ordered = await open({ frame: 900 });
+    await ordered.page.locator("#detail-in").focus();
+    await ordered.page.evaluate(() => {
+      const { scaffold, log } = window as unknown as { scaffold: Scaffold.ScaffoldComponent; log: string[] };
+      scaffold.element.querySelector('[aria-label="List"]')!.addEventListener("focus", () => {
+        log.push(`focus:${scaffold.getSize()}:${scaffold.getPane()}:${scaffold.getVisible().join("+")}`);
+      }, { once: true });
+    });
+    await ordered.resize(700);
+    assert.deepEqual(await ordered.log(), ["focus:medium:list:list", "sizechange:medium", "panechange:list:list"],
+      "the new state is visible at focus, then the size and pane events arrive");
+    await ordered.page.close();
+    checked++;
+  }
+
+  // Changing sides changes screen order alone. A fit change later reports
+  // membership and keeps the side's screen order in the payload.
+  {
+    const side = await open({ frame: 900, layout: "supporting-pane" });
+    await side.page.evaluate(() => {
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading");
+    });
+    await side.settle();
+    assert.deepEqual(await side.log(), []);
+    assert.deepEqual((await side.read()).visible, ["supporting", "main"]);
+    await side.page.evaluate(() => {
+      const region = document.createElement("div");
+      region.style.width = "160px";
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setRegion("leading", region);
+    });
+    await side.settle();
+    assert.deepEqual(await side.log(), ["panechange:main:main"]);
+    await side.page.evaluate(() => {
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setRegion("leading", null);
+    });
+    await side.settle();
+    assert.deepEqual(await side.log(), ["panechange:main:supporting+main"]);
+    await side.page.close();
+    checked++;
+  }
+
+  // Override the stylesheet's layout and its sentinel at a fixed width.
+  // A pixel threshold calculated in script would miss both fit reports.
+  {
+    const css = await open({ frame: 900 });
+    const sheet = await css.page.addStyleTag({ content: `
+      .mtrl-scaffold__state { block-size: 0 !important; }
+      .mtrl-scaffold__pane--detail { display: none !important; }
+    ` });
+    await css.settle();
+    assert.deepEqual((await css.read()).visible, ["list"]);
+    assert.deepEqual(await css.log(), ["panechange:list:list"], "fit follows the stylesheet at the same frame width");
+    await sheet.evaluate(node => { node.parentNode?.removeChild(node); });
+    await css.settle();
+    assert.deepEqual(await css.log(), ["panechange:list:list+detail"]);
+    await css.page.close();
+    checked++;
+  }
+
+  // An accepted request can expose the narrowed layout before the observer
+  // sees it. Record how the engine handles a restore in that same task.
+  {
+    const sameTask = await open({ frame: 900 });
+    const accepted = await sameTask.page.evaluate(() => {
+      const { scaffold } = window as unknown as { scaffold: Scaffold.ScaffoldComponent };
+      const wrapper = document.getElementById("wrap") as HTMLElement;
+      scaffold.on("panechange", ({ visible }) => {
+        if (visible.length === 1) wrapper.style.width = "900px";
+      });
+      wrapper.style.width = "700px";
+      return scaffold.show("detail");
+    });
+    await sameTask.settle();
+    const { size, visible } = await sameTask.read();
+    const events = await sameTask.log();
+    assert.equal(accepted, true);
+    assert.equal(events[0], "panechange:detail:detail");
+    assert.deepEqual({ size, visible }, { size: "expanded", visible: ["list", "detail"] });
+    console.log(`scaffold same-task restore (${requested}): ${JSON.stringify({ events, visible })}`);
+    await sameTask.page.close();
+    checked++;
+  }
+
   // The 320px warning reads the layout width, not the rendered rectangle: a
   // transform on an ancestor changes the rectangle and not the layout.
   {
