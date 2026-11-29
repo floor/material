@@ -66,6 +66,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
+  { group: "scaffold", browsers: "chromium firefox webkit", checks: ["scaffold:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
@@ -126,6 +127,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
   "listbox:check": ["listbox", "list"],
+  "scaffold:check": ["scaffold"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };

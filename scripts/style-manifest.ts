@@ -67,6 +67,10 @@ export const componentStyles: Record<
   // It claims the root-menu registry slot so a popup and a menu never share the
   // page, but it imports that leaf only: the menu sheet stays out of its CSS.
   listbox: { source: "components/listbox", dependencies: [], optIn: true, sharedLeaves: ["menu/features/registry"] },
+  // The frame of a page: `material/styles/scaffold` is the only sheet that
+  // carries it. It names the app bar's class to put a bar in its top region in
+  // the flow, and depends on no other sheet.
+  scaffold: { source: "components/scaffold", dependencies: [], optIn: true },
 };
 
 // All shipped components have selective CSS entries.

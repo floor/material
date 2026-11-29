@@ -218,6 +218,10 @@
       "types": "./dist/components/listbox/index.d.ts",
       "import": "./dist/components/listbox/index.js"
     },
+    "./components/scaffold": {
+      "types": "./dist/components/scaffold/index.d.ts",
+      "import": "./dist/components/scaffold/index.js"
+    },
     "./components/list/constants": {
       "types": "./dist/components/list/constants.d.ts",
       "import": "./dist/components/list/constants.js"
@@ -637,6 +641,7 @@
     "select:check": "bun run scripts/check-select-on-demand.ts && bun run scripts/check-icon-registry-expand-more.ts && bun run scripts/check-select-popup-surface.ts && bun run scripts/check-select-conformance.ts",
     "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
+    "scaffold:check": "bun run scripts/check-scaffold.ts && bun run scripts/check-scaffold.ts --engine=firefox && bun run scripts/check-scaffold.ts --engine=webkit",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",
     "progress:check": "bun run scripts/check-progress-dpr.ts && bun run scripts/check-progress-buffer.ts",
     "dialog-afteropen:check": "bun run scripts/check-dialog-afteropen.ts && bun run scripts/check-a11y-name-role-d.ts && bun run scripts/check-icon-registry-close.ts",

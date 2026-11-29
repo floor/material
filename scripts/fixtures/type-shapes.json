@@ -1609,6 +1609,50 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.supporting": {
+    "kind": "union",
+    "members": [
+      "\"leading\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldLayout": {
+    "kind": "union",
+    "members": [
+      "\"feed\"",
+      "\"list-detail\"",
+      "\"supporting-pane\""
+    ]
+  },
+  "ScaffoldPane": {
+    "kind": "union",
+    "members": [
+      "\"detail\"",
+      "\"feed\"",
+      "\"list\"",
+      "\"main\"",
+      "\"supporting\""
+    ]
+  },
+  "ScaffoldRegion": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"leading\"",
+      "\"top\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldSize": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
+    ]
+  },
   "SchemeMode": {
     "kind": "union",
     "members": [
