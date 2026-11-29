@@ -2162,7 +2162,7 @@
       "value": "-3dp",
       "url": "https://m3.material.io/components/split-button/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/menu-icon-offset/filled-m/rest": {
@@ -2171,7 +2171,7 @@
       "value": "-2dp",
       "url": "https://m3.material.io/components/split-button/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/menu-icon-offset/filled-s/rest": {
@@ -2180,7 +2180,7 @@
       "value": "-1dp",
       "url": "https://m3.material.io/components/split-button/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/menu-icon-offset/filled-xl/rest": {
@@ -2189,7 +2189,7 @@
       "value": "-6dp",
       "url": "https://m3.material.io/components/split-button/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/menu-icon-offset/filled-xs/rest": {
@@ -2198,7 +2198,7 @@
       "value": "-1dp",
       "url": "https://m3.material.io/components/split-button/specs",
       "section": "Measurements",
-      "read": "2026-11-26"
+      "read": "2026-11-28"
     }
   },
   "split-button/state-layer/filled-trailing/selected": {

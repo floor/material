@@ -15,8 +15,8 @@
  * value when one is chosen.
  *
  * The factory creates its menu only when it has items: going from no items
- * to some, or back, recreates it. `variant`, `size`, `trailing-label` and
- * `group-label` have no setter and recreate it too.
+ * to some, or back, recreates it. `variant`, `size`, `trailing-label`,
+ * `chevron-alignment` and `group-label` recreate it too.
  *
  * Parts: `split-button`, `button`, `leading`, `trailing`, `text`, `icon`, `chevron`, `ripple`.
  *
@@ -120,6 +120,7 @@ const splitButtonSpec = {
     size: { type: "string", config: "size" },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     "trailing-label": { type: "string", config: "trailingLabel" },
+    "chevron-alignment": { type: "string", config: "chevronAlignment" },
     "group-label": { type: "string", config: "groupLabel" },
     ...buttonAria,
     "aria-label": {

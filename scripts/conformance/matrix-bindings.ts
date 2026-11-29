@@ -16,7 +16,6 @@ const gap = (part: string, relativeTo: string, edge: "right" | "bottom"): Probe 
 const present = (part: string): Probe => ({ part, read: "present" });
 const opacity = (part: string): Probe => ({ part, read: "opacity" });
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
-const translateX = (part: string): Probe => ({ part, read: "translateX" });
 const sideInsets = (part: string, relativeTo: string): Probe => ({ part, sideInsets: relativeTo });
 const different = (part: string, relativeTo: string, axis: "width" | "height" | "aspectRatio"): Probe =>
   ({ part, relativeTo, different: axis });
@@ -347,11 +346,11 @@ export const bindings: FixtureBinding[] = [
     ["corner", "Container corner radius", "shape", "light/message", corner("container"), "SnackbarTokens.ContainerShape"],
   ]),
   fixture("split-button", "Split button", [
-    ["menu-icon-offset/filled-xs/rest", "Chevron horizontal translation", "spacing", "chevron offset/xs", translateX("chevron")],
-    ["menu-icon-offset/filled-s/rest", "Chevron horizontal translation", "spacing", "chevron offset/s", translateX("chevron")],
-    ["menu-icon-offset/filled-m/rest", "Chevron horizontal translation", "spacing", "chevron offset/m", translateX("chevron")],
-    ["menu-icon-offset/filled-l/rest", "Chevron horizontal translation", "spacing", "chevron offset/l", translateX("chevron")],
-    ["menu-icon-offset/filled-xl/rest", "Chevron horizontal translation", "spacing", "chevron offset/xl", translateX("chevron")],
+    ["menu-icon-offset/filled-xs/rest", "Closed chevron inline offset", "spacing", "chevron offset/xs", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-s/rest", "Closed chevron inline offset", "spacing", "chevron offset/s", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-m/rest", "Closed chevron inline offset", "spacing", "chevron offset/m", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-l/rest", "Closed chevron inline offset", "spacing", "chevron offset/l", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-xl/rest", "Closed chevron inline offset", "spacing", "chevron offset/xl", css("chevron", "insetInlineStart")],
     ["inner-corner/filled-m/rest", "Inner corner radius", "shape", "filled/m/rest", css("leading", "borderTopRightRadius"), "SplitButtonMediumTokens.InnerCornerCornerSize"],
     ["inner-corner/filled-l/rest", "Inner corner radius", "shape", "filled/l/rest", css("leading", "borderTopRightRadius"), "SplitButtonLargeTokens.InnerCornerCornerSize"],
     ["inner-corner/filled-xl/rest", "Inner corner radius", "shape", "filled/xl/rest", css("leading", "borderTopRightRadius"), "SplitButtonXLargeTokens.InnerCornerCornerSize"],
