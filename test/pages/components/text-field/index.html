@@ -49,9 +49,10 @@
   <section aria-labelledby="form-state-heading">
     <h2 id="form-state-heading">Interaction</h2>
     <h3>Form value across input type changes</h3>
-    <p>Type a sample word and switch the input type twice. The form keeps the entry and restoration state stays empty after the switch.</p>
+    <p>Type a sample word. Turn restoration off and on, then switch the input type twice. The form keeps the entry. Restoration state follows the preference until you switch the type.</p>
     <form id="form-state-example">
       <m-text-field id="form-state-field" name="sample" label="Sample entry"></m-text-field>
+      <label><input id="form-state-preference" type="checkbox" checked> Allow form restoration</label>
       <button id="form-state-toggle" type="button">Use password type</button>
     </form>
     <output id="form-state-measure" aria-live="polite"></output>
@@ -79,6 +80,7 @@
   defineTextField();
   const stateField = document.getElementById("form-state-field");
   const stateForm = document.getElementById("form-state-example");
+  const statePreference = document.getElementById("form-state-preference");
   const stateToggle = document.getElementById("form-state-toggle");
   const stateMeasure = document.getElementById("form-state-measure");
   const writeFormValue = stateField.internals.setFormValue.bind(stateField.internals);
@@ -92,6 +94,9 @@
     const showingText = stateField.getAttribute("type") === "password";
     stateField.setAttribute("type", showingText ? "text" : "password");
     stateToggle.textContent = showingText ? "Use password type" : "Use text type";
+  });
+  statePreference.addEventListener("change", () => {
+    stateField.setAttribute("autocomplete", statePreference.checked ? "on" : "off");
   });
   stateField.value = "";
 

@@ -350,6 +350,51 @@ for (const [name, engine] of Object.entries(engines)) {
       assert.ok(writes.length >= 4 && writes.every(write => write.state === null));
     });
 
+    await check("autocomplete off keeps a live pre-upgrade edit out of browser history", async page => {
+      await render(page, { value: "Seed", autocomplete: "off" });
+      await typeText(page, textEdit);
+      await upgrade(page, { browserState: "Browser value" });
+      const kept = await read(page);
+      assert.equal(kept.value, textEdit);
+      assert.equal(kept.submitted, textEdit);
+      assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), null);
+      await page.locator(host).evaluate(node => node.removeAttribute("autocomplete"));
+      assert.equal((await read(page)).submitted, textEdit);
+      assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), null);
+    });
+
+    await check("setting and removing autocomplete off gates browser restoration after upgrade", async page => {
+      await render(page, { value: "Seed" });
+      await upgrade(page);
+      const field = page.locator(host);
+      await field.evaluate(node => node.setAttribute("autocomplete", "off"));
+      assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), null);
+      await field.evaluate(node =>
+        (node as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback("Browser value"));
+      assert.equal((await read(page)).submitted, "Seed");
+      await field.evaluate(node => node.removeAttribute("autocomplete"));
+      assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), "Seed");
+      await field.evaluate(node =>
+        (node as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback("Browser value"));
+      assert.equal((await read(page)).submitted, "Browser value");
+      assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), "Browser value");
+    });
+
+    await check("autocomplete off and password both refuse browser state", async page => {
+      await render(page, { type: "password", autocomplete: "off" });
+      await typeText(page, textEdit);
+      await upgrade(page, { password: true, browserState: "Browser value" });
+      assert.equal(await page.evaluate(() => window.forbiddenReads), 0);
+      assert.equal((await read(page)).value, "");
+      await page.locator(host).evaluate(node => {
+        node.removeAttribute("autocomplete");
+        node.setAttribute("type", "text");
+        (node as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback("Browser value");
+      });
+      assert.equal((await read(page)).value, "");
+      assert.ok(await page.evaluate(() => window.textUpgradeWrites.every(write => write.state === null)));
+    });
+
     await check("an untouched server field keeps normal browser state", async page => {
       await render(page, { value: "Seed" });
       await upgrade(page);

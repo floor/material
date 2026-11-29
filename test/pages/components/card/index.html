@@ -151,6 +151,26 @@
     }),
   });
 
+  scenario(counts, {
+    title: "Vertical actions",
+    lookFor: "stacked actions, 16 px from both sides, 8 px between them, in either direction",
+    expected: "Each action is 16 px from both edges, with 8 px between the actions (m3 card specs, Measurements).",
+    mount: (body) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const holder = document.createElement("div");
+        holder.dir = dir;
+        const card = createCard({});
+        const actions = createCardActions({ vertical: true });
+        for (let index = 0; index < 3; index += 1) actions.append(button(`Action ${index + 1}`));
+        card.setActions(actions);
+        holder.append(card.element);
+        body.append(holder);
+        cards[`vertical-${dir}`] = { factory: card.element, element: card.element };
+      }
+    },
+    measure: () => json({ ltr: read(cards["vertical-ltr"].factory), rtl: read(cards["vertical-rtl"].factory) }),
+  });
+
   // ----------------------------------------------------------- Alignment
   const alignment = section(main, "Alignment");
   scenario(alignment, {
@@ -173,7 +193,7 @@
   scenario(wrapping, {
     title: "A narrow card wraps three actions",
     lookFor: "the two wrapped rows keeping 8px between actions and 16px at the ends each column reaches.",
-    expected: "two rows with 0px between them. The element leads and trails 16px on every row; createCard keeps its own margins, so a wrapped line that does not hold the last item ends at 12px (known, not changed here).",
+    expected: "The element's rows stay 0 px apart, 16 px from each edge. The factory's wrapped lines are 8 px apart and meet the same edge.",
     mount: (body) => {
       mountPair(body, "narrow", { count: 3, align: "end", width: "240px" });
     },

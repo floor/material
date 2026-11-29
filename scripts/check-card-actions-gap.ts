@@ -13,7 +13,7 @@
  * the span form through the rows the brief lists: one, two and three
  * actions, every alignment, narrow wrapping, the vertical and full-bleed
  * factory variants, a clickable promoted card and a density level, LTR and
- * RTL, Chromium and WebKit. The factory's own numbers must not move.
+ * RTL, Chromium and WebKit. Single-row horizontal numbers must not move.
  *
  * m3.material.io/components/cards/specs, "Measurements": left/right padding
  * 16dp, which is the edge distance the actions row keeps. The page gives no
@@ -182,21 +182,17 @@ export async function checkCardActionsGap(page: Page, webkit: boolean, check: (n
       if (row.leading !== wantEdges[0] || row.trailing !== wantEdges[1]) problems.push(`${at}: full-bleed edges ${row.leading}/${row.trailing} not ${wantEdges.join("/")}`);
       if (row.gaps.some(gap => gap !== wantGap)) problems.push(`${at}: full-bleed gap ${row.gaps.join("/")} not ${wantGap}`);
     } else if (row.case === "factory vertical") {
-      // The factory keeps its own geometry byte for byte: the child margins'
-      // asymmetry is its own fault, tracked apart from the element's row.
       if (row.top !== 16 || row.bottom !== 16) problems.push(`${at}: vertical edges ${row.top}/${row.bottom} not 16/16`);
-      if (row.leading !== 16 || row.trailing !== 0) problems.push(`${at}: vertical inline edges ${row.leading}/${row.trailing} not the factory's 16/0`);
+      if (row.leading !== 16 || row.trailing !== 16) problems.push(`${at}: vertical inline edges ${row.leading}/${row.trailing} not 16/16`);
       if (!row.vertical) problems.push(`${at}: actions are not a column`);
       if (row.rowGap !== 8) problems.push(`${at}: vertical row gap ${row.rowGap} not 8`);
-      const wantRows = row.dir === "ltr" ? [16, 8] : [16, 12];
-      if (JSON.stringify(row.rowLeading) !== JSON.stringify(wantRows)) problems.push(`${at}: vertical row insets ${row.rowLeading.join("/")} not ${wantRows.join("/")}`);
+      if (JSON.stringify(row.rowLeading) !== JSON.stringify([16, 16])) problems.push(`${at}: vertical row insets ${row.rowLeading.join("/")} not 16/16`);
     } else if (row.case === "factory narrow") {
-      // A wrapped factory row keeps its own first-item insets: 8 px padding
-      // plus the 8 px first-child margin, then the 4 px margin on later rows.
+      // End-aligned: both lines meet the trailing edge at 16, with 8 px between them.
       if (row.rows !== 2) problems.push(`${at}: three actions wrap to 2 rows, got ${row.rows}`);
-      if (row.leading !== 20 || row.trailing !== 12) problems.push(`${at}: wrapped factory edges ${row.leading}/${row.trailing} not 20/12`);
-      if (JSON.stringify(row.rowLeading) !== JSON.stringify([20, 84])) problems.push(`${at}: wrapped factory row insets ${row.rowLeading.join("/")} not 20/84`);
-      if (row.rowGap !== 0) problems.push(`${at}: wrapped factory rows sit ${row.rowGap} px apart, not 0`);
+      if (row.leading !== 16 || row.trailing !== 16) problems.push(`${at}: wrapped factory edges ${row.leading}/${row.trailing} not 16/16`);
+      if (JSON.stringify(row.rowLeading) !== JSON.stringify([16, 84])) problems.push(`${at}: wrapped factory row insets ${row.rowLeading.join("/")} not 16/84`);
+      if (row.rowGap !== 8) problems.push(`${at}: wrapped factory rows sit ${row.rowGap} px apart, not 8`);
       if (row.gaps.some(gap => gap !== 8)) problems.push(`${at}: wrapped factory row gap ${row.gaps.join("/")} not 8`);
     } else if (row.case === "element narrow") {
       if (row.rows !== 2) problems.push(`${at}: three actions wrap to 2 rows, got ${row.rows}`);
