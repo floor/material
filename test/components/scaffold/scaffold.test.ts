@@ -76,7 +76,7 @@ describe('the tree', () => {
 
   test('a supporting pane at the leading side comes first in the document', () => {
     const trailing = createScaffold({ layout: 'supporting-pane', panes: { main: el('main'), supporting: el('aside') } });
-    const leading = createScaffold({ layout: 'supporting-pane', supporting: 'leading', panes: { main: el('main'), supporting: el('aside') } });
+    const leading = createScaffold({ layout: 'supporting-pane', supportingPosition: 'leading', panes: { main: el('main'), supporting: el('aside') } });
     const order = (root: HTMLElement) => Array.from(root.querySelectorAll('.mtrl-scaffold__pane')).map((node) => node.className.match(/pane--([a-z]+)/)?.[1]);
     expect(order(trailing.element)).toEqual(['main', 'supporting']);
     expect(order(leading.element)).toEqual(['supporting', 'main']);
@@ -179,7 +179,7 @@ describe('requests', () => {
   });
 
   test('in supporting-pane the first pane is main', () => {
-    const scaffold = createScaffold({ layout: 'supporting-pane', supporting: 'leading', pane: 'supporting', panes: { main: el('main'), supporting: el('aside') } });
+    const scaffold = createScaffold({ layout: 'supporting-pane', supportingPosition: 'leading', pane: 'supporting', panes: { main: el('main'), supporting: el('aside') } });
     expect(scaffold.dismiss()).toBe(true);
     expect(scaffold.getPane()).toBe('main');
   });
@@ -237,7 +237,7 @@ describe('a value that is not a word', () => {
     const odd = Symbol('odd') as never;
     expect(scaffold.show(odd)).toBe(false);
     expect(scaffold.setPane(odd)).toBe(scaffold);
-    expect(scaffold.setSupporting(odd)).toBe(scaffold);
+    expect(scaffold.setSupportingPosition(odd)).toBe(scaffold);
     expect(scaffold.getPane()).toBe('main');
     expect(scaffold.element.getAttribute('data-supporting')).toBe('trailing');
     expect(createScaffold({ layout: odd }).element.getAttribute('data-layout')).toBe('list-detail');
@@ -258,7 +258,7 @@ describe('the layout option', () => {
   });
 
   test('an undefined side is trailing', () => {
-    const scaffold = createScaffold({ layout: 'supporting-pane', supporting: undefined, panes: { main: el('a'), supporting: el('b') } });
+    const scaffold = createScaffold({ layout: 'supporting-pane', supportingPosition: undefined, panes: { main: el('a'), supporting: el('b') } });
     expect(scaffold.element.getAttribute('data-supporting')).toBe('trailing');
     expect(cellsOf(scaffold.element)).toEqual(['main', 'supporting']);
   });
@@ -282,10 +282,10 @@ describe('the supporting side', () => {
     const scaffold = supportingPane();
     const cells = [pane(scaffold.element, 'main'), pane(scaffold.element, 'supporting')];
     const content = cells.map((cell) => cell.firstElementChild);
-    scaffold.setSupporting('leading');
+    scaffold.setSupportingPosition('leading');
     expect(order(scaffold.element)).toEqual(['supporting', 'main']);
     expect(scaffold.element.getAttribute('data-supporting')).toBe('leading');
-    scaffold.setSupporting('trailing');
+    scaffold.setSupportingPosition('trailing');
     expect(order(scaffold.element)).toEqual(['main', 'supporting']);
     expect(scaffold.element.getAttribute('data-supporting')).toBe('trailing');
     expect([pane(scaffold.element, 'main'), pane(scaffold.element, 'supporting')]).toEqual(cells);
@@ -304,7 +304,7 @@ describe('the supporting side', () => {
         moved ||= records.some((record) => [...record.removedNodes].includes(cell));
       });
       observer.observe(cell.parentNode as Node, { childList: true });
-      scaffold.setSupporting('leading');
+      scaffold.setSupportingPosition('leading');
       expect(observer.takeRecords().some((record) => [...record.removedNodes].includes(cell)) || moved).toBe(false);
       expect(document.activeElement).toBe(field);
       expect(order(scaffold.element)).toEqual(['supporting', 'main']);
@@ -314,13 +314,13 @@ describe('the supporting side', () => {
   });
 
   test('the same side, another layout or another word changes nothing', () => {
-    const scaffold = supportingPane({ supporting: 'leading' });
-    scaffold.setSupporting('leading');
-    scaffold.setSupporting('middle' as never);
+    const scaffold = supportingPane({ supportingPosition: 'leading' });
+    scaffold.setSupportingPosition('leading');
+    scaffold.setSupportingPosition('middle' as never);
     expect(order(scaffold.element)).toEqual(['supporting', 'main']);
     expect(scaffold.element.getAttribute('data-supporting')).toBe('leading');
     const other = listDetail();
-    other.setSupporting('leading');
+    other.setSupportingPosition('leading');
     expect(other.element.hasAttribute('data-supporting')).toBe(false);
     expect(order(other.element)).toEqual(['list', 'detail']);
   });

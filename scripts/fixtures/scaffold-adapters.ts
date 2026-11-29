@@ -8,7 +8,7 @@ export const frameworks = ["react", "vue", "solid", "svelte"] as const;
 export type Framework = (typeof frameworks)[number];
 export type FixtureMode = "default" | "accept" | "refuse" | "route" | "wrong"
   | "default-only" | "live-only" | "both" | "neither" | "invalid" | "nested" | "style-only"
-  | "solid-null" | "vue-model";
+  | "solid-null" | "vue-model" | "supporting-position";
 export type ServerSetup = "normal" | "standalone" | "script-only" | "bridge-only";
 
 const root = resolve(import.meta.dir, "../..");
@@ -73,6 +73,10 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
         flushSync(() => (key === "default" ? setDefault(value) : setLabel(value))); }, []);
       const change = handlers(mode, next => flushSync(() => setPane(next)));
       if (mode === "style-only") return h(Scaffold, { layout: "list-detail" });
+      if (mode === "supporting-position") return h(Scaffold, {
+        layout: "supporting-pane", supportingPosition: "leading",
+        supporting: h("p", { id: "supporting-content" }, "Supporting content"),
+      });
       return h(Scaffold, {
         layout: "list-detail", defaultPane, title, pane: liveFor(mode, pane),
         onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
@@ -116,7 +120,9 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
           else title.value = value;
         }; });
         const change = handlers(mode, next => { pane.value = next; });
-        return () => h(Scaffold, {
+        return () => mode === "supporting-position" ? h(Scaffold, {
+          layout: "supporting-pane", supportingPosition: "leading",
+        }, { supporting: () => h("p", { id: "supporting-content" }, "Supporting content") }) : h(Scaffold, {
           layout: "list-detail", defaultPane: defaultPane.value, title: title.value, pane: mode === "vue-model" ? "list" : liveFor(mode, pane.value),
           modelValue: mode === "vue-model" ? "detail" : undefined,
           onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
@@ -157,6 +163,10 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       const [title, setLabel] = createSignal(undefined);
       onMount(() => { window.updateFixture = (key, value) => (key === "default" ? setDefault(value) : setLabel(value)); });
       const change = handlers(mode, setPane);
+      if (mode === "supporting-position") return createComponent(Scaffold, {
+        layout: "supporting-pane", supportingPosition: "leading",
+        get supporting() { return native("p", { id: "supporting-content", children: "Supporting content" }); },
+      });
       return createComponent(Scaffold, {
         layout: "list-detail", get defaultPane() { return defaultPane(); }, get title() { return title(); },
         get pane() { return liveFor(mode, pane()); },
@@ -202,6 +212,11 @@ const svelteApp = (baseline: boolean): string => `
   }); });
   const change = handlers(mode, next => flushSync(() => { pane = next; }));
 </script>
+{#if mode === "supporting-position"}
+  <Scaffold layout="supporting-pane" supportingPosition="leading">
+    {#snippet supporting()}<p id="supporting-content">Supporting content</p>{/snippet}
+  </Scaffold>
+{:else}
 <Scaffold layout="list-detail" {defaultPane} {title} pane={liveFor(mode, pane)}
   onpanerequest={change.request} onpanechange={change.change} onsizechange={change.size}>
   {#snippet list()}
@@ -213,6 +228,7 @@ const svelteApp = (baseline: boolean): string => `
   {/snippet}
   {#snippet top()}<m-app-bar id="top"></m-app-bar>{/snippet}
 </Scaffold>
+{/if}
 `;
 
 export async function buildAdapterFixture(framework: Framework, baseline: boolean) {

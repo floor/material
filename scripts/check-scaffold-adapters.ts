@@ -302,6 +302,32 @@ try {
             });
           }
         }
+        if (!baseline) await check(`${name} supporting position and slot through hydration`, async () => {
+          const page = await browser.newPage();
+          page.setDefaultTimeout(4000);
+          const errors: string[] = [];
+          page.on("pageerror", error => errors.push(error.message));
+          page.on("console", message => {
+            if (["warning", "error"].includes(message.type())) errors.push(message.text());
+          });
+          try {
+            await trial(page, framework, "supporting-position");
+            const content = await page.locator("#supporting-content").elementHandle();
+            assert(content);
+            const read = () => host(page).evaluate(node => ({
+              attribute: node.getAttribute("supporting-position"),
+              legacy: node.getAttribute("supporting"),
+              side: node.shadowRoot?.querySelector("[data-supporting]")?.getAttribute("data-supporting"),
+              text: node.querySelector('[slot="supporting"]')?.textContent,
+            }));
+            const expected = { attribute: "leading", legacy: null, side: "leading", text: "Supporting content" };
+            assert.deepEqual(await read(), expected);
+            await hydrate(page, framework);
+            assert.deepEqual(await read(), expected);
+            assert(await content.evaluate(node => node.isConnected));
+            assert.deepEqual([...errors, ...await page.evaluate(() => window.fixtureErrors)], []);
+          } finally { await page.close(); }
+        });
         await check(`${name} defaultPane applies once`, async () => {
           const page = await browser.newPage();
           page.setDefaultTimeout(4000);

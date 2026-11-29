@@ -59,7 +59,7 @@ export interface ScaffoldConfig {
   /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */
   pane?: ScaffoldPane;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
-  supporting?: "leading" | "trailing";
+  supportingPosition?: "leading" | "trailing";
   /** The name of each pane for assistive technology. Defaults: "List", "Detail", "Main", "Supporting", "Feed". */
   labels?: Partial<Record<ScaffoldPane, string>>;
   /** Appended to this element when given */
@@ -93,7 +93,7 @@ export interface ScaffoldComponent {
    * Moves the supporting pane to the other side, in `supporting-pane` only.
    * The panes keep their content, their scroll and the focus inside them.
    */
-  setSupporting: (side: "leading" | "trailing") => ScaffoldComponent;
+  setSupportingPosition: (side: "leading" | "trailing") => ScaffoldComponent;
   on: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
   off: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
   destroy: () => void;

@@ -58,7 +58,7 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const js = await build.outputs[0]!.text();
 
-type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supporting?: string; development?: boolean; transform?: number };
+type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supportingPosition?: string; development?: boolean; transform?: number };
 type Reading = { size: string; list: number | null; detail: number | null; leading: number | null; visible: string[]; overflow: number };
 
 const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
@@ -96,7 +96,7 @@ try {
         layout,
         panes,
         ...(setup.pane ? { pane: setup.pane as Scaffold.ScaffoldPane } : {}),
-        ...(setup.supporting ? { supporting: setup.supporting as "leading" | "trailing" } : {}),
+        ...(setup.supportingPosition ? { supportingPosition: setup.supportingPosition as "leading" | "trailing" } : {}),
         ...(setup.leading ? { leading: Object.assign(box(setup.leading), { id: "leading" }) } : {}),
         ...(setup.trailing ? { trailing: Object.assign(box(setup.trailing), { id: "trailing" }) } : {}),
         container: document.getElementById("wrap") as HTMLElement,
@@ -192,7 +192,7 @@ try {
 
   // Supporting pane: the fixed pane is the supporting one, at either side; feed has one pane.
   await expectPanes("supporting-pane, 900px", { frame: 900, layout: "supporting-pane" }, { size: "expanded", list: 468, detail: 360 });
-  await expectPanes("supporting-pane at the leading side, 900px", { frame: 900, layout: "supporting-pane", supporting: "leading" }, { size: "expanded", list: 468, detail: 360 });
+  await expectPanes("supporting-pane at the leading side, 900px", { frame: 900, layout: "supporting-pane", supportingPosition: "leading" }, { size: "expanded", list: 468, detail: 360 });
   await expectPanes("supporting-pane, 700px", { frame: 700, layout: "supporting-pane" }, { size: "medium", list: 652, detail: null });
   await expectPanes("feed, 1300px", { frame: 1300, layout: "feed" }, { size: "large", list: 1252, detail: null });
 
@@ -356,7 +356,7 @@ try {
       await settle();
     };
     const side = async (next: "leading" | "trailing"): Promise<Awaited<ReturnType<typeof state>>> => {
-      await page.evaluate((next) => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting(next); }, next);
+      await page.evaluate((next) => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupportingPosition(next); }, next);
       return state();
     };
     if (held) await page.evaluate((id: string) => (document.getElementById(`${id}-in`) as HTMLElement).focus(), held);
@@ -428,7 +428,7 @@ try {
     // A change of side changes the order of the visible panes and reports nothing; a wider
     // frame after it reports its size, not that order as a change of panes.
     const sided = await open({ frame: 900, layout: "supporting-pane" });
-    await sided.page.evaluate(() => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading"); });
+    await sided.page.evaluate(() => { (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupportingPosition("leading"); });
     await sided.settle();
     assert.deepEqual(await sided.log(), [], "a change of side reports nothing");
     await sided.resize(1300);
@@ -452,7 +452,7 @@ try {
     assert.deepEqual((await fit.read()).visible, ["main", "supporting"], "900px with an 80px region shows both panes");
     await fit.page.evaluate(() => {
       (document.getElementById("leading") as HTMLElement).style.width = "160px";
-      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading");
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupportingPosition("leading");
     });
     await fit.settle();
     assert.deepEqual(await fit.log(), ["panechange:main:main"], "the fit hides the supporting pane, and a side change in the same task does not swallow it");
@@ -473,7 +473,7 @@ try {
     const listener = await open({ frame: 900, layout: "supporting-pane" });
     await listener.page.evaluate(() => {
       const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
-      scaffold.on("sizechange", () => { scaffold.setSupporting("leading"); });
+      scaffold.on("sizechange", () => { scaffold.setSupportingPosition("leading"); });
     });
     await listener.resize(700);
     assert.deepEqual(await listener.log(), ["sizechange:medium", "panechange:main:main"], "a side change from a size listener: the class, then the panes the width hid");
@@ -573,7 +573,7 @@ try {
   // Hold selection fixed when deciding what the width changed. Exercise requests
   // before, during and after that decision in both visible and revealed layouts.
   {
-    type Call = "setPane" | "show" | "setSupporting" | "none";
+    type Call = "setPane" | "show" | "setSupportingPosition" | "none";
     type Moment = "before" | "sizechange" | "panechange" | "after";
     const transitions = [
       { from: 700, to: 500, fromSize: "medium", toSize: "compact", fromTwo: false, toTwo: false },
@@ -584,7 +584,7 @@ try {
       { from: 900, to: 900, fromSize: "expanded", toSize: "expanded", fromTwo: true, toTwo: true },
     ];
     const moments: Moment[] = ["before", "sizechange", "panechange", "after"];
-    const calls: Call[] = ["setPane", "show", "setSupporting"];
+    const calls: Call[] = ["setPane", "show", "setSupportingPosition"];
     const actions: { call: Call; moment: Moment }[] = [
       { call: "none", moment: "before" },
       ...calls.flatMap(call => moments.map(moment => ({ call, moment }))),
@@ -612,7 +612,7 @@ try {
         });
         const log: string[] = [];
         const call = () => {
-          if (test.call === "setSupporting") scaffold.setSupporting("leading");
+          if (test.call === "setSupportingPosition") scaffold.setSupportingPosition("leading");
           if (test.call === "setPane") scaffold.setPane("supporting");
           if (test.call === "show") scaffold.show("supporting");
         };
@@ -657,7 +657,7 @@ try {
       const shown = (two: boolean) => two ? ordered : [selected];
       const report = (visible: string[]) => log.push(`panechange:${selected}:${visible.join("+")}`);
       const call = (visible: () => string[]) => {
-        if (test.call === "setSupporting") ordered = ["supporting", "main"];
+        if (test.call === "setSupportingPosition") ordered = ["supporting", "main"];
         if (test.call === "setPane" || test.call === "show") selected = "supporting";
         if (test.call === "show") report(visible());
       };
@@ -784,7 +784,7 @@ try {
   {
     const side = await open({ frame: 900, layout: "supporting-pane" });
     await side.page.evaluate(() => {
-      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading");
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupportingPosition("leading");
     });
     await side.settle();
     assert.deepEqual(await side.log(), []);
@@ -888,7 +888,7 @@ try {
       const scaffold = (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold;
       const odd = Symbol("unknown") as never;
       const tried: string[] = [];
-      for (const [name, call] of [["show", () => scaffold.show(odd)], ["setPane", () => scaffold.setPane(odd)], ["setSupporting", () => scaffold.setSupporting(odd)]] as const) {
+      for (const [name, call] of [["show", () => scaffold.show(odd)], ["setPane", () => scaffold.setPane(odd)], ["setSupportingPosition", () => scaffold.setSupportingPosition(odd)]] as const) {
         try {
           const result = call();
           tried.push(`${name}:${result === false ? "false" : result === scaffold ? "itself" : "other"}`);
@@ -898,7 +898,7 @@ try {
       }
       return { tried, pane: scaffold.getPane(), visible: scaffold.getVisible() };
     });
-    assert.deepEqual(refused, { tried: ["show:false", "setPane:itself", "setSupporting:itself"], pane: "main", visible: ["main", "supporting"] }, "a Symbol is refused by show, setPane and setSupporting, and nothing throws or changes");
+    assert.deepEqual(refused, { tried: ["show:false", "setPane:itself", "setSupportingPosition:itself"], pane: "main", visible: ["main", "supporting"] }, "a Symbol is refused by show, setPane and setSupportingPosition, and nothing throws or changes");
     assert.equal((await plain.read()).size, "expanded", "the size before the property is spoiled");
     await plain.page.evaluate(() => { (document.querySelector(".mtrl-scaffold__state") as HTMLElement).style.setProperty("--mtrl-scaffold-size", "oops"); });
     assert.equal((await plain.read()).size, "compact", "a word that is not a size is answered as compact");
@@ -985,7 +985,7 @@ try {
   // width: its class query resolves against its own frame (the nearest container), never
   // the outer one, and nothing the outer one selects or sets reaches its parts.
   {
-    type Outer = { frame: number; layout?: string; pane?: string; supporting?: string; moved?: boolean };
+    type Outer = { frame: number; layout?: string; pane?: string; supportingPosition?: string; moved?: boolean };
     type Inner = { width: number; layout?: string; pane?: string; leading?: number };
     type Nested = { size: string; visible: string[]; widths: Record<string, number | null>; order: string[]; leading: boolean; running: number; outer: string[] };
     const nested = async (outer: Outer, inner: Inner): Promise<Nested> => {
@@ -1009,7 +1009,7 @@ try {
           layout: outerLayout as Scaffold.ScaffoldLayout,
           panes: outerPanes,
           ...(outer.pane ? { pane: outer.pane as Scaffold.ScaffoldPane } : {}),
-          ...(outer.supporting ? { supporting: outer.supporting as "leading" | "trailing" } : {}),
+          ...(outer.supportingPosition ? { supportingPosition: outer.supportingPosition as "leading" | "trailing" } : {}),
           container: document.getElementById("wrap") as HTMLElement,
         });
         if (outer.moved) {
@@ -1058,7 +1058,7 @@ try {
     assert.equal((await nested({ frame: 1300, pane: "detail" }, { width: 700, leading: 80 })).size, "medium", "nested: 700px inside 1300px is medium");
     assert.equal((await nested({ frame: 1300, pane: "detail" }, { width: 700, leading: 80 })).leading, true, "nested: and its side region is rendered from 600px");
     // The outer one has its supporting pane at the trailing side; the inner list-detail keeps its fixed pane first.
-    const sides = await nested({ frame: 1300, layout: "supporting-pane", supporting: "trailing" }, { width: 900 });
+    const sides = await nested({ frame: 1300, layout: "supporting-pane", supportingPosition: "trailing" }, { width: 900 });
     assert.deepEqual([sides.order, sides.widths.list], [["list", "detail"], 360], "nested: the outer side does not turn the inner columns round");
     // The outer one is not a feed; the inner one is, and stays one pane across its frame.
     const feed = await nested({ frame: 1300, pane: "detail" }, { width: 900, layout: "feed" });
@@ -1136,7 +1136,7 @@ try {
       cell(moved).scrollTop = 300;
       await frames();
       const before = Math.round(cell(moved).scrollTop);
-      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupporting("leading");
+      (window as unknown as { scaffold: Scaffold.ScaffoldComponent }).scaffold.setSupportingPosition("leading");
       const atOnce = Math.round(cell(moved).scrollTop);
       await frames();
       return {
