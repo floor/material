@@ -1,3 +1,0 @@
-Section: Added
-
-**`scrollTarget` on `createAppBar()`.** The bar follows the scrolling of an element in place of the window's, as `<m-app-bar scroll-target>` does: its scrolled state, the compression of a medium or large bar and `scrollThreshold` read that element's `scrollTop`. The option takes the element, which is followed wherever it is, a shadow tree included; or a selector (`"#list"`), which names the first element that matches it in the bar's document, read when the bar is created and on every scroll: it finds an element rendered after the bar and one that replaces the first. With `scrollable: false` the option is ignored. `createTopAppBar()`, the deprecated name of the same factory, takes it too.

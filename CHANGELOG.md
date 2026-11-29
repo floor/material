@@ -17,6 +17,47 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.2] - 2026-11-29
+
+This preview lowers carousel scroll allocations, adds element-targeted app bar scrolling, and offers an opt-in switch for the 3.16 appearance.
+
+### Added
+
+- **`ripple` on a card, and `no-ripple` on `<m-card>`.** `createCard({ clickable: true, ripple: false })` and `<m-card clickable no-ripple>` keep a clickable card's static pressed state layer, with no wave. The option has no effect on a card that is not clickable.
+- **`carousel.addSlides(slides, index?)`.** Adds several slides to a carousel with one relabelling and one layout, where `addSlide` does both for each slide. Without an index the slides go at the end; with one, they are inserted there in order.
+- **`removeIcon()` on the icon manager `withIcon` builds.** The manager a component gets from `withIcon` can remove its icon element. The next `setIcon` builds it again with the configured size and position classes, at the configured position. The type is `RemovableIconManager`. `IconManager` keeps its three methods, so a manager written against it still compiles.
+- **Compatibility.** Import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on a page or section. The switch restores wider app bar insets and 40 dp controls, static presses on clickable cards, bold selected drawer labels, 12 dp drawer section indents and height-and-fade motion, segmented list row spacing and surface tone, expressive select popups, compact snackbar close targets, centered split-button chevrons, transparent tabs and their earlier label line height, the time picker’s default spatial spring, and tooltip carets with the previous gap. Explicit component options take precedence. **Limit.** A drawer section header stays a label with a separate chevron button: the former header click, hover and tab stop are not restored. An app that needs the original section interaction keeps `material@3.16.13`.
+- **`scrollTarget` on `createAppBar()`.** The bar follows the scrolling of an element in place of the window's, as `<m-app-bar scroll-target>` does: its scrolled state, the compression of a medium or large bar and `scrollThreshold` read that element's `scrollTop`. The option takes the element, which is followed wherever it is, a shadow tree included; or a selector (`"#list"`), which names the first element that matches it in the bar's document, read when the bar is created and on every scroll: it finds an element rendered after the bar and one that replaces the first. With `scrollable: false` the option is ignored. `createTopAppBar()`, the deprecated name of the same factory, takes it too.
+
+### Changed
+
+- **App bar.** Small edge icon buttons are 48 dp with a 4 dp edge inset. Medium and large titles start 16 dp from the leading edge. Migration: Set `insetLayout: "wide"` on the app bar factory or `inset-layout="wide"` on the element to keep the 3.16 insets and 40 dp controls.
+- **A clickable card ripples.** A card created with `clickable: true` (or `<m-card clickable>`) now shows its press as a ripple: a wave from the pointer in the card's content colour at 0.10, the pressed state Material describes and Compose draws for a clickable card. The card was documented as "a button … with the ripple" and composed one, but never switched it on, so a press showed the static 0.10 state layer instead. To keep that look, pass `ripple: false` (or `no-ripple` on the element). A press on a child action of a card with `promoteChildActions`, and any press on a disabled card, starts no card wave.
+- **Carousel scrolling allocates far less.** Each scroll event built a placement object and a keyline for every slide, a text key for every slide, and rewrote four styles of a slide when any of them changed. A scroll now places slides into one reused object, compares what a slide was told as numbers, and writes only the style whose value changed. On a carousel of 30 slides a scroll event allocates about 3.8 KB where it allocated about 14.4 KB. What remains is the style text of the slides that move. The layout is unchanged: the same positions, sizes and fades, in every variant and both directions. One thing differs for a page that writes its own values over the styles the carousel sets on a slide: they are put right when the slide comes back into view, and a write stays until the slide returns to view or the carousel is laid out again, for example on a resize, where each scroll event that moved the slide used to correct it.
+- **Dialog.** The `large` size is deprecated and is planned for removal in 4.0. Migration: Use `medium` for a basic dialog with the same 560 px width cap.
+- **Navigation drawer.** Set `--mtrl-drawer-section-child-indent` to indent children under a section title without an icon. A 12 px indent matches the Material 3 website, and the default keeps children aligned with top-level rows.
+- **Input chips.** Use `selectable: false` or `selectable="false"` to keep the chip’s action and removal button without toggling a selection.
+- **Lists.** A segmented list's rows have 10 dp of their own top and bottom space whatever their lines, where a one- and two-line row took 8 dp and a three-line row 12 dp. A list that keeps the earlier space sets `rowSpacing: 'lines'` on the factory or `row-spacing="lines"` on `<m-list>`.
+- **Lists.** A segmented list's unselected rows paint surface, as `md.comp.list.list-item.segmented.container.color` and `ItemSegmentedContainerColor` name, where they painted surface-container. A list that keeps the earlier tone sets `tone: 'surface-container'` on the factory or `tone="surface-container"` on `<m-list>`. The rows' custom property still overrides both.
+- **Navigation drawer.** Selected destination labels use the LabelLarge weight of 500. Migration: Set `--mtrl-drawer-selected-label-weight: 700` to restore bold selected labels.
+- **Select popup surface.** Filled and outlined selects now use SurfaceContainer with 4 dp corners. Set `popupSurface: "expressive"` or `popup-surface="expressive"` to keep the previous SurfaceContainerLow surface with 16 dp corners.
+- **Snackbar close target and insets.** The default close target is 48 dp with 12 dp on either side of its 24 dp glyph. Use `compactClose: true` or the `compact-close` attribute for the previous 40 dp target.
+- **Split button.** The closed chevron uses the Material 3 optical offset at each size and mirrors it in RTL. Migration: Set `chevronAlignment: "center"` on the split button factory or `chevron-alignment="center"` on the element to keep the 3.16 alignment.
+- **Tabs.** Primary and secondary tabs use Surface for the container and the TitleSmall label line height. Migration: Set `--mtrl-tabs-container-color: transparent` and `--mtrl-tabs-label-line-height: 1.2` on the tab group to keep the previous appearance.
+- Use the fast spatial spring for the time picker dial. Set `dialSpring: "default-spatial"` or `dial-spring="default-spatial"` to keep the previous motion.
+- **Align tooltip caret and spacing defaults.** Tooltips default to a 4 dp gap without a caret. Set `caret: true` or add the `caret` attribute to use the 16 × 8 dp caret with an 8 dp surface gap.
+
+### Fixed
+
+- **Button icon after a removal.** `button.setIcon('')` followed by `setIcon(svg)` brings the icon back as it was created: it lost its base class, its size class and its position class and was put back first whatever its position, and on a button created without an icon `getIcon()` kept returning the first icon after a replacement. `button.icon.setIcon()` after a removal wrote to an element that was no longer in the button; both entry points now act on the same element, and an empty string removes the icon through either. The core icon manager gains `removeIcon()`; its `setIcon('')` still changes nothing, so the FAB, the extended FAB and the icon button behave as before.
+- **Carousel configuration.** `CarouselConfig` now carries the base options every component takes (`parent`, `id`, `style`, `data`, `tabIndex`, the ARIA options; `class` stays a string): they already reached the root at runtime and were hidden from TypeScript. `setComponentDefaults("carousel", …)` is typed. `carousel.addClass("")` and `carousel.addClass("a b")` no longer throw. The accessible name is written once, and the example in the documentation reads the `change` payload's `value`.
+- **Carousel slides added and removed.** Adding a slide to a mounted carousel no longer removes and recreates the snap point of every slide: the carousel keeps the ones it has and adds one. Removing the last slide no longer leaves a snap point and the track's length behind. `addSlides(slides, index?)` adds several slides with one relabelling and one layout, where `addSlide` does both for each slide.
+
+### Size
+The normalized preview measurement was **944,252 B** packed (**+14,620 B** since v3.17.0-next.1),
+**5,388,836 B** unpacked and **1,313 files**.
+The root JavaScript bundle was **140,234 B** gzip.
+
 ## [3.17.0-next.1] - 2026-11-28
 
 The navigation drawer preview adds selectable sections and a dedicated chevron control for expanding and collapsing them.
@@ -7631,7 +7672,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.2...HEAD
+[3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
 [3.16.13]: https://github.com/floor/material/compare/v3.16.12...v3.16.13
 [3.16.12]: https://github.com/floor/material/compare/v3.16.11...v3.16.12
