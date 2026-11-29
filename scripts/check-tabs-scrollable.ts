@@ -16,10 +16,11 @@
  *    follows `value`, the rebuild fires no `change`.
  * 4. absent, empty and `"true"`: the scrollable row, unchanged.
  * 5. right to left: the fixed row mirrors, the tabs keep equal widths.
- * 6. five fixed tabs at 320px: the row keeps each tab's 90px minimum and
- *    overflows its own container by 130px; the page does not scroll, and the
- *    labels do not truncate (Material advises at most four tabs; recorded as a
- *    limit of the equal-division drawing, not promised as truncation).
+ * 6. five fixed tabs at a 320px viewport: the row keeps each tab's 90px
+ *    minimum and is 450px wide, extending past the container and the viewport;
+ *    no label truncates, the page does not scroll sideways, and the row has no
+ *    scroll of its own, so tabs past the width are not reachable today (the
+ *    minimum is filed apart, briefs/tabs-fixed-minimum.md).
  * 7. before upgrade: the same empty 48px row as today.
  * 8. the server render: the attribute in the markup, the fixed shadow in the
  *    server's own sheet, hydration changing nothing.
@@ -30,6 +31,9 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import type { BunPlugin } from "bun";
+import { transformAsync } from "@babel/core";
+import { compile } from "svelte/compiler";
 import { chromium, firefox, webkit, type BrowserType, type Page } from "playwright";
 // The build's own SSR entry: its registry holds the rendered stylesheets.
 import { renderElement } from "../dist/ssr/index.js";
@@ -72,6 +76,53 @@ const reactBuild = await Bun.build({
 assert(reactBuild.success, String(reactBuild.logs));
 const reactJs = await reactBuild.outputs[0]!.text();
 
+// The other three adapters, each bundled as its own app's build bundles it:
+// Vue through its dev defines, Solid through babel-preset-solid, Svelte through
+// the compiler. The Vue fixture keeps the prop boolean: unsetting it to
+// undefined is a known adapter fault, filed apart, and is not exercised here.
+const vueDefines = {
+  "process.env.NODE_ENV": '"development"',
+  __VUE_OPTIONS_API__: "true",
+  __VUE_PROD_DEVTOOLS__: "false",
+  __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "true",
+};
+const solid: BunPlugin = {
+  name: "solid",
+  setup(build) {
+    build.onLoad({ filter: /fixtures\/tabs-solid\.tsx$/ }, async ({ path }) => {
+      const result = await transformAsync(await Bun.file(path).text(), {
+        filename: path,
+        presets: [["babel-preset-solid", { generate: "dom", hydratable: true }], "@babel/preset-typescript"],
+      });
+      return { contents: result?.code ?? "", loader: "js" };
+    });
+  },
+};
+const svelte: BunPlugin = {
+  name: "svelte",
+  setup(build) {
+    build.onLoad({ filter: /\.svelte$/ }, async ({ path }) => {
+      const result = compile(await Bun.file(path).text(), { filename: path, generate: "client", dev: true });
+      return { contents: result.js.code, loader: "js" };
+    });
+  },
+};
+const vueBuild = await Bun.build({ entrypoints: ["scripts/fixtures/tabs-vue.ts"], target: "browser", define: vueDefines });
+assert(vueBuild.success, String(vueBuild.logs));
+const vueJs = await vueBuild.outputs[0]!.text();
+const solidBuild = await Bun.build({ entrypoints: ["scripts/fixtures/tabs-solid.tsx"], target: "browser", plugins: [solid], conditions: ["development"] });
+assert(solidBuild.success, String(solidBuild.logs));
+const solidJs = await solidBuild.outputs[0]!.text();
+const svelteBuild = await Bun.build({ entrypoints: ["scripts/fixtures/tabs-svelte-mount.ts"], target: "browser", plugins: [svelte] });
+assert(svelteBuild.success, String(svelteBuild.logs));
+const svelteJs = await svelteBuild.outputs[0]!.text();
+const adapters: Array<[string, string, string]> = [
+  ["react", reactJs, "react-tabs"],
+  ["vue", vueJs, "vue-tabs"],
+  ["solid", solidJs, "solid-tabs"],
+  ["svelte", svelteJs, "svelte-tabs"],
+];
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -83,12 +134,14 @@ const server = Bun.serve({
       if (file.startsWith(dist + "/")) return new Response(Bun.file(file));
     }
     if (path === "/app.js") return new Response(script, { headers: { "Content-Type": "text/javascript" } });
-    if (path === "/react.js") return new Response(reactJs, { headers: { "Content-Type": "text/javascript" } });
-    if (path === "/react") {
+    const adapter = adapters.find(([name]) => path === `/${name}.js`);
+    if (adapter) return new Response(adapter[1], { headers: { "Content-Type": "text/javascript" } });
+    if (path === "/adapter") {
+      const name = url.searchParams.get("name") ?? "react";
       return new Response(
         `<!doctype html><html><head><link rel="stylesheet" href="/dist/styles.css">
 <style>body{margin:0}#root{width:600px}</style></head><body><div id="root"></div>
-<script type="module" src="/react.js"></script></body></html>`,
+<script type="module" src="/${name}.js"></script></body></html>`,
         { headers: { "Content-Type": "text/html" } }
       );
     }
@@ -156,8 +209,8 @@ const read = (page: Page): Promise<Reading> => page.evaluate(() => {
 for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["webkit", webkit]] as [string, BrowserType][]) {
   const browser = await launch.launch({ headless: true });
   try {
-    const open = async (query: string, wait = true) => {
-      const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    const open = async (query: string, wait = true, viewport = { width: 900, height: 600 }) => {
+      const page = await browser.newPage({ viewport });
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${server.url.href}page?${query}`);
@@ -195,22 +248,33 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       assert.equal(tall.rowHeight, 64, "fixed with icons: the row is 64px tall");
       await icons.page.close();
 
-      // 3. Set and remove at runtime.
+      // 3. Set and remove at runtime, with a live selection that must survive:
+      // the second tab is selected first, so a rebuild that fell back to the
+      // first tab or the value attribute would fail here.
       const runtime = await open("");
+      await runtime.page.evaluate(() => {
+        const host = document.getElementById("tabs") as HTMLElement & { shadowRoot: ShadowRoot };
+        (host.shadowRoot.querySelector('[role="tab"][value="t"]') as HTMLElement).click();
+      });
+      await runtime.page.waitForTimeout(50);
+      const chosen = await read(runtime.page);
+      assert.equal(chosen.value, "t", "runtime: the second tab is the live selection before the toggle");
+      // Counted from here: the click's own change is the user's, not a rebuild's.
       await runtime.page.evaluate(() => {
         (window as unknown as { changes: number }).changes = 0;
         document.getElementById("tabs")!.addEventListener("change", () => { (window as unknown as { changes: number }).changes += 1; });
-        document.getElementById("tabs")!.setAttribute("scrollable", "false");
       });
+      await runtime.page.evaluate(() => { document.getElementById("tabs")!.setAttribute("scrollable", "false"); });
       await runtime.page.waitForTimeout(100);
       const switched = await read(runtime.page);
       expectFixed(switched, "runtime on");
-      assert.equal(switched.value, "f", "runtime: the selection stays");
+      assert.equal(switched.value, "t", "runtime: the live selection survives the fixed-row rebuild");
       await runtime.page.evaluate(() => { document.getElementById("tabs")!.removeAttribute("scrollable"); });
       await runtime.page.waitForTimeout(100);
       const restored = await read(runtime.page);
       assert.equal(restored.scroll, true, "runtime off: the scroll row is back");
-      assert.equal(await runtime.page.evaluate(() => (window as unknown as { changes: number }).changes), 0, "runtime: the rebuild fires no change");
+      assert.equal(restored.value, "t", "runtime off: the live selection is still the second tab");
+      assert.equal(await runtime.page.evaluate(() => (window as unknown as { changes: number }).changes), 0, "runtime: the rebuilds fire no change");
       await runtime.page.close();
 
       // 4. Absent, empty and "true" stay scrollable.
@@ -233,17 +297,21 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       for (const width of mirrored.widths) assert.ok(Math.abs(width - 200) <= 1, `rtl: equal division, widths ${mirrored.widths}`);
       await rtl.page.close();
 
-      // 6. Five fixed tabs at 320px.
-      const five = await open("scrollable=false&tabs=5");
+      // 6. Five fixed tabs at a 320px viewport. Each tab keeps the row's 90px
+      // minimum, so the row is 450px: it extends past its 320px container and
+      // the viewport, no label truncates, the page does not scroll sideways and
+      // the row has no scroll of its own. Tabs past the width are therefore not
+      // reachable today; the fixed row's minimum is filed apart
+      // (briefs/tabs-fixed-minimum.md) and this check claims nothing beyond
+      // these readings.
+      const five = await open("scrollable=false&tabs=5", true, { width: 320, height: 600 });
       const crowded = await read(five.page);
       const rowWidth = Math.max(...crowded.lefts.map((left, index) => left + crowded.widths[index]!));
-      assert.equal(crowded.overflow, 0, "five at 320px: the page does not scroll sideways");
-      assert.equal(crowded.scroll, false, "five at 320px: still the fixed row");
-      // The equal-division drawing keeps each tab's 90px minimum: five tabs need
-      // 450px, so the row overflows its 320px container and the labels fit. The
-      // limit is recorded, not hidden behind a truncation this drawing does not do.
+      assert.equal(crowded.scroll, false, "five at 320px: still the fixed row, no scroll container");
       assert.deepEqual(crowded.widths, [90, 90, 90, 90, 90], `five at 320px: the 90px minimum holds, widths ${crowded.widths}`);
       assert.equal(rowWidth, 450, `five at 320px: the row is 450px wide, got ${rowWidth}`);
+      assert.equal(crowded.truncation, 0, "five at 320px: no label truncates; the row does not fit instead");
+      assert.equal(crowded.overflow, 0, "five at 320px: the page does not scroll sideways; the row reaches past the viewport unseen");
       await five.page.close();
 
       // 7. Before upgrade.
@@ -265,31 +333,47 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       }, undefined, { timeout: 10000 });
       await ssr.waitForTimeout(100);
       const hydrated = await read(ssr);
-      assert.equal(hydrated.scroll, false, "hydration: the fixed row keeps no scroll container");
+      expectFixed(hydrated, "hydration");
+      assert.equal(new Set(hydrated.widths).size, 1, `hydration: the fixed row divides its width evenly, widths ${hydrated.widths}`);
       assert.equal(await ssr.evaluate(() => document.getElementById("tabs")!.getAttribute("scrollable")), "false", "hydration: the attribute stays");
       await ssr.close();
 
-      // 9. The React adapter's prop, as a boolean-value, and a re-render to true.
-      const react = await browser.newPage({ viewport: { width: 900, height: 600 } });
-      await react.goto(`${server.url.href}react`);
-      await react.waitForFunction(() => {
-        const host = document.getElementById("react-tabs") as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
-        return !!host?.shadowRoot?.querySelector('[role="tab"]');
-      }, undefined, { timeout: 10000 });
-      const reactFixed = await react.evaluate(() => {
-        const host = document.getElementById("react-tabs") as HTMLElement & { shadowRoot: ShadowRoot };
-        return { attribute: host.getAttribute("scrollable"), scroll: !!host.shadowRoot.querySelector(".mtrl-tabs__scroll") };
-      });
-      assert.deepEqual(reactFixed, { attribute: "false", scroll: false }, "react: scrollable={false} writes the attribute and builds the fixed row");
-      await react.evaluate(() => (window as unknown as { api: { setScrollable: (v: boolean) => void } }).api.setScrollable(true));
-      await react.waitForFunction(() => document.getElementById("react-tabs")?.getAttribute("scrollable") === "", undefined, { timeout: 5000 });
-      const reactScrollable = await react.evaluate(() => {
-        const host = document.getElementById("react-tabs") as HTMLElement & { shadowRoot: ShadowRoot };
-        return { attribute: host.getAttribute("scrollable"), scroll: !!host.shadowRoot.querySelector(".mtrl-tabs__scroll") };
-      });
-      assert.deepEqual(reactScrollable, { attribute: "", scroll: true }, "react: true writes the empty attribute and the scroll row returns");
-      await react.close();
-      console.log(`${engine}: fixed row, icons, runtime, defaults, rtl, five tabs, first paint, hydration, react`);
+      // 9. The four adapters, each passing the prop as a boolean-value in both
+      // directions: false -> "false" and the fixed row, true -> "" and the
+      // scroll row, false again -> "false". The Vue fixture never unsets the
+      // prop to undefined (a known adapter fault, filed apart).
+      const state = (target: Page, id: string) => target.evaluate((id: string) => {
+        const host = document.getElementById(id) as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
+        const row = host?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tabs");
+        return {
+          attribute: host?.getAttribute("scrollable") ?? null,
+          scroll: !!host?.shadowRoot?.querySelector(".mtrl-tabs__scroll"),
+          direction: row ? getComputedStyle(row).flexDirection : null,
+        };
+      }, id);
+      for (const [name, , id] of adapters) {
+        const tab = await browser.newPage({ viewport: { width: 900, height: 600 } });
+        try {
+          await tab.goto(`${server.url.href}adapter?name=${name}`);
+          await tab.waitForFunction((id: string) => {
+            const host = document.getElementById(id) as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
+            return !!host?.shadowRoot?.querySelector('[role="tab"]');
+          }, id, { timeout: 10000 });
+          const fixedStart = await state(tab, id);
+          assert.deepEqual(fixedStart, { attribute: "false", scroll: false, direction: "row" }, `${name}: false writes "false" and the fixed row`);
+          await tab.evaluate(() => (window as unknown as { api: { setScrollable: (value: boolean) => void } }).api.setScrollable(true));
+          await tab.waitForFunction((id: string) => document.getElementById(id)?.getAttribute("scrollable") === "", id, { timeout: 5000 });
+          const scrollable = await state(tab, id);
+          assert.deepEqual(scrollable, { attribute: "", scroll: true, direction: "column" }, `${name}: true writes "" and the scroll row`);
+          await tab.evaluate(() => (window as unknown as { api: { setScrollable: (value: boolean) => void } }).api.setScrollable(false));
+          await tab.waitForFunction((id: string) => document.getElementById(id)?.getAttribute("scrollable") === "false", id, { timeout: 5000 });
+          const fixedBack = await state(tab, id);
+          assert.deepEqual(fixedBack, { attribute: "false", scroll: false, direction: "row" }, `${name}: false again writes "false" and the fixed row returns`);
+        } finally {
+          await tab.close();
+        }
+      }
+      console.log(`${engine}: fixed row, icons, runtime, defaults, rtl, five tabs, first paint, hydration, four adapters`);
     } catch (error) {
       failures.push(`${engine}: ${String(error)}`);
     }
