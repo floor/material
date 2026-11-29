@@ -932,6 +932,7 @@
     "vue/progress.js": "4dacd8917a419f244ad85e2d8e6d069256a09bf8db9232f99ce9b8bee2b553ba",
     "vue/radio.js": "200b114d3472ec60d2f7b28dce783c76ed91090424521a3611dda8e5d6ae4ff3",
     "vue/radios.js": "f1912b21a71deaafb8dcdf4b3322b4c73d2d46765ed1c2277b2d2ebadee4f5af",
+    "vue/scaffold.js": "5a24db225174395b8aaba45d762f1c0631b9301a20471a8e3b57ca9dd11824e4",
     "vue/search-suggestion.js": "9a9e44eb179854688d0a7047868d5588971700857b7a13b8a4e508e692a55d01",
     "vue/search.js": "a6c980ef2f76662034e1406d77f35acdf11f05259d9f4c3837be66b9ee09a4a1",
     "vue/select-option.js": "2c5ef478a6bc381c562ca71d81633e2cd7e826c198cac992986d51debb8120af",

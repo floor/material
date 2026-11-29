@@ -444,6 +444,10 @@
       "types": "./dist/vue/index.d.ts",
       "import": "./dist/vue/index.js"
     },
+    "./vue/scaffold": {
+      "types": "./dist/vue/scaffold.d.ts",
+      "import": "./dist/vue/scaffold.js"
+    },
     "./solid": {
       "types": "./dist/solid/index.d.ts",
       "import": "./dist/solid/index.js"

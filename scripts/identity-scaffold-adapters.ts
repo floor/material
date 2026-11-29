@@ -1,6 +1,7 @@
 /** The scaffold's opt-in adapters ship only the files each export names. */
 const adapterTargets = {
   "./react/scaffold": { types: "./dist/react/scaffold.d.ts", import: "./dist/react/scaffold.js" },
+  "./vue/scaffold": { types: "./dist/vue/scaffold.d.ts", import: "./dist/vue/scaffold.js" },
 } as const;
 
 export const scaffoldAdaptersCheck = "scaffold-adapters:check";

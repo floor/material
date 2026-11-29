@@ -7,7 +7,7 @@ import { componentSource } from "../svelte-package";
 export const frameworks = ["react", "vue", "solid", "svelte"] as const;
 export type Framework = (typeof frameworks)[number];
 export type FixtureMode = "default" | "accept" | "refuse" | "route" | "wrong"
-  | "default-only" | "live-only" | "both" | "neither" | "invalid" | "nested";
+  | "default-only" | "live-only" | "both" | "neither" | "invalid" | "nested" | "style-only";
 export type ServerSetup = "normal" | "standalone" | "script-only";
 
 const root = resolve(import.meta.dir, "../..");
@@ -58,16 +58,21 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
   const scaffold = entries(framework, baseline);
   const setup = serverSetup(framework, baseline);
   if (framework === "react") return `
-    import { createElement as h, useState } from "react";
+    import { createElement as h, useEffect, useState } from "react";
     import { flushSync } from "react-dom";
     ${scaffold}
     import { Button } from "material/react";
     ${handlers}
     export function App({ mode }) {
       const [pane, setPane] = useState(initial(mode));
+      const [defaultPane, setDefault] = useState(defaultFor(mode));
+      const [listLabel, setLabel] = useState(undefined);
+      useEffect(() => { window.updateFixture = (key, value) =>
+        flushSync(() => (key === "default" ? setDefault(value) : setLabel(value))); }, []);
       const change = handlers(mode, next => flushSync(() => setPane(next)));
+      if (mode === "style-only") return h(Scaffold, { layout: "list-detail" });
       return h(Scaffold, {
-        layout: "list-detail", defaultPane: defaultFor(mode), pane: liveFor(mode, pane),
+        layout: "list-detail", defaultPane, listLabel, pane: liveFor(mode, pane),
         onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
         list: h("div", null, h("input", { id: "list-input", defaultValue: "list value" }), h(Button, { id: "nested" }, "Nested")),
         detail: mode === "nested" ? h(Scaffold, { id: "inner", layout: "feed", feed: h("p", null, "Inner") })
@@ -86,24 +91,34 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       const tags = ["m-button", "m-text-field", "m-app-bar", "x-button", "x-app-bar"];
       return tags.map(tag => bridge.react(tag, { id: "probe" }, h("span", null, "Probe"), tag[0]));
     }
+    export async function mount(target, mode) {
+      const { createRoot } = await import("react-dom/client");
+      createRoot(target).render(h(App, { mode }));
+    }
     export async function hydrate(target, mode) {
       const { hydrateRoot } = await import("react-dom/client");
       hydrateRoot(target, h(App, { mode }), { onRecoverableError: error => window.fixtureErrors.push(String(error)) });
     }`;
   if (framework === "vue") return `
-    import { createSSRApp, h, ref } from "vue";
+    import { createSSRApp, h, onMounted, ref } from "vue";
     ${scaffold}
     import { MButton } from "material/vue";
     ${handlers}
     function app(mode) {
       return createSSRApp({ setup() {
         const pane = ref(initial(mode));
+        const defaultPane = ref(defaultFor(mode));
+        const listLabel = ref(undefined);
+        onMounted(() => { window.updateFixture = (key, value) => {
+          if (key === "default") defaultPane.value = value;
+          else listLabel.value = value;
+        }; });
         const change = handlers(mode, next => { pane.value = next; });
         return () => h(Scaffold, {
-          layout: "list-detail", defaultPane: defaultFor(mode), pane: liveFor(mode, pane.value),
+          layout: "list-detail", defaultPane: defaultPane.value, listLabel: listLabel.value, pane: liveFor(mode, pane.value),
           onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
         }, {
-          list: () => h("div", null, [h("input", { id: "list-input", value: "list value" }), h(MButton, { id: "nested" }, () => "Nested")]),
+          list: () => h("div", null, [h("input", { id: "list-input" }), h(MButton, { id: "nested" }, () => "Nested")]),
           detail: () => mode === "nested" ? h(Scaffold, { id: "inner", layout: "feed" }, { feed: () => h("p", "Inner") })
             : h("input", { id: "detail-input", value: "detail value" }),
           top: () => h("m-app-bar", { id: "top" }),
@@ -114,6 +129,12 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       ${setup}
       const { renderToString } = await import("@vue/server-renderer");
       return { body: await renderToString(app(mode)), head: "" };
+    }
+    export async function otherTags() {
+      await import("material/ssr/vue");
+      const bridge = globalThis[Symbol.for("mtrl.ssr")];
+      const tags = ["m-button", "m-text-field", "m-app-bar", "x-button", "x-app-bar"];
+      return Promise.all(tags.map(tag => bridge.vue(tag, { id: "probe" }, () => [h("span", null, "Probe")], tag[0])));
     }
     export function hydrate(target, mode) {
       const fixture = app(mode);
@@ -176,7 +197,8 @@ const svelteApp = (baseline: boolean): string => `
 `;
 
 export async function buildAdapterFixture(framework: Framework, baseline: boolean) {
-  const dir = join(root, "analysis/scaffold-adapters", framework);
+  const react18 = framework === "react" && process.argv.includes("--react-18");
+  const dir = join(root, "analysis/scaffold-adapters", react18 ? "react-18" : framework);
   await mkdir(dir, { recursive: true });
   if (framework === "svelte") {
     await Bun.write(join(dir, "App.svelte"), svelteApp(baseline));
@@ -211,15 +233,26 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
         return hydrate(scope.querySelector("#root"), window.fixtureMode);
       };
     `;
-    await Bun.write(files[side], entry + (side === "client" ? client : ""));
+    const mount = framework === "react" ? 'window.mountFixture = () => mount(document.querySelector("#root"), window.fixtureMode);' : "";
+    await Bun.write(files[side], entry + (side === "client" ? client + mount : ""));
   }
   const build = async (side: "server" | "client") => {
     const result = await Bun.build({
       entrypoints: [files[side]], outdir: join(dir, "built"), target: side === "server" ? "bun" : "browser",
       format: "esm",
+      conditions: ["development"],
+      define: {
+        "process.env.NODE_ENV": '"development"',
+        __VUE_OPTIONS_API__: "true",
+        __VUE_PROD_DEVTOOLS__: "false",
+        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+      },
       plugins: [{
         name: "scaffold-svelte-fixture",
         setup(plugin) {
+          if (react18) plugin.onResolve({ filter: /^react(-dom)?(\/|$)/ }, ({ path }) => ({
+            path: Bun.resolveSync(path.replace(/^react-dom(?=\/|$)/, "react-dom-18").replace(/^react(?=\/|$)/, "react-18"), root),
+          }));
           plugin.onLoad({ filter: /\.svelte$/ }, async ({ path }) => {
             const source = await Bun.file(path).text();
             const output = compile(source, {

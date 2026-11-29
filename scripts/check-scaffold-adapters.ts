@@ -6,7 +6,7 @@ import { buildAdapterFixture, frameworks, type FixtureMode, type Framework } fro
 const baseline = process.argv.includes("--baseline");
 type Fixture = Awaited<ReturnType<typeof buildAdapterFixture>>;
 type Served = Awaited<ReturnType<Fixture["render"]>>;
-const shippedFrameworks: readonly Framework[] = ["react"];
+const shippedFrameworks: readonly Framework[] = ["react", "vue"];
 const enabled = baseline ? frameworks : shippedFrameworks;
 const only = process.argv.find(arg => arg.startsWith("--framework="))?.split("=")[1];
 const active = only ? enabled.filter(framework => framework === only) : enabled;
@@ -47,15 +47,19 @@ const server = Bun.serve({
         : await fixture.render(mode as FixtureMode, "normal");
     const { head } = served;
     let { body } = served;
+    if (url.searchParams.has("client")) body = "";
     if (url.searchParams.has("no-rule")) body = body.replace(`<style>${pageRule}</style>`, "");
     if (url.searchParams.has("delegated")) body = body.replace('<template shadowrootmode="open">', '<template shadowrootmode="open" shadowrootdelegatesfocus>');
     const app = `<div id="root" style="width:500px;height:400px">${body}</div>`;
     const shell = url.searchParams.has("scope")
       ? `<fixture-shell><template shadowrootmode="open"><style>${preupgrade}</style>${app}</template></fixture-shell>`
       : app;
+    const headers: Record<string, string> = { "Content-Type": "text/html" };
+    if (url.searchParams.has("tt")) headers["Content-Security-Policy"] = "require-trusted-types-for 'script'";
+    const entry = url.searchParams.has("early") ? `<script type="module" src="/${framework}.js"></script>` : "";
     return new Response(`<!doctype html><head><style>body{margin:0}${preupgrade}</style>${head}</head>
-      <body>${shell}<script>window.fixtureEvents=[]; window.fixtureErrors=[]; window.fixtureMode=${JSON.stringify(mode)};</script></body>`,
-      { headers: { "Content-Type": "text/html" } });
+      <body>${shell}<script>window.fixtureEvents=[]; window.fixtureErrors=[]; window.fixtureMode=${JSON.stringify(mode)};</script>${entry}</body>`,
+      { headers });
   },
 });
 
@@ -64,6 +68,8 @@ declare global {
     fixtureEvents: { type: string; pane: string; cancelable: boolean }[];
     fixtureErrors: string[];
     hydrateFixture(): void;
+    mountFixture(): void;
+    updateFixture(key: "label" | "default", value: string): void;
     fixtureBefore: {
       cell: Element | null;
       style: Element | null;
@@ -243,6 +249,65 @@ try {
             } finally { await page.close(); }
           });
         }
+        if (!baseline && framework === "react" && engine === chromium) {
+          for (const enforce of [false, true]) for (const mount of [false, true]) {
+            await check(`${name} style text ${mount ? "client mount" : "hydration"}${enforce ? " with Trusted Types" : ""}`, async () => {
+              const page = await browser.newPage();
+              const errors: string[] = [];
+              page.setDefaultTimeout(4000);
+              page.on("pageerror", error => errors.push(error.message));
+              page.on("console", message => {
+                if (["warning", "error"].includes(message.type())) errors.push(message.text());
+              });
+              try {
+                await trial(page, framework, "style-only", `&early${mount ? "&client" : ""}${enforce ? "&tt" : ""}`);
+                await page.waitForFunction(() => typeof window.mountFixture === "function");
+                const before = mount ? null : await host(page).locator("style").first().elementHandle();
+                if (before) assert.equal(await before.textContent(), pageRule);
+                await page.evaluate(mount => mount ? window.mountFixture() : window.hydrateFixture(), mount);
+                await host(page).locator("style").first().waitFor({ state: "attached" });
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+                assert.equal(await host(page).evaluate(node => node.firstElementChild?.textContent), pageRule);
+                if (before) assert(await before.evaluate(node => node.isConnected), "hydration keeps the stylesheet node");
+                assert.deepEqual(errors, []);
+                assert.deepEqual(await page.evaluate(() => window.fixtureErrors), []);
+              } finally { await page.close(); }
+            });
+          }
+        }
+        await check(`${name} defaultPane applies once`, async () => {
+          const page = await browser.newPage();
+          page.setDefaultTimeout(4000);
+          try {
+            await trial(page, framework, "default");
+            await hydrate(page, framework);
+            await page.waitForFunction(() => typeof window.updateFixture === "function");
+            const states = await host(page).evaluate(async (element: ScaffoldElement) => {
+              const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+              element.show("detail");
+              await frame();
+              let writes = 0;
+              const observer = new MutationObserver(records => { writes += records.length; });
+              observer.observe(element, { attributes: true, attributeFilter: ["pane"] });
+              const sample = () => [element.pane, element.getAttribute("pane"), writes, window.fixtureEvents.length];
+              window.fixtureEvents.length = 0;
+              window.updateFixture("label", "Updated list");
+              await frame();
+              const label = element.getAttribute("list-label");
+              const afterLabel = sample();
+              window.updateFixture("default", "feed");
+              await frame();
+              const afterDefault = sample();
+              observer.disconnect();
+              return { label, afterLabel, afterDefault };
+            });
+            assert.deepEqual(states, {
+              label: "Updated list",
+              afterLabel: ["detail", "detail", 0, 0],
+              afterDefault: ["detail", "detail", 0, 0],
+            });
+          } finally { await page.close(); }
+        });
         const cases = [
           [43, "default", ["list", "detail"], ["panerequest", "panechange"], "detail"],
           [44, "accept", ["list", "detail"], ["panerequest"], "detail"],
@@ -294,4 +359,11 @@ try {
   }
 } finally { server.stop(true); }
 for (const failure of failures) console.error(failure);
+
+if (!baseline && active.includes("react") && !process.argv.includes("--react-18")) {
+  const args = ["run", "scripts/check-scaffold-adapters.ts", "--framework=react", "--react-18"];
+  if (chosen) args.push(`--engine=${chosen}`);
+  const react18 = Bun.spawnSync(["bun", ...args], { stdio: ["ignore", "inherit", "inherit"] });
+  if (react18.exitCode !== 0) failures.push("React 18 scaffold fixtures failed");
+}
 assert.equal(failures.length, 0, `${failures.length} scaffold adapter fixture failures`);

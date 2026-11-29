@@ -33,3 +33,16 @@ test("the scaffold adapter targets, members and browser check are required", () 
     expect(additions.problems).toHaveLength(1);
   }
 });
+
+test("the Vue allowance names only the Vue scaffold implementation and declaration", () => {
+  const vueKey = "./vue/scaffold";
+  const vue = { ...shipment,
+    exports: { [vueKey]: { types: "./dist/vue/scaffold.d.ts", import: "./dist/vue/scaffold.js" } },
+    members: new Set(["dist/vue/scaffold.js", "dist/vue/scaffold.d.ts", "dist/react/scaffold.js"]),
+  };
+  const additions = scaffoldAdapterAdditions(vue);
+  expect([...additions.keys]).toEqual([vueKey]);
+  expect([...additions.members]).toEqual(["dist/vue/scaffold.d.ts", "dist/vue/scaffold.js"]);
+  expect(scaffoldAdapterAdditions({ ...vue, members: new Set(["dist/vue/scaffold.js"]) }).problems).toHaveLength(1);
+  expect(scaffoldAdapterAdditions({ ...vue, exports: { [vueKey]: targets } }).problems).toHaveLength(1);
+});

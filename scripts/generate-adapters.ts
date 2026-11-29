@@ -299,7 +299,7 @@ const files = (framework: Framework): Map<string, string> => new Map([
 
 /** Hand-written files in an adapter folder; anything else there is generated. */
 const OWN = new Set(["create.ts", "css.d.ts"]);
-const optInFiles = new Set(["src/react/scaffold.ts"]);
+const optInFiles = new Set(["src/react/scaffold.ts", "src/vue/scaffold.ts"]);
 
 const check = process.argv.includes("--check");
 let stale = false;
