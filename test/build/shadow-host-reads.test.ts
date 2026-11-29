@@ -2,6 +2,22 @@ import { expect, test } from "bun:test";
 import { relative } from "node:path";
 import ts from "typescript";
 
+// The text check also covers literal reads when receiver types are unavailable.
+// Keys stored in variables are outside its scope.
+const literalReads = [
+  ["dot access", /\.[ \t]*host\b/g],
+  ["bracket access", /\[\s*(['"`])host\1\s*\]/g],
+  ["membership", /(['"`])host\1\s*in\b/g],
+  ["root binding", /\{(?:[^{}]*,)?\s*host\b[^{}]*\}\s*(?::[^=;]+)?=\s*[^;{}]*\bgetRootNode\s*\(/g],
+  ["Reflect.get", /\bReflect\s*\.\s*get\s*\([^;{}]*?,\s*(['"`])host\1\s*[,)]/g],
+  ["descriptor read", /\bgetOwnPropertyDescriptor\s*\([^;{}]*?,\s*(['"`])host\1\s*,?\s*\)/g],
+] as const;
+
+const tooltipWiringReads = new Set([
+  "const target = explicit.get(component) ?? forTarget(wiring.host);",
+  "wiring.undescribe = describe(wiring.host, target, component);",
+]);
+
 test("DOM root host reads use the shared reader", () => {
   const config = ts.getParsedCommandLineOfConfigFile("tsconfig.json", {}, {
     ...ts.sys,
@@ -36,6 +52,22 @@ test("DOM root host reads use the shared reader", () => {
       ts.forEachChild(node, visit);
     };
     visit(source);
+  }
+
+  const sourceFiles = new Bun.Glob("src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,svelte}");
+  for (const path of sourceFiles.scanSync({ onlyFiles: true })) {
+    const file = path.replaceAll("\\", "/");
+    if (file === "src/core/dom/shadow-host.ts") continue;
+    const text = program.getSourceFile(file)?.text ?? ts.sys.readFile(file);
+    if (text === undefined) throw new Error(`Could not read ${file}`);
+    const tooltipLines = file === "src/elements/tooltip.ts" ? text.split(/\r?\n/) : [];
+    for (const [kind, pattern] of literalReads) {
+      for (const match of text.matchAll(pattern)) {
+        const line = text.slice(0, match.index).split(/\r?\n/).length;
+        if (tooltipWiringReads.has(tooltipLines[line - 1]?.trim() ?? "")) continue;
+        reads.push(`${file}:${line} (${kind})`);
+      }
+    }
   }
   expect(reads).toEqual([]);
 }, 30_000);
