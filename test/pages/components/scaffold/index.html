@@ -6,8 +6,11 @@
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
-/* The frame stands for the window: the scaffold answers to its width, not the page's. */
-.frame { height: 420px; max-width: 100%; overflow: hidden; resize: horizontal; border: 1px dashed var(--mtrl-sys-color-outline, #999); }
+/* The frame stands for the window: the scaffold answers to its width, not the page's.
+   Its width is the scaffold's own (the border is outside it), and the stage scrolls
+   sideways, so a frame wider than the page column is still that wide. */
+.stage { overflow-x: auto; }
+.frame { box-sizing: content-box; height: 420px; overflow: hidden; resize: horizontal; border: 1px dashed var(--mtrl-sys-color-outline, #999); }
 .frame > m-scaffold { height: 100%; }
 .widths { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .message { padding: 16px; }
@@ -36,6 +39,12 @@ const button = (text, press) => {
   const made = createButton({ size: "s", text });
   made.element.addEventListener("click", press);
   return made.element;
+};
+const stage = (frame) => {
+  const holder = document.createElement("div");
+  holder.className = "stage";
+  holder.append(frame);
+  return holder;
 };
 const round = (node) => (node && node.getClientRects().length ? `${Math.round(node.getBoundingClientRect().width)} px` : "not shown");
 
@@ -79,7 +88,7 @@ const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 9
   const row = document.createElement("div");
   row.className = "widths";
   row.append(...widths.map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
-  body.append(row, frame);
+  body.append(row, stage(frame));
   return { scaffold, frame, row, panes: { [first]: list.element, [second]: article } };
 };
 
@@ -89,9 +98,9 @@ scenario(section(main, "Variants & sizes"), {
   lookFor: "Press each width, or drag the corner of the dashed frame. The frame stands for the window.",
   expected: "Under 840 px one pane, with 16 px margins under 600 px and 24 px from 600 px. From 840 px the list is 360 px and the detail takes the rest, 24 px apart; from 1200 px the list is 412 px. The app bar is above the panes at every width, never over them.",
   measure: () => {
-    const { scaffold, frame, panes } = wide;
+    const { scaffold, panes } = wide;
     const top = scaffold.shadowRoot?.querySelector(".mtrl-scaffold__top");
-    return `Frame ${Math.round(frame.getBoundingClientRect().width)} px · ${scaffold.size} · shown: ${scaffold.visible.join(" + ") || "none"} · list ${round(panes.list)} · detail ${round(panes.detail)} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
+    return `Frame ${Math.round(scaffold.getBoundingClientRect().width)} px · ${scaffold.size} · shown: ${scaffold.visible.join(" + ") || "none"} · list ${round(panes.list)} · detail ${round(panes.detail)} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
   },
   mount: (body) => { wide = mail(body); },
 });
@@ -165,7 +174,7 @@ scenario(section(main, "Edge cases"), {
     holder.append(inner);
     outer.append(list, holder);
     frame.append(outer);
-    body.append(frame);
+    body.append(stage(frame));
     nested = { outer, inner };
   },
 });
@@ -191,7 +200,7 @@ scenario(section(main, "Edge cases"), {
     const row = document.createElement("div");
     row.className = "widths";
     row.append(...[360, 700, 900, 1300].map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
-    body.append(row, frame);
+    body.append(row, stage(frame));
     feed = { scaffold, pane };
   },
 });
