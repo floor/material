@@ -30,6 +30,9 @@
  */
 
 import createNavigationRail from "../components/navigation-rail";
+import { destinationKey } from "../core/navigation/destinations";
+import { keeping } from "./keep";
+import { PREFIX } from "../core/config";
 import type {
   NavigationRailComponent, NavigationRailConfig, NavigationRailItemConfig,
 } from "../components/navigation-rail/types";
@@ -130,6 +133,12 @@ const navigationRailSpec = {
   },
   styles: ["navigation-rail"],
   hostStyles: ":host{display:block;flex-shrink:0}",
+  // A destination focused in server markup is still focused after the upgrade,
+  // and the rail, which scrolls its own destinations, stays where it was.
+  keep: keeping({
+    focus: destinationKey,
+    scroll: (root: ShadowRoot): Record<string, Element | null> => ({ rail: root.querySelector(`.${PREFIX}-navigation-rail`) }),
+  }),
   attributes: {
     value: { type: "string", update: (c, v) => void c.setActive(v === null ? null : String(v)) },
     expanded: { type: "boolean", config: "expanded", update: (c, v) => void (v ? c.expand() : c.collapse()) },

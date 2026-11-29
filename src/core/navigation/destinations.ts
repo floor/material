@@ -107,6 +107,13 @@ export const updateBadge = (item: DestinationConfig, element: HTMLElement, cls: 
   element.setAttribute("aria-label", `${item.label}, ${item.badgeLabel || (dot ? "New notification" : text)}`);
 };
 
+/**
+ * A destination's key, for the element layer to find it again after an upgrade:
+ * the id its element carries (`createDestination`). Null for any other node.
+ */
+export const destinationKey = (node: Element): string | null =>
+  (node.localName === "a" || node.localName === "button") ? ((node as HTMLElement).dataset.id ?? null) : null;
+
 /** The destination's element: a link or a button, its indicator, icon, label and badge. */
 export const createDestination = (item: DestinationConfig, cls: PartClass): HTMLElement => {
   const element = document.createElement(item.href ? "a" : "button");
