@@ -28,7 +28,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 import * as sass from "sass";
-import { SCAFFOLD_HOST_STYLES, scaffoldTree, type ScaffoldElement } from "../src/components/scaffold/element";
+import { scaffoldTree, type ScaffoldElement } from "../src/components/scaffold/element";
 import { renderScaffold, scaffoldPageStyle, scaffoldTemplate } from "../src/components/scaffold/server";
 import { preupgradeSheet, registerStyles, retagPreupgrade } from "../src/elements/styles";
 import { pruneStyles } from "../src/ssr/prune-styles";
@@ -150,6 +150,7 @@ try {
     assert.deepEqual(await page(preupgrade, renderScaffold({}, bar + BOTH)), { row: 64, listTop: 64 }, "the bar is in the flow at first paint, from the entry's light-child rule");
     assert.deepEqual(await page(preupgrade, `<m-scaffold>${scaffoldTemplate({})}${bar}${BOTH}</m-scaffold>`), { row: 0, listTop: 0 }, "control: without the rule the row is 0");
     assert.deepEqual(await page(preupgrade, renderScaffold({}, wrapped + BOTH)), { row: 64, listTop: 64 }, "the wrapped bar, as React, Solid and Svelte write it");
+    assert.deepEqual(await page(preupgrade, `<m-scaffold>${scaffoldTemplate({})}${wrapped}${BOTH}</m-scaffold>`), { row: 0, listTop: 0 }, "control: the wrapped bar without the rule is 0");
     // An app element's declarative root: the library's pre-upgrade sheet in that
     // root, the page rule only as the scaffold's light style child.
     const inRoot = (withRule: boolean): string =>
@@ -157,19 +158,24 @@ try {
     assert.deepEqual(await page("", inRoot(true)), { row: 64, listTop: 64 }, "in an app's own root the style child reaches that root");
     assert.deepEqual(await page("", inRoot(false)), { row: 0, listTop: 0 }, "control: the root without the rule");
     // Another prefix: x-scaffold and x-app-bar, the pre-upgrade sheet retagged.
+    const prefixedHead = `<style>${preupgradeSheet(retagPreupgrade(compile("elements/app-bar"), "x"), ["x"])}</style>`;
     const prefixed = renderScaffold({}, `<x-app-bar slot="top"></x-app-bar>` + BOTH, { prefix: "x" });
-    assert.deepEqual(await page(`<style>${preupgradeSheet(retagPreupgrade(compile("elements/app-bar"), "x"), ["x"])}</style>`, prefixed, "x-scaffold"), { row: 64, listTop: 64 }, "another prefix's page rule reaches its own bar");
-    checked += 6;
+    assert.deepEqual(await page(prefixedHead, prefixed, "x-scaffold"), { row: 64, listTop: 64 }, "another prefix's page rule reaches its own bar");
+    assert.deepEqual(await page(prefixedHead, `<x-scaffold>${scaffoldTemplate({}, { prefix: "x" })}<x-app-bar slot="top"></x-app-bar>${BOTH}</x-scaffold>`, "x-scaffold"), { row: 0, listTop: 0 }, "control: another prefix without the rule is 0");
+    checked += 8;
   }
   // The stylesheet is written unpruned, and the element keeps it: a pruned sheet
-  // would lose the other layouts' rules when the layout changes at runtime. The
-  // control prunes for the feed tree and changes to list-detail: the unpruned
-  // page shows the list, then the detail after show(); the pruned one does not.
+  // would lose the other layouts' rules when the layout changes at runtime. Both
+  // pages are the entry's own markup, so a prune inside the root is this case.
+  // The control registers a sheet pruned for the feed tree around that same
+  // call and restores the real one after, even when the call throws. The
+  // unpruned page shows the list, then the detail after show(); the pruned one
+  // does not.
   {
-    const serve = async (style: string): Promise<{ afterLayout: string[]; afterShow: string[] }> => {
+    const children = `<div slot="feed">Feed</div><div slot="list" id="list">List</div><article slot="detail" id="detail">Detail</article>`;
+    const serve = async (markup: string): Promise<{ afterLayout: string[]; afterShow: string[] }> => {
       const page = await browser.newPage({ viewport: { width: 1400, height: 700 } });
-      const template = `<template shadowrootmode="open"><style>${SCAFFOLD_HOST_STYLES}\n${style}</style>${scaffoldTree({ layout: "feed" })}</template>`;
-      await page.setContent(shell(500, `<m-scaffold layout="feed" id="s">${template}${scaffoldPageStyle()}<div slot="feed">Feed</div><div slot="list" id="list">List</div><article slot="detail" id="detail">Detail</article></m-scaffold>`));
+      await page.setContent(shell(500, markup));
       await page.addScriptTag({ content: js });
       await page.evaluate(() => { (window as unknown as { defineScaffold: () => string }).defineScaffold(); });
       await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
@@ -183,10 +189,17 @@ try {
       await page.close();
       return { afterLayout, afterShow };
     };
-    assert.deepEqual(await serve(css), { afterLayout: ["list"], afterShow: ["detail"] }, "unpruned: the layout change keeps its rules, the list then the detail");
+    assert.deepEqual(await serve(renderScaffold({ layout: "feed", id: "s" }, children)), { afterLayout: ["list"], afterShow: ["detail"] }, "unpruned: the layout change keeps its rules, the list then the detail");
     const feedClasses = new Set([...scaffoldTree({ layout: "feed" }).matchAll(/class="([^"]+)"/g)].flatMap((match) => match[1]!.split(/\s+/)));
     const pruned = pruneStyles(css, feedClasses);
-    const control = await serve(pruned);
+    registerStyles({ scaffold: pruned });
+    let controlMarkup: string;
+    try {
+      controlMarkup = renderScaffold({ layout: "feed", id: "s" }, children);
+    } finally {
+      registerStyles({ scaffold: css });
+    }
+    const control = await serve(controlMarkup);
     assert.notDeepEqual(control, { afterLayout: ["list"], afterShow: ["detail"] }, "control: a sheet pruned for the feed tree loses the list-detail rules");
     checked += 2;
   }
