@@ -1,0 +1,90 @@
+// src/components/scaffold/types.ts
+
+/** The layouts a scaffold arranges its panes in. */
+export type ScaffoldLayout = "list-detail" | "supporting-pane" | "feed";
+
+/** The panes of the three layouts. */
+export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed";
+
+/** The regions around the panes. */
+export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
+
+/** The size class of the scaffold's frame, by its own width. */
+export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
+
+/**
+ * Asked before `show()` or `dismiss()` changes the selected pane. Prevented,
+ * nothing changes: neither the pane nor focus.
+ */
+export interface ScaffoldPaneRequest {
+  /** The pane asked for */
+  pane: ScaffoldPane;
+  /** The pane selected now */
+  from: ScaffoldPane;
+  defaultPrevented: boolean;
+  preventDefault: () => void;
+}
+
+export interface ScaffoldEvents {
+  /** Before a request changes the pane. Cancelable. */
+  panerequest: ScaffoldPaneRequest;
+  /**
+   * After the selected pane or the panes on screen changed, by an accepted
+   * request or by a change of width. Not for a value written with `setPane()`.
+   */
+  panechange: { pane: ScaffoldPane; visible: ScaffoldPane[] };
+  /** After the size class changed. */
+  sizechange: { size: ScaffoldSize };
+}
+
+export interface ScaffoldConfig {
+  /** @default "list-detail" */
+  layout?: ScaffoldLayout;
+  /** The bar above the panes, such as an app bar */
+  top?: HTMLElement;
+  /** The bar under the panes, such as a navigation bar */
+  bottom?: HTMLElement;
+  /** A rail at the leading side. Not rendered under 600px. */
+  leading?: HTMLElement;
+  /** A rail at the trailing side. Not rendered under 600px. */
+  trailing?: HTMLElement;
+  /** The content of each pane of the layout */
+  panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
+  /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */
+  pane?: ScaffoldPane;
+  /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
+  supporting?: "leading" | "trailing";
+  /** The name of each pane for assistive technology. Defaults: "List", "Detail", "Main", "Supporting", "Feed". */
+  labels?: Partial<Record<ScaffoldPane, string>>;
+  /** Appended to this element when given */
+  container?: HTMLElement;
+  class?: string;
+  prefix?: string;
+  componentName?: string;
+}
+
+export interface ScaffoldComponent {
+  element: HTMLElement;
+  getClass: (name: string) => string;
+  lifecycle: { destroy: () => void };
+  /** The selected pane */
+  getPane: () => ScaffoldPane;
+  /** The panes on screen, in their order */
+  getVisible: () => ScaffoldPane[];
+  /** The frame's size class */
+  getSize: () => ScaffoldSize;
+  /**
+   * Asks to select a pane (`panerequest`), then selects it and reports it
+   * (`panechange`). True when the scaffold changed the pane itself.
+   */
+  show: (pane: ScaffoldPane) => boolean;
+  /** Asks to select the layout's first pane, as `show()` does. There is no history. */
+  dismiss: () => boolean;
+  /** Selects a pane with no request and no event: a value the app writes */
+  setPane: (pane: ScaffoldPane) => ScaffoldComponent;
+  /** Puts an element in a region, or empties the region with `null` */
+  setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent;
+  on: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
+  off: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
+  destroy: () => void;
+}
