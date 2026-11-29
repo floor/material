@@ -331,6 +331,114 @@ describe("catalogue identity gate", () => {
     });
   });
 
+  // A declared opt-in entry's server subpath, `./components/<name>/server`:
+  // the module a page imports on the server. The allowance is for a key new
+  // over the base, requires the entry's module, its declaration and its own
+  // check script, and ends once the key is on the base.
+  describe("an opt-in entry's server subpath", () => {
+    const css = ".mtrl-scaffold{display:grid}";
+    const entryFiles = {
+      "dist/components/scaffold/index.js": "export {};\n",
+      "dist/components/scaffold/index.d.ts": "export {};\n",
+      "dist/components/scaffold/element.js": "export {};\n",
+      "dist/components/scaffold/element.d.ts": "export {};\n",
+      "dist/styles/scaffold.js": '\nimport "./scaffold.css";\n',
+      "dist/styles/scaffold.css": `@layer mtrl.scaffold{${css}}`,
+      "src/styles/components/_scaffold.scss": "// the partial\n",
+      "dist/elements/css/scaffold.css": css,
+      "dist/elements/css/scaffold.js": optInElementStyleModule("scaffold", css),
+    };
+    const entryExports = {
+      "./components/scaffold": { types: "./dist/components/scaffold/index.d.ts", import: "./dist/components/scaffold/index.js" },
+      "./components/scaffold/element": { types: "./dist/components/scaffold/element.d.ts", import: "./dist/components/scaffold/element.js" },
+    };
+    const serverExports = {
+      "./components/scaffold/server": { types: "./dist/components/scaffold/server.d.ts", import: "./dist/components/scaffold/server.js" },
+    };
+    const serverFiles = {
+      "dist/components/scaffold/server.js": "export {};\n",
+      "dist/components/scaffold/server.d.ts": "export {};\n",
+    };
+    const check = { "scaffold-server:check": "bun run scripts/check-scaffold-server.ts" };
+    const gate = (branch: { exports?: Record<string, unknown>; files?: Record<string, string>; scripts?: Record<string, string>; omit?: string[] } = {}): { code: number; out: string } => {
+      const root = mkdtempSync(join(tmpdir(), "identity-server-"));
+      try {
+        const baseExports = { ".": "./index.js", ...entryExports };
+        const base = pack(root, "base", { ...defaults, "package.json": manifest({ exports: baseExports }), ...entryFiles });
+        const shipped = Object.fromEntries(Object.entries({ ...serverFiles, ...branch.files }).filter(([path]) => !branch.omit?.includes(path)));
+        const built = pack(root, "branch", {
+          ...defaults, ...entryFiles, ...shipped,
+          "package.json": manifest({ exports: { ...baseExports, ...serverExports, ...branch.exports }, scripts: { ...check, ...branch.scripts } }),
+        });
+        return runGate(built, base);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    test("the key with both files and the entry's own check script passes", () => {
+      const verdict = gate();
+      expect(verdict.out).not.toContain("server subpath");
+      expect(verdict.code).toBe(0);
+    });
+
+    test("the key without its module fails", () => {
+      const verdict = gate({ omit: ["dist/components/scaffold/server.js"] });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.js");
+    });
+
+    test("the key without its declaration fails", () => {
+      const verdict = gate({ omit: ["dist/components/scaffold/server.d.ts"] });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.d.ts");
+    });
+
+    test("the key without either file fails with both named", () => {
+      const verdict = gate({ omit: ["dist/components/scaffold/server.js", "dist/components/scaffold/server.d.ts"] });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.js");
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.d.ts");
+    });
+
+    test("the key without its own check script fails", () => {
+      const verdict = gate({ scripts: { "scaffold-server:check": "bun run scripts/check-scaffold.ts" } });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("scaffold-server:check");
+    });
+
+    test("the key on a component that is not a declared opt-in entry fails", () => {
+      const verdict = gate({
+        exports: { "./components/button/server": { types: "./dist/components/button/server.d.ts", import: "./dist/components/button/server.js" } },
+        files: { "dist/components/button/server.js": "export {};\n", "dist/components/button/server.d.ts": "export {};\n" },
+        scripts: { "button-server:check": "bun run scripts/check-button-server.ts" },
+      });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("not a declared opt-in entry");
+    });
+
+    test("the allowance ends once the key is on the base", () => {
+      const root = mkdtempSync(join(tmpdir(), "identity-server-"));
+      try {
+        const exports = { ".": "./index.js", ...entryExports, ...serverExports };
+        const pkg = manifest({ exports, scripts: check });
+        const base = pack(root, "base", { ...defaults, ...entryFiles, ...serverFiles, "package.json": pkg });
+        const same = pack(root, "same", { ...defaults, ...entryFiles, ...serverFiles, "package.json": pkg });
+        expect(runGate(same, base).code).toBe(0);
+        const moved = pack(root, "moved", {
+          ...defaults, ...entryFiles, "package.json": pkg,
+          "dist/components/scaffold/server.js": "export const moved = true;\n",
+          "dist/components/scaffold/server.d.ts": "export {};\n",
+        });
+        const verdict = runGate(moved, base);
+        expect(verdict.code).not.toBe(0);
+        expect(verdict.out).toContain("changed member dist/components/scaffold/server.js");
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  });
+
   test("identical tarballs pass", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
