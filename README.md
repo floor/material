@@ -46,7 +46,7 @@ React, Vue, Svelte and Solid are optional peer dependencies: material uses the o
 | React | `material/react` | React 18 and 19, Next.js |
 | Vue | `material/vue` | Vue 3, Nuxt |
 | Svelte | `material/svelte` | Svelte 5, SvelteKit |
-| Solid | `material/solid` | Solid, SolidStart |
+| Solid | `material/solid` | SolidJS, SolidStart |
 | Vanilla factories | `material` | The smallest bundles and full control |
 
 Every app imports the base stylesheet once: the theme, the tokens a component reads, and the ripple. Type classes and the type scale are `material/styles/typography` (see [Styles](#styles)).
