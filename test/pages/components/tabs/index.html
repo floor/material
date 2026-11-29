@@ -10,7 +10,10 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createTabs } from "../../../../dist/components/tabs/index.js";
+import { defineTabs } from "../../../../dist/elements/tabs.js";
+import "../../../../dist/elements/css/tabs.js";
 
+defineTabs();
 const main = await initPage({ name: "tabs" });
 const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
 const variants = section(main, "Variants & sizes");
@@ -47,6 +50,34 @@ for (const [title, variant, legacy] of [
     },
   });
 }
+
+const fixed = section(main, "Fixed row");
+scenario(fixed, {
+  title: "A fixed row divides the width evenly",
+  lookFor: "The three tabs share the row; there is no scroll container.",
+  expected: "One row of equal thirds at 600 px, and no scrollbar.",
+  mount: (body) => {
+    const tabs = document.createElement("m-tabs");
+    tabs.id = "fixed-tabs";
+    tabs.setAttribute("value", "flights");
+    tabs.setAttribute("scrollable", "false");
+    for (const [value, text] of [["flights", "Flights"], ["trips", "Trips"], ["hotels", "Hotels"]]) {
+      const tab = document.createElement("m-tab");
+      tab.setAttribute("value", value);
+      tab.textContent = text;
+      tabs.append(tab);
+    }
+    body.style.width = "600px";
+    body.append(tabs);
+  },
+  measure: () => {
+    const host = document.getElementById("fixed-tabs");
+    const row = host.shadowRoot.querySelector(".mtrl-tabs");
+    const tabs = [...host.shadowRoot.querySelectorAll('[role="tab"]')];
+    const widths = tabs.map((tab) => Math.round(tab.getBoundingClientRect().width)).join("/");
+    return `Direction ${getComputedStyle(row).flexDirection} · widths ${widths} · scroll ${!!host.shadowRoot.querySelector(".mtrl-tabs__scroll")}`;
+  },
+});
 </script>
 </body>
 </html>
