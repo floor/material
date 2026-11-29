@@ -54,6 +54,7 @@ interface Reading {
   align: string;
   count: number;
   rows: number;
+  rowWidth: number;
   insets: Array<{ start: number; end: number }>;
   lineStart: number[];
   lineEnd: number[];
@@ -105,8 +106,8 @@ const readAll = (): Reading[] => {
       .filter(rect => round(rect.top) === top)
       .sort((a, b) => rtl ? b.left - a.left : a.left - b.left));
     const edge = (rect: DOMRect) => ({
-      start: round(rtl ? box.right - rect.right : rect.left - box.left),
-      end: round(rtl ? rect.left - box.left : box.right - rect.right),
+      start: rtl ? box.right - rect.right : rect.left - box.left,
+      end: rtl ? rect.left - box.left : box.right - rect.right,
     });
     const ordered = [...rects].sort((a, b) => a.top - b.top || (rtl ? b.left - a.left : a.left - b.left));
     const inlineGap = ordered.slice(1).flatMap((rect, index) => {
@@ -126,6 +127,7 @@ const readAll = (): Reading[] => {
       align,
       count,
       rows: tops.length,
+      rowWidth: box.width,
       insets: rects.map(edge),
       lineStart: lines.map(line => edge(line[0]!).start),
       lineEnd: lines.map(line => edge(line[line.length - 1]!).end),
@@ -141,6 +143,9 @@ const readAll = (): Reading[] => {
       mount("wrap", variant, dir, "start", 3, 180, true);
       mount("wrap", variant, dir, "end", 3, 180, true);
       mount("row", variant, dir, "end", 2, 360, true);
+      for (const align of ["start", "center", "end", "space-between"]) {
+        mount("row", variant, dir, align, 1, 360, true);
+      }
     }
   }
   return readings;
@@ -175,8 +180,14 @@ const run = async (page: Page, engine: string) => {
       }
     } else {
       assert.equal(reading.rows, 1, `${where}: ${reading.rows} rows`);
-      assert.deepEqual(reading.inlineGap, [8], `${where}: gap ${reading.inlineGap.join("/")}`);
-      assert.equal(reading.lineEnd[0], 16, `${where}: trailing edge ${reading.lineEnd[0]}px`);
+      if (reading.count === 1) {
+        const free = reading.rowWidth - 60;
+        const start = reading.align === "center" ? free / 2 : reading.align === "end" ? free - 16 : 16;
+        assert.deepEqual(reading.insets, [{ start, end: free - start }], `${where}: one action keeps the same insets in both directions`);
+      } else {
+        assert.deepEqual(reading.inlineGap, [8], `${where}: gap ${reading.inlineGap.join("/")}`);
+        assert.equal(reading.lineEnd[0], 16, `${where}: trailing edge ${reading.lineEnd[0]}px`);
+      }
     }
   }
   assert.deepEqual(errors, [], `${engine}: ${errors.join("\n")}`);
