@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
+import { PANES, SUPPORTING_POSITIONS } from "../src/components/scaffold/controller";
 import { SCAFFOLD_HOST_STYLES, scaffoldSpec, scaffoldTree, type ScaffoldElement, type ScaffoldTreeOptions } from "../src/components/scaffold/element";
 
 const root = resolve(import.meta.dir, "..");
@@ -261,11 +262,26 @@ try {
     checked += 2;
   }
 
+  // Upgrade replays a supporting position assigned before definition.
+  {
+    const early = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900, "later");
+    await early.host((host) => { host.supportingPosition = "leading"; });
+    await early.define();
+    const side = await early.host((host) => ({
+      attribute: host.getAttribute("supporting-position"),
+      tree: host.shadowRoot!.querySelector(".mtrl-scaffold")?.getAttribute("data-supporting"),
+      shadowsAccessor: Object.hasOwn(host, "supportingPosition"),
+    }));
+    assert.deepEqual(side, { attribute: "leading", tree: "leading", shadowsAccessor: false }, "supportingPosition set before definition reaches the tree");
+    await early.page.close();
+    checked++;
+  }
+
   // The supporting side, the labels and the layout, changed on the host.
   {
     const sided = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900);
     await cells(sided.page);
-    await sided.host((host) => { host.supporting = "leading"; });
+    await sided.host((host) => { host.supportingPosition = "leading"; });
     await sided.settle();
     const first = await sided.page.evaluate(() => (document.getElementById("supporting") as HTMLElement).getBoundingClientRect().left < (document.getElementById("main") as HTMLElement).getBoundingClientRect().left);
     assert.deepEqual([first, (await sided.read()).visible, await sameCells(sided.page)], [true, ["supporting", "main"], true], "supporting=leading: first on screen, the same cells");
@@ -490,7 +506,7 @@ try {
       (window as unknown as { slots: HTMLSlotElement[] }).slots = [...host.shadowRoot!.querySelectorAll("slot")];
       (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--supporting") as HTMLElement).scrollTop = 300;
       (host.shadowRoot!.querySelector(".mtrl-scaffold__pane--main") as HTMLElement).scrollTop = 300;
-      host.setAttribute("supporting", "leading");
+      host.setAttribute("supporting-position", "leading");
     });
     await turned.define();
     const after = await turned.page.evaluate(() => {
@@ -734,13 +750,13 @@ try {
     const outcome = await opened.page.evaluate(() => {
       const host = document.getElementById("s") as ScaffoldElement;
       host.remove();
-      host.supporting = "leading";
-      const written = host.supporting;
-      host.removeAttribute("supporting");
-      const removed = host.supporting;
-      host.supporting = "leading";
+      host.supportingPosition = "leading";
+      const written = host.supportingPosition;
+      host.removeAttribute("supporting-position");
+      const removed = host.supportingPosition;
+      host.supportingPosition = "leading";
       document.getElementById("wrap")!.append(host);
-      return [written, removed, host.supporting, host.visible];
+      return [written, removed, host.supportingPosition, host.visible];
     });
     assert.deepEqual(outcome, ["leading", "trailing", "leading", ["supporting", "main"]], "detached side follows the attribute, and reconnect applies that side");
     assert.deepEqual(await opened.log(), []);
@@ -802,11 +818,11 @@ try {
   {
     const said = (warnings: string[]): number => warnings.filter((text) => /Scaffold/.test(text) && /side/.test(text)).length;
     const centred = await open(written('layout="supporting-pane"', pane("main") + pane("supporting")), 900, "first", true);
-    await centred.host((host) => { host.supporting = "center" as never; });
+    await centred.host((host) => { host.supportingPosition = "center" as never; });
     assert.deepEqual([said(centred.warnings), (await centred.read()).visible], [1, ["main", "supporting"]], "supporting=center: said once, the side in force unchanged");
     await centred.page.close();
     const early = await open(written("", BOTH), 900, "first", true);
-    await early.host((host) => { host.supporting = "leading"; });
+    await early.host((host) => { host.supportingPosition = "leading"; });
     assert.equal(said(early.warnings), 0, "a side written on list-detail is not a fault");
     await early.page.close();
     checked += 2;
@@ -941,6 +957,121 @@ try {
     assert.deepEqual(await measure(prefixed.page), { row: 64, pane: 64, position: "static", inner: null }, "with the tag prefix x: x-scaffold and x-app-bar");
     await prefixed.page.close();
     checked += 7;
+  }
+
+  // Every layout, both positions and every pane, from the panes and positions
+  // the scaffold exports, with a label that needs escaping. The tree the
+  // element built serialises to the server string. Both writers take
+  // ScaffoldTreeOptions. One attribute changed in either writer's result fails
+  // the comparison. This file is what `scaffold:check` runs.
+  {
+    const raw = "a\"b<c&d\r";
+    const changed = (markup: string): string => markup.replace('role="group"', 'role="region"');
+    let drifted = false;
+    for (const layout of Object.keys(PANES) as (keyof typeof PANES)[]) {
+      for (const side of SUPPORTING_POSITIONS) {
+        for (const pane of PANES[layout]) {
+          const names = PANES[layout];
+          const labels = Object.fromEntries(names.map((name) => [name, raw]));
+          const options: ScaffoldTreeOptions = { layout, supportingPosition: side, pane, labels };
+          const expected = scaffoldTree(options);
+          const page = await browser.newPage();
+          await page.setContent("<!doctype html><body></body>");
+          await page.addScriptTag({ content: js });
+          const actual = await page.evaluate(({ layout, side, pane, raw, names }) => {
+            (window as unknown as { defineScaffold: () => string }).defineScaffold();
+            const host = document.createElement("m-scaffold");
+            host.setAttribute("layout", layout);
+            host.setAttribute("supporting-position", side);
+            host.setAttribute("pane", pane);
+            for (const name of names) host.setAttribute(`${name}-label`, raw);
+            document.body.append(host);
+            const escapeText = (text: string): string => text.replace(/[&<"\r]/g, (c) => `&#${c.charCodeAt(0)};`);
+            const write = (node: Element): string => {
+              const attrs = [...node.attributes].map((attribute) => ` ${attribute.name}="${escapeText(attribute.value)}"`).join("");
+              return `<${node.localName}${attrs}>${[...node.children].map((child) => write(child)).join("")}</${node.localName}>`;
+            };
+            return write(host.shadowRoot!.querySelector(".mtrl-scaffold")!);
+          }, { layout, side, pane, raw, names: [...names] });
+          assert.equal(actual, expected, `${layout}, ${side}, pane ${pane}: the element tree is the server string`);
+          if (!drifted) {
+            assert.notEqual(changed(expected), actual, "one attribute changed in the string writer is not the element tree");
+            assert.notEqual(changed(actual), expected, "one attribute changed in the element tree is not the server string");
+            drifted = true;
+            checked += 2;
+          }
+          await page.close();
+          checked++;
+        }
+      }
+    }
+  }
+
+  // A served tree with one attribute wrong is kept as it is. Nothing at run
+  // time would show that drift: the panes still show. The parity test is what
+  // compares the two writers, so it is not redundant.
+  {
+    const tree = scaffoldTree({ layout: "list-detail", pane: "list" }).replace('role="group"', 'role="region"');
+    const markup = `<m-scaffold id="s" layout="list-detail"><template shadowrootmode="open"><style>${SCAFFOLD_HOST_STYLES}${css}</style>${tree}</template>${BOTH}</m-scaffold>`;
+    const kept = await open(markup, 900, "later");
+    await kept.page.evaluate(() => {
+      (window as unknown as { root: Element | null }).root = document.getElementById("s")!.shadowRoot!.querySelector(".mtrl-scaffold");
+    });
+    await kept.define();
+    const outcome = await kept.page.evaluate(() => {
+      const root = document.getElementById("s")!.shadowRoot!.querySelector(".mtrl-scaffold");
+      const roles = [...(root?.querySelectorAll(".mtrl-scaffold__pane") ?? [])].map((node) => node.getAttribute("role"));
+      return { kept: root !== null && root === (window as unknown as { root: Element | null }).root, roles };
+    });
+    assert.deepEqual(outcome, { kept: true, roles: ["region", "group"] }, "a served tree with one attribute wrong is kept as it is");
+    assert.deepEqual((await kept.read()).visible, ["list", "detail"], "and the panes still show, so nothing at run time shows the drift");
+    await kept.page.close();
+    checked += 2;
+  }
+
+  // The header, not a meta tag. A client-created scaffold builds, a layout
+  // change builds the other tree, and a served scaffold keeps its root. The
+  // control is a string assigned to a template: where the header is enforced,
+  // that assignment throws.
+  {
+    const csp = { "Content-Security-Policy": "require-trusted-types-for 'script'" };
+    const page = await browser.newPage();
+    await page.route("http://scaffold.local/**", async (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/app.js")) await route.fulfill({ contentType: "text/javascript", headers: csp, body: js });
+      else await route.fulfill({
+        contentType: "text/html",
+        headers: csp,
+        body: `<!doctype html><body>${served("", "")}<div id="made"></div><script src="/app.js"></script><script>
+const host = document.getElementById("s");
+const before = host.shadowRoot.querySelector(".mtrl-scaffold");
+const probe = document.createElement("template");
+let probeError = null;
+try { probe.innerHTML = "<div></div>"; } catch (caught) { probeError = caught instanceof Error ? caught.name : "thrown"; }
+window.defineScaffold();
+const after = host.shadowRoot.querySelector(".mtrl-scaffold");
+let built;
+try {
+  const made = document.createElement("m-scaffold");
+  document.getElementById("made").append(made);
+  const first = made.shadowRoot.querySelector(".mtrl-scaffold").getAttribute("data-layout");
+  made.setAttribute("layout", "feed");
+  const next = made.shadowRoot.querySelector(".mtrl-scaffold");
+  built = { error: null, first, next: next.getAttribute("data-layout"), feed: !!next.querySelector(".mtrl-scaffold__pane--feed") };
+} catch (caught) { built = { error: caught instanceof Error ? caught.name : "thrown" }; }
+window.result = { kept: before === after, probeError, built };
+</script></body>`,
+      });
+    });
+    await page.goto("http://scaffold.local/");
+    const state = await page.evaluate(() => (window as unknown as { result: { kept: boolean; probeError: string | null; built: { error: string | null; first?: string; next?: string; feed?: boolean } } }).result);
+    console.log(`  ${requested}: require-trusted-types-for ${state.probeError ? `enforced (${state.probeError})` : "not enforced"}`);
+    assert.equal(state.built.error, null, "a client-created scaffold builds");
+    assert.equal(state.built.first, "list-detail", "the first tree is list-detail");
+    assert.deepEqual([state.built.next, state.built.feed], ["feed", true], "a layout change builds the other tree");
+    assert.equal(state.kept, true, "a served scaffold keeps its root");
+    await page.close();
+    checked += 4;
   }
 
   console.log(`ok scaffold element (${requested}): ${checked} checks`);

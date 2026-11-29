@@ -50,7 +50,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   // The supporting pane at the leading side comes first in the tree, so the
   // order in the document is the order on screen.
   const cells = new Map<ScaffoldPane, HTMLElement>();
-  for (const name of paneOrder(layout, options.supporting === "leading" ? "leading" : "trailing")) {
+  for (const name of paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing")) {
     const cell = make(`__pane`);
     cell.classList.add(cls(`__pane--${name}`));
     cell.tabIndex = -1;
@@ -83,7 +83,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     if (element) place(region, element);
   }
 
-  const controller = createController({ root, panes, grid, state, cells }, layout, { pane: options.pane, supporting: options.supporting }, {
+  const controller = createController({ root, panes, grid, state, cells }, layout, { pane: options.pane, supporting: options.supportingPosition }, {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
     beside: () => regions.has("leading") || regions.has("trailing"),
     ask(pane, from) {
@@ -133,8 +133,8 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
       if (!destroyed) place(region, element);
       return api;
     },
-    setSupporting(next) {
-      controller.setSupporting(next);
+    setSupportingPosition(next) {
+      controller.setSupportingPosition(next);
       return api;
     },
     on(event, handler) {

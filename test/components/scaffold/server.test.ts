@@ -37,6 +37,15 @@ describe("the registered stylesheet is raw text", () => {
 });
 
 describe("one attribute snapshot for the host and the tree", () => {
+  test("supporting-position reaches every server entry", () => {
+    const position = (markup: string) => /data-supporting="([^"]+)"/.exec(markup)?.[1];
+    const renderers = [renderScaffold, scaffoldRoot, scaffoldTemplate];
+    expect(renderers.map(render => [
+      position(render({ layout: "supporting-pane", "supporting-position": "leading" })),
+      position(render({ layout: "supporting-pane", supporting: "leading" })),
+    ])).toEqual([["leading", "trailing"], ["leading", "trailing"], ["leading", "trailing"]]);
+  });
+
   test("a non-enumerable layout reaches the tree as it reaches the host", () => {
     const attributes: Record<string, string> = {};
     Object.defineProperty(attributes, "layout", { value: "feed", enumerable: false });

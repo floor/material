@@ -3,6 +3,9 @@ import { PREFIX } from "../../core/config";
 import { warnDev } from "../../core/utils/warn";
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
+/** Where the supporting pane can sit. */
+export const SUPPORTING_POSITIONS = ["leading", "trailing"] as const;
+
 /** The panes of each layout, the first one first: the pane `dismiss()` returns to. */
 export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
   "list-detail": ["list", "detail"],
@@ -60,7 +63,7 @@ export interface ScaffoldController {
   dismiss: () => boolean;
   /** Writes the selected pane without asking and without an event. */
   setPane: (pane: ScaffoldPane) => void;
-  setSupporting: (side: "leading" | "trailing") => void;
+  setSupportingPosition: (side: "leading" | "trailing") => void;
   destroy: () => void;
 }
 
@@ -234,9 +237,9 @@ export const createController = (
     setPane(next) {
       if (!destroyed && known(next) && next !== selected) apply(next);
     },
-    setSupporting(next) {
+    setSupportingPosition(next) {
       if (destroyed) return;
-      if (layout !== "supporting-pane" || (next !== "leading" && next !== "trailing")) {
+      if (layout !== "supporting-pane" || !(SUPPORTING_POSITIONS as readonly string[]).includes(next)) {
         warnDev("Scaffold", `no "${String(next)}" side in ${layout}`);
         return;
       }
