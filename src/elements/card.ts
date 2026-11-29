@@ -163,7 +163,7 @@ const cardSpec = {
   attributes: {
     variant: { type: "string", config: "variant" },
     clickable: { type: "boolean", config: "clickable" },
-    ripple: { type: "boolean-value", config: "ripple" },
+    ripple: { type: "boolean-value", config: "ripple", default: true },
     "no-ripple": { type: "boolean" },
     "promote-child-actions": { type: "boolean", config: "promoteChildActions" },
     "full-width": {

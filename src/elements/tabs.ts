@@ -9,6 +9,10 @@
  * until the user or script changes it; the `value` property is the live
  * selection.
  *
+ * `scrollable="false"` builds the fixed row: no scroll container, the tabs
+ * dividing the row evenly. Absent (or `"true"`) is the scrollable row, as
+ * before.
+ *
  * Parts: `tabs`, `scroll`, `tab`, `button`, `icon`, `text`, `ripple`, `indicator`, `divider`.
  *
  * @module elements
@@ -108,6 +112,10 @@ const tabsSpec = {
     },
     variant: { type: "string", config: "variant" },
     value: { type: "string" },
+    // The factory's `scrollable`, true by default: `scrollable="false"` builds the
+    // fixed row (no scroll container, the tabs dividing the row evenly). No
+    // update, so a change rebuilds, as the two forms differ in structure.
+    scrollable: { type: "boolean-value", config: "scrollable", default: true },
   },
   properties: {
     value: {
