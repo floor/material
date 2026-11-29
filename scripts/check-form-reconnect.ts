@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
+import { registerStyles } from "../src/elements/styles";
+import { renderElement, type RenderAttributes } from "../src/ssr/index";
 
 const root = resolve(import.meta.dir, "..");
 const specs = {
@@ -23,6 +25,7 @@ const styles = Object.fromEntries([...Object.keys(specs), "menu", "progress", "r
     loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent,
   }).css,
 ]));
+registerStyles(styles);
 const path = resolve(root, "src/form-reconnect-fixture.ts");
 const entry = `
   ${Object.entries(specs).map(([name, define]) => `import { define${define} } from "./elements/${name}";`).join("\n")}
@@ -43,7 +46,7 @@ const bundle = await Bun.build({
 assert.ok(bundle.success, String(bundle.logs));
 const client = await bundle.outputs[0]!.text();
 
-type Model = Partial<Record<"value" | "checked" | "selected" | "secondValue", string | number | boolean>>;
+type Model = Partial<Record<"value" | "checked" | "selected" | "secondValue", string | number | boolean | null>>;
 type Edit = "type" | "click" | "radio" | "select" | "range";
 type Fixture = {
   label: string;
@@ -98,14 +101,15 @@ const fixtures: Fixture[] = [
 type Host = HTMLElement & Model & { dirty: boolean; component: object | null; internals: ElementInternals };
 type Write = { arguments: number; state: unknown };
 declare global {
-  interface Window { reconnectWrites: WeakMap<ElementInternals, Write[]> }
+  interface Window {
+    reconnectWrites: WeakMap<ElementInternals, Write[]>;
+    reconnectProtectedReads: number;
+  }
 }
 const field = (page: Page) => page.locator("#field");
 
-async function mount(page: Page, fixture: Fixture) {
-  await page.setContent(`<!doctype html><form>
-    <m-${fixture.tag} id="field" name="entry" aria-label="Sample" ${fixture.defaults}>${fixture.children ?? ""}</m-${fixture.tag}>
-    </form><button id="outside">Outside</button>`);
+async function openForm(page: Page, markup: string) {
+  await page.setContent(`<!doctype html><form>${markup}</form><button id="outside">Outside</button>`);
   await page.evaluate(() => {
     window.reconnectWrites = new WeakMap();
     const set = ElementInternals.prototype.setFormValue;
@@ -116,10 +120,36 @@ async function mount(page: Page, fixture: Fixture) {
       return Reflect.apply(set, this, arguments);
     };
   });
+}
+
+async function upgrade(page: Page) {
   await page.addScriptTag({ content: client });
   await field(page).evaluate((host: Host) => {
     if (!host.component) throw new Error("fixture did not mount");
   });
+}
+
+async function mount(page: Page, fixture: Fixture) {
+  await openForm(page, `<m-${fixture.tag} id="field" name="entry" aria-label="Sample" ${fixture.defaults}>${fixture.children ?? ""}</m-${fixture.tag}>`);
+  await upgrade(page);
+}
+
+async function openServerForm(page: Page, tag: string, attributes: RenderAttributes, children?: string) {
+  await openForm(page, renderElement(`m-${tag}`, {
+    id: "field", name: "entry", "aria-label": "Sample", ...attributes,
+  }, children));
+  assert.ok(await field(page).evaluate(host => host.shadowRoot && !customElements.get(host.localName)),
+    "the fixture is still the unupgraded server-rendered control");
+}
+
+async function reset(page: Page) {
+  await page.locator("form").evaluate((form: HTMLFormElement) => form.reset());
+}
+
+async function formWrites(page: Page) {
+  const writes = await field(page).evaluate((host: Host) => window.reconnectWrites.get(host.internals));
+  assert.ok(writes?.length, "the host synced its form value");
+  return writes;
 }
 
 async function read(page: Page, model: Model) {
@@ -215,6 +245,90 @@ for (const engine of [chromium, firefox, webkit]) {
       });
     }
 
+    for (const autocomplete of [undefined, "off"]) await check(
+      `server text edit survives reconnect and reset (${autocomplete ?? "default"} autocomplete)`, async page => {
+        const edit = { value: "Typed before upgrade" };
+        await openServerForm(page, "text-field", { value: "Server default", autocomplete });
+        await userEdit(page, "type", edit);
+        // The same host is also movable before it is defined.
+        await field(page).evaluate(async host => {
+          const form = host.closest("form")!;
+          host.remove();
+          await Promise.resolve();
+          form.append(host);
+        });
+        await upgrade(page);
+        expectRead(await read(page, edit), edit, [edit.value]);
+        await reconnect(page, { value: "Detached default" });
+        expectRead(await read(page, edit), edit, [edit.value]);
+        if (autocomplete) await field(page).evaluate(host => host.removeAttribute("autocomplete"));
+        await reset(page);
+        expectRead(await read(page, edit), { value: "Detached default" }, ["Detached default"], false);
+        assert.ok((await formWrites(page)).every(write => write.arguments === 2 && write.state === null),
+          "an upgraded text edit and its subsequent form writes stay out of browser history");
+      },
+    );
+    await check("server password edits are skipped at upgrade, while a live edit survives reconnect", async page => {
+      const edit = { value: "Synthetic live edit" };
+      await openServerForm(page, "text-field", { type: "password", autocomplete: "off" });
+      await userEdit(page, "type", { value: "Synthetic pre-upgrade edit" });
+      await field(page).locator("input").evaluate(input => {
+        window.reconnectProtectedReads = 0;
+        for (const name of ["value", "defaultValue"]) {
+          const get = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, name)!.get!;
+          Object.defineProperty(input, name, { get() {
+            window.reconnectProtectedReads++;
+            return get.call(input);
+          } });
+        }
+      });
+      await upgrade(page);
+      assert.equal(await page.evaluate(() => window.reconnectProtectedReads), 0);
+      expectRead(await read(page, edit), { value: "" }, [""], false);
+      await userEdit(page, "type", edit);
+      await reconnect(page);
+      expectRead(await read(page, edit), edit, [edit.value]);
+      await reset(page);
+      expectRead(await read(page, edit), { value: "" }, [""], false);
+      await assertPassword(page);
+    });
+    for (const tag of ["checkbox", "switch"]) for (const checked of [false, true]) await check(
+      `server ${tag} edit to ${!checked} survives reconnect and reset`, async page => {
+        await openServerForm(page, tag, { checked, value: "entry", required: true });
+        const input = field(page).locator("input");
+        await input.press("Space");
+        assert.equal(await input.evaluate((control: HTMLInputElement) => control.checked), !checked);
+        await upgrade(page);
+        expectRead(await read(page, { checked }), { checked: !checked }, checked ? [] : ["entry"]);
+        await reconnect(page);
+        expectRead(await read(page, { checked }), { checked: !checked }, checked ? [] : ["entry"]);
+        assert.equal((await formWrites(page)).at(-1)?.state, checked ? "unchecked" : "checked");
+        await reset(page);
+        expectRead(await read(page, { checked }), { checked }, checked ? ["entry"] : [], false);
+      },
+    );
+    for (const value of ["alpha", null]) await check(
+      `server radios edit to ${value ?? "no selection"} survives reconnect and reset`, async page => {
+        const radios = fixtures.find(fixture => fixture.tag === "radios")!;
+        const initial = value === null ? "alpha" : "beta";
+        await openServerForm(page, "radios", { value: initial }, radios.children);
+        const input = field(page).locator('input[value="alpha"]');
+        if (value === null) {
+          // A script can clear the server radio, through the same native state.
+          await input.evaluate((control: HTMLInputElement) => { control.checked = false; });
+        } else {
+          await input.press("Space");
+        }
+        await upgrade(page);
+        expectRead(await read(page, { value }), { value }, value === null ? [] : [value]);
+        await reconnect(page, { value: "gamma" });
+        expectRead(await read(page, { value }), { value }, value === null ? [] : [value]);
+        assert.equal((await formWrites(page)).at(-1)?.state, value ?? "");
+        await reset(page);
+        expectRead(await read(page, { value }), { value: "gamma" }, ["gamma"], false);
+      },
+    );
+
     const text = fixtures[0]!;
     const edited = { value: "User edit" };
     const latest = { value: "New default" };
@@ -296,8 +410,8 @@ console.log(`form-reconnect: ${passed} passed, ${failed} failed`);
 assert.equal(failed, 0);
 
 async function assertPassword(page: Page) {
-  const writes = await field(page).evaluate((host: Host) => window.reconnectWrites.get(host.internals));
-  assert.ok(writes && writes.length > 1, "password form value was set before and after reconnect");
+  const writes = await formWrites(page);
+  assert.ok(writes.length > 1, "password form value was set before and after reconnect");
   assert.ok(writes.every(write => write.arguments === 2 && write.state === null),
     "every password form-value write carries explicit null restoration state");
 }
