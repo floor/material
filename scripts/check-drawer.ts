@@ -157,7 +157,7 @@ try {
     });
   });
   await page.waitForFunction(() => !!document.querySelector('[data-id="labels"]'));
-  // A section header is a label row; its chevron is the control.
+  // A plain section toggles by its header or chevron, with one tab stop.
   const HEADER = '.mtrl-drawer__item--header[data-id="labels"]';
   const TOGGLE = '.mtrl-drawer__item-toggle[data-id="labels"]';
   const near = (a: number, b: number, label: string) => assert.ok(Math.abs(a - b) <= 0.5, `${label}: ${a.toFixed(1)} vs ${b.toFixed(1)}`);
@@ -618,13 +618,10 @@ try {
   assert.deepEqual(tokens.tuned, { innerDuration: '0.4s', innerEasing: 'linear', panelDuration: '0.4s', chevronDuration: '0.4s', closedTransform: 'matrix(1, 0, 0, 1, 0, 0)' }, 'the section tokens retune the duration, the curve and the reveal scale together');
 
   // ========================================================================
-  // SECTION HEADER: a label; the chevron button is the control
+  // SECTION HEADER: pointer activation on the row and keyboard on the chevron
   // ========================================================================
-  // Owner, 2026-11-28, after Google's own consoles: a section header is a
-  // label, not a control — no hover or press layer, the default cursor, no
-  // tab stop. Only the chevron button answers the pointer. While the
-  // section is collapsed and holds the current page, the header carries the
-  // selected pill; once open, the child carries it and the header is plain.
+  // A collapsed section that contains the current page carries the selected
+  // pill. Once open, the current item carries the pill again.
   const readHeader = () => page.evaluate(() => {
     const header = document.querySelector('.mtrl-drawer__item--header[data-id="labels"]') as HTMLElement;
     const toggle = header.querySelector('.mtrl-drawer__item-toggle') as HTMLElement;
@@ -658,26 +655,24 @@ try {
     let head = await readHeader();
     assert.equal(head.tag, 'div', `${mode}: the header is a label row`);
     assert.equal(head.tabindex, null, `${mode}: the header takes no tab stop`);
-    assert.equal(head.cursor, 'default', `${mode}: the header keeps the default cursor`);
+    assert.equal(head.cursor, 'pointer', `${mode}: the header gives a pointer cue`);
     assert.equal(head.toggleCursor, 'pointer', `${mode}: the chevron button takes the hand cursor`);
     assert.equal(head.hasActive, true, `${mode}: the header of the selected child carries the state`);
     assert.equal(head.pill, '0', `${mode}: an open header has no pill`);
     assert.equal(head.layer, '0', `${mode}: an open header has no layer`);
-    // Hover on the label: nothing. Hover on the chevron: its own round layer.
+    // The label and chevron each show their own hover layer.
     await page.hover(`${HEADER} .mtrl-drawer__item-label`);
     await settle(page);
     head = await readHeader();
-    assert.equal(head.layer, '0', `${mode}: hovering the header label gives no feedback`);
+    assert.equal(head.layer, String(head.hover), `${mode}: hovering the header label gives row feedback`);
     assert.equal(head.toggleLayer, '0', `${mode}: hovering the header label leaves the chevron alone`);
     await page.hover(TOGGLE);
     await settle(page);
     head = await readHeader();
     assert.equal(head.toggleLayer, String(head.hover), `${mode}: hovering the chevron shows its hover layer`);
     assert.equal(head.layer, '0', `${mode}: hovering the chevron leaves the row layer off`);
-    // Clicking the label does nothing; clicking the chevron collapses.
     await page.click(`${HEADER} .mtrl-drawer__item-label`);
-    assert.equal(await page.getAttribute(TOGGLE, 'aria-expanded'), 'true', `${mode}: clicking the header label does not toggle`);
-    await page.click(TOGGLE);
+    assert.equal(await page.getAttribute(TOGGLE, 'aria-expanded'), 'false', `${mode}: clicking the header label collapses the section`);
     await page.waitForFunction((t) => document.querySelector(t)?.getAttribute('aria-expanded') === 'false', TOGGLE);
     await page.mouse.move(0, 0);
     await settle(page);

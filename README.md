@@ -218,11 +218,10 @@ For a wrapper inside an app's shadow root, load the migration CSS in that root
 as well so its compatibility attribute applies.
 
 **Drawer section limits.** Compatibility restores the 12 px child indent and
-uses the earlier height-and-fade motion within the preview's reveal panel. The
-header stays a label and its chevron stays a separate focusable button. The
-switch cannot restore the old header click, hover, or tab stop, or replace the
-new reveal structure. Keep using `material@3.16.13` if the app needs the original
-section interaction.
+earlier height-and-fade timing within the preview reveal. A section without a
+destination responds to pointer clicks and shows hover and press feedback in
+either mode. Its chevron is the only tab stop. Use the latest 3.16.x release
+for the full-row tab stop and earlier reveal structure.
 
 ### Factory control labels
 
@@ -1017,7 +1016,7 @@ Register the element with `defineNavigationDrawer()` from `material/elements`. T
 
 In a factory, give a section an `items` array and its destinations an `href`. Sections support one level of children. A section with no children can still be a static heading with `type: "section"`.
 
-A section header is a label. Its chevron is a round button as tall as the row: it alone opens and closes the section, and it carries the keyboard focus, named by the section. While a collapsed section holds the active destination, its header shows the active indicator. Rows under a header without an icon line up with the top-level rows.
+Click or tap the header of a section without its own destination to open or close it. Its round chevron is as tall as the row and is the header’s only tab stop. The chevron is named by the section and works with Enter and Space. While a collapsed section holds the active destination, its header shows the active indicator. Rows under a header without an icon line up with the top-level rows.
 
 To make a section a destination of its own, set `selectable: true` or an `href` on its factory item. On an element, put the `selectable` attribute on the parent item, or its `href`. Its header then selects like any destination, and the chevron sits beside it.
 
