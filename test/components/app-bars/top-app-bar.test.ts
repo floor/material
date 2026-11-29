@@ -434,3 +434,146 @@ describe('app bar scroll target: the canonical name and the edges', () => {
     bar.destroy();
   });
 });
+
+// Review round 1: the selector names one element, the same one when the bar is
+// created and on every scroll; and a bar that cannot be built leaves nothing behind.
+describe('app bar scroll target: one target, and nothing left behind', () => {
+  const SCROLLED = 'mtrl-top-app-bar--scrolled';
+  const scrollTo = async (element: HTMLElement, top: number) => {
+    Object.defineProperty(element, 'scrollTop', { value: top, configurable: true });
+    element.dispatchEvent(new dom.window.Event('scroll'));
+    await wait(10);
+  };
+  const scroller = (className: string, parent: ParentNode = document.body): HTMLElement => {
+    const element = document.createElement('div');
+    element.className = className;
+    parent.append(element);
+    return element;
+  };
+  /** Every scroll listener added and not removed while `run` runs, on the window, the document and any element. */
+  const scrollListenersLeft = (run: () => void): number => {
+    let live = 0;
+    const targets = [dom.window, dom.window.EventTarget.prototype] as any[];
+    const saved = targets.map((target) => [target.addEventListener, target.removeEventListener]);
+    targets.forEach((target, index) => {
+      const [add, remove] = saved[index]!;
+      target.addEventListener = function (this: unknown, type: string, ...rest: unknown[]) {
+        if (type === 'scroll') live++;
+        return add.call(this, type, ...rest);
+      };
+      target.removeEventListener = function (this: unknown, type: string, ...rest: unknown[]) {
+        if (type === 'scroll') live--;
+        return remove.call(this, type, ...rest);
+      };
+    });
+    try {
+      run();
+    } finally {
+      targets.forEach((target, index) => {
+        [target.addEventListener, target.removeEventListener] = saved[index]!;
+      });
+    }
+    return live;
+  };
+
+  test('a selector that matches two elements follows the first, at creation and on scroll', async () => {
+    const first = scroller('list');
+    const second = scroller('list');
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '.list' });
+    document.body.append(bar.element);
+    await scrollTo(second, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await scrollTo(first, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    // The second, back at its top, does not undo the first.
+    await scrollTo(second, 0);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  test('a scroller nested in the target that matches the selector too does not drive the bar', async () => {
+    const outer = scroller('list');
+    const inner = scroller('list', outer);
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '.list' });
+    document.body.append(bar.element);
+    await scrollTo(inner, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await scrollTo(outer, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  test('the first match is read anew on every scroll: an element put before it takes over', async () => {
+    const original = scroller('list');
+    const bar = createAppBar({ title: 'Inbox', scrollTarget: '.list' });
+    document.body.append(bar.element);
+    const before = document.createElement('div');
+    before.className = 'list';
+    document.body.prepend(before);
+    await scrollTo(original, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await scrollTo(before, 100);
+    expect(bar.element.classList.contains(SCROLLED)).toBe(true);
+    bar.destroy();
+  });
+
+  for (const [form, target] of [['the element', (list: HTMLElement) => list], ['a selector', () => '#list']] as const) {
+    test(`${form}: an onScroll that throws on a target already scrolled leaves no scroll listener`, () => {
+      const list = scroller('list');
+      list.id = 'list';
+      Object.defineProperty(list, 'scrollTop', { value: 80, configurable: true });
+      let thrown: unknown;
+      const left = scrollListenersLeft(() => {
+        try {
+          createAppBar({ title: 'Inbox', scrollTarget: target(list), onScroll: () => { throw new Error('consumer'); } });
+        } catch (error) {
+          thrown = error;
+        }
+      });
+      expect(String(thrown)).toContain('consumer');
+      expect(left).toBe(0);
+    });
+  }
+
+  test('the window: an onScroll that throws on a page already scrolled leaves no scroll listener', async () => {
+    await scrollPage(100);
+    let thrown: unknown;
+    const left = scrollListenersLeft(() => {
+      try {
+        createAppBar({ title: 'Inbox', onScroll: () => { throw new Error('consumer'); } });
+      } catch (error) {
+        thrown = error;
+      }
+    });
+    expect(String(thrown)).toContain('consumer');
+    expect(left).toBe(0);
+  });
+
+  test('a selector the page cannot parse throws before the bar is built: no listener on any element', () => {
+    let added = 0;
+    const add = dom.window.EventTarget.prototype.addEventListener;
+    dom.window.EventTarget.prototype.addEventListener = function (this: EventTarget, ...args: Parameters<typeof add>) {
+      added++;
+      return add.apply(this, args);
+    };
+    try {
+      expect(() => createAppBar({ title: 'Inbox', scrollTarget: '##' })).toThrow();
+    } finally {
+      dom.window.EventTarget.prototype.addEventListener = add;
+    }
+    expect(added).toBe(0);
+  });
+
+  test('scrollable: false ignores the target: an element is not followed, a selector is not read', async () => {
+    const list = scroller('list');
+    const byElement = createAppBar({ title: 'A', scrollable: false, scrollTarget: list });
+    // Not even parsed: it names nothing the bar will use.
+    const bySelector = createAppBar({ title: 'B', scrollable: false, scrollTarget: '##' });
+    document.body.append(byElement.element, bySelector.element);
+    await scrollTo(list, 100);
+    expect(byElement.element.classList.contains(SCROLLED)).toBe(false);
+    expect(bySelector.element.classList.contains(SCROLLED)).toBe(false);
+    byElement.destroy();
+    bySelector.destroy();
+  });
+});

@@ -33,6 +33,13 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // Process configuration with defaults
   const componentConfig = createConfig(config);
 
+  // A selector the page cannot parse is refused here, before anything is
+  // built: thrown later, it would leave the listeners of a bar nobody holds.
+  // With `scrollable: false` the target is not used, and not read.
+  if (componentConfig.scrollable && typeof componentConfig.scrollTarget === "string") {
+    document.querySelector(componentConfig.scrollTarget);
+  }
+
   // Create base component
   const component = createBase(componentConfig);
 
@@ -150,46 +157,41 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // window when there is none.
   if (componentConfig.scrollable) {
     const target = componentConfig.scrollTarget;
-    let stopFollowing: () => void;
-
-    if (target == null) {
-      const onWindowScroll = () => applyScroll(window.scrollY);
-      window.addEventListener("scroll", onWindowScroll, { passive: true });
-      onWindowScroll();
-      stopFollowing = () => window.removeEventListener("scroll", onWindowScroll);
-    } else if (typeof target === "string") {
-      // A selector, resolved in the bar's document. A scroll event does not
-      // bubble, so the listener is at the document in the capture phase: it
-      // finds an element rendered after the bar, and one that replaces the
-      // first. It does not reach into a shadow tree, whose scroll events stay
-      // inside it: a target there is given as the element.
-      const owner = withLifecycleComponent.element.ownerDocument;
-      const onAnyScroll = (event: Event) => {
-        // The source is read by what it can do, not by its class: the document
-        // scrolls too and has no `matches`, and an element of another realm is
-        // not an instance of this one's Element.
-        const source = event.composedPath()[0] as Partial<Element> | undefined;
-        if (typeof source?.matches === "function" && source.matches(target)) {
-          applyScroll(source.scrollTop ?? 0);
-        }
-      };
-      // Read first: a selector the page cannot parse throws here, when the
-      // bar is created, and no listener is left behind.
-      const present = owner.querySelector(target);
-      owner.addEventListener("scroll", onAnyScroll, { capture: true, passive: true });
-      if (present) applyScroll(present.scrollTop);
-      stopFollowing = () => owner.removeEventListener("scroll", onAnyScroll, { capture: true });
-    } else {
-      const onTargetScroll = () => applyScroll(target.scrollTop);
-      target.addEventListener("scroll", onTargetScroll, { passive: true });
-      onTargetScroll();
-      stopFollowing = () => target.removeEventListener("scroll", onTargetScroll);
-    }
+    const owner = withLifecycleComponent.element.ownerDocument;
+    // A selector names one element: the first that matches it in the bar's
+    // document, read anew when the bar is created and on every scroll, so the
+    // two never disagree. A scroll event does not bubble, so its listener is
+    // at the document in the capture phase: it hears an element rendered after
+    // the bar, and one that replaces the first. It does not hear a shadow
+    // tree, whose scroll events stay inside it: a target there is given as
+    // the element.
+    const selected = typeof target === "string";
+    const listened: EventTarget = target == null ? window : selected ? owner : target;
+    const read = (): number | undefined =>
+      target == null
+        ? window.scrollY
+        : typeof target === "string"
+          ? owner.querySelector(target)?.scrollTop
+          : target.scrollTop;
+    const onTargetScroll = (event: Event): void => {
+      // The document hears every scroll in it: only the target's own counts.
+      // Compared as the same node, not matched again: a second element that
+      // matches the selector, or a scroller nested in the target, is not it.
+      if (typeof target === "string" && event.composedPath()[0] !== owner.querySelector(target)) return;
+      const position = read();
+      if (position !== undefined) applyScroll(position);
+    };
+    // The first reading comes before the listener is added: it may call
+    // onScroll, and an error thrown there must leave nothing listening for a
+    // bar that was never returned.
+    const first = read();
+    if (first !== undefined) applyScroll(first);
+    listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
 
     // Stop following on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
-      stopFollowing();
+      listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
       originalDestroy();
     };
   }

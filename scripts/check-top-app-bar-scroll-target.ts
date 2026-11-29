@@ -12,7 +12,11 @@
  * The target is given as the element, as a selector for an element rendered
  * after the bar, and as an element inside an open and a closed shadow tree.
  * Then the limits the option documents: a selector does not reach into a
- * shadow tree, and it follows the element that replaces the first.
+ * shadow tree, and it follows the element that replaces the first. A selector
+ * names one element, the first that matches in the document: a second list that
+ * matches, or a scroller nested in the target, does not drive the bar, and a
+ * selector scoped to the document (`:scope > body > …`) is followed on scroll as
+ * it is found at creation.
  *
  * Chromium and WebKit: whether a scroll event leaves a shadow tree is the
  * engine's, and the option's documentation states it for both. CI must run
@@ -111,6 +115,51 @@ window.selectorIntoShadow = async () => {
 };
 
 // A selector and a list that is replaced by another at its top.
+// A selector names one element: the first match in the document, at creation and on every scroll.
+window.oneTarget = async () => {
+  reset();
+  const first = makeList(null);
+  first.className = "list";
+  first.removeAttribute("id");
+  const nested = document.createElement("div");
+  nested.className = "list";
+  nested.style.cssText = "height:100px;overflow:auto";
+  nested.append(Object.assign(document.createElement("div"), { style: "height:600px" }));
+  first.prepend(nested);
+  const second = makeList(null);
+  second.className = "list";
+  second.removeAttribute("id");
+  const bar = createTopAppBar({ title: "Inbox", type: "medium", scrollTarget: ".list" });
+  slot.append(bar.element);
+  await settled(bar);
+  second.scrollTop = 200;
+  const secondMatch = (await settled(bar)).scrolled;
+  nested.scrollTop = 200;
+  const nestedMatch = (await settled(bar)).scrolled;
+  first.scrollTop = 200;
+  const firstMatch = (await settled(bar)).scrolled;
+  bar.destroy();
+
+  // A selector that only the document can answer: found at creation, and followed on scroll.
+  reset();
+  const scoped = document.createElement("div");
+  scoped.id = "scoped";
+  scoped.style.cssText = "height:300px;overflow:auto";
+  scoped.append(Object.assign(document.createElement("div"), { style: "height:1500px" }));
+  document.body.append(scoped);
+  scoped.scrollTop = 200;
+  const scopedBar = createTopAppBar({ title: "Inbox", type: "medium", scrollTarget: ":scope > body > #scoped" });
+  slot.append(scopedBar.element);
+  const scopedAtCreation = (await settled(scopedBar)).scrolled;
+  scoped.scrollTop = 0;
+  const scopedBack = (await settled(scopedBar)).scrolled;
+  scoped.scrollTop = 200;
+  const scopedAgain = (await settled(scopedBar)).scrolled;
+  scopedBar.destroy();
+  scoped.remove();
+  return { secondMatch, nestedMatch, firstMatch, scopedAtCreation, scopedBack, scopedAgain };
+};
+
 window.replaced = async () => {
   reset();
   const first = makeList(null);
@@ -143,6 +192,7 @@ type Probe = {
   follow: (how: string) => Promise<Followed>;
   selectorIntoShadow: () => Promise<boolean>;
   replaced: () => Promise<Record<string, boolean>>;
+  oneTarget: () => Promise<Record<string, boolean>>;
 };
 
 const run = async (page: Page, engine: string): Promise<void> => {
@@ -163,6 +213,14 @@ const run = async (page: Page, engine: string): Promise<void> => {
   const reached = await page.evaluate(() => (window as unknown as Probe).selectorIntoShadow());
   assert.equal(reached, false, `${engine}: a selector reached a list inside a shadow tree: the documented limit no longer holds`);
   console.log(`MEASURE ${engine} selector into a shadow tree: scrolled=${reached}`);
+
+  const oneTarget = await page.evaluate(() => (window as unknown as Probe).oneTarget());
+  console.log(`MEASURE ${engine} one target for a selector: ${JSON.stringify(oneTarget)}`);
+  assert.deepEqual(
+    oneTarget,
+    { secondMatch: false, nestedMatch: false, firstMatch: true, scopedAtCreation: true, scopedBack: false, scopedAgain: true },
+    `${engine}: a selector did not name one element, the same at creation and on scroll: ${JSON.stringify(oneTarget)}`,
+  );
 
   const replaced = await page.evaluate(() => (window as unknown as Probe).replaced());
   assert.deepEqual(
