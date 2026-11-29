@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "material": "3.16.13",
+  "material": "3.16.14",
   "commit": "89890eafab85da3b94d42d65d222fcbd73d78805",
   "measured": "2026-11-27",
   "references": {
@@ -3443,6 +3443,176 @@
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+          "issue": null
+        },
+        {
+          "id": "button-group/pressed-corner/l",
+          "property": "Pressed inner corner",
+          "aspect": "shape",
+          "variant": "connected, size l",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "12dp",
+            "url": "https://m3.material.io/components/button-groups/specs",
+            "section": "Tokens & specs · Button group connected - Size - Large · Pressed inner corner",
+            "read": "2026-11-29"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "CornerMedium",
+            "engines": null,
+            "resolved": {
+              "radius": "12px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "button-group/pressed-corner/m",
+          "property": "Pressed inner corner",
+          "aspect": "shape",
+          "variant": "connected, size m",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "4dp",
+            "url": "https://m3.material.io/components/button-groups/specs",
+            "section": "Tokens & specs · Button group connected - Size - Medium · Pressed inner corner",
+            "read": "2026-11-29"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "CornerExtraSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "4px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "button-group/pressed-corner/s",
+          "property": "Pressed inner corner",
+          "aspect": "shape",
+          "variant": "connected, size s",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "4dp",
+            "url": "https://m3.material.io/components/button-groups/specs",
+            "section": "Tokens & specs · Button group connected - Size - Small · Pressed inner corner",
+            "read": "2026-11-29"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "CornerExtraSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "4px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "button-group/pressed-corner/xl",
+          "property": "Pressed inner corner",
+          "aspect": "shape",
+          "variant": "connected, size xl",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/button-groups/specs",
+            "section": "Tokens & specs · Button group connected - Size - Xlarge · Pressed inner corner",
+            "read": "2026-11-29"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "CornerLarge",
+            "engines": null,
+            "resolved": {
+              "radius": "16px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "button-group/pressed-corner/xs",
+          "property": "Pressed inner corner",
+          "aspect": "shape",
+          "variant": "connected, size xs",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "4dp",
+            "url": "https://m3.material.io/components/button-groups/specs",
+            "section": "Tokens & specs · Button group connected - Size - Xsmall · Pressed inner corner",
+            "read": "2026-11-29"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "CornerExtraSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "4px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "",
           "issue": null
         }
       ]
