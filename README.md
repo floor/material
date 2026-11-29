@@ -179,6 +179,13 @@ Without a leading control, the title starts 16 dp from the edge. Medium and larg
 titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
 `inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
 
+### Split-button chevron alignment
+
+A closed split button offsets its chevron toward the leading edge for optical
+alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
+placement. On `<m-split-button>`, use `chevron-alignment="center"`.
+The chevron is centered while the menu is open.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
@@ -1072,6 +1079,19 @@ What a page meets keeps the name:
 - the `--mtrl-` custom properties;
 - the `m-` tags;
 - the `mtrl.*` cascade layers.
+
+## Maintenance
+
+material is maintained by AI coding agents under the project owner's review. Every change
+goes through review and testing by agents from a different lab than its author, and by CI.
+
+- A reported defect is reproduced in a browser outside any website.
+- A confirmed defect is fixed in a patch release with the check that reproduces it, or in the next
+  minor when the fix changes a component's look, with an option that keeps the old look.
+- There is no response-time commitment.
+
+The commitments behind that are in [CHARTER.md](CHARTER.md). To contribute, see
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Contributing
 

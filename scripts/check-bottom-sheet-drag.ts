@@ -185,16 +185,15 @@ try {
     return { expanded, partial, span: expanded - partial };
   });
 
-  const drag = async (toY: number, ms: number) => {
+  const drag = async (deltaY: number, ms: number) => {
     const steps = Math.max(2, Math.round(ms / 16));
     const start = await handleCenter();
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     for (let step = 1; step <= steps; step += 1) {
-      await page.mouse.move(start.x, start.y + (toY - start.y) * (step / steps));
+      await page.mouse.move(start.x, start.y + deltaY * (step / steps));
       if (ms > 0) await page.waitForTimeout(ms / steps); // stays: pointer pacing inside a drag
     }
-    return start;
   };
 
   const settled = async () => {
@@ -213,7 +212,7 @@ try {
     await mount(api, variant, "partial");
     const before = await read();
     assert(before.height > 100, `${api} ${variant} partial has no height`);
-    await drag((await handleCenter()).y - 100, 180);
+    await drag(-100, 180);
     const during = await read();
     assert(during.top < before.top - 60, `${api} ${variant} does not follow an upward drag (${before.top} -> ${during.top})`);
     await settled();
@@ -223,8 +222,10 @@ try {
 
     await mount(api, variant, "expanded");
     const distances = await gap();
+    // Restoring the expanded height can start a spring that moves the handle.
+    await settle(page);
     assert(distances.span > 120, `${api} ${variant} anchors are ${distances.span}px apart`);
-    await drag((await handleCenter()).y + distances.span + 80, 2200);
+    await drag(distances.span + 80, 2200);
     await settled();
     assert.equal((await read()).state, "hidden", `${api} ${variant} drag past partial settled ${(await read()).state}`);
 
