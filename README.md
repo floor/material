@@ -843,7 +843,11 @@ const policy = window.trustedTypes.createPolicy('app', {
 configureHTML({ sanitize: (html) => policy.createHTML(html) });
 ```
 
-The policy sees every string, the library's own icons included; a `TrustedHTML` value passed as an icon or content skips it. With no policy set, markup is written as it is. Text options, such as a button's `text`, never go through `innerHTML`.
+The policy sees every non-empty string, the library's own icons included. With a policy set, any other value except `null` and `undefined` is converted to text once and passed through it. `null`, `undefined` and the empty string clear the element and do not reach the policy.
+
+A `TrustedHTML` recognised by `trustedTypes.isHTML`, and whatever the policy returns, are written as they are. Without one, markup is written as it is. Text options, such as a button's `text`, never go through `innerHTML`.
+
+Trust is the page's `trustedTypes.isHTML` check, read at each call: a `TrustedHTML` that check recognises, a polyfill's included, is written as it is; a lookalike gains no trust. A same-origin frame's `TrustedHTML` is recognised and written as it is under `require-trusted-types-for 'script'` (measured: it assigns; a plain string throws). The policy covers markup that arrives as data, not script already running in the page or its frames.
 
 These attributes are markup. With no policy set they are written as HTML, in the browser and when the server entry or one of the four bridges renders the element. An avatar attribute is not a person's name or an image URL.
 
