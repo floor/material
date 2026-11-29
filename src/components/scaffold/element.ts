@@ -62,6 +62,51 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
     `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
 };
 
+/** The same cells as the string, built with DOM calls. */
+const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElement => {
+  const layout = layoutOf(options.layout ?? null);
+  const side = sideOf(options.supporting);
+  const slot = (name: string): HTMLElement => {
+    const node = doc.createElement("slot");
+    node.setAttribute("name", name);
+    return node;
+  };
+  const regionNode = (name: string): HTMLElement => {
+    const node = doc.createElement("div");
+    node.className = `${BLOCK}__${name}`;
+    node.append(slot(name));
+    return node;
+  };
+  const cell = (name: ScaffoldPane): HTMLElement => {
+    const node = doc.createElement("div");
+    node.className = `${BLOCK}__pane ${BLOCK}__pane--${name}`;
+    node.setAttribute("tabindex", "-1");
+    node.setAttribute("role", "group");
+    node.setAttribute("aria-label", options.labels?.[name] ?? paneLabel(name));
+    node.append(slot(name));
+    return node;
+  };
+  const block = (name: string, children: Node[]): HTMLElement => {
+    const node = doc.createElement("div");
+    node.className = `${BLOCK}__${name}`;
+    node.append(...children);
+    return node;
+  };
+  const root = doc.createElement("div");
+  root.className = BLOCK;
+  root.setAttribute("data-layout", layout);
+  root.setAttribute("data-pane", paneOf(layout, options.pane));
+  if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
+  root.append(
+    regionNode("leading"),
+    regionNode("top"),
+    block("area", [block("panes", [block("grid", [block("state", []), ...paneOrder(layout, side).map(cell)])])]),
+    regionNode("trailing"),
+    regionNode("bottom"),
+  );
+  return root;
+};
+
 /**
  * The rule that puts an app bar in the `top` region in the flow, so the panes
  * start under it: the bar lies over its container otherwise. It is a rule of
@@ -289,9 +334,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       let tree = root.querySelector<HTMLElement>(`.${BLOCK}[data-layout="${layout}"]`);
       if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${BLOCK}__pane--${name}`))) {
         root.querySelector(`.${BLOCK}`)?.remove();
-        const made = document.createElement("template");
-        made.innerHTML = scaffoldTree({ layout, supporting: this.getAttribute("supporting"), pane: this.getAttribute("pane") });
-        tree = made.content.firstElementChild as HTMLElement;
+        tree = placeTree(this.ownerDocument, { layout, supporting: this.getAttribute("supporting"), pane: this.getAttribute("pane") });
         root.append(tree);
       }
       this.#tree = tree;
