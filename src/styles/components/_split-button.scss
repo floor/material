@@ -95,7 +95,9 @@ $gap: 2px;
       // The leading button: an outer pill edge, an inner corner facing its
       // neighbour
       .#{$component}__leading {
-        padding-inline: map.get($spec, "lead-start") map.get($spec, "lead-end");
+        padding-inline:
+          var(--#{$button}-toolbar-padding, #{map.get($spec, "lead-start")})
+          var(--#{$button}-toolbar-padding, #{map.get($spec, "lead-end")});
         // Compose SplitButtonDefaults.LeadingButtonMinWidth
         min-width: 48px;
       }

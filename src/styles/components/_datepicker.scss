@@ -81,6 +81,12 @@ $component: '#{base.$prefix}-datepicker';
     border-radius: v.shape('extra-large'); box-shadow: v.elevation('level-3');
     &::backdrop { background: t.alpha('scrim', 0.32); }
   }
+  @include m.high-contrast {
+    &__calendar:not(.#{$component}--fullscreen) {
+      @include m.high-contrast-edge;
+    }
+  }
+
   &--modal { position: fixed; inset: 0; margin: auto; }
   // Full screen (m3.material.io: recommended on compact screens; the range picker's
   // form): the whole viewport, no corners, level 0 (range-selection.container tokens).

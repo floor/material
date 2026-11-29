@@ -29,6 +29,7 @@ import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
 export type TextFieldElementComponent = TextFieldComponent & {
@@ -37,6 +38,7 @@ export type TextFieldElementComponent = TextFieldComponent & {
 };
 
 const passwordFields = new WeakSet<HTMLElement>();
+const upgradedText = new WeakSet<HTMLElement>();
 const passwordType = (type: unknown): boolean =>
   typeof type === "string" && type.trim().toLowerCase() === "password";
 
@@ -48,6 +50,14 @@ const acceptsState = (host: HTMLElement, component: TextFieldElementComponent | 
     passwordFields.add(host);
   }
   return !passwordFields.has(host);
+};
+
+const canKeepText = (host: HTMLElement, input: HTMLInputElement | HTMLTextAreaElement): boolean => {
+  if (input.getAttribute(TEXT_ORIGIN) === "protected" || passwordType(input.type) || passwordType(input.getAttribute("type"))) {
+    passwordFields.add(host);
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(host, "type");
+  return (!descriptor || typeof descriptor.value === "string") && acceptsState(host, null);
 };
 
 const create = (config: TextFieldConfig): TextFieldElementComponent => {
@@ -168,17 +178,21 @@ const textFieldSpec = {
       state: true,
     },
   },
+  keep: keepingText(canKeepText, host => { upgradedText.add(host); }),
   form: {
     value: (c) => c.getValue(),
     control: (c) => c.input,
     events: ["input", "change"],
     activate: (c) => c.input.focus(),
-    state: (c, host) => acceptsState(host, c) ? c.getValue() : null,
+    state: (c, host) => acceptsState(host, c) && !upgradedText.has(host) ? c.getValue() : null,
     acceptsState,
     restore: (c, state) => void c.setValue(state),
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
-  setup: (_host, c) => {
+  setup: (host, c) => {
+    // The rendered input records its original type before any script can
+    // switch it. The marker also distinguishes older markup at upgrade.
+    c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");
     // The inner input's native `input` event is composed and would reach the
     // page beside the element's own: it stops at the shadow root.
     const stop = (event: Event): void => event.stopPropagation();

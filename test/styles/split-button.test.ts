@@ -129,9 +129,10 @@ describe('split button stylesheet', () => {
   });
 
   test('the leading and trailing spaces come from the tokens', () => {
-    const leading: Record<string, string> = { xs: '12px 10px', s: '16px 12px', m: '24px 24px', l: '48px 48px', xl: '64px 64px' };
-    for (const [size, padding] of Object.entries(leading)) {
-      expect(value(`.mtrl-split-button--${size} .mtrl-split-button__leading`, 'padding-inline')).toBe(padding);
+    const leading = { xs: [12, 10], s: [16, 12], m: [24, 24], l: [48, 48], xl: [64, 64] };
+    for (const [size, [start, end]] of Object.entries(leading)) {
+      expect(value(`.mtrl-split-button--${size} .mtrl-split-button__leading`, 'padding-inline'))
+        .toBe(`var(--mtrl-button-toolbar-padding, ${start}px) var(--mtrl-button-toolbar-padding, ${end}px)`);
     }
     const trailing: Record<string, string> = { xs: '13px', s: '13px', m: '15px', l: '29px', xl: '43px' };
     for (const [size, padding] of Object.entries(trailing)) {

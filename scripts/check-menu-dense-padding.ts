@@ -86,8 +86,9 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
     const doc = document;
     const settle = () => Promise.all([document.fonts.ready]).then(() =>
       new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const previousDirection = doc.body.dir;
-    doc.body.dir = dir;
+    // Leave no dir attribute behind on the shared page when there was none.
+    const previousDirection = doc.body.getAttribute("dir");
+    doc.body.setAttribute("dir", dir);
     let serial = 0;
     const openerFor = (): HTMLButtonElement => {
       const opener = doc.createElement("button");
@@ -206,7 +207,8 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
       await settle();
     }
     doc.body.querySelectorAll("m-menu").forEach(host => host.remove());
-    doc.body.dir = previousDirection;
+    if (previousDirection === null) doc.body.removeAttribute("dir");
+    else doc.body.setAttribute("dir", previousDirection);
     return rows;
   }, { mode, dir, icon, longLabel });
 
@@ -216,7 +218,8 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     const api = (window as unknown as MtrlWindow).mtrl;
     const doc = document;
     const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    doc.body.dir = dir;
+    (window as unknown as { __submenuPreviousDir?: string | null }).__submenuPreviousDir = doc.body.getAttribute("dir");
+    doc.body.setAttribute("dir", dir);
     const opener = doc.createElement("button");
     opener.textContent = "Submenu opener";
     opener.style.cssText = "position:fixed;inset-inline-start:0;inset-block-start:0;opacity:0;pointer-events:none";
@@ -316,7 +319,9 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
       trigger: null,
     };
     (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu?.();
-    document.body.dir = "";
+    const previous = (window as unknown as { __submenuPreviousDir?: string | null }).__submenuPreviousDir;
+    if (previous === null || previous === undefined) document.body.removeAttribute("dir");
+    else document.body.setAttribute("dir", previous);
     return row;
   }, { dir });
   return { ...row, mode, dir, trigger: point.trigger } as Row;

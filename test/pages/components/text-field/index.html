@@ -66,12 +66,16 @@
     </form>
     <output id="reconnect-measure" aria-live="polite"></output>
   </section>
+  <div id="upgrade-example"></div>
 </main>
 <script type="module">
   import { createTextField } from "../../../../dist/index.js";
   import "../../../../dist/elements/css/text-field.js";
   import { defineTextField } from "../../../../dist/elements/text-field.js";
 
+  import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
+
+  upgradeFormScenario(document.getElementById("upgrade-example"), "text-field");
   defineTextField();
   const stateField = document.getElementById("form-state-field");
   const stateForm = document.getElementById("form-state-example");
