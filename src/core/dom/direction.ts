@@ -86,17 +86,36 @@ const noop = (): void => {};
  */
 const waiting = new Set<WeakRef<Seen>>();
 
-/** A pass over the waiting roots is on its way. */
-let passing = false;
+/** When the pass that is on its way was posted, by the clock; 0 when none is. */
+let posted = 0;
 
-/** Checks every waiting root once: a connected one is read, a read or destroyed one dropped. */
+/**
+ * How long a posted pass may take to come, in milliseconds, before a callback
+ * does it itself. A message normally arrives within the turn; one this late
+ * was lost, or is held up behind long tasks.
+ */
+const LATE = 200;
+
+/**
+ * Checks the waiting roots: a connected one is read, a read or destroyed one
+ * dropped. A listener told of a root's direction may mount another root the
+ * pass has already checked, in a tree no record comes from: the pass goes
+ * round again until it reads nothing, so that root does not wait for a change
+ * from outside.
+ */
 const checkWaiting = (): void => {
-  passing = false;
-  waiting.forEach((entry) => {
-    const element = entry.deref();
-    if (element?._m === 1 && element.isConnected) readFactory(element);
-    if (element?._m !== 1) waiting.delete(entry);
-  });
+  posted = 0;
+  for (let read = true; read; ) {
+    read = false;
+    waiting.forEach((entry) => {
+      const element = entry.deref();
+      if (element?._m === 1 && element.isConnected) {
+        readFactory(element);
+        read = true;
+      }
+      if (element?._m !== 1) waiting.delete(entry);
+    });
+  }
 };
 
 /**
@@ -106,18 +125,21 @@ const checkWaiting = (): void => {
  * pass follows a burst of changes, whatever their number, so a pool of
  * components kept detached costs a callback one message and no check; a
  * change that comes after the pass starts the next. A root that connects
- * before the pass runs is read by it, and a listener the pass calls may mount
- * or destroy other roots: the set is read as it then stands.
+ * before the pass runs is read by it.
  *
  * A message channel carries the pass, not a timer: a test that counts its
  * pending timers, or holds them with a fake clock, must not find the
  * library's among them. It is closed when the pass runs, so nothing is left
- * open. Without one, the callback checks the roots itself.
+ * open. Without one, the callback checks the roots itself; and so does a
+ * callback that finds the posted pass late, so one lost message cannot hold
+ * back every pass after it. A message that still comes after that finds
+ * nothing to read.
  */
 const finishWaiting = (): void => {
-  if (passing) return;
-  if (typeof MessageChannel !== "function") return checkWaiting();
-  passing = true;
+  const now = Date.now();
+  if (posted && now - posted < LATE) return;
+  if (posted || typeof MessageChannel !== "function") return checkWaiting();
+  posted = now;
   const { port1, port2 } = new MessageChannel();
   port1.onmessage = () => {
     port1.close();

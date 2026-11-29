@@ -11,7 +11,10 @@
  *   asserted, because that is the pass's timing and not its result;
  * - the same on a page that holds forms named `_f` and `_d`, the names
  *   3.16.12 kept its state under on the document;
- * - with no `MessageChannel`, the change's callback reads it.
+ * - with no `MessageChannel`, the change's callback reads it;
+ * - a listener told of that component's direction mounts another waiting
+ *   component the pass has already checked, in the same shadow tree or in a
+ *   second one nobody watches: both are read with no change from outside.
  *
  * `--skip-missing-webkit` is the explicit local escape for a machine without
  * WebKit; CI must run both.
@@ -21,7 +24,7 @@ import { resolve } from "node:path";
 import { webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 
-const bundle = await Bun.build({ entrypoints: [resolve("src/components/button/index.ts")], target: "browser", format: "esm" });
+const bundle = await Bun.build({ entrypoints: [resolve("scripts/direction-late-mount-entry.ts")], target: "browser", format: "esm" });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
 
@@ -33,7 +36,8 @@ const server = Bun.serve({
     return new Response(
       `<!doctype html><html><body>
 <script type="module">
-import { createButton } from "/button.js";
+import "/button.js";
+const { createButton, onDirectionChange } = window.lib;
 const errors = [];
 window.addEventListener("error", (event) => errors.push(event.message));
 const RealChannel = window.MessageChannel;
@@ -80,6 +84,39 @@ window.lateMount = async ({ pool = 0, forms = [], channel = true }) => {
   named.forEach((form) => form.remove());
   return { thrown, errors: [...errors], beforeChange, onCallback, afterTask, idle };
 };
+// A listener that mounts, during the pass, a waiting root the pass has already checked.
+// The earlier root was created first, so it is checked before the trigger; 40 more wait behind them.
+window.reentrant = async (secondTree) => {
+  errors.length = 0;
+  const shadowed = () => {
+    const host = document.createElement("div");
+    const inner = document.createElement("div");
+    inner.dir = "rtl";
+    host.attachShadow({ mode: "closed" }).append(inner);
+    document.body.append(host);
+    return { host, inner };
+  };
+  const first = shadowed();
+  const second = secondTree ? shadowed() : first;
+  const earlier = createButton({ text: "Earlier" });
+  const trigger = createButton({ text: "Trigger" });
+  const fillers = [];
+  for (let i = 0; i < 40; i++) fillers.push(createButton({ text: "Filler" }));
+  await tasks(3);
+  const stop = onDirectionChange(trigger.element, () => second.inner.append(earlier.element));
+  first.inner.append(trigger.element);
+  // Two observed document changes, one microtask apart; then nothing.
+  document.body.append(document.createElement("i"));
+  await Promise.resolve();
+  document.body.append(document.createElement("i"));
+  await tasks(10);
+  const result = { errors: [...errors], trigger: rtl(trigger), earlier: rtl(earlier), earlierConnected: earlier.element.isConnected };
+  stop();
+  [earlier, trigger, ...fillers].forEach((component) => component.destroy());
+  first.host.remove();
+  second.host.remove();
+  return result;
+};
 window.ready = true;
 </script></body></html>`,
       { headers: { "Content-Type": "text/html" } },
@@ -95,6 +132,21 @@ const run = async (page: Page, engine: string): Promise<void> => {
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   const lateMount = (options: Options): Promise<Result> =>
     page.evaluate((options) => (window as unknown as { lateMount: (options: Options) => Promise<Result> }).lateMount(options), options);
+
+  // First, and both measured before either is asserted, so that a run against
+  // another copy of the module shows the two of them whatever stops it later.
+  type Reentrant = { errors: string[]; trigger: boolean; earlier: boolean; earlierConnected: boolean };
+  const reentrant: Array<[string, Reentrant]> = [];
+  for (const secondTree of [false, true]) {
+    const where = secondTree ? "in a second shadow tree nobody watches" : "in the same shadow tree";
+    const result = await page.evaluate((secondTree) => (window as unknown as { reentrant: (second: boolean) => Promise<Reentrant> }).reentrant(secondTree), secondTree);
+    console.log(`MEASURE ${engine}, a listener mounts a checked root ${where}: trigger read=${result.trigger}, the mounted root read=${result.earlier}`);
+    reentrant.push([where, result]);
+  }
+  for (const [where, result] of reentrant) {
+    assert.deepEqual(result, { errors: [], trigger: true, earlier: true, earlierConnected: true },
+      `${engine}: a root a listener mounted during the pass, ${where}, was not read on an idle page (${JSON.stringify(result)})`);
+  }
 
   const cases: Array<[string, Options]> = [
     ["alone", {}],

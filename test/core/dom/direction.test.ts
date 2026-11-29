@@ -471,7 +471,7 @@ describe("a factory root inside a shadow tree", () => {
     release();
   });
 
-  test("beside a pool kept detached, a callback checks none and one pass between tasks checks each once", async () => {
+  test("beside a pool kept detached, a callback checks none and one pass between tasks checks them all", async () => {
     const { other, inner, pool, late, release } = await pooled();
     const checks = countChecks([...pool, late]);
     const channel = holdChannel();
@@ -492,24 +492,27 @@ describe("a factory root inside a shadow tree", () => {
       expect(channel.held.length).toBe(1);
       expect(channel.open()).toBe(1);
 
-      // The pass: each root checked once, the late one read, the channel closed.
+      // The pass: each root checked once and the late one read; then, because
+      // it read one, the 300 that still wait once more, for what a listener
+      // may have mounted behind it. The channel is closed.
       expect(channel.run()).toBe(1);
       expect(marks(late)).toBe("mtrl-rtl");
-      expect(checks.count()).toBe(301);
+      expect(checks.count()).toBe(301 + 300);
       expect(channel.open()).toBe(0);
 
       // The next change starts the next pass: 300 roots still wait.
       other.body.append(other.createElement("i"));
       await settled();
       expect(channel.held.length).toBe(1);
+      // It reads nothing, so it goes round once.
       expect(channel.run()).toBe(1);
-      expect(checks.count()).toBe(301 + 300);
+      expect(checks.count()).toBe(301 + 300 + 300);
       expect(channel.open()).toBe(0);
 
       // No change, no pass.
       await settled();
       expect(channel.held.length).toBe(0);
-      expect(checks.count()).toBe(301 + 300);
+      expect(checks.count()).toBe(301 + 300 + 300);
     } finally {
       channel.restore();
       checks.restore();
@@ -564,15 +567,15 @@ describe("a factory root inside a shadow tree", () => {
     release();
   });
 
-  test("a listener that mounts waiting roots during the pass: the one ahead is read by it, the one behind by the next", async () => {
+  // A listener the pass calls may mount a root the pass has already checked,
+  // where no record reports it. The pass goes round again until it reads
+  // nothing: no change from outside has to come first.
+  test("a listener that mounts waiting roots during the pass, in the same shadow tree: both are read by that pass, with no further change", async () => {
     const { other, inner, pool, release } = await pooled();
     const [behind, trigger, ahead] = [pool[5]!, pool[10]!, pool[20]!];
     const channel = holdChannel();
-    const stop = own.onDirectionChange(trigger, () => {
-      // The pass has checked `behind` already and has not reached `ahead`.
-      inner.append(behind, ahead);
-      other.body.append(other.createElement("i"));
-    });
+    // The pass has checked `behind` already and has not reached `ahead`.
+    const stop = own.onDirectionChange(trigger, () => inner.append(behind, ahead));
     try {
       inner.append(trigger);
       other.body.append(other.createElement("i"));
@@ -580,16 +583,159 @@ describe("a factory root inside a shadow tree", () => {
       expect(channel.run()).toBe(1);
       expect(marks(trigger)).toBe("mtrl-rtl");
       expect(marks(ahead)).toBe("mtrl-rtl");
-      expect(marks(behind)).toBe("");
-
-      // The listener's own change is followed by a pass of its own.
-      await settled();
-      expect(channel.held.length).toBe(1);
-      expect(channel.run()).toBe(1);
       expect(marks(behind)).toBe("mtrl-rtl");
+      // Nothing is owed: the page is idle and stays so.
+      await settled();
+      expect(channel.held.length).toBe(0);
       expect(channel.open()).toBe(0);
     } finally {
       stop();
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a listener that mounts a checked root in a second shadow tree nobody watches: read by that pass", async () => {
+    const { other, inner, pool, release } = await pooled();
+    const [behind, trigger] = [pool[5]!, pool[10]!];
+    // A second closed shadow tree, right to left, that holds no followed root yet.
+    const secondHost = other.createElement("div");
+    const second = secondHost.attachShadow({ mode: "closed" });
+    second.innerHTML = `<div dir="rtl"></div>`;
+    other.body.append(secondHost);
+    await settled();
+    const channel = holdChannel();
+    const stop = own.onDirectionChange(trigger, () => (second.firstElementChild as HTMLElement).append(behind));
+    try {
+      inner.append(trigger);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.run()).toBe(1);
+      expect(marks(trigger)).toBe("mtrl-rtl");
+      expect(marks(behind)).toBe("mtrl-rtl");
+      await settled();
+      expect(channel.held.length).toBe(0);
+    } finally {
+      stop();
+      channel.restore();
+    }
+    release();
+  });
+
+  test("a listener that mounts a root and changes the document: the root is read once, by the pass under way", async () => {
+    const { other, inner, pool, release } = await pooled();
+    const [behind, trigger] = [pool[5]!, pool[10]!];
+    const channel = holdChannel();
+    let told = 0;
+    const stopBehind = own.onDirectionChange(behind, () => { told++; });
+    const stop = own.onDirectionChange(trigger, () => {
+      inner.append(behind);
+      other.body.append(other.createElement("i"));
+    });
+    try {
+      inner.append(trigger);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.run()).toBe(1);
+      expect(marks(behind)).toBe("mtrl-rtl");
+      // The listener's own change is followed by a pass of its own, which finds nothing new.
+      await settled();
+      expect(channel.run()).toBe(1);
+      expect(told).toBe(1);
+      expect(channel.open()).toBe(0);
+    } finally {
+      stop();
+      stopBehind();
+      channel.restore();
+    }
+    release();
+  });
+
+  // A message that never comes must not hold every later pass back: a
+  // callback that finds the pass late does it itself, and the next change
+  // posts a new one.
+  test("a message that is lost: a later change does the pass itself, and the passes go on", async () => {
+    const { other, inner, pool, late, release } = await pooled();
+    const checks = countChecks([...pool, late]);
+    const channel = holdChannel();
+    const realNow = Date.now;
+    let clock = realNow.call(Date);
+    Date.now = () => clock;
+    try {
+      inner.append(late);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.held.length).toBe(1);
+      // The message is dropped: never delivered.
+      channel.held.length = 0;
+
+      // Soon after, a change waits for it still, and checks nothing itself.
+      clock += 20;
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(checks.count()).toBe(0);
+      expect(marks(late)).toBe("");
+      expect(channel.held.length).toBe(0);
+
+      // Late: the callback does the pass.
+      clock += 1000;
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(marks(late)).toBe("mtrl-rtl");
+      expect(checks.count()).toBe(301 + 300);
+      expect(channel.held.length).toBe(0);
+
+      // And the next change posts a pass as before.
+      const early = pool[0]!;
+      inner.append(early);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.held.length).toBe(1);
+      expect(channel.run()).toBe(1);
+      expect(marks(early)).toBe("mtrl-rtl");
+    } finally {
+      Date.now = realNow;
+      channel.restore();
+      checks.restore();
+    }
+    release();
+  });
+
+  test("a message that comes after the callback did its pass finds nothing to do, and holds nothing back", async () => {
+    const { other, inner, pool, late, release } = await pooled();
+    const channel = holdChannel();
+    const realNow = Date.now;
+    let clock = realNow.call(Date);
+    Date.now = () => clock;
+    try {
+      inner.append(late);
+      other.body.append(other.createElement("i"));
+      await settled();
+      const delayed = channel.held.shift()!;
+      clock += 1000;
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(marks(late)).toBe("mtrl-rtl");
+
+      // A new pass is posted for the next change; the old message arrives in between.
+      const early = pool[0]!;
+      inner.append(early);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.held.length).toBe(1);
+      delayed();
+      expect(marks(early)).toBe("mtrl-rtl");
+      expect(channel.run()).toBe(1);
+
+      // Still working after both.
+      const another = pool[1]!;
+      inner.append(another);
+      other.body.append(other.createElement("i"));
+      await settled();
+      expect(channel.run()).toBe(1);
+      expect(marks(another)).toBe("mtrl-rtl");
+    } finally {
+      Date.now = realNow;
       channel.restore();
     }
     release();
@@ -628,7 +774,7 @@ describe("a factory root inside a shadow tree", () => {
       other.body.append(other.createElement("i"));
       await settled();
       expect(marks(late)).toBe("mtrl-rtl");
-      expect(checks.count()).toBe(301);
+      expect(checks.count()).toBe(301 + 300);
     } finally {
       globalThis.MessageChannel = realChannel;
       checks.restore();
