@@ -331,6 +331,13 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
   const controlled = async (page: Page, options: Mount = {}) => {
     await page.clock.install();
     await mount(page, options);
+    // The first ResizeObserver delivery can come after the mount's two
+    // animation frames. Finish the initial snap before intercepting motion.
+    const { selected } = await read(page);
+    await page.waitForFunction(index => {
+      const state = window.fixture.state(index);
+      return state.destination !== null && Math.abs(state.offset - state.destination) < 1;
+    }, selected);
     await page.evaluate(() => window.fixture.stall());
   };
 
