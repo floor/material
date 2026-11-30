@@ -12,10 +12,13 @@ type Kind = (typeof kinds)[number];
 type Mode = "factory" | "factory-top" | "element" | "server" | "pre-upgrade";
 type Phase = "never" | "open" | "closing" | "closed";
 const content = '<button id="inside-first">First in the sheet</button><input id="inside-input" aria-label="Inside input"><button id="inside-last">Last in the sheet</button>';
-const serverMarkup = new Map(kinds.flatMap(kind => variants.map(variant => [
-  `${kind}/${variant}`,
-  renderElement(`m-${kind}`, { id: "sheet", headline: "Sheet", ...(variant === "modal" ? { modal: true } : {}) }, content),
-])));
+const serverMarkup = new Map(kinds.flatMap(kind => variants.flatMap(variant => {
+  const attrs = { id: "sheet", headline: "Sheet", ...(variant === "modal" ? { modal: true } : {}) };
+  return [
+    [`${kind}/${variant}`, renderElement(`m-${kind}`, attrs, content)],
+    [`${kind}/${variant}/headline`, renderElement(`m-${kind}`, attrs)],
+  ];
+})));
 const implementation = String.raw`
 const params = new URLSearchParams(location.search);
 const kind = params.get("kind");
@@ -114,7 +117,7 @@ const server = Bun.serve({
     if (url.pathname === "/blank") return new Response("<!doctype html><body>", { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/fixture.js") return new Response(implementation, { headers: { "Content-Type": "text/javascript" } });
     const sheet = url.searchParams.get("mode")?.match(/^(server|pre-upgrade)$/)
-      ? serverMarkup.get(`${url.searchParams.get("kind")}/${url.searchParams.get("variant")}`) : "";
+      ? serverMarkup.get(`${url.searchParams.get("kind")}/${url.searchParams.get("variant")}${url.searchParams.has("headline-only") ? "/headline" : ""}`) : "";
     return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/dist/styles.css"><link rel="stylesheet" href="/dist/elements/preupgrade.css">
 </head><body><button id="before">Before</button><div id="stage">${sheet}</div><button id="after">After</button>
@@ -267,6 +270,27 @@ async function checkModalLifecycle(page: Page, kind: Kind, key: string): Promise
   // Engines may blur the now-inert focused node at the next style update.
   await page.waitForFunction(() => window.sheetFocus.focus() === "body");
   assert.equal((await tabs(page, key, 1))[0], "after", "Tab after close with the opener gone");
+}
+
+async function checkHeadlineOnly(page: Page, kind: Kind, variant: (typeof variants)[number], key: string): Promise<void> {
+  const label = `${kind} ${variant} without body content`;
+  const url = new URL(server.url);
+  for (const mode of ["pre-upgrade", "server"]) {
+    url.search = new URLSearchParams({ kind, variant, mode, "headline-only": "yes" }).toString();
+    await page.goto(url.href);
+    await page.waitForFunction(() => !!window.sheetFocus);
+    const reading = await page.evaluate(() => {
+      const host = document.getElementById("sheet")!;
+      const surface = host.shadowRoot!.querySelector(".mtrl-bottom-sheet, .mtrl-side-sheet")!;
+      return [host.isConnected, surface.getAttribute("aria-hidden"), surface.getAttribute("inert")];
+    });
+    assert.deepEqual(reading, [true, "true", ""], `${label} ${mode} has an inert surface`);
+    await page.locator("#before").focus();
+    assert.equal((await tabs(page, key, 1))[0], "after", `${label} ${mode} skips the closed sheet`);
+  }
+  await page.evaluate(() => window.sheetFocus.show());
+  assert.deepEqual(await page.evaluate(() => window.sheetFocus.read().surface.slice(1, 3)), ["false", false], label);
+  assert.equal((await tabs(page, key, 1))[0], kind === "bottom-sheet" ? "Expand sheet" : "Close", `${label} first Tab after opening`);
 }
 
 async function checkInertReasons(page: Page): Promise<void> {
@@ -432,6 +456,7 @@ async function run(engine: (typeof engines)[number], context: BrowserContext): P
         if (!report && mode === "factory" && variant === "standard") await checkAppInert(page);
         if (!report && mode === "element" && variant === "modal") await checkModalLifecycle(page, kind, key);
       }
+      if (!report) await checkHeadlineOnly(page, kind, variant, key);
     }
   }
   assert.deepEqual(errors, []);
