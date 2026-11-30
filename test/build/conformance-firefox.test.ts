@@ -56,10 +56,44 @@ describe("conformance Firefox twin", () => {
   });
 
   test("forgives a status flipped by a value inside the length tolerance", () => {
+    const padding = (value: string, status: Status) => ({ ...row(value, status), spec: { value: "4dp" } });
     expect(compareRows(
-      [row("4px", "match")],
-      [row("3.98px", "drift")],
+      [padding("4px", "match")],
+      [padding("3.98px", "drift")],
     )).toEqual([]);
+  });
+
+  test.each([
+    ["button/hit-target-height/filled-s/density-minus-3", "48dp minimum", "48px", "47.98px"],
+    ["navigation-rail/item-hit-width/modal-expanded/rest", "Full rail width", "280px", "280.02px"],
+  ])("keeps a threshold status change on %s", (id, reference, committed, firefox) => {
+    const spec = { value: reference };
+    expect(compareRows([{ ...row(committed), id, spec }], [{ ...row(firefox, "drift"), id, spec }])).toEqual([{
+      id, fields: [{ field: "status.spec", committed: "match", firefox: "drift" }],
+    }]);
+  });
+
+  test("keeps a status change the unchanged reference cannot explain", () => {
+    expect(compareRows([row("39.98px", "match")], [row("40px", "drift")])).toEqual([{
+      id: "button/height", fields: [{ field: "status.spec", committed: "match", firefox: "drift" }],
+    }]);
+  });
+
+  test("reports a reference change and its status inside the length tolerance", () => {
+    expect(compareRows([row()], [{ ...row("39.98px", "drift"), spec: { value: "48dp" } }])).toEqual([{
+      id: "button/height", fields: [
+        { field: "status.spec", committed: "match", firefox: "drift" },
+        { field: "spec.value", committed: "40dp", firefox: "48dp" },
+      ],
+    }]);
+  });
+
+  test("reports a changed hide-delay status within the timer tolerance", () => {
+    const id = "tooltip/hide-delay/plain/after-pointer-exit";
+    const spec = { value: "1500ms" };
+    expect(compareRows([{ ...row("1500ms"), id, spec }], [{ ...row("1525ms", "drift"), id, spec }])).toEqual([{
+      id, fields: [{ field: "status.spec", committed: "match", firefox: "drift" }],
+    }]);
   });
 
   test("keeps reporting a status difference on an identical value", () => {
@@ -75,5 +109,19 @@ describe("conformance Firefox twin", () => {
     const differences = compareRows([resolved("#CCC2DC")], [resolved("#FF0000")]);
     expect(differences).toHaveLength(1);
     expect(differences[0]!.fields[0]!.field).toBe("material.resolved");
+  });
+
+  test("accepts a reordered clone of the resolved colours", () => {
+    const committed = { light: "#625B71", dark: "#CCC2DC", seed: "#4D6357" };
+    const firefox = { seed: "#4D6357", light: "#625B71", dark: "#CCC2DC" };
+    expect(compareRows(
+      [{ ...row(), material: { value: "Secondary", resolved: committed, resolvedEngines: { webkit: committed } } }],
+      [{ ...row(), material: { value: "Secondary", resolved: firefox, resolvedEngines: { webkit: firefox } } }],
+    )).toEqual([]);
+  });
+
+  test("rejects duplicate rows in either matrix", () => {
+    expect(() => compareRows([row(), row("41px")], [row()])).toThrow("Duplicate row id button/height in committed matrix");
+    expect(() => compareRows([row()], [row(), row("41px")])).toThrow("Duplicate row id button/height in Firefox matrix");
   });
 });

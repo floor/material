@@ -47,7 +47,7 @@ function cssValue(value: string): string {
     .replace(/^(-?[\d.]+)px$/, (_, magnitude: string) => `${Math.round(Number(magnitude) * 100) / 100}px`);
 }
 
-function comparable(value: string): string {
+export function comparable(value: string): string {
   const color = colorValue(value);
   if (color) return color;
   const length = /^(-?[\d.]+)\s*(?:px|dp|sp)(?: all corners| corner size)?$/.exec(value);

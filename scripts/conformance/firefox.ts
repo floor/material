@@ -1,15 +1,16 @@
 // scripts/conformance/firefox.ts
 import { join, resolve } from "node:path";
 import { entries } from "./entries";
-import { generateMatrix } from "./matrix";
+import { comparable, generateMatrix } from "./matrix";
 import type { Status } from "./matrix-types";
 
+type Reference = { value: string | null; resolved?: unknown };
 type MatrixRow = {
   id: string;
-  material: { value: string; resolved?: unknown; resolvedEngines?: unknown };
+  material: { value: string; engines?: Record<string, string> | null; resolved?: unknown; resolvedEngines?: unknown };
   status: { spec: Status; compose: Status };
-  spec: { value: string | null };
-  compose: { value: string | null };
+  spec: Reference;
+  compose: Reference;
 };
 type Matrix = { components: { properties: MatrixRow[] }[] };
 type Difference = { id: string; fields: { field: string; committed: string | null; firefox: string | null }[] };
@@ -29,7 +30,11 @@ const HIDE_DELAY_TOLERANCE_MS = 25;
 const HIDE_DELAY_ROW = "tooltip/hide-delay/plain/after-pointer-exit";
 
 const stable = (value: unknown): string | null =>
-  value === undefined ? null : JSON.stringify(value);
+  value === undefined ? null : JSON.stringify(value, (_key, item: unknown) => {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) return item;
+    const record = item as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]));
+  });
 
 const rowFields = (row: MatrixRow) => ({
   "material.value": row.material.value,
@@ -69,10 +74,33 @@ function fieldDiffers(id: string, field: string, committed: string | null, firef
   return lengthsWithin(LENGTH_TOLERANCE_PX, committed, firefox) !== true;
 }
 
+function isExactLengthStatusFlip(left: MatrixRow, right: MatrixRow, source: "spec" | "compose"): boolean {
+  const reference = left[source].value;
+  // Limits, geometry predicates and resolved metrics carry their own statuses.
+  if (reference === null || reference !== right[source].value ||
+      !/^-?\d+(?:\.\d+)?\s*(?:dp|sp|px)$/.test(reference) ||
+      left[source].resolved != null || right[source].resolved != null) return false;
+  const target = comparable(reference);
+  const status = (row: MatrixRow): Status => {
+    const values = [row.material.value, ...Object.values(row.material.engines ?? {})];
+    return values.every(value => comparable(value) === target) ? "match" : "drift";
+  };
+  return left.status[source] === status(left) && right.status[source] === status(right);
+}
+
+function indexRows(rows: readonly MatrixRow[], source: string): Map<string, MatrixRow> {
+  const indexed = new Map<string, MatrixRow>();
+  for (const row of rows) {
+    if (indexed.has(row.id)) throw new Error(`Duplicate row id ${row.id} in ${source} matrix`);
+    indexed.set(row.id, row);
+  }
+  return indexed;
+}
+
 /** Compare the Firefox reading and reference statuses with the committed primary reading. */
 export function compareRows(committed: readonly MatrixRow[], firefox: readonly MatrixRow[]): Difference[] {
-  const expected = new Map(committed.map(row => [row.id, row]));
-  const measured = new Map(firefox.map(row => [row.id, row]));
+  const expected = indexRows(committed, "committed");
+  const measured = indexRows(firefox, "Firefox");
   const differences: Difference[] = [];
   for (const id of new Set([...expected.keys(), ...measured.keys()])) {
     const left = expected.get(id);
@@ -84,18 +112,13 @@ export function compareRows(committed: readonly MatrixRow[], firefox: readonly M
     const leftFields = rowFields(left);
     const rightFields = rowFields(right);
     const fields: Difference["fields"] = [];
-    // A length inside the tolerance can still flip the Firefox-only status
-    // comparison (3.98 px against a 4 dp reference). The status is a
-    // consequence of the tolerated value, not a separate finding; an
-    // identical value with a different status stays reported.
-    const valueDiffers = leftFields["material.value"] !== rightFields["material.value"];
-    const valueWithinTolerance = valueDiffers
-      && !fieldDiffers(left.id, "material.value", leftFields["material.value"], rightFields["material.value"]);
+    const lengthWithinTolerance = left.material.value !== right.material.value &&
+      lengthsWithin(LENGTH_TOLERANCE_PX, left.material.value, right.material.value) === true;
     for (const field of Object.keys(leftFields) as (keyof typeof leftFields)[]) {
-      if (valueWithinTolerance && (field === "status.spec" || field === "status.compose")) continue;
-      if (fieldDiffers(left.id, field, leftFields[field], rightFields[field])) {
-        fields.push({ field, committed: leftFields[field], firefox: rightFields[field] });
-      }
+      if (!fieldDiffers(left.id, field, leftFields[field], rightFields[field])) continue;
+      if (lengthWithinTolerance && (field === "status.spec" || field === "status.compose") &&
+          isExactLengthStatusFlip(left, right, field === "status.spec" ? "spec" : "compose")) continue;
+      fields.push({ field, committed: leftFields[field], firefox: rightFields[field] });
     }
     if (fields.length) differences.push({ id, fields });
   }
