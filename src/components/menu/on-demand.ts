@@ -19,6 +19,8 @@ import type { MenuComponent, MenuConfig, MenuContent, MenuEvents, MenuPosition }
 export type MenuInternalConfig = MenuConfig & {
   /** Prepares the popup's appearance before it is attached or measured. */
   prepareSurface?: (surface: HTMLElement) => void;
+  /** Navigation the opener received while the menu was coming up. */
+  takePendingKeys?: () => readonly KeyboardEvent[] | undefined;
 };
 
 /** createMenu's configuration, except the items, which setItems may replace. */
