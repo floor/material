@@ -9,7 +9,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
-import { mountSheetFocus } from "../../shared/sheet-focus.js";
+import { addSheetDoubleClose, mountSheetFocus } from "../../shared/sheet-focus.js";
 import { readOutline } from "../../shared/forced-colors.js";
 import { createSideSheet } from "../../../../dist/components/side-sheet/index.js";
 import "../../../../dist/elements/css/side-sheet.js";
@@ -78,12 +78,14 @@ scenario(section(main, "States"), {
   },
 });
 
-scenario(section(main, "Keyboard focus"), {
+const keyboard = section(main, "Keyboard focus");
+scenario(keyboard, {
   title: "Tab past a closed sheet",
   lookFor: "Tab from Open to After. Press Enter on Open, then Tab to Close sheet. Escape also closes a modal.",
   expected: "Closed sheets are skipped. A modal returns focus to Open, and the next Tab goes to After even during the exit.",
   mount: (body) => mountSheetFocus(body, "m-side-sheet", createSideSheet),
 });
+addSheetDoubleClose(keyboard, createSideSheet);
 
 </script>
 </body>
