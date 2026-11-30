@@ -233,6 +233,9 @@ $container: "#{base.$prefix}-chips";
             @include d.sides(0, 0, $arm: false);
         }
     }
+    // Standalone primary actions keep their 48px target. Chip sets allocate
+    // block space for both actions from the row gap below.
+    &__action::before { inset-block: -8px; }
     // Use half of the 8px padding before the trailing icon's button. The
     // other half stays on the label side, and the chip keeps its width.
     &__remove, &__trailing-action {
