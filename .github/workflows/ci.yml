@@ -543,7 +543,8 @@ jobs:
     # label overrides the path filter: a labelled pull request runs every job.
     if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Determinism and Firefox can each use 24 minutes, plus setup and artifact collection.
+    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 60 || 25 }}
     container:
       # Playwright 1.63.0 Noble (linux/amd64). Update this digest with bun.lock.
       image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7' || '' }}
@@ -674,23 +675,55 @@ jobs:
             cp -R "$BROWSER_CHECKOUT/analysis/." analysis/
           fi
       - name: Conformance Firefox twin (nightly)
+        id: firefox_twin
         if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
         shell: bash
         run: |
+          runner=(bun)
           if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
-            cd "$BROWSER_CHECKOUT"
-            exec setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun run conformance-firefox:check
+            cd "${BROWSER_CHECKOUT:?The Firefox twin needs the staged browser checkout}"
+            runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
           fi
-          bun run conformance-firefox:check
+          artifact=analysis/conformance-firefox.json
+          rm -f -- "$artifact"
+          "${runner[@]}" run conformance-firefox:check
+          if [ ! -f "$artifact" ] || [ ! -s "$artifact" ]; then
+            echo "::error::Firefox twin did not write $artifact"
+            exit 1
+          fi
       - name: Collect Firefox twin artifact
-        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && env.BROWSER_CHECKOUT != ''
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        env:
+          FIREFOX_OUTCOME: ${{ steps.firefox_twin.outcome }}
         run: |
-          artifact="$BROWSER_CHECKOUT/analysis/conformance-firefox.json"
-          if [ -f "$artifact" ]; then
-            mkdir -p analysis
-            cp "$artifact" analysis/
+          artifact=analysis/conformance-firefox.json
+          case "$FIREFOX_OUTCOME" in
+            success|failure) ;;
+            *)
+              rm -f -- "$artifact"
+              echo "::error::Firefox twin did not run (outcome: ${FIREFOX_OUTCOME:-missing})"
+              exit 1
+              ;;
+          esac
+          source="${BROWSER_CHECKOUT:-.}/$artifact"
+          if [ ! -f "$source" ] || [ ! -s "$source" ]; then
+            rm -f -- "$artifact"
+            echo "::error::Firefox twin did not write $artifact"
+            exit 1
           fi
+          if [ -n "$BROWSER_CHECKOUT" ]; then
+            mkdir -p analysis
+            cp "$source" "$artifact"
+          fi
+      - name: Firefox twin artifact
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-firefox
+          path: analysis/conformance-firefox.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Browser comparison artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -707,7 +740,6 @@ jobs:
             analysis/conformance-matrix-run1.json
             analysis/conformance-matrix-run2.json
             analysis/conformance-*.log
-            analysis/conformance-firefox.json
             analysis/catalogue-full.json
             analysis/token-catalogue-evidence.json
             analysis/ssr-parity-chromium.json
@@ -718,7 +750,6 @@ jobs:
             analysis/solid-ssr/summary.json
             analysis/solid-ssr/async-*.json
           retention-days: 7
-          if-no-files-found: ignore
 
   # The identity gate of the token catalogue: a data-only change may not move a
   # single byte of the default surface. The step no-ops itself when no
