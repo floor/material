@@ -177,6 +177,39 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     if (!itemTemplate) throw new Error("no slide markup from the carousel renderer");
     return itemTemplate;
   };
+  // Images of slides that left the window, kept with their decoded bitmap in a
+  // bounded set (about one window), so a second pass reuses the picture instead
+  // of showing a blank while it loads again.
+  const KEEP_IMAGES = 24;
+  const kept = new Map<number, HTMLImageElement>();
+  const imageRecord = new WeakMap<HTMLImageElement, number>();
+  const takeImage = (index: number, record: ProtoRecord, like: HTMLImageElement): HTMLImageElement => {
+    const cached = kept.get(index);
+    if (cached) {
+      kept.delete(index);
+      kept.set(index, cached);
+      cached.alt = record.alt;
+      return cached;
+    }
+    const image = like.cloneNode(false) as HTMLImageElement;
+    image.src = record.image;
+    image.alt = record.alt;
+    image.setAttribute("loading", "lazy");
+    imageRecord.set(image, index);
+    return image;
+  };
+  const keepImage = (shell: HTMLElement): void => {
+    const image = shell.querySelector(".mtrl-carousel__image") as HTMLImageElement | null;
+    if (!image) return;
+    const index = imageRecord.get(image);
+    if (index === undefined) return;
+    kept.set(index, image);
+    while (kept.size > KEEP_IMAGES) {
+      const oldest = kept.keys().next().value as number;
+      if (oldest === index) break;
+      kept.delete(oldest);
+    }
+  };
   const shellFor = (index: number) => {
     let shell = shells.get(index);
     if (shell) return shell;
@@ -194,9 +227,11 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     shell.dataset.index = String(index);
     const img = shell.querySelector(".mtrl-carousel__image") as HTMLImageElement | null;
     if (img) {
-      img.src = record.image;
-      img.alt = record.alt;
-      img.setAttribute("loading", "lazy");
+      // The shell's previous picture goes back to the kept set, and this record
+      // takes its own decoded node when one is kept.
+      keepImage(shell);
+      const replacement = takeImage(index, record, img);
+      if (replacement !== img) img.replaceWith(replacement);
     }
     const title = shell.querySelector(".mtrl-carousel__title");
     if (title) title.textContent = record.title;
@@ -214,7 +249,9 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     }
     const scroll = logical + offsetAtStart;
     const keylines = keylinesForScrollOffset(strategy, scroll, finiteMax, false);
-    const first = Math.floor(logical / unit) - 5;
+    // One slide of overscan in the direction of travel; two each side at rest.
+    const lead = velocity > 0 ? 1 : velocity < 0 ? -1 : 0;
+    const first = Math.floor(logical / unit) - 5 + lead;
     const last = first + 13;
     const best = new Map<number, { shell: HTMLElement; distance: number }>();
     const seen = new Set<number>();
@@ -236,6 +273,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       const x = sign() === 1 ? slotLeft : width - slotLeft - strategy.itemSize;
       shell.style.transform = `translateX(${x}px)`;
     container.dataset.position = String(Math.round(position * 1000) / 1000);
+    container.dataset.kept = String(kept.size);
       shell.style.clipPath = inset > 0 ? `inset(0 ${Math.round(inset)}px round 28px)` : "";
       shell.style.opacity = visible <= 0 ? "0" : "";
       const recordIndex = mod(index, count);
@@ -245,6 +283,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     }
     for (const [index, shell] of shells) {
       if (!seen.has(index)) {
+        keepImage(shell);
         shell.remove();
         shells.delete(index);
       }

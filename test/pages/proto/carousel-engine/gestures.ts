@@ -194,6 +194,72 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       assert(sheetOutside > sheetBeforeOutside + 1, name, "touch-sheet-outside", `sheet ${sheetBeforeOutside}->${sheetOutside}`);
       await page.context().close();
     }
+    // 2d. Second pass over the same photographs: the kept pictures mean the
+    // return fling shows no blank while the bytes come again.
+    if (name === "chromium") {
+      const page = await open(browser);
+      await page.selectOption("#count", "20");
+      await page.selectOption("#photos", "1600");
+      await page.waitForTimeout(4000);
+      const context = page.context();
+      const eye = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: false, latency: 40, downloadThroughput: 1.5 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8,
+      });
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      const rect = await at(page, "#engine");
+      const panel = await page.evaluate(() => {
+        const box = document.getElementById("engine")!.getBoundingClientRect();
+        return { x: box.x, y: box.y, width: box.width, height: box.height };
+      });
+      const pass = async (direction: number): Promise<{ frames: number; blank: number; kept: number }> => {
+        const frames: string[] = [];
+        const on = (frame: { data: string; sessionId: number }) => {
+          frames.push(frame.data);
+          cdp.send("Page.screencastFrameAck", { sessionId: frame.sessionId }).catch(() => {});
+        };
+        cdp.on("Page.screencastFrame", on);
+        await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+        await page.mouse.move(rect.x, rect.y);
+        await page.mouse.down();
+        for (let step = 1; step <= 40; step += 1) await page.mouse.move(rect.x + direction * step * 18, rect.y, { steps: 1 });
+        await page.mouse.up();
+        await page.waitForTimeout(900);
+        await cdp.send("Page.stopScreencast");
+        cdp.off("Page.screencastFrame", on);
+        const dark = await eye.evaluate(async ({ frames, panel }) => {
+          const out: number[] = [];
+          for (const data of frames) {
+            const image = new Image();
+            image.src = "data:image/png;base64," + data;
+            await image.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext("2d")!;
+            context.drawImage(image, 0, 0);
+            const k = image.width / window.innerWidth;
+            const px = context.getImageData(panel.x * k + 4, panel.y * k + 4, (panel.width - 8) * k, (panel.height - 8) * k).data;
+            let count = 0;
+            for (let i = 0; i < px.length; i += 4) if (px[i]! < 170) count += 1;
+            out.push(count);
+          }
+          return out;
+        }, { frames, panel });
+        const rest = Math.max(...dark.slice(-6), 1);
+        return { frames: frames.length, blank: dark.filter((count) => count < rest * 0.5).length, kept: await page.evaluate(() => Number((document.getElementById("engine") as HTMLElement).dataset.kept ?? "0")) };
+      };
+      const forward = await pass(-1);
+      const back = await pass(1);
+      console.log(`second pass: forward ${forward.frames} frames, ${forward.blank} blank/half, kept ${forward.kept}; back ${back.frames} frames, ${back.blank} blank/half, kept ${back.kept}`);
+      assert(back.blank <= forward.blank, name, "second-pass-no-worse", JSON.stringify({ forward, back }));
+      assert(back.kept >= 1, name, "second-pass-keeps-pictures", `kept ${back.kept}`);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      await page.context().close();
+    }
     // 3. Large image slides during a fling at 4x CPU, both carousels painted:
     // the screencast's fewest dark pixels per panel against a blank frame.
     // Chromium's screencast only; the other engines take the first two cases.

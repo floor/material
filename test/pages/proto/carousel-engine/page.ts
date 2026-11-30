@@ -105,7 +105,7 @@ const photoRecords = async (count: number, size: "1600" | "3000"): Promise<Array
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  for (let index = 0; index < Math.min(count, 12); index += 1) {
+  for (let index = 0; index < Math.min(count, 24); index += 1) {
     const next = random(index * 977 + Number(size));
     const image = context.createImageData(width, height);
     for (let at = 0; at < image.data.length; at += 4) {
