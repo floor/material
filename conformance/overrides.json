@@ -74,13 +74,19 @@
     }
   },
   "bottom-app-bar/end-padding/no-fab/rest": {
-    "reason": "Compose applies 4 dp end padding when there is no FAB.",
+    "reason": "Compose applies 4 dp end padding when there is no FAB. The diagram states 16 dp beside the FAB and nothing for the no-FAB end; the measured 16 px is the target edge.",
     "compose": {
       "value": "4dp",
       "file": "AppBar.kt",
       "symbol": "BottomAppBarHorizontalPadding",
       "line": 2651,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2651"
+    },
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/toolbars/specs",
+      "section": "Bottom app bar (baseline) \u00b7 Measurements",
+      "read": "2026-11-26"
     }
   },
   "bottom-sheet/corner/modal-partial": {
@@ -196,10 +202,10 @@
     "reason": "The measured fixture fills the available window. The website uses 72 dp in compact windows and 56 dp above 640 dp. The reference choice is pending.",
     "compose": {
       "value": "0dp",
-      "file": "BottomSheet.kt",
-      "symbol": "Expanded anchor",
-      "line": 306,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheet.kt#L306"
+      "file": "SheetDefaults.kt",
+      "symbol": "SheetValue",
+      "line": 498,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L498"
     },
     "spec": {
       "value": "56dp",
@@ -218,14 +224,14 @@
     },
     "compose": {
       "value": "0dp",
-      "file": "BottomSheetScaffold.kt",
-      "symbol": "Expanded anchor",
-      "line": 342,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheetScaffold.kt#L342"
+      "file": "SheetDefaults.kt",
+      "symbol": "SheetValue",
+      "line": 498,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L498"
     }
   },
   "button-group/button-height/connected/s/density-minus-3": {
-    "reason": "The group follows the 28 dp height of its small buttons at density −3.",
+    "reason": "The group follows the 28 dp height of its small buttons at density \u22123.",
     "spec": {
       "value": "28dp",
       "url": "https://m3.material.io/components/button-groups/specs",
@@ -234,7 +240,7 @@
     }
   },
   "button-group/button-height/standard/s/density-minus-3": {
-    "reason": "The group follows the 28 dp height of its small buttons at density −3.",
+    "reason": "The group follows the 28 dp height of its small buttons at density \u22123.",
     "spec": {
       "value": "28dp",
       "url": "https://m3.material.io/components/button-groups/specs",
@@ -246,7 +252,7 @@
     "reason": "The website gives the connected group spacing.",
     "spec": {
       "value": "2dp",
-      "url": "https://m3.material.io/m3/pages/button-groups/specs",
+      "url": "https://m3.material.io/components/button-groups/specs",
       "section": "Measurements",
       "read": "2026-11-26"
     }
@@ -254,9 +260,9 @@
   "button-group/item-size/standard/rest": {
     "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
     "spec": {
-      "value": "Present",
+      "value": null,
       "url": "https://m3.material.io/components/button-groups/specs",
-      "section": "Measurements",
+      "section": "Configurations",
       "read": "2026-11-26"
     },
     "compose": {
@@ -270,9 +276,9 @@
   "button-group/item-variant/standard/rest": {
     "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
     "spec": {
-      "value": "Present",
+      "value": null,
       "url": "https://m3.material.io/components/button-groups/specs",
-      "section": "Measurements",
+      "section": "Configurations",
       "read": "2026-11-26"
     },
     "compose": {
@@ -286,9 +292,9 @@
   "button-group/item-width/standard/rest": {
     "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
     "spec": {
-      "value": "Present",
+      "value": null,
       "url": "https://m3.material.io/components/button-groups/specs",
-      "section": "Measurements",
+      "section": "Configurations",
       "read": "2026-11-26"
     },
     "compose": {
@@ -392,7 +398,7 @@
   "button/square-corner/l": {
     "spec": {
       "value": "CornerExtraLarge",
-      "url": "https://m3.material.io/components/common-buttons/specs",
+      "url": "https://m3.material.io/components/buttons/specs",
       "section": "Button corner radius",
       "read": "2026-11-26",
       "resolved": {
@@ -403,7 +409,7 @@
   "button/square-corner/m": {
     "spec": {
       "value": "CornerLarge",
-      "url": "https://m3.material.io/components/common-buttons/specs",
+      "url": "https://m3.material.io/components/buttons/specs",
       "section": "Button corner radius",
       "read": "2026-11-26",
       "resolved": {
@@ -414,7 +420,7 @@
   "button/square-corner/s": {
     "spec": {
       "value": "CornerMedium",
-      "url": "https://m3.material.io/components/common-buttons/specs",
+      "url": "https://m3.material.io/components/buttons/specs",
       "section": "Button corner radius",
       "read": "2026-11-26",
       "resolved": {
@@ -425,7 +431,7 @@
   "button/square-corner/xl": {
     "spec": {
       "value": "CornerExtraLarge",
-      "url": "https://m3.material.io/components/common-buttons/specs",
+      "url": "https://m3.material.io/components/buttons/specs",
       "section": "Button corner radius",
       "read": "2026-11-26",
       "resolved": {
@@ -436,7 +442,7 @@
   "button/square-corner/xs": {
     "spec": {
       "value": "CornerMedium",
-      "url": "https://m3.material.io/components/common-buttons/specs",
+      "url": "https://m3.material.io/components/buttons/specs",
       "section": "Button corner radius",
       "read": "2026-11-26",
       "resolved": {
@@ -664,7 +670,13 @@
     }
   },
   "carousel/density/multi-browse/minus-one": {
-    "reason": "The references give no density-specific carousel height."
+    "reason": "The rule reduces overall height by 4 dp per step; the carousel page states no base height.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+      "section": "Density",
+      "read": "2026-11-30"
+    }
   },
   "carousel/inline-padding/centered-hero/rest": {
     "reason": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
@@ -836,7 +848,7 @@
     }
   },
   "carousel/small-item-width/centered-hero/opening": {
-    "reason": "The website specifies a 40–56 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
+    "reason": "The website specifies a 40\u201356 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
     "spec": {
       "value": "40dp minimum",
       "url": "https://m3.material.io/components/carousel/specs",
@@ -852,7 +864,7 @@
     }
   },
   "carousel/small-item-width/hero/opening": {
-    "reason": "The website specifies a 40–56 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
+    "reason": "The website specifies a 40\u201356 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
     "spec": {
       "value": "40dp minimum",
       "url": "https://m3.material.io/components/carousel/specs",
@@ -888,7 +900,13 @@
     }
   },
   "checkbox/density/minus-one": {
-    "reason": "The references give no density-specific checkbox box size."
+    "reason": "Density applies to container height and padding; the checkbox box is the 18 dp icon token and does not change.",
+    "spec": {
+      "value": "18dp",
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Tokens & specs \u00b7 md.comp.checkbox.container.size",
+      "read": "2026-11-26"
+    }
   },
   "checkbox/focus-ring/default/focus": {
     "reason": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
@@ -1271,8 +1289,8 @@
       "value": "16dp",
       "file": "ListTokens.kt",
       "symbol": "DividerTrailingSpace",
-      "line": 34,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L34-L35"
+      "line": 36,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L36-L37"
     }
   },
   "list/focus/standard": {
@@ -1421,7 +1439,7 @@
     "compose": {
       "value": "132dp / 168dp",
       "file": "ShortNavigationBar.kt",
-      "symbol": "EqualWeight",
+      "symbol": "itemWidth",
       "line": 383,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ShortNavigationBar.kt#L383"
     }
@@ -1538,8 +1556,8 @@
       "value": "336dp",
       "file": "NavigationDrawer.kt",
       "symbol": "NavigationDrawerItem",
-      "line": 1141,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1141"
+      "line": 1123,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1123"
     }
   },
   "navigation-drawer/label-weight/standard/selected": {
@@ -1548,8 +1566,8 @@
       "value": "LabelLarge",
       "file": "NavigationDrawerTokens.kt",
       "symbol": "LabelTextFont",
-      "line": 99,
-      "url": "https://github.com/androidx/androidx/blob/08ec699d/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L99",
+      "line": 106,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L106",
       "resolved": {
         "size": "14sp",
         "weight": "500",
@@ -1582,9 +1600,9 @@
     "compose": {
       "value": "Content-sized target",
       "file": "NavigationItem.kt",
-      "symbol": "NavigationItem",
-      "line": 441,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L441-L458"
+      "symbol": "AnimatedNavigationItem",
+      "line": 439,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L439"
     }
   },
   "navigation-rail/side-padding/modal-expanded/rest": {
@@ -1598,7 +1616,7 @@
     "compose": {
       "value": "0dp",
       "file": "WideNavigationRail.kt",
-      "symbol": "WideNavigationRail",
+      "symbol": "itemExpandedMaxWidth",
       "line": 357,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt#L357"
     }
@@ -1710,13 +1728,19 @@
     }
   },
   "select/field-colour/outlined": {
-    "reason": "The released palette uses a transparent field container.",
+    "reason": "The released palette uses a transparent field container; the outlined text field lists no container role.",
     "compose": {
       "value": "transparent",
       "file": "ExposedDropdownMenu.kt",
       "symbol": "outlinedTextFieldColors",
       "line": 676,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ExposedDropdownMenu.kt#L676"
+    },
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/text-fields/specs",
+      "section": "Outlined text field color",
+      "read": "2026-11-26"
     }
   },
   "select/field-height/outlined": {
@@ -1727,6 +1751,12 @@
       "symbol": "MinHeight",
       "line": 1000,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
+    },
+    "spec": {
+      "value": "56dp",
+      "url": "https://m3.material.io/components/text-fields/specs",
+      "section": "Tokens & specs \u00b7 md.comp.outlined-text-field.container.height",
+      "read": "2026-11-26"
     }
   },
   "select/label-colour/outlined/hover": {
@@ -1812,13 +1842,13 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
+      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
-      "symbol": "DropdownMenuItem",
+      "symbol": "MenuListItemContainerHeight",
       "line": 2166,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
     }
@@ -1828,13 +1858,13 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
+      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
-      "symbol": "DropdownMenuItem",
+      "symbol": "MenuListItemContainerHeight",
       "line": 2166,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
     }
@@ -1844,13 +1874,13 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
+      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
-      "symbol": "DropdownMenuItem",
+      "symbol": "MenuListItemContainerHeight",
       "line": 2166,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
     }
@@ -1860,13 +1890,13 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
+      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
-      "symbol": "DropdownMenuItem",
+      "symbol": "MenuListItemContainerHeight",
       "line": 2166,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
     }
@@ -1943,6 +1973,12 @@
       "symbol": "DefaultIconSizeModifier",
       "line": 219,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Icon.kt#L219"
+    },
+    "spec": {
+      "value": "24dp",
+      "url": "https://m3.material.io/components/text-fields/specs",
+      "section": "Tokens & specs \u00b7 md.comp.outlined-text-field.trailing-icon.size",
+      "read": "2026-11-26"
     }
   },
   "side-sheet/action-row/modal/rest": {
@@ -2094,7 +2130,7 @@
     "compose": {
       "value": "12dp",
       "file": "Snackbar.kt",
-      "symbol": "Snackbar",
+      "symbol": "IconButton",
       "line": 260,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
     }
@@ -2110,7 +2146,7 @@
     "compose": {
       "value": "12dp",
       "file": "Snackbar.kt",
-      "symbol": "Snackbar",
+      "symbol": "IconButton",
       "line": 260,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
     }
@@ -2418,7 +2454,7 @@
     "spec": {
       "value": "3dp solid Secondary at 2dp",
       "url": "https://m3.material.io/components/time-pickers/specs",
-      "section": "Tokens & specs · Focused · Time pickers focused indicator outline offset",
+      "section": "Tokens & specs \u00b7 Focused \u00b7 Time pickers focused indicator outline offset",
       "read": "2026-11-28"
     },
     "compose": {
@@ -2456,7 +2492,7 @@
     "compose": {
       "value": "Present",
       "file": "TimePicker.kt",
-      "symbol": "TimePicker",
+      "symbol": "TimeScroll",
       "line": 423,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L423"
     }
@@ -2513,13 +2549,19 @@
     }
   },
   "tooltip/caret-shape/rich/custom": {
-    "reason": "Compose permits a caller-supplied Shape. The fixture requests an alternate shape.",
+    "reason": "Compose permits a caller-supplied Shape and the fixture requests an alternate shape; the site draws no caret.",
     "compose": {
       "value": "Present",
       "file": "Tooltip.kt",
-      "symbol": "RichTooltip",
+      "symbol": "caretShape",
       "line": 430,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
+    },
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/tooltips/specs",
+      "section": "Rich tooltip",
+      "read": "2026-11-26"
     }
   },
   "tooltip/caret/plain/rest": {
@@ -2527,13 +2569,13 @@
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Anatomy · Plain tooltip",
+      "section": "Anatomy \u00b7 Plain tooltip",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "Absent",
       "file": "Tooltip.kt",
-      "symbol": "PlainTooltip",
+      "symbol": "caretShape",
       "line": 345,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
     }
@@ -2543,13 +2585,13 @@
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Anatomy · Rich tooltip",
+      "section": "Anatomy \u00b7 Rich tooltip",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "Absent",
       "file": "Tooltip.kt",
-      "symbol": "RichTooltip",
+      "symbol": "caretShape",
       "line": 430,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
     }
@@ -2559,7 +2601,7 @@
     "spec": {
       "value": "4dp",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Placement · Plain tooltips · Visual boundary",
+      "section": "Placement \u00b7 Plain tooltips \u00b7 Visual boundary",
       "read": "2026-11-28"
     },
     "compose": {
@@ -2617,15 +2659,15 @@
     "spec": {
       "value": "1",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Behavior · Only display one tooltip at a time",
+      "section": "Behavior \u00b7 Only display one tooltip at a time",
       "read": "2026-11-28"
     },
     "compose": {
       "value": "1",
-      "file": "BasicTooltip.kt",
-      "symbol": "BasicTooltipState",
-      "line": 23,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L23"
+      "file": "internal/BasicTooltip.kt",
+      "symbol": "BasicTooltipStateImpl",
+      "line": 369,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L369"
     }
   },
   "tooltip/subhead/rich/rest": {
@@ -2645,7 +2687,13 @@
     }
   },
   "tooltip/transition-duration/plain": {
-    "reason": "The references give no CSS transition duration for a plain tooltip."
+    "reason": "The references give no CSS transition duration for a plain tooltip; the measured 150 ms is the library's own.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+      "section": "Suggested easing and duration pairs",
+      "read": "2026-11-30"
+    }
   },
   "top-app-bar/large-flexible/expressive/rest": {
     "reason": "The probe requests the expressive configuration in the small-bar fixture.",

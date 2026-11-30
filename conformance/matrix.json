@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "material": "3.17.0-next.7",
-  "commit": "89890eafab85da3b94d42d65d222fcbd73d78805",
-  "measured": "2026-11-27",
+  "material": "3.17.0-next.6",
+  "commit": "0589e0d11a2470c121ce18136a98f846f65f8568",
+  "measured": "2026-11-30",
   "references": {
     "spec": {
       "name": "Material 3 specification",
@@ -750,8 +750,8 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/toolbars/specs",
+            "section": "Bottom app bar (baseline) · Measurements",
             "read": "2026-11-26"
           },
           "compose": {
@@ -769,7 +769,7 @@
             "spec": "no-value",
             "compose": "drift"
           },
-          "note": "Compose applies 4 dp end padding when there is no FAB.",
+          "note": "Compose applies 4 dp end padding when there is no FAB. The diagram states 16 dp beside the FAB and nothing for the no-FAB end; the measured 16 px is the target edge.",
           "issue": null
         }
       ]
@@ -897,7 +897,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -963,37 +963,6 @@
           "issue": null
         },
         {
-          "id": "bottom-sheet/side-clearance/modal/both-references",
-          "property": "Side clearance at 752px",
-          "aspect": "spacing",
-          "variant": "modal",
-          "state": "both-references",
-          "density": 0,
-          "spec": {
-            "value": "56dp",
-            "url": "https://m3.material.io/components/bottom-sheets/specs",
-            "section": "Bottom sheets, window width above 640dp: start/end margin",
-            "read": "2026-11-26"
-          },
-          "compose": {
-            "value": "56dp",
-            "file": "SheetDefaults.kt",
-            "symbol": "SheetMaxWidth",
-            "line": 536,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
-          },
-          "material": {
-            "value": "56px",
-            "engines": null
-          },
-          "status": {
-            "spec": "match",
-            "compose": "match"
-          },
-          "note": "At 752 px a 640 dp sheet leaves 56 px per side, so the site's 56 dp margin and the Compose 640 dp maximum both hold.",
-          "issue": null
-        },
-        {
           "id": "bottom-sheet/side-clearance/standard/above-640",
           "property": "Side clearance at 700px",
           "aspect": "spacing",
@@ -1025,37 +994,6 @@
           "issue": null
         },
         {
-          "id": "bottom-sheet/side-clearance/standard/both-references",
-          "property": "Side clearance at 752px",
-          "aspect": "spacing",
-          "variant": "standard",
-          "state": "both-references",
-          "density": 0,
-          "spec": {
-            "value": "56dp",
-            "url": "https://m3.material.io/components/bottom-sheets/specs",
-            "section": "Bottom sheets, window width above 640dp: start/end margin",
-            "read": "2026-11-26"
-          },
-          "compose": {
-            "value": "56dp",
-            "file": "SheetDefaults.kt",
-            "symbol": "SheetMaxWidth",
-            "line": 536,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
-          },
-          "material": {
-            "value": "56px",
-            "engines": null
-          },
-          "status": {
-            "spec": "match",
-            "compose": "match"
-          },
-          "note": "At 752 px a 640 dp sheet leaves 56 px per side, so the site's 56 dp margin and the Compose 640 dp maximum both hold.",
-          "issue": null
-        },
-        {
           "id": "bottom-sheet/top-clearance/modal/expanded",
           "property": "Top clearance",
           "aspect": "spacing",
@@ -1070,10 +1008,10 @@
           },
           "compose": {
             "value": "0dp",
-            "file": "BottomSheet.kt",
-            "symbol": "Expanded anchor",
-            "line": 306,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheet.kt#L306"
+            "file": "SheetDefaults.kt",
+            "symbol": "SheetValue",
+            "line": 498,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L498"
           },
           "material": {
             "value": "0px",
@@ -1101,10 +1039,10 @@
           },
           "compose": {
             "value": "0dp",
-            "file": "BottomSheetScaffold.kt",
-            "symbol": "Expanded anchor",
-            "line": 342,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheetScaffold.kt#L342"
+            "file": "SheetDefaults.kt",
+            "symbol": "SheetValue",
+            "line": 498,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L498"
           },
           "material": {
             "value": "0px",
@@ -2058,7 +1996,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website specifies a focus ring. Compose defaults to an opacity layer. The reference choice is pending.",
           "issue": null
         },
         {
@@ -2628,7 +2566,7 @@
           "density": 0,
           "spec": {
             "value": "CornerExtraLarge",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2668,7 +2606,7 @@
           "density": 0,
           "spec": {
             "value": "CornerLarge",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2708,7 +2646,7 @@
           "density": 0,
           "spec": {
             "value": "CornerMedium",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2748,7 +2686,7 @@
           "density": 0,
           "spec": {
             "value": "CornerExtraLarge",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2788,7 +2726,7 @@
           "density": 0,
           "spec": {
             "value": "CornerMedium",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -3361,7 +3299,7 @@
           "density": 0,
           "spec": {
             "value": "2dp",
-            "url": "https://m3.material.io/m3/pages/button-groups/specs",
+            "url": "https://m3.material.io/components/button-groups/specs",
             "section": "Measurements",
             "read": "2026-11-26"
           },
@@ -3422,9 +3360,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "Present",
+            "value": null,
             "url": "https://m3.material.io/components/button-groups/specs",
-            "section": "Measurements",
+            "section": "Configurations",
             "read": "2026-11-26"
           },
           "compose": {
@@ -3439,7 +3377,7 @@
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "no-value",
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
@@ -3453,9 +3391,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "Present",
+            "value": null,
             "url": "https://m3.material.io/components/button-groups/specs",
-            "section": "Measurements",
+            "section": "Configurations",
             "read": "2026-11-26"
           },
           "compose": {
@@ -3470,7 +3408,7 @@
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "no-value",
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
@@ -3484,9 +3422,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "Present",
+            "value": null,
             "url": "https://m3.material.io/components/button-groups/specs",
-            "section": "Measurements",
+            "section": "Configurations",
             "read": "2026-11-26"
           },
           "compose": {
@@ -3501,7 +3439,7 @@
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "no-value",
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
@@ -4056,7 +3994,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -4092,7 +4030,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -4128,7 +4066,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -4431,9 +4369,9 @@
           "density": -1,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
-            "read": "2026-11-26"
+            "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+            "section": "Density",
+            "read": "2026-11-30"
           },
           "compose": {
             "value": null,
@@ -4450,7 +4388,7 @@
             "spec": "no-value",
             "compose": "no-value"
           },
-          "note": "The references give no density-specific carousel height.",
+          "note": "The rule reduces overall height by 4 dp per step; the carousel page states no base height.",
           "issue": null
         },
         {
@@ -4974,9 +4912,9 @@
           "state": "rest",
           "density": -1,
           "spec": {
-            "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "value": "18dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Tokens & specs · md.comp.checkbox.container.size",
             "read": "2026-11-26"
           },
           "compose": {
@@ -4991,10 +4929,10 @@
             "engines": null
           },
           "status": {
-            "spec": "no-value",
+            "spec": "match",
             "compose": "no-value"
           },
-          "note": "The references give no density-specific checkbox box size.",
+          "note": "Density applies to container height and padding; the checkbox box is the 18 dp icon token and does not change.",
           "issue": null
         },
         {
@@ -5030,7 +4968,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         }
       ]
@@ -5700,7 +5638,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website specifies a focus ring. Compose defaults to an opacity layer. The reference choice is pending.",
           "issue": null
         },
         {
@@ -6534,7 +6472,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -6998,7 +6936,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website specifies a focus ring. Compose defaults to an opacity layer. The reference choice is pending.",
           "issue": null
         },
         {
@@ -7034,7 +6972,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -7653,8 +7591,8 @@
             "value": "16dp",
             "file": "ListTokens.kt",
             "symbol": "DividerTrailingSpace",
-            "line": 34,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L34-L35"
+            "line": 36,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L36-L37"
           },
           "material": {
             "value": "16px",
@@ -7746,7 +7684,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website specifies a focus ring. Compose defaults to an opacity layer. The reference choice is pending.",
           "issue": null
         },
         {
@@ -17026,7 +16964,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website calls for a visible ring. Compose uses an opacity layer by default and also offers an opt-in inset ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -17076,7 +17014,7 @@
           "compose": {
             "value": "132dp / 168dp",
             "file": "ShortNavigationBar.kt",
-            "symbol": "EqualWeight",
+            "symbol": "itemWidth",
             "line": 383,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ShortNavigationBar.kt#L383"
           },
@@ -17423,8 +17361,8 @@
             "value": "336dp",
             "file": "NavigationDrawer.kt",
             "symbol": "NavigationDrawerItem",
-            "line": 1141,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1141"
+            "line": 1123,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1123"
           },
           "material": {
             "value": "336px",
@@ -17460,8 +17398,8 @@
             "value": "LabelLarge",
             "file": "NavigationDrawerTokens.kt",
             "symbol": "LabelTextFont",
-            "line": 99,
-            "url": "https://github.com/androidx/androidx/blob/08ec699d/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L99",
+            "line": 106,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L106",
             "resolved": {
               "size": "14sp",
               "weight": "500",
@@ -17641,9 +17579,9 @@
           "compose": {
             "value": "Content-sized target",
             "file": "NavigationItem.kt",
-            "symbol": "NavigationItem",
-            "line": 441,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L441-L458"
+            "symbol": "AnimatedNavigationItem",
+            "line": 439,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L439"
           },
           "material": {
             "value": "280px",
@@ -17672,7 +17610,7 @@
           "compose": {
             "value": "0dp",
             "file": "WideNavigationRail.kt",
-            "symbol": "WideNavigationRail",
+            "symbol": "itemExpandedMaxWidth",
             "line": 357,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt#L357"
           },
@@ -17825,7 +17763,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website specifies a focus ring. Compose defaults to an opacity layer. The reference choice is pending.",
           "issue": null
         },
         {
@@ -18049,7 +17987,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "Not covered by the focus-ring ruling. The measured keyboard focus indicator is the 3 px Secondary ring at a 2 px offset, which the library paints; Compose has no outline by default and offers an inset-mode outline. The reference choice stays open.",
+          "note": "Compose attaches an outline in opt-in inset mode. The website specifies a focus ring. The reference choice is pending.",
           "issue": null
         },
         {
@@ -18160,8 +18098,8 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Outlined text field color",
             "read": "2026-11-26"
           },
           "compose": {
@@ -18184,7 +18122,7 @@
             "spec": "no-value",
             "compose": "match"
           },
-          "note": "The released palette uses a transparent field container.",
+          "note": "The released palette uses a transparent field container; the outlined text field lists no container role.",
           "issue": null
         },
         {
@@ -18195,9 +18133,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "value": "56dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Tokens & specs · md.comp.outlined-text-field.container.height",
             "read": "2026-11-26"
           },
           "compose": {
@@ -18212,7 +18150,7 @@
             "engines": null
           },
           "status": {
-            "spec": "no-value",
+            "spec": "match",
             "compose": "match"
           },
           "note": "The released field sets a 56dp minimum height.",
@@ -18452,7 +18390,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18483,7 +18421,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18514,7 +18452,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18545,7 +18483,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18752,9 +18690,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "value": "24dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Tokens & specs · md.comp.outlined-text-field.trailing-icon.size",
             "read": "2026-11-26"
           },
           "compose": {
@@ -18769,7 +18707,7 @@
             "engines": null
           },
           "status": {
-            "spec": "no-value",
+            "spec": "match",
             "compose": "match"
           },
           "note": "The supplied dropdown icon uses the default icon size.",
@@ -19196,7 +19134,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The website specifies a focus ring. Compose defaults to an opacity layer. The reference choice is pending.",
           "issue": null
         },
         {
@@ -19313,7 +19251,7 @@
           "compose": {
             "value": "12dp",
             "file": "Snackbar.kt",
-            "symbol": "Snackbar",
+            "symbol": "IconButton",
             "line": 260,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
           },
@@ -19344,7 +19282,7 @@
           "compose": {
             "value": "12dp",
             "file": "Snackbar.kt",
-            "symbol": "Snackbar",
+            "symbol": "IconButton",
             "line": 260,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
           },
@@ -19989,15 +19927,15 @@
             }
           },
           "material": {
-            "value": "CornerSmall",
+            "value": "CornerMedium",
             "engines": null,
             "resolved": {
-              "radius": "8px"
+              "radius": "12px"
             }
           },
           "status": {
-            "spec": "match",
-            "compose": "match"
+            "spec": "drift",
+            "compose": "drift"
           },
           "note": "",
           "issue": null
@@ -20029,15 +19967,15 @@
             }
           },
           "material": {
-            "value": "CornerExtraSmall",
+            "value": "CornerSmall",
             "engines": null,
             "resolved": {
-              "radius": "4px"
+              "radius": "8px"
             }
           },
           "status": {
-            "spec": "match",
-            "compose": "match"
+            "spec": "drift",
+            "compose": "drift"
           },
           "note": "",
           "issue": null
@@ -20069,15 +20007,15 @@
             }
           },
           "material": {
-            "value": "CornerMedium",
+            "value": "CornerLarge",
             "engines": null,
             "resolved": {
-              "radius": "12px"
+              "radius": "16px"
             }
           },
           "status": {
-            "spec": "match",
-            "compose": "match"
+            "spec": "drift",
+            "compose": "drift"
           },
           "note": "",
           "issue": null
@@ -20282,21 +20220,21 @@
             "read": "2026-11-26"
           },
           "compose": {
-            "value": "0.1",
-            "file": "SplitButton.kt",
-            "symbol": "TrailingButtonStateLayerAlpha",
-            "line": 421,
-            "url": "https://android.googlesource.com/platform/frameworks/support/+/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#421"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
-            "value": "0.1",
+            "value": "0",
             "engines": null
           },
           "status": {
-            "spec": "match",
-            "compose": "match"
+            "spec": "drift",
+            "compose": "no-value"
           },
-          "note": "The website specifies a selected layer over the unchanged container tone. Compose uses pressed opacity underneath the ripple.",
+          "note": "The website specifies a selected layer without changing the container tone and gives no numeric opacity.",
           "issue": null
         },
         {
@@ -26391,7 +26329,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The site calls for a keyboard focus indicator. Compose defaults to an opacity layer on its ripple consumers. The reference choice is pending.",
           "issue": null
         },
         {
@@ -26427,7 +26365,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "The site calls for a keyboard focus indicator. Compose defaults to an opacity layer on its ripple consumers. The reference choice is pending.",
           "issue": null
         },
         {
@@ -27455,7 +27393,7 @@
             "spec": "match",
             "compose": "drift"
           },
-          "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "note": "Material specifies a 3 dp Secondary focus outline at a 2 dp offset. Compose uses an opacity layer by default.",
           "issue": null
         },
         {
@@ -27554,7 +27492,7 @@
           "compose": {
             "value": "Present",
             "file": "TimePicker.kt",
-            "symbol": "TimePicker",
+            "symbol": "TimeScroll",
             "line": 423,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L423"
           },
@@ -27919,14 +27857,14 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/tooltips/specs",
+            "section": "Rich tooltip",
             "read": "2026-11-26"
           },
           "compose": {
             "value": "Present",
             "file": "Tooltip.kt",
-            "symbol": "RichTooltip",
+            "symbol": "caretShape",
             "line": 430,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
           },
@@ -27938,7 +27876,7 @@
             "spec": "no-value",
             "compose": "drift"
           },
-          "note": "Compose permits a caller-supplied Shape. The fixture requests an alternate shape.",
+          "note": "Compose permits a caller-supplied Shape and the fixture requests an alternate shape; the site draws no caret.",
           "issue": null
         },
         {
@@ -27957,7 +27895,7 @@
           "compose": {
             "value": "Absent",
             "file": "Tooltip.kt",
-            "symbol": "PlainTooltip",
+            "symbol": "caretShape",
             "line": 345,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
           },
@@ -27988,7 +27926,7 @@
           "compose": {
             "value": "Absent",
             "file": "Tooltip.kt",
-            "symbol": "RichTooltip",
+            "symbol": "caretShape",
             "line": 430,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
           },
@@ -28314,10 +28252,10 @@
           },
           "compose": {
             "value": "1",
-            "file": "BasicTooltip.kt",
-            "symbol": "BasicTooltipState",
-            "line": 23,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L23"
+            "file": "internal/BasicTooltip.kt",
+            "symbol": "BasicTooltipStateImpl",
+            "line": 369,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L369"
           },
           "material": {
             "value": "1",
@@ -28370,9 +28308,9 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
-            "read": "2026-11-26"
+            "url": "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+            "section": "Suggested easing and duration pairs",
+            "read": "2026-11-30"
           },
           "compose": {
             "value": null,
@@ -28389,7 +28327,7 @@
             "spec": "no-value",
             "compose": "no-value"
           },
-          "note": "The references give no CSS transition duration for a plain tooltip.",
+          "note": "The references give no CSS transition duration for a plain tooltip; the measured 150 ms is the library's own.",
           "issue": null
         }
       ]
