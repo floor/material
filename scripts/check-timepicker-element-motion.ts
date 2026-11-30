@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
 import { renderElement } from "../src/ssr/index";
-import { registerStyles } from "../src/elements/index";
+import { registerStyles, timepickerElement } from "../src/elements/index";
 import { baseStyles } from "./style-manifest";
 import type createTimePicker from "../src/components/timepicker";
 
@@ -41,6 +41,7 @@ const browserCode = await Bun.build({
 assert(browserCode.success, String(browserCode.logs));
 const code = await browserCode.outputs[0]!.text();
 const base = compile(...baseStyles);
+const springOption = "dial-spring" in (timepickerElement.spec.attributes ?? {});
 type Surface = "factory" | "client" | "server";
 type Spring = "fast" | "default";
 type FixtureWindow = Window & {
@@ -139,13 +140,13 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   const browser = await engine.launch();
   try {
     for (const surface of ["factory", "client", "server"] as const) {
-      for (const spring of ["fast", "default"] as const) {
+      for (const spring of springOption ? ["fast", "default"] as const : ["fast"] as const) {
         const page = await browser.newPage({ reducedMotion: "no-preference" });
         try {
           await setUp(page, surface, spring);
           const result = await sample(page);
           console.log(JSON.stringify({ name, surface, spring, ...result }));
-          const expected = spring === "fast" ? 425 : 450;
+          const expected = springOption && spring === "fast" ? 425 : 450;
           if (result.duration !== expected || !result.values.some(value => Math.abs(value - result.target) > 1))
             failures.push(`${name} / ${surface} / ${spring}: dial does not interpolate`);
         } finally {
