@@ -1606,9 +1606,9 @@
     }
   },
   "navigation-rail/side-padding/modal-expanded/rest": {
-    "reason": "Material measures no dialog-body side inset; Compose states no body inset value (the cited expression subtracts the 20 dp item padding and cannot establish a 0 dp body edge).",
+    "reason": "The States section describes the navigation item target spanning the rail. Both references leave the modal-body side inset unspecified.",
     "spec": {
-      "value": "0dp",
+      "value": null,
       "url": "https://m3.material.io/components/navigation-rail/specs",
       "section": "States",
       "read": "2026-11-27"

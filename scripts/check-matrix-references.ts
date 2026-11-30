@@ -1,16 +1,13 @@
 /**
- * `references:check`: every reference in the conformance matrix must point at
- * a source that says what the matrix claims.
+ * `references:check` verifies the matrix's reference coordinates.
  *
  * The 2026-11-30 answer: "Token line and value, section, URL: fail now." A token
- * row must name a symbol that is declared on the cited line with the stored
- * value; every row must carry a canonical m3.material.io URL, a section and a
- * read date. Drifting rows without a public issue are counted and printed, not
- * failed: the issues are the owner's word.
+ * row must name a symbol declared at the pinned URL's line and have a value
+ * supported by the token. A source citation must contain the symbol at its
+ * cited line. Every row needs a public Material URL, section and calendar date.
  *
- * Offline, `COMPOSE_TOKENS_DIR` points at the pinned token directory; without
- * it the files are fetched at the pin and checked against reference.json's
- * SHA-256, as the matrix generator does.
+ * `COMPOSE_TOKENS_DIR` can supply the released tokens offline. Token bytes are
+ * checked against reference.json. Compose source citations use pinned downloads.
  */
 import { join, resolve } from "node:path";
 
@@ -18,25 +15,40 @@ import reference from "../conformance/reference.json";
 import { matrixTokens } from "./conformance/matrix-reference";
 
 type Spec = { value: string | null; url: string; section: string; read: string };
-type Compose = { value: string | null; file: string | null; symbol: string | null; line: number | null };
-type Row = { id: string; spec: Spec; compose: Compose; status: { spec: string; compose: string }; issue: string | null };
+type Compose = { value: string | null; file: string | null; symbol: string | null; line: number | null; url: string };
+type Row = { id: string; aspect: string; spec: Spec; compose: Compose; status: { spec: string; compose: string }; issue: string | null };
 type Matrix = { components: { id: string; properties: Row[] }[] };
 
 const root = resolve(import.meta.dir, "..");
-const urlPatterns = [
-  /^https:\/\/m3\.material\.io\/components\/[a-z0-9-]+\/(?:specs|guidelines)$/,
-  /^https:\/\/m3\.material\.io\/foundations\/interaction\/states\/applying-states$/,
-  /^https:\/\/m3\.material\.io\/foundations\/layout\/grids-spacing\/density$/,
-  /^https:\/\/m3\.material\.io\/styles\/motion\/easing-and-duration\/applying-easing-and-duration$/,
-];
+const sha = reference.reference.compose.commit;
+const kotlin = "compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3";
+const composeBlob = `https://github.com/androidx/androidx/blob/${sha}/${kotlin}/`;
+const composeRaw = `https://raw.githubusercontent.com/androidx/androidx/${sha}/${kotlin}/`;
+const kotlinFile = /^(?:\w+\/)*\w+\.kt$/;
+const componentUrl = /^https:\/\/m3\.material\.io\/components\/([a-z0-9-]+)\/(?:specs|guidelines)$/;
+// Material 3 components index from the 2026-11-19_06-20-01 library snapshot.
+const componentSlugs = new Set([
+  "all-buttons", "app-bars", "badges", "bottom-sheets", "button-groups", "buttons", "cards", "carousel", "checkbox", "chips",
+  "components", "date-pickers", "dialogs", "divider", "extended-fab", "fab-menu", "floating-action-button", "icon-buttons",
+  "lists", "loading-indicator", "menus", "navigation-bar", "navigation-drawer", "navigation-rail", "progress-indicators",
+  "radio-button", "scroll-fields", "search", "segmented-buttons", "side-sheets", "sliders", "snackbar", "split-button",
+  "switch", "tabs", "text-fields", "time-pickers", "toolbars", "tooltips",
+]);
+const otherMaterialUrls = new Set([
+  "https://m3.material.io/foundations/interaction/states/applying-states",
+  "https://m3.material.io/foundations/layout/grids-spacing/density",
+  "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+]);
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 const prefix = /^(?:ColorSchemeKeyTokens|ShapeKeyTokens|ShapeTokens|TypographyKeyTokens|TypographyTokens|TypefaceTokens|ElevationTokens)\./;
+const numericForm = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\.?(dp|px|sp|ms|s|%)|f)?$/i;
 
 function normalise(value: string): string {
-  return value
-    .replace(prefix, "")
-    .replace(/\s+/g, "")
+  const compact = value.replace(prefix, "").replace(/\s+/g, "");
+  const numeric = numericForm.exec(compact);
+  if (numeric) return `${Number(numeric[1])}${numeric[2] ?? ""}`.toLowerCase();
+  return compact
     .replace(/\.dp\b/gi, "")
     .replace(/f$/, "")
     .replace(/(\d)\.0(?=\D|$)/g, "$1")
@@ -44,20 +56,35 @@ function normalise(value: string): string {
 }
 
 /** The value forms a token declaration can carry for the stored reference. */
-function candidates(raw: string, resolved: string, token: string): Set<string> {
-  const role = /^(\w+?)(?:Tracking|LineHeight|Size|Weight)$/.exec(token)?.[1];
+function candidates(raw: string, resolved: string, token: string, typeScale: boolean): Set<string> {
+  const forms = [normalise(raw), normalise(resolved)];
+  if (!forms.some(value => numericForm.test(value))) forms.push(normalise(token));
+  // Type-scale rows carry a named typography role and its resolved metrics.
+  const role = typeScale ? /^(\w+?)(?:Tracking|LineHeight|Size|Weight)$/.exec(token)?.[1] : undefined;
   const shape = /^ShapeTokens\.CornerValue(\w+)$/.exec(raw)?.[1];
   return new Set([
-    normalise(raw), normalise(resolved), normalise(token),
+    ...forms,
     ...(role ? [normalise(role)] : []),
     ...(shape ? [normalise(`Corner${shape}`)] : []),
   ]);
 }
 
-export type ReferenceProblem = { row: string; problem: string };
-export type ReferenceCoverage = { token: number; source: number };
+function isCalendarDate(value: string): boolean {
+  if (!isoDate.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
-/** Token citations check the line and the value; source-file citations check the symbol only. */
+async function fetchSource(path: string): Promise<string[]> {
+  const response = await fetch(`${composeRaw}${path}`, { signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error(`Pinned Compose source ${path} returned HTTP ${response.status}`);
+  return (await response.text()).split(/\r?\n/);
+}
+
+export type ReferenceProblem = { row: string; problem: string };
+export type ReferenceCoverage = { token: number; tokenValues: number; source: number };
+
+/** Check the released token references and the cited lines in Compose source. */
 export async function checkMatrixReferences(): Promise<{ problems: ReferenceProblem[]; coverage: ReferenceCoverage }> {
   const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
   const rows = matrix.components.flatMap(component => component.properties);
@@ -68,23 +95,53 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
   const tokens = await matrixTokens(root, new Set(files.map(file => file.replace(/\.kt$/, ""))));
   const lookup = new Map(tokens.map(token => [`${token.file.replace(/\.kt$/, "")}.${token.token}`, token]));
   const problems: ReferenceProblem[] = [];
-  const coverage: ReferenceCoverage = { token: 0, source: 0 };
+  const coverage: ReferenceCoverage = { token: 0, tokenValues: 0, source: 0 };
+  const sourceCache = new Map<string, Promise<string[]>>();
 
   for (const row of rows) {
-    if (!urlPatterns.some(pattern => pattern.test(row.spec.url))) {
+    const slug = componentUrl.exec(row.spec.url)?.[1];
+    if (slug && !componentSlugs.has(slug)) {
+      problems.push({ row: row.id, problem: `spec.url names an unknown Material component: ${slug}` });
+    } else if (!slug && !otherMaterialUrls.has(row.spec.url)) {
       problems.push({ row: row.id, problem: `spec.url is not a canonical m3.material.io URL: ${row.spec.url}` });
     }
     if (!row.spec.section.trim()) problems.push({ row: row.id, problem: "spec.section is empty" });
-    if (!isoDate.test(row.spec.read)) problems.push({ row: row.id, problem: `spec.read is not an ISO date: ${row.spec.read}` });
-    if (row.compose.value === null) continue;
-    const { file, symbol, line, value } = row.compose;
-    if (!file || !symbol || line === null) continue;
-    if (!tokenFiles.has(file)) {
-      // A Compose source file, not a released token: only the symbol is checked here.
-      coverage.source += 1;
+    if (!isCalendarDate(row.spec.read)) problems.push({ row: row.id, problem: `spec.read is not a real YYYY-MM-DD date: ${row.spec.read}` });
+    const { file, symbol, line, value, url } = row.compose;
+    if (!file) continue;
+    if (!symbol || line === null || !Number.isSafeInteger(line) || line < 1) {
+      problems.push({ row: row.id, problem: `${file} needs a Compose symbol and a positive line number` });
       continue;
     }
-    coverage.token += 1;
+    const [urlPath = "", anchor = "", ...otherFragments] = (typeof url === "string" ? url : "").split("#");
+    if (!tokenFiles.has(file)) {
+      // The pinned URL supplies the subdirectory for citations that store a basename.
+      const path = urlPath.startsWith(composeBlob) ? urlPath.slice(composeBlob.length) : "";
+      if (!kotlinFile.test(path) || (path !== file && !path.endsWith(`/${file}`))) {
+        problems.push({ row: row.id, problem: `compose.url does not identify pinned source file ${file}: ${url}` });
+        continue;
+      }
+      let source = sourceCache.get(path);
+      if (!source) {
+        source = fetchSource(path);
+        sourceCache.set(path, source);
+      }
+      try {
+        const cited = (await source)[line - 1];
+        if (cited === undefined) problems.push({ row: row.id, problem: `${file} has no cited line ${line} for ${symbol}` });
+        else if (!cited.includes(symbol)) problems.push({ row: row.id, problem: `${file}:${line} does not contain ${symbol}` });
+        else coverage.source += 1;
+      } catch (error) {
+        problems.push({ row: row.id, problem: `could not verify ${file}:${line}: ${error instanceof Error ? error.message : String(error)}` });
+      }
+      continue;
+    }
+    const canonicalPath = urlPath === `${composeBlob}tokens/${file}`;
+    const range = /^L(\d+)(?:-L(\d+))?$/.exec(anchor);
+    const validAnchor = otherFragments.length === 0 && range !== null && range[1] === String(line) &&
+      (range[2] === undefined || Number(range[2]) >= line);
+    if (!canonicalPath) problems.push({ row: row.id, problem: `compose.url is not the canonical pinned token URL: ${url}` });
+    if (!validAnchor) problems.push({ row: row.id, problem: `compose.url anchor must start at #L${line}: ${url}` });
     const token = lookup.get(`${file.replace(/\.kt$/, "")}.${symbol}`);
     if (!token) {
       problems.push({ row: row.id, problem: `${file} has no token ${symbol}` });
@@ -94,10 +151,12 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
       problems.push({ row: row.id, problem: `${file}:${line} does not declare ${symbol} (declared at ${token.source})` });
       continue;
     }
-    const forms = candidates(token.raw, token.resolved, token.token);
+    if (canonicalPath && validAnchor) coverage.token += 1;
+    if (value === null) continue;
+    const forms = candidates(token.raw, token.resolved, token.token, file === "TypeScaleTokens.kt" && row.aspect === "typography");
     if (!forms.has(normalise(value))) {
       problems.push({ row: row.id, problem: `${file}:${symbol} is ${token.raw} (${token.resolved}), not ${value}` });
-    }
+    } else coverage.tokenValues += 1;
   }
   return { problems, coverage };
 }
@@ -106,12 +165,13 @@ if (import.meta.main) {
   const { problems, coverage } = await checkMatrixReferences();
   const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
   const rows = matrix.components.flatMap(component => component.properties);
+  const unclean = new Set(problems.map(problem => problem.row));
   const drifting = rows.filter(row => row.status.spec === "drift" || row.status.compose === "drift");
   const unlinked = drifting.filter(row => row.issue === null);
   for (const { row, problem } of problems.slice(0, 40)) console.error(`references: ${row}: ${problem}`);
   if (problems.length > 40) console.error(`references: ${problems.length - 40} more problems`);
-  console.log(`references: token citations ${coverage.token} (line and value checked), source citations ${coverage.source} (symbol only; the value is not checked here)`);
-  console.log(`references: ${rows.length} rows checked, ${rows.length - problems.length} clean`);
+  console.log(`references: token citations ${coverage.token} (URL and line checked, ${coverage.tokenValues} values checked), source citations ${coverage.source} (symbol found at the cited line; value not checked here)`);
+  console.log(`references: ${rows.length} rows checked, ${rows.length - unclean.size} clean`);
   console.log(`references: ${drifting.length} drifting rows, ${unlinked.length} without an issue link`);
   if (problems.length) process.exitCode = 1;
 }
