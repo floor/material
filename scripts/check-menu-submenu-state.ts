@@ -1,0 +1,195 @@
+#!/usr/bin/env bun
+/** Use trusted pointer and keyboard events to follow the vertical menu's shape states. */
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Locator, type Page } from "playwright";
+
+const dist = resolve(process.env.MTRL_MENU_DIST ?? "dist");
+const html = `<!doctype html><html data-theme="baseline" data-theme-mode="light">
+<meta charset="utf-8"><link rel="stylesheet" href="/dist/styles.css">
+<style>
+body { margin: 0; background:#fff; }
+#opener {position:fixed;left:448px;top:24px}
+.mtrl-menu { transition:none !important; }
+</style>
+<button id="opener">Actions</button><main></main><script type="module">
+import {createMenu} from "/dist/components/menu/index.js";
+import {defineMenu} from "/dist/elements/menu.js";
+import "/dist/elements/css/menu.js";
+defineMenu();
+const opener = document.getElementById("opener");
+const holder = document.querySelector("main");
+window.mountMenu = ({form, direction, color, grouped, dense, nested}) => {
+  window.menu?.destroy();
+  holder.replaceChildren();
+  document.documentElement.dir = direction;
+  const items = [
+    {id:"open",text:"Open"}, {id:"rename",text:"Rename"}, {type:"divider"},
+    {id:"export",text:"Export",hasSubmenu:true,submenu:[{id:"pdf",text:"PDF",...(nested ? {hasSubmenu:true,submenu:[{id:"raster",text:"Raster"}]} : {})},{id:"png",text:"PNG"}]},
+    ...(grouped ? [{type:"gap"}] : []), {id:"close",text:"Close"},
+  ];
+  if (form === "factory") {
+    window.menu = createMenu({ opener, variant:"vertical", color, dense, items, width:"180px" });
+    window.parentMenu = window.menu.element;
+  } else {
+    const host = document.createElement("m-menu");
+    host.setAttribute("anchor", "opener");
+    host.setAttribute("variant", "vertical");
+    host.setAttribute("color", color);
+    host.toggleAttribute("dense", dense);
+    const add = (data, parent) => {
+      for (const item of data) {
+        const node = document.createElement("m-menu-item");
+        if (item.type) node.toggleAttribute(item.type, true);
+        else {
+          node.setAttribute("value", item.id);
+          node.setAttribute("label", item.text);
+          if (item.submenu) add(item.submenu, node);
+        }
+        parent.append(node);
+      }
+    };
+    add(items, host);
+    holder.append(host);
+    window.parentMenu = host.component.element;
+  }
+};
+</script>`;
+const server = Bun.serve({hostname:"127.0.0.1",port:0,async fetch(req: Request){
+ const path = new URL(req.url).pathname;
+ if (path === "/") return new Response(html,{headers:{"content-type":"text/html"}});
+ if (!path.startsWith("/dist/")) return new Response(null,{status:404});
+ const filename = resolve(dist, path.slice(6));
+ if (!filename.startsWith(dist+"/") || !await Bun.file(filename).exists()) return new Response(null,{status:404});
+ return new Response(Bun.file(filename),{headers:{"content-type":path.endsWith(".css")?"text/css":"text/javascript"}});
+}});
+
+const rootSelector = ".mtrl-menu:not(.mtrl-menu--submenu)";
+const childSelector = ".mtrl-menu--submenu.mtrl-menu--visible";
+
+const shape = (node: Locator) => node.evaluate(element => {
+  const style = getComputedStyle(element);
+  return [style.borderTopLeftRadius, style.borderTopRightRadius,
+    style.borderBottomRightRadius, style.borderBottomLeftRadius];
+});
+
+const allCorners = (radius: string) => Array<string>(4).fill(radius);
+
+async function open(page: Page, form: string, method: string) {
+  await page.mouse.move(8, 8);
+  await page.evaluate(({form, method}) =>
+    (window as unknown as {mountMenu(config: object): void}).mountMenu({
+      form, direction: "ltr", color: "standard", grouped: true, dense: false, nested: method === "nested",
+    }), {form, method});
+  const parent = page.locator(rootSelector).first();
+  const opener = page.locator("#opener");
+  await opener.click();
+  await parent.waitFor();
+  await page.clock.runFor(450);
+  const trigger = parent.locator('[data-id="export"]');
+  if (method === "hover away") await trigger.hover();
+  else {
+    await trigger.focus();
+    await page.keyboard.press("ArrowRight");
+  }
+  await page.clock.runFor(650);
+  const child = page.locator(childSelector);
+  await child.waitFor();
+  return { parent, child, opener };
+}
+
+async function settle(menu: Locator) {
+  await menu.evaluate(async element => {
+    await Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished));
+  });
+}
+
+async function checkGroups(parent: Locator) {
+  await settle(parent);
+  const corners = await parent.locator(".mtrl-menu__group").evaluateAll(groups => groups.map(element => {
+    const css = getComputedStyle(element);
+    return [css.borderTopLeftRadius, css.borderTopRightRadius,
+      css.borderBottomRightRadius, css.borderBottomLeftRadius];
+  }));
+  assert.deepEqual(corners, [allCorners("8px"), allCorners("8px")], "inactive group corners");
+  const motions = await parent.evaluate(menu => {
+    return [menu, ...menu.querySelectorAll(".mtrl-menu__group")].map(element => {
+      const css = getComputedStyle(element);
+      const index = css.transitionProperty.split(", ").indexOf("border-radius");
+      if (index < 0) return null;
+      const duration = css.transitionDuration.split(", ");
+      const easing = css.transitionTimingFunction.split(/,(?![^(]*\))/).map(value => value.trim());
+      return [duration[index % duration.length], easing[index % easing.length]];
+    });
+  });
+  assert.ok(motions[0], "the parent declares its corner spring");
+  assert.deepEqual(motions.slice(1), [motions[0], motions[0]], "groups use the parent's corner spring");
+}
+
+const engines = { chromium, firefox, webkit };
+const args = process.argv.slice(2);
+const browserNames = args.length ? args : Object.keys(engines);
+const failures: string[] = [];
+try {
+  for (const name of browserNames) {
+    const browser = await engines[name as keyof typeof engines].launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
+      await page.goto(server.url.href);
+      await page.waitForFunction(() => "mountMenu" in window);
+      await page.clock.install();
+      for (const form of ["factory", "element"]) for (const method of [
+        "groups", "Escape", "ArrowLeft", "outside click", "choose item", "hover away", "nested",
+      ]) {
+        const label = `${name} ${form} ${method}`;
+        try {
+          const { parent, child, opener } = await open(page, form, method);
+          assert.equal(await child.evaluate(element => element.matches(".mtrl-menu--active")), true);
+          if (method === "groups") await checkGroups(parent);
+          else {
+            const pdf = child.locator('[data-id="pdf"]');
+            if (method === "outside click") await page.mouse.click(8, 8);
+            else if (method === "choose item") await pdf.click();
+            else if (method === "hover away") await page.mouse.move(8, 8);
+            else {
+              await pdf.focus();
+              if (method === "nested") {
+                await page.keyboard.press("ArrowRight");
+                await page.clock.runFor(650);
+                const deepest = page.locator(childSelector).filter({ has: page.getByText("Raster", { exact: true }) });
+                await deepest.waitFor();
+                await deepest.locator('[data-id="raster"]').focus();
+                await page.keyboard.press("Escape");
+                await page.clock.runFor(450);
+                assert.equal(await child.count(), 1);
+                assert.equal(await child.evaluate(element => element.matches(".mtrl-menu--active")), true,
+                  "the surviving submenu takes active shape again");
+                assert.equal(await parent.evaluate(element => element.matches(".mtrl-menu--inactive")), true);
+                await pdf.focus();
+              }
+              await page.keyboard.press(method === "ArrowLeft" ? method : "Escape");
+            }
+            await page.clock.runFor(450);
+            await child.waitFor({state:"hidden"});
+            if (method === "choose item" || method === "outside click") {
+              await parent.waitFor({state:"hidden"});
+              await opener.click();
+              await parent.waitFor();
+              await page.clock.runFor(450);
+            }
+            assert.equal(await parent.evaluate(element => element.matches(".mtrl-menu--inactive")), false,
+              "no inactive shape remains after the last submenu closes");
+            await settle(parent);
+            assert.deepEqual(await shape(parent), allCorners("16px"));
+            const outer = parent.locator(".mtrl-menu__group").first();
+            assert.deepEqual(await shape(outer), ["16px","16px","8px","8px"]);
+          }
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+    } finally { await browser.close(); }
+  }
+} finally { server.stop(true); }
+assert.deepEqual(failures, [], failures.join("\n"));
