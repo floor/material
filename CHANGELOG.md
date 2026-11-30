@@ -17,6 +17,19 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.16.17] - 2026-11-30
+
+**Theme.** Keeps search, button groups and named form buttons working, and aligns zoomed search views.
+
+### Fixed
+
+- **Button group press widths under CSS zoom.** Standard groups now size pressed buttons in local CSS pixels, keeping labels readable inside zoomed containers.
+- **Form buttons with method names.** Submit and reset buttons still act on their form when a control's name or ID is `requestSubmit` or `reset`.
+- **Search focus.** The expanded search input shows its caret without a rectangular outline. The collapsed bar keeps its keyboard focus ring. In forced colours, an underline marks the focused input in the expanded view.
+- **Search.** Keep the docked view aligned with its bar inside a CSS-zoomed container.
+- **Shadow root traversal.** Components consistently follow shadow hosts across DOM realms.
+- **Menus, tooltips and carousels.** Use the effective CSS zoom across shadow roots and slots in the computed-style fallback. Menus and tooltips follow their anchors, and carousel drags track the pointer.
+
 ## [3.16.16] - 2026-11-30
 
 **Theme.** Preserves form edits and submissions, restores visible edges in forced colours, and corrects component layout.
@@ -7666,7 +7679,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.16.16...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.16.17...HEAD
+[3.16.17]: https://github.com/floor/material/compare/v3.16.16...v3.16.17
 [3.16.16]: https://github.com/floor/material/compare/v3.16.15...v3.16.16
 [3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
 [3.16.14]: https://github.com/floor/material/compare/v3.16.13...v3.16.14
