@@ -1,4 +1,5 @@
 import { PREFIX } from "../core/config";
+import { shadowHost } from "../core/dom/shadow-host";
 import { keepingControl } from "./keep";
 
 type Declarations = "tabs" | "list";
@@ -31,8 +32,10 @@ const explicitKeys = (host: Element, kind: Declarations): Map<string, boolean> =
 };
 
 export const keepingDeclaredControl = (kind: Declarations) =>
-  keepingControl(node => focusKey(node, kind), (root, node, key, before) =>
-    (!before || node.getAttribute(focusKeyAttribute) === key) && explicitKeys(root.host, kind).get(key) === true);
+  keepingControl(node => focusKey(node, kind), (root, node, key, before) => {
+    const host = shadowHost(root);
+    return !!host && (!before || node.getAttribute(focusKeyAttribute) === key) && explicitKeys(host, kind).get(key) === true;
+  });
 
 /** The shadow key can come from a label. Record which keys the server can prove. */
 export const stampDeclaredFocus = (host: Element, name: string): void => {

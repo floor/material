@@ -47,8 +47,8 @@ const uniqueMatch = (root: ShadowRoot, selector: string, matches: (node: Element
 const containingRoots = (root: ShadowRoot): ShadowRoot[] => {
   const roots = [root];
   for (const scope of roots) {
-    const host = scope.host;
-    for (const candidate of [host.getRootNode(), host.assignedSlot?.getRootNode()]) {
+    const host = shadowHost(scope);
+    for (const candidate of [host?.getRootNode(), host?.assignedSlot?.getRootNode()]) {
       if (shadowHost(candidate) && !roots.includes(candidate as ShadowRoot)) roots.push(candidate as ShadowRoot);
     }
   }
@@ -72,9 +72,9 @@ const watchFocus = (view: Window | null, roots: ShadowRoot[], type: "focus" | "f
 const guardFocus = (root: ShadowRoot): FocusGuard => {
   const document = root.ownerDocument;
   const roots = containingRoots(root);
-  const hosts = roots.map(scope => scope.host);
+  const hosts = roots.map(shadowHost);
   return watchFocus(document.defaultView, roots, "focus", next => {
-    if (next !== root || !root.host.isConnected || root.ownerDocument !== document || !document.hasFocus()) return false;
+    if (next !== root || !hosts[0]?.isConnected || root.ownerDocument !== document || !document.hasFocus()) return false;
     const scopes = containingRoots(root);
     if (scopes.length !== roots.length || scopes.some((scope, i) => scope !== roots[i])) return false;
     const current = document.activeElement;
@@ -191,7 +191,7 @@ export const keepingFocus = (state: Keeping | undefined, keyOf: FocusKey, check?
 
 const disabled = '[hidden], [inert], [aria-disabled="true"]';
 const enabled = (root: ShadowRoot, node: Element) =>
-  !node.matches(":disabled") && !node.closest(disabled) && !root.host.closest(disabled);
+  !node.matches(":disabled") && !node.closest(disabled) && !shadowHost(root)?.closest(disabled);
 
 /** Restore only an owned, enabled control. The browser also checks its visibility on focus. */
 export const keepingControl = (keyOf: FocusKey, check?: FocusCheck): Keeping =>
