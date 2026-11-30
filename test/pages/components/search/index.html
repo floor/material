@@ -11,6 +11,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { readOutline } from "../../shared/forced-colors.js";
+import { mountSearchZoom } from "./zoom.js";
 import { createSearch } from "../../../../dist/components/search/index.js";
 import "../../../../dist/elements/css/ripple.js";
 import "../../../../dist/elements/css/search.js";
@@ -112,6 +113,8 @@ scenario(section(main, "States"), {
     return `${label} results: ${readOutline(surface)}, ${detail}`;
   }).join(" · "),
 });
+
+mountSearchZoom(section(main, "Edge cases"));
 </script>
 </body>
 </html>

@@ -37,6 +37,7 @@
 // element itself: past the task that creates it, nothing here keeps a
 // component alive, destroyed or not.
 import { PREFIX } from "../config";
+import { shadowHost } from "./shadow-host";
 
 /** A followed root. Its marks live on the element, so they are as weak as it is. */
 type Seen = HTMLElement & {
@@ -188,12 +189,13 @@ const watch = (element: Seen): void => {
     observers.set(owner, (observer = new MutationObserver(onRecords)));
     observer.observe(owner.documentElement, WATCH);
   }
-  let root = element.getRootNode() as ShadowRoot;
-  for (; root.host; root = root.host.getRootNode() as ShadowRoot) {
-    if (!observers.has(root) && !(root.host as Seen)._h) {
+  let root = element.getRootNode();
+  for (let host = shadowHost(root); host; host = shadowHost(root)) {
+    if (!observers.has(root) && !(host as Seen)._h) {
       observers.set(root, observer);
       observer.observe(root, WATCH);
     }
+    root = host.getRootNode();
   }
 };
 
@@ -302,7 +304,7 @@ const readHost = (element: Seen): void => {
   // The direction is inherited through shadow hosts, so the ancestor may be
   // above any of them.
   let auto = false;
-  for (let node: Element | undefined = element; node && !auto; node = (node.getRootNode() as ShadowRoot).host) {
+  for (let node: Element | null = element; node && !auto; node = shadowHost(node.getRootNode())) {
     auto = !!node.closest(AUTO);
   }
   underAuto(element, auto);
