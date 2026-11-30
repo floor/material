@@ -38,7 +38,10 @@ const ssrHtml =
     { styles: "link", cssBase: "/dist/elements/css" },
   );
 assert.equal(datepickerElement.spec.name, "datepicker");
-assert.ok("initial-view" in datepickerElement.spec.attributes);
+assert.ok(
+  datepickerElement.spec.attributes &&
+    "initial-view" in datepickerElement.spec.attributes,
+);
 
 const css = sass.compileString(
   directionArmsPrelude() + (await Bun.file("src/styles/main.scss").text()),
