@@ -243,6 +243,26 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       assert(slotRemainder(settled.position, unit) <= 1.5, name, "goto-on-a-slot", `position ${settled.position}`);
       await page.context().close();
     });
+    // 12b. Two clicks during a throw step two slots from the nearest slot,
+    // and the second lands on a slot too (accumulation across the settle).
+    await guarded(name, "goto-twice", async () => {
+      const { page } = await open(browser);
+      const unit = await unitOf(page);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const before = await page.evaluate(() => {
+        const text = document.getElementById("engine-readout")?.textContent ?? "";
+        const index = Number(/slide (\d+)/.exec(text)?.[1] ?? Number.NaN);
+        (document.getElementById("next") as HTMLButtonElement).click();
+        return index;
+      });
+      await page.waitForTimeout(80);
+      await page.click("#next");
+      const settled = await rest(page);
+      assert((await slide(page)) === (before + 2) % 20, name, "goto-twice-wins", `slide ${before} -> ${await slide(page)}`);
+      assert(slotRemainder(settled.position, unit) <= 1.5, name, "goto-twice-on-a-slot", `position ${settled.position}`);
+      await page.context().close();
+    });
     // 13. A touch stops the throw: the strip ends within one slide of where
     // the finger landed, not at the throw's landing several slides away.
     await guarded(name, "touch", async () => {
