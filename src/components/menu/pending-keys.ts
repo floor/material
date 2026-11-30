@@ -1,9 +1,3 @@
-/** A replay stops if the opening is closed or superseded by a listener. */
-export const replayPendingKeys = (
-  keys: readonly KeyboardEvent[],
-  play: (event: KeyboardEvent) => boolean,
-): boolean => keys.every(play);
-
 /** Hold menu navigation and activation until the first item has focus. */
 export const createPendingMenuKeys = (opener: HTMLElement, close: (event: Event) => void) => {
   let keys: KeyboardEvent[] | undefined;

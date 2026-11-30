@@ -1,7 +1,5 @@
 // src/components/menu/features/keyboard.ts
 
-import { replayPendingKeys } from "../pending-keys";
-
 import { createMenuTasks } from "./tasks";
 import { activeElementOf, deepActiveElement } from "../../../core/dom/focus";
 import { effectiveZoom } from "../../../core/dom/zoom";
@@ -550,7 +548,7 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
     handleInitialFocus,
     replayKeys(menuElement: HTMLElement, keys: readonly KeyboardEvent[], ownsFocus: () => boolean): void {
       const handler = handlers.get(menuElement);
-      if (handler) replayPendingKeys(keys, event => {
+      if (handler) keys.every(event => {
         handler(event);
         return ownsFocus();
       });

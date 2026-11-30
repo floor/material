@@ -5,7 +5,6 @@ import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition } from "../menu/types";
 import { MENU } from "../menu/inner";
-import { replayPendingKeys } from "../menu/pending-keys";
 import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
@@ -312,10 +311,11 @@ const setupCombobox = (
     if (list.id) input.setAttribute("aria-controls", list.id);
     placeActive();
     const opening = queued;
-    if (replayPendingKeys(opening, event => {
+    for (const event of opening) {
+      if (queued !== opening) return;
       handleKeydown(event, true);
-      return queued === opening;
-    })) queued = [];
+    }
+    if (queued === opening) queued = [];
   };
 
   // The menu renders its listbox when it is created; until its chunk arrives
