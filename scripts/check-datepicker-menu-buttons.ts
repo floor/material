@@ -348,6 +348,15 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const mFewRow0Top = mFewItems[0]!.offsetTop;
         const mFewRowPitch = mFewItems[3]!.offsetTop - mFewItems[0]!.offsetTop;
         const mFewRowHeight = mFewItems[0]!.offsetHeight;
+        const mFewItem0Rect = mFewItems[0]!.getBoundingClientRect();
+        const mFewAfter = getComputedStyle(mFewItems[0]!, "::after");
+        const mFewHitTargetHeight =
+          mFewItem0Rect.height - parseFloat(mFewAfter.top) - parseFloat(mFewAfter.bottom);
+        const mFewHitCenterX = mFewItem0Rect.left + mFewItem0Rect.width / 2;
+        const mFewHitTopEdge =
+          document.elementFromPoint(mFewHitCenterX, mFewItem0Rect.top - 5) === mFewItems[0];
+        const mFewHitBottomEdge =
+          document.elementFromPoint(mFewHitCenterX, mFewItem0Rect.bottom + 5) === mFewItems[0];
         fewModalPicker.destroy();
 
         // Docked anatomy & geometry
@@ -504,6 +513,9 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           mFewRow0Top,
           mFewRowPitch,
           mFewRowHeight,
+          mFewHitTargetHeight,
+          mFewHitTopEdge,
+          mFewHitBottomEdge,
           mApiMonthView,
           mApiReturnView,
           dDialogWidth: dDialogRect.width,
@@ -567,6 +579,9 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         geo.mFewRow0Top !== 16 ||
         geo.mFewRowPitch !== 52 ||
         geo.mFewRowHeight !== 36 ||
+        geo.mFewHitTargetHeight !== 48 ||
+        !geo.mFewHitTopEdge ||
+        !geo.mFewHitBottomEdge ||
         geo.mApiMonthView !== "month" ||
         geo.mApiReturnView !== "day" ||
         geo.dDialogWidth !== 360 ||
