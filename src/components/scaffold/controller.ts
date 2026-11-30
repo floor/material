@@ -136,9 +136,10 @@ export const createController = (
     (cells.get(selected) as HTMLElement).focus({ preventScroll: true });
   };
 
-  // The CSS sentinel is 1px in the two-pane layout. Its other block
-  // sizes cover the single-pane layout and the narrow-region warning.
-  const readFit = (style: CSSStyleDeclaration): boolean => style.blockSize === "1px";
+  // Observe the sentinel's box, but read the CSS flag. Zoom can round
+  // the computed block size without changing which panes fit.
+  const readFit = (style: CSSStyleDeclaration): boolean =>
+    style.getPropertyValue(`--${PREFIX}-scaffold-fit`).trim() === "1px";
   const laidOut = (): boolean => state.getClientRects().length > 0;
   let lastSize: ScaffoldSize | null = null;
   let lastFit = false;

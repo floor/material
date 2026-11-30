@@ -298,7 +298,8 @@ $one-column: minmax(0, 1fr);
   }
 
   .#{$component}__state {
-    block-size: var(#{$p}-fits-360, 0);
+    #{$p}-fit: var(#{$p}-fits-360, 0);
+    block-size: var(#{$p}-fit);
   }
 }
 
@@ -313,7 +314,8 @@ $one-column: minmax(0, 1fr);
   }
 
   .#{$component}__state {
-    block-size: var(#{$p}-fits-412, var(#{$p}-fits-360, 0));
+    #{$p}-fit: var(#{$p}-fits-412, var(#{$p}-fits-360, 0));
+    block-size: var(#{$p}-fit);
   }
 }
 

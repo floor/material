@@ -59,7 +59,7 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const js = await build.outputs[0]!.text();
 
-type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supportingPosition?: string; development?: boolean; transform?: number };
+type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supportingPosition?: string; development?: boolean; transform?: number; zoom?: number };
 type Reading = { size: string; list: number | null; detail: number | null; leading: number | null; visible: string[]; overflow: number };
 
 const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
@@ -68,7 +68,7 @@ try {
   // A fresh page per case: a layout that is right only after a resize must not pass a cold load.
   const open = async (setup: Setup, context: Record<string, unknown> = {}) => {
     const page = await browser.newPage({ viewport: { width: 1800, height: 700 }, ...context });
-    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px}${setup.transform ? `#wrap{transform:scale(${setup.transform})}` : ""}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
+    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px;zoom:${setup.zoom ?? 1}}${setup.transform ? `#wrap{transform:scale(${setup.transform})}` : ""}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
     const warnings: string[] = [];
     page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
     // What a bundler's development mode gives the library: without it nothing warns.
@@ -211,6 +211,18 @@ try {
     assert.deepEqual(await log(), ["sizechange:compact", "panechange:list:list"], "expanded to compact");
     assert.deepEqual((await read()).visible, ["list"]);
     checked += 4;
+    await page.close();
+  }
+
+  // CSS zoom can round the observer sentinel's computed size.
+  {
+    const { page, resize, log, read } = await open({ frame: 830, zoom: 0.6 });
+    await resize(900);
+    assert.deepEqual((await read()).visible, ["list", "detail"], "zoom: both panes fit");
+    assert.deepEqual(await log(), ["sizechange:expanded", "panechange:list:list+detail"], "zoom: report the panes that fit");
+    await resize(830);
+    assert.deepEqual(await log(), ["sizechange:medium", "panechange:list:list"], "zoom: report when a pane stops fitting");
+    checked += 3;
     await page.close();
   }
 
@@ -811,7 +823,7 @@ try {
   {
     const css = await open({ frame: 900 });
     const sheet = await css.page.addStyleTag({ content: `
-      .mtrl-scaffold__state { block-size: 0 !important; }
+      .mtrl-scaffold__state { --mtrl-scaffold-fit: 0 !important; }
       .mtrl-scaffold__pane--detail { display: none !important; }
     ` });
     await css.settle();
