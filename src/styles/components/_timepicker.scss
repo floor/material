@@ -652,7 +652,7 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   }
 }
 
-// A scroll field: a ring of values on a track that scrolls and snaps.
+// A scroll field: a few rows, placed by their distance from the centre.
 .#{$component}__scroll-field {
   position: relative;
   box-sizing: border-box;
@@ -665,33 +665,24 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 .#{$component}__scroll-list {
   position: absolute;
   inset: 0;
-  overflow: hidden scroll;
-  overflow-anchor: none;
-  overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
+  overflow: clip;
   border-radius: inherit;
-  touch-action: pan-y;
+  touch-action: pan-x pinch-zoom;
   user-select: none;
-  outline: none;
   -webkit-tap-highlight-color: transparent;
-
-  &::-webkit-scrollbar { display: none; }
-}
-
-.#{$component}__scroll-track {
-  position: relative;
-  height: calc(var(--#{$component}-rows) * var(--#{$component}-pitch));
 }
 
 .#{$component}__scroll-item {
+  --#{$component}-near: max(0, 1 - max(var(--#{$component}-offset), -1 * var(--#{$component}-offset)));
   position: absolute;
   inset-inline: 0;
+  top: calc(50% - var(--#{$component}-pitch) / 2);
   display: flex;
   align-items: center;
   justify-content: center;
   height: var(--#{$component}-pitch);
-  scroll-snap-align: center;
+  transform: translateY(calc(var(--#{$component}-offset) * var(--#{$component}-pitch)));
+  pointer-events: none;
 }
 
 // Unselected, Display Medium in outline; at the centre, Display Large
@@ -705,8 +696,8 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   @include m.typography('display-large');
   line-height: 1;
   font-weight: 400;
-  color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near, 0) * 100%), t.color('outline'));
-  transform: scale(calc((45 + 12 * var(--#{$component}-near, 0)) / 57));
+  color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near) * 100%), t.color('outline'));
+  transform: scale(calc((45 + 12 * var(--#{$component}-near)) / 57));
 
   [data-selected] > & { font-weight: 500; }
   [data-disabled] > & { color: t.alpha('on-surface', 0.38); }
@@ -715,7 +706,7 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 .#{$component}__scroll-field[aria-disabled="true"] {
   cursor: default;
 
-  .#{$component}__scroll-list { overflow: hidden; pointer-events: none; }
+  .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
   .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
 }
 

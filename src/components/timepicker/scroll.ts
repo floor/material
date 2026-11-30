@@ -27,38 +27,50 @@ export interface ScrollField {
   update: (value: number) => void;
 }
 
-// Compose's pager is endless. Here the values are a ring on one empty track of
-// this many rows: each value is an element, and what the browser snaps to, and
-// an element out of sight moves to the other end of the ring as the centre does.
-// The track is never put back, so nothing on screen is ever drawn twice.
-const TRACK = 12000;
-/** The shortest ring: enough to fill a tall field and what is about to enter it. */
-const RING = 12;
-/** How long without a scroll event a field counts as at rest, in ms. */
+// Compose's pager is endless. Here the field keeps its own position, counted in
+// rows without end, and draws it with a few elements that take the values coming
+// into sight. Nothing scrolls natively: the browser would do that ahead of this
+// code and show a field with no values on it.
+/** Elements of a field: the centre and two rows on each side of it, for a height of up to four rows. */
+const ROWS = 5;
+/** How long after the last wheel event a field counts as let go, in ms. */
 const REST = 110;
 /** Compose's animateScrollToPage: a spring without bounce, stiffness 400. */
 const OMEGA = 0.02;
+/** How far a throw goes: the time it would take at the hand's speed, in ms. */
+const THROW = 150;
+/** How closely a fast wheel is followed, in ms. */
+const FOLLOW = 40;
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
 /**
+ * The clicks of a mouse wheel in an event, or 0 when it is a trackpad's, whose
+ * distance is the hand's. Only a wheel counts its clicks in 120ths; a trackpad's
+ * `wheelDelta` is its distance times three.
+ */
+const clicks = (event: WheelEvent): number => {
+  const { wheelDeltaY = 0 } = event as WheelEvent & { wheelDeltaY?: number };
+  if (event.deltaMode === 1) return Math.sign(event.deltaY) * Math.max(1, Math.round(Math.abs(event.deltaY) / 3));
+  if (wheelDeltaY && wheelDeltaY % 120 === 0 && Math.abs(wheelDeltaY + 3 * event.deltaY) > 1) return -wheelDeltaY / 120;
+  return 0;
+};
+
+/**
  * One column of the scroll time picker: M3's scroll field, a spinbutton (the
- * web's rotor) whose values scroll and snap to its centre.
+ * web's rotor) whose values scroll and come to rest at its centre.
  *
- * Touch, wheel and trackpad are the browser's own scrolling with
- * `scroll-snap-type`. A mouse drags it too, which no browser does by itself:
- * the release keeps the hand's speed and decays into a value. A click on the
- * value above or below goes to it. Down and Up move to the next and previous
- * value (m3.material.io time pickers accessibility), PageDown and PageUp by
- * ten, Home and End to the ends, and digits go to the value they spell.
+ * Touch, mouse, pen, wheel and trackpad all move one position. A release keeps
+ * the hand's speed and decays into a value; a click of a mouse wheel is a
+ * value. A click on the value above or below goes to it. Down and Up move to
+ * the next and previous value (m3.material.io time pickers accessibility),
+ * PageDown and PageUp by ten, Home and End to the ends, and digits go to the
+ * value they spell.
  */
 export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const { prefix, values, text, allowed, onSelect } = options;
   const cls = (name: string) => `${prefix}-time-picker__${name}`;
   const count = values.length;
-  // One element per value; few values (a step of 30) repeat to make a ring.
-  const size = count * Math.ceil(RING / count);
-  const middle = Math.floor(TRACK / 2 / count) * count;
 
   const element = document.createElement("div");
   element.className = `${cls("scroll-field")} ${cls(options.unit === "hour" ? "hours" : `${options.unit}s`)}`;
@@ -69,132 +81,89 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   element.setAttribute("data-type", options.unit);
   element.tabIndex = 0;
 
-  // The scroller is inside, so the field's focus ring and state layer do not
-  // scroll. It is out of the tab order: Firefox and Chromium make a scroller a
-  // stop of its own.
-  const scroller = document.createElement("div");
-  scroller.className = cls("scroll-list");
-  scroller.tabIndex = -1;
-  scroller.setAttribute("aria-hidden", "true");
-  const track = document.createElement("div");
-  track.className = cls("scroll-track");
-  track.style.setProperty(`--${prefix}-time-picker-rows`, String(TRACK));
-  interface Row { element: HTMLElement; at: number }
-  const ring: Row[] = Array.from({ length: size }, (_, i) => {
+  const list = document.createElement("div");
+  list.className = cls("scroll-list");
+  list.setAttribute("aria-hidden", "true");
+  element.append(list);
+  const pool = Array.from({ length: ROWS }, () => {
     const row = document.createElement("div");
     row.className = cls("scroll-item");
     const label = document.createElement("span");
     label.className = cls("scroll-label");
-    label.textContent = padZero(values[i % count]);
     row.append(label);
-    track.append(row);
-    return { element: row, at: NaN };
+    list.append(row);
+    return { element: row, label, row: NaN };
   });
-  scroller.append(track);
-  element.append(scroller);
 
-  const near = `--${prefix}-time-picker-near`;
   let current = Math.max(0, values.indexOf(options.value));
-  /** The row of the track at the centre: its value's index, modulo the number of values. */
-  let centre = middle + current;
-  /** The row the ring is laid out around. */
-  let around = NaN;
-  let touching = false;
-  /** Someone is scrolling, or what they threw has not come to rest. */
-  let acting = false;
+  /** Where the field is: the row at its centre is `Math.round(at)`, its value's index modulo the number of values. */
+  let at = current;
+  let centre = current;
+  /** A press, and whether it has become a drag. */
+  let pressed = false;
   let dragging = false;
   let frame = 0;
+  /** In rows a millisecond. */
   let speed = 0;
   /** The row a movement of ours is going to. */
   let goal: number | null = null;
+  /** Where the wheel has turned to. */
+  let wheel: number | null = null;
   let rest: ReturnType<typeof setTimeout> | undefined;
 
   const view = () => element.ownerDocument.defaultView;
+  const disabled = () => element.getAttribute("aria-disabled") === "true";
   const valueAt = (row: number): number => values[mod(row, count)];
-  /** One row, in the scroller's own pixels whatever the zoom. */
-  const pitch = (): number => track.offsetHeight / TRACK;
-  const inset = (row: number): number => (scroller.clientHeight - row) / 2;
-  const topOf = (at: number, row = pitch()): number => at * row - inset(row);
-  const rowAt = (top: number, row = pitch()): number =>
-    Math.max(0, Math.min(TRACK - 1, Math.round((top + inset(row)) / row)));
-  const rowOf = (at: number): Row => ring[mod(at, size)];
+  /** One row in the pointer's pixels, zoom and transforms included; 0 before it is laid out. */
+  const pitch = (): number => pool[0].element.getBoundingClientRect().height;
+  const moving = (): boolean => pressed || frame !== 0 || wheel !== null;
 
-  /** Lays the ring around the centre. Only the elements furthest from it move. */
-  const place = (): void => {
-    around = centre;
-    const from = centre - Math.floor(size / 2);
-    for (let at = from; at < from + size; at++) {
-      const row = rowOf(at);
-      if (row.at === at) continue;
-      row.at = at;
-      row.element.style.top = `calc(${at} * var(--${prefix}-time-picker-pitch))`;
+  /** Draws the field. An element keeps its value for as long as it is in sight. */
+  const draw = (): void => {
+    centre = Math.round(at);
+    for (let row = centre - 2; row <= centre + 2; row++) {
+      const item = pool[mod(row, ROWS)];
+      if (item.row !== row) {
+        item.row = row;
+        item.label.textContent = padZero(valueAt(row));
+        item.element.toggleAttribute("data-disabled", !allowed(valueAt(row)));
+      }
+      item.element.toggleAttribute("data-selected", row === centre);
+      // Position, size and colour all come from this one number.
+      item.element.style.setProperty(`--${prefix}-time-picker-offset`, String(Number((row - at).toFixed(4))));
     }
-  };
-
-  /** Speaks the value at the centre. */
-  const say = (): void => {
-    current = mod(centre, count);
-    element.setAttribute("aria-valuenow", String(values[current]));
-    element.setAttribute("aria-valuetext", text(values[current]));
-  };
-
-  /** Sizes and colours the values around the centre, for a track position. */
-  let drawn: Row[] = [];
-  const draw = (top = scroller.scrollTop): void => {
-    const row = pitch();
-    const height = scroller.clientHeight;
-    if (!row || !height) return;
-    const exact = (top + inset(row)) / row;
-    const next = Math.max(0, Math.min(TRACK - 1, Math.round(exact)));
-    if (next !== centre || !drawn.length) {
-      rowOf(centre).element.removeAttribute("data-selected");
-      centre = next;
-      rowOf(centre).element.setAttribute("data-selected", "");
-      say();
-    }
-    if (Math.abs(centre - around) > size / 8) place();
-    // 1 at the centre, 0 a whole row away: size and colour follow the hand.
-    const now = [rowOf(centre - 1), rowOf(centre), rowOf(centre + 1)];
-    for (const old of drawn) if (!now.includes(old)) old.element.style.removeProperty(near);
-    now.forEach((item, i) => item.element.style.setProperty(near, Math.max(0, 1 - Math.abs(centre - 1 + i - exact)).toFixed(3)));
-    drawn = now;
-  };
-
-  /** The values that cannot be reached, dimmed. */
-  const dim = (): void => {
-    ring.forEach((row, i) => row.element.toggleAttribute("data-disabled", !allowed(values[i % count])));
-  };
-
-  /** Puts the track at a position, between its pixels where the browser has only whole ones. */
-  const put = (top: number): void => {
-    scroller.scrollTop = top;
-    const rest = scroller.scrollTop - top;
-    track.style.transform = frame && Math.abs(rest) > 0.01 && Math.abs(rest) < 1 ? `translateY(${rest}px)` : "";
-    draw(top);
+    const index = mod(centre, count);
+    if (index === current && element.hasAttribute("aria-valuenow")) return;
+    current = index;
+    element.setAttribute("aria-valuenow", String(values[index]));
+    element.setAttribute("aria-valuetext", text(values[index]));
   };
 
   const halt = (): void => {
     view()?.cancelAnimationFrame(frame);
+    clearTimeout(rest);
     frame = 0;
     speed = 0;
-    track.style.transform = "";
-    scroller.style.scrollSnapType = "";
+    goal = null;
+    wheel = null;
   };
 
   /** Shows a value at once. */
   const jump = (index: number): void => {
     halt();
-    goal = null;
-    acting = false;
-    rowOf(centre).element.removeAttribute("data-selected");
-    centre = middle + index;
-    rowOf(centre).element.setAttribute("data-selected", "");
-    say();
-    place();
-    if (scroller.clientHeight) put(topOf(centre));
+    at = index;
+    draw();
   };
 
-  /** The nearest row to `from` holding an allowed value, on the shortest way. */
+  /** Moves with the hand: the value at the centre is the time meanwhile. */
+  const track = (to: number): void => {
+    const before = current;
+    at = to;
+    draw();
+    if (before !== current && allowed(values[current])) onSelect(values[current], false);
+  };
+
+  /** The nearest row to `from` holding an allowed value. */
   const nearest = (from: number): number => {
     for (let step = 0; step <= count; step++) {
       for (const target of [from + step, from - step]) {
@@ -204,38 +173,27 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     return from;
   };
 
-  const settle = (): void => {
-    clearTimeout(rest);
-    if (touching || dragging || frame || !scroller.clientHeight) return;
-    goal = null;
-    acting = false;
-    const target = nearest(centre);
-    if (target !== centre) {
-      glide(target);
-      return;
-    }
-    place();
+  const settle = (row: number): void => {
+    halt();
+    at = row;
+    draw();
     onSelect(values[current], true);
   };
 
   /**
-   * Moves the track to a row. From rest, or interrupted, on Compose's spring,
-   * keeping the speed it has. A throw (`decay`) keeps the hand's speed and dies
-   * away from it. Snapping is off until it lands, or it would fight each frame.
+   * Goes to a row: on Compose's spring, with the speed it has, or with `decay`
+   * as a throw, which keeps the hand's speed and dies away from it.
    */
   const glide = (row: number, decay?: number): void => {
     const window = view();
     const carried = speed;
     halt();
-    const target = Math.max(0, Math.min(TRACK - 1, row));
-    const end = topOf(target);
-    if (!window || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      put(end);
-      settle();
+    if (!window || !pitch() || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      settle(row);
       return;
     }
-    scroller.style.scrollSnapType = "none";
-    const from = scroller.scrollTop - end;
+    goal = row;
+    const from = at - row;
     const push = carried + OMEGA * from;
     let begin = 0;
     const tick = (now: number): void => {
@@ -243,26 +201,20 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       const time = now - begin;
       const left = decay ? from * Math.exp(-time / decay) : (from + push * time) * Math.exp(-OMEGA * time);
       speed = decay ? -left / decay : (push - OMEGA * (from + push * time)) * Math.exp(-OMEGA * time);
-      if (Math.abs(left) > 0.4 || Math.abs(speed) > 0.02) {
-        put(end + left);
-        frame = window.requestAnimationFrame(tick);
+      if (Math.abs(left) < 0.006 && Math.abs(speed) < 0.0004) {
+        settle(row);
         return;
       }
-      halt();
-      put(end);
-      settle();
+      at = row + left;
+      draw();
+      // The end of a decay is slow: the spring takes over, at the same speed.
+      if (decay && Math.abs(left) < 0.3) {
+        glide(row);
+        return;
+      }
+      frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
-  };
-
-  const move = (row: number): void => {
-    if (!scroller.clientHeight) {
-      jump(mod(row, count));
-      onSelect(values[current], true);
-      return;
-    }
-    goal = row;
-    glide(row);
   };
 
   /** Moves by values, past those that cannot be picked. */
@@ -271,111 +223,130 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     // From where it is going, so quick presses add up.
     let target = (goal ?? centre) + by;
     for (let i = 0; i < count && !allowed(valueAt(target)); i++) target += way;
-    if (allowed(valueAt(target))) move(target);
+    if (allowed(valueAt(target))) glide(target);
   };
 
-  scroller.addEventListener("scroll", () => {
-    // Our own movement draws itself.
-    if (!scroller.clientHeight || frame) return;
-    // The browser snaps by itself when the field is laid out, shown or moved in
-    // the page: to the first element it finds, which is nobody's choice.
-    if (!acting && !dragging) {
-      if (Math.abs(scroller.scrollTop - topOf(centre)) > 1) put(topOf(centre));
+  // A trackpad is followed exactly; a jump of more than half a row is run
+  // through, in order, over the next frames.
+  const follow = (): void => {
+    const window = view();
+    if (!window || frame) return;
+    let last = 0;
+    const tick = (now: number): void => {
+      frame = 0;
+      if (wheel === null) return;
+      const gap = wheel - at;
+      const near = Math.abs(gap) < 0.5 && !last;
+      const part = near ? 1 : 1 - Math.exp(-Math.min(50, last ? now - last : 16) / FOLLOW);
+      last = now;
+      track(Math.abs(gap) < 0.02 ? wheel : at + gap * part);
+      if (at !== wheel) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+  };
+
+  list.addEventListener("wheel", (event) => {
+    // Ctrl and wheel zooms the page; a wheel already moving the page is the page's.
+    if (disabled() || event.ctrlKey || !event.cancelable || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    const size = pitch();
+    if (dragging || !size || !event.deltaY) return;
+    const notches = clicks(event);
+    if (notches) {
+      step(notches);
       return;
     }
-    const before = centre;
-    draw();
-    if (before !== centre && allowed(values[current])) onSelect(values[current], false);
+    if (wheel === null) {
+      halt();
+      wheel = at;
+    }
+    wheel += event.deltaY / size;
+    follow();
     clearTimeout(rest);
-    rest = setTimeout(settle, REST);
-  }, { passive: true });
+    rest = setTimeout(() => {
+      const end = wheel ?? at;
+      speed = 0;
+      glide(nearest(Math.round(end)));
+    }, REST);
+  }, { passive: false });
 
-  // A finger resting on the field has not let go: wait for it.
-  scroller.addEventListener("touchstart", () => { touching = acting = true; goal = null; halt(); }, { passive: true });
-  const lift = (): void => {
-    touching = false;
-    clearTimeout(rest);
-    rest = setTimeout(settle, REST);
-  };
-  scroller.addEventListener("touchend", lift, { passive: true });
-  scroller.addEventListener("touchcancel", lift, { passive: true });
-  scroller.addEventListener("wheel", () => {
-    acting = true;
-    goal = null;
-    if (frame) halt();
-    clearTimeout(rest);
-    rest = setTimeout(settle, REST);
-  }, { passive: true });
-
-  // The mouse. The speed is that of the last 100 ms, so a pause before the
-  // release does not throw.
+  // The speed is that of the last 100 ms, so a pause before the release does
+  // not throw. `touch-action` leaves vertical movement to this code.
   let swallow = false;
-  /** The pointer's pixels are the viewport's; the scroller's are its own. */
-  const zoomed = (): number => scroller.clientHeight ? scroller.getBoundingClientRect().height / scroller.clientHeight : 1;
-  scroller.addEventListener("pointerdown", (down: PointerEvent) => {
-    if (down.pointerType !== "mouse") return;
-    // The middle button scrolls the browser's own way.
-    if (down.button === 1) acting = true;
-    if (down.button !== 0) return;
+  list.addEventListener("pointerdown", (down: PointerEvent) => {
+    if (!down.isPrimary || down.button !== 0 || disabled()) return;
     // A press on a moving field stops it there, and is not a choice.
-    const stopped = frame !== 0;
+    const stopped = moving();
     halt();
-    goal = null;
+    pressed = true;
     swallow = stopped;
-    const origin = scroller.scrollTop;
-    const scale = zoomed();
+    const origin = at;
+    const size = pitch() || 1;
+    const slop = down.pointerType === "mouse" ? 4 : 8;
+    let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
     const onMove = (event: PointerEvent): void => {
-      const by = event.clientY - down.clientY;
+      if (event.pointerId !== down.pointerId) return;
       if (!dragging) {
-        if (Math.abs(by) < 4) return;
+        const by = event.clientY - down.clientY;
+        if (Math.abs(by) < slop) return;
         dragging = swallow = true;
-        scroller.setPointerCapture?.(down.pointerId);
-        scroller.style.scrollSnapType = "none";
+        // From where it became a drag, or the field would leap by the slop.
+        from += Math.sign(by) * slop;
+        // It throws for a pointer that is gone.
+        try { list.setPointerCapture?.(down.pointerId); } catch { /* the drag goes on without it */ }
         element.setAttribute("data-dragging", "");
       }
       trail.push([event.timeStamp, event.clientY]);
-      scroller.scrollTop = origin - by / scale;
+      track(origin - (event.clientY - from) / size);
     };
     const onUp = (event: PointerEvent): void => {
-      scroller.removeEventListener("pointermove", onMove);
-      scroller.removeEventListener("pointerup", onUp);
-      scroller.removeEventListener("pointercancel", onUp);
+      if (event.pointerId !== down.pointerId) return;
+      list.removeEventListener("pointermove", onMove);
+      list.removeEventListener("pointerup", onUp);
+      list.removeEventListener("pointercancel", onUp);
+      list.removeEventListener("lostpointercapture", onUp);
+      list.removeEventListener("pointerleave", onLeave);
       element.removeAttribute("data-dragging");
-      if (!dragging) {
-        if (stopped) glide(nearest(rowAt(scroller.scrollTop)));
+      const dragged = dragging;
+      pressed = dragging = false;
+      if (!dragged) {
+        if (stopped) glide(nearest(Math.round(at)));
         return;
       }
-      dragging = false;
-      const recent = trail.filter(([at]) => event.timeStamp - at <= 100);
+      const recent = trail.filter(([when]) => event.timeStamp - when <= 100);
       const [start, last] = [recent[0], recent[recent.length - 1]];
-      const hand = start && last && last[0] > start[0] ? (start[1] - last[1]) / (last[0] - start[0]) / scale : 0;
-      const target = nearest(rowAt(scroller.scrollTop + hand * 150));
-      const distance = topOf(target) - scroller.scrollTop;
+      const hand = event.type === "pointerup" && start && last[0] > start[0]
+        ? (start[1] - last[1]) / (last[0] - start[0]) / size : 0;
+      const target = nearest(Math.round(at + hand * THROW));
       // The decay whose first speed is the hand's. Too short or too long a one
       // is not one movement: the spring then, from the hand's speed.
-      const decay = hand ? distance / hand : 0;
+      const decay = hand ? (target - at) / hand : 0;
       speed = hand;
       glide(target, decay > 60 && decay < 190 ? decay : undefined);
     };
-    scroller.addEventListener("pointermove", onMove);
-    scroller.addEventListener("pointerup", onUp);
-    scroller.addEventListener("pointercancel", onUp);
+    // A press that leaves before it is a drag is over; its release is elsewhere.
+    const onLeave = (event: PointerEvent): void => { if (!dragging) onUp(event); };
+    list.addEventListener("pointermove", onMove);
+    list.addEventListener("pointerup", onUp);
+    list.addEventListener("pointercancel", onUp);
+    list.addEventListener("lostpointercapture", onUp);
+    list.addEventListener("pointerleave", onLeave);
   });
 
-  scroller.addEventListener("click", (event) => {
+  list.addEventListener("click", (event) => {
     if (swallow) { swallow = false; return; }
-    if (element.getAttribute("aria-disabled") === "true") return;
-    const box = scroller.getBoundingClientRect();
-    const offset = ((event.clientY - box.top) - box.height / 2) / zoomed();
-    const target = rowAt(scroller.scrollTop + offset);
-    if (target !== centre && allowed(valueAt(target))) move(target);
+    const size = pitch();
+    if (disabled() || !size) return;
+    const box = list.getBoundingClientRect();
+    const target = Math.round(at + (event.clientY - box.top - box.height / 2) / size);
+    if (target !== centre && allowed(valueAt(target))) glide(target);
   });
 
   /** Goes to a value, the shortest way round. */
   const seek = (index: number): void => {
     const ahead = mod(index - mod(centre, count), count);
-    move(centre + (ahead > count / 2 ? ahead - count : ahead));
+    glide(centre + (ahead > count / 2 ? ahead - count : ahead));
   };
 
   // Typed digits, as in the browser's own time field: a second one within a
@@ -398,7 +369,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   };
 
   element.addEventListener("keydown", (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || element.getAttribute("aria-disabled") === "true") return;
+    if (event.altKey || event.ctrlKey || event.metaKey || disabled()) return;
     if (/^\d$/.test(event.key)) {
       event.preventDefault();
       type(event.key);
@@ -412,31 +383,18 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
       const order = values.map((_, i) => i).filter(i => allowed(values[i]));
-      const at = event.key === "Home" ? order[0] : order[order.length - 1];
-      if (at !== undefined) move(centre - mod(centre, count) + at);
+      const to = event.key === "Home" ? order[0] : order[order.length - 1];
+      if (to !== undefined) glide(centre - mod(centre, count) + to);
     }
   });
 
-  // Nothing can be scrolled before the picker is shown and laid out, and a
-  // field that changes height keeps its value at the centre.
-  if (typeof ResizeObserver === "function") {
-    new ResizeObserver(() => {
-      if (scroller.clientHeight && !dragging && !touching && !frame) jump(current);
-    }).observe(scroller);
-  }
-
-  say();
-  dim();
-  place();
-  rowOf(centre).element.setAttribute("data-selected", "");
-  rowOf(centre).element.style.setProperty(near, "1");
-  drawn = [rowOf(centre)];
+  draw();
 
   return {
     element,
     update(value) {
-      dim();
-      if (dragging || touching || frame) return;
+      for (const item of pool) item.element.toggleAttribute("data-disabled", !allowed(valueAt(item.row)));
+      if (moving()) return;
       const next = values.indexOf(value);
       if (next >= 0 && next !== current) jump(next);
     },
