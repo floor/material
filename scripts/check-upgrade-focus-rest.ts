@@ -261,13 +261,16 @@ try {
 
       const tabs = cases[0];
       for (const value of ["a", "elsewhere"]) {
-        await check(`tabs control replaced before restore with value ${value}`, async page => {
+        await check(`tabs synchronous replacement before restore with value ${value}`, async page => {
           await mount(page, "tabs", markup(tabs));
           assert(await focus(page, name, tabs[4]));
           await replaceDuringBuild(page, tabs[4], value);
           await upgrade(page);
-          const focusedReplacement = await page.evaluate(() =>
-            document.getElementById("subject")!.shadowRoot!.activeElement === Reflect.get(window, "replacedDuringBuild"));
+          const focusedReplacement = await page.evaluate(() => {
+            const replacement: unknown = Reflect.get(window, "replacedDuringBuild");
+            if (!(replacement instanceof HTMLElement) || !replacement.isConnected) throw new Error("Expected a connected replacement");
+            return document.getElementById("subject")!.shadowRoot!.activeElement === replacement;
+          });
           assert.equal(focusedReplacement, value === "a");
           assert.equal((await read(page, tabs[4])).document, value === "a" ? "m-tabs" : "body");
         });

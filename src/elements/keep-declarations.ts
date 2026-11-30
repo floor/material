@@ -18,6 +18,7 @@ const focusKey = (node: Element, kind: Declarations): string | null => {
 // An implicit label can collide with an explicit value. Count both before
 // the list renderer has an opportunity to drop a duplicate.
 const explicitKeys = (host: Element, kind: Declarations): Map<string, boolean> => {
+  // The element family defines the declaration tag, with the host’s prefix.
   const tag = kind === "tabs" ? host.localName.slice(0, -1) : `${host.localName}-item`;
   const keys = new Map<string, boolean>();
   for (const child of host.children) {

@@ -173,7 +173,7 @@ try {
             if (knownSvelteFocus) {
               // Svelte hydration clears focus even when the element already kept it.
               assert.equal(await page.evaluate(() => document.activeElement?.localName), "body");
-              assert.ok(await host.evaluate(node => node.shadowRoot!.querySelector("button")));
+              assert.ok(await host.evaluate(node => !!node.shadowRoot!.querySelector("button")));
             } else {
               const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
               if (text) {
