@@ -27,6 +27,7 @@
  * @module elements
  */
 
+import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
 import { syncCardHeadline } from "../components/card/api";
 import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
@@ -156,6 +157,7 @@ const setAriaLabel = (component: CardComponent, label: string | null): void => {
 
 const cardSpec = {
   name: "card",
+  keep: keepingSingleControl(`.${PREFIX}-card[role="button"]`),
   slots: ["avatar", "header-action", "headline", "subhead", "media", "actions"] as const,
   create: (config) => create(config as CardElementConfig),
   styles: ["card"],

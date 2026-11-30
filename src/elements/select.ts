@@ -24,6 +24,8 @@
  * @module elements
  */
 
+import { PREFIX } from "../core/config";
+import { keepingSingleControl } from "./keep";
 import createSelect from "../components/select";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
@@ -112,6 +114,7 @@ const updateOptions = (host: HTMLElement, c: SelectComponent): boolean => {
 
 const selectSpec = {
   name: "select",
+  keep: keepingSingleControl(`input.${PREFIX}-text-field__input[role="combobox"]`, `.${PREFIX}-select`),
   create: (config) => create(config as SelectConfig),
   styles: ["text-field", "menu", "select"],
   // The field fills a host given a width, as a native select does; the

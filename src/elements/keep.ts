@@ -7,6 +7,7 @@
 import { shadowHost } from "../core/dom/shadow-host";
 
 type FocusKey = (node: Element) => string | null;
+type FocusCheck = (root: ShadowRoot, node: Element, key: string, before: boolean) => boolean;
 
 /** What an element's spec lets it keep across an upgrade over server markup. */
 export interface KeepSpec {
@@ -48,22 +49,22 @@ const containingRoots = (root: ShadowRoot): ShadowRoot[] => {
   return roots;
 };
 
-const captureFocus = (root: ShadowRoot, keyOf: FocusKey, form = false): FocusSnapshot | null => {
+const captureFocus = (root: ShadowRoot, keyOf: FocusKey, guarded = false, check?: FocusCheck): FocusSnapshot | null => {
   const node = root.activeElement;
   const key = node && keyOf(node);
-  if (!node || key === null || withKey(root, keyOf, key).length !== 1) return null;
+  if (!node || key === null || (check && !check(root, node, key, true)) || withKey(root, keyOf, key).length !== 1) return null;
 
   let moved = false;
   const seen = (event: Event): void => { if (event.isTrusted) moved = true; };
-  const roots = form ? containingRoots(root) : [];
-  const type = form ? "focus" : "focusin";
+  const roots = guarded ? containingRoots(root) : [];
+  const type = guarded ? "focus" : "focusin";
   const view = root.ownerDocument.defaultView;
   for (const scope of roots) scope.addEventListener(type, seen, true);
   view?.addEventListener(type, seen, true);
 
   return {
     key, tag: node.localName, role: node.getAttribute("role"),
-    visible: form ? node.matches(":focus-visible") : undefined,
+    visible: guarded ? node.matches(":focus-visible") : undefined,
     roots, document: root.ownerDocument,
     moved: () => moved,
     release: () => {
@@ -73,7 +74,7 @@ const captureFocus = (root: ShadowRoot, keyOf: FocusKey, form = false): FocusSna
   };
 };
 
-const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot): void => {
+const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot, check?: FocusCheck): void => {
   wanted.release();
   if (wanted.moved()) return;
   const document = root.ownerDocument;
@@ -93,7 +94,7 @@ const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot):
 
   const [target, extra] = withKey(root, keyOf, wanted.key);
   if (!target || extra || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role ||
-      target.getAttribute("aria-disabled") === "true") return;
+      target.getAttribute("aria-disabled") === "true" || (check && !check(root, target, wanted.key, false))) return;
   const options = { preventScroll: true, focusVisible: wanted.visible };
   (target as HTMLElement).focus(options);
 };
@@ -145,13 +146,13 @@ export const keeping = (keep: KeepSpec): Keeping => ({
 });
 
 /** Add focus to an existing state handoff, including when there is no edit. */
-export const keepingFocus = (state: Keeping, keyOf: FocusKey): Keeping => ({
+export const keepingFocus = (state: Keeping | undefined, keyOf: FocusKey, check?: FocusCheck): Keeping => ({
   capture(root, expire) {
-    const focus = captureFocus(root, keyOf, true);
-    const stateHandoff = state.capture(root, expire);
+    const focus = captureFocus(root, keyOf, true, check);
+    const stateHandoff = state?.capture(root, expire) ?? null;
     if (!focus) return stateHandoff;
     const apply: Upgrade = stateHandoff ?? (() => {});
-    apply.focus = target => restoreFocus(target, keyOf, focus);
+    apply.focus = target => restoreFocus(target, keyOf, focus, check);
     queueMicrotask(() => {
       focus.release();
       apply.focus = undefined;
@@ -160,3 +161,17 @@ export const keepingFocus = (state: Keeping, keyOf: FocusKey): Keeping => ({
     return apply;
   },
 });
+
+/** Restore only an owned, enabled control. The browser also checks its visibility on focus. */
+export const keepingControl = (keyOf: FocusKey, check?: FocusCheck): Keeping =>
+  keepingFocus(undefined, keyOf, (root, node, key, before) =>
+    !node.matches(":disabled") && !node.closest('[hidden], [inert], [aria-disabled="true"]') &&
+    !root.host.closest('[hidden], [inert], [aria-disabled="true"]') &&
+    (!check || check(root, node, key, before)));
+
+export const keepingSingleControl = (selector: string, container?: string): Keeping =>
+  keepingControl(node => {
+    if (!node.matches(selector)) return null;
+    const owner = container ? node.closest(container) : node;
+    return owner?.parentNode === node.getRootNode() ? "" : null;
+  });
