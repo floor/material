@@ -39,12 +39,15 @@ const record = (phase, event, frameTime) => {
   trace.push({ phase, time: performance.now(),
     index: event ? buttons.indexOf(event.composedPath().find(node => buttons.includes(node))) : -1,
     ...read(), frameTime,
-    animationTimes: buttons.map(button => button.getAnimations().filter(isTransfer)
-      .map(animation => animation.currentTime)),
+    animationTimes: buttons.map(button => pressAnimation(button)?.currentTime ?? null),
     originalButtons: queried.length === buttons.length && queried.every((button, index) => button === buttons[index])
   });
 };
 const isTransfer = animation => animation.effect?.getKeyframes().some(keyframe => keyframe.minWidth !== undefined);
+const pressAnimation = button => {
+  const animations = button.getAnimations();
+  return animations.find(isTransfer) ?? animations.find(animation => animation.transitionProperty === "width");
+};
 const capture = event => { if (buttons?.some(button => event.composedPath().includes(button))) record(event.type, event); };
 for (const key of ["pointerdown", "pointerup"]) document.addEventListener(key, capture, true);
 window.groupFixture = {
@@ -99,6 +102,10 @@ window.groupFixture = {
     return { x: x + width / 2, y: y + height / 2 };
   },
   width(index) { return buttons[index].getBoundingClientRect().width; },
+  pressTiming(index) {
+    const animation = pressAnimation(buttons[index]);
+    return { time: animation?.currentTime ?? null, finished: animation?.playState === "finished" };
+  },
   start() {
     const sample = frameTime => { record("frame", undefined, frameTime); tick = requestAnimationFrame(sample); };
     tick = requestAnimationFrame(sample);
@@ -174,7 +181,7 @@ type Box = { left: number; width: number; clip: number; iconRoom: number | null 
 type Reading = { width: number; buttons: Box[] };
 type Frame = Reading & {
   phase: string; time: number; frameTime?: number; index: number; originalButtons: boolean;
-  animationTimes: (number | null)[][];
+  animationTimes: (number | null)[];
 };
 type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; half?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean };
 declare global {
@@ -182,6 +189,7 @@ declare global {
     mount(mode: string, options: Setup): Reading;
     point(index: number): {x: number; y: number};
     width(index: number): number;
+    pressTiming(index: number): { time: number | null; finished: boolean };
     start(): void;
     stop(): Frame[];
     update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
@@ -221,38 +229,65 @@ const describeFrames = (frames: Frame[]) => JSON.stringify(frames.map(({ phase, 
   phase, time, frameTime, widths: buttons.map(button => button.width), animationTimes,
 })));
 
-async function waitForWidth(page: Page, index: number, rest: Reading): Promise<void> {
+async function waitForWidth(page: Page, index: number, rest: Reading, minimumTime?: number): Promise<void> {
   const width = rest.buttons[index].width;
   try {
-    await page.waitForFunction(({ index, width }) => window.groupFixture.width(index) > width + 1,
-      { index, width }, motionTimeout);
+    await page.waitForFunction(({ index, width, minimumTime }) => {
+      const fixture = window.groupFixture;
+      if (fixture.width(index) <= width + 1) return false;
+      if (minimumTime === undefined) return true;
+      const { time, finished } = fixture.pressTiming(index);
+      return finished || (time !== null && time >= minimumTime);
+    }, { index, width, minimumTime }, motionTimeout);
   } catch (cause) {
-    throw new Error(`button ${index + 1} did not grow beyond ${width + 1} px within ${motionTimeout.timeout} ms`, { cause });
+    const timing = minimumTime === undefined ? "" : ` and reach ${minimumTime} ms of press motion`;
+    throw new Error(`button ${index + 1} did not grow beyond ${width + 1} px${timing} within ${motionTimeout.timeout} ms`, { cause });
   }
 }
 
-async function rapid(page: Page, mode: string, setup: Setup, gap: number): Promise<void> {
+function observePress(frames: Frame[], down: Frame | undefined, release: Frame | undefined) {
+  if (!down) return { firstFrame: undefined, growthFrame: null };
+  const during = frames.slice(frames.indexOf(down) + 1, release && frames.indexOf(release))
+    .filter(frame => frame.phase === "frame");
+  // The second button may be compressed when its press starts.
+  const start = down.buttons[down.index].width;
+  // Measure onset with a subpixel tolerance. The held check still requires a full pixel of growth.
+  const firstGrowing = during.findIndex(frame => frame.buttons[down.index].width > start + 0.05);
+  return { firstFrame: during[0], growthFrame: firstGrowing < 0 ? null : firstGrowing + 1 };
+}
+
+async function rapid(page: Page, mode: string, setup: Setup, gap: number, logCold = false): Promise<void> {
   const rest = await page.evaluate(({ mode, setup }) => window.groupFixture.mount(mode, setup), { mode, setup });
   await page.evaluate(() => window.groupFixture.start());
+  let failure: unknown;
   try {
     await press(page, 0);
-    await waitForWidth(page, 0, rest);
+    await waitForWidth(page, 0, rest, 150);
     const second = await page.evaluate(() => window.groupFixture.point(1));
     await page.mouse.up();
     // The gap is stimulus between gestures, independent of rendering progress.
     if (gap) await Bun.sleep(gap);
     await page.mouse.move(second.x, second.y);
     await page.mouse.down();
-    await waitForWidth(page, 1, rest);
+    await waitForWidth(page, 1, rest, 130);
     await page.mouse.up();
     await page.waitForFunction(() => !window.groupFixture.resting().moving, undefined, motionTimeout);
   } catch (error) {
-    const frames = await page.evaluate(() => window.groupFixture.stop());
-    throw new Error(`${String(error)}; rest ${JSON.stringify(rest.buttons.map(button => button.width))}; frames ${describeFrames(frames)}`);
+    failure = error;
   }
   const frames = await page.evaluate(() => window.groupFixture.stop());
   const downs = frames.filter(frame => frame.phase === "pointerdown");
   const releases = frames.filter(frame => frame.phase === "pointerup");
+  const presses = [0, 1].map(index => observePress(frames, downs[index], releases[index]));
+  if (logCold) {
+    const currentTimeMs = presses.map((_, index) => releases[index]?.animationTimes[index] ?? null);
+    const firstFrameTimesMs = presses.map(({ firstFrame }, index) => firstFrame?.animationTimes[index] ?? null);
+    const growthFrames = presses.map(({ growthFrame }) => growthFrame);
+    console.log(`webkit cold ${mode}, gap ${gap} ms: ${JSON.stringify({ currentTimeMs, firstFrameTimesMs, growthFrames })}`);
+  }
+  if (failure) {
+    throw new Error(`${String(failure)}; rest ${JSON.stringify(rest.buttons.map(button => button.width))}; frames ${describeFrames(frames)}`);
+  }
   assert.deepEqual(downs.map(frame => frame.index), [0, 1], "the presses reached both buttons");
   assert.equal(releases.length, 2);
   assert.ok(frames.every(frame => frame.originalButtons), "queries keep the original buttons in their original order");
@@ -260,8 +295,14 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number): Promi
     `the first press visibly transfers width; frames ${describeFrames(frames)}`);
   assert.ok(releases[1].buttons[1].width > rest.buttons[1].width + 1,
     `the second press visibly transfers width; frames ${describeFrames(frames)}`);
+  for (const [index, { firstFrame, growthFrame }] of presses.entries()) {
+    assert.ok(typeof firstFrame?.animationTimes[index] === "number",
+      `press ${index + 1} must have an animation on the first recorded frame; frames ${describeFrames(frames)}`);
+    assert.ok(growthFrame !== null && growthFrame <= 4,
+      `press ${index + 1} must grow within four recorded frames (observed ${growthFrame ?? "no growth"}); frames ${describeFrames(frames)}`);
+  }
   const secondDown = downs[1];
-  const firstPaint = frames.find(frame => frame.phase === "frame" && frame.time > secondDown.time)!;
+  const firstPaint = frames.slice(frames.indexOf(secondDown) + 1).find(frame => frame.phase === "frame");
   assert.ok(firstPaint);
   const drift = Math.max(...frames.map(frame => Math.abs(frame.width - rest.width)));
   const clip = Math.max(...frames.flatMap(frame => frame.buttons.map(button => button.clip)));
@@ -375,7 +416,10 @@ try {
         }
       };
       for (const mode of ["factory", "element"]) {
-        for (const gap of [0, 16, 50, 150, 200, 300]) await check(`${mode}, ${gap} ms`, () => rapid(page, mode, {}, gap));
+        for (const gap of [0, 16, 50, 150, 200, 300]) {
+          const logCold = engine === webkit && mode === "factory" && gap === 0;
+          await check(`${mode}, ${gap} ms`, () => rapid(page, mode, {}, gap, logCold));
+        }
       }
       await check("RTL", () => rapid(page, "factory", { dir: "rtl" }, 16));
       await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
