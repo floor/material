@@ -118,10 +118,17 @@ export const createProtoCarousel = (options: ProtoOptions) => {
   let releaseFrame = 0;
   let lastRelease = 0;
   const showFrame = (_name: string, step: (now: number) => void): number => window.requestAnimationFrame(step);
+  // The engine takes the driver's position only when the driver has written
+  // one the engine has not seen; an engine motion of its own (a Next settle)
+  // is never jumped back to a stale release position.
+  let driverWritten = false;
   const stopRelease = (sync = true): void => {
     if (releaseFrame) window.cancelAnimationFrame(releaseFrame);
     releaseFrame = 0;
-    if (sync) engine.jump(lastRelease);
+    if (sync && driverWritten) {
+      engine.jump(lastRelease);
+      driverWritten = false;
+    }
   };
   let lastPosition = 0;
   let moveStarted = 0;
@@ -431,12 +438,14 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       if (t >= motion.duration) {
         lastRelease = motion.at(motion.duration);
         paint(lastRelease, 0, "idle");
+        driverWritten = true;
         return;
       }
       const x = motion.at(t);
       const epsilon = 1e-3;
       const v = (motion.at(t + epsilon) - motion.at(t - epsilon)) / (2 * epsilon);
       lastRelease = x;
+      driverWritten = true;
       paint(x, v, motion.kind === "settle" ? "settle" : "decay");
       releaseFrame = showFrame("driver", step);
     };
