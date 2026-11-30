@@ -1,0 +1,365 @@
+// test/pages/proto/carousel-engine/carousel.ts
+//
+// The prototype carousel: Material's multi-browse keylines (reused from the
+// component's own solver) driven by the synthetic engine's logical position,
+// with a bounded shell pool, an opt-in loop (whole-lap fold), an RTL sign at
+// input and paint, and the A/B landing rule from the throw work. Prototype
+// only; never packaged.
+import {
+  createStrategy,
+  keylinesForScrollOffset,
+  maxScrollOffset,
+  placeItemInto,
+  snapPositionOffset,
+} from "../../../../src/components/carousel/strategy";
+import { multiBrowseKeylines, type KeylineRules } from "../../../../src/components/carousel/keylines";
+import { CAROUSEL_DEFAULTS } from "../../../../src/components/carousel/constants";
+import { createCarousel } from "../../../../src/components/carousel/index";
+import { createEngine } from "./engine";
+
+export interface ProtoRecord {
+  title: string;
+  image: string;
+  alt: string;
+}
+
+export interface ProtoReadout {
+  mounted: number;
+  index: number;
+  velocity: number;
+  step: number;
+  largestStep: number;
+  releaseSpeed: number;
+  afterRelease: number;
+  peak: number;
+  restMs: number;
+  phase: string;
+  folds: number;
+}
+
+export interface ProtoOptions {
+  recordCount: number;
+  loop: boolean;
+  rtl: boolean;
+  landing: "A" | "B";
+  omega: number;
+  container: HTMLElement;
+  onReadout: (readout: ProtoReadout) => void;
+}
+
+const rules: KeylineRules = {
+  minSmallSize: CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH,
+  maxSmallSize: CAROUSEL_DEFAULTS.MAX_SMALL_ITEM_WIDTH,
+  anchorSize: 10,
+  mediumLargeThreshold: 0.85,
+};
+
+// Served by the prototype's own server: the carousel refuses a data: URL,
+// so both panels load the same real HTTP images.
+export const imageFor = (index: number): string => `/img/${String(index)}.svg`;
+export const imageSvg = (index: number): string => {
+  const hue = (index * 47) % 360;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320"><rect width="560" height="320" fill="hsl(${hue} 55% 78%)"/><text x="280" y="180" font-family="sans-serif" font-size="72" text-anchor="middle" fill="hsl(${hue} 45% 25%)">${String(index + 1)}</text></svg>`;
+};
+
+export const records = (count: number): ProtoRecord[] =>
+  Array.from({ length: count }, (_, index) => ({ title: `Item ${String(index + 1)}`, image: imageFor(index), alt: `Item ${String(index + 1)}` }));
+
+const mod = (value: number, n: number): number => ((value % n) + n) % n;
+
+export const createProtoCarousel = (options: ProtoOptions) => {
+  const { container } = options;
+  const data = records(options.recordCount);
+  const count = data.length;
+  container.style.position = "relative";
+  container.style.overflow = "hidden";
+  container.style.touchAction = "pan-y pinch-zoom";
+  const layer = document.createElement("div");
+  layer.style.cssText = "position:absolute;inset:0;pointer-events:none";
+  // Loop has no ends, so the neighbouring item's edge sits at the leading
+  // edge where native shows its 16 px padding. Hide that sliver behind the
+  // same padding: the seam then reads like today's rest, on purpose.
+  layer.style.clipPath = options.loop ? (options.rtl ? "inset(0 16px 0 0)" : "inset(0 0 0 16px)") : "";
+  container.append(layer);
+
+  let width = Math.max(1, container.clientWidth);
+  const preferred = CAROUSEL_DEFAULTS.ITEM_WIDTH;
+  const gap = CAROUSEL_DEFAULTS.GAP;
+  const padding = CAROUSEL_DEFAULTS.PADDING;
+  const strategyCount = Math.max(count, 40);
+  let strategy = createStrategy(multiBrowseKeylines(width, preferred, gap, strategyCount, rules), width, gap, padding, padding);
+  let unit = strategy.itemSize + strategy.gap;
+  let lap = count * unit;
+  let finiteMax = Math.max(0, maxScrollOffset(strategy, strategyCount));
+  // The keyline solver works in the carousel's scroll coordinates, which
+  // start at the first snap: without this the focal band sits a slot off.
+  let offsetAtStart = -snapPositionOffset(strategy, 0, strategyCount);
+
+  const shells = new Map<number, HTMLElement>();
+  const placement = { size: 0, center: 0 };
+  let folds = 0;
+  let stepMax = 0;
+  let largestStep = 0;
+  let releaseVelocity = 0;
+  let firstFrameAfterRelease = 0;
+  let peakAfterRelease = 0;
+  let releasePending = false;
+  let released = false;
+  const trail: Array<[number, number]> = [];
+  let lastPosition = 0;
+  let moveStarted = 0;
+  let restMs = 0;
+  let paintedFrames = 0;
+
+  const sign = (): number => (options.rtl ? -1 : 1);
+
+  const landing = (position: number, projected: number, velocity: number): number => {
+    const raw = position / unit;
+    const fast = Math.abs(velocity) >= 400;
+    if (options.landing === "A") {
+      const page = Math.floor(raw);
+      const pages = Math.trunc(Math.abs(projected - position) / unit);
+      const steps = Math.max(fast ? 1 : 0, pages);
+      return fast ? (velocity > 0 ? page + steps : page + 1 - steps) * unit : Math.round(raw) * unit;
+    }
+    const index = Math.round(projected / unit);
+    if (!fast) return Math.round(raw) * unit;
+    return (velocity > 0 ? Math.max(index, Math.floor(raw) + 1) : Math.min(index, Math.ceil(raw) - 1)) * unit;
+  };
+
+  const engine = createEngine({
+    min: options.loop ? null : 0,
+    max: options.loop ? null : finiteMax,
+    lap: options.loop ? lap : null,
+    reducedMotion: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    omega: () => options.omega,
+    snapTarget: (position, projected, velocity) => {
+      let target = landing(position, projected, velocity);
+      if (!options.loop) return Math.max(0, Math.min(finiteMax, target));
+      const current = mod(position, lap);
+      const wanted = mod(target, lap);
+      const half = lap / 2;
+      const delta = wanted - current > half ? wanted - current - lap : current - wanted > half ? wanted - current + lap : wanted - current;
+      void target;
+      return position + delta;
+    },
+    onFrame: (position, velocity, phase) => paint(position, velocity, phase),
+  });
+
+  // The carousel's own slide markup is the shell: one hidden single-record
+  // carousel is the factory, and each mounted occurrence is a clone of its
+  // item with the record's data written in, so corners, the full-height image
+  // and the title overlay are the component's own markup and CSS.
+  let itemTemplate: HTMLElement | null = null;
+  let itemHeight = 0;
+  let itemTop = 0;
+  const template = (): HTMLElement => {
+    if (itemTemplate) return itemTemplate;
+    const holder = document.createElement("div");
+    holder.style.cssText = `position:absolute;left:-9999px;top:0;width:${String(container.clientWidth)}px;height:${String(container.clientHeight)}px`;
+    container.append(holder);
+    const factory = createCarousel({ variant: "multi-browse", slides: [{ image: imageFor(0), alt: "Item", title: "Item" }] });
+    holder.append(factory.element);
+    itemTemplate = factory.element.querySelector(".mtrl-carousel__item") as HTMLElement | null;
+    if (itemTemplate) {
+      const itemRect = itemTemplate.getBoundingClientRect();
+      const holderRect = holder.getBoundingClientRect();
+      itemHeight = Math.round(itemRect.height);
+      itemTop = Math.round(itemRect.top - holderRect.top);
+    }
+    holder.remove();
+    if (!itemTemplate) throw new Error("no slide markup from the carousel renderer");
+    return itemTemplate;
+  };
+  const shellFor = (index: number) => {
+    let shell = shells.get(index);
+    if (shell) return shell;
+    if (shells.size >= 18) {
+      const [oldIndex, old] = shells.entries().next().value as [number, HTMLElement];
+      shells.delete(oldIndex);
+      shell = old;
+      shell.parentElement?.append(shell);
+    } else {
+      shell = template().cloneNode(true) as HTMLElement;
+      shell.removeAttribute("style");
+      layer.append(shell);
+    }
+    const record = data[mod(index, count)]!;
+    shell.dataset.index = String(index);
+    const img = shell.querySelector(".mtrl-carousel__image") as HTMLImageElement | null;
+    if (img) {
+      img.src = record.image;
+      img.alt = record.alt;
+      img.setAttribute("loading", "lazy");
+    }
+    const title = shell.querySelector(".mtrl-carousel__title");
+    if (title) title.textContent = record.title;
+    shells.set(index, shell);
+    return shell;
+  };
+
+  const paint = (position: number, velocity: number, phase: string): void => {
+    const logical = options.loop ? mod(position, lap) : position;
+    const fold = options.loop ? Math.floor(position / lap) : 0;
+    if (fold !== folds && options.loop) {
+      folds = fold;
+      for (const shell of shells.values()) shell.remove();
+      shells.clear();
+    }
+    const scroll = logical + offsetAtStart;
+    const keylines = keylinesForScrollOffset(strategy, scroll, finiteMax, false);
+    const first = Math.floor(logical / unit) - 5;
+    const last = first + 13;
+    const best = new Map<number, { shell: HTMLElement; distance: number }>();
+    const seen = new Set<number>();
+    for (let index = first; index <= last; index += 1) {
+      if (!options.loop && (index < 0 || index >= count)) continue;
+      placeItemInto(strategy, keylines, index, scroll, placement);
+      const left = placement.center - strategy.itemSize / 2;
+      const visible = Math.max(0, Math.min(strategy.itemSize, placement.size));
+      const inset = Math.max(0, (strategy.itemSize - visible) / 2);
+      if (left > width + strategy.itemSize || left + strategy.itemSize < -strategy.itemSize) continue;
+      const shell = shellFor(index);
+      seen.add(index);
+      // The carousel's own placement: the slot is itemSize wide, the visible
+      // width comes from the keyline, and the clip cuts the difference.
+      const slotLeft = placement.center - strategy.itemSize / 2;
+      shell.style.width = `${strategy.itemSize}px`;
+      shell.style.height = `${String(itemHeight)}px`;
+      shell.style.top = `${String(itemTop)}px`;
+      const x = sign() === 1 ? slotLeft : width - slotLeft - strategy.itemSize;
+      shell.style.transform = `translateX(${x}px)`;
+      shell.style.clipPath = inset > 0 ? `inset(0 ${Math.round(inset)}px round 28px)` : "";
+      shell.style.opacity = visible <= 0 ? "0" : "";
+      const recordIndex = mod(index, count);
+      const distance = Math.abs(placement.center - width / 2);
+      const current = best.get(recordIndex);
+      if (!current || distance < current.distance) best.set(recordIndex, { shell, distance });
+    }
+    for (const [index, shell] of shells) {
+      if (!seen.has(index)) {
+        shell.remove();
+        shells.delete(index);
+      }
+    }
+    // One occurrence per record is the accessible representative; the other
+    // occurrences (loop repeats) are visual shells only.
+    for (const shell of shells.values()) {
+      const recordIndex = mod(Number(shell.dataset.index), count);
+      const representative = best.get(recordIndex)?.shell;
+      const isRepresentative = options.loop ? shell === representative : true;
+      shell.setAttribute("aria-hidden", isRepresentative ? "false" : "true");
+      if (isRepresentative) shell.removeAttribute("inert");
+      else shell.setAttribute("inert", "");
+    }
+    paintedFrames += 1;
+    const step = paintedFrames > 1 ? Math.abs(position - lastPosition) : 0;
+    stepMax = Math.max(stepMax, step);
+    largestStep = Math.max(largestStep, step);
+    if (releasePending) {
+      firstFrameAfterRelease = Math.abs(velocity);
+      releasePending = false;
+    }
+    if (released && phase !== "tracking" && phase !== "pending") peakAfterRelease = Math.max(peakAfterRelease, Math.abs(velocity));
+    if (phase !== "idle" && !moveStarted) {
+      moveStarted = performance.now();
+      largestStep = 0;
+      peakAfterRelease = 0;
+      released = false;
+    }
+    if (phase !== "idle") released = true;
+    if (phase === "idle" && moveStarted) {
+      restMs = Math.round(performance.now() - moveStarted);
+      moveStarted = 0;
+    }
+    lastPosition = position;
+    options.onReadout({
+      mounted: shells.size,
+      largestStep: Math.round(largestStep * 10) / 10,
+      releaseSpeed: Math.round(releaseVelocity),
+      afterRelease: Math.round(firstFrameAfterRelease),
+      peak: Math.round(peakAfterRelease),
+      index: mod(Math.round(logical / unit), count),
+      velocity: Math.round(Math.abs(velocity)),
+      step: Math.round(stepMax * 10) / 10,
+      restMs,
+      phase,
+      folds,
+    });
+    stepMax = 0;
+  };
+
+  container.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" && event.pointerType !== "touch") return;
+    container.setPointerCapture(event.pointerId);
+    trail.length = 0;
+    trail.push([event.timeStamp, sign() * event.clientX]);
+    engine.begin(event.pointerId, sign() * event.clientX, event.clientY, event.timeStamp);
+  });
+  container.addEventListener("pointermove", (event) => {
+    trail.push([event.timeStamp, sign() * event.clientX]);
+    if (trail.length > 80) trail.shift();
+    engine.move(event.pointerId, sign() * event.clientX, event.clientY, event.timeStamp);
+  });
+  container.addEventListener("pointerup", (event) => {
+    // The hand's speed over the last 100 ms of samples on the event clock, as
+    // the picker's onUp: dispatch delay cannot make a throw look rested.
+    const now = event.timeStamp;
+    const lastSample = trail[trail.length - 1];
+    const recent = trail.filter(([time]) => now - time <= 100);
+    let [first, last] = [recent[0], recent[recent.length - 1]];
+    let span = first && last ? last[0] - first[0] : 0;
+    if (span < 20 && lastSample && now - lastSample[0] <= 100) {
+      // A burst of coalesced samples: take the last few that do span time.
+      const tail = trail.slice(-8);
+      [first, last] = [tail[0], tail[tail.length - 1]];
+      span = first && last ? last[0] - first[0] : 0;
+    }
+    if (lastSample && now - lastSample[0] > 100) span = 0;
+    const raw = span > 0 ? ((first[1] - last[1]) / span) * 1000 : 0;
+    const hand = Math.max(-8000, Math.min(8000, raw));
+    releaseVelocity = Math.abs(hand);
+    releasePending = true;
+    peakAfterRelease = 0;
+    engine.end(event.pointerId, event.timeStamp, hand);
+  });
+  container.addEventListener("pointercancel", (event) => engine.end(event.pointerId, event.timeStamp));
+  container.addEventListener("wheel", (event) => {
+    if (!event.deltaX) return;
+    event.preventDefault();
+    const mode = event.deltaMode === 1 ? "line" : event.deltaMode === 2 ? "page" : "pixel";
+    engine.wheel(sign() * event.deltaX, mode, event.timeStamp);
+  }, { passive: false });
+
+  const rebuild = (): void => {
+    width = Math.max(1, container.clientWidth);
+    strategy = createStrategy(multiBrowseKeylines(width, preferred, gap, strategyCount, rules), width, gap, padding, padding);
+    unit = strategy.itemSize + strategy.gap;
+    lap = count * unit;
+    finiteMax = Math.max(0, maxScrollOffset(strategy, strategyCount));
+    offsetAtStart = -snapPositionOffset(strategy, 0, strategyCount);
+    for (const shell of shells.values()) shell.remove();
+    shells.clear();
+    itemTemplate = null;
+    paint(engine.position, 0, engine.phase);
+  };
+  // The observer defers the rebuild by a frame: writing layout inside its
+  // callback is what the browser reports as an undelivered notification loop.
+  new ResizeObserver(() => requestAnimationFrame(rebuild)).observe(container);
+  paint(0, 0, "idle");
+
+  return {
+    engine,
+    get lap() { return lap; },
+    goTo(index: number): void {
+      const target = index * unit;
+      engine.jump(options.loop ? mod(target, lap) : Math.max(0, Math.min(finiteMax, target)));
+    },
+    // A step settles on a spring from rest, never a one-frame jump.
+    // A rapid repeat accumulates on the destination a settle is heading to,
+    // so three quick presses step three times (vlist's snap deadline idea).
+    next(): void { engine.retarget(engine.destination + (sign() === 1 ? unit : -unit)); },
+    prev(): void { engine.retarget(engine.destination - (sign() === 1 ? unit : -unit)); },
+    destroy(): void { layer.remove(); },
+  };
+};

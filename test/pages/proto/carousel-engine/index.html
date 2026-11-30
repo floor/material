@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>carousel engine prototype</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  body { margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; background: #fbf8ff; color: #1c1b1f }
+  h1 { font-size: 18px; margin: 0 0 8px }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 14px; background: #f1ecf7; border-radius: 16px; margin-bottom: 16px }
+  .toolbar label { display: flex; gap: 6px; align-items: center }
+  .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+  @media (max-width: 900px) { .panels { grid-template-columns: 1fr } }
+  .panel { min-width: 0 }
+  .panel h2 { font-size: 14px; margin: 0 0 6px }
+  .host { position: relative; min-width: 0; height: 240px; border-radius: 16px; overflow: hidden; background: #e8def8; touch-action: pan-y pinch-zoom }
+  .engine { min-width: 0; position: relative; height: 240px; border-radius: 16px; overflow: hidden; background: #e8def8 }
+  .readout { font: 12px/1.4 ui-monospace, monospace; color: #49454f; margin-top: 6px; min-height: 34px }
+  #show-all { margin-top: 20px }
+  #show-all ul { columns: 4; margin: 8px 0; padding: 0; list-style: none }
+  #show-all li { break-inside: avoid; padding: 1px 0 }
+  #show-all a { color: #1c1b1f; text-decoration: none }
+</style>
+</head>
+<body>
+<h1>Carousel engine prototype: today's carousel beside the synthetic engine</h1>
+<div class="toolbar">
+  <label>Records
+    <select id="count">
+      <option value="2">2</option>
+      <option value="20">20</option>
+      <option value="1000" selected>1,000</option>
+      <option value="10000">10,000</option>
+    </select>
+  </label>
+  <label><input id="loop" type="checkbox"> Loop</label>
+  <label><input id="rtl" type="checkbox"> RTL</label>
+  <label>Landing
+    <select id="landing"><option value="A">A</option><option value="B" selected>B</option></select>
+  </label>
+  <label>Spring
+    <select id="omega"><option value="20" selected>20/s</option><option value="12">12/s</option></select>
+  </label>
+  <button id="prev" type="button">Previous</button>
+  <button id="next" type="button">Next</button>
+</div>
+<div class="panels">
+  <section class="panel">
+    <h2>Today (native scrolling, data slides)</h2>
+    <div id="native" class="host"></div>
+    <div id="native-readout" class="readout">native</div>
+  </section>
+  <section class="panel">
+    <h2>Engine (synthetic, windowed)</h2>
+    <div id="engine" class="engine"></div>
+    <div id="engine-readout" class="readout">engine</div>
+  </section>
+</div>
+<section id="show-all">
+  <h2>All items</h2>
+  <p>Every record, for find in page and screen readers: <a id="show-all-count" href="#show-all"></a></p>
+  <ul id="show-all-list"></ul>
+</section>
+<script type="module" src="/proto.js"></script>
+</body>
+</html>
