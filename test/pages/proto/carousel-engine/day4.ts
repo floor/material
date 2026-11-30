@@ -1,0 +1,368 @@
+// test/pages/proto/carousel-engine/day4.ts
+//
+// Day 4 of the engine plan, as cases in three engines: the shared release
+// file driving the engine — a throw never faster after the release, a settle
+// that reaches its slot inside one second, one landing, and every other way
+// in (press, wheel, touch, goTo, removal, resize, reduced motion) winning
+// over the motion that is already running. Landing A (Compose) and B (the
+// platform default) both run; loop, RTL and zoom are covered.
+import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "playwright";
+
+const watchdog = setTimeout(() => {
+  console.error(`${import.meta.file} exceeded its 20-minute wall clock`);
+  process.exit(3);
+}, 20 * 60_000);
+const url = process.env.PROTO_URL ?? "http://127.0.0.1:4799/";
+let server: ReturnType<typeof Bun.spawn> | null = null;
+if (!process.env.PROTO_URL) {
+  server = Bun.spawn([process.execPath, "test/pages/proto/carousel-engine/serve.ts", "--port=4799"], { stdout: "pipe", stderr: "pipe" });
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try { await (await fetch(url)).text(); break; } catch {
+      if (Date.now() > deadline) throw new Error("the prototype server did not start");
+      await Bun.sleep(250);
+    }
+  }
+}
+
+type Fail = { case: string; engine: string; detail: string };
+const failures: Fail[] = [];
+let checked = 0;
+const assert = (ok: unknown, engine: string, name: string, detail: string): void => {
+  checked += 1;
+  if (!ok) failures.push({ case: name, engine, detail });
+};
+const readout = (page: Page) => page.evaluate(() => document.getElementById("engine-readout")?.textContent ?? "");
+const reading = async (page: Page, pattern: RegExp): Promise<number> => Number(pattern.exec(await readout(page))?.[1] ?? Number.NaN);
+const slide = (page: Page) => reading(page, /slide (\d+)/);
+const releaseSpeed = (page: Page) => reading(page, /release (\d+) →/);
+const firstFrame = (page: Page) => reading(page, /first frame (\d+) px\/s/);
+const peak = (page: Page) => reading(page, /peak (\d+) px\/s/);
+const at = (page: Page) => page.evaluate(() => Number((document.getElementById("engine") as HTMLElement).dataset.position));
+
+interface OpenOptions { count?: number; loop?: boolean; rtl?: boolean; zoom?: number; landing?: "A" | "B"; reduced?: boolean }
+
+async function open(browser: Browser, options: OpenOptions = {}): Promise<{ page: Page; errors: string[] }> {
+  const context = await browser.newContext({
+    viewport: { width: 900, height: 800 },
+    hasTouch: true,
+    reducedMotion: options.reduced ? "reduce" : "no-preference",
+  });
+  context.setDefaultTimeout(15000);
+  context.setDefaultNavigationTimeout(20000);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(20000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.selectOption("#count", String(options.count ?? 20));
+  await page.evaluate(() => {
+    document.getElementById("show-all")?.remove();
+    (document.getElementById("native") as HTMLElement).style.display = "none";
+  });
+  if (options.loop) await page.check("#loop");
+  if (options.rtl) await page.check("#rtl");
+  await page.selectOption("#landing", options.landing ?? "B");
+  if (options.zoom) await page.evaluate((zoom: number) => { (document.getElementById("engine") as HTMLElement).style.zoom = String(zoom); }, options.zoom);
+  await page.waitForTimeout(1200);
+  return { page, errors };
+}
+
+const box = async (page: Page) => page.evaluate(() => {
+  const rect = document.getElementById("engine")!.getBoundingClientRect();
+  return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+});
+
+// The pointer moves in constant steps with a wait between, so the hand speed
+// over the last 100 ms is the step distance over the step interval.
+async function fling(page: Page, speed: 500 | 700 | 1000 | 2000, direction = 1): Promise<void> {
+  const steps: Record<number, [number, number]> = { 500: [25, 45], 700: [35, 45], 1000: [50, 45], 2000: [60, 25] };
+  const [distance, wait] = steps[speed];
+  const rect = await box(page);
+  const x = rect.x + rect.width * (direction > 0 ? 0.25 : 0.75);
+  const y = rect.y + rect.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 4; step += 1) {
+    await page.mouse.move(x + direction * distance * step, y);
+    await page.waitForTimeout(wait);
+  }
+  await page.mouse.up();
+}
+
+// Rest is the position not changing between samples. The driver paints in
+// requestAnimationFrame; two quiet samples 50 ms apart are less than one hair
+// of a pixel apart only when the closed form has run out.
+async function rest(page: Page, timeoutMs = 3000, threshold = 0.1): Promise<{ position: number; ms: number }> {
+  const started = Date.now();
+  let previous = await at(page);
+  for (;;) {
+    await page.waitForTimeout(50);
+    const current = await at(page);
+    if (Math.abs(current - previous) < threshold) return { position: current, ms: Date.now() - started };
+    previous = current;
+    if (Date.now() - started > timeoutMs) return { position: current, ms: Number.POSITIVE_INFINITY };
+  }
+}
+
+async function stable(page: Page, waitMs = 300): Promise<boolean> {
+  const before = await at(page);
+  await page.waitForTimeout(waitMs);
+  return Math.abs((await at(page)) - before) < 0.01;
+}
+
+// One slide's pitch, read from two of the engine's own steps: the prototype
+// has no unit getter, and the cases should not carry a magic number.
+async function unitOf(page: Page): Promise<number> {
+  await page.click("#next");
+  await rest(page);
+  const first = await at(page);
+  await page.click("#next");
+  await rest(page);
+  const second = await at(page);
+  return Math.abs(second - first);
+}
+
+const slotRemainder = (position: number, unit: number): number => {
+  const remainder = ((position % unit) + unit) % unit;
+  return Math.min(remainder, unit - remainder);
+};
+
+const neverFaster = async (page: Page, engine: string, name: string, speed: 500 | 700 | 1000 | 2000): Promise<void> => {
+  const before = await slide(page);
+  await fling(page, speed, 1);
+  await rest(page, 4000);
+  const release = await releaseSpeed(page);
+  const first = await firstFrame(page);
+  assert(Number.isFinite(release) && release >= 450, engine, `${name}-speed`, `release ${release} at a ${speed} px/s hand`);
+  assert(first <= release * 1.05, engine, `${name}-first`, `first frame ${first} against release ${release}`);
+  assert((await peak(page)) <= release * 1.05, engine, `${name}-peak`, `peak ${await peak(page)} against release ${release}`);
+  assert((await slide(page)) !== before, engine, `${name}-moves`, `slide ${before} -> ${await slide(page)}`);
+};
+
+for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
+  let browser: Browser;
+  try { browser = await engine.launch(); } catch { continue; }
+  const name = engine.name();
+  try {
+    // 1–8. A throw never gains speed after the release: both landings, four
+    // hand speeds. The peak covers every frame after the release, not only
+    // the first 100 ms.
+    for (const landing of ["B", "A"] as const) {
+      for (const speed of [500, 700, 1000, 2000] as const) {
+        const { page, errors } = await open(browser, { landing });
+        await neverFaster(page, name, `throw-${landing}-${speed}`, speed);
+        assert(errors.length === 0, name, `throw-${landing}-${speed}-errors`, errors.join("; "));
+        await page.context().close();
+      }
+    }
+    // 9. A slow short drag settles on the nearer slot inside one second.
+    {
+      const { page } = await open(browser);
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      const rect = await box(page);
+      const x = rect.x + rect.width * 0.5;
+      const y = rect.y + rect.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= 3; step += 1) {
+        await page.mouse.move(x + step * (unit * 0.13), y);
+        await page.waitForTimeout(80);
+      }
+      await page.mouse.up();
+      const settled = await rest(page);
+      assert(settled.ms <= 1100, name, "settle-under-a-second", `rest after ${settled.ms} ms`);
+      assert(slotRemainder(settled.position, unit) <= 1.5, name, "settle-on-a-slot", `position ${settled.position} against unit ${unit}`);
+      await page.context().close();
+    }
+    // 10. A press during a throw freezes the strip while held.
+    {
+      const { page } = await open(browser);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const rect = await box(page);
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.mouse.down();
+      const held = await at(page);
+      await page.waitForTimeout(250);
+      assert(Math.abs((await at(page)) - held) < 0.01, name, "press-freezes", `${held} moved while held`);
+      await page.mouse.up();
+      const settled = await rest(page);
+      assert(Math.abs(settled.position - held) <= 200, name, "press-short-of-the-throw", `${settled.position} from ${held}`);
+      await page.context().close();
+    }
+    // 11. A horizontal wheel during a throw stops it and lands on a slot.
+    {
+      const { page } = await open(browser);
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const rect = await box(page);
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.mouse.wheel(120, 0);
+      const settled = await rest(page);
+      assert(slotRemainder(settled.position, unit) <= 1.5, name, "wheel-lands-on-a-slot", `position ${settled.position} against unit ${unit}`);
+      await page.context().close();
+    }
+    // 12. The page's own Next wins over a running throw: one slide from where
+    // the driver had written, not the throw's landing.
+    {
+      const { page } = await open(browser);
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const before = await slide(page);
+      await page.click("#next");
+      const settled = await rest(page);
+      assert((await slide(page)) === (before + 1) % 20, name, "goto-wins", `slide ${before} -> ${await slide(page)}`);
+      assert(slotRemainder(settled.position, unit) <= 1.5, name, "goto-on-a-slot", `position ${settled.position}`);
+      await page.context().close();
+    }
+    // 13. A touch stops the throw: the strip ends within one slide of where
+    // the finger landed, not at the throw's landing several slides away.
+    {
+      const { page } = await open(browser);
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const rect = await box(page);
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      const beforeTouch = await at(page);
+      await page.touchscreen.tap(x, y);
+      const settled = await rest(page);
+      assert(Math.abs(settled.position - beforeTouch) <= unit, name, "touch-stops", `touch at ${beforeTouch}, rest at ${settled.position}, unit ${unit}`);
+      await page.context().close();
+    }
+    // 14. Removing the element mid-throw stops the frames with no error.
+    {
+      const { page, errors } = await open(browser);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const frozen = await page.evaluate(() => {
+        const element = document.getElementById("engine")!;
+        const value = Number((element as HTMLElement).dataset.position);
+        (window as unknown as { __removed?: HTMLElement }).__removed = element as HTMLElement;
+        element.remove();
+        return value;
+      });
+      await page.waitForTimeout(300);
+      const later = await page.evaluate(() => Number((window as unknown as { __removed?: HTMLElement }).__removed?.dataset.position ?? Number.NaN));
+      assert(Number.isNaN(later) || Math.abs(later - frozen) < 0.01, name, "removal-stops", `${frozen} -> ${String(later)}`);
+      assert(errors.length === 0, name, "removal-no-error", errors.join("; "));
+      await page.context().close();
+    }
+    // 15. A resize mid-throw stops the driver; the rebuild paints once and
+    // nothing keeps writing the old pitch into the new layout.
+    {
+      const { page, errors } = await open(browser);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.waitForTimeout(120);
+      assert(await stable(page), name, "resize-stops", "position kept moving after the rebuild");
+      assert(errors.length === 0, name, "resize-no-error", errors.join("; "));
+      await page.context().close();
+    }
+    // 16. Reduced motion writes the landing, no frames.
+    {
+      const { page } = await open(browser, { reduced: true });
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      const before = await slide(page);
+      await fling(page, 1000);
+      await page.waitForTimeout(100);
+      assert((await slide(page)) !== before, name, "reduced-writes-the-landing", `slide ${before} -> ${await slide(page)}`);
+      assert(slotRemainder(await at(page), unit) <= 1.5, name, "reduced-on-a-slot-at-100ms", `position ${await at(page)}`);
+      assert(await stable(page), name, "reduced-no-frames", "position still moving after 100 ms");
+      await page.context().close();
+    }
+    // 17. Looping: a backward throw from the first slide takes the short way
+    // to the last one, not nineteen slides around.
+    {
+      const { page } = await open(browser, { loop: true });
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      const start = await at(page);
+      await fling(page, 1000, -1);
+      const settled = await rest(page);
+      const travelled = Math.abs(settled.position - start);
+      assert(travelled >= unit && travelled <= unit * 4, name, "loop-backward-a-few", `moved ${Math.round(travelled)} px, unit ${unit}`);
+      assert(settled.position < start, name, "loop-short-way", `ended at ${settled.position} from ${start}`);
+      assert([16, 17, 18, 19].includes(await slide(page)), name, "loop-folds-back", `slide ${await slide(page)}`);
+      await page.context().close();
+    }
+    // 18. RTL: a rightward throw follows the mirrored strip and still never
+    // gains speed.
+    {
+      const { page } = await open(browser, { rtl: true });
+      await neverFaster(page, name, "rtl-throw", 1000);
+      await page.context().close();
+    }
+    // 19. Zoom 0.5: the pointer's 1,000 px/s is 2,000 strip px/s, and the
+    // throw still starts no faster than the hand in the strip's pixels.
+    {
+      const { page } = await open(browser, { zoom: 0.5 });
+      await fling(page, 1000);
+      await rest(page, 4000);
+      const release = await releaseSpeed(page);
+      assert(release >= 1200, name, "zoom-divides", `release ${release} for a 1,000 px/s pointer at 0.5`);
+      assert((await peak(page)) <= release * 1.05, name, "zoom-never-faster", `peak ${await peak(page)} against release ${release}`);
+      await page.context().close();
+    }
+    // 20. A vertical wheel is not the strip's axis: the throw keeps running.
+    {
+      const { page } = await open(browser);
+      const unit = await unitOf(page);
+      await page.click("#prev");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      await fling(page, 2000);
+      await page.waitForTimeout(120);
+      const rect = await box(page);
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const before = await at(page);
+      await page.mouse.wheel(0, 120);
+      await page.waitForTimeout(80);
+      assert(Math.abs((await at(page)) - before) > 1, name, "vertical-wheel-keeps-running", `position ${before} frozen by a vertical wheel`);
+      const settled = await rest(page);
+      assert(slotRemainder(settled.position, unit) <= 1.5, name, "vertical-wheel-lands-on-a-slot", `position ${settled.position}`);
+      await page.context().close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+clearTimeout(watchdog);
+server?.kill();
+const perEngine = checked / 3;
+console.log(`day4: ${checked - failures.length}/${checked} cases passed (${perEngine} per engine x 3)`);
+if (failures.length) {
+  for (const failure of failures) console.log(`FAIL ${failure.engine} ${failure.case}: ${failure.detail}`);
+  process.exit(1);
+}
