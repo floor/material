@@ -29,14 +29,20 @@ if (new URLSearchParams(location.search).get("plain") === "0") setPlainImages(tr
 const nativeReadout = byId<HTMLDivElement>("native-readout");
 const engineReadout = byId<HTMLDivElement>("engine-readout");
 const showAllList = byId<HTMLUListElement>("show-all-list");
-const showAllCount = byId<HTMLAnchorElement>("show-all-count");
+const showAllButton = byId<HTMLButtonElement>("show-all-button");
+let showAllOpen = false;
 
 let engine: ReturnType<typeof createProtoCarousel> | null = null;
 let today: ReturnType<typeof createCarousel> | null = null;
 
 const renderShowAll = (count: number): void => {
+  // The disclosure: the list exists only while it is open (the plan's one
+  // labelled list, rendered on demand), so find-in-page is not answered by a
+  // 10,000-link document that nobody asked for.
   showAllList.replaceChildren();
-  showAllCount.textContent = `${String(count)} items`;
+  showAllList.hidden = !showAllOpen;
+  showAllButton.textContent = showAllOpen ? "Hide the list" : `Show all ${String(count)} items`;
+  if (!showAllOpen) return;
   const all = records(count);
   for (const [index, record] of all.entries()) {
     const item = document.createElement("li");
@@ -95,13 +101,17 @@ const mount = async (): Promise<void> => {
       if (title) title.textContent = `Engine (synthetic, windowed${loop ? ", loop" : ""})`;
     },
   });
-  if (!noNative) renderShowAll(count);
+  renderShowAll(count);
 };
 
 for (const control of [countSelect, loopInput, rtlInput, largeInput, photosSelect, landingSelect, omegaSelect]) {
   control.addEventListener("change", mount);
 }
 byId<HTMLButtonElement>("next").addEventListener("click", () => engine?.next());
+showAllButton.addEventListener("click", () => {
+  showAllOpen = !showAllOpen;
+  renderShowAll(Number(countSelect.value));
+});
 byId<HTMLButtonElement>("prev").addEventListener("click", () => engine?.prev());
 
 // ── Photographs: seeded noisy JPEGs generated in the page (the browser is the
