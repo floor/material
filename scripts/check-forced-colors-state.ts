@@ -10,6 +10,10 @@ type Kind = typeof kinds[number];
 type Surface = "factory" | "element";
 type Box = { x: number; y: number; width: number; height: number };
 const parts: Record<Kind, string> = { radios: ".mtrl-radios__circle", checkbox: ".mtrl-checkbox__icon" };
+const labels: Record<Kind, string> = {
+  radios: ".mtrl-radios__text",
+  checkbox: ".mtrl-checkbox__label",
+};
 assert(await Bun.file(resolve(dist, "styles.css")).exists(), "run bun run build first");
 
 const server = Bun.serve({
@@ -87,7 +91,8 @@ async function sample(page: Page, box: Box) {
     // Both samples come from this same frame. The inner mark and the 3 px
     // ring outside the 40 px focus layer must stay independently visible.
     const ring = Array.from({ length: 10 }, (_, i) => pixel(x - 26 + i, y));
-    return { colours, ink, disabled, background, ring };
+    const edge = [pixel(x, box.y + 0.5), pixel(x, box.y + 1.5)];
+    return { colours, edge, ink, disabled, background, ring };
   }, { box, png: shot.toString("base64") });
 }
 
@@ -111,6 +116,21 @@ async function check(page: Page, kind: Kind, surface: Surface, state: string, di
   const box = await row.locator(parts[kind]).boundingBox();
   assert(box, "the state mark has a box");
   const paint = await sample(page, box);
+  if (disabled) {
+    assert(paint.edge.includes(paint.colours.disabled), `the disabled edge must use GrayText: ${paint.edge}`);
+  }
+  if (state === "off" && !disabled && !focus) {
+    assert(paint.edge.some(pixel => pixel !== paint.colours.disabled && pixel !== paint.colours.canvas),
+      `the enabled off edge must differ from the disabled edge and Canvas: ${paint.edge}`);
+  }
+  if (disabled || state === "off") {
+    const name = row.locator(labels[kind]);
+    const label = await name.evaluate(node => ({
+      colour: getComputedStyle(node).color,
+      gray: getComputedStyle(document.getElementById("disabled")!).backgroundColor,
+    }));
+    assert.equal(label.colour === label.gray, disabled, "only the disabled label uses GrayText");
+  }
   if (state === "off") {
     assert.equal(paint.ink + paint.disabled, 0, "the unselected centre is empty");
   } else {
