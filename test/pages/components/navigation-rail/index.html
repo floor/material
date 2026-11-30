@@ -22,6 +22,8 @@ let modal;
 let readout;
 let late;
 let lastReading = "Open the rail to measure its destinations.";
+let missingIconRail;
+let missingIconWarnings = [];
 
 scenario(section(main, "Variants & sizes"), {
   title: "Modal rail corners",
@@ -133,6 +135,45 @@ scenario(interaction, {
       scroller: ".mtrl-navigation-rail",
       children: (prefix) => ["Inbox", "Saved", "Sent", "Drafts", "Archive", "Bin"]
         .map((label) => `<${prefix}-navigation-rail-item value="${label.toLowerCase()}" icon='${icon}'>${label}</${prefix}-navigation-rail-item>`).join(""),
+    });
+  },
+});
+
+scenario(section(main, "Edge cases"), {
+  title: "Icon-less destination declaration",
+  lookFor: "Inspect the element rail mounted with an icon-less Inbox item and a complete Saved item under process.env.NODE_ENV = \"development\", then press Supply missing Inbox icon.",
+  expected: "The icon-less item is omitted and warns once per host naming \"inbox\"; supplying the icon renders both destinations without a second warning.",
+  measure: () => {
+    const rendered = [...(missingIconRail?.shadowRoot?.querySelectorAll("[data-id]") ?? [])].map((el) => el.dataset.id);
+    return `Rendered [${rendered.join(", ")}] · Warnings (${missingIconWarnings.length}): ${missingIconWarnings[0] ?? "none"}`;
+  },
+  mount: (body) => {
+    const supply = document.createElement("button");
+    supply.type = "button";
+    supply.textContent = "Supply missing Inbox icon";
+    const previousProcess = window.process;
+    const originalWarn = console.warn;
+    window.process = { env: { NODE_ENV: "development" } };
+    console.warn = (...args) => {
+      const text = args.map(String).join(" ");
+      if (text.includes("m-navigation-rail")) missingIconWarnings.push(text);
+    };
+    missingIconRail = document.createElement("m-navigation-rail");
+    missingIconRail.setAttribute("value", "inbox");
+    missingIconRail.setAttribute("no-toggle", "");
+    missingIconRail.setAttribute("aria-label", "Missing icon sample");
+    missingIconRail.innerHTML = `
+      <m-navigation-rail-item value="inbox">Inbox</m-navigation-rail-item>
+      <m-navigation-rail-item value="saved" icon='${icon}'>Saved</m-navigation-rail-item>
+    `;
+    body.append(supply, missingIconRail);
+    requestAnimationFrame(() => {
+      console.warn = originalWarn;
+      if (previousProcess === undefined) delete window.process;
+      else window.process = previousProcess;
+    });
+    supply.addEventListener("click", () => {
+      missingIconRail?.querySelector('m-navigation-rail-item[value="inbox"]')?.setAttribute("icon", icon);
     });
   },
 });
