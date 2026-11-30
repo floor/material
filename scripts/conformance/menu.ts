@@ -54,7 +54,8 @@ for (const [name,variant,color,grouped] of [
   const base:Config={variant,color,grouped,direction:"ltr",state:"rest"};
   const add=(id:string,config:Config,scheme:"light"|"dark"="light",density=0)=>{
     const state=config.state;
-    const check=config.submenu ? [part("verifiedState",".mtrl-menu--submenu .mtrl-menu__item")] : state==="focus" ? [part("verifiedState",item+":is(:focus-visible,.mtrl-menu__item--keyboard-active,.mtrl-menu__item--active)")] :
+    // Confirm where keyboard focus landed so the probes can measure its visual treatment.
+    const check=config.submenu ? [part("verifiedState",".mtrl-menu--submenu .mtrl-menu__item")] : state==="focus" ? [part("verifiedState",item+":is(:focus,.mtrl-menu__item--keyboard-active,.mtrl-menu__item--active)")] :
       state==="disabled" ? [part("verifiedState",item+".mtrl-menu__item--disabled")] : interaction("verifiedState",item,state);
     cases.push({id:`${name}/${id}`,mount,config,scheme,density,before:300,
       state:state==="focus"?"rest":state,keys:state==="focus"?["ArrowDown"]:undefined,

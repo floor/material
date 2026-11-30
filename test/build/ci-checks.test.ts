@@ -175,7 +175,7 @@ describe("the conformance data", () => {
     const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["conformance"]);
-    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" }]);
+    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["conformance"], args: "--matrix --check" }]);
   });
 });
 

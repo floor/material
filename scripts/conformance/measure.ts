@@ -41,7 +41,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import * as sass from "sass";
-import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
+import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 
 import { directionArmsPrelude, sassOptions } from "../build-styles";
 import { settle } from "../browser-settle";
@@ -180,8 +180,10 @@ export const assertFixture = (rows: CaseResult[]): void => {
 };
 
 /** Common CLI options. The positional filter remains supported for direct runs. */
-export const fixtureEngine = (): "chromium" | "webkit" =>
-  process.argv.includes("--webkit") ? "webkit" : "chromium";
+export function fixtureEngine(): Engine {
+  if (process.argv.includes("--firefox")) return "firefox";
+  return process.argv.includes("--webkit") ? "webkit" : "chromium";
+}
 
 export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] => {
   const args = process.argv.slice(2);
@@ -200,15 +202,18 @@ export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] =>
   return selected;
 };
 
+const browserTypes = { chromium, firefox, webkit };
+export type Engine = keyof typeof browserTypes;
+
 export type HarnessOptions = {
   /** The `src/components/<name>` folder and the `dist/components/<name>` entry. */
   component: string;
   /** Load the package entry when a case composes factories from several subpaths. */
   packageEntry?: boolean;
-  /** `chromium` (default), `webkit`, or both through `engines`. */
-  engine?: "chromium" | "webkit";
+  /** `chromium` (default), `webkit`, or `firefox`. */
+  engine?: Engine;
   /** Read every engine and return the rows of each, one block per engine. */
-  engines?: ("chromium" | "webkit")[];
+  engines?: Engine[];
   /** The viewport, 900×600 by default: enough for a dialog or a menu. */
   viewport?: { width: number; height: number };
 };
@@ -319,9 +324,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
   }
   const server = serve(entry.code, themeCode);
   const url = `http://127.0.0.1:${server.port}`;
-  const engines: BrowserType[] = (options.engines ?? [options.engine ?? "chromium"]).map((engine) =>
-    engine === "webkit" ? webkit : chromium,
-  );
+  const engines = (options.engines ?? [options.engine ?? "chromium"]).map(engine => browserTypes[engine]);
   const browsers: Browser[] = [];
   const pages: Page[] = [];
   for (const engine of engines) {
