@@ -97,6 +97,9 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
   const problems: ReferenceProblem[] = [];
   const coverage: ReferenceCoverage = { token: 0, tokenValues: 0, source: 0 };
   const sourceCache = new Map<string, Promise<string[]>>();
+  const sections = await Bun.file(join(root, "conformance", "spec-sections.json")).json() as {
+    pages: Record<string, string[]>;
+  };
 
   for (const row of rows) {
     const slug = componentUrl.exec(row.spec.url)?.[1];
@@ -106,9 +109,18 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
       problems.push({ row: row.id, problem: `spec.url is not a canonical m3.material.io URL: ${row.spec.url}` });
     }
     if (!row.spec.section.trim()) problems.push({ row: row.id, problem: "spec.section is empty" });
+    const accepted = sections.pages[row.spec.url];
+    if (!accepted) problems.push({ row: row.id, problem: `spec.url has no canonical section index: ${row.spec.url}` });
+    else if (!accepted.includes(row.spec.section.trim())) {
+      problems.push({ row: row.id, problem: `spec.section is not on the canonical page: ${JSON.stringify(row.spec.section)}` });
+    }
     if (!isCalendarDate(row.spec.read)) problems.push({ row: row.id, problem: `spec.read is not a real YYYY-MM-DD date: ${row.spec.read}` });
     const { file, symbol, line, value, url } = row.compose;
-    if (!file) continue;
+    if (!file) {
+      // A cleared citation must clear its value too: a kept value with no source is unsourced.
+      if (value !== null) problems.push({ row: row.id, problem: "compose.value is kept but no source file is cited" });
+      continue;
+    }
     if (!symbol || line === null || !Number.isSafeInteger(line) || line < 1) {
       problems.push({ row: row.id, problem: `${file} needs a Compose symbol and a positive line number` });
       continue;
@@ -119,6 +131,13 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
       const path = urlPath.startsWith(composeBlob) ? urlPath.slice(composeBlob.length) : "";
       if (!kotlinFile.test(path) || (path !== file && !path.endsWith(`/${file}`))) {
         problems.push({ row: row.id, problem: `compose.url does not identify pinned source file ${file}: ${url}` });
+        continue;
+      }
+      const sourceRange = /^L(\d+)(?:-L(\d+))?$/.exec(anchor);
+      const start = sourceRange ? Number(sourceRange[1]) : Number.NaN;
+      const end = sourceRange?.[2] === undefined ? start : Number(sourceRange[2]);
+      if (otherFragments.length !== 0 || sourceRange === null || !(start <= line && line <= end)) {
+        problems.push({ row: row.id, problem: `compose.url anchor must cover #L${line}: ${url}` });
         continue;
       }
       let source = sourceCache.get(path);
@@ -170,7 +189,7 @@ if (import.meta.main) {
   const unlinked = drifting.filter(row => row.issue === null);
   for (const { row, problem } of problems.slice(0, 40)) console.error(`references: ${row}: ${problem}`);
   if (problems.length > 40) console.error(`references: ${problems.length - 40} more problems`);
-  console.log(`references: token citations ${coverage.token} (URL and line checked, ${coverage.tokenValues} values checked), source citations ${coverage.source} (symbol found at the cited line; value not checked here)`);
+  console.log(`references: token citations ${coverage.token} (URL and line checked, ${coverage.tokenValues} values checked), source citations ${coverage.source} (anchor and symbol checked at the cited line; value not checked here)`);
   console.log(`references: ${rows.length} rows checked, ${rows.length - unclean.size} clean`);
   console.log(`references: ${drifting.length} drifting rows, ${unlinked.length} without an issue link`);
   if (problems.length) process.exitCode = 1;
