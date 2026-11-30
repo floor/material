@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Chip hit targets</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createChips, createInputChip } from "../../../../dist/components/chips/index.js";
+import "../../../../dist/elements/css/chips.js";
+import { defineChips } from "../../../../dist/elements/chips.js";
+
+const main = await initPage({ name: "Chips", toolbar: { density: true } });
+defineChips();
+const targets = section(main, "Hit targets");
+const names = ["Alex", "Samantha Holt", "Alex", "Samantha Holt", "Alex", "Samantha Holt"];
+const icon = '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6"/></svg>';
+
+for (const api of ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"]) {
+  const element = api.endsWith("element");
+  const filter = api.startsWith("Selected");
+  let selected = [];
+  let removed = [];
+  let dispose;
+  scenario(targets, {
+    title: api,
+    lookFor: "Press near the end of each label, then press the remove icon. Try the same in RTL and where the rows wrap.",
+    expected: "Label presses select or deselect. Only the separate remove target removes. A press above one row does not remove a chip from the next.",
+    mount(body) {
+      const row = document.createElement("div");
+      row.style.cssText = "width:390px;max-width:100%;margin-block:12px";
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Reset chips";
+      const record = value => { selected = Array.isArray(value) ? value : value ? [value] : []; };
+      const mount = () => {
+        dispose?.();
+        row.replaceChildren();
+        selected = [];
+        removed = [];
+        if (element) {
+          const host = document.createElement("m-chips");
+          host.setAttribute("aria-label", "People");
+          names.forEach((name, i) => {
+            const chip = document.createElement("m-chip");
+            chip.setAttribute("variant", "input");
+            chip.setAttribute("value", String(i + 1));
+            if (i % 2) chip.setAttribute("icon", icon);
+            chip.textContent = name;
+            host.append(chip);
+          });
+          host.addEventListener("change", event => record(event.detail.value));
+          host.addEventListener("remove", event => {
+            removed.push(event.detail.chipValue);
+            record(event.detail.value);
+          });
+          row.append(host);
+        } else {
+          const set = createChips({ chips: names.map((label, i) => ({
+            type: filter ? "filter" : "input",
+            label,
+            value: String(i + 1),
+            leadingIcon: i % 2 ? icon : undefined,
+            selected: filter,
+            onTrailingClick: filter ? chip => set.removeChip(chip) : undefined,
+          })) });
+          record(set.getValue());
+          set.on("change", event => record(event.value));
+          set.on("remove", event => {
+            removed.push(event.chipValue);
+            record(event.value);
+          });
+          row.append(set.element);
+          dispose = () => set.destroy();
+        }
+      };
+      reset.addEventListener("click", mount);
+      body.append(reset, row);
+      mount();
+    },
+    measure: () => `Selected chips ${selected.join(", ") || "none"} · Removed chips ${removed.join(", ") || "none"}`,
+  });
+}
+scenario(targets, {
+  title: "Standalone input chips in a wrapping row",
+  lookFor: "Press just above a chip's label, then try the same spot above its remove icon.",
+  expected: "The primary action reaches outside a lone chip. Remove stays within the visible chip, including where the app wraps the row.",
+  mount(body) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;width:160px;gap:8px;margin-block:12px";
+    for (const label of ["Alex", "Samantha Holt"]) row.append(createInputChip({ label }).element);
+    body.append(row);
+  },
+});
+</script>
+</body>
+</html>
