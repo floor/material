@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Time picker.** Animate the dial hand in the custom element, including after upgrading server-rendered markup.
+**Time picker.** Animate the dial hand as it changes angle or ring in the custom element, including after a server-rendered upgrade.

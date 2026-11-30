@@ -97,15 +97,16 @@ scenario(section(main, "Interaction"), {
              const open = () => picker.show();
              const write = value => { picker.value = value; };`}
         window.runDial = async () => {
+          write("07:00");
           open();
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
           const dial = root.querySelector(".mtrl-time-picker__dial-face");
           const read = () => parseFloat(getComputedStyle(dial).getPropertyValue("--mtrl-time-picker-angle"));
-          write("07:00");
           read();
           await Promise.allSettled(dial.getAnimations().map(animation => animation.finished));
           window.dialReading = { before: read(), peak: -Infinity };
-          write("12:00");
+          const twelve = dial.querySelector('[role="option"][data-value="12"]');
+          twelve.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
           const start = performance.now();
           await new Promise(done => {
             const draw = now => {
