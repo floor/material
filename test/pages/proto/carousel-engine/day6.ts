@@ -119,16 +119,18 @@ for (const engine of ([chromium, firefox, webkit] as BrowserType[]).filter((cand
           role: item.getAttribute("role"),
           roledescription: item.getAttribute("aria-roledescription"),
           label: item.getAttribute("aria-label"),
-          posinset: Number(item.getAttribute("aria-posinset")),
-          setsize: Number(item.getAttribute("aria-setsize")),
+          posinset: item.getAttribute("aria-posinset"),
+          setsize: item.getAttribute("aria-setsize"),
         })));
       assert(slides.length > 0, name, "slides-mounted", "no representative slides");
       assert(slides.every((slide) => slide.role === "group"), name, "slides-role", JSON.stringify(slides.slice(0, 3)));
       assert(slides.every((slide) => slide.roledescription === "slide"), name, "slides-roledescription", JSON.stringify(slides.slice(0, 3)));
       assert(slides.every((slide) => /\d+ of \d+/.test(slide.label ?? "")), name, "slides-name", JSON.stringify(slides.slice(0, 3)));
-      assert(slides.every((slide) => slide.setsize === 20), name, "slides-setsize", JSON.stringify(slides.slice(0, 3)));
-      assert(new Set(slides.map((slide) => slide.posinset)).size === slides.length
-        && slides.every((slide) => slide.posinset >= 1 && slide.posinset <= 20), name, "slides-posinset", JSON.stringify(slides.map((slide) => slide.posinset)));
+      // ARIA 1.2 does not support posinset or setsize on group (article,
+      // listitem, menuitem, option, radio, row, tab, treeitem only), so the
+      // name carries the count and the attributes must not be here.
+      assert(slides.every((slide) => slide.posinset === null && slide.setsize === null), name, "slides-no-setsize",
+        JSON.stringify(slides.slice(0, 3)));
       await page.context().close();
     });
     // 4. The live region speaks a user navigation once, politely.

@@ -338,9 +338,10 @@ export const createProtoCarousel = (options: ProtoOptions) => {
         shell.removeAttribute("inert");
         shell.setAttribute("role", "group");
         shell.setAttribute("aria-roledescription", "slide");
+        // ARIA 1.2 gives posinset and setsize to article, listitem, menuitem,
+        // option, radio, row, tab and treeitem — not to group (read today), so
+        // the "n of N" name carries the position and the count.
         shell.setAttribute("aria-label", `${String(recordIndex + 1)} of ${String(count)}`);
-        shell.setAttribute("aria-posinset", String(recordIndex + 1));
-        shell.setAttribute("aria-setsize", String(count));
       } else {
         shell.setAttribute("inert", "");
       }
