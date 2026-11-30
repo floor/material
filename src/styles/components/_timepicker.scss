@@ -723,9 +723,22 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 
   .#{$component}__title { padding: 16px 24px 4px; }
   .#{$component}__content { flex-direction: column; padding: 12px 12px 0; overflow: visible; }
-  .#{$component}__input-container { flex-direction: row; }
-  .#{$component}__period { flex-direction: column; }
+  .#{$component}__input-container { flex-direction: row; max-width: 100%; }
+  .#{$component}__period { flex: none; flex-direction: column; }
   .#{$component}__actions { padding: 8px 12px 12px; }
+
+  // Under 336px the fields give way, not the padding: the focus ring is in it.
+  .#{$component}__selectors { min-width: 0; }
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+  }
+
+  // Three fields at 320px are narrower than two digits of Display Large.
+  @media (max-width: 359.98px) {
+    &:has(.#{$component}__seconds) :is(.#{$component}__scroll-label, [type="number"]) { font-size: 45px; }
+  }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
   :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
 }

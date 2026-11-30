@@ -454,14 +454,49 @@ const cases = async (name: string, page: Page): Promise<void> => {
     }, then);
     assert.deepEqual([await dialog("confirm"), await dialog("cancel"), await dialog("close")], ["00:46 00:46", "07:46 ", "07:46 "]);
   });
+  await check("in a 320 px dialog the fields keep the padding, and two digits fit", async () => {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const options of [{}, { showSeconds: true }, { format: "24h" }]) for (const toggle of [false, true]) {
+      const bad = await page.evaluate(async ({ options, toggle }) => {
+        const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void } };
+        w.make({ inline: false, value: "10:48:58", ...options });
+        w.picker.open();
+        await new Promise(done => setTimeout(done, 500));
+        const dialog = document.querySelector("dialog[open]")!;
+        if (toggle) dialog.querySelector<HTMLElement>(".mtrl-time-picker__toggle-type")!.click();
+        await new Promise(done => setTimeout(done, 200));
+        const box = dialog.getBoundingClientRect();
+        const fields = [...dialog.querySelectorAll<HTMLElement>(".mtrl-time-picker__hours, .mtrl-time-picker__minutes, .mtrl-time-picker__seconds")];
+        const cells = [...fields, ...dialog.querySelectorAll<HTMLElement>(".mtrl-time-picker__period")].map(cell => cell.getBoundingClientRect()).filter(cell => cell.width);
+        const digits = fields.map(field => {
+          const label = field.querySelector("[data-selected] .mtrl-time-picker__scroll-label");
+          if (!label) return (field as HTMLInputElement).scrollWidth - field.clientWidth;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return range.getBoundingClientRect().width - field.clientWidth;
+        });
+        w.picker.close();
+        const left = Math.min(...cells.map(cell => cell.left)) - box.left;
+        const right = box.right - Math.max(...cells.map(cell => cell.right));
+        return left < 11.5 || right < 11.5 || box.left < 15.5 || digits.some(by => by > 0) ? [left, right, box.left, ...digits].map(n => n.toFixed(1)).join() : "";
+      }, { options, toggle });
+      assert.equal(bad, "", `${JSON.stringify(options)} ${toggle ? "input" : "scroll"}`);
+    }
+    await page.setViewportSize(size);
+  });
   await check("in a dialog every button is 48 px", async () => {
     const small = await page.evaluate(() => {
       const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void } };
       w.make({ inline: false });
       w.picker.open();
-      const boxes = ["cancel", "confirm", "toggle-type"].map(part => document.querySelector(`.mtrl-time-picker__${part}`)!.getBoundingClientRect());
+      // The layout's size: the dialog opens scaled.
+      const boxes = ["cancel", "confirm", "toggle-type"].map(part => {
+        const button = document.querySelector<HTMLElement>(`.mtrl-time-picker__${part}`)!;
+        return [part, button.offsetWidth, button.offsetHeight] as const;
+      });
       w.picker.close();
-      return boxes.map(box => [box.width, box.height]).filter(([width, height]) => width < 47.9 || height < 47.9);
+      return boxes.filter(([, width, height]) => width < 48 || height < 48).map(String);
     });
     assert.deepEqual(small, []);
   });
