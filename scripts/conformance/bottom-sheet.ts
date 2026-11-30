@@ -66,6 +66,8 @@ for (const variant of ["standard","modal"] as const) {
   }
   add("wide-700", { ...config, stage: "full" });
   cases.at(-1)!.viewport = { width: 700, height: 600 };
+  add("wide-752", { ...config, stage: "full" });
+  cases.at(-1)!.viewport = { width: 752, height: 600 };
   for (const state of ["focus","hover","pressed"] as const) add(state, config, "light", 0, state);
   for (const density of [-1,-2,-3]) add(`density/${density}`, config, "light", density);
   add("rtl", { ...config, direction: "rtl" });
