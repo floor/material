@@ -14,9 +14,9 @@ export function mountRailRipple(root: HTMLElement, className: (part: string) => 
             return;
         const host = target.querySelector<HTMLElement>(`.${className('__indicator')}`) || target;
         const bounds = host.getBoundingClientRect();
-        const zoom = (host as { currentCSSZoom?: number }).currentCSSZoom;
+        const zoom = (host as { currentCSSZoom?: number }).currentCSSZoom || 1;
         const width = host.offsetWidth;
-        const scale = (zoom && zoom !== 1 ? zoom : width && Math.round(bounds.width) !== width && bounds.width / width) || 1;
+        const scale = width && Math.abs(bounds.width - width * zoom) > zoom ? bounds.width / width : zoom;
         const wave = document.createElement('span');
         wave.className = waveClass;
         wave.setAttribute('aria-hidden', 'true');

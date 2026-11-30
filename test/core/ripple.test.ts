@@ -211,14 +211,18 @@ describe('rippleConfig', () => {
     const { element } = enhanced;
     document.body.append(element);
 
-    for (const [scale, offsetWidth, expected] of [
-      [1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
-      [0.55, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
-      [2, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
-      [0.64, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
-      [1.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
-      [1, 0, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+    for (const [zoom, transformScale, offsetWidth, expected] of [
+      [1, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.55, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [2, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.64, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1, 1.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1.25, 1.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.8, 0.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1, 1, 0, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
     ] as const) {
+      const scale = zoom * transformScale;
+      Object.defineProperty(element, 'currentCSSZoom', { configurable: true, value: zoom });
       Object.defineProperty(element, 'offsetWidth', { configurable: true, value: offsetWidth });
       element.getBoundingClientRect = () =>
         ({ left: 40, top: 20, width: 100 * scale, height: 40 * scale } as DOMRect);

@@ -131,12 +131,10 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         // Not looked at yet: it was detached when its batch was settled.
         if (look()) element.style.position = "relative";
         const bounds = element.getBoundingClientRect();
-        const zoom = (element as { currentCSSZoom?: number }).currentCSSZoom;
+        const zoom = (element as { currentCSSZoom?: number }).currentCSSZoom || 1;
         const width = element.offsetWidth;
         const scale =
-          (zoom && zoom !== 1
-            ? zoom
-            : width && Math.round(bounds.width) !== width && bounds.width / width) || 1;
+          width && Math.abs(bounds.width - width * zoom) > zoom ? bounds.width / width : zoom;
         const size = (Math.max(bounds.width, bounds.height) * 2) / scale;
         const wave = doc.createElement("div");
         wave.className = `${PREFIX}-ripple-wave active`;

@@ -84,6 +84,18 @@ const cases: CaseSpec[] = [
     outer: "transform:scale(1.5);transform-origin:top left",
     inner: "",
   },
+  {
+    id: "z125s15",
+    label: "zoom 1.25 scale(1.5)",
+    outer: "transform:scale(1.5);transform-origin:top left",
+    inner: "zoom:1.25",
+  },
+  {
+    id: "z80s05",
+    label: "zoom 0.8 scale(0.5)",
+    outer: "transform:scale(0.5);transform-origin:top left",
+    inner: "zoom:0.8",
+  },
   { id: "shadow55", label: "open shadow zoom 0.55", outer: "zoom:0.55", inner: "", shadow: true },
 ];
 
@@ -246,7 +258,8 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           navRailTarget.dataset.probe = "navigation-rail";
 
           const grid = document.createElement("div");
-          grid.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start";
+          grid.style.cssText =
+            "display:grid;grid-template-columns:1fr;justify-items:start;gap:12px;align-items:start";
           grid.append(
             btn.element,
             card.element,
@@ -272,7 +285,13 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           const root = (window as unknown as { probeRoot: ParentNode }).probeRoot;
           const el = root.querySelector<HTMLElement>(`[data-probe="${k}"]`)!;
           const r = el.getBoundingClientRect();
-          return { x: Math.round(r.left + r.width * 0.75), y: Math.round(r.top + r.height * 0.5) };
+          return {
+            x: Math.round(r.left + r.width * 0.75),
+            y: Math.round(r.top + r.height * 0.5),
+            width: r.width,
+            height: r.height,
+            offsetWidth: el.offsetWidth,
+          };
         }, kind);
         await page.mouse.move(targetRect.x, targetRect.y);
         await page.mouse.down();
@@ -280,20 +299,25 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           ({ k, pt }) => {
             const root = (window as unknown as { probeRoot: ParentNode }).probeRoot;
             const el = root.querySelector<HTMLElement>(`[data-probe="${k}"]`)!;
-            const wave = el.querySelector<HTMLElement>(
+            const waves = el.querySelectorAll<HTMLElement>(
               ".mtrl-ripple-wave, .mtrl-navigation-bar__ripple, .mtrl-navigation-rail__ripple",
             );
+            const wave = waves[waves.length - 1];
             if (!wave) return null;
             const er = el.getBoundingClientRect();
             const r = wave.getBoundingClientRect();
             const cx = r.left + r.width / 2;
             const cy = r.top + r.height / 2;
-            const localCx = parseFloat(wave.style.left) + parseFloat(wave.style.width) / 2;
+            const localW = parseFloat(wave.style.width);
+            const localCx = parseFloat(wave.style.left) + localW / 2;
             const localCy = parseFloat(wave.style.top) + parseFloat(wave.style.height) / 2;
+            const ratio = pt.offsetWidth ? pt.width / pt.offsetWidth : 1;
+            const expectedSize = Math.max(pt.width, pt.height) * 2;
             return {
               dx: cx - pt.x,
               dy: cy - pt.y,
               dist: Math.hypot(cx - pt.x, cy - pt.y),
+              sizeDelta: Math.abs(localW * ratio - expectedSize),
               unscaledDelta: Math.hypot(localCx - (pt.x - er.left), localCy - (pt.y - er.top)),
             };
           },
@@ -307,10 +331,53 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           Math.abs(waveDelta.dx) <= 2 && Math.abs(waveDelta.dy) <= 2,
           `${engineName} ${c.label} ${kind}: wave centre off by (${waveDelta.dx.toFixed(2)}, ${waveDelta.dy.toFixed(2)}) px`,
         );
+        assert(
+          waveDelta.sizeDelta <= 4,
+          `${engineName} ${c.label} ${kind}: wave diameter off by ${waveDelta.sizeDelta.toFixed(2)} px`,
+        );
         if (c.id === "z1") {
           assert(
             waveDelta.unscaledDelta < 0.5,
             `${engineName} zoom 1 ${kind}: local wave centre drifted ${waveDelta.unscaledDelta} px from unscaled zoom 1`,
+          );
+        }
+
+        if (kind === "navigation-bar" || kind === "navigation-rail") {
+          const keyDelta = await page.evaluate((k) => {
+            const root = (window as unknown as { probeRoot: ParentNode }).probeRoot;
+            const el = root.querySelector<HTMLElement>(`[data-probe="${k}"]`)!;
+            const item = el.closest<HTMLElement>(
+              ".mtrl-navigation-bar__item, .mtrl-navigation-rail__item",
+            )!;
+            item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+            const waves = el.querySelectorAll<HTMLElement>(
+              ".mtrl-navigation-bar__ripple, .mtrl-navigation-rail__ripple",
+            );
+            const wave = waves[waves.length - 1];
+            if (!wave) return null;
+            const er = el.getBoundingClientRect();
+            const r = wave.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            const localW = parseFloat(wave.style.width);
+            const ratio = el.offsetWidth ? er.width / el.offsetWidth : 1;
+            const expectedSize = Math.max(er.width, er.height) * 2;
+            return {
+              dx: cx - (er.left + er.width / 2),
+              dy: cy - (er.top + er.height / 2),
+              sizeDelta: Math.abs(localW * ratio - expectedSize),
+            };
+          }, kind);
+          assert(keyDelta, `${engineName} ${c.label} ${kind} keyboard: missing ripple wave`);
+          maxDist = Math.max(maxDist, Math.abs(keyDelta.dx), Math.abs(keyDelta.dy));
+          count++;
+          assert(
+            Math.abs(keyDelta.dx) <= 2 && Math.abs(keyDelta.dy) <= 2,
+            `${engineName} ${c.label} ${kind} keyboard: wave centre off by (${keyDelta.dx.toFixed(2)}, ${keyDelta.dy.toFixed(2)}) px`,
+          );
+          assert(
+            keyDelta.sizeDelta <= 4,
+            `${engineName} ${c.label} ${kind} keyboard: wave diameter off by ${keyDelta.sizeDelta.toFixed(2)} px`,
           );
         }
       }
