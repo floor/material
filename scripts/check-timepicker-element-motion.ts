@@ -69,7 +69,7 @@ type FixtureWindow = Window & {
 
 const frame = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
-async function setUp(page: Page, surface: Surface, spring: Spring, options: { inner?: boolean; csp?: boolean } = {}) {
+async function setUp(page: Page, surface: Surface, spring: Spring, options: { inner?: boolean; csp?: boolean; factoryCss?: boolean } = {}) {
   const settings = spring === "default" ? { "dial-spring": "default-spatial" } : {};
   const value = options.inner ? "19:00" : "07:00";
   const format = options.inner ? "24h" : "12h";
@@ -79,7 +79,7 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
   if (options.csp) await page.goto(cspSite.url.href);
   else {
     await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
-    await page.addStyleTag({ content: surface === "factory" ? base + styles.timepicker : base });
+    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + styles.timepicker : base });
   }
   assert.equal(await page.locator("m-timepicker").count(), surface === "factory" ? 0 : 1);
   if (surface !== "factory") {
@@ -191,69 +191,85 @@ async function checkRegistrations(page: Page) {
 
 const failures: string[] = [];
 try {
-for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
-  const browser = await engine.launch();
-  try {
-    for (const surface of ["factory", "client", "server"] as const) {
-      for (const spring of springOption ? ["fast", "default"] as const : ["fast"] as const) {
-        const page = await browser.newPage({ reducedMotion: "no-preference" });
-        try {
-          await setUp(page, surface, spring);
-          const result = await sample(page);
-          console.log(JSON.stringify({ name, surface, spring, ...result }));
-          const expected = springOption && spring === "fast" ? 425 : 450;
-          const peak = Math.max(...result.values);
-          if (result.duration !== expected || Math.abs(result.immediate - result.start) > 2 ||
-              (expected === 425 ? peak < 10 : peak < 1 || peak > 4))
-            failures.push(`${name} / ${surface} / ${spring}: dial does not follow the spring`);
-        } finally {
-          await page.close();
+  for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
+    const browser = await engine.launch();
+    try {
+      for (const surface of ["factory", "client", "server"] as const) {
+        for (const spring of springOption ? ["fast", "default"] as const : ["fast"] as const) {
+          const page = await browser.newPage({ reducedMotion: "no-preference" });
+          try {
+            await setUp(page, surface, spring);
+            const result = await sample(page);
+            console.log(JSON.stringify({ name, surface, spring, ...result }));
+            const expected = springOption && spring === "fast" ? 425 : 450;
+            const peak = Math.max(...result.values);
+            if (result.duration !== expected || Math.abs(result.immediate - result.start) > 2 ||
+                (expected === 425 ? peak < 10 : peak < 1 || peak > 4))
+              failures.push(`${name} / ${surface} / ${spring}: dial does not follow the spring`);
+          } finally {
+            await page.close();
+          }
         }
       }
-    }
-    for (const surface of ["factory", "client", "server"] as const) {
-      const page = await browser.newPage();
+      for (const surface of ["factory", "client", "server"] as const) {
+        const page = await browser.newPage();
+        try {
+          await setUp(page, surface, "fast", { inner: true });
+          const result = await sample(page, RADIUS, "Hour 0");
+          console.log(JSON.stringify({ name, surface, radius: result }));
+          if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.start - result.target) < 1 ||
+              !result.values.some(value => value > Math.min(result.start, result.target) && value < Math.max(result.start, result.target)))
+            failures.push(`${name} / ${surface}: dial radius does not interpolate`);
+        } finally { await page.close(); }
+      }
+
+      const csp = await browser.newPage();
       try {
-        await setUp(page, surface, "fast", { inner: true });
-        const result = await sample(page, RADIUS, "Hour 12 of 24");
-        console.log(JSON.stringify({ name, surface, radius: result }));
-        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.start - result.target) < 1 ||
-            !result.values.some(value => value > Math.min(result.start, result.target) && value < Math.max(result.start, result.target)))
-          failures.push(`${name} / ${surface}: dial radius does not interpolate`);
-      } finally { await page.close(); }
+        await setUp(csp, "server", "fast", { csp: true });
+        const result = await sample(csp);
+        console.log(JSON.stringify({ name, csp: result }));
+        if (result.duration !== (springOption ? 425 : 450))
+          failures.push(`${name}: dial does not interpolate under strict style CSP`);
+        assert.equal(await csp.locator("m-timepicker").evaluate(host => host.shadowRoot!.querySelectorAll("style").length), 0);
+      } finally { await csp.close(); }
+
+      const coexist = await browser.newPage();
+      try {
+        await setUp(coexist, "client", "fast", { factoryCss: true });
+        const result = await sample(coexist);
+        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.immediate - result.start) > 2)
+          failures.push(`${name}: factory and element registrations disagree`);
+      } finally { await coexist.close(); }
+
+      const reduced = await browser.newPage({ reducedMotion: "reduce" });
+      try {
+        await setUp(reduced, "client", "fast");
+        const result = await sample(reduced);
+        if (result.duration !== null || result.immediate !== result.target)
+          failures.push(`${name}: reduced motion still animates`);
+      } finally { await reduced.close(); }
+
+      const realm = await browser.newPage();
+      try {
+        const result = await checkRegistrations(realm);
+        console.log(JSON.stringify({ name, registered: result }));
+        assert.deepEqual(result.before, ["37deg", "invalid"]);
+        assert.deepEqual(result.local, ["37deg", "101px"]);
+        assert.deepEqual(result.fresh, ["invalid", "invalid"]);
+        assert.deepEqual(result.adopted, ["0deg", "101px"]);
+        assert.deepEqual(result.calls.map(({ name }) => name), [ANGLE, RADIUS]);
+      } catch (error) {
+        failures.push(`${name} / registration: ${String(error)}`);
+      } finally { await realm.close(); }
+
+      for (const withBase of [false, true]) {
+        const page = await browser.newPage();
+        try { console.log(JSON.stringify({ name, withBase, density: await readDensity(page, withBase) })); }
+        finally { await page.close(); }
+      }
+    } finally {
+      await browser.close();
     }
-
-    const csp = await browser.newPage();
-    try {
-      await setUp(csp, "server", "fast", { csp: true });
-      const result = await sample(csp);
-      console.log(JSON.stringify({ name, csp: result }));
-      if (result.duration !== (springOption ? 425 : 450))
-        failures.push(`${name}: dial does not interpolate under strict style CSP`);
-      assert.equal(await csp.locator("m-timepicker").evaluate(host => host.shadowRoot!.querySelectorAll("style").length), 0);
-    } finally { await csp.close(); }
-
-    const realm = await browser.newPage();
-    try {
-      const result = await checkRegistrations(realm);
-      console.log(JSON.stringify({ name, registered: result }));
-      assert.deepEqual(result.before, ["37deg", "invalid"]);
-      assert.deepEqual(result.local, ["37deg", "101px"]);
-      assert.deepEqual(result.fresh, ["invalid", "invalid"]);
-      assert.deepEqual(result.adopted, ["0deg", "101px"]);
-      assert.deepEqual(result.calls.map(({ name }) => name), [ANGLE, RADIUS]);
-    } catch (error) {
-      failures.push(`${name} / registration: ${String(error)}`);
-    } finally { await realm.close(); }
-
-    for (const withBase of [false, true]) {
-      const page = await browser.newPage();
-      try { console.log(JSON.stringify({ name, withBase, density: await readDensity(page, withBase) })); }
-      finally { await page.close(); }
-    }
-  } finally {
-    await browser.close();
   }
-}
 } finally { cspSite.stop(true); }
 assert.deepEqual(failures, []);
