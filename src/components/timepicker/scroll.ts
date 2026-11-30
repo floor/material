@@ -360,8 +360,10 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const slop = down.pointerType === "mouse" ? 4 : 8;
     let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
+    // An id is not enough: an engine can give a mouse and a touch the same one.
+    const mine = (event: PointerEvent): boolean => event.pointerId === down.pointerId && event.pointerType === down.pointerType;
     const onMove = (event: PointerEvent): void => {
-      if (event.pointerId !== down.pointerId) return;
+      if (!mine(event)) return;
       if (!dragging) {
         const by = event.clientY - down.clientY;
         if (Math.abs(by) < slop) return;
@@ -376,7 +378,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       track(origin - (event.clientY - from) / size);
     };
     const onUp = (event: PointerEvent): void => {
-      if (event.pointerId !== down.pointerId) return;
+      if (!mine(event)) return;
       release?.();
       const dragged = dragging;
       pressed = dragging = false;
@@ -404,7 +406,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     // document does.
     const page = element.ownerDocument;
     const onPage = (event: Event): void => {
-      if ((event as PointerEvent).pointerId !== down.pointerId) return;
+      if (!mine(event as PointerEvent)) return;
       if (here()) onUp(event as PointerEvent);
     };
     for (const [type, run] of press) list.addEventListener(type, run as EventListener);
