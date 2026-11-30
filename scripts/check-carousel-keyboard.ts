@@ -28,8 +28,9 @@ const snapOffset = index => {
   const side = getComputedStyle(strip).direction === "rtl" ? "right" : "left";
   return Math.min(parseFloat(marker.style[side]), strip.scrollWidth - strip.clientWidth);
 };
+const focusTimers = new Map();
 window.fixture = {
-  async mount({variant = "hero", count = 30, width = 720, zoom = 1, rtl = false, shadow = false, start}) {
+  async mount({variant = "hero", count = 30, width = 720, zoom = 1, rtl = false, shadow = false, start, paint = false}) {
     carousel?.destroy();
     mount.replaceChildren();
     const host = document.createElement("div");
@@ -45,6 +46,7 @@ window.fixture = {
     carousel = createCarousel({variant, initialSlide:start ?? (count === 30 ? 8 : 1), wheel:true,
       slides:Array.from({length:count}, (_, index) => {
         const content = document.createElement("div");
+        if (paint) content.style.cssText = "height:280px;background:" + (index === count - 1 ? "#ff00ff" : "#c8e4ed");
         const link = document.createElement("a");
         link.href = "#slide-" + index;
         link.textContent = "Details " + index;
@@ -122,6 +124,34 @@ window.fixture = {
     };
     window.clearTimeout = id => { timers.delete(id); stopTimer(id); };
   },
+  holdFocusScroll() {
+    let nextId = 1_000_000;
+    const startTimer = window.setTimeout, stopTimer = window.clearTimeout;
+    window.setTimeout = (callback, delay, ...args) => {
+      if (delay !== 120) return startTimer(callback, delay, ...args);
+      const id = nextId++;
+      focusTimers.set(id, () => callback(...args));
+      return id;
+    };
+    window.clearTimeout = id => { if (!focusTimers.delete(id)) stopTimer(id); };
+  },
+  pendingFocusScrolls() { return focusTimers.size; },
+  releaseFocusScroll() {
+    const pending = [...focusTimers.values()];
+    focusTimers.clear();
+    for (const callback of pending) callback();
+  },
+  markPaintFrames() {
+    const marker = document.createElement("div");
+    marker.style.cssText = "position:fixed;top:2px;left:2px;width:4px;height:4px;z-index:10000";
+    document.body.append(marker);
+    let frame = 0;
+    const mark = () => {
+      marker.style.backgroundColor = "rgb(" + ++frame + ", 200, 125)";
+      requestAnimationFrame(mark);
+    };
+    requestAnimationFrame(mark);
+  },
   remove() { while (carousel.slides.getElements().length) carousel.removeSlide(0); },
   scrollStart() { strip.scrollLeft = 0; },
   detach() { carousel.element.remove(); },
@@ -150,6 +180,7 @@ interface Mount {
   rtl?: boolean;
   shadow?: boolean;
   start?: number;
+  paint?: boolean;
 }
 interface State {
   selected: number;
@@ -180,6 +211,10 @@ interface Fixture {
   redirect(kind: string): void;
   flip(): void;
   stall(): void;
+  holdFocusScroll(): void;
+  pendingFocusScrolls(): number;
+  releaseFocusScroll(): void;
+  markPaintFrames(): void;
   remove(): void;
   scrollStart(): void;
   detach(): void;
@@ -194,6 +229,27 @@ const focus = (page: Page, index: number) => page.evaluate(index => {
   window.fixture.focus(index);
   window.fixture.reset();
 }, index);
+
+async function capturePaint(page: Page, frame: number) {
+  await page.clock.runFor(16);
+  const png = await page.screenshot({ scale: "css" });
+  const result = await page.evaluate(async screenshot => {
+    const bytes = Uint8Array.from(atob(screenshot), byte => byte.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const marker = Array.from(context.getImageData(3, 3, 1, 1).data.slice(0, 3));
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let slidePixels = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i]! > 220 && pixels[i + 1]! < 30 && pixels[i + 2]! > 220) slidePixels++;
+    }
+    return { marker, slidePixels };
+  }, png.toString("base64"));
+  assert.deepEqual(result.marker, [frame, 200, 125], `compositor captured paint frame ${frame}`);
+  return result.slidePixels;
+}
 
 let failures = 0;
 const selectedCase = process.argv.find(arg => arg.startsWith("--case="))?.slice(7);
@@ -328,9 +384,7 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
     assert.deepEqual(state.changes, []);
   });
 
-  const controlled = async (page: Page, options: Mount = {}) => {
-    await page.clock.install();
-    await mount(page, options);
+  const waitForInitialSnap = async (page: Page) => {
     // The first ResizeObserver delivery can come after the mount's two
     // animation frames. Finish the initial snap before intercepting motion.
     const { selected } = await read(page);
@@ -338,8 +392,32 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
       const state = window.fixture.state(index);
       return state.destination !== null && Math.abs(state.offset - state.destination) < 1;
     }, selected);
+  };
+  const controlled = async (page: Page, options: Mount = {}) => {
+    await page.clock.install();
+    await mount(page, options);
+    await waitForInitialSnap(page);
     await page.evaluate(() => window.fixture.stall());
   };
+
+  if (engine === "chromium") {
+    await check("End never paints the destination at a stale position", async page => {
+      await controlled(page, { paint: true });
+      await focus(page, 8);
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+      await page.evaluate(() => window.fixture.markPaintFrames());
+      assert.equal(await capturePaint(page, 1), 0, "the destination starts offscreen");
+      await page.keyboard.press("End");
+      const state = await read(page, 29);
+      assert.deepEqual(state.trusted, [true]);
+      assert.equal(state.focused, 29);
+      for (let frame = 2; frame <= 9; frame++) {
+        assert.equal(await capturePaint(page, frame), 0, `destination pixels before arrival on frame ${frame}`);
+      }
+      await page.evaluate(() => window.fixture.snap(29));
+      assert.ok(await capturePaint(page, 10) > 10_000, "destination pixels are visible on arrival");
+    });
+  }
 
   for (const viaKey of [true, false]) {
     await check(`${viaKey ? "End" : "goTo"} publishes one change during motion longer than a second`, async page => {
@@ -444,20 +522,31 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
     });
   }
   await check("Tab leaving the carousel cancels its correction before quiet", async page => {
-    await page.clock.install();
     await mount(page);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
-    await enterByTab(page);
+    await waitForInitialSnap(page);
+    // Hold only the quiet callback. Native keyboard focus scrolling still runs.
+    await page.evaluate(() => window.fixture.holdFocusScroll());
+    const focused = await enterByTab(page);
+    assert.equal(await page.evaluate(() => window.fixture.pendingFocusScrolls()), 1, "Tab queued a correction");
     for (let steps = 0; steps < 4 && (await read(page)).inCarousel; steps++) {
       await page.keyboard.press("Shift+Tab");
     }
-    const before = await read(page);
+    const before = await page.evaluate(() => {
+      window.fixture.stall();
+      window.fixture.snap(8);
+      return window.fixture.state(8);
+    });
+    const target = await read(page, focused);
     assert.equal(before.inCarousel, false, "trusted Shift+Tab leaves the carousel");
-    await page.clock.runFor(500);
-    const after = await read(page);
+    assert.ok(Math.abs(before.offset - before.destination!) < 1, "the strip reached the seeded snap");
+    assert.ok(Math.abs(before.offset - target.destination!) > 1000, "a late correction would move the strip");
+    const after = await page.evaluate(() => {
+      window.fixture.releaseFocusScroll();
+      return window.fixture.state(8);
+    });
     assert.equal(after.inCarousel, false);
     assert.equal(after.outside, before.outside);
-    assert.deepEqual(after.destinations, before.destinations);
+    assert.deepEqual(after.destinations, before.destinations, "no late correction after focus leaves");
   });
   await check("Tab correction yields to a subsequent public goTo", async page => {
     await mount(page);
