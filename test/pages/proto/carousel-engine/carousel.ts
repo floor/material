@@ -486,8 +486,10 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     // so three quick presses step three times (vlist's snap deadline idea).
     // The page's own controls stop the shared release driver first, so the
     // engine steps from the position the driver last wrote.
-    next(): void { stopRelease(); engine.retarget(engine.destination + (sign() === 1 ? unit : -unit)); },
-    prev(): void { stopRelease(); engine.retarget(engine.destination - (sign() === 1 ? unit : -unit)); },
+    // A step goes from the slot nearest where the strip is, not from a
+    // mid-release pixel: a click during a throw must leave the strip aligned.
+    next(): void { stopRelease(); engine.retarget(Math.round(engine.destination / unit) * unit + (sign() === 1 ? unit : -unit)); },
+    prev(): void { stopRelease(); engine.retarget(Math.round(engine.destination / unit) * unit - (sign() === 1 ? unit : -unit)); },
     destroy(): void { stopRelease(false); engine.cancel(); listeners.abort(); layer.remove(); },
   };
 };
