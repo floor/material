@@ -357,6 +357,14 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           document.elementFromPoint(mFewHitCenterX, mFewItem0Rect.top - 5) === mFewItems[0];
         const mFewHitBottomEdge =
           document.elementFromPoint(mFewHitCenterX, mFewItem0Rect.bottom + 5) === mFewItems[0];
+        stage.style.zoom = "1.25";
+        const mZoomItem0Rect = mFewItems[0]!.getBoundingClientRect();
+        const mZoomCenterX = mZoomItem0Rect.left + mZoomItem0Rect.width / 2;
+        const mZoomHitTopEdge =
+          document.elementFromPoint(mZoomCenterX, mZoomItem0Rect.top - 6) === mFewItems[0];
+        const mZoomHitBottomEdge =
+          document.elementFromPoint(mZoomCenterX, mZoomItem0Rect.bottom + 6) === mFewItems[0];
+        stage.style.zoom = "";
         fewModalPicker.destroy();
 
         // Docked anatomy & geometry
@@ -516,6 +524,8 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           mFewHitTargetHeight,
           mFewHitTopEdge,
           mFewHitBottomEdge,
+          mZoomHitTopEdge,
+          mZoomHitBottomEdge,
           mApiMonthView,
           mApiReturnView,
           dDialogWidth: dDialogRect.width,
@@ -582,6 +592,8 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         geo.mFewHitTargetHeight !== 48 ||
         !geo.mFewHitTopEdge ||
         !geo.mFewHitBottomEdge ||
+        !geo.mZoomHitTopEdge ||
+        !geo.mZoomHitBottomEdge ||
         geo.mApiMonthView !== "month" ||
         geo.mApiReturnView !== "day" ||
         geo.dDialogWidth !== 360 ||
@@ -639,13 +651,8 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         });
         stage.append(w.picker.element);
       }, v);
-      // Real mouse click on trigger to open
+      // Real mouse click on trigger to open, then real mouse click on year menu button to open year list
       await page.locator('[data-action="open"]').click();
-      const dayOutlineAfterMouseOpen = await page.evaluate(() => {
-        const day = document.querySelector<HTMLElement>('[data-date="2025-08-15"]')!;
-        return getComputedStyle(day, "::after").outlineStyle;
-      });
-      // Real mouse click on year menu button to open year list
       await page.locator('[data-action="year"]').click();
       const yearOutlineAfterMouseOpen = await page.evaluate(() => {
         const year = document.querySelector<HTMLElement>('[data-year="2025"]')!;
@@ -670,16 +677,32 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const btn = document.querySelector<HTMLElement>('[data-action="year"]')!;
         return getComputedStyle(btn).outlineStyle;
       });
+      // Close and open via an app's own external button activated with Enter key -> focus ring must show
+      await page.evaluate(() => {
+        const w = window as unknown as MtrlWindow;
+        w.picker.close();
+        const ext = document.createElement("button");
+        ext.id = "ext-open";
+        ext.textContent = "External open";
+        ext.addEventListener("click", () => w.picker.open());
+        document.getElementById("stage")!.prepend(ext);
+        ext.focus();
+      });
+      await page.keyboard.press("Enter");
+      const dayOutlineAfterExtKeyOpen = await page.evaluate(() => {
+        const day = document.querySelector<HTMLElement>('[data-date="2025-08-15"]')!;
+        return getComputedStyle(day, "::after").outlineStyle;
+      });
       await page.evaluate(() => (window as unknown as MtrlWindow).picker.destroy());
       if (
-        dayOutlineAfterMouseOpen !== "none" ||
         yearOutlineAfterMouseOpen !== "none" ||
         yearOutlineAfterKey !== "solid" ||
         menuOutlineAfterMouseYearPick !== "none" ||
-        menuOutlineAfterKeyEscape !== "solid"
+        menuOutlineAfterKeyEscape !== "solid" ||
+        dayOutlineAfterExtKeyOpen !== "solid"
       ) {
         failures.push(
-          `${engineName} ${v} focus-ring modality: dayMouse=${dayOutlineAfterMouseOpen} yearMouse=${yearOutlineAfterMouseOpen} yearKey=${yearOutlineAfterKey} menuMouse=${menuOutlineAfterMouseYearPick} menuKey=${menuOutlineAfterKeyEscape}`,
+          `${engineName} ${v} focus-ring modality: yearMouse=${yearOutlineAfterMouseOpen} yearKey=${yearOutlineAfterKey} menuMouse=${menuOutlineAfterMouseYearPick} menuKey=${menuOutlineAfterKeyEscape} extKey=${dayOutlineAfterExtKeyOpen}`,
         );
       }
     }

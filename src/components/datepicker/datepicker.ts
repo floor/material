@@ -53,7 +53,7 @@ const createDatePicker = <M extends string = "single">(
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
-  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, keyModality = false, escapeHeld = false;
+  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, escapeHeld = false;
   // While it is open: a modal picker's place among the open modals (Escape is
   // a key press handled there, for the topmost one), and for a docked one the
   // marker that tells the click that opened it from every later one
@@ -115,18 +115,9 @@ const createDatePicker = <M extends string = "single">(
   // The year or month list opens with the selected item in its middle.
   const centre = () => {
     dialog.style.maxWidth = "";
-    const bounds = dialog.getBoundingClientRect();
-    if (state.variant !== "fullscreen" && bounds.width > 0 && view.innerWidth > 0) {
-      const zoom = dialog.offsetWidth ? bounds.width / dialog.offsetWidth : 1;
-      const avail = modal
-        ? view.innerWidth - 24
-        : rtl(dialog)
-          ? bounds.right - 8
-          : view.innerWidth - bounds.left - 8;
-      if (bounds.width > avail && avail > 0) {
-        dialog.style.maxWidth = `${avail / zoom}px`;
-      }
-    }
+    const b = dialog.getBoundingClientRect(), z = dialog.offsetWidth ? b.width / dialog.offsetWidth : 1;
+    const avail = modal ? view.innerWidth - 24 : rtl(dialog) ? b.right - 8 : view.innerWidth - b.left - 8;
+    if (state.variant !== "fullscreen" && b.width > avail && avail > 0) dialog.style.maxWidth = `${avail / z}px`;
     const element = track();
     if (element?.clientWidth) element.scrollLeft = (rtl(element) ? -1 : 1) * element.clientWidth;
     const pickerList = dialog.querySelector<HTMLElement>(`.${cls("years")}, .${cls("months")}`);
@@ -185,11 +176,8 @@ const createDatePicker = <M extends string = "single">(
     shiftBy = null;
     centre();
     announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
-    if (action) {
-      const btn = dialog.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
-      const fallback = modal || action.endsWith("year") ? "year" : "month";
-      (btn && !btn.disabled ? btn : dialog.querySelector<HTMLElement>(`[data-action="${fallback}"]`))?.focus({ preventScroll: true });
-    } else if (focus) focusCurrent();
+    if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
+    else if (focus) focusCurrent();
   };
   // One shape, whatever committed it: a range's value is the pair, and
   // rangeEndDate its end, kept for compatibility. The docked calendar sent the
@@ -224,7 +212,6 @@ const createDatePicker = <M extends string = "single">(
   const open = () => {
     if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
     opened = true; escapeHeld = false; release();
-    if (keyModality) delete dialog.dataset.pointer; else dialog.dataset.pointer = "";
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
     let initial = committed ?? today;
@@ -307,26 +294,14 @@ const createDatePicker = <M extends string = "single">(
     if (accept && whole) close(); else render(true);
   };
   const clampDisplayDate = (year: number, month: number) => {
-    const day = Math.min(state.focusedDate.getDate(), getDaysInMonth(year, month));
-    let next = civilDate(year, month, day);
+    let next = civilDate(year, month, Math.min(state.focusedDate.getDate(), getDaysInMonth(year, month)));
     if (state.minDate && next < state.minDate) next = new Date(state.minDate);
     if (state.maxDate && next > state.maxDate) next = new Date(state.maxDate);
     setDisplayDate(next);
   };
-  const navigate = (amount: number) => {
-    // The year view has no arrows: its list scrolls.
-    const count = state.currentView === "day" ? amount : amount * 12;
-    const anchor = civilDate(state.currentYear, state.currentMonth, Math.min(state.focusedDate.getDate(), getDaysInMonth(state.currentYear, state.currentMonth)));
-    const next = addMonths(anchor, count);
-    clampDisplayDate(next.getFullYear(), next.getMonth());
-  };
-  const onPointerDown = () => {
-    keyModality = false;
-    dialog.dataset.pointer = "";
-  };
+  const navigate = (amount: number) => clampDisplayDate(state.currentYear, state.currentMonth + (state.currentView === "day" ? amount : amount * 12));
   const onClick = (event: MouseEvent) => {
     if (destroyed || base.disabled.isDisabled()) return;
-    if (event.detail > 0) { keyModality = false; dialog.dataset.pointer = ""; }
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
     if (!target || !base.element.contains(target) || target.hasAttribute('disabled')) return;
     const action = target.dataset.action;
@@ -358,8 +333,6 @@ const createDatePicker = <M extends string = "single">(
     if (event.key === "Escape") escapeHeld = false;
   };
   const onKey = (event: KeyboardEvent) => {
-    keyModality = true;
-    delete dialog.dataset.pointer;
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (event.key === "Enter" && opened && state.inputMode && event.target instanceof HTMLElement && event.target.hasAttribute("data-entry")) {
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
@@ -373,9 +346,7 @@ const createDatePicker = <M extends string = "single">(
       if (target) { event.preventDefault(); target.focus(); }
       return;
     }
-    const origin = event.composedPath?.()[0] ?? event.target;
-    const inEntry = origin === input || (origin instanceof HTMLElement && (origin.tagName === "INPUT" || origin.hasAttribute("data-entry")));
-    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !inEntry) {
+    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
       const k = event.key.toLowerCase();
       if (k === "y" || (!modal && k === "m")) {
         event.preventDefault();
@@ -468,7 +439,6 @@ const createDatePicker = <M extends string = "single">(
     if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && !base.element.contains(event.relatedTarget)) close(false);
   };
   const listeners: [EventTarget, string, EventListener, boolean?][] = [
-    [base.element, "pointerdown", onPointerDown as EventListener, true],
     [base.element, "click", onClick as EventListener],
     [base.element, "keydown", onKey as EventListener],
     [base.element, "focusout", onFocusOut as EventListener],
@@ -520,7 +490,7 @@ const createDatePicker = <M extends string = "single">(
   const setBound = (key: "minDate" | "maxDate") => (value: Date | string) => {
     const date = parseDate(value); if (date && !destroyed) { state[key] = date; render(); if (state.inputMode) validateEntries(); } return api;
   };
-  const stepMonth = (d: number) => nav(() => setDisplayDate(addMonths(civilDate(state.currentYear, state.currentMonth, 1), d)));
+  const stepMonth = (d: number) => nav(() => setDisplayDate(civilDate(state.currentYear, state.currentMonth + d, 1)));
   const api = withAPI({
     element: base.element, input, getClass: base.getClass,
     disabled: { enable: () => setDisabled(false), disable: () => setDisabled(true), isDisabled: () => base.disabled.isDisabled() }, lifecycle: { destroy }, destroy,

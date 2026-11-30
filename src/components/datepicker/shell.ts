@@ -89,7 +89,7 @@ export function createDatePickerShell<M extends string = "single">(
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
-  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, keyModality = false, escapeHeld = false;
+  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, escapeHeld = false;
   // While it is open: a modal picker's place among the open modals (Escape is
   // a key press handled there, for the topmost one), and for a docked one the
   // marker that tells the click that opened it from every later one
@@ -176,7 +176,6 @@ export function createDatePickerShell<M extends string = "single">(
   const open = () => {
     if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
     opened = true; escapeHeld = false; release();
-    if (keyModality) delete dialog.dataset.pointer; else dialog.dataset.pointer = "";
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
     let initial = committed ?? today;
@@ -222,13 +221,8 @@ export function createDatePickerShell<M extends string = "single">(
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
-  const onPointerDown = () => {
-    keyModality = false;
-    dialog.dataset.pointer = "";
-  };
   const onClick = (event: MouseEvent) => {
     if (destroyed || base.disabled.isDisabled()) return;
-    if (event.detail > 0) { keyModality = false; dialog.dataset.pointer = ""; }
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
     if (!target || !base.element.contains(target) || target.hasAttribute('disabled')) return;
     // The calendar's own buttons stop their click at the dialog; this is the
@@ -239,8 +233,6 @@ export function createDatePickerShell<M extends string = "single">(
     if (event.key === "Escape") escapeHeld = false;
   };
   const onKey = (event: KeyboardEvent) => {
-    keyModality = true;
-    delete dialog.dataset.pointer;
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
@@ -261,10 +253,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (!modal && event.target instanceof Node && !event.composedPath().includes(base.element)) close(false);
     if (modal && event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close(); }
   };
-  const onDialogClick = (event: MouseEvent) => {
-    if (event.detail > 0) { keyModality = false; dialog.dataset.pointer = ""; }
-    clickSurface(event); onOutside(event); event.stopPropagation();
-  };
+  const onDialogClick = (event: MouseEvent) => { clickSurface(event); onOutside(event); event.stopPropagation(); };
   const onInputClick = () => { if (modal) open(); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
@@ -272,7 +261,6 @@ export function createDatePickerShell<M extends string = "single">(
     if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && !base.element.contains(event.relatedTarget)) close(false);
   };
   const listeners: [EventTarget, string, EventListener, boolean?][] = [
-    [base.element, "pointerdown", onPointerDown as EventListener, true],
     [base.element, "click", onClick as EventListener],
     [base.element, "keydown", onKey as EventListener],
     [base.element, "focusout", onFocusOut as EventListener],

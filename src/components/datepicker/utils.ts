@@ -73,7 +73,7 @@ export const parseInputDate = (text: string, format: string, locale = DEFAULT_LO
     else if (token.startsWith('M')) month = Number(value);
     else day = Number(value);
   });
-  const result = new Date(0); result.setFullYear(year, month - 1, day); result.setHours(0, 0, 0, 0);
+  const result = civilDate(year, month - 1, day);
   return year >= 1 && result.getFullYear() === year && result.getMonth() === month - 1 && result.getDate() === day ? result : null;
 };
 

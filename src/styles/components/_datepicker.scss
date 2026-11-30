@@ -274,11 +274,6 @@ $component: '#{base.$prefix}-datepicker';
     &[aria-pressed='false']::after { content: ''; width: 24px; height: 24px; flex: 0 0 24px; order: -1; }
     &:focus-visible::before { @include m.focus-ring($offset: -3px, $wrap: false); }
   }
-  &__calendar[data-pointer] {
-    :focus-visible, :focus-visible::before, :focus-visible::after { outline: none; }
-    :focus-visible:not(:hover) { background: transparent; }
-    .#{$component}__day:focus-visible:not(:hover):not(:active)::after { background: transparent; }
-  }
   &__fields { display: grid; gap: 16px; padding: 24px; }
   &__field { display: flex; flex-direction: column; }
   &__footer { display: flex; justify-content: flex-end; gap: 8px; padding: 4px 12px; }

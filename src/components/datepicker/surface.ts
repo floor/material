@@ -90,18 +90,9 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
   // The year or month list opens with the selected item in its middle.
   const centre = () => {
     dialog.style.maxWidth = "";
-    const bounds = dialog.getBoundingClientRect();
-    if (state.variant !== "fullscreen" && bounds.width > 0 && view.innerWidth > 0) {
-      const zoom = dialog.offsetWidth ? bounds.width / dialog.offsetWidth : 1;
-      const avail = modal
-        ? view.innerWidth - 24
-        : rtl(dialog)
-          ? bounds.right - 8
-          : view.innerWidth - bounds.left - 8;
-      if (bounds.width > avail && avail > 0) {
-        dialog.style.maxWidth = `${avail / zoom}px`;
-      }
-    }
+    const b = dialog.getBoundingClientRect(), z = dialog.offsetWidth ? b.width / dialog.offsetWidth : 1;
+    const avail = modal ? view.innerWidth - 24 : rtl(dialog) ? b.right - 8 : view.innerWidth - b.left - 8;
+    if (state.variant !== "fullscreen" && b.width > avail && avail > 0) dialog.style.maxWidth = `${avail / z}px`;
     const element = track();
     if (element?.clientWidth) element.scrollLeft = (rtl(element) ? -1 : 1) * element.clientWidth;
     const pickerList = dialog.querySelector<HTMLElement>(`.${cls("years")}, .${cls("months")}`);
@@ -160,11 +151,8 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     shiftBy = null;
     centre();
     announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
-    if (action) {
-      const btn = dialog.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
-      const fallback = modal || action.endsWith("year") ? "year" : "month";
-      (btn && !btn.disabled ? btn : dialog.querySelector<HTMLElement>(`[data-action="${fallback}"]`))?.focus({ preventScroll: true });
-    } else if (focus) focusCurrent();
+    if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
+    else if (focus) focusCurrent();
   };
   const select = (date: Date, accept = closeOnSelect) => {
     if (!state.isAllowed(date)) return;
@@ -179,19 +167,12 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     if (accept && whole) close(); else render(true);
   };
   const clampDisplayDate = (year: number, month: number) => {
-    const day = Math.min(state.focusedDate.getDate(), getDaysInMonth(year, month));
-    let next = civilDate(year, month, day);
+    let next = civilDate(year, month, Math.min(state.focusedDate.getDate(), getDaysInMonth(year, month)));
     if (state.minDate && next < state.minDate) next = new Date(state.minDate);
     if (state.maxDate && next > state.maxDate) next = new Date(state.maxDate);
     setDisplayDate(next);
   };
-  const navigate = (amount: number) => {
-    // The year view has no arrows: its list scrolls.
-    const count = state.currentView === "day" ? amount : amount * 12;
-    const anchor = civilDate(state.currentYear, state.currentMonth, Math.min(state.focusedDate.getDate(), getDaysInMonth(state.currentYear, state.currentMonth)));
-    const next = addMonths(anchor, count);
-    clampDisplayDate(next.getFullYear(), next.getMonth());
-  };
+  const navigate = (amount: number) => clampDisplayDate(state.currentYear, state.currentMonth + (state.currentView === "day" ? amount : amount * 12));
   const validateEntries = (): boolean => {
     const fields = Array.from(dialog.querySelectorAll<HTMLInputElement>('[data-entry]'));
     if (!fields.length) return !!state.selectedDate && state.isAllowed(state.selectedDate) && (state.selectionMode !== "range" || !!state.rangeEndDate && state.isAllowed(state.rangeEndDate));
@@ -242,9 +223,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
     if (!isOpen()) return;
-    const origin = event.composedPath?.()[0] ?? event.target;
-    const inEntry = origin instanceof HTMLElement && (origin.tagName === "INPUT" || origin.hasAttribute("data-entry"));
-    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !inEntry) {
+    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
       const k = event.key.toLowerCase();
       if (k === "y" || (!modal && k === "m")) {
         event.preventDefault();

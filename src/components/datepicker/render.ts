@@ -129,26 +129,22 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
   } else {
     const monthsShort = getMonthNames(state.locale, "short");
     const openView = state.currentView !== "day";
-    const prevMonthDisabled = Boolean(state.minDate && civilDate(state.currentYear, state.currentMonth, 0) < state.minDate);
-    const nextMonthDisabled = Boolean(state.maxDate && civilDate(state.currentYear, state.currentMonth + 1, 1) > state.maxDate);
-    const prevYearDisabled = Boolean((state.minDate && state.currentYear <= state.minDate.getFullYear()) || state.currentYear <= 1);
-    const nextYearDisabled = Boolean(state.maxDate && state.currentYear >= state.maxDate.getFullYear());
+    const outMonth = (m: number) => !!(state.minDate && civilDate(state.currentYear, m + 1, 0) < state.minDate || state.maxDate && civilDate(state.currentYear, m, 1) > state.maxDate);
+    const outYear = (y: number) => y < 1 || !!(state.minDate && y < state.minDate.getFullYear() || state.maxDate && y > state.maxDate.getFullYear());
     const header = make("div", "header");
     const nav = make("div", "navigation");
     if (modal) {
       nav.append(menuButton("year-menu", `${monthsLong[state.currentMonth]} ${state.currentYear}`, "year", openView));
       header.append(nav);
-      if (!openView) {
-        header.append(button("prev", "‹", "prev", "Previous month", prevMonthDisabled), button("next", "›", "next", "Next month", nextMonthDisabled));
-      }
+      if (!openView) header.append(button("prev", "‹", "prev", "Previous month", outMonth(state.currentMonth - 1)), button("next", "›", "next", "Next month", outMonth(state.currentMonth + 1)));
     } else {
-      if (!openView) nav.append(button("prev", "‹", "prev", "Previous month", prevMonthDisabled));
+      if (!openView) nav.append(button("prev", "‹", "prev", "Previous month", outMonth(state.currentMonth - 1)));
       nav.append(menuButton("month-selector", monthsShort[state.currentMonth], "month", state.currentView === "month", state.currentView === "year"));
-      if (!openView) nav.append(button("next", "›", "next", "Next month", nextMonthDisabled));
+      if (!openView) nav.append(button("next", "›", "next", "Next month", outMonth(state.currentMonth + 1)));
       const yearNav = make("div", "navigation");
-      if (!openView) yearNav.append(button("prev", "‹", "prev-year", "Previous year", prevYearDisabled));
+      if (!openView) yearNav.append(button("prev", "‹", "prev-year", "Previous year", outYear(state.currentYear - 1)));
       yearNav.append(menuButton("year-selector", String(state.currentYear), "year", state.currentView === "year", state.currentView === "month"));
-      if (!openView) yearNav.append(button("next", "›", "next-year", "Next year", nextYearDisabled));
+      if (!openView) yearNav.append(button("next", "›", "next-year", "Next year", outYear(state.currentYear + 1)));
       header.append(nav, yearNav);
     }
     content.append(header);
@@ -178,16 +174,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
       // that scrolls vertically (m3.material.io: "To navigate across years, scroll
       // vertically"); it was ±10 years paged by the arrows.
       const [first, last] = months ? [0, 11] : [state.minDate?.getFullYear() ?? 1900, state.maxDate?.getFullYear() ?? 2100];
-      const isItemDisabled = (value: number): boolean => {
-        if (months) {
-          const monthStart = civilDate(state.currentYear, value, 1);
-          const monthEnd = civilDate(state.currentYear, value + 1, 0);
-          return Boolean((state.minDate && monthEnd < state.minDate) || (state.maxDate && monthStart > state.maxDate));
-        }
-        const yearStart = civilDate(value, 0, 1);
-        const yearEnd = civilDate(value, 11, 31);
-        return Boolean((state.minDate && yearEnd < state.minDate) || (state.maxDate && yearStart > state.maxDate));
-      };
+      const isItemDisabled = months ? outMonth : outYear;
       const currentVal = months ? state.currentMonth : state.currentYear;
       let focusVal = !isItemDisabled(currentVal) ? currentVal : -1;
       if (focusVal < 0) {
