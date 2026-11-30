@@ -727,7 +727,7 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   .#{$component}__period { flex-direction: column; }
   .#{$component}__actions { padding: 8px 12px 12px; }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
-  :is(.#{$component}__cancel, .#{$component}__confirm) { min-height: 48px; padding: 12px; }
+  :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
 }
 
 // Inline: no container, taller fields that share the width, and a column with

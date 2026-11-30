@@ -454,6 +454,17 @@ const cases = async (name: string, page: Page): Promise<void> => {
     }, then);
     assert.deepEqual([await dialog("confirm"), await dialog("cancel"), await dialog("close")], ["00:46 00:46", "07:46 ", "07:46 "]);
   });
+  await check("in a dialog every button is 48 px", async () => {
+    const small = await page.evaluate(() => {
+      const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void } };
+      w.make({ inline: false });
+      w.picker.open();
+      const boxes = ["cancel", "confirm", "toggle-type"].map(part => document.querySelector(`.mtrl-time-picker__${part}`)!.getBoundingClientRect());
+      w.picker.close();
+      return boxes.map(box => [box.width, box.height]).filter(([width, height]) => width < 47.9 || height < 47.9);
+    });
+    assert.deepEqual(small, []);
+  });
   await check("two fields moving are one change", async () => {
     assert.deepEqual(await page.evaluate(async () => {
       const w = window as unknown as Fixture;
