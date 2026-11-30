@@ -297,6 +297,7 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     }
     if (!submenu) throw new Error("the dense submenu did not open");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Promise.all(submenu.getAnimations().map(animation => animation.finished));
     const inset = (x: number, c: DOMRect) => dir === "ltr" ? x - c.left : c.right - x;
     const round = (value: number) => Math.round(value * 100) / 100;
     const c = submenu.getBoundingClientRect();

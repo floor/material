@@ -670,10 +670,8 @@ $component: "#{$prefix}-menu";
     }
 
     // -------------------------------------------------------------------------
-    // Shape morph on the container: while a submenu is open, the menu that
-    // opened it steps back to an 8dp corner and the active one takes 24dp
-    // (SegmentedMenuTokens.ActiveContainerShape and InactiveContainerShape).
-    // This is the expressive active state the spec describes.
+    // The active submenu uses the M3 menus large corner (16dp). The parent
+    // steps back to the small corner (8dp) while that submenu is open.
     // -------------------------------------------------------------------------
     &--vertical {
         transition:
@@ -688,7 +686,7 @@ $component: "#{$prefix}-menu";
         }
 
         &.#{$component}--active {
-            border-radius: 24px;
+            border-radius: v.shape("large");
         }
 
         &.#{$component}--inactive {

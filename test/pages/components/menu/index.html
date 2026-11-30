@@ -42,6 +42,65 @@
     return menu;
   };
 
+  const submenuShape = section(main, "Grouped menu and submenu corners");
+  submenuShape.id = "submenu-shape";
+  defineMenu();
+  for (const form of ["Factory", "Custom element"]) {
+    let parent;
+    scenario(submenuShape, {
+      title: form + " · Export submenu",
+      lookFor: "Open the menu, then hover or click Export. From the keyboard, focus Export and press Right Arrow. Compare the four submenu corners with the inset items.",
+      expected: "The active submenu has four 16 px corners. Read the parent and its groups separately.",
+      mount: (body) => {
+        const button = opener(body);
+        const items = [
+          { id: "open", text: "Open" },
+          { id: "rename", text: "Rename" },
+          { type: "divider" },
+          { id: "export", text: "Export", hasSubmenu: true, submenu: [
+            { id: "pdf", text: "PDF" },
+            { id: "png", text: "PNG" },
+          ] },
+          { type: "gap" },
+          { id: "close", text: "Close" },
+        ];
+        if (form === "Factory") {
+          parent = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
+        } else {
+          const menu = document.createElement("m-menu");
+          button.id = "submenu-shape-opener";
+          menu.setAttribute("anchor", button.id);
+          const appendItems = (container, entries) => {
+            for (const entry of entries) {
+              const item = document.createElement("m-menu-item");
+              if (entry.type) item.setAttribute(entry.type, "");
+              else {
+                item.setAttribute("value", entry.id);
+                item.setAttribute("label", entry.text);
+                if (entry.submenu) appendItems(item, entry.submenu);
+              }
+              container.append(item);
+            }
+          };
+          appendItems(menu, items);
+          body.append(menu);
+          parent = menu.shadowRoot?.querySelector(".mtrl-menu");
+        }
+      },
+      measure: () => {
+        if (!parent) return "Menu is loading";
+        const radius = (node) => getComputedStyle(node).borderRadius;
+        const submenus = ".mtrl-menu--submenu.mtrl-menu--visible";
+        const sameTree = parent.getRootNode();
+        const child = [...sameTree.querySelectorAll(submenus), ...document.querySelectorAll(submenus)]
+          .find(menu => menu.getAttribute("data-owner") === parent.id);
+        const groups = [...parent.querySelectorAll(".mtrl-menu__group")].map(radius);
+        return "Parent " + radius(parent) + " · Groups " + groups.join(" / ") +
+          " · Submenu " + (child ? radius(child) : "closed");
+      },
+    });
+  }
+
   // ------------------------------------------------------- Variants and sizes
   const variants = section(main, "Variants and sizes");
   scenario(variants, {
@@ -326,6 +385,7 @@
 
   // --------------------------------------------------------- Zoom fallback
   mountMenuZoomFallback(section(main, "Zoom fallback"));
+  if (location.hash === "#submenu-shape") requestAnimationFrame(() => submenuShape.scrollIntoView());
 </script>
 </body>
 </html>
