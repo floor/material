@@ -50,7 +50,7 @@
     scenario(submenuShape, {
       title: form + " · Export submenu",
       lookFor: "Open the menu, then hover or click Export. From the keyboard, focus Export and press Right Arrow. Compare the four submenu corners with the inset items.",
-      expected: "The active submenu has four 16 px corners. The grouped parent paints 8 px corners while its submenu is open.",
+      expected: "The active submenu has four 16 px corners. The grouped parent changes to 8 px while its submenu is open and restores its outer 16 px corners when it closes.",
       mount: (body) => {
         const button = opener(body);
         const items = [
