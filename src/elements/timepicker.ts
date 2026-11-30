@@ -29,6 +29,10 @@
  * no setter: changing one recreates the picker, keeping the value. `disabled` is the factory's: it does not open. The
  * element reports `required` itself, as `valueMissing`.
  *
+ * `type="scroll"` is M3 Expressive's scroll picker. `inline` shows a scroll or
+ * input picker in the page instead of a dialog: there is no OK, so each choice
+ * dispatches `input` and then `change`.
+ *
  * Parts: `time-picker`, `dialog`, `title`, `selectors`, `hours`, `minutes`, `period`, `dial`,
  * `dial-handle`, `actions`, `cancel`, `confirm`, among others.
  *
@@ -159,7 +163,8 @@ const setDisabled = (c: TimepickerElementComponent, disabled: boolean): void =>
 const setOpen = (c: TimepickerElementComponent, open: boolean, host: HTMLElement): void => {
   if (open) c.show();
   else c.close();
-  host.toggleAttribute("open", c.isOpen());
+  // Inline, it is always shown and `open` is the author's.
+  if (!host.hasAttribute("inline")) host.toggleAttribute("open", c.isOpen());
 };
 
 const timepickerSpec = {
@@ -179,7 +184,7 @@ const timepickerSpec = {
     type: {
       type: "string",
       config: "type",
-      update: (c, v) => void c.picker.setType(v === "input" ? TIME_PICKER_TYPE.INPUT : TIME_PICKER_TYPE.DIAL),
+      update: (c, v) => void c.picker.setType(v === "input" ? TIME_PICKER_TYPE.INPUT : v === "scroll" ? TIME_PICKER_TYPE.SCROLL : TIME_PICKER_TYPE.DIAL),
     },
     orientation: {
       type: "string",
@@ -201,6 +206,8 @@ const timepickerSpec = {
     max: { type: "string", config: "maxTime" },
     step: { type: "number", config: "step" },
     "show-seconds": { type: "boolean", config: "showSeconds" },
+    // In the page instead of a dialog. Read once as well.
+    inline: { type: "boolean", config: "inline" },
     label: { type: "string", config: "title", update: (c, v) => void c.picker.setTitle(v === null ? "" : String(v)) },
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => void c.picker.setAriaLabel(v === null ? "" : String(v)) },
     required: {

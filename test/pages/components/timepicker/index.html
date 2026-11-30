@@ -11,9 +11,12 @@
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { readOutline } from "../../shared/forced-colors.js";
 import { createTimePicker } from "../../../../dist/components/timepicker/index.js";
+import { mountScroll } from "./scroll.js";
 
 const main = await initPage({ name: "timepicker" });
 let picker;
+
+mountScroll(section(main, "Scroll"));
 
 const contrastPickers = new Map();
 scenario(section(main, "States"), {

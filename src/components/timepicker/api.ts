@@ -10,7 +10,7 @@ import {
   TIME_PERIOD
 } from './types';
 import { TIMEPICKER_EVENTS as EVENTS } from './constants';
-import { formatFormValue } from './utils';
+import { constrainTime, formatFormValue, limitsOf } from './utils';
 import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
@@ -71,8 +71,14 @@ export const createTimePickerAPI = (
     options.events.emit(EVENTS.INPUT, event);
   };
   compat?.dialAnchor(dialogElement, baseComponent.element);
+  // Inline there is no OK: a choice that has come to rest commits.
+  const inline = config.inline === true;
+  const expressive = `${config.prefix}-time-picker--expressive`;
   const render = () => {
-    renderTimePicker(dialogElement, timeValue, config, notifyInput);
+    // The scroll picker and the input it toggles to are M3 Expressive; the
+    // dial and its input keep the baseline look.
+    dialogElement.classList.toggle(expressive, config.alternate === TIME_PICKER_TYPE.SCROLL);
+    renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
     setFormValue(formValue, getValue());
   };
   const restoreDraft = () => {
@@ -86,9 +92,11 @@ export const createTimePickerAPI = (
   };
   let disabled = config.disabled === true;
   const markDisabled = () => {
+    config.disabled = disabled;
     baseComponent.element.classList.toggle(`${config.prefix}-time-picker--disabled`, disabled);
     if (disabled) baseComponent.element.setAttribute("aria-disabled", "true");
     else baseComponent.element.removeAttribute("aria-disabled");
+    if (inline) render();
   };
   markDisabled();
   // Selectors from the picker's own prefix: TIMEPICKER_SELECTORS spells `.mtrl-`,
@@ -110,6 +118,10 @@ export const createTimePickerAPI = (
   // OK commits the draft: one `change` if it differs, then `confirm`, both
   // while the picker is open; it emitted confirm after closing.
   const confirm = () => {
+    // OK can come while a scroll field is still moving.
+    if (config.type === TIME_PICKER_TYPE.SCROLL) {
+      Object.assign(timeValue, constrainTime(timeValue, limitsOf(config.minTime, config.maxTime), config.minuteStep, config.secondStep));
+    }
     commit();
     options.events.emit(EVENTS.CONFIRM, { value: getValue() });
     timePickerAPI.close();
@@ -139,7 +151,7 @@ export const createTimePickerAPI = (
     focusField();
   };
   const focusField = () => {
-    const field = dialog.querySelector<HTMLElement>('[data-active="true"]') ?? dialog.querySelector<HTMLElement>('input, button');
+    const field = dialog.querySelector<HTMLElement>('[data-active="true"]') ?? dialog.querySelector<HTMLElement>('input, [role="spinbutton"], button');
     field?.focus();
   };
   
@@ -150,12 +162,12 @@ export const createTimePickerAPI = (
     dialogElement,
 
     // A method, as on every overlay; it was a getter property.
-    isOpen: () => isOpen,
+    isOpen: () => inline || isOpen,
 
     
     /** @param later - At creation: the surface is shown a task later (see `show`) */
     open(later?: boolean) {
-      if (isOpen || disabled) return this;
+      if (inline || isOpen || disabled) return this;
       // Each opening edits a fresh draft of the committed value.
       restoreDraft();
 
@@ -219,6 +231,10 @@ export const createTimePickerAPI = (
           throw new Error('Invalid time format. Use HH:MM or HH:MM:SS (24-hour format).');
         }
 
+        // A value an inline picker already shows, as when an app writes back
+        // what `change` gave it: re-rendering would take the person's focus.
+        if (inline && hours * 3600 + minutes * 60 + seconds === committed.hours * 3600 + committed.minutes * 60 + (committed.seconds ?? 0)) return this;
+
         // Update time value: committed, and the draft with it
         timeValue.hours = hours;
         timeValue.minutes = minutes;
@@ -239,7 +255,10 @@ export const createTimePickerAPI = (
     },
     
     setType(type: TimePickerType) {
+      // M3 has no inline dial.
+      if (inline && type === TIME_PICKER_TYPE.DIAL) type = TIME_PICKER_TYPE.SCROLL;
       if (config.type === type) return this;
+      if (type !== TIME_PICKER_TYPE.INPUT) config.alternate = type as TIME_PICKER_TYPE;
       
       // Update config
       config.type = type;
@@ -247,7 +266,8 @@ export const createTimePickerAPI = (
       // Update class
       dialogElement.classList.remove(
         `${config.prefix}-time-picker__dialog--${TIME_PICKER_TYPE.DIAL}`,
-        `${config.prefix}-time-picker__dialog--${TIME_PICKER_TYPE.INPUT}`
+        `${config.prefix}-time-picker__dialog--${TIME_PICKER_TYPE.INPUT}`,
+        `${config.prefix}-time-picker__dialog--${TIME_PICKER_TYPE.SCROLL}`
       );
       dialogElement.classList.add(`${config.prefix}-time-picker__dialog--${type}`);
       
@@ -387,11 +407,11 @@ export const createTimePickerAPI = (
     // Handle confirm button click
     if (target.closest(part('confirm'))) confirm();
     
-    // Handle toggle type button click (switch between dial and input)
+    // Handle toggle type button click (between the input and the dial or scroll fields)
     if (target.closest(part('toggle-type'))) {
-      const newType = config.type === TIME_PICKER_TYPE.DIAL 
-        ? TIME_PICKER_TYPE.INPUT 
-        : TIME_PICKER_TYPE.DIAL;
+      const newType = config.type === TIME_PICKER_TYPE.INPUT
+        ? config.alternate ?? TIME_PICKER_TYPE.DIAL
+        : TIME_PICKER_TYPE.INPUT;
       timePickerAPI.setType(newType);
       // The re-render replaced the toggle; keep focus where the person pressed,
       // or on the hour field when they switched to typing.

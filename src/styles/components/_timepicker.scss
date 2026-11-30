@@ -562,6 +562,232 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   width: 114px;
 }
 
+// M3 Expressive ("vibrant" in Compose): the scroll picker, and the input it
+// toggles to. md.comp.time-pickers.*: fields 100x120dp, corner large, on
+// surface-container-lowest; a 16dp separator; AM/PM as buttons that go from a
+// pill to a rounded square, primary-container when selected.
+// https://m3.material.io/components/time-pickers/specs
+.#{$component}--expressive {
+  --#{$component}-field-height: 120px;
+  // The distance between two values' centres (Compose ItemHeight).
+  --#{$component}-pitch: 52px;
+  --#{$component}-period-size: 56px;
+  --#{$component}-period-corner: #{f.get-shape('large')};
+
+  .#{$component}__input-container { margin: 0; }
+  .#{$component}__time-input-field { min-width: 0; }
+
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
+    --#{$component}-container: #{t.color('surface-container-lowest')};
+    --#{$component}-label: #{t.color('on-surface')};
+    width: 100px;
+    height: var(--#{$component}-field-height);
+    border-radius: f.get-shape('large');
+    background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), var(--#{$component}-container));
+    color: var(--#{$component}-label);
+
+    // M3's figure keeps a focused field's container: the ring is its state.
+    &:focus-visible, &:active { --#{$component}-layer: 0%; }
+    &:hover { --#{$component}-layer: 8%; }
+    &:focus { outline: none; }
+    &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
+  }
+
+  // Input: Display Large Emphasized; the field being typed in is outlined.
+  [type="number"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+    @include m.typography('display-large');
+    font-weight: 500;
+
+    &:focus {
+      --#{$component}-label: #{t.color('primary')};
+      box-shadow: inset 0 0 0 2px t.color('primary');
+      caret-color: t.color('primary');
+    }
+  }
+
+  .#{$component}__separator {
+    width: 16px;
+    height: var(--#{$component}-field-height);
+    font-weight: 500;
+  }
+
+  .#{$component}__period {
+    width: var(--#{$component}-period-size);
+    height: auto;
+    gap: 8px;
+    margin-inline-start: 8px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  // Shape is the state: a pill, a rounded square when selected or pressed.
+  :is(.#{$component}__period-am, .#{$component}__period-pm) {
+    position: relative;
+    flex: none;
+    height: var(--#{$component}-period-size);
+    border: 0;
+    border-radius: calc(var(--#{$component}-period-size) / 2);
+    background-color: t.color('surface-container-lowest');
+    transition: m.spring(border-radius, fast-spatial), m.spring(background-color, fast-effects), m.spring(color, fast-effects);
+
+    &:hover { background-color: color-mix(in srgb, t.color('on-surface') 8%, t.color('surface-container-lowest')); }
+    &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-surface') 10%, t.color('surface-container-lowest')); }
+    &:active { border-radius: var(--#{$component}-period-corner); }
+    &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
+
+    // The 48dp target of the 40dp inline buttons. Above and below, the gap is
+    // shared: neither target covers the other button.
+    &::after { content: ''; position: absolute; inset: -4px; }
+
+    &.#{$component}__period--selected {
+      border-radius: var(--#{$component}-period-corner);
+      background-color: t.color('primary-container');
+      color: t.color('on-primary-container');
+      font-weight: 700;
+
+      &:hover { background-color: color-mix(in srgb, t.color('on-primary-container') 8%, t.color('primary-container')); }
+      &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-primary-container') 10%, t.color('primary-container')); }
+    }
+  }
+}
+
+// A scroll field: the values scroll and snap under a clipped, rounded box.
+.#{$component}__scroll-field {
+  position: relative;
+  box-sizing: border-box;
+  cursor: ns-resize;
+}
+
+.#{$component}__scroll-list {
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border-radius: inherit;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+// Unselected, Display Medium in outline; at the centre, Display Large
+// Emphasized in on-surface (Compose ScrollFieldDefaults.Item). The text is
+// taller than its row and overlaps the neighbours, as there.
+.#{$component}__scroll-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--#{$component}-pitch);
+  scroll-snap-align: center;
+  scroll-snap-stop: normal;
+  @include m.typography('display-medium');
+  line-height: 1;
+  color: t.color('outline');
+  transition: m.spring(font-size, fast-spatial), m.spring(color, fast-effects);
+  -webkit-tap-highlight-color: transparent;
+
+  &[data-selected] {
+    @include m.typography('display-large');
+    line-height: 1;
+    font-weight: 500;
+    color: t.color('on-surface');
+  }
+
+  &[data-disabled] { color: t.alpha('on-surface', 0.38); }
+}
+
+.#{$component}__scroll-field[aria-disabled="true"] {
+  cursor: default;
+
+  .#{$component}__scroll-list { overflow: hidden; pointer-events: none; }
+  .#{$component}__scroll-item { color: t.alpha('on-surface', 0.38); }
+}
+
+// The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
+// 8dp to the actions.
+.#{$component}__dialog.#{$component}--expressive {
+  width: max-content;
+  min-width: 0;
+  max-width: calc(100vw - 32px);
+  min-height: 0;
+  margin: auto;
+  border-radius: f.get-shape('extra-large');
+  background-color: t.color('surface-container');
+
+  .#{$component}__title { padding: 16px 24px 4px; }
+  .#{$component}__content { flex-direction: column; padding: 12px 12px 0; overflow: visible; }
+  .#{$component}__input-container { flex-direction: row; }
+  .#{$component}__period { flex-direction: column; }
+  .#{$component}__actions { padding: 8px 12px 12px; }
+  .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
+  :is(.#{$component}__cancel, .#{$component}__confirm) { min-height: 48px; padding: 12px; }
+}
+
+// Inline: no container, taller fields that share the width, and a column with
+// AM/PM and the toggle (40dp each, 8dp apart).
+.#{$component}--inline { display: block; }
+
+.#{$component}__inline {
+  --#{$component}-field-height: 136px;
+  --#{$component}-pitch: 60px;
+  --#{$component}-period-size: 40px;
+  --#{$component}-period-corner: #{f.get-shape('medium')};
+  color: t.color('on-surface');
+
+  .#{$component}__title { padding: 0 0 8px; }
+  .#{$component}__content { padding: 0; overflow: visible; }
+  .#{$component}__input-container { align-items: stretch; width: 100%; }
+  .#{$component}__selectors { flex: 1; min-width: 0; }
+  .#{$component}__time-input-field { flex: 1; }
+
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
+    width: 100%;
+    min-width: 100px;
+  }
+
+  .#{$component}__side {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 40px;
+    margin-inline-start: 8px;
+  }
+
+  .#{$component}__period { margin: 0 0 auto; }
+  .#{$component}__period :is(.#{$component}__period-am, .#{$component}__period-pm) { @include m.typography('label-large'); }
+
+  .#{$component}__toggle-type {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    padding: 0;
+
+    &::after { content: ''; position: absolute; inset: -4px; }
+    &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
+  }
+
+  .#{$component}__period[aria-disabled="true"] > * { opacity: 0.38; pointer-events: none; }
+  [type="number"]:disabled { opacity: 0.38; }
+}
+
+@include m.high-contrast {
+  .#{$component}--expressive :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds, .#{$component}__period-am, .#{$component}__period-pm) {
+    border: 1px solid CanvasText;
+  }
+  .#{$component}--expressive .#{$component}__period--selected { border-width: 3px; }
+  .#{$component}--expressive [type="number"]:focus { border: 2px solid Highlight; }
+}
+
 @keyframes #{$component}-appear {
   from { opacity: 0; transform: translateY(20px) scale(0.9); }
 }
@@ -580,5 +806,6 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 @media (prefers-reduced-motion: reduce) {
   .#{$component}__dialog[open] { animation: none; }
   .#{$component}__dial-face { transition: none; }
+  .#{$component}__scroll-item, .#{$component}--expressive .#{$component}__period > * { transition: none; }
   .#{$component}__dial-face--swap .#{$component}__dial-numbers { animation: none; }
 }
