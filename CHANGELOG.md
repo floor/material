@@ -17,6 +17,16 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.6] - 2026-11-30
+
+**Theme.** Keeps named form buttons working and aligns floating surfaces and carousel drags in zoomed containers.
+
+### Fixed
+
+- **Form buttons with method names.** Submit and reset buttons still act on their form when a control's name or ID is `requestSubmit` or `reset`.
+- **Shadow root traversal.** Components consistently follow shadow hosts across DOM realms.
+- **Menus, tooltips and carousels.** Use the effective CSS zoom across shadow roots and slots in the computed-style fallback. Menus and tooltips follow their anchors, and carousel drags track the pointer.
+
 ## [3.17.0-next.5] - 2026-11-30
 
 **Theme.** Carries every fix of 3.16.16 (listed under that version) and the button group fix for zoomed containers.
@@ -7777,7 +7787,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.5...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.6...HEAD
+[3.17.0-next.6]: https://github.com/floor/material/compare/v3.17.0-next.5...v3.17.0-next.6
 [3.17.0-next.5]: https://github.com/floor/material/compare/v3.17.0-next.4...v3.17.0-next.5
 [3.17.0-next.4]: https://github.com/floor/material/compare/v3.17.0-next.3...v3.17.0-next.4
 [3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
