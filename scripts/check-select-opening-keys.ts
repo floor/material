@@ -39,7 +39,13 @@ if (elementMode) {
 }
 const root = element.shadowRoot ?? document;
 const input = root.querySelector("[role=combobox]");
-window.waitForMenuModule = () => import("./dist/components/menu/index.js");
+let openings = 0;
+new MutationObserver(records => {
+  for (const [index, record] of records.entries()) {
+    const expanded = records[index + 1]?.oldValue ?? input.getAttribute("aria-expanded");
+    if (record.oldValue === "false" && expanded === "true") openings++;
+  }
+}).observe(input, { attributes: true, attributeFilter: ["aria-expanded"], attributeOldValue: true });
 window.selectState = () => {
   const selected = input.getAttribute("aria-activedescendant");
   const options = [...root.querySelectorAll("[role=option]")];
@@ -50,6 +56,7 @@ window.selectState = () => {
     value: elementMode ? element.value : select.getValue(),
     focused: root.activeElement === input,
     changes: [...changes],
+    openings,
   };
 };
 `;
@@ -84,15 +91,23 @@ const server = Bun.serve({
     if (!path.startsWith(dist + "/")) return new Response(null, {status:404});
     if (name === "dist/components/menu/index.js") {
       const gate = gates.get(id);
-      if (gate) { gate.requests++; await gate.ready; }
+      if (gate) {
+        gate.requests++;
+        await gate.ready;
+        // Observe evaluation of the select's import without issuing a second import.
+        const source = await Bun.file(path).text();
+        return new Response(source + "\nwindow.menuModuleLoaded = true;\n", {
+          headers: { "Content-Type": "text/javascript", "Cache-Control": "no-store" },
+        });
+      }
     }
     return new Response(Bun.file(path), {headers:{"Cache-Control":"no-store"}});
   },
 });
 
-type Reading = { expanded: boolean; active: string | null; optionCount: number; value: string; focused: boolean; changes: string[] };
+type Reading = { expanded: boolean; active: string | null; optionCount: number; value: string; focused: boolean; changes: string[]; openings: number };
 declare global {
-  interface Window { selectState(): Reading; waitForMenuModule(): Promise<unknown> }
+  interface Window { selectState(): Reading; menuModuleLoaded?: boolean }
 }
 
 const cases = [
@@ -150,8 +165,8 @@ try {
               const waiting = await read(page);
               assert.deepEqual([waiting.value, waiting.changes], ["eu", []], "no selection before the list exists");
               gate.release();
+              await page.waitForFunction(() => window.menuModuleLoaded);
               await page.evaluate(async () => {
-                await window.waitForMenuModule();
                 await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
               });
               if ("releaseLate" in test) {
@@ -159,7 +174,6 @@ try {
                 await page.keyboard.up("Enter");
               }
               const done = await read(page);
-              assert.ok(gate.requests > 0, "the opening used the held menu import");
               assert.deepEqual([done.value, done.changes, done.expanded],
                 [test.value, "cancel" in test ? [] : [test.value], false], "keys applied in order");
               assert.equal(done.focused, !("leaves" in test), "focus stays with the current control");
@@ -177,6 +191,9 @@ try {
                 assert.equal((await read(page)).active, "oc", "discarded letters leave no typeahead buffer");
                 await page.keyboard.press("Escape");
               }
+              const expectedOpenings = "cancel" in test || "checkTypeahead" in test ? 2 : 1;
+              assert.equal((await read(page)).openings, expectedOpenings, "exactly one open per gesture");
+              assert.equal(gate.requests, 1, "a warm reopen reuses the original module fetch");
               assert.deepEqual(pageErrors, []);
             } catch (error) {
               failures.push(`${caseName}: ${String(error)}`);
