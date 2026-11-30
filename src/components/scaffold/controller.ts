@@ -12,12 +12,24 @@ export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
   "list-detail": ["list", "detail"],
   "supporting-pane": ["main", "supporting"],
   feed: ["feed"],
+  "single-pane": ["main"],
 };
 
 const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
 
 /** A pane's default name for assistive technology: "List", "Detail", "Main", "Supporting", "Feed". */
-export const paneLabel = (pane: ScaffoldPane): string => (pane[0] as string).toUpperCase() + pane.slice(1);
+export const paneLabel = (layout: ScaffoldLayout, pane: ScaffoldPane, label?: string | null): string | null =>
+  layout === "single-pane" ? (label?.trim() ? label : null) : label ?? (pane[0] as string).toUpperCase() + pane.slice(1);
+
+export const labelPane = (cell: HTMLElement, label: string | null): void => {
+  if (label === null) {
+    cell.removeAttribute("role");
+    cell.removeAttribute("aria-label");
+  } else {
+    cell.setAttribute("role", "group");
+    cell.setAttribute("aria-label", label);
+  }
+};
 
 /** The panes of a layout in the order they are in the document and on screen. */
 export const paneOrder = (layout: ScaffoldLayout, side: "leading" | "trailing"): ScaffoldPane[] =>

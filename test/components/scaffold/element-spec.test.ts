@@ -20,10 +20,11 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect([...read.shadowedBy.keys()]).toEqual(["pane"]);
   });
 
-  test("the layout, the side and the labels are plain attribute props", () => {
+  test("the layout, the side, the widths and the labels are plain attribute props", () => {
     const plain = [...read.attributes].filter(([, attribute]) => !attribute.shadowed).map(([prop, attribute]) => `${prop}=${attribute.name}:${attribute.type}`);
     expect(plain).toEqual([
       "layout=layout:string", "supportingPosition=supporting-position:string",
+      "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
     ]);

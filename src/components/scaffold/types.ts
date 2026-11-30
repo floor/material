@@ -1,7 +1,7 @@
 // src/components/scaffold/types.ts
 
 /** The layouts a scaffold arranges its panes in. */
-export type ScaffoldLayout = "list-detail" | "supporting-pane" | "feed";
+export type ScaffoldLayout = "list-detail" | "supporting-pane" | "feed" | "single-pane";
 
 /** The panes of the three layouts. */
 export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed";
@@ -60,7 +60,11 @@ export interface ScaffoldConfig {
   pane?: ScaffoldPane;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
   supportingPosition?: "leading" | "trailing";
-  /** The name of each pane for assistive technology. Defaults: "List", "Detail", "Main", "Supporting", "Feed". */
+  /** Frame width that allows two panes, in whole CSS pixels from 1 to 10000. @default 840 */
+  twoPaneMinWidth?: number;
+  /** Fixed pane width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size. */
+  fixedPaneWidth?: number;
+  /** App-supplied pane names. The single pane has no default name. */
   labels?: Partial<Record<ScaffoldPane, string>>;
   /** Appended to this element when given */
   container?: HTMLElement;

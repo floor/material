@@ -59,7 +59,11 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const js = await build.outputs[0]!.text();
 
-type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supportingPosition?: string; development?: boolean; transform?: number; zoom?: number };
+type Setup = {
+  frame: number; leading?: number; trailing?: number; pane?: string; layout?: string;
+  supportingPosition?: string; development?: boolean; transform?: number; zoom?: number;
+  twoPaneMinWidth?: number; fixedPaneWidth?: number; zeroMargins?: boolean;
+};
 type Reading = { size: string; list: number | null; detail: number | null; leading: number | null; visible: string[]; overflow: number };
 
 const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
@@ -92,16 +96,24 @@ try {
         return node;
       };
       const layout = (setup.layout ?? "list-detail") as Scaffold.ScaffoldLayout;
-      const panes = layout === "supporting-pane" ? { main: pane("list"), supporting: pane("detail") } : layout === "feed" ? { feed: pane("list") } : { list: pane("list"), detail: pane("detail") };
+      const panes = layout === "supporting-pane" ? { main: pane("list"), supporting: pane("detail") }
+        : layout === "single-pane" ? { main: pane("list") }
+        : layout === "feed" ? { feed: pane("list") } : { list: pane("list"), detail: pane("detail") };
       const scaffold = createScaffold({
         layout,
         panes,
+        twoPaneMinWidth: setup.twoPaneMinWidth,
+        fixedPaneWidth: setup.fixedPaneWidth,
         ...(setup.pane ? { pane: setup.pane as Scaffold.ScaffoldPane } : {}),
         ...(setup.supportingPosition ? { supportingPosition: setup.supportingPosition as "leading" | "trailing" } : {}),
         ...(setup.leading ? { leading: Object.assign(box(setup.leading), { id: "leading" }) } : {}),
         ...(setup.trailing ? { trailing: Object.assign(box(setup.trailing), { id: "trailing" }) } : {}),
         container: document.getElementById("wrap") as HTMLElement,
       });
+      if (setup.zeroMargins) {
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+      }
       const log: string[] = [];
       scaffold.on("sizechange", ({ size }) => log.push(`sizechange:${size}`));
       scaffold.on("panechange", ({ pane, visible }) => log.push(`panechange:${pane}:${visible.join("+")}`));
@@ -196,6 +208,82 @@ try {
   await expectPanes("supporting-pane at the leading side, 900px", { frame: 900, layout: "supporting-pane", supportingPosition: "leading" }, { size: "expanded", list: 468, detail: 360 });
   await expectPanes("supporting-pane, 700px", { frame: 700, layout: "supporting-pane" }, { size: "medium", list: 652, detail: null });
   await expectPanes("feed, 1300px", { frame: 1300, layout: "feed" }, { size: "large", list: 1252, detail: null });
+  await expectPanes("single pane, 1300px", { frame: 1300, layout: "single-pane" }, { size: "large", list: 1252, detail: null });
+
+  const card = { layout: "supporting-pane", twoPaneMinWidth: 560, fixedPaneWidth: 216, zeroMargins: true };
+  await expectPanes("card below threshold", { frame: 559, ...card }, { size: "compact", list: 559, detail: null });
+  await expectPanes("card at threshold", { frame: 560, ...card }, { size: "compact", list: 320, detail: 216 });
+  await expectPanes("card with the fixed pane leading", { frame: 560, ...card, supportingPosition: "leading" }, { size: "compact", list: 320, detail: 216 });
+  await expectPanes("card without enough pane area", { frame: 560, ...card, zeroMargins: false }, { size: "compact", list: 528, detail: null });
+  await expectPanes("fit with a higher frame threshold", { frame: 560, ...card, twoPaneMinWidth: 561 }, { size: "compact", list: 560, detail: null });
+  await expectPanes("wide frame below its override", { frame: 900, ...card, twoPaneMinWidth: 901 }, { size: "expanded", list: 900, detail: null });
+  await expectPanes("stock query cannot enable an unfit override", { frame: 840, twoPaneMinWidth: 900, fixedPaneWidth: 600 }, { size: "expanded", list: 792, detail: null });
+  await expectPanes("fixed override needs space even above its threshold", { frame: 900, twoPaneMinWidth: 900, fixedPaneWidth: 600 }, { size: "expanded", list: 852, detail: null });
+  await expectPanes("new threshold with the stock fixed width", { frame: 800, twoPaneMinWidth: 780 }, { size: "medium", list: 360, detail: 368 });
+  await expectPanes("large frame with the stock large fixed width", { frame: 1200, twoPaneMinWidth: 780 }, { size: "large", list: 412, detail: 716 });
+  await expectPanes("fixed override with the stock threshold", { frame: 840, fixedPaneWidth: 216 }, { size: "expanded", list: 216, detail: 552 });
+
+  // No sheet for the default; one per configured tuple; move and release across roots.
+  {
+    const { page, settle } = await open({ frame: 560 });
+    const initial = await page.evaluate((sheetText) => {
+      type WindowWithScaffold = { createScaffold: typeof Scaffold.createScaffold; scaffold: Scaffold.ScaffoldComponent };
+      const { createScaffold, scaffold } = window as unknown as WindowWithScaffold;
+      const wrap = document.getElementById("wrap")!;
+      const before = [document.adoptedStyleSheets.length, scaffold.element.hasAttribute("data-scaffold-widths")];
+      const make = () => createScaffold({
+        twoPaneMinWidth: 560, fixedPaneWidth: 216, container: wrap,
+        panes: { list: document.createElement("div"), detail: document.createElement("div") },
+      });
+      const first = make();
+      const second = make();
+      const shared = document.adoptedStyleSheets.length;
+      first.destroy();
+      const remaining = document.adoptedStyleSheets.length;
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "closed" });
+      const base = new CSSStyleSheet();
+      base.replaceSync(sheetText);
+      shadow.adoptedStyleSheets = [base];
+      wrap.append(host);
+      shadow.append(second.element);
+      Object.assign(window, { movedWidths: { second, shadow } });
+      return { before, shared, remaining };
+    }, css);
+    assert.deepEqual(initial, { before: [0, false], shared: 1, remaining: 1 });
+    await settle();
+    assert.deepEqual(await page.evaluate(() => {
+      const { second, shadow } = (window as unknown as { movedWidths: { second: Scaffold.ScaffoldComponent; shadow: ShadowRoot } }).movedWidths;
+      const moved = [document.adoptedStyleSheets.length, shadow.adoptedStyleSheets.length];
+      second.destroy();
+      return { moved, released: shadow.adoptedStyleSheets.length };
+    }), { moved: [0, 2], released: 1 });
+
+    await page.evaluate(() => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const late = createScaffold({
+        twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        panes: { list: document.createElement("div"), detail: document.createElement("div") },
+      });
+      late.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+      late.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+      Object.assign(window, { late });
+    });
+    await settle();
+    await page.evaluate(() => {
+      const { late, movedWidths } = window as unknown as { late: Scaffold.ScaffoldComponent; movedWidths: { shadow: ShadowRoot } };
+      movedWidths.shadow.append(late.element);
+    });
+    await settle();
+    assert.deepEqual(await page.evaluate(() => {
+      const { late, movedWidths } = window as unknown as { late: Scaffold.ScaffoldComponent; movedWidths: { shadow: ShadowRoot } };
+      const visible = late.getVisible();
+      late.destroy();
+      return [visible, movedWidths.shadow.adoptedStyleSheets.length];
+    }), [["list", "detail"], 1], "a detached factory gets its closed shadow root's sheet on insertion");
+    checked++;
+    await page.close();
+  }
 
   // What the factory reports as the width changes: once per change, the class first.
   {

@@ -156,6 +156,54 @@ try {
     checked += 3;
   }
 
+  // Optional geometry installs after the base sheet, and the same cells keep their width and identity.
+  {
+    const compact = await open(written('layout="supporting-pane" two-pane-min-width="560" fixed-pane-width="216" style="--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px"', pane("main") + pane("supporting")), 560);
+    assert.deepEqual((await compact.read()).widths, { main: 320, supporting: 216 });
+    await cells(compact.page);
+    await compact.host(host => { host.supportingPosition = "leading"; });
+    assert.deepEqual((await compact.read()).visible, ["supporting", "main"]);
+    assert.deepEqual((await compact.read()).widths, { main: 320, supporting: 216 }, "the width follows the pane when it moves");
+    assert.equal(await sameCells(compact.page), true);
+    await compact.page.locator("#supporting-in").focus();
+    await compact.host(host => { host.fixedPaneWidth = 217; });
+    await compact.settle();
+    assert.deepEqual((await compact.read()).visible, ["main"]);
+    assert.equal((await compact.read()).focus, "Main", "focus moves out of the pane hidden by fit");
+    assert.equal(await compact.host(host => host.shadowRoot!.querySelectorAll("style[data-scaffold-widths]").length), 0);
+    assert.equal(await compact.host(host => host.shadowRoot!.adoptedStyleSheets.length), 3, "the geometry follows the two base sheets");
+    await compact.host(host => {
+      host.fixedPaneWidth = undefined;
+      host.twoPaneMinWidth = undefined;
+    });
+    assert.equal(await compact.host(host => host.shadowRoot!.adoptedStyleSheets.length), 2, "clearing the last option releases the sheet");
+    await compact.page.close();
+    checked++;
+  }
+  {
+    const changed = await open(written('layout="supporting-pane" two-pane-min-width="560" fixed-pane-width="216" style="--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px"', pane("main") + pane("supporting") + BOTH), 560);
+    await changed.host(host => { host.layout = "list-detail"; });
+    assert.deepEqual((await changed.read()).visible, ["list", "detail"]);
+    const { list, detail } = (await changed.read()).widths;
+    assert.deepEqual({ list, detail }, { list: 216, detail: 320 }, "a changed layout keeps the width on the fixed track");
+    await changed.page.close();
+    checked++;
+  }
+  {
+    const single = await open(written('layout="single-pane" two-pane-min-width="560" fixed-pane-width="216" main-label="Settings"', pane("main")), 1300);
+    await single.host(host => { host.removeAttribute("main-label"); });
+    const name = await single.host(host => {
+      const cell = host.shadowRoot!.querySelector(".mtrl-scaffold__pane--main")!;
+      return [cell.getAttribute("role"), cell.getAttribute("aria-label"), host.shadowRoot!.adoptedStyleSheets.length];
+    });
+    assert.deepEqual(name, [null, null, 2], "removing the single pane's name clears the group and there is no geometry sheet");
+    await single.resize(560);
+    assert.deepEqual((await single.read()).visible, ["main"]);
+    assert.deepEqual(await single.log(), ["sizechange:compact [size=compact]"], "a single pane never reports a fit change");
+    await single.page.close();
+    checked++;
+  }
+
   // The element follows the attributes its spec gives the adapters, under the spec's name.
   {
     const named = await open(written("", BOTH), 500);

@@ -85,6 +85,35 @@ describe("the registered stylesheet is raw text", () => {
 });
 
 describe("one attribute snapshot for the host and the tree", () => {
+  test("numeric pane widths reach the served queries and the scoped tree", () => {
+    let reads = 0;
+    const markup = renderScaffold({
+      layout: "supporting-pane",
+      get "two-pane-min-width"() { reads++; return 560; },
+      "fixed-pane-width": "216",
+    });
+    expect(reads).toBe(1);
+    expect(markup).toContain('two-pane-min-width="560" fixed-pane-width="216"');
+    expect(markup).toContain('<style data-scaffold-widths="560-216">');
+    expect(markup).toContain('data-supporting="trailing" data-scaffold-widths="560-216"');
+    expect(markup.match(/@container\(width>=560px\)/g)).toHaveLength(2);
+  });
+
+  test("invalid dimensions use the stock layout", () => {
+    const markup = renderScaffold({ "two-pane-min-width": 10_001, "fixed-pane-width": "216px" });
+    expect(markup).toBe(renderScaffold());
+  });
+
+  test("the single pane has no name by default and accepts a text label", () => {
+    const plain = scaffoldRoot({ layout: "single-pane", "fixed-pane-width": 216 });
+    expect(plain).toContain('data-layout="single-pane" data-pane="main"');
+    expect(plain).toContain('tabindex="-1"><slot name="main"></slot>');
+    expect(plain).not.toContain("data-scaffold-widths");
+    expect(plain).not.toContain('role="group"');
+    const named = scaffoldRoot({ layout: "single-pane", "main-label": "Account settings" });
+    expect(named).toContain('role="group" aria-label="Account settings"');
+  });
+
   test("supporting-position reaches every server entry", () => {
     const position = (markup: string) => /data-supporting="([^"]+)"/.exec(markup)?.[1];
     const renderers = [renderScaffold, scaffoldRoot, scaffoldTemplate];

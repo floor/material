@@ -29,6 +29,7 @@
 }
 .widths { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .message { padding: 16px; }
+.message > [hidden] { display: none; }
 .message h4 { margin: 0 0 8px; }
 .inner-frame { height: 260px; border: 1px dashed var(--mtrl-sys-color-outline-variant, #ccc); }
 </style>
@@ -38,6 +39,7 @@
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createList } from "../../../../dist/components/list/index.js";
 import { createButton } from "../../../../dist/components/button/index.js";
+import { createNavigationBar } from "../../../../dist/components/navigation-bar/index.js";
 import "../../../../dist/elements/css/scaffold.js";
 import { defineScaffold } from "../../../../dist/components/scaffold/element.js";
 import { renderScaffold } from "../../../../dist/components/scaffold/server.js";
@@ -66,7 +68,7 @@ const stage = (frame) => {
 const round = (node) => (node && node.getClientRects().length ? `${Math.round(node.getBoundingClientRect().width)} px` : "not shown");
 
 // One mail scaffold in a frame, with buttons that set the frame's width.
-const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 900, 1300] } = {}) => {
+const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 900, 1300], messages = MAIL } = {}) => {
   const frame = document.createElement("div");
   frame.className = "frame";
   frame.style.width = `${width}px`;
@@ -78,23 +80,28 @@ const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 9
   bar.setAttribute("headline", "Inbox");
 
   const [first, second] = layout === "supporting-pane" ? ["main", "supporting"] : ["list", "detail"];
-  const list = createList({ ariaLabel: "Messages", items: MAIL.map(([id, headline, supporting]) => ({ id, headline, supportingText: supporting })) });
+  const list = createList({ ariaLabel: "Messages", items: messages.map(([id, headline, supporting]) => ({ id, headline, supportingText: supporting })) });
   list.element.slot = first;
   const article = document.createElement("article");
   article.slot = second;
   article.className = "message";
+  let back;
+  const updateBack = () => { back.hidden = scaffold.visible.length > 1; };
+  scaffold.addEventListener("panechange", updateBack);
   const open = ([, headline, text]) => {
     article.replaceChildren();
     const title = document.createElement("h4");
     title.textContent = headline;
     const copy = document.createElement("p");
     copy.textContent = text;
-    article.append(title, copy, button("Back to the list", () => scaffold.dismiss()));
+    back = button("Back to the list", () => scaffold.dismiss());
+    article.append(title, copy, back);
+    updateBack();
   };
-  open(MAIL[0]);
+  open(messages[0]);
   list.element.addEventListener("click", (event) => {
     const row = event.target.closest("[data-id]");
-    const found = row && MAIL.find(([id]) => id === row.dataset.id);
+    const found = row && messages.find(([id]) => id === row.dataset.id);
     if (!found) return;
     open(found);
     scaffold.show(second);
@@ -106,6 +113,7 @@ const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 9
   row.className = "widths";
   row.append(...widths.map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
   body.append(row, stage(frame));
+  requestAnimationFrame(updateBack);
   return { scaffold, frame, row, panes: { [first]: list.element, [second]: article } };
 };
 
@@ -190,9 +198,103 @@ scenario(section(main, "Variants & sizes"), {
   },
 });
 
-let phone;
+let card;
+const readPane = (host, pane) => host.shadowRoot.querySelector(`.mtrl-scaffold__pane--${pane}`);
+const range = (label, min, max, value, apply) => {
+  const field = document.createElement("label");
+  field.textContent = label + " ";
+  const input = document.createElement("input");
+  Object.assign(input, { type: "range", min, max, value });
+  const output = document.createElement("output");
+  output.value = `${value} px`;
+  input.addEventListener("input", () => {
+    output.value = `${input.value} px`;
+    apply(input.valueAsNumber);
+  });
+  field.append(input, output);
+  return field;
+};
+
+scenario(section(main, "Variants & sizes"), {
+  title: "Supporting panes in a 560 px card",
+  lookFor: "Drag the two sliders, then press Toggle RTL or Toggle 0.6× zoom. Use the list to open a pane when only one fits.",
+  expected: "At 560 px with zero margins, 320 px main, 24 px gap and 216 px supporting. A wider fixed pane or a threshold over 560 px leaves one pane. The size stays compact.",
+  measure: () => {
+    const { scaffold, frame } = card;
+    const width = pane => scaffold.visible.includes(pane) ? `${readPane(scaffold, pane).clientWidth} px` : "hidden";
+    return `${frame.clientWidth} px · ${scaffold.size} · main ${width("main")} · supporting ${width("supporting")} · ${scaffold.dir || "ltr"} · ${frame.style.zoom || 1}×`;
+  },
+  mount: (body) => {
+    card = mail(body, { layout: "supporting-pane", width: 560, widths: [559, 560, 600] });
+    const { scaffold, frame, row } = card;
+    scaffold.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+    scaffold.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+    scaffold.twoPaneMinWidth = 560;
+    scaffold.fixedPaneWidth = 216;
+    row.append(
+      range("Two-pane threshold", 480, 640, 560, width => scaffold.twoPaneMinWidth = width),
+      range("Fixed pane width", 140, 300, 216, width => scaffold.fixedPaneWidth = width),
+      button("Toggle RTL", () => scaffold.dir = scaffold.dir === "rtl" ? "ltr" : "rtl"),
+      button("Toggle 0.6× zoom", () => frame.style.zoom = frame.style.zoom === "0.6" ? "1" : "0.6"),
+    );
+  },
+});
+
+let smallApp;
+scenario(section(main, "Variants & sizes"), {
+  title: "Small app with top and bottom bars",
+  lookFor: "Scroll the message list in the 360 × 420 px box. Compare the 240 px width and toggle 0.6× zoom.",
+  expected: "One edge-to-edge scrollable pane between the bars, with no horizontal overflow.",
+  measure: () => {
+    const { scaffold, frame } = smallApp;
+    const pane = readPane(scaffold, "list");
+    return `${frame.clientWidth} × ${frame.clientHeight} px · ${scaffold.visible.join(" + ")} · scroll ${pane.scrollTop} px · inline overflow ${pane.scrollWidth - pane.clientWidth} px`;
+  },
+  mount: (body) => {
+    const messages = Array.from({ length: 16 }, (_, index) => [`message-${index}`, `Message ${index + 1}`, MAIL[index % MAIL.length][2]]);
+    smallApp = mail(body, { width: 360, widths: [240, 360], messages });
+    const { scaffold, frame, row } = smallApp;
+    scaffold.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+    scaffold.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
+    const navigation = createNavigationBar({ items: [{ id: "inbox", label: "Inbox", icon, active: true }, { id: "saved", label: "Saved", icon }] });
+    navigation.element.slot = "bottom";
+    scaffold.append(navigation.element);
+    row.append(button("Toggle 0.6× zoom", () => frame.style.zoom = frame.style.zoom === "0.6" ? "1" : "0.6"));
+  },
+});
+
+let single;
+scenario(section(main, "Variants & sizes"), {
+  title: "Single pane with an optional name",
+  lookFor: "Toggle the pane label and read the role and name.",
+  expected: "The same main pane stays visible. It starts without a role or name. An app label gives it a named group.",
+  measure: () => {
+    const pane = readPane(single, "main");
+    return `Shown ${single.visible.join(" + ")} · role ${pane.getAttribute("role") ?? "none"} · name ${pane.getAttribute("aria-label") ?? "none"}`;
+  },
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "360px";
+    single = document.createElement("m-scaffold");
+    single.layout = "single-pane";
+    const content = document.createElement("div");
+    content.slot = "main";
+    content.className = "message";
+    content.textContent = "A plain pane for a small piece of UI.";
+    single.append(content);
+    frame.append(single);
+    body.append(button("Toggle pane label", () => {
+      if (single.hasAttribute("main-label")) single.removeAttribute("main-label");
+      else single.setAttribute("main-label", "Account settings");
+    }), stage(frame));
+  },
+});
+
 let said = [];
 let refuse = false;
+let phone;
 scenario(section(main, "Interaction"), {
   title: "Open a message and come back, with one pane",
   lookFor: "Press a message, then Back to the list. Do it again with Refuse turned on. Use the keyboard too: Tab to a message, Enter, and watch where focus is.",
@@ -296,6 +398,40 @@ scenario(section(main, "Edge cases"), {
     frame.append(outer);
     body.append(stage(frame));
     nested = { outer, inner };
+  },
+});
+
+let sizedNested;
+scenario(section(main, "Edge cases"), {
+  title: "Independent nested pane widths",
+  lookFor: "Toggle the inner widths. The outer scaffold uses 700 px and 216 px. The inner frame is 400 px wide.",
+  expected: "The inner scaffold shows one pane by default. Its own 400 px threshold and 56 px fixed pane let it show two. The outer layout stays the same.",
+  measure: () => `Outer: ${sizedNested.outer.visible.join(" + ")} · inner: ${sizedNested.inner.visible.join(" + ")}`,
+  mount: (body) => {
+    const { scaffold: outer, row, panes } = mail(body, { layout: "supporting-pane", width: 700, widths: [] });
+    outer.twoPaneMinWidth = 700;
+    outer.fixedPaneWidth = 216;
+    outer.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+    outer.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+    const holder = document.createElement("div");
+    holder.className = "inner-frame";
+    holder.style.width = "400px";
+    const inner = document.createElement("m-scaffold");
+    inner.layout = "supporting-pane";
+    for (const [slot, value] of [["main", "Inner main"], ["supporting", "Info"]]) {
+      const content = document.createElement("div");
+      content.slot = slot;
+      content.textContent = value;
+      inner.append(content);
+    }
+    holder.append(inner);
+    panes.main.replaceChildren(holder);
+    row.append(button("Toggle inner widths", () => {
+      const active = inner.twoPaneMinWidth !== undefined;
+      inner.twoPaneMinWidth = active ? undefined : 400;
+      inner.fixedPaneWidth = active ? undefined : 56;
+    }));
+    sizedNested = { outer, inner };
   },
 });
 

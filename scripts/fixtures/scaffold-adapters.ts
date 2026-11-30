@@ -74,7 +74,8 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       const change = handlers(mode, next => flushSync(() => setPane(next)));
       if (mode === "style-only") return h(Scaffold, { layout: "list-detail" });
       if (mode === "supporting-position") return h(Scaffold, {
-        layout: "supporting-pane", supportingPosition: "leading",
+        layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        main: h("p", null, "Primary content"),
         supporting: h("p", { id: "supporting-content" }, "Supporting content"),
       });
       return h(Scaffold, {
@@ -121,8 +122,11 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
         }; });
         const change = handlers(mode, next => { pane.value = next; });
         return () => mode === "supporting-position" ? h(Scaffold, {
-          layout: "supporting-pane", supportingPosition: "leading",
-        }, { supporting: () => h("p", { id: "supporting-content" }, "Supporting content") }) : h(Scaffold, {
+          layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        }, {
+          main: () => h("p", "Primary content"),
+          supporting: () => h("p", { id: "supporting-content" }, "Supporting content"),
+        }) : h(Scaffold, {
           layout: "list-detail", defaultPane: defaultPane.value, title: title.value, pane: mode === "vue-model" ? "list" : liveFor(mode, pane.value),
           modelValue: mode === "vue-model" ? "detail" : undefined,
           onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
@@ -164,7 +168,8 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       onMount(() => { window.updateFixture = (key, value) => (key === "default" ? setDefault(value) : setLabel(value)); });
       const change = handlers(mode, setPane);
       if (mode === "supporting-position") return createComponent(Scaffold, {
-        layout: "supporting-pane", supportingPosition: "leading",
+        layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        get main() { return native("p", { children: "Primary content" }); },
         get supporting() { return native("p", { id: "supporting-content", children: "Supporting content" }); },
       });
       return createComponent(Scaffold, {
@@ -213,7 +218,8 @@ const svelteApp = (baseline: boolean): string => `
   const change = handlers(mode, next => flushSync(() => { pane = next; }));
 </script>
 {#if mode === "supporting-position"}
-  <Scaffold layout="supporting-pane" supportingPosition="leading">
+  <Scaffold layout="supporting-pane" supportingPosition="leading" twoPaneMinWidth={560} fixedPaneWidth={216}>
+    {#snippet main()}<p>Primary content</p>{/snippet}
     {#snippet supporting()}<p id="supporting-content">Supporting content</p>{/snippet}
   </Scaffold>
 {:else}
