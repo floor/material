@@ -87,19 +87,9 @@ export const withStates =
     if (!surface) return;
     const box = component.element.getBoundingClientRect();
     // The rect is in viewport pixels, while the fixed surface takes lengths
-    // in its own zoomed space. Its zoom can differ from the bar's.
-    let zoom = effectiveZoom(surface);
-    const nativeZoom = (surface as Element & { currentCSSZoom?: number }).currentCSSZoom;
-    if (!(typeof nativeZoom === "number" && nativeZoom > 0)) {
-      // The computed-style fallback walks parentElement, so cross each
-      // shadow boundary to include the host and its ancestors.
-      let root = surface.getRootNode();
-      while ("host" in root) {
-        const host = (root as ShadowRoot).host;
-        zoom *= effectiveZoom(host);
-        root = host.getRootNode();
-      }
-    }
+    // in its own zoomed space. Its zoom can differ from the bar's, and the
+    // helper reads it across shadow boundaries on either path.
+    const zoom = effectiveZoom(surface);
     surface.style.setProperty(property("top"), `${box.top / zoom}px`);
     surface.style.setProperty(property("left"), `${box.left / zoom}px`);
     surface.style.setProperty(property("width"), `${box.width / zoom}px`);

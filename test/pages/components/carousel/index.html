@@ -13,6 +13,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createCarousel } from "../../../../dist/components/carousel/index.js";
+import { mountCarouselZoomFallback } from "./zoom-fallback.js";
 await initPage({ name: "carousel" });
 const main = document.getElementById("tp-main");
 
@@ -232,6 +233,9 @@ scenario(edge, {
     attachGhosts(box, carousel);
   },
 });
+
+// --------------------------------------------------------- Zoom fallback
+mountCarouselZoomFallback(section(main, "Zoom fallback"));
 </script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import { PREFIX } from "../core/config";
+import { shadowHost } from "../core/dom/shadow-host";
 import { SNACKBAR_CLASSES } from "../components/snackbar/constants";
 import { registerAppearanceCompat } from "./hooks";
 
@@ -8,7 +9,7 @@ function uses316Appearance(element: Element, prefix: string): boolean {
       return element.ownerDocument.defaultView?.getComputedStyle?.(element)
         .getPropertyValue(`--${prefix}-compat-316`).trim() === "1";
     }
-    node = node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
+    node = node.assignedSlot ?? node.parentElement ?? shadowHost(node.getRootNode());
   }
   return false;
 }
