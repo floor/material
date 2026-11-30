@@ -598,11 +598,9 @@ export async function checkCarouselUncontained(
     await wheelToEnd(false);
     await wheelToEnd(true);
 
-    // --- Contained wheel keeps its own keyline indexes ---
-    // The tie-break is uncontained-only: a contained wheel that passes a
-    // keyline must not walk to the next snap at the same position (a 412 px
-    // multi-browse wheel went 2/4 -> 3/4 at one 178 px offset before the
-    // loop was scoped).
+    // --- Contained wheel reports a change when it reaches a different stop ---
+    // A contained wheel must not walk through several keyline indexes at
+    // one offset. When it reaches a shared stop, it selects its last slide.
     await page.evaluate(() => {
       const state = window as unknown as CarouselWindow;
       // The uncontained carousel stays in the tree — the keyboard block
