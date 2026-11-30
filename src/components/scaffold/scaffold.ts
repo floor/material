@@ -89,7 +89,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   const geometry = cells.size > 1 ? widths : undefined;
   // Connect early only when the width rules need a root before the controller observes it.
   if (geometry) options.container?.append(root);
-  const stopWidths = geometry && followPaneWidths(root, state, geometry);
+  const widthAttachment = geometry && followPaneWidths(root, state, geometry);
 
   const controller = createController({ root, panes, grid, state, cells }, layout, { pane: options.pane, supporting: options.supportingPosition }, {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
@@ -117,12 +117,19 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     if (destroyed) return;
     destroyed = true;
     controller.destroy();
-    stopWidths?.();
+    widthAttachment?.destroy();
     emitter.clear();
     root.remove();
     originalDestroy();
   };
   component.lifecycle.destroy = destroy;
+
+  // A read can come in the same task as an append or move.
+  const synced = <Args extends unknown[], Result>(read: (...args: Args) => Result) =>
+    widthAttachment ? (...args: Args): Result => {
+      widthAttachment.sync();
+      return read(...args);
+    } : read;
 
   const api: ScaffoldComponent = {
     element: root,
@@ -130,10 +137,10 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     lifecycle: component.lifecycle,
     destroy,
     getPane: controller.getPane,
-    getVisible: controller.getVisible,
-    getSize: controller.getSize,
-    show: controller.show,
-    dismiss: controller.dismiss,
+    getVisible: synced(controller.getVisible),
+    getSize: synced(controller.getSize),
+    show: synced(controller.show),
+    dismiss: synced(controller.dismiss),
     setPane(next) {
       controller.setPane(next);
       return api;
