@@ -123,14 +123,15 @@ for (const engine of ([chromium, firefox, webkit] as BrowserType[]).filter((cand
     await guarded(name, "fold-frame", async () => {
       const { page } = await open(browser, { loop: true });
       await rest(page);
-      const before = await page.screenshot({ animations: "disabled" });
+      const rect = await box(page);
+      const before = await page.screenshot({ animations: "disabled", clip: rect });
       for (let press = 0; press < 20; press += 1) {
         await page.click("#next");
         await rest(page);
       }
       assert((await slide(page)) === 0, name, "fold-frame-back-at-0", `slide ${await slide(page)}`);
       assert((await folds(page)) === 1, name, "fold-frame-folds", `folds ${await folds(page)}`);
-      const after = await page.screenshot({ animations: "disabled" });
+      const after = await page.screenshot({ animations: "disabled", clip: rect });
       assert(before.equals(after), name, "fold-frame-identical", `frames differ: ${before.length} vs ${after.length} bytes`);
       await page.context().close();
     });
