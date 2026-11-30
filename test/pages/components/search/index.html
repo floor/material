@@ -2,6 +2,7 @@
 <html lang="en" data-theme="baseline">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <link rel="stylesheet" href="../../shared/harness.css">
@@ -9,6 +10,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
 import { mountSearchZoom } from "./zoom.js";
 import { createSearch } from "../../../../dist/components/search/index.js";
 import "../../../../dist/elements/css/ripple.js";
@@ -81,6 +83,37 @@ for (const element of [false, true]) {
 }
 
 mountSearchZoom(section(main, "Edge cases"));
+
+const edgeExamples = new Map();
+scenario(section(main, "States"), {
+  title: "Docked results edge in forced colours",
+  lookFor: "Enable forced colours and open each search from its input in a wide window.",
+  expected: "The collapsed bar and the contained pill have edges. Divided search has one outer edge and a visible divider. The results of fullscreen or compact searches have no outer edge.",
+  mount: (body) => {
+    for (const [label, variant, viewMode, boundary] of [
+      ["Contained (docked)", "contained", "docked", "content"],
+      ["Divided (docked)", "divided", "docked", "surface"],
+      ["Contained (fullscreen)", "contained", "fullscreen", "content"],
+      ["Divided (fullscreen)", "divided", "fullscreen", "surface"],
+    ]) {
+      const search = createSearch({ variant, viewMode, placeholder: label, suggestions: ["Projects", "Recent files"] });
+      search.element.style.width = "100%";
+      search.element.style.maxWidth = "400px";
+      edgeExamples.set(label, [search.element, boundary]);
+      body.append(search.element);
+    }
+  },
+  measure: () => [...edgeExamples].map(([label, [root, boundary]]) => {
+    const bar = root.querySelector(".mtrl-search__container");
+    if (!root.matches(".mtrl-search--view")) return `${label} bar: ${readOutline(bar)}`;
+    const surface = root.querySelector(`.mtrl-search__${boundary}`);
+    const divider = root.querySelector(".mtrl-search__divider");
+    const detail = boundary === "content"
+      ? `pill: ${readOutline(bar)}`
+      : `divider: ${getComputedStyle(divider).backgroundColor}`;
+    return `${label} results: ${readOutline(surface)}, ${detail}`;
+  }).join(" · "),
+});
 </script>
 </body>
 </html>

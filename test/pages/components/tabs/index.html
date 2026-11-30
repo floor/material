@@ -78,6 +78,33 @@ scenario(fixed, {
     return `Direction ${getComputedStyle(row).flexDirection} · widths ${widths} · scroll ${!!host.shadowRoot.querySelector(".mtrl-tabs__scroll")}`;
   },
 });
+
+const labels = ["Flights", "Trips", "Hotels", "Cars", "Buses"];
+for (const [title, width, count] of [["Five tabs at 320 px", 320, 5], ["Three tabs at 600 px", 600, 3]]) {
+  let tabs;
+  scenario(fixed, {
+    title,
+    lookFor: `The row is ${width} px wide and each tab is a section of it; no tab is cut off.`,
+    expected: count === 5
+      ? "Five 64 px tabs, all reachable, labels cut with an ellipsis, as today."
+      : "Three 200 px tabs, unchanged from before the 90 px minimum left the fixed row.",
+    mount: (body) => {
+      body.style.width = `${width}px`;
+      tabs = createTabs({
+        scrollable: false,
+        tabs: labels.slice(0, count).map((text, index) => ({ text, value: `v${index}`, state: index === 0 ? "active" : undefined })),
+      });
+      body.append(tabs.element);
+    },
+    measure: () => {
+      const root = tabs.element;
+      const controls = [...root.querySelectorAll('[role="tab"]')];
+      const widths = controls.map((tab) => Math.round(tab.getBoundingClientRect().width)).join("/");
+      const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      return `Widths ${widths} · row ${Math.round(root.getBoundingClientRect().width)} · page overflow ${overflow}`;
+    },
+  });
+}
 </script>
 </body>
 </html>
