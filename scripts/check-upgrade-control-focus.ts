@@ -26,6 +26,10 @@ type Reading = {
   replacement: boolean;
   nativeKind: string | undefined;
   submittedAtFocus: string | null;
+  fieldValue: string | null;
+  scroll: [number, number];
+  syntheticEvents: string[];
+  preventScrollOnRefocus: boolean | null;
   edit: boolean;
   focusedKey: string | null;
 };
@@ -38,6 +42,10 @@ declare global {
       moveOutside(): void;
       moveDuringUpgrade(remove: boolean): void;
       moveOnRestoredFocus(): void;
+      focusBuiltControl(): void;
+      suspendDocumentFocus(): void;
+      changePendingValue(value: string): void;
+      scrollAway(): void;
       passwordPath(mode: "revealed" | "own-property" | "attribute" | "new-kind"): void;
       select(): void;
     };
@@ -54,6 +62,12 @@ let protect = original.type === "password";
 const text = host.localName === "m-text-field";
 const focusReads = [];
 const outside = scope.querySelector("#outside");
+const pane = scope.querySelector("#pane");
+const syntheticEvents = [];
+let preventScrollOnRefocus = null;
+for (const type of ["input", "change"]) scope.addEventListener(type, event => {
+  if (!event.isTrusted) syntheticEvents.push(type);
+}, true);
 let submittedAtFocus = null;
 root.addEventListener("focus", event => {
   if (event.target !== original && !protect)
@@ -80,6 +94,8 @@ function read() {
     checked: [...root.querySelectorAll("input:checked")].map(node => node.getAttribute("value") || ""),
     focusReads: [...focusReads], replacement: !original.isConnected,
     nativeKind: field?.type, submittedAtFocus,
+    fieldValue: text && !protect ? field?.value ?? null : null,
+    scroll: [window.scrollY, pane?.scrollTop ?? 0], syntheticEvents: [...syntheticEvents], preventScrollOnRefocus,
     edit: text && !protect && field?.value === "Pre-upgrade edit",
     focusedKey: host.localName === "m-radios" && active ? active.getAttribute("value") : null
   };
@@ -112,6 +128,46 @@ window.controlFocus = {
       if (event.target !== original) outside.focus();
     }, true);
   },
+  focusBuiltControl() {
+    const other = document.createElement("button");
+    other.type = "button";
+    other.textContent = "Application focus";
+    // Suppress the move notification so only the active-element check can
+    // see the new button. Install this listener before the handoff starts.
+    window.addEventListener("focus", event => {
+      if (event.composedPath()[0] === other) event.stopImmediatePropagation();
+    }, true);
+    const append = root.append;
+    root.append = function (...nodes) {
+      append.apply(this, nodes);
+      if (!root.querySelector("input")) return;
+      root.append = append;
+      append.call(this, other);
+      other.focus();
+    };
+  },
+  suspendDocumentFocus() {
+    // The native clear leaves the body active. In the same stack, simulate
+    // a browsing-context focus loss without moving focus within this page.
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (options) {
+      if (this !== host) return attach.call(this, options);
+      Element.prototype.attachShadow = attach;
+      const result = attach.call(this, options);
+      Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+      return result;
+    };
+  },
+  changePendingValue(value) { host.value = value; },
+  scrollAway() {
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this !== original && this.getRootNode() === root) preventScrollOnRefocus = options?.preventScroll ?? false;
+      focus.call(this, options);
+    };
+    pane.scrollTop = 20;
+    window.scrollTo({top:200,behavior:"instant"});
+  },
   passwordPath(mode) {
     if (mode === "revealed") { original.type = "text"; host.setAttribute("type", "text"); return; }
     protect = true;
@@ -138,10 +194,17 @@ const server = Bun.serve({
     const markup = renderElement("m-" + element,
       { ...attrs, id: "subject", name: "subject", "data-module": element, "data-define": define }, children);
     const fixture = '<button id="before">Before</button><form>' + markup + '</form><button id="outside">Outside</button>';
-    const body = url.searchParams.has("nested") ? '<div id="outer"><template shadowrootmode="open">' +
+    const body = url.searchParams.has("scroll") ? '<div id="pane"><div id="tall">' + fixture + '</div></div>' :
+      url.searchParams.has("nested") ? '<div id="outer"><template shadowrootmode="open">' +
       '<style>button { display: inline-block }</style>' + fixture + '</template></div>' : fixture;
     return new Response(`<!doctype html><html data-theme="baseline"><meta charset="utf-8">
 <link rel="stylesheet" href="/dist/styles.css"><link rel="stylesheet" href="/dist/elements/preupgrade.css">
+<style>
+html:has(#pane) { overflow-y: auto; scroll-behavior: auto; overflow-anchor: none; }
+body:has(#pane) { min-height: 1600px; overflow: visible; overflow-anchor: none; }
+#pane { margin-top: 420px; height: 150px; overflow: auto; overflow-anchor: none; }
+#tall { min-height: 850px; padding-top: 420px; box-sizing: border-box; }
+</style>
 <body>${body}<script>${instrument}</script>`, { headers: { "Content-Type": "text/html" } });
   },
 });
@@ -164,10 +227,10 @@ for (const browserType of [chromium, firefox, webkit]) {
   const page = await browser.newPage();
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
-  const check = async (name: string, kind: Kind, body: () => Promise<void>, nested = false): Promise<void> => {
+  const check = async (name: string, kind: Kind, body: () => Promise<void>, layout = ""): Promise<void> => {
     try {
       pageErrors.length = 0;
-      await page.goto(new URL(kind + (nested ? "?nested" : ""), server.url).href);
+      await page.goto(new URL(kind + layout, server.url).href);
       await body();
       assert.deepEqual(pageErrors, []);
     } catch (error) {
@@ -176,7 +239,9 @@ for (const browserType of [chromium, firefox, webkit]) {
   };
   const upgrade = async (): Promise<Reading> => {
     await page.evaluate(() => window.controlFocus.open());
-    return read(page);
+    const reading = await read(page);
+    assert.deepEqual(reading.syntheticEvents, [], "no synthetic input or change on upgrade");
+    return reading;
   };
   try {
     for (const kind of Object.keys(cases) as Kind[]) {
@@ -252,7 +317,7 @@ for (const browserType of [chromium, firefox, webkit]) {
     await check("nested shadow restores focus", "checkbox", async () => {
       await keyFocus(page);
       assert.equal((await upgrade()).inside, true);
-    }, true);
+    }, "?nested");
     await check("focus moved before upgrade", "text", async () => {
       await keyFocus(page);
       await page.evaluate(() => window.controlFocus.moveOutside());
@@ -263,7 +328,7 @@ for (const browserType of [chromium, firefox, webkit]) {
         await keyFocus(page);
         await page.evaluate(remove => window.controlFocus.moveDuringUpgrade(remove), remove);
         assert.equal((await upgrade()).target, remove ? "page" : "outside");
-      }, true);
+      }, "?nested");
     }
 
     await check("a focus listener can move from the replacement", "checkbox", async () => {
@@ -271,6 +336,38 @@ for (const browserType of [chromium, firefox, webkit]) {
       await page.evaluate(() => window.controlFocus.moveOnRestoredFocus());
       assert.equal((await upgrade()).target, "outside");
     });
+
+    await check("already-focused built control keeps focus", "checkbox", async () => {
+      await keyFocus(page);
+      await page.evaluate(() => window.controlFocus.focusBuiltControl());
+      assert.equal((await upgrade()).target, "button");
+    });
+    await check("a document without focus does not receive focus", "checkbox", async () => {
+      await keyFocus(page);
+      await page.evaluate(() => window.controlFocus.suspendDocumentFocus());
+      assert.equal((await upgrade()).target, "page");
+    });
+    await check("a new application value does not inherit the source selection", "text", async () => {
+      await keyFocus(page);
+      await page.evaluate(() => {
+        window.controlFocus.select();
+        window.controlFocus.changePendingValue("Another application value");
+      });
+      const after = await upgrade();
+      assert.equal(after.fieldValue, "Another application value");
+      assert.notDeepEqual(after.range, selection);
+      assert.equal(after.inside, true);
+    });
+    await check("focus restore does not scroll the page or its pane", "checkbox", async () => {
+      await keyFocus(page);
+      await page.evaluate(() => window.controlFocus.scrollAway());
+      const before = await read(page);
+      assert.deepEqual(before.scroll, [200, 20], "fixture scroll before the upgrade");
+      const after = await upgrade();
+      assert.equal(after.inside, true);
+      assert.equal(after.preventScrollOnRefocus, true);
+      assert.deepEqual(after.scroll, before.scroll, "refocus leaves both offsets alone");
+    }, "?scroll");
 
     for (const mode of ["revealed", "own-property", "attribute", "new-kind"] as const) {
       await check("password path " + mode, mode === "revealed" ? "password" : "text", async () => {

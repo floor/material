@@ -75,7 +75,7 @@ const captureFocus = (root: ShadowRoot, keyOf: FocusKey, form = false): FocusSna
 
 const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot): void => {
   wanted.release();
-  if (wanted.moved() || root.activeElement) return;
+  if (wanted.moved()) return;
   const document = root.ownerDocument;
   const current = document.activeElement;
   const host = shadowHost(root);
@@ -87,7 +87,7 @@ const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot):
     const hosts = scopes.map(shadowHost);
     if (current && current !== document.body && !hosts.includes(current)) return;
     if (scopes.some(scope => scope.activeElement && !hosts.includes(scope.activeElement))) return;
-  } else if (current && current !== document.body && current !== host) {
+  } else if (root.activeElement || (current && current !== document.body && current !== host)) {
     return;
   }
 

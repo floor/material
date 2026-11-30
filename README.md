@@ -700,7 +700,9 @@ The same HTML policy as [Markup and sanitizing](#markup-and-sanitizing) applies 
 
 The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest: measured page sizes for each mode, the limits of the React and Svelte bridges (`Suspense`, context), and how a server-rendered host meets the pre-upgrade stylesheet.
 
-With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll. A native input slotted by the app keeps its node, focus and text.
+With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll.
+
+A native input provided by the app keeps its node, focus and text across upgrade in a card, the app bar's trailing slot, a standard bottom sheet or a toolbar. A server-rendered dialog projects its app content after its script loads.
 
 A text field that keeps an edit still submits its live value. Its browser form-restoration state stays empty for the life of that element, through later edits, rebuilds and resets. The handoff skips password fields and markup from older releases.
 
