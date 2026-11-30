@@ -20,7 +20,20 @@ const css = sass.compileString('@use "components/carousel"; @use "components/tim
   loadPaths: [resolve(root, "src/styles")],
   style: "expanded",
   logger: sass.Logger.silent,
-}).css;
+}).css + `
+/* The picker's scroll field, from the picker branch's stylesheet, for the
+   prototype page: the same geometry and the same touch claim. */
+.mtrl-time-picker__scroll-field { position: relative; box-sizing: border-box; overflow: clip;
+  width: 96px; height: 220px; --mtrl-time-picker-pitch: 44px; cursor: pointer; }
+.mtrl-time-picker__scroll-field[data-dragging] { cursor: grabbing; }
+.mtrl-time-picker__scroll-list { position: absolute; inset: 0; overflow: clip;
+  touch-action: pan-x pinch-zoom; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mtrl-time-picker__scroll-item { position: absolute; inset-inline: 0;
+  top: calc(50% - var(--mtrl-time-picker-pitch) / 2); display: flex; align-items: center;
+  justify-content: center; height: var(--mtrl-time-picker-pitch);
+  transform: translateY(calc(var(--mtrl-time-picker-offset) * var(--mtrl-time-picker-pitch)));
+  pointer-events: none; font: 400 36px/1 system-ui, sans-serif; color: #1c1b1f; }
+`;
 
 const bundle = async (entry = "page.ts"): Promise<string> => {
   const build = await Bun.build({ entrypoints: [resolve(dir, entry)], target: "browser", minify: false });

@@ -124,6 +124,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   let centre = current;
   /** A press, and whether it has become a drag. */
   let pressed = false;
+  let kind = "";
   let dragging = false;
   let frame = 0;
   /** In rows a millisecond. */
@@ -357,11 +358,15 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   let swallow = false;
   list.addEventListener("pointerdown", (down: PointerEvent) => {
     // One press at a time: each kind of pointer has a primary of its own.
-    if (pressed || !down.isPrimary || down.button !== 0 || disabled()) return;
-    // A press on a moving field stops it there, and is not a choice.
+    if ((pressed && down.pointerType !== kind) || !down.isPrimary || down.button !== 0 || disabled()) return;
+    // A press on a moving field stops it there, and is not a choice. A second
+    // primary of one kind means the system took the first without a word.
     const stopped = moving();
+    release?.();
     halt();
     pressed = true;
+    dragging = false;
+    kind = down.pointerType;
     swallow = stopped;
     const origin = at;
     const size = pitch() || 1;

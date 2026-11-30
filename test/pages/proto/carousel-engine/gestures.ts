@@ -32,8 +32,14 @@ const readout = (page: Page) => page.evaluate(() => document.getElementById("eng
 const open = async (browser: Awaited<ReturnType<BrowserType["launch"]>>): Promise<Page> => {
   const context = await browser.newContext({ viewport: { width: 900, height: 900 } });
   const page = await context.newPage();
-  page.on("pageerror", (error) => failures.push({ engine: "page", case: "error", detail: error.message }));
+  const errors: string[] = [];
+  page.on("pageerror", (error) => { errors.push(error.message); failures.push({ engine: "page", case: "error", detail: error.message }); });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  try {
+    await page.waitForFunction(() => (window as unknown as { gestures?: unknown }).gestures !== undefined, undefined, { timeout: 20000 });
+  } catch {
+    throw new Error(`the page did not mount (errors: ${errors.join("; ") || "none"})`);
+  }
   await page.selectOption("#count", "20");
   await page.waitForTimeout(1500);
   return page;
@@ -58,6 +64,7 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
     {
       const page = await open(browser);
       await page.evaluate(() => (window as unknown as { gestures: { selections: unknown[] } }).gestures.selections.length = 0);
+      await (await page.$("#sheet-field .mtrl-time-picker__hours"))?.focus();
       const fieldBox = await at(page, "#sheet-field .mtrl-time-picker__scroll-item");
       const sheetBefore = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number } }).gestures.sheetScroll());
       await page.mouse.move(fieldBox.x, fieldBox.y);
@@ -67,6 +74,10 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       const selections = await page.evaluate(() => (window as unknown as { gestures: { selections: Array<{ where: string; value: number }> } }).gestures.selections.filter((entry) => entry.where === "sheet"));
       assert(selections.length > 0, name, "column-takes-wheel", `no selection; sheet ${sheetBefore}->${sheetAfter}`);
       assert(Math.abs(sheetAfter - sheetBefore) <= 1, name, "sheet-still-over-column", `sheet ${sheetBefore}->${sheetAfter}, selections ${JSON.stringify(selections)}`);
+      // Back to the top so the header is where the pointer goes (focusing the
+      // field scrolled the sheet down).
+      await page.evaluate(() => { (document.getElementById("sheet") as HTMLElement).scrollTop = 0; });
+      await page.waitForTimeout(100);
       const headerBox = await at(page, "#sheet-header");
       await page.mouse.move(headerBox.x, headerBox.y);
       for (let i = 0; i < 4; i += 1) { await page.mouse.wheel(0, 120); await page.waitForTimeout(80); }
@@ -79,33 +90,82 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
     // new one and the old one is dead.
     {
       const page = await open(browser);
-      const result = await page.evaluate(() => {
-        const field = (window as unknown as { gestures: { sheetField: HTMLElement; selections: Array<{ where: string; value: number }> } }).gestures.sheetField;
-        const list = field.querySelector("ul, .mtrl-time-picker__list") ?? field;
+      await page.evaluate(() => {
+        const field = (window as unknown as { gestures: { sheetField: HTMLElement; selections: Array<{ where: string; value: number; final: boolean }> } }).gestures.sheetField;
+        const list = field.querySelector(".mtrl-time-picker__scroll-list") ?? field;
         const rect = list.getBoundingClientRect();
         const x = rect.x + rect.width / 2;
         const y0 = rect.y + rect.height / 2;
         const fire = (type: string, id: number, y: number) => list.dispatchEvent(new PointerEvent(type, {
-          pointerId: id, pointerType: "mouse", clientX: x, clientY: y, buttons: 1, bubbles: true, cancelable: true,
+          pointerId: id, pointerType: "mouse", isPrimary: true, button: 0, clientX: x, clientY: y,
+          buttons: type === "pointerup" ? 0 : 1, bubbles: true, cancelable: true,
         }));
-        const state = (window as unknown as { gestures: { selections: Array<{ where: string; value: number }> } }).gestures;
+        const state = (window as unknown as { gestures: { selections: Array<{ where: string; value: number; final: boolean }> } }).gestures;
         state.selections.length = 0;
+        (window as unknown as { dead: number }).dead = 0;
         fire("pointerdown", 1, y0);
         fire("pointermove", 1, y0 - 40);
         fire("pointermove", 1, y0 - 80);
+        // The first press is never lifted; the second primary of the same kind
+        // means the system took it.
         fire("pointerdown", 2, y0);
         fire("pointermove", 2, y0 - 40);
         fire("pointerup", 2, y0 - 40);
+        (window as unknown as { firstPress: { list: Element; fire: (type: string, id: number, y: number) => void; y0: number } }).firstPress = { list, fire, y0 };
+      });
+      await page.waitForTimeout(900);
+      const result = await page.evaluate(() => {
+        const state = (window as unknown as { gestures: { selections: Array<{ where: string; value: number; final: boolean }> } }).gestures;
         const afterSecond = state.selections.slice();
-        // The first pointer moves again: it must be dead.
+        const first = (window as unknown as { firstPress: { fire: (type: string, id: number, y: number) => void; y0: number } }).firstPress;
         const before = state.selections.length;
-        fire("pointermove", 1, y0 - 200);
-        fire("pointermove", 1, y0 - 260);
-        fire("pointerup", 1, y0 - 260);
+        first.fire("pointermove", 1, first.y0 - 200);
+        first.fire("pointermove", 1, first.y0 - 260);
+        first.fire("pointerup", 1, first.y0 - 260);
         return { afterSecond, dead: state.selections.length === before };
       });
       assert(result.afterSecond.length > 0, name, "second-press-takes", JSON.stringify(result.afterSecond));
       assert(result.dead, name, "first-pointer-dead", JSON.stringify(result));
+      await page.context().close();
+    }
+    // 2b. Real touch (CDP, Chromium): the finger on the column moves the column
+    // and the sheet stays; a finger outside it moves the sheet. The phone's own
+    // rubber-band and URL bar stay open.
+    if (name === "chromium") {
+      const page = await open(browser);
+      const context = page.context();
+      const cdp = await context.newCDPSession(page);
+      await (await page.$("#sheet-field .mtrl-time-picker__hours"))?.focus();
+      const fieldBox = await at(page, "#sheet-field .mtrl-time-picker__scroll-item");
+      const sheetBefore = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number; selections: unknown[] } }).gestures.sheetScroll());
+      await page.evaluate(() => (window as unknown as { gestures: { selections: unknown[] } }).gestures.selections.length = 0);
+      const touch = async (type: string, y: number, id = 0) => cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: fieldBox.x, y, id, radiusX: 4, radiusY: 4, force: 1 }],
+      });
+      await touch("touchStart", fieldBox.y);
+      for (let step = 1; step <= 8; step += 1) { await touch("touchMove", fieldBox.y - step * 12); await page.waitForTimeout(16); }
+      await touch("touchEnd", fieldBox.y - 96);
+      await page.waitForTimeout(900);
+      const afterTouch = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number; selections: Array<{ where: string }> } }).gestures);
+      const sheetAfter = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number } }).gestures.sheetScroll());
+      const columnSelections = await page.evaluate(() => (window as unknown as { gestures: { selections: Array<{ where: string }> } }).gestures.selections.filter((entry) => entry.where === "sheet").length);
+      assert(columnSelections > 0, name, "touch-column", `no selection after ${JSON.stringify(afterTouch)}`);
+      assert(Math.abs(sheetAfter - sheetBefore) <= 1, name, "touch-sheet-still", `sheet ${sheetBefore}->${sheetAfter}`);
+      // A finger outside the column: the sheet scrolls, from its top.
+      await page.evaluate(() => { (document.getElementById("sheet") as HTMLElement).scrollTop = 0; });
+      await page.waitForTimeout(100);
+      const headerBox = await at(page, "#sheet-header");
+      const sheetBeforeOutside = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number } }).gestures.sheetScroll());
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: headerBox.x, y: headerBox.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
+      for (let step = 1; step <= 8; step += 1) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: headerBox.x, y: headerBox.y - step * 12, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
+        await page.waitForTimeout(16);
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(600);
+      const sheetOutside = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number } }).gestures.sheetScroll());
+      assert(sheetOutside > sheetBeforeOutside + 1, name, "touch-sheet-outside", `sheet ${sheetBeforeOutside}->${sheetOutside}`);
       await page.context().close();
     }
     // 3. Large image slides during a fling at 4x CPU, both carousels painted:
@@ -165,6 +225,7 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
         return out;
       }, { frames, panels });
       const fewest = (list: number[]) => (list.length ? Math.min(...list) : 0);
+      console.log(`large images at 4x: ${frames.length} painted frames, fewest dark engine ${fewest(dark.engine)}, native ${fewest(dark.native)}`);
       assert(frames.length > 10, name, "large-frames", `only ${frames.length} painted frames`);
       assert(fewest(dark.engine) > 150, name, "large-engine-not-blank", `fewest dark engine ${fewest(dark.engine)} of ${frames.length} frames`);
       assert(fewest(dark.native) > 150, name, "large-native-not-blank", `fewest dark native ${fewest(dark.native)} of ${frames.length} frames`);
