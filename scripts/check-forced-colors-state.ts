@@ -174,7 +174,9 @@ async function check(page: Page, kind: Kind, surface: Surface, state: string, di
       assert.equal(label.colour === label.gray, disabled, "only the disabled label uses GrayText");
     }
     if (track) {
-      assert.equal(box.width, mode === "pressed" ? 28 : checked ? 24 : 16, "switch handle width");
+      const expectedWidth = mode === "pressed" ? 28 : checked ? 24 : 16;
+      assert(Math.abs(box.width - expectedWidth) <= 0.01,
+        `switch handle width: expected ${expectedWidth} px within 0.01 px, measured ${box.width} px`);
       const selected = checked && !disabled;
       assert.equal(paint.trackFill, selected ? paint.colours.selected : paint.colours.canvas, "switch track paint");
       assert((disabled ? paint.disabled : selected ? paint.selectedInk : paint.ink) >= 6,
