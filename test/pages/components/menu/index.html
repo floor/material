@@ -46,7 +46,8 @@
   submenuShape.id = "submenu-shape";
   defineMenu();
   for (const form of ["Factory", "Custom element"]) {
-    let parent;
+    let factoryRoot;
+    let host;
     scenario(submenuShape, {
       title: form + " · Export submenu",
       lookFor: "Open the menu, then hover or click Export. From the keyboard, focus Export and press Right Arrow. Compare the four submenu corners with the inset items.",
@@ -65,11 +66,11 @@
           { id: "close", text: "Close" },
         ];
         if (form === "Factory") {
-          parent = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
+          factoryRoot = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
         } else {
-          const menu = document.createElement("m-menu");
+          host = document.createElement("m-menu");
           button.id = "submenu-shape-opener";
-          menu.setAttribute("anchor", button.id);
+          host.setAttribute("anchor", button.id);
           const appendItems = (container, entries) => {
             for (const entry of entries) {
               const item = document.createElement("m-menu-item");
@@ -82,12 +83,12 @@
               container.append(item);
             }
           };
-          appendItems(menu, items);
-          body.append(menu);
-          parent = menu.shadowRoot?.querySelector(".mtrl-menu");
+          appendItems(host, items);
+          body.append(host);
         }
       },
       measure: () => {
+        const parent = factoryRoot ?? host?.component?.element;
         if (!parent) return "Menu is loading";
         const radius = (node) => getComputedStyle(node).borderRadius;
         const submenus = ".mtrl-menu--submenu.mtrl-menu--visible";
