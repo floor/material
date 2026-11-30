@@ -49,7 +49,7 @@ export const release = ({ position, velocity, landing, end }: ReleaseInput): Rel
     };
   }
   const delta = landing - position, gap = Math.abs(delta);
-  if (speed >= FLING_SPEED && gap > 0 && Math.sign(delta) === Math.sign(velocity) && (3 * gap) / speed <= 1.2) {
+  if (speed >= FLING_SPEED && gap > 0 && Math.sign(delta) === Math.sign(velocity) && (3 * gap) / speed <= 2) {
     const duration = (3 * gap) / speed;
     return {
       kind: "throw",

@@ -41,10 +41,10 @@ describe("carousel release motion (pure closed-form)", () => {
     }
   });
 
-  test("throw vs settle boundary: 3 * gap / speed <= 1.2 s", () => {
-    // At 1000 px/s, 3 * gap / 1000 = 1.2 => gap = 400
-    expect(release({ position: 0, velocity: 1000, landing: 400, end: 2000 }).kind).toBe("throw");
-    expect(release({ position: 0, velocity: 1000, landing: 401, end: 2000 }).kind).toBe("settle");
+  test("throw vs settle boundary: 3 * gap / speed <= 2.0 s", () => {
+    // At 1000 px/s, 3 * gap / 1000 <= 2.0 => gap <= 666.67
+    expect(release({ position: 0, velocity: 1000, landing: 666, end: 2000 }).kind).toBe("throw");
+    expect(release({ position: 0, velocity: 1000, landing: 667, end: 2000 }).kind).toBe("settle");
     // Below fling threshold (400 px/s) always settles
     expect(release({ position: 0, velocity: FLING_SPEED - 1, landing: 50, end: 2000 }).kind).toBe("settle");
     // Reversed velocity (moving away from landing) always settles
@@ -58,7 +58,7 @@ describe("carousel release motion (pure closed-form)", () => {
       [126, -15, 0],
       [260, -250, 0],
       [240, 200, 286],
-      [0, 1000, 572], // 3 * 572 / 1000 = 1.716 > 1.2 => settle
+      [0, 1000, 700], // 3 * 700 / 1000 = 2.1 > 2.0 => settle
       [200, -600, 286], // reversed => settle
     ] as const) {
       const m = release({ position, velocity, landing, end: 2000 });
