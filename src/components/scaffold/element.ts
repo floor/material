@@ -14,7 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
+import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";
@@ -204,7 +204,14 @@ export const scaffoldSpec = {
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text,
   },
   properties: { pane: {} },
-  events: { panerequest: {}, panechange: {}, sizechange: {} },
+  events: {
+    // Identity casts carry the factory's payload types to the host event
+    // and the adapters; the payload itself reaches the host unchanged
+    // (define.ts dispatches it as given).
+    panerequest: { detail: (payload: unknown) => payload as ScaffoldEvents["panerequest"] },
+    panechange: { detail: (payload: unknown) => payload as ScaffoldEvents["panechange"] },
+    sizechange: { detail: (payload: unknown) => payload as ScaffoldEvents["sizechange"] },
+  },
   slots: ["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed"],
 } as const satisfies ComponentSpec;
 
