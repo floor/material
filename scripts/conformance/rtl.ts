@@ -10,11 +10,11 @@ import { rtlTwins, skippedRtlRows } from "./rtl-bindings";
 
 type Engine = typeof engines[number];
 type Comparison = { actual: string | null; error?: string };
-type Material = { value: string; engines?: Partial<Record<Engine, string>> };
+type Material = { value: string; engines?: Partial<Record<Engine, string>> | null };
 type Matrix = { components: { properties: { id: string; material: Material }[] }[] };
 type ReportRow = {
   id: string; case: string; expected: string;
-  expectedEngines?: Partial<Record<Engine, string>>;
+  expectedEngines: Record<Engine, string>;
   results: Partial<Record<Engine, Comparison>>;
 };
 
@@ -80,6 +80,15 @@ async function checkRtl(): Promise<number> {
   const ltrBindings = new Map(bindings.flatMap(binding => binding.rows.map(row =>
     [matrixRowId(binding.id, row.key), { fixture: binding.fixture, probe: row.probe }] as const,
   )));
+  const skipped = skippedRtlRows.flatMap(({ ids, reason }) => ids.map(id => ({ id, reason })));
+  const comparedIds = new Set(rtlTwins.map(({ id }) => id));
+  for (const { id } of skipped) {
+    if (comparedIds.has(id)) throw new Error(`Id is both compared and skipped: ${id}`);
+  }
+  // A skip names a row that must exist on this head.
+  const missingSkips = skipped.filter(({ id }) => !materials.has(id)).map(({ id }) => id);
+  if (missingSkips.length) throw new Error(`Skip ids are not in the matrix: ${missingSkips.join(", ")}`);
+
   const grouped = new Map<string, { row: ReportRow; probe: Probe }[]>();
   const rows = rtlTwins.map(twin => {
     const ltr = ltrBindings.get(twin.id);
@@ -88,7 +97,10 @@ async function checkRtl(): Promise<number> {
     if (!isDeepStrictEqual(twin.probe, mirrorProbe(ltr.probe))) throw new Error(`Invalid mirrored probe for ${twin.id}`);
     const row: ReportRow = {
       id: twin.id, case: twin.case, expected: material.value,
-      ...(material.engines ? { expectedEngines: material.engines } : {}),
+      expectedEngines: {
+        chromium: material.engines?.chromium ?? material.value,
+        webkit: material.engines?.webkit ?? material.value,
+      },
       results: {},
     };
     const group = grouped.get(ltr.fixture) ?? [];
@@ -96,11 +108,6 @@ async function checkRtl(): Promise<number> {
     grouped.set(ltr.fixture, group);
     return row;
   });
-  const skipped = skippedRtlRows.flatMap(({ ids, reason }) => ids.map(id => ({ id, reason })));
-  // A skip names a row that must exist on this head; a skip list from another
-  // tree must fail rather than quietly claim a row that is not here.
-  const missingSkips = skipped.filter(({ id }) => !materials.has(id)).map(({ id }) => id);
-  if (missingSkips.length) throw new Error(`Skip ids are not in the matrix: ${missingSkips.join(", ")}`);
   await mkdir(analysis, { recursive: true });
   for (const [fixture, group] of grouped) {
     const cases = [...new Set(group.map(({ row }) => row.case))];
@@ -108,8 +115,7 @@ async function checkRtl(): Promise<number> {
       try {
         const measurements = await readFixture(fixture, cases, engine);
         for (const { row, probe } of group) {
-          const expected = row.expectedEngines?.[engine] ?? row.expected;
-          row.results[engine] = compareRtl(measurements.get(row.case)!, probe, expected);
+          row.results[engine] = compareRtl(measurements.get(row.case)!, probe, row.expectedEngines[engine]);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -119,7 +125,7 @@ async function checkRtl(): Promise<number> {
   }
   const failures = rows.flatMap(row => engines.flatMap(engine => {
     const result = row.results[engine]!;
-    return result.error ? [{ id: row.id, case: row.case, engine, expected: row.expected, ...result }] : [];
+    return result.error ? [{ id: row.id, case: row.case, engine, expected: row.expectedEngines[engine], ...result }] : [];
   }));
   const failed = new Set(failures.map(failure => failure.id)).size;
   await Bun.write(join(root, artifact), JSON.stringify({ rows, compared: rows.length, skipped, failures }, null, 2) + "\n");
