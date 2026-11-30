@@ -106,23 +106,30 @@ const sample = async (page: Page, property = ANGLE, choiceName = "Hour 12 of 12"
   const choice = page.getByRole("option", { name: choiceName, exact: true });
   const box = await choice.boundingBox();
   assert(box);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  return face.evaluate((element, { angle, start }) => {
-    const css = () => getComputedStyle(element).getPropertyValue(angle);
-    const immediate = parseFloat(css());
-    const target = parseFloat((element as HTMLElement).style.getPropertyValue(angle));
-    const motion = element.getAnimations().find(animation =>
-      animation instanceof CSSTransition && animation.transitionProperty === angle);
-    const times = [0, 50, 100, 150, 200, 250, 300, 375];
-    const values = times.map(time => {
-      if (motion) {
-        motion.pause();
-        motion.currentTime = time;
-      }
-      return parseFloat(css());
-    });
-    return { start, immediate, target, duration: motion?.effect?.getTiming().duration ?? null, times, values };
-  }, { angle: property, start });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  try {
+    // Release can retarget the transition. Read the pointerdown transition first.
+    await frame(page);
+    return await face.evaluate((element, { angle, start }) => {
+      const css = () => getComputedStyle(element).getPropertyValue(angle);
+      const immediate = parseFloat(css());
+      const target = parseFloat((element as HTMLElement).style.getPropertyValue(angle));
+      const motion = element.getAnimations().find(animation =>
+        animation instanceof CSSTransition && animation.transitionProperty === angle);
+      const times = [0, 50, 100, 150, 200, 250, 300, 375];
+      const values = times.map(time => {
+        if (motion) {
+          motion.pause();
+          motion.currentTime = time;
+        }
+        return parseFloat(css());
+      });
+      return { start, immediate, target, duration: motion?.effect?.getTiming().duration ?? null, times, values };
+    }, { angle: property, start });
+  } finally {
+    await page.mouse.up();
+  }
 };
 
 async function readDensity(page: Page, withBase: boolean) {
@@ -208,7 +215,7 @@ try {
             console.log(JSON.stringify({ name, surface, spring, ...result }));
             const expected = springOption && spring === "fast" ? 425 : 450;
             const peak = Math.max(...result.values);
-            if (result.duration !== expected || Math.abs(result.immediate - result.start) > 2 ||
+            if (result.duration !== expected || Math.abs(result.values[0]! - result.start) > 2 ||
                 (expected === 425 ? peak < 10 : peak < 1 || peak > 4))
               failures.push(`${name} / ${surface} / ${spring}: dial does not follow the spring`);
           } finally {
@@ -242,7 +249,7 @@ try {
       try {
         await setUp(coexist, "client", "fast", { factoryCss: true });
         const result = await sample(coexist);
-        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.immediate - result.start) > 2)
+        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.values[0]! - result.start) > 2)
           failures.push(`${name}: factory and element registrations disagree`);
       } finally { await coexist.close(); }
 
