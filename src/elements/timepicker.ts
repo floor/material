@@ -43,7 +43,7 @@ import {
 } from "../components/timepicker/types";
 import { createEmitter, type EventCallback } from "../core/state/emitter";
 import { defineElement, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
-import { styleText } from "./styles";
+import { PREFIX } from "../core/config";
 
 /** The time picker as the element sees it: its value can be empty. */
 export interface TimepickerElementComponent {
@@ -163,30 +163,25 @@ const setOpen = (c: TimepickerElementComponent, open: boolean, host: HTMLElement
   host.toggleAttribute("open", c.isOpen());
 };
 
-const registeredDialMotion = new WeakMap<Document, string>();
+const registeredDialMotion = new WeakSet<Document>();
 
 const registerDialMotion = (host: HTMLElement): void => {
   const document = host.ownerDocument;
   const view = document.defaultView as (Window & typeof globalThis) | null;
-  const source = styleText("timepicker");
-  if (!view?.CSS?.registerProperty || !source || registeredDialMotion.get(document) === source) return;
+  if (!view?.CSS?.registerProperty || registeredDialMotion.has(document)) return;
 
-  // The document and shadow builds use the same declarations. Parse just
-  // those rules so the names and descriptors follow the registered sheet.
-  const rules = source.match(/@property\s+--[\w-]+-time-picker-(?:angle|radius)\s*\{[^}]*\}/g);
-  if (!rules) return;
-  const sheet = new view.CSSStyleSheet();
-  sheet.replaceSync(rules.join(""));
-  for (const rule of sheet.cssRules) {
-    const { name, syntax, inherits, initialValue } = rule as CSSPropertyRule;
-    if (!name || initialValue === null) continue;
+  // The element tag prefix is separate from the component CSS namespace.
+  for (const [part, syntax, initialValue] of [
+    ["angle", "<angle>", "0deg"],
+    ["radius", "<length>", "101px"],
+  ]) {
     try {
-      view.CSS.registerProperty({ name, syntax, inherits, initialValue });
+      view.CSS.registerProperty({ name: `--${PREFIX}-time-picker-${part}`, syntax, initialValue, inherits: true });
     } catch (error) {
       if (!(error instanceof view.DOMException) || error.name !== "InvalidModificationError") throw error;
     }
   }
-  registeredDialMotion.set(document, source);
+  registeredDialMotion.add(document);
 };
 
 const timepickerSpec = {
