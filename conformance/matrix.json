@@ -1007,11 +1007,11 @@
             "read": "2026-11-26"
           },
           "compose": {
-            "value": "0dp",
-            "file": "SheetDefaults.kt",
-            "symbol": "SheetValue",
-            "line": 498,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L498"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
             "value": "0px",
@@ -1019,9 +1019,9 @@
           },
           "status": {
             "spec": "drift",
-            "compose": "match"
+            "compose": "no-value"
           },
-          "note": "The measured fixture fills the available window. The website uses 72 dp in compact windows and 56 dp above 640 dp. The reference choice is pending.",
+          "note": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
           "issue": null
         },
         {
@@ -1038,11 +1038,11 @@
             "read": "2026-11-26"
           },
           "compose": {
-            "value": "0dp",
-            "file": "SheetDefaults.kt",
-            "symbol": "SheetValue",
-            "line": 498,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L498"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
             "value": "0px",
@@ -1050,9 +1050,9 @@
           },
           "status": {
             "spec": "drift",
-            "compose": "match"
+            "compose": "no-value"
           },
-          "note": "The measured fixture fills the available window. The website uses 72 dp in compact windows and 56 dp above 640 dp. The reference choice is pending.",
+          "note": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
           "issue": null
         }
       ]
@@ -4912,9 +4912,9 @@
           "state": "rest",
           "density": -1,
           "spec": {
-            "value": "18dp",
+            "value": null,
             "url": "https://m3.material.io/components/checkbox/specs",
-            "section": "Tokens & specs · md.comp.checkbox.container.size",
+            "section": "Measurements",
             "read": "2026-11-26"
           },
           "compose": {
@@ -4929,10 +4929,10 @@
             "engines": null
           },
           "status": {
-            "spec": "match",
+            "spec": "no-value",
             "compose": "no-value"
           },
-          "note": "Density applies to container height and padding; the checkbox box is the 18 dp icon token and does not change.",
+          "note": "The measurements show the baseline 18 dp box; no density -1 box value is stated, and the general density guidance does not establish that the box stays 18 dp.",
           "issue": null
         },
         {
@@ -17359,10 +17359,10 @@
           },
           "compose": {
             "value": "336dp",
-            "file": "NavigationDrawer.kt",
-            "symbol": "NavigationDrawerItem",
-            "line": 1123,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1123"
+            "file": "NavigationDrawerTokens.kt",
+            "symbol": "ActiveIndicatorWidth",
+            "line": 48,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L48"
           },
           "material": {
             "value": "336px",
@@ -17608,11 +17608,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": "0dp",
-            "file": "WideNavigationRail.kt",
-            "symbol": "itemExpandedMaxWidth",
-            "line": 357,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt#L357"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
             "value": "0px",
@@ -17620,9 +17620,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "match"
+            "compose": "no-value"
           },
-          "note": "The website shows a full-width target. Compose applies no default horizontal padding to the modal dialog body.",
+          "note": "Material measures no dialog-body side inset; Compose states no body inset value (the cited expression subtracts the 20 dp item padding and cannot establish a 0 dp body edge).",
           "issue": null
         }
       ]

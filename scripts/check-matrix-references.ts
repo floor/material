@@ -55,8 +55,10 @@ function candidates(raw: string, resolved: string, token: string): Set<string> {
 }
 
 export type ReferenceProblem = { row: string; problem: string };
+export type ReferenceCoverage = { token: number; source: number };
 
-export async function checkMatrixReferences(): Promise<ReferenceProblem[]> {
+/** Token citations check the line and the value; source-file citations check the symbol only. */
+export async function checkMatrixReferences(): Promise<{ problems: ReferenceProblem[]; coverage: ReferenceCoverage }> {
   const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
   const rows = matrix.components.flatMap(component => component.properties);
   const tokenFiles = new Set(Object.keys(reference.tokenHashes));
@@ -66,6 +68,7 @@ export async function checkMatrixReferences(): Promise<ReferenceProblem[]> {
   const tokens = await matrixTokens(root, new Set(files.map(file => file.replace(/\.kt$/, ""))));
   const lookup = new Map(tokens.map(token => [`${token.file.replace(/\.kt$/, "")}.${token.token}`, token]));
   const problems: ReferenceProblem[] = [];
+  const coverage: ReferenceCoverage = { token: 0, source: 0 };
 
   for (const row of rows) {
     if (!urlPatterns.some(pattern => pattern.test(row.spec.url))) {
@@ -76,7 +79,12 @@ export async function checkMatrixReferences(): Promise<ReferenceProblem[]> {
     if (row.compose.value === null) continue;
     const { file, symbol, line, value } = row.compose;
     if (!file || !symbol || line === null) continue;
-    if (!tokenFiles.has(file)) continue; // a Compose source file, not a released token
+    if (!tokenFiles.has(file)) {
+      // A Compose source file, not a released token: only the symbol is checked here.
+      coverage.source += 1;
+      continue;
+    }
+    coverage.token += 1;
     const token = lookup.get(`${file.replace(/\.kt$/, "")}.${symbol}`);
     if (!token) {
       problems.push({ row: row.id, problem: `${file} has no token ${symbol}` });
@@ -91,17 +99,18 @@ export async function checkMatrixReferences(): Promise<ReferenceProblem[]> {
       problems.push({ row: row.id, problem: `${file}:${symbol} is ${token.raw} (${token.resolved}), not ${value}` });
     }
   }
-  return problems;
+  return { problems, coverage };
 }
 
 if (import.meta.main) {
-  const problems = await checkMatrixReferences();
+  const { problems, coverage } = await checkMatrixReferences();
   const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
   const rows = matrix.components.flatMap(component => component.properties);
   const drifting = rows.filter(row => row.status.spec === "drift" || row.status.compose === "drift");
   const unlinked = drifting.filter(row => row.issue === null);
   for (const { row, problem } of problems.slice(0, 40)) console.error(`references: ${row}: ${problem}`);
   if (problems.length > 40) console.error(`references: ${problems.length - 40} more problems`);
+  console.log(`references: token citations ${coverage.token} (line and value checked), source citations ${coverage.source} (symbol only; the value is not checked here)`);
   console.log(`references: ${rows.length} rows checked, ${rows.length - problems.length} clean`);
   console.log(`references: ${drifting.length} drifting rows, ${unlinked.length} without an issue link`);
   if (problems.length) process.exitCode = 1;
