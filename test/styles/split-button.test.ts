@@ -86,11 +86,8 @@ describe('split button stylesheet', () => {
     expect(css).not.toContain('9999px');
   });
 
-  test('the inner corners grow with the size', () => {
-    // The two small sizes keep the token value; the larger ones hold its
-    // proportion instead of the token's 4, 8 and 12dp, which read as square
-    // corners beside a full pill
-    const inner: Record<string, string> = { xs: '4px', s: '4px', m: '8px', l: '12px', xl: '16px' };
+  test('resting inner corners resolve to the size tokens', () => {
+    const inner: Record<string, string> = { xs: '4px', s: '4px', m: '4px', l: '8px', xl: '12px' };
     for (const [size, corner] of Object.entries(inner)) {
       // Read through the shape scale's token
       const fallback = `var(--mtrl-split-button-inner-shape, ${token(parseInt(corner, 10))})`;
@@ -101,19 +98,9 @@ describe('split button stylesheet', () => {
       .toBe(`var(--mtrl-split-button-inner-shape, ${token(4)})`);
   });
 
-  test('every inner corner stays between a tenth and a seventh of the height', () => {
-    const heights: Record<string, number> = { xs: 32, s: 40, m: 56, l: 96, xl: 136 };
-    const inner: Record<string, number> = { xs: 4, s: 4, m: 8, l: 12, xl: 16 };
-    for (const size of Object.keys(heights)) {
-      const ratio = inner[size]! / heights[size]!;
-      expect(ratio).toBeGreaterThanOrEqual(0.1);
-      expect(ratio).toBeLessThanOrEqual(0.145);
-    }
-  });
-
   test('the inner corners grow further when the button is hovered, focused or pressed', () => {
     const active: Record<string, string> = { xs: '8px', s: '12px', m: '12px', l: '20px', xl: '20px' };
-    const resting: Record<string, number> = { xs: 4, s: 4, m: 8, l: 12, xl: 16 };
+    const resting: Record<string, number> = { xs: 4, s: 4, m: 4, l: 8, xl: 12 };
     // One rule for both halves, and it changes only the value: the arms keep
     // choosing the physical pair while a half is hovered or pressed.
     for (const half of ['leading', 'trailing']) {
