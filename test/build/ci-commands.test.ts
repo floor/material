@@ -24,6 +24,7 @@ const COMMANDS = [
   "ssr-worker:check",
   // the browser checks
   "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
+  "upgrade-checked-state:check", "upgrade-text-state:check", "form-reconnect:check",
   "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",
   // the same SSR checks on the lowest peer version package.json allows
   "solid-ssr:floor", "vue-ssr:floor",
@@ -32,6 +33,7 @@ const COMMANDS = [
   "consumer:check", "menu-deferred:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "material-compat:check", "conformance", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "snackbar-conformance:check", "drawer-label-weight:check",
   "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "fab-list-escape:check", "upgrade-focus:check", "card-actions-gap:check", "button-group-pressed-corner:check",
+  "forced-colors-edges:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
 ];
 
 interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }

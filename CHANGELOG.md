@@ -115,6 +115,28 @@ The navigation drawer preview adds selectable sections and a dedicated chevron c
 The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
 **5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
 
+## [3.16.16] - 2026-11-30
+
+**Theme.** Preserves form edits and submissions, restores visible edges in forced colours, and corrects component layout.
+
+### Fixed
+
+- **Solid forms.** Since material 3.0.0, named controls mounted by the Solid adapter could be left out of `FormData`. Controls outside their form could also lose their form association. The adapter now reflects both values as DOM attributes. On older versions, use a spread such as `<Switch {...{ "attr:name": "notifications" }} label="Notifications" />`. Pass `"attr:form": "preferences"` the same way for an external form target.
+- **HTML policy for markup values.** Factories now convert arrays, objects, and nodes used as markup to text once and pass that text through the policy set with `configureHTML`. `null`, `undefined`, and the empty string clear the markup. In 3.0.0 to 3.16.15 such a value was written without the policy. Apps that set configureHTML and pass values they have not checked to the factories from plain JavaScript should update; until then, check that the value is a string. Elements, adapter attributes and renderElement were not affected.
+- **Checked state at upgrade.** Server-rendered checkboxes, switches and radio groups keep changes made before their element code loads.
+- **Text at upgrade.** Server-rendered text fields keep eligible pre-upgrade edits, selection ranges and textarea scroll. A field that keeps an edit still submits its live value and supplies no browser form-restoration state for the rest of that element's life.
+- **Toolbar.** Collapsed docked toolbars hide button labels in Firefox and Safari, including in a slotted shadow root. The buttons keep their accessible names and 48 px minimum targets. In Chromium, an expanded inner toolbar keeps its labels when the outer toolbar collapses.
+- **Forced colours.** Modal sheets, floating pickers, search bars and docked results, tooltips, FAB list controls, and elevated and filled cards keep a visible edge when the system suppresses shadows.
+- **Navigation drawer.** The headline and section label keep their height when destinations overflow. The drawer scrolls to reach the destinations.
+- **Card actions.** Stacked factory actions keep 16 px inline insets and 8 px gaps. Wrapped rows keep that inset on each line and an 8 px gap between lines. A single RTL action now has the same 16 px start inset, or the same centered insets, as in LTR.
+- **Fixed tabs.** A fixed row divides the available width evenly, so five tabs in 320 px are each 64 px and all remain reachable. Scrollable rows retain the 90 dp minimum.
+- **Autocomplete preference.** A text field with `autocomplete="off"` supplies no browser form-restoration state. It keeps eligible pre-upgrade edits and continues to submit its live value.
+- **Form controls on reconnect.** Edited values and checked states survive detaching and reconnecting after a microtask, including values set through properties. Password fields keep their live values with empty browser form-restoration state.
+
+### Size
+
+The release base measured **936,797 B** packed (**+4,059 B** since v3.16.15), **5,341,227 B** unpacked, and **1,308 files**.
+
 ## [3.16.15] - 2026-11-29
 
 ### Fixed
@@ -7747,6 +7769,7 @@ Changed and fixed, by component
 [3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
+[3.16.16]: https://github.com/floor/material/compare/v3.16.15...v3.16.16
 [3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
 [3.16.14]: https://github.com/floor/material/compare/v3.16.13...v3.16.14
 [3.16.13]: https://github.com/floor/material/compare/v3.16.12...v3.16.13

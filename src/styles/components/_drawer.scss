@@ -317,6 +317,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        // The sheet scrolls its contents
+        // (https://m3.material.io/components/navigation-drawer/guidelines,
+        // Behavior, Scrolling, read 2026-11-29).
+        flex-shrink: 0;
     }
 
     // ========================================================================
@@ -882,6 +886,9 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        // Same as the headline, so a later change of the items' overflow
+        // cannot clip the label.
+        flex-shrink: 0;
     }
 
     // ========================================================================

@@ -27,6 +27,9 @@ modules.
 - `components/carousel/` — drag, flick, trackpad overscroll; the scroll readout with ghost lines.
 - `components/bottom-sheet/` — standard and modal; drag and settle with the state/offset readout.
 - `components/side-sheet/` — standard and modal headline colours.
+- `components/datepicker/` — docked, modal, modal-input and fullscreen calendar edges.
+- `components/timepicker/` — dial names and AM/PM focus.
+- `components/search/` — pointer and keyboard focus, docked zoom and forced-colours edges.
 - `components/drawer/` — diagram paddings, child indent, chevron ink vs badge, density, the section reveal next to the menu (5x slow motion), and the divider's 16 px gap and 28 px side insets.
 - `components/progress/` — buffer colour candidates; value scrubbing.
 - `components/slider/` — the handle on the tick scale, pressed handle, ends readout, and the Sound demo (media and alarm volume) whose checks read this page.
@@ -39,8 +42,14 @@ modules.
 - `components/navigation-bar/` — the selected horizontal destination's colours; focus kept on a destination when the element is defined after the page was used (a countdown defines it).
 - `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths; focus and scroll kept when the element is defined late.
 - `components/list/` — 12 px between the slots, 20 px segmented icons, the segmented trailing icon in on-surface, a selected icon that turns on-surface while hovered, focused, or pressed, and a list nested in a selected or disabled row that keeps its own unselected icon colour.
+- `components/tabs/` — surface and label tokens, the previous appearance, and wide and narrow fixed rows.
+- `components/toolbar/` — a collapsed icon item keeps its target, a shadow-wrapped item follows the toolbar, and an expanded nested toolbar keeps its label.
 - `components/tooltip/` — an undefined variant matches an omitted one and a global default wins; the plain label stays to 1,400 ms after the pointer leaves and is gone after 1,500 ms plus its exit, and Escape closes it at once.
 - `components/snackbar/` — default and compact close targets, with live glyph insets.
+
+The bottom sheet, side sheet, date picker, time picker, search, tooltip, FAB
+menu and card pages have live outline readouts under States. Enable forced
+colours in the browser to see their system-colour edges.
 
 ## Harness
 

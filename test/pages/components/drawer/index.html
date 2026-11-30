@@ -480,6 +480,80 @@ scenario(edge, {
   },
 });
 
+const overflowBox = document.createElement("div");
+const overflowItems = [
+  { id: "inbox", label: "Inbox" },
+  { id: "starred", label: "Starred" },
+  { id: "snoozed", label: "Snoozed" },
+  { id: "sent", label: "Sent" },
+  { id: "drafts", label: "Drafts" },
+  { id: "archive", label: "Archive" },
+  { type: "divider" },
+  { type: "section", label: "Folders" },
+  { id: "more", label: "More", expanded: true, items: [
+    { id: "one", label: "One" },
+    { id: "two", label: "Two" },
+    { id: "three", label: "Three" },
+    { id: "last", label: "Last" },
+  ] },
+];
+const paintOverflow = () => {
+  overflowBox.replaceChildren();
+  let root;
+  if (form === "element") {
+    const drawer = document.createElement("m-drawer");
+    drawer.setAttribute("open", "");
+    drawer.setAttribute("headline", "Mail");
+    drawer.innerHTML = `
+      <m-drawer-item value="inbox">Inbox</m-drawer-item>
+      <m-drawer-item value="starred">Starred</m-drawer-item>
+      <m-drawer-item value="snoozed">Snoozed</m-drawer-item>
+      <m-drawer-item value="sent">Sent</m-drawer-item>
+      <m-drawer-item value="drafts">Drafts</m-drawer-item>
+      <m-drawer-item value="archive">Archive</m-drawer-item>
+      <m-drawer-item type="divider"></m-drawer-item>
+      <m-drawer-item type="section">Folders</m-drawer-item>
+      <m-drawer-item value="more" expanded>More
+        <m-drawer-item value="one">One</m-drawer-item>
+        <m-drawer-item value="two">Two</m-drawer-item>
+        <m-drawer-item value="three">Three</m-drawer-item>
+        <m-drawer-item value="last">Last</m-drawer-item>
+      </m-drawer-item>`;
+    overflowBox.append(drawer);
+    root = drawer.shadowRoot;
+  } else {
+    const drawer = createDrawer({ headline: "Mail", variant: "standard", open: true, items: overflowItems });
+    overflowBox.append(drawer.element);
+    root = drawer.element;
+  }
+  const sheet = root?.querySelector(".mtrl-drawer__sheet");
+  if (sheet) sheet.style.height = "320px";
+};
+scenario(edge, {
+  title: "Headline when the items overflow",
+  lookFor: "the headline before scrolling, and the Last destination at the bottom of the drawer",
+  expected: "The headline keeps its height when the destinations overflow, the sheet scrolls, and the last destination is reachable (m3 navigation drawer guidelines, Behavior, Scrolling).",
+  measure: () => {
+    const shadow = overflowBox.querySelector("m-drawer")?.shadowRoot ?? overflowBox;
+    const headline = shadow.querySelector(".mtrl-drawer__headline");
+    const label = shadow.querySelector(".mtrl-drawer__section-label");
+    const sheet = shadow.querySelector(".mtrl-drawer__sheet");
+    const last = shadow.querySelector('[data-id="last"]');
+    if (!headline || !sheet) return "no drawer";
+    const scrolls = sheet.scrollHeight > sheet.clientHeight;
+    const sheetBox = sheet.getBoundingClientRect();
+    const lastBox = last?.getBoundingClientRect();
+    const remainingScroll = sheet.scrollHeight - sheet.clientHeight - sheet.scrollTop;
+    const reachable = !!lastBox && lastBox.height > 0 && lastBox.bottom <= sheetBox.bottom + remainingScroll + 1;
+    return `headline ${headline.offsetHeight} px · section label ${label ? label.offsetHeight : "missing"} px · sheet ${scrolls ? "scrolls" : "does not scroll"} · last ${reachable ? "reachable" : "not reachable"}`;
+  },
+  mount: (body) => {
+    body.append(overflowBox);
+    painters.add(paintOverflow);
+    paintOverflow();
+  },
+});
+
 </script>
 </body>
 </html>
