@@ -2360,8 +2360,10 @@
     "members": [
       "\"dial\"",
       "\"input\"",
+      "\"scroll\"",
       "TIME_PICKER_TYPE.DIAL",
-      "TIME_PICKER_TYPE.INPUT"
+      "TIME_PICKER_TYPE.INPUT",
+      "TIME_PICKER_TYPE.SCROLL"
     ]
   },
   "ToolbarArrangement": {
