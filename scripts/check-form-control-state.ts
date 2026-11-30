@@ -5,18 +5,19 @@ import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
 
 const root = resolve(import.meta.dir, "..");
-const styles = Object.fromEntries(["ripple", "text-field", "search", "menu", "select"].map(name => [name,
+const styles = Object.fromEntries(["ripple", "text-field", "search", "menu", "select", "button", "progress"].map(name => [name,
   sass.compileString(`@use "${name === "ripple" ? "utilities/" : "components/"}${name}";`, {
     loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent,
   }).css,
 ]));
 const entry = `
 import { defineTextField } from "./elements/text-field";
+import { defineButton } from "./elements/button";
 import { defineSearch } from "./elements/search";
 import { defineSelect } from "./elements/select";
 import { registerStyles } from "./elements/styles";
 registerStyles(${JSON.stringify(styles)});
-window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); };
+window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); };
 `;
 const path = resolve(root, "src/form-control-state-fixture.ts");
 const build = await Bun.build({
@@ -97,6 +98,85 @@ function expectValue(
   assert.deepEqual(result.write, { value, state: expectedState, arguments: 2 });
 }
 
+const field = '<m-text-field id="field" name="query" value="Ada"></m-text-field>';
+const button = '<button id="send" name="intent" value="send">Send</button>';
+
+type Submission = { submitter: string | null; query: FormDataEntryValue | null; intent: FormDataEntryValue | null };
+type EnterCase = {
+  name: string;
+  markup: string;
+  external?: boolean;
+  cancel?: "input" | "form" | "window" | "button";
+  synthetic?: "composing" | "ordinary";
+  expected?: { clicks?: string[]; submit: Submission };
+};
+
+const withButton = { clicks: ["send"], submit: { submitter: "send", query: "Ada", intent: "send" } };
+const withoutButton = { submit: { submitter: null, query: "Ada", intent: null } };
+const implicitCases: EnterCase[] = [
+  { name: "one field activates the native default button", markup: field + button, expected: withButton },
+  { name: "several fields still activate the default button", markup: field + '<input name="other">' + button, expected: withButton },
+  { name: "one field can submit without a button", markup: field, expected: withoutButton },
+  { name: "a second native field blocks buttonless submission", markup: field + '<input name="other">' },
+  { name: "a second custom field blocks buttonless submission", markup: field + '<m-text-field></m-text-field>' },
+  { name: "hidden and textarea controls do not block buttonless submission", markup: field + '<input type="hidden"><textarea></textarea><m-text-field type="multiline"></m-text-field>', expected: withoutButton },
+  { name: "the custom submit button activates through its inner control", markup: field + '<m-button id="send" type="submit">Send</m-button>' + button,
+    expected: { ...withoutButton, clicks: ["send"] } },
+  { name: "a disabled default button stops submission", markup: field + '<button disabled>First</button>' + button },
+  { name: "a fieldset-disabled custom default button stops submission", markup: field + '<fieldset disabled><m-button type="submit">First</m-button></fieldset>' + button },
+  { name: "external text field and default button use the explicit form", markup: field + button, external: true, expected: withButton },
+  { name: "Enter on textarea adds a newline", markup: field.replace('name="query"', 'type="multiline" name="query"') + button },
+  { name: "composing Enter leaves the form alone", markup: field + button, synthetic: "composing" },
+  { name: "synthetic Enter leaves the form alone", markup: field + button, synthetic: "ordinary" },
+  { name: "cancelled default button click stops submission", markup: field + button, cancel: "button" },
+  ...(["input", "form", "window"] as const).map(cancel => ({
+    name: `Enter cancelled by the ${cancel} stops submission`, markup: field + button, cancel,
+  })),
+];
+
+async function checkEnter(page: Page, row: EnterCase): Promise<void> {
+  await setup(page, row.markup, async page => {
+    if (!row.external) return;
+    await page.evaluate(() => {
+      const form = document.querySelector("form")!;
+      form.id = "owner";
+      for (const control of [document.getElementById("field")!, document.getElementById("send")!]) {
+        control.setAttribute("form", form.id);
+        form.before(control);
+      }
+      form.append(Object.assign(document.createElement("input"), { name: "elements", type: "hidden" }));
+    });
+  });
+  const keyTarget = page.locator("#field :is(input, textarea)");
+  const combined = await keyTarget.evaluateHandle((input, cancel) => {
+    const owner = document.querySelector("form")!;
+    const state: { keydowns: number; clicks: string[]; submissions: Submission[] } = { keydowns: 0, clicks: [], submissions: [] };
+    document.addEventListener("click", e => state.clicks.push((e.target as Element).id));
+    input.addEventListener("keydown", () => state.keydowns++);
+    owner.addEventListener("submit", e => {
+      e.preventDefault();
+      const data = new FormData(owner, e.submitter);
+      state.submissions.push({ submitter: e.submitter?.id ?? null, query: data.get("query"), intent: data.get("intent") });
+    });
+    if (cancel === "button") document.getElementById("send")!.addEventListener("click", e => e.preventDefault());
+    else if (cancel) (cancel === "input" ? input : cancel === "form" ? owner : window)
+      .addEventListener("keydown", e => e.preventDefault());
+    return state;
+  }, row.cancel);
+  await keyTarget.focus();
+  if (row.synthetic) await keyTarget.dispatchEvent("keydown", {
+    key: "Enter", isComposing: row.synthetic === "composing", bubbles: true, composed: true, cancelable: true,
+  });
+  else await page.keyboard.press("Enter");
+  // An outer keydown listener can cancel after the component saw the event.
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
+  const result = await combined.jsonValue();
+  assert.equal(result.keydowns, 1);
+  assert.deepEqual(result.submissions, row.expected ? [row.expected.submit] : []);
+  assert.deepEqual(result.clicks, row.cancel === "button" ? ["send"] : row.expected?.clicks ?? []);
+  if (row.name.startsWith("Enter on textarea")) assert.match(await keyTarget.inputValue(), /\n/);
+}
+
 const failures: string[] = [];
 let passed = 0;
 for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
@@ -115,6 +195,34 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     }
   };
   try {
+    for (const row of implicitCases) await check(row.name, page => checkEnter(page, row));
+    await check("barred malformed email clears mirrored validity and keeps its value", async page => {
+      const errors: Error[] = [];
+      page.on("pageerror", error => errors.push(error));
+      const input = '<m-text-field id="field" name="email" type="email" value="nope" pattern="[a-z]+@[a-z]+" readonly></m-text-field>';
+      await setup(page, input);
+      const states = await page.locator("#field").evaluate((host: HTMLElement & {
+        internals: ElementInternals; disabled: boolean; readOnly?: boolean;
+      }) => {
+        const read = () => [host.internals.willValidate, host.internals.validity.valid, host.internals.validity.typeMismatch];
+        const readonly = read();
+        host.removeAttribute("readonly");
+        const editable = read();
+        host.setAttribute("readonly", "");
+        const readonlyAgain = read();
+        host.removeAttribute("readonly");
+        host.disabled = true;
+        const disabled = read();
+        host.disabled = false;
+        return { readonly, editable, readonlyAgain, disabled, enabled: read(), data: new FormData(host.internals.form!).get("email") };
+      });
+      assert.deepEqual(errors.map(error => error.message), []);
+      assert.deepEqual(states, {
+        readonly: [false, true, false], editable: [true, false, true],
+        readonlyAgain: [false, true, false], disabled: [false, true, false],
+        enabled: [true, false, true], data: "nope",
+      });
+    });
     await check("field keeps its submission value with explicit null state", async page => {
       await setup(page, '<m-text-field id="field" name="field" type="password"></m-text-field>');
       await edit(page, "field");
