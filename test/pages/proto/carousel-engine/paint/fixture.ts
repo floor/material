@@ -1,8 +1,8 @@
-import { createCarousel } from "../src/components/carousel/index";
-import { createBottomSheet } from "../src/components/bottom-sheet/index";
-import { createDialog } from "../src/components/dialog/index";
-import { createProtoCarousel, records, type ProtoReadout } from "../test/pages/proto/carousel-engine/carousel";
-import { createScrollField } from "../test/pages/proto/carousel-engine/picker-scroll";
+import { createCarousel } from "../../../../../src/components/carousel/index";
+import { createBottomSheet } from "../../../../../src/components/bottom-sheet/index";
+import { createDialog } from "../../../../../src/components/dialog/index";
+import { createProtoCarousel, records, type ProtoReadout } from "../carousel";
+import { createScrollField } from "../picker-scroll";
 
 const levels = [36, 94, 152, 210];
 const colour = (id: number) => [levels[id >> 4], levels[(id >> 2) & 3], levels[id & 3]].join(",");

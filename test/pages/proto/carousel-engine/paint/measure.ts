@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import { chromium, firefox, webkit, type Page, type CDPSession } from "playwright";
-import { PNG } from "../node_modules/playwright-core/lib/utilsBundle.js";
+import { PNG } from "../../../../../node_modules/playwright-core/lib/utilsBundle.js";
 import { makeServer } from "./server";
 
 const server = makeServer();

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import * as sass from "sass";
 
-const root = resolve(import.meta.dir, "..");
+const root = resolve(import.meta.dir, "../../../../..");
 const css = sass.compileString(
   '@use "components/carousel"; @use "components/timepicker"; @use "components/dialog"; @use "components/bottom-sheet";',
   { loadPaths: [resolve(root, "src/styles")], logger: sass.Logger.silent },
