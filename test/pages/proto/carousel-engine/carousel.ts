@@ -176,6 +176,19 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     onFrame: (position, velocity, phase) => paint(position, velocity, phase),
   });
 
+  // The APG carousel region: named, and carrying a polite live region that
+  // speaks a user navigation once it comes to rest (the feed pattern's
+  // aria-busy marks the windows that change under the reader).
+  container.setAttribute("role", "region");
+  container.setAttribute("aria-roledescription", "carousel");
+  container.setAttribute("aria-label", "Carousel");
+  const live = document.createElement("div");
+  live.setAttribute("aria-live", "polite");
+  live.setAttribute("aria-atomic", "false");
+  live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap";
+  container.append(live);
+  let announced = -1;
+
   // The carousel's own slide markup is the shell: one hidden single-record
   // carousel is the factory, and each mounted occurrence is a clone of its
   // item with the record's data written in, so corners, the full-height image
@@ -278,6 +291,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     const lead = velocity > 0 ? 1 : velocity < 0 ? -1 : 0;
     const first = Math.floor(logical / unit) - 5 + lead;
     const last = first + 13;
+    const shellsBefore = shells.size;
     const best = new Map<number, { shell: HTMLElement; distance: number }>();
     const seen = new Set<number>();
     for (let index = first; index <= last; index += 1) {
@@ -320,8 +334,27 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       const representative = best.get(recordIndex)?.shell;
       const isRepresentative = options.loop ? shell === representative : true;
       shell.setAttribute("aria-hidden", isRepresentative ? "false" : "true");
-      if (isRepresentative) shell.removeAttribute("inert");
-      else shell.setAttribute("inert", "");
+      if (isRepresentative) {
+        shell.removeAttribute("inert");
+        shell.setAttribute("role", "group");
+        shell.setAttribute("aria-roledescription", "slide");
+        shell.setAttribute("aria-label", `${String(recordIndex + 1)} of ${String(count)}`);
+        shell.setAttribute("aria-posinset", String(recordIndex + 1));
+        shell.setAttribute("aria-setsize", String(count));
+      } else {
+        shell.setAttribute("inert", "");
+      }
+    }
+    // A window that grew or shrank is a batch update: busied while it happens,
+    // never left busy (the feed pattern is explicit about the clearing).
+    if (shells.size !== shellsBefore) {
+      container.setAttribute("aria-busy", "true");
+      container.setAttribute("aria-busy", "false");
+    }
+    const inView = mod(Math.round(logical / unit), count);
+    if (phase === "idle" && inView !== announced) {
+      announced = inView;
+      live.textContent = `slide ${String(inView + 1)} of ${String(count)}`;
     }
     paintedFrames += 1;
     const step = paintedFrames > 1 ? Math.abs(position - lastPosition) : 0;
