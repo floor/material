@@ -94,8 +94,11 @@ async function sample(page: Page, box: Box) {
 async function check(page: Page, kind: Kind, surface: Surface, state: string, disabled: boolean, focus: boolean, engine: string) {
   const row = page.locator(`[data-paint="${kind}-${surface}-${state}-${disabled ? "disabled" : "enabled"}"]`);
   const input = row.locator("input");
-  assert.deepEqual(await input.evaluate(node => ({ checked: node.checked, indeterminate: node.indeterminate, disabled: node.disabled })),
-    { checked: state === "on", indeterminate: state === "mixed", disabled });
+  const inputState = await input.evaluate(node => {
+    const { checked, indeterminate, disabled } = node as HTMLInputElement;
+    return { checked, indeterminate, disabled };
+  });
+  assert.deepEqual(inputState, { checked: state === "on", indeterminate: state === "mixed", disabled });
   if (focus) {
     // Tab establishes keyboard modality. WebKit's sequential navigation can
     // skip form controls under its default keyboard navigation setting.
