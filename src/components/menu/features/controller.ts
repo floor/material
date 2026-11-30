@@ -554,16 +554,26 @@ const withController =
       // A listbox leaves focus on its combobox.
       if (!listbox && state.visible) {
         const timer = tasks.setTimeout(() => {
+          const keys = config.takePendingKeys?.();
           if (focusOrigin !== undefined) {
             const focused = deepActiveElement();
             if (focused !== focusOrigin && !focusWithin(config, component.element, focused)) return;
           }
           const retry = component.keyboard?.handleInitialFocus(component.element, interactionType, event);
+          const ownsFocus = () => focusTimer === timer &&
+            component.element.contains(deepActiveElement());
+          const replay = () => {
+            if (keys?.length && ownsFocus()) component.keyboard?.replayKeys(component.element, keys, ownsFocus);
+          };
           if (retry) tasks.requestAnimationFrame(() => {
             // Only this opening can retry. The keyboard handler checks that
             // focus and the destination still match the failed attempt.
-            if (focusTimer === timer) retry();
+            if (focusTimer === timer) {
+              retry();
+              replay();
+            }
           });
+          else replay();
         }, 100);
         focusTimer = timer;
       }

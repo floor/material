@@ -78,6 +78,12 @@ scenario(states, {
 
 const interaction = section(main, "Interaction");
 scenario(interaction, {
+  title: "Keys during the first open",
+  lookFor: "Throttle the network and reload. Focus the menu trigger and press Enter, then Down before the items appear. Reload and repeat with Escape.",
+  expected: "Down focuses Rename; Escape leaves the menu closed and focus on the trigger.",
+  mount: (body) => { body.append(build("m", "ltr")); },
+});
+scenario(interaction, {
   title: "Open and close with centered alignment",
   lookFor: "the menu opens; the trailing button's corner rounds off; the chevron turns",
   expected: "the chevron turns about its centre of mass — the painted mass stays put",

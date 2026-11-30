@@ -1,5 +1,7 @@
 // src/components/menu/features/keyboard.ts
 
+import { replayPendingKeys } from "../pending-keys";
+
 import { createMenuTasks } from "./tasks";
 import { activeElementOf, deepActiveElement } from "../../../core/dom/focus";
 import { effectiveZoom } from "../../../core/dom/zoom";
@@ -22,6 +24,7 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
 
   // Typeahead search state
   let typeaheadBuffer = "";
+  let lastTypedAt = 0;
   let typeaheadTimeout: ReturnType<typeof setTimeout> | null = null;
   const TYPEAHEAD_DELAY = 500; // Reset buffer after 500ms of no typing
 
@@ -278,7 +281,9 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
       e.preventDefault();
       e.stopPropagation();
 
-      // Add character to buffer
+      // Queued letters carry their original gap even when replay runs at once.
+      if (e.timeStamp - lastTypedAt >= TYPEAHEAD_DELAY) typeaheadBuffer = "";
+      lastTypedAt = e.timeStamp;
       typeaheadBuffer += e.key.toLowerCase();
 
       // Clear existing timeout
@@ -542,6 +547,13 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
     destroy,
     removeKeyboardHandlers,
     handleInitialFocus,
+    replayKeys(menuElement: HTMLElement, keys: readonly KeyboardEvent[], ownsFocus: () => boolean): void {
+      const handler = handlers.get(menuElement);
+      if (handler) replayPendingKeys(keys, event => {
+        handler(event);
+        return ownsFocus();
+      });
+    },
     handleMenuKeydown,
     setupKeyboardHandlers,
     isTabNavigationActive,
