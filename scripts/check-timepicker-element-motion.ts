@@ -160,7 +160,7 @@ async function readDensity(page: Page, withBase: boolean) {
 async function checkRegistrations(page: Page) {
   await page.setContent("<!doctype html>");
   await page.addScriptTag({ content: code });
-  return page.evaluate(({ angle, radius }) => {
+  return page.evaluate(({ angle, radius, code }) => {
     const window = globalThis as unknown as FixtureWindow & typeof globalThis;
     const read = (doc: Document) => {
       const probe = doc.createElement("div");
@@ -185,8 +185,13 @@ async function checkRegistrations(page: Page) {
     const foreign = frame.contentDocument!;
     const fresh = read(foreign);
     foreign.body.append(foreign.adoptNode(host));
-    return { before, local, fresh, adopted: read(foreign), calls };
-  }, { angle: ANGLE, radius: RADIUS });
+    const adopted = read(foreign);
+    const isolated = frame.contentWindow as FixtureWindow & typeof globalThis;
+    isolated.eval(code);
+    isolated.defineTimepicker({ prefix: "frame" });
+    foreign.body.append(foreign.createElement("frame-timepicker"));
+    return { before, local, fresh, adopted, builtInFrame: read(foreign), calls };
+  }, { angle: ANGLE, radius: RADIUS, code });
 }
 
 const failures: string[] = [];
@@ -256,7 +261,9 @@ try {
         assert.deepEqual(result.before, ["37deg", "invalid"]);
         assert.deepEqual(result.local, ["37deg", "101px"]);
         assert.deepEqual(result.fresh, ["invalid", "invalid"]);
-        assert.deepEqual(result.adopted, ["0deg", "101px"]);
+        // A same-task adoption preserves the component and skips its setup.
+        assert.deepEqual(result.adopted, ["invalid", "invalid"]);
+        assert.deepEqual(result.builtInFrame, ["0deg", "101px"]);
         assert.deepEqual(result.calls.map(({ name }) => name), [ANGLE, RADIUS]);
       } catch (error) {
         failures.push(`${name} / registration: ${String(error)}`);

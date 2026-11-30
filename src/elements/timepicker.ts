@@ -186,7 +186,6 @@ const registerDialMotion = (host: HTMLElement): void => {
 
 const timepickerSpec = {
   name: "timepicker",
-  connected: registerDialMotion,
   create: (config) => create(config as TimepickerElementConfig),
   styles: ["timepicker"],
   // Nothing shows until the dialog opens, which is in the top layer.
@@ -259,6 +258,7 @@ const timepickerSpec = {
     disable: (c, disabled) => setDisabled(c, disabled),
   },
   setup: (host, c) => {
+    registerDialMotion(host);
     hosts.set(c, host);
     validate(c);
     // `open` reflects the dialog's state, as on <dialog>.

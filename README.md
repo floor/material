@@ -210,6 +210,8 @@ Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
 appearance for app bars, clickable cards, drawer labels, segmented lists,
 select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
 
+The time picker element registers its dial properties when it builds. A picker moved into another document in the same task keeps its existing build and can jump until a picker builds in the new document.
+
 Explicit component settings and the tabs' CSS overrides still win. On custom
 elements, use `caret="false"` or `compact-close="false"` to select the 3.17
 style. A clickable card selects it with `ripple`.

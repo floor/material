@@ -182,8 +182,6 @@ export interface ElementSpec<C extends ElementComponent> {
   form?: FormSpec<C>;
   /** Extra config read from the host, such as children. */
   config?: (host: HTMLElement) => Config;
-  /** Work tied to the current document, on each connection. */
-  connected?: (host: ElementHost<C>) => void;
   /** Wiring that lives as long as one component; returns its cleanup. */
   setup?: (host: ElementHost<C>, component: C) => (() => void) | void;
   /**
@@ -483,7 +481,6 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     }
 
     connectedCallback(): void {
-      spec.connected?.(this);
       // Not in the constructor, which must not gain attributes; and a host is
       // never styled before it is connected.
       if (spec.marker) this.toggleAttribute(spec.marker, true);

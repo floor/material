@@ -3,8 +3,10 @@ import * as sass from "sass";
 import { timepickerElement } from "../../src/elements/timepicker";
 
 const connect = (view: object) => {
-  const host = { ownerDocument: { defaultView: view } };
-  return () => timepickerElement.spec.connected?.(host as Parameters<NonNullable<typeof timepickerElement.spec.connected>>[0]);
+  const host = { ownerDocument: { defaultView: view }, hasAttribute: () => false };
+  const component = { element: { addEventListener() {}, removeEventListener() {} }, on() {}, off() {} };
+  type Setup = NonNullable<typeof timepickerElement.spec.setup>;
+  return () => timepickerElement.spec.setup?.(host as Parameters<Setup>[0], component as Parameters<Setup>[1]);
 };
 
 test("dial property registration matches the factory Sass declarations", () => {
