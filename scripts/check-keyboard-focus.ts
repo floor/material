@@ -112,7 +112,7 @@ const TARGET_SPECS: readonly TargetSpec[] = [
   { target: "carousel-cta-button", component: "Carousel", part: "a.mtrl-carousel__button" },
   { target: "carousel-slide-compacted", component: "Carousel", part: ".mtrl-carousel__item (compacted)" },
   { target: "search-leading-icon", component: "Search", part: "button.mtrl-search__leading-icon" },
-  { target: "search-input", component: "Search", part: "input.mtrl-search__input (collapsed bar)", allowsPointerIndicator: true },
+  { target: "search-input", component: "Search", part: "input.mtrl-search__input (collapsed bar)" },
   { target: "toolbar-standard-icon-button", component: "Toolbar", part: ".mtrl-toolbar--standard button.mtrl-icon-button" },
   { target: "toolbar-vibrant-icon-button", component: "Toolbar", part: ".mtrl-toolbar--vibrant button.mtrl-icon-button" },
   { target: "top-app-bar-icon-button", component: "TopAppBar", part: ".mtrl-top-app-bar button.mtrl-icon-button" },

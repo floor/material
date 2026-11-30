@@ -5,6 +5,7 @@ import { warnUnknownValue } from '../../core/utils/warn';
 import { createBase, withElement } from '../../core/compose/component';
 import { withEvents, withLifecycle } from '../../core/compose/features';
 import { createEmitter } from '../../core/state/emitter';
+import { effectiveZoom } from '../../core/dom/zoom';
 import createIconButton from '../icon-button/icon-button';
 import createButton from '../button';
 import {
@@ -190,7 +191,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
     };
     const pressExpand = (index: number) => {
       if (kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal') return;
-      const widths = buttons.map(b => b.element.getBoundingClientRect().width);
+      const widths = buttons.map(b => b.element.getBoundingClientRect().width / effectiveZoom(b.element));
       if (!widths[index]) return;
       const view = component.element.ownerDocument.defaultView;
       const padding = (i: number, side: 'paddingLeft' | 'paddingRight') =>

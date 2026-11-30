@@ -304,8 +304,6 @@ async function assertEdge(page: Page, surface: Locator, key: string, paint: Pain
 
   const inset = paint === "outer" ? -parseFloat(sample.edge.offset) - 0.5 : 0.5;
   let probes = perimeter(sample.bounds, inset, isCurved(key));
-  // The input's focus ring crosses the top of the contained results.
-  if (key.startsWith("search/contained-focused")) probes = probes.filter(probe => probe.label !== "top");
   if (key.startsWith("side-sheet/standard")) probes = probes.filter(probe => probe.label === "left");
   if (key.startsWith("bottom-sheet/")) {
     // The handle can have its own focus ring crossing the top of the panel.
@@ -401,12 +399,29 @@ try {
               if (focusedSearch) {
                 const focus = row.focus = await readSettled(page, searchInput);
                 assert.ok(focus.focused, "contained search input has keyboard focus");
-                assert.equal(focus.edge.width, "3px");
-                assert.equal(focus.edge.style, "solid");
-                assert.equal(focus.edge.offset, "2px");
+                assert.equal(focus.edge.style, "none", "expanded input has no outline");
+                const underline = await searchInput.evaluate(node => {
+                  const wrapper = node.parentElement!;
+                  const style = getComputedStyle(wrapper, "::after");
+                  const { x, bottom, width } = wrapper.getBoundingClientRect();
+                  return {
+                    x, bottom, width, content: style.content,
+                    borderWidth: style.borderBottomWidth,
+                    borderStyle: style.borderBottomStyle,
+                    color: style.borderBottomColor,
+                  };
+                });
                 if (active) {
-                  const top = perimeter(focus.bounds, -3.5).filter(probe => probe.label === "top");
-                  await assertPaint(page, top, rgb(focus.edge.color, rgb(focus.canvas)));
+                  assert.notEqual(underline.content, "none");
+                  assert.equal(underline.borderWidth, "2px");
+                  assert.equal(underline.borderStyle, "solid");
+                  await assertPaint(page, [0.25, 0.5, 0.75].map(f => ({
+                    label: "input underline",
+                    at: [underline.x + underline.width * f, underline.bottom - 1],
+                    along: "y",
+                  })), rgb(underline.color, rgb(focus.canvas)));
+                } else {
+                  assert.equal(underline.content, "none", "ordinary palette uses the caret");
                 }
               }
               if (focusCase) {
