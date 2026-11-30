@@ -14,6 +14,7 @@ import {
 } from "../../../../src/components/carousel/strategy";
 import { multiBrowseKeylines, type KeylineRules } from "../../../../src/components/carousel/keylines";
 import { effectiveZoom } from "../../../../src/core/dom/zoom";
+import { flingDistance, release } from "./release";
 import { CAROUSEL_DEFAULTS } from "../../../../src/components/carousel/constants";
 import { createCarousel } from "../../../../src/components/carousel/index";
 import { createEngine } from "./engine";
@@ -112,6 +113,16 @@ export const createProtoCarousel = (options: ProtoOptions) => {
   let releasePending = false;
   let released = false;
   const trail: Array<[number, number]> = [];
+  // The shared release driver: one frame clock, one landing, and the engine
+  // synced to the last written position when anything else takes over.
+  let releaseFrame = 0;
+  let lastRelease = 0;
+  const showFrame = (_name: string, step: (now: number) => void): number => window.requestAnimationFrame(step);
+  const stopRelease = (sync = true): void => {
+    if (releaseFrame) window.cancelAnimationFrame(releaseFrame);
+    releaseFrame = 0;
+    if (sync) engine.jump(lastRelease);
+  };
   let lastPosition = 0;
   let moveStarted = 0;
   let restMs = 0;
@@ -342,6 +353,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
   const along = (clientX: number): number => sign() * (dragOrigin + (clientX - dragOrigin) / dragZoom);
   container.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "mouse" && event.pointerType !== "touch") return;
+    stopRelease();
     container.setPointerCapture(event.pointerId);
     dragOrigin = event.clientX;
     dragZoom = effectiveZoom(container) || 1;
@@ -374,12 +386,49 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     releaseVelocity = Math.abs(hand);
     releasePending = true;
     peakAfterRelease = 0;
-    engine.end(event.pointerId, event.timeStamp, hand);
+    // Day 4: the release is the shared pure file (the carousel's own rule),
+    // not the engine's internal motion: one landing, one change, no third path.
+    stopRelease(false);
+    engine.cancel();
+    const start = engine.position;
+    const finiteEnd = options.loop ? Number.MAX_SAFE_INTEGER : finiteMax;
+    let landingPosition: number | null = null;
+    if (Math.abs(hand) >= 1 || true) {
+      const projected = start + Math.sign(hand) * flingDistance(Math.abs(hand));
+      let target = landing(start, projected, hand);
+      if (options.loop) {
+        const current = mod(start, lap);
+        const wanted = mod(target, lap);
+        const half = lap / 2;
+        const delta = wanted - current > half ? wanted - current - lap : current - wanted > half ? wanted - current + lap : wanted - current;
+        landingPosition = start + delta;
+      } else {
+        target = Math.max(0, Math.min(finiteMax, target));
+        landingPosition = target;
+      }
+    }
+    const motion = release({ position: start, velocity: hand, landing: landingPosition, end: finiteEnd });
+    lastRelease = start;
+    let frameStart: number | null = null;
+    const step = (now: number): void => {
+      releaseFrame = 0;
+      if (!container.isConnected) return;
+      if (frameStart === null) frameStart = now;
+      const t = Math.max(0, (now - frameStart) / 1000 + 0.016);
+      const x = motion.at(t);
+      const epsilon = 1e-3;
+      const v = (motion.at(t + epsilon) - motion.at(t - epsilon)) / (2 * epsilon);
+      lastRelease = x;
+      paint(x, v, motion.kind === "settle" ? "settle" : "decay");
+      if (t < motion.duration) releaseFrame = showFrame("driver", step);
+    };
+    releaseFrame = showFrame("driver", step);
   });
   container.addEventListener("pointercancel", (event) => engine.end(event.pointerId, event.timeStamp));
   container.addEventListener("wheel", (event) => {
     if (!event.deltaX) return;
     event.preventDefault();
+    stopRelease();
     const mode = event.deltaMode === 1 ? "line" : event.deltaMode === 2 ? "page" : "pixel";
     engine.wheel(sign() * event.deltaX, mode, event.timeStamp);
   }, { passive: false });

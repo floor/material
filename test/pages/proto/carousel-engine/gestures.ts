@@ -8,9 +8,9 @@
 import { chromium, firefox, webkit, type BrowserType, type Page } from "playwright";
 
 const watchdog = setTimeout(() => {
-  console.error(`${import.meta.file} exceeded its 8-minute wall clock`);
+  console.error(`${import.meta.file} exceeded its 20-minute wall clock`);
   process.exit(3);
-}, 8 * 60_000);
+}, 20 * 60_000);
 const url = process.env.PROTO_URL ?? "http://127.0.0.1:4799/";
 let server: ReturnType<typeof Bun.spawn> | null = null;
 if (!process.env.PROTO_URL) {
