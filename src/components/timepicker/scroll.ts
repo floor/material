@@ -19,6 +19,8 @@ export interface ScrollFieldOptions {
   onSelect: (value: number, final: boolean) => void;
   /** A whole value has been typed on the field. */
   onTyped?: () => void;
+  /** The field left the page during a movement, which is over. */
+  onLost?: () => void;
 }
 
 export interface ScrollField {
@@ -124,6 +126,8 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   let turned = 0;
   let coarse = false;
   let rest: ReturnType<typeof setTimeout> | undefined;
+  /** Takes the listeners of a press off. */
+  let release: (() => void) | undefined;
 
   const view = () => element.ownerDocument.defaultView;
   const disabled = () => element.getAttribute("aria-disabled") === "true";
@@ -189,6 +193,23 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     return from;
   };
 
+  /** Whether a movement goes on: not for a field that has left the page. */
+  const here = (): boolean => {
+    if (element.isConnected) return true;
+    stop(false);
+    options.onLost?.();
+    return false;
+  };
+
+  const stop = (finish: boolean): void => {
+    if (!moving()) return;
+    const row = goal ?? nearest(Math.round(wheel ?? at));
+    release?.();
+    halt();
+    pressed = dragging = false;
+    if (finish) settle(row);
+  };
+
   const settle = (row: number): void => {
     halt();
     at = row;
@@ -233,6 +254,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     }
     goal = row;
     const tick = (now: number): void => {
+      if (!here()) return;
       const time = elapsed(now);
       // The end of a decay is slow: the spring takes over, at the same speed.
       if (decay && Math.abs(at - row) > 0.3) {
@@ -269,7 +291,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     let last = 0;
     const tick = (now: number): void => {
       frame = 0;
-      if (wheel === null) return;
+      if (wheel === null || !here()) return;
       if (coarse) {
         const before = at;
         spring(wheel, elapsed(now));
@@ -309,6 +331,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     follow();
     clearTimeout(rest);
     rest = setTimeout(() => {
+      if (!here()) return;
       const way = Math.sign((wheel ?? at) - turned);
       let end = Math.round(wheel ?? at);
       // One click of a wheel is a value, however short.
@@ -334,7 +357,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
     const onMove = (event: PointerEvent): void => {
-      if (event.pointerId !== down.pointerId || !pressed) return;
+      if (event.pointerId !== down.pointerId) return;
       if (!dragging) {
         const by = event.clientY - down.clientY;
         if (Math.abs(by) < slop) return;
@@ -350,16 +373,9 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     };
     const onUp = (event: PointerEvent): void => {
       if (event.pointerId !== down.pointerId) return;
-      list.removeEventListener("pointermove", onMove);
-      list.removeEventListener("pointerup", onUp);
-      list.removeEventListener("pointercancel", onUp);
-      list.removeEventListener("lostpointercapture", onUp);
-      list.removeEventListener("pointerleave", onLeave);
-      element.removeAttribute("data-dragging");
-      const [held, dragged] = [pressed, dragging];
+      release?.();
+      const dragged = dragging;
       pressed = dragging = false;
-      // The movement was ended meanwhile.
-      if (!held) return;
       if (!dragged) {
         if (stopped) glide(nearest(Math.round(at)));
         return;
@@ -377,11 +393,16 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     };
     // A press that leaves before it is a drag is over; its release is elsewhere.
     const onLeave = (event: PointerEvent): void => { if (!dragging) onUp(event); };
-    list.addEventListener("pointermove", onMove);
-    list.addEventListener("pointerup", onUp);
-    list.addEventListener("pointercancel", onUp);
-    list.addEventListener("lostpointercapture", onUp);
-    list.addEventListener("pointerleave", onLeave);
+    const press: Array<[string, (event: PointerEvent) => void]> = [
+      ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp], ["lostpointercapture", onUp], ["pointerleave", onLeave],
+    ];
+    for (const [type, run] of press) list.addEventListener(type, run as EventListener);
+    release = () => {
+      release = undefined;
+      for (const [type, run] of press) list.removeEventListener(type, run as EventListener);
+      if (list.hasPointerCapture?.(down.pointerId)) list.releasePointerCapture(down.pointerId);
+      element.removeAttribute("data-dragging");
+    };
   });
 
   list.addEventListener("click", (event) => {
@@ -446,16 +467,9 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       for (const item of pool) item.element.toggleAttribute("data-disabled", !allowed(valueAt(item.row)));
       if (moving()) return;
       const next = values.indexOf(value);
-      if (next >= 0 && next !== current) jump(next);
+      if (next >= 0 && (next !== current || at !== Math.round(at))) jump(next);
     },
     moving,
-    stop(finish) {
-      if (!moving()) return;
-      const row = goal ?? nearest(Math.round(wheel ?? at));
-      halt();
-      pressed = dragging = false;
-      element.removeAttribute("data-dragging");
-      if (finish) settle(row);
-    },
+    stop,
   };
 };

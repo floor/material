@@ -334,6 +334,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
     events.length = 0;
     const [method, value] = then.split(" ");
     if (method === "toggle") document.querySelector<HTMLElement>(".mtrl-time-picker__toggle-type")!.click();
+    else if (method === "remove") (w.picker as unknown as { element: HTMLElement }).element.remove();
     else if (method) w.picker[method](value);
     const after = events.length;
     await new Promise(done => setTimeout(done, 1000));
@@ -346,6 +347,50 @@ const cases = async (name: string, page: Page): Promise<void> => {
     assert.deepEqual(await moving({}, "setFormat 24h"), { value: "07:46", changes: "", later: 0 }, "setFormat");
     assert.deepEqual(await moving({}, "disable"), { value: "07:46", changes: "", later: 0 }, "disable");
     assert.deepEqual(await moving({}, "destroy"), { value: "07:46", changes: "", later: 0 }, "destroy");
+    assert.deepEqual(await moving({}, "remove"), { value: "07:46", changes: "", later: 0 }, "the element removed");
+    // Put back, it shows its value.
+    assert.deepEqual(await page.evaluate(async () => {
+      const w = window as unknown as Fixture & { picker: { element: HTMLElement } };
+      document.getElementById("a")!.append(w.picker.element);
+      await new Promise(done => setTimeout(done, 200));
+      return [w.position(), w.hours().getAttribute("aria-valuenow")];
+    }), [7, "7"], "put back");
+  });
+  await check("a drag that is ended leaves nothing behind", async () => {
+    await make();
+    await page.evaluate(() => {
+      const w = window as unknown as Fixture & { left: number };
+      const target = w.list();
+      w.left = 0;
+      const [add, remove] = [target.addEventListener.bind(target), target.removeEventListener.bind(target)];
+      target.addEventListener = ((...args: Parameters<typeof add>) => { w.left++; add(...args); }) as typeof add;
+      target.removeEventListener = ((...args: Parameters<typeof remove>) => { w.left--; remove(...args); }) as typeof remove;
+    });
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 70, { steps: 5 });
+    const left = await page.evaluate(() => {
+      const w = window as unknown as Fixture & { left: number; picker: { destroy: () => void } };
+      const during = w.left;
+      w.picker.destroy();
+      return [during, w.left];
+    });
+    await page.mouse.up();
+    assert.deepEqual(left, [5, 0]);
+  });
+  await check("hour, minutes and seconds fit a 320 px page without overlapping", async () => {
+    for (const type of ["scroll", "input"]) {
+      await make({ type, showSeconds: true });
+      const over = await page.evaluate(() => {
+        const host = document.getElementById("a")!;
+        host.style.width = "304px";
+        const boxes = [...document.querySelectorAll(".mtrl-time-picker__hours, .mtrl-time-picker__minutes, .mtrl-time-picker__seconds, .mtrl-time-picker__side")].map(item => item.getBoundingClientRect());
+        const inside = host.getBoundingClientRect();
+        host.style.width = "280px";
+        return [...boxes.slice(1).map((box, i) => boxes[i].right - box.left), boxes[boxes.length - 1].right - inside.right];
+      });
+      assert.ok(over.every(by => by <= 0.5), `${type} ${JSON.stringify(over)}`);
+    }
   });
   await check("a person's keyboard button takes the value the field goes to", async () => {
     assert.deepEqual(await moving({}, "toggle"), { value: "00:46", changes: "00:46", later: 0 });

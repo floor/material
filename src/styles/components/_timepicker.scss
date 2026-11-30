@@ -745,12 +745,13 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   .#{$component}__content { padding: 0; overflow: visible; }
   .#{$component}__input-container { align-items: stretch; width: 100%; }
   .#{$component}__selectors { flex: 1; min-width: 0; }
-  .#{$component}__time-input-field { flex: 1; }
+  // Material's 100dp at least, where there is room for it.
+  .#{$component}__time-input-field { flex: 1 1 100px; width: 100px; }
 
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
     width: 100%;
-    min-width: 100px;
+    min-width: 0;
   }
 
   .#{$component}__side {

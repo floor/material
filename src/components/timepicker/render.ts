@@ -134,6 +134,7 @@ export const renderTimePicker = (
         text: item => nameFor(unit, config.format, item),
         allowed: item => canReach(unit, item),
         onSelect: (item, final) => selectFromScroll(unit, item, final),
+        onLost: () => { stopFields(false); refresh(); },
         onTyped: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
       });
       if (disabled) {
@@ -696,12 +697,13 @@ export const renderTimePicker = (
 
   // Ends what the scroll fields are doing. `finish` lands them and reports the
   // time; otherwise the time is what it was before they moved.
-  return (finish) => {
+  function stopFields(finish: boolean): boolean {
     const all = Object.values(scrolls);
     const moved = all.some(field => field.moving()) || started !== null;
     for (const field of all) field.stop(finish);
     if (!finish && scrollMode && started) Object.assign(timeValue, started);
     if (scrollMode) started = null;
     return moved;
-  };
+  }
+  return stopFields;
 };
