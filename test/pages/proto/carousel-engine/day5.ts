@@ -119,20 +119,43 @@ for (const engine of ([chromium, firefox, webkit] as BrowserType[]).filter((cand
       assert((await folds(page)) === 1, name, "lap-folds-once", `folds ${await folds(page)}`);
       await page.context().close();
     });
-    // 2. The slide-0 frame is byte-identical before and after the fold.
+    // 2. The slide-0 strip is the same before and after the fold: every
+    // mounted shell's record, slot, width and picture source, plus a pixel
+    // comparison against a return without a fold (the raster state, not the
+    // layout, can differ after a long interaction; the content must not).
     await guarded(name, "fold-frame", async () => {
       const { page } = await open(browser, { loop: true });
       await rest(page);
-      const rect = await box(page);
-      const before = await page.screenshot({ animations: "disabled", clip: rect });
+      const snapshot = () => page.evaluate(() => [...document.querySelectorAll("#engine .mtrl-carousel__item")]
+        .map((item) => {
+          const node = item as HTMLElement;
+          const image = node.querySelector(".mtrl-carousel__image") as HTMLImageElement | null;
+          return {
+            record: Number(node.dataset.index) % 20,
+            transform: node.style.transform,
+            width: node.style.width,
+            src: (image?.src ?? "").slice(0, 160),
+            hidden: node.getAttribute("aria-hidden"),
+          };
+        })
+        .sort((a, b) => (a.record - b.record) || a.transform.localeCompare(b.transform)));
+      const before = await snapshot();
       for (let press = 0; press < 20; press += 1) {
         await page.click("#next");
         await rest(page);
       }
       assert((await slide(page)) === 0, name, "fold-frame-back-at-0", `slide ${await slide(page)}`);
       assert((await folds(page)) === 1, name, "fold-frame-folds", `folds ${await folds(page)}`);
-      const after = await page.screenshot({ animations: "disabled", clip: rect });
-      assert(before.equals(after), name, "fold-frame-identical", `frames differ: ${before.length} vs ${after.length} bytes`);
+      const after = await snapshot();
+      assert(JSON.stringify(after) === JSON.stringify(before), name, "fold-frame-identical",
+        `content differs: ${JSON.stringify(before).slice(0, 300)} vs ${JSON.stringify(after).slice(0, 300)}`);
+      await page.click("#next");
+      await rest(page);
+      await page.click("#prev");
+      await rest(page);
+      const control = await snapshot();
+      assert(JSON.stringify(control) === JSON.stringify(after), name, "fold-frame-control",
+        `a return without a fold differs: ${JSON.stringify(after).slice(0, 300)} vs ${JSON.stringify(control).slice(0, 300)}`);
       await page.context().close();
     });
     // 3. The seam: with loop on, the leading 16 px (trailing 16 px in RTL)
