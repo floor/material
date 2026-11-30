@@ -17,6 +17,7 @@ import {
   resolveMergeBaseInfo,
   runPrCheck,
   stepsFor,
+  stripChangelogEnv,
   type PrCheckStep,
   type TreeState,
 } from "../../scripts/pr-check";
@@ -52,15 +53,62 @@ describe("pr:check step manifest and CLI arguments", () => {
     ]);
   });
 
-  test("parses --light and --base, and rejects unknown or missing arguments", () => {
+  test("parses --light and --base (accepting only origin/main or origin/next), and rejects any other base or unknown argument", () => {
     expect(parseCliArgs([])).toEqual({ light: false, base: "origin/main" });
     expect(parseCliArgs(["--light"])).toEqual({ light: true, base: "origin/main" });
+    expect(parseCliArgs(["--base", "origin/main"])).toEqual({ light: false, base: "origin/main" });
     expect(parseCliArgs(["--base", "origin/next", "--light"])).toEqual({ light: true, base: "origin/next" });
     expect(parseCliArgs(["--base=origin/next"])).toEqual({ light: false, base: "origin/next" });
     expect(() => parseCliArgs(["--base"])).toThrow("--base requires a target ref");
     expect(() => parseCliArgs(["--base="])).toThrow("--base requires a target ref");
+    for (const invalid of ["main", "next", "HEAD", "refs/remotes/origin/main", "origin/other", "feat/branch", SHA_A]) {
+      expect(() => parseCliArgs(["--base", invalid])).toThrow("--base must be origin/main or origin/next");
+      expect(() => parseCliArgs([`--base=${invalid}`])).toThrow("--base must be origin/main or origin/next");
+    }
     expect(() => parseCliArgs(["--base", "origin/main", "--base", "origin/next"])).toThrow("conflicting --base");
     expect(() => parseCliArgs(["--unknown"])).toThrow("unknown argument");
+  });
+
+  test("drops every inherited CHANGELOG_* variable from the environment before resolving the target or running steps", async () => {
+    expect(
+      stripChangelogEnv({
+        PATH: "/usr/bin",
+        CHANGELOG_BASE: "no-such-ref",
+        CHANGELOG_BASE_REF: "next",
+        CHANGELOG_HEAD: "origin/main",
+        CHANGELOG_PR_BODY: "Merge-resolution: absent.ts",
+      }),
+    ).toEqual({ PATH: "/usr/bin" });
+
+    const seenSteps: { name: string; env: Record<string, string | undefined> }[] = [];
+    const result = await runPrCheck({
+      env: {
+        CHANGELOG_BASE: "no-such-ref",
+        CHANGELOG_BASE_REF: "next",
+        CHANGELOG_HEAD: "origin/main",
+        CHANGELOG_PR_BODY: "Merge-resolution: absent.ts",
+      },
+      readTree: async () => ({ commit: SHA_A, clean: true }),
+      resolveBase: async (_cwd, _target, env) => {
+        expect(Object.keys(env).filter((key) => key.startsWith("CHANGELOG_"))).toEqual([]);
+        return SHA_B;
+      },
+      runStep: async (step, { env }) => {
+        seenSteps.push({ name: step.name, env });
+        return { code: 0, output: `${step.name}: ok` };
+      },
+    });
+    expect(result.exitCode).toBe(0);
+    for (const { name, env } of seenSteps) {
+      expect(env.CHANGELOG_PR_BODY).toBeUndefined();
+      if (name === "changelog:check") {
+        expect(env.CHANGELOG_BASE).toBe(SHA_B);
+        expect(env.CHANGELOG_BASE_REF).toBe("main");
+        expect(env.CHANGELOG_HEAD).toBe(SHA_A);
+      } else {
+        expect(Object.keys(env).filter((key) => key.startsWith("CHANGELOG_"))).toEqual([]);
+      }
+    }
   });
 
   test("classifies documentation-only paths", () => {
@@ -281,19 +329,16 @@ describe("pr:check git integration and CLI process", () => {
     git(["checkout", "feat/test"], dir);
 
     expect(await resolveMergeBase(dir, "origin/main", {})).toBe(baseSha);
-    // Even if CHANGELOG_BASE=HEAD is set in env, resolveMergeBase returns the target's merge base (never HEAD).
+    // Inherited CHANGELOG_* variables (including CHANGELOG_BASE=HEAD or CHANGELOG_BASE=no-such-ref) are ignored.
     expect(await resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE: "HEAD" })).toBe(baseSha);
-    // An unresolvable CHANGELOG_BASE or missing --base target is rejected instead of falling back.
-    await expect(resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE: "no-such-ref" })).rejects.toThrow(
-      "CHANGELOG_BASE 'no-such-ref' cannot be resolved",
-    );
+    expect(await resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE: "no-such-ref", CHANGELOG_PR_BODY: "Merge-resolution: absent.ts" })).toBe(baseSha);
+    // Missing origin/next or disallowed target refs are rejected instead of falling back.
     await expect(resolveMergeBase(dir, "origin/next", {})).rejects.toThrow(
       "target ref 'origin/next' cannot be resolved",
     );
     await expect(resolveMergeBase(dir, "HEAD", {})).rejects.toThrow("may not be HEAD");
-    await expect(resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE_REF: "next" })).rejects.toThrow(
-      "does not match target ref",
-    );
+    await expect(resolveMergeBase(dir, "main", {})).rejects.toThrow("not an allowed destination ref");
+    await expect(resolveMergeBase(dir, "refs/remotes/origin/main", {})).rejects.toThrow("not an allowed destination ref");
 
     // --base origin/next works when origin/next exists.
     git(["update-ref", "refs/remotes/origin/next", baseSha], dir);
@@ -357,7 +402,7 @@ describe("pr:check git integration and CLI process", () => {
           "ids:check": "bun -e 'console.log(\"ids ok\")'",
           "public-names:check": "bun -e 'console.log(\"names ok\")'",
           "readme:check": "bun -e 'console.log(\"readme ok\")'",
-          "changelog:check": "bun -e 'if (process.env.GITHUB_EVENT_NAME !== \"pull_request\" || (process.env.GITHUB_HEAD_REF ?? \"\").startsWith(\"release/\") || process.env.CHANGELOG_BASE === process.env.CHANGELOG_HEAD) process.exit(0); console.error(\"missing fragment against \" + process.env.CHANGELOG_BASE + \"..\" + process.env.CHANGELOG_HEAD); process.exit(1)'",
+          "changelog:check": "bun -e 'if (process.env.CHANGELOG_PR_BODY !== undefined) { console.error(\"leaked CHANGELOG_PR_BODY=\" + process.env.CHANGELOG_PR_BODY); process.exit(2); } if (process.env.GITHUB_EVENT_NAME !== \"pull_request\" || (process.env.GITHUB_HEAD_REF ?? \"\").startsWith(\"release/\") || process.env.CHANGELOG_BASE === process.env.CHANGELOG_HEAD) process.exit(0); console.error(\"missing fragment against \" + process.env.CHANGELOG_BASE + \"..\" + process.env.CHANGELOG_HEAD); process.exit(1)'",
         },
       }),
     );
@@ -388,6 +433,7 @@ describe("pr:check git integration and CLI process", () => {
     // pr:check pins CHANGELOG_BASE=baseSha, CHANGELOG_HEAD=headSha, GITHUB_EVENT_NAME=pull_request, and GITHUB_HEAD_REF=feat/branch.
     for (const spoofedEnv of [
       { CHANGELOG_BASE: "HEAD" },
+      { CHANGELOG_BASE: "no-such-ref", CHANGELOG_PR_BODY: "Merge-resolution: absent.ts" },
       { CHANGELOG_HEAD: "origin/main" },
       { CHANGELOG_HEAD: baseSha },
       { GITHUB_EVENT_NAME: "push" },
@@ -401,6 +447,7 @@ describe("pr:check git integration and CLI process", () => {
       });
       const spoofedOut = `${spoofedBaseRun.stdout.toString()}${spoofedBaseRun.stderr.toString()}`;
       expect(spoofedBaseRun.exitCode).toBe(1);
+      expect(spoofedOut).not.toContain("leaked CHANGELOG_PR_BODY=Merge-resolution: absent.ts");
       expect(spoofedOut).toContain(`missing fragment against ${baseSha}..${headSha}`);
     }
 
@@ -421,7 +468,7 @@ describe("pr:check git integration and CLI process", () => {
       const aliasRun = Bun.spawnSync(["bun", SCRIPT_PATH, ...aliasArgs], { cwd: dir, stdout: "pipe", stderr: "pipe" });
       const aliasOut = `${aliasRun.stdout.toString()}${aliasRun.stderr.toString()}`;
       expect(aliasRun.exitCode).toBe(1);
-      expect(aliasOut).toContain("is not an allowed destination ref");
+      expect(aliasOut).toContain("--base must be origin/main or origin/next");
       expect(aliasOut).not.toContain("ts:check passed");
       expect(aliasOut).not.toContain("ids ok");
     }

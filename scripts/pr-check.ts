@@ -32,10 +32,18 @@ export const DEFAULT_TARGET_REF = "origin/main";
 export const ALLOWED_TARGET_REFS: ReadonlySet<string> = new Set([
   "origin/main",
   "origin/next",
-  "refs/remotes/origin/main",
-  "refs/remotes/origin/next",
 ]);
 export const MAX_BASE_AGE_SECONDS = 30 * 24 * 60 * 60;
+
+export const stripChangelogEnv = (
+  env: Record<string, string | undefined>,
+): Record<string, string | undefined> => {
+  const copy: Record<string, string | undefined> = { ...env };
+  for (const key of Object.keys(copy)) {
+    if (key.startsWith("CHANGELOG_")) delete copy[key];
+  }
+  return copy;
+};
 
 export interface TreeState {
   commit: string;
@@ -135,29 +143,13 @@ const isForbiddenHeadTarget = (ref: string): boolean => {
 export const resolveMergeBaseInfo = async (
   cwd = process.cwd(),
   targetRef = DEFAULT_TARGET_REF,
-  env: Record<string, string | undefined> = process.env,
+  _env: Record<string, string | undefined> = {},
 ): Promise<BaseInfo> => {
   if (isForbiddenHeadTarget(targetRef)) {
     throw new Error(`target ref '${targetRef}' may not be HEAD`);
   }
   if (!ALLOWED_TARGET_REFS.has(targetRef)) {
     throw new Error(`target ref '${targetRef}' is not an allowed destination ref (expected origin/main or origin/next)`);
-  }
-  if (env.CHANGELOG_BASE_REF !== undefined && env.CHANGELOG_BASE_REF.trim() !== "") {
-    if (isForbiddenHeadTarget(env.CHANGELOG_BASE_REF)) {
-      throw new Error(`CHANGELOG_BASE_REF '${env.CHANGELOG_BASE_REF}' may not be HEAD`);
-    }
-    if (shortBranchName(env.CHANGELOG_BASE_REF) !== shortBranchName(targetRef)) {
-      throw new Error(
-        `CHANGELOG_BASE_REF '${env.CHANGELOG_BASE_REF}' does not match target ref '${targetRef}'`,
-      );
-    }
-  }
-  if (env.CHANGELOG_BASE !== undefined && env.CHANGELOG_BASE.trim() !== "") {
-    const explicitCommit = await runGit(["rev-parse", "--verify", "--quiet", `${env.CHANGELOG_BASE}^{commit}`], cwd);
-    if (explicitCommit.code !== 0 || !explicitCommit.stdout) {
-      throw new Error(`CHANGELOG_BASE '${env.CHANGELOG_BASE}' cannot be resolved to a commit`);
-    }
   }
 
   const headCommit = await runGit(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], cwd);
@@ -302,7 +294,10 @@ export const parseCliArgs = (args: readonly string[]): { light: boolean; base: s
     if (arg === "--base") {
       const value = args[++i];
       if (!value || value.startsWith("-")) {
-        throw new Error("--base requires a target ref (e.g. --base origin/next)");
+        throw new Error("--base requires a target ref (origin/main or origin/next)");
+      }
+      if (!ALLOWED_TARGET_REFS.has(value)) {
+        throw new Error(`--base must be origin/main or origin/next (got '${value}')`);
       }
       if (sawBase && base !== value) {
         throw new Error(`conflicting --base arguments: '${base}' and '${value}'`);
@@ -314,7 +309,10 @@ export const parseCliArgs = (args: readonly string[]): { light: boolean; base: s
     if (arg.startsWith("--base=")) {
       const value = arg.slice("--base=".length);
       if (!value) {
-        throw new Error("--base requires a target ref (e.g. --base=origin/next)");
+        throw new Error("--base requires a target ref (origin/main or origin/next)");
+      }
+      if (!ALLOWED_TARGET_REFS.has(value)) {
+        throw new Error(`--base must be origin/main or origin/next (got '${value}')`);
       }
       if (sawBase && base !== value) {
         throw new Error(`conflicting --base arguments: '${base}' and '${value}'`);
@@ -330,7 +328,7 @@ export const parseCliArgs = (args: readonly string[]): { light: boolean; base: s
 
 export const runPrCheck = async (options: PrCheckOptions = {}): Promise<PrCheckResult> => {
   const cwd = options.cwd ?? process.cwd();
-  const baseEnv: Record<string, string | undefined> = { ...process.env, ...options.env };
+  const baseEnv = stripChangelogEnv({ ...process.env, ...options.env });
   const light = Boolean(options.light);
   const targetRef = options.base ?? DEFAULT_TARGET_REF;
   const readTree = options.readTree ?? readTreeState;
