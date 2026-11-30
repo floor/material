@@ -19,9 +19,78 @@ import { defineSearch } from "../../../../dist/elements/search.js";
 
 defineSearch();
 const main = await initPage({ name: "search" });
+const dockedExit = section(main, "Leaving a docked search");
+dockedExit.id = "docked-focus-exit";
 const focus = section(main, "Input focus");
 const icon = '<svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m6 14 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const suggestions = ["Invoice from Lumen", "Ada Vale", "Trip to Lisbon"];
+const avatar = '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">';
+const focusExits = [
+  ["Clear", "Tab from the search field to Clear. Pause there, then press Tab to reach After search."],
+  ["Trailing action", "Tab from the search field through Clear to Trailing action. Pause there, then press Tab to reach After search."],
+  ["Back", "Press Shift+Tab from the search field to Back. Pause there, then use Shift+Tab to reach Before search."],
+];
+for (const form of ["Factory", "Custom element"]) {
+  for (const [control, steps] of focusExits) {
+    let search, before, after;
+    scenario(dockedExit, {
+      title: `${form} · ${control}`,
+      lookFor: "Focus the prefilled search field to open the docked view. " + steps,
+      expected: "The view stays open while focus is inside it. Once focus reaches the outside button, the view closes and the button keeps focus.",
+      mount: (body) => {
+        before = document.createElement("button");
+        before.type = "button";
+        before.textContent = "Before search";
+        after = document.createElement("button");
+        after.type = "button";
+        after.textContent = "After search";
+        const box = document.createElement("div");
+        box.style.cssText = "flex:0 1 420px;min-width:min(360px, 100%)";
+        const trailing = control === "Trailing action";
+        if (form === "Factory") {
+          search = createSearch({
+            viewMode: "docked", leadingIcon: icon, placeholder: "Search trips", value: "Rail",
+            suggestions, fullWidth: true,
+            trailingItems: trailing
+              ? [{ id: "trailing", type: "avatar", ariaLabel: "Trailing action", content: avatar, onClick() {} }]
+              : [],
+          }).element;
+        } else {
+          search = document.createElement("m-search");
+          search.setAttribute("view-mode", "docked");
+          search.setAttribute("leading-icon", icon);
+          search.setAttribute("placeholder", "Search trips");
+          search.setAttribute("value", "Rail");
+          search.setAttribute("full-width", "");
+          if (trailing) {
+            search.setAttribute("avatar", avatar);
+            search.setAttribute("avatar-label", "Trailing action");
+          }
+          for (const text of suggestions) {
+            const item = document.createElement("m-search-suggestion");
+            item.textContent = text;
+            search.append(item);
+          }
+        }
+        box.append(search);
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap";
+        row.append(before, box, after);
+        body.append(row);
+      },
+      measure: () => {
+        const root = search.shadowRoot ?? search;
+        const input = root.querySelector(".mtrl-search__input");
+        const active = search.shadowRoot?.activeElement ?? document.activeElement;
+        const position = active === before || active === after ? active.textContent
+          : active === input ? "Search field"
+          : root.contains(active) ? active?.getAttribute("aria-label") ?? "Inside search" : "Elsewhere";
+        return `View ${input?.getAttribute("aria-expanded") === "true" ? "open" : "closed"} · Focus ${position}`;
+      },
+    });
+  }
+}
+
 const pageOutline = document.createElement("style");
 pageOutline.textContent = ":focus-visible { outline: 5px solid #b00068; outline-offset: 4px; }";
 const toggle = document.createElement("input");
@@ -114,6 +183,9 @@ scenario(section(main, "States"), {
     return `${label} results: ${readOutline(surface)}, ${detail}`;
   }).join(" · "),
 });
+if (location.hash === "#docked-focus-exit") {
+  requestAnimationFrame(() => dockedExit.scrollIntoView());
+}
 </script>
 </body>
 </html>
