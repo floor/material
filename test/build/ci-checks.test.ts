@@ -86,6 +86,16 @@ describe("the fast tier", () => {
     for (const check of ["dialog-afteropen:check", "closed-surfaces:check", "list-conformance:check", "listbox:check"]) expect(result.checks).toContain(check);
   });
 
+  test("runs sheet closed focus in the closed-surfaces group on all three engines", () => {
+    const result = pick(["scripts/check-sheet-closed-focus.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.matrix).toEqual([{
+      group: "closed-surfaces",
+      browsers: "chromium firefox webkit",
+      checks: ["sheet-closed-focus:check"],
+    }]);
+  });
+
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
     expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
