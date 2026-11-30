@@ -378,6 +378,23 @@ const cases = async (name: string, page: Page): Promise<void> => {
     await page.mouse.up();
     assert.deepEqual(left, [5, 0]);
   });
+  await check("a picker removed while it is held, and put back, works again", async () => {
+    await make();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 70, { steps: 5 });
+    await page.waitForTimeout(150);
+    await page.evaluate(() => (window as unknown as { picker: { element: HTMLElement } }).picker.element.remove());
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    await page.evaluate(() => document.getElementById("a")!.append((window as unknown as { picker: { element: HTMLElement } }).picker.element));
+    assert.deepEqual(await page.evaluate(() => [document.querySelector("[data-dragging]"), (window as unknown as Fixture).position()]), [null, 7]);
+    await page.locator(".mtrl-time-picker__hours").focus();
+    await page.keyboard.press("ArrowDown");
+    await rest();
+    assert.equal(`${await value()} ${await changes()}`, "08:46 08:46");
+  });
   await check("hour, minutes and seconds fit a 320 px page without overlapping", async () => {
     for (const type of ["scroll", "input"]) {
       await make({ type, showSeconds: true });

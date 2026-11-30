@@ -50,6 +50,9 @@ const THROW = 150;
 /** How closely a fast trackpad is followed, in ms. */
 const FOLLOW = 40;
 
+/** The events that end a press. */
+const ENDS = ["pointerup", "pointercancel", "lostpointercapture"];
+
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
 /**
@@ -396,10 +399,19 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const press: Array<[string, (event: PointerEvent) => void]> = [
       ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp], ["lostpointercapture", onUp], ["pointerleave", onLeave],
     ];
+    // A list that leaves the page during the press gets no event any more; the
+    // document does.
+    const page = element.ownerDocument;
+    const onPage = (event: Event): void => {
+      if ((event as PointerEvent).pointerId !== down.pointerId) return;
+      if (here()) onUp(event as PointerEvent);
+    };
     for (const [type, run] of press) list.addEventListener(type, run as EventListener);
+    for (const type of ENDS) page.addEventListener(type, onPage);
     release = () => {
       release = undefined;
       for (const [type, run] of press) list.removeEventListener(type, run as EventListener);
+      for (const type of ENDS) page.removeEventListener(type, onPage);
       if (list.hasPointerCapture?.(down.pointerId)) list.releasePointerCapture(down.pointerId);
       element.removeAttribute("data-dragging");
     };
