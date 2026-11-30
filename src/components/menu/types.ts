@@ -723,6 +723,7 @@ export interface MenuFeatureHost {
       interactionType: "keyboard" | "mouse",
       openingEvent?: Event
     ) => (() => void) | undefined;
+    replayKeys: (menuElement: HTMLElement, keys: readonly KeyboardEvent[], ownsFocus: () => boolean) => void;
     // Read by the opener feature, so a menu has one Tab tracker rather than
     // two: the same key press decides focus for both.
     isTabNavigationActive: () => boolean;

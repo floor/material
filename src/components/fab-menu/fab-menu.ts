@@ -13,6 +13,8 @@ import { warnDev } from "../../core/utils/warn";
 import { composeButton } from "../button/compose";
 import createFab from "../fab";
 import type { FabVariant } from "../fab/types";
+import type { MenuInternalConfig } from "../menu/on-demand";
+import { createPendingMenuKeys } from "../../core/dom/pending-keys";
 import { fitVertically } from "../../core/dom/placement";
 import { createConfig, CLOSE_ICON } from "./config";
 import { staggerDelays } from "./stagger";
@@ -181,9 +183,11 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   // What the last open() of the menu presentation was called with
   let asked: [Event | undefined, "mouse" | "keyboard"] = [undefined, "keyboard"];
 
+  const pendingKeys = createPendingMenuKeys(button, event => close(event));
   const setOpened = (next: boolean) => {
     if (next === opened) return;
     opened = next;
+    if (!next) pendingKeys.take();
     button.setAttribute("aria-expanded", String(next));
     component.emit(next ? FAB_MENU_EVENTS.OPEN : FAB_MENU_EVENTS.CLOSE);
     if (!next) {
@@ -227,7 +231,8 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
             // In the top layer, next to the FAB: above everything, and in the
             // same tree, so <m-fab-menu>'s shadow root styles it
             layer: "top",
-          }) as unknown as FabMenuMenu
+            takePendingKeys: pendingKeys.take,
+          } as MenuInternalConfig) as unknown as FabMenuMenu
         );
         return menu;
       },
@@ -392,6 +397,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     // Open from here on: the state and `open` are there when open() returns.
     // The menu is a lazy module, so its surface is shown when it has arrived.
     const loaded = loadMenu();
+    if (!settings.menu) pendingKeys.start();
     setOpened(true);
     void loaded.then((surface) => {
       // The module did not load: there is nothing to show
@@ -402,11 +408,11 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     });
   };
 
-  const close = () => {
+  const close = (event?: Event) => {
     if (!opened) return;
     if (presentation === "list") closeList(false);
     // The menu's `close` brings the state back with it
-    else if (menu?.isOpen()) menu.close();
+    else if (menu?.isOpen()) menu.close(event, event === undefined);
     // Closed before the surface arrived: it never will
     else setOpened(false);
   };
@@ -474,6 +480,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
 
   resources.add(() => {
     destroyed = true;
+    pendingKeys.take();
   });
 
   const fabMenu: FabMenuComponent = {

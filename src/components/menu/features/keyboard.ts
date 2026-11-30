@@ -22,6 +22,7 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
 
   // Typeahead search state
   let typeaheadBuffer = "";
+  let lastTypedAt = 0;
   let typeaheadTimeout: ReturnType<typeof setTimeout> | null = null;
   const TYPEAHEAD_DELAY = 500; // Reset buffer after 500ms of no typing
 
@@ -274,11 +275,13 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
     };
 
     // Handle typeahead search for printable characters
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       e.stopPropagation();
 
-      // Add character to buffer
+      // Queued letters carry their original gap even when replay runs at once.
+      if (e.timeStamp - lastTypedAt >= TYPEAHEAD_DELAY) typeaheadBuffer = "";
+      lastTypedAt = e.timeStamp;
       typeaheadBuffer += e.key.toLowerCase();
 
       // Clear existing timeout
@@ -366,7 +369,8 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
       case " ":
         e.preventDefault();
         e.stopPropagation();
-        if (focusedItemIndex >= 0) {
+        // A key held from the opener must not choose the first item.
+        if (!e.repeat && focusedItemIndex >= 0) {
           items[focusedItemIndex].click();
         }
         break;
@@ -542,6 +546,13 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
     destroy,
     removeKeyboardHandlers,
     handleInitialFocus,
+    replayKeys(menuElement: HTMLElement, keys: readonly KeyboardEvent[], ownsFocus: () => boolean): void {
+      const handler = handlers.get(menuElement);
+      if (handler) keys.every(event => {
+        handler(event);
+        return ownsFocus();
+      });
+    },
     handleMenuKeydown,
     setupKeyboardHandlers,
     isTabNavigationActive,
