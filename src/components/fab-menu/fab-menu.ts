@@ -183,7 +183,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   // What the last open() of the menu presentation was called with
   let asked: [Event | undefined, "mouse" | "keyboard"] = [undefined, "keyboard"];
 
-  const pendingKeys = createPendingMenuKeys(button, () => close());
+  const pendingKeys = createPendingMenuKeys(button, event => close(event));
   const setOpened = (next: boolean) => {
     if (next === opened) return;
     opened = next;
@@ -397,7 +397,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     // Open from here on: the state and `open` are there when open() returns.
     // The menu is a lazy module, so its surface is shown when it has arrived.
     const loaded = loadMenu();
-    if (!menu) pendingKeys.start();
+    if (!settings.menu) pendingKeys.start();
     setOpened(true);
     void loaded.then((surface) => {
       // The module did not load: there is nothing to show
@@ -408,11 +408,11 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     });
   };
 
-  const close = () => {
+  const close = (event?: Event) => {
     if (!opened) return;
     if (presentation === "list") closeList(false);
     // The menu's `close` brings the state back with it
-    else if (menu?.isOpen()) menu.close();
+    else if (menu?.isOpen()) menu.close(event, event === undefined);
     // Closed before the surface arrived: it never will
     else setOpened(false);
   };

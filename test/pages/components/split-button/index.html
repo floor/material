@@ -79,8 +79,8 @@ scenario(states, {
 const interaction = section(main, "Interaction");
 scenario(interaction, {
   title: "Keys during the first open",
-  lookFor: "Throttle the network and reload. Focus the menu trigger and press Enter, then Down before the items appear. Reload and repeat with Escape.",
-  expected: "Down focuses Rename; Escape leaves the menu closed and focus on the trigger.",
+  lookFor: "Throttle the network and reload. Focus the trigger and press Enter, Down, then Enter before the items take focus. Repeat with Escape instead of the second Enter.",
+  expected: "The second Enter chooses Rename once. Escape closes the menu without choosing.",
   mount: (body) => { body.append(build("m", "ltr")); },
 });
 scenario(interaction, {

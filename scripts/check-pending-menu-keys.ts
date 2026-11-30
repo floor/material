@@ -30,6 +30,7 @@ const fixture = (mode: Mode): string => {
       const component = create({ ariaLabel: "Actions", text: "Action", presentation: "menu", items });
       component.on("${open}", () => events.push("open"));
       component.on("${close}", () => events.push("close"));
+      component.on("select", ({ value }) => events.push("select:" + value));
       mount.append(component.element);
       root = document;
     } else {
@@ -45,6 +46,7 @@ const fixture = (mode: Mode): string => {
       }
       host.addEventListener("open", () => events.push("open"));
       host.addEventListener("close", () => events.push("close"));
+      host.addEventListener("select", ({ detail }) => events.push("select:" + detail.value));
       mount.append(host);
       define();
       root = host.shadowRoot;
@@ -119,7 +121,9 @@ type Test = {
   name: string;
   keys: string[];
   active?: string;
-  cancel?: "Escape" | "Enter" | "Space" | "Tab" | "blur" | "pointer";
+  cancel?: "Escape" | "Tab" | "blur" | "pointer";
+  selected?: string;
+  held?: boolean;
   reopen?: boolean;
 };
 const cases: Test[] = [
@@ -130,18 +134,18 @@ const cases: Test[] = [
   { name: "Letters", keys: ["b", "i"], active: "birch" },
   { name: "Ordered navigation", keys: ["ArrowDown", "ArrowDown", "End", "ArrowUp"], active: "beta" },
   { name: "Escape", keys: ["ArrowDown"], cancel: "Escape" },
-  { name: "Enter toggles", keys: ["ArrowDown"], cancel: "Enter" },
-  { name: "Space toggles", keys: ["ArrowDown"], cancel: "Space" },
+  { name: "Enter chooses once", keys: ["ArrowDown", "Enter", "End", "Enter"], selected: "beta" },
+  { name: "Space chooses once", keys: ["b", "i", "Space"], selected: "birch" },
+  { name: "Held Enter crosses initial focus", keys: [], held: true },
   { name: "Tab", keys: ["ArrowDown"], cancel: "Tab", active: "outside" },
   { name: "Blur", keys: ["ArrowDown"], cancel: "blur", active: "outside" },
   { name: "Pointer outside", keys: ["ArrowDown"], cancel: "pointer" },
   { name: "Escape and reopen", keys: ["ArrowDown"], cancel: "Escape", reopen: true },
 ];
-const warmCase: Test = { name: "Warm", keys: [] };
-const count = 3 * 3 * cases.length + 1;
+const count = modes.length * 3 * cases.length;
 const failures: string[] = [];
 try {
-  for (const engine of [chromium, firefox, webkit]) {
+  for (const engine of [chromium, firefox, webkit].filter(engine => !process.env.MENU_TEST_ENGINE || engine.name() === process.env.MENU_TEST_ENGINE)) {
     const browser = await engine.launch();
     let passed = 0;
     try {
@@ -150,8 +154,8 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       for (const mode of modes) {
         const warm = mode === "split-element"; // Importing the element also imports the menu declaration's factory.
-        for (const delay of warm ? [0] : [0, 32, 64]) {
-          for (const test of warm ? [warmCase] : cases) {
+        for (const delay of [0, 32, 64]) {
+          for (const test of cases) {
             const id = String(next++);
             let release!: () => void;
             const ready = new Promise<void>(resolveReady => { release = resolveReady; });
@@ -161,35 +165,51 @@ try {
               errors.length = 0;
               await page.goto(new URL(`${id}/page.html?mode=${mode}`, server.url).href, { waitUntil: "commit" });
               await page.waitForFunction(() => window.readMenu?.()?.active === "opener", undefined, { timeout: 2500 });
-              await page.keyboard.press("Enter");
-              if (warm) {
-                await focus(page, "alpha");
-                await page.keyboard.press("ArrowDown");
-                await focus(page, "beta");
-                await page.keyboard.press("Escape");
-                await focus(page, "opener");
-                assert.deepEqual((await read(page)).events, ["open", "close"]);
-              } else {
-                assert.deepEqual(await read(page), { open: true, active: "opener", popup: false, events: ["open"] });
-                if (delay) await Bun.sleep(delay);
-                for (const key of test.keys) await page.keyboard.press(key);
-                if (test.cancel) {
-                  if (test.cancel === "blur") await page.locator("#outside").focus();
-                  else if (test.cancel === "pointer") await page.locator("#outside-pointer").click();
-                  else await page.keyboard.press(test.cancel);
-                  assert.deepEqual(await read(page), { open: false, active: test.reopen ? "opener" : (test.active ?? "opener"), popup: false, events: ["open", "close"] });
-                  if (test.reopen) await page.keyboard.press("Enter");
-                }
-                gate.release();
+              if (test.held) await page.keyboard.down("Enter");
+              else await page.keyboard.press("Enter");
+              const opening = await read(page);
+              assert.equal(opening.open, true);
+              assert.deepEqual(opening.events, ["open"]);
+              if (!warm) assert.deepEqual(opening, { open: true, active: "opener", popup: false, events: ["open"] });
+              if (delay) await Bun.sleep(delay);
+              if (test.held) await page.keyboard.down("Enter");
+              for (const key of test.keys) await page.keyboard.press(key);
+              if (test.cancel) {
+                if (test.cancel === "blur") await page.locator("#outside").focus();
+                else if (test.cancel === "pointer") await page.mouse.click(20, 20);
+                else await page.keyboard.press(test.cancel);
+                const closed = await read(page);
+                assert.equal(closed.open, false);
+                assert.equal(closed.active, test.reopen ? "opener" : (test.active ?? "opener"));
+                assert.deepEqual(closed.events, ["open", "close"]);
+                if (test.reopen) await page.keyboard.press("Enter");
+              }
+              gate.release();
+              if (!warm) {
                 await page.waitForFunction(() => window.menuModuleLoaded === true, undefined, { timeout: 2500 });
                 assert.equal(gate.requests, 1, "one menu request, including a reopen while it is pending");
-                if (test.cancel && !test.reopen) {
-                  await page.evaluate(() => new Promise(requestAnimationFrame));
-                  assert.deepEqual(await read(page), { open: false, active: test.active ?? "opener", popup: false, events: ["open", "close"] });
-                } else {
-                  await focus(page, test.active ?? "alpha");
-                  assert.deepEqual((await read(page)).events, test.reopen ? ["open", "close", "open"] : ["open"]);
+              }
+              if (test.held) {
+                await focus(page, "alpha");
+                for (const elapsed of [200, 400, 600]) {
+                  await Bun.sleep(elapsed === 200 ? 80 : 200);
+                  await page.keyboard.down("Enter");
                 }
+                assert.equal((await read(page)).active, "alpha");
+                assert.deepEqual((await read(page)).events, ["open"]);
+                await page.keyboard.up("Enter");
+                await page.keyboard.press("Enter");
+                await focus(page, "opener");
+                assert.deepEqual((await read(page)).events, ["open", "select:alpha", "close"]);
+              } else if ((test.cancel && !test.reopen) || test.selected) {
+                const expected = ["open", ...(test.selected ? ["select:" + test.selected] : []), "close"];
+                const active = test.active ?? "opener";
+                await focus(page, active);
+                await page.waitForFunction(() => window.readMenu?.()?.open === false, undefined, { timeout: 1800 });
+                assert.deepEqual((await read(page)).events, expected);
+              } else {
+                await focus(page, test.active ?? "alpha");
+                assert.deepEqual((await read(page)).events, test.reopen ? ["open", "close", "open"] : ["open"]);
               }
               assert.deepEqual(errors, []);
               passed++;
@@ -199,6 +219,7 @@ try {
               console.error(detail);
               failures.push(description);
             } finally {
+              if (test.held) await page.keyboard.up("Enter");
               gate.release();
               gates.delete(id);
             }

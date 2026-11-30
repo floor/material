@@ -243,7 +243,7 @@ const withController =
       itemElement.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          handleItemClick(e, item, index);
+          if (!e.repeat) handleItemClick(e, item, index);
         }
       });
 
@@ -506,6 +506,7 @@ const withController =
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
+    if (config.takePendingKeys) component.element.inert = false;
     tasks.clearTimeout(hideTimer);
     tasks.clearTimeout(removeTimer);
 
@@ -599,6 +600,10 @@ const withController =
     // Closed from here on. An open that had not shown the surface yet never
     // does.
     state.visible = false;
+    // Tab from the opener must skip the surface while its exit still paints.
+    if (config.takePendingKeys && !restoreFocus && event instanceof KeyboardEvent && event.key === "Tab") {
+      component.element.inert = true;
+    }
     stopInitialMount();
     tasks.clearTimeout(showTimer);
     tasks.clearTimeout(focusTimer);

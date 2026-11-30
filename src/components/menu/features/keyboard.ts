@@ -277,7 +277,7 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
     };
 
     // Handle typeahead search for printable characters
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       e.stopPropagation();
 
@@ -371,7 +371,8 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
       case " ":
         e.preventDefault();
         e.stopPropagation();
-        if (focusedItemIndex >= 0) {
+        // A key held from the opener must not choose the first item.
+        if (!e.repeat && focusedItemIndex >= 0) {
           items[focusedItemIndex].click();
         }
         break;

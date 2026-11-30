@@ -39,9 +39,7 @@ export const makeMenu = (config: SplitButtonConfig, trailing: HTMLElement, items
     },
     items,
   );
-  let loaded = false;
-  menu.whenReady(() => { loaded = true; });
-  menu.on("open", () => { if (!loaded) pending.start(); });
+  menu.on("open", pending.start);
   menu.on("close", pending.take);
   const { destroy } = menu;
   menu.destroy = () => {
