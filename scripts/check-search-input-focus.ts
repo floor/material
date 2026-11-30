@@ -204,7 +204,7 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
         ["Back", ".mtrl-search__leading-icon", "Shift+" + tab, "#before", "close"],
         ["Clear with auto-collapse off", ".mtrl-search__clear-button", tab, "#after", "off"],
         ["Clear then focus returns", ".mtrl-search__clear-button", tab, "#after", "return"],
-      ]) {
+      ] as const) {
         const label = `${engine} ${form} ${control}`;
         try {
           const input = await mount(page, {
@@ -215,15 +215,15 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
           await input.focus();
           await page.clock.runFor(50);
           assert.equal(await expanded(), "true", "view opens");
-          const start = page.locator(selector!);
+          const start = page.locator(selector);
           await start.focus();
           await page.clock.runFor(200);
           assert.ok(await start.evaluate(el => el.matches(":focus")), "focus stays on the control");
           assert.equal(await expanded(), "true", "focus moving inside keeps the view open past the delay");
-          const outside = page.locator(destination!);
-          await page.keyboard.press(direction!);
-          if (control === "Back" && await page.locator(".mtrl-search__surface").evaluate(el => el.matches(":focus-within") && el.getRootNode() instanceof ShadowRoot ? (el.getRootNode() as ShadowRoot).activeElement === el : el.ownerDocument.activeElement === el)) {
-            await page.keyboard.press(direction!);
+          const outside = page.locator(destination);
+          await page.keyboard.press(direction);
+          if (control === "Back" && await page.locator(".mtrl-search__surface").evaluate(el => el.matches(":focus"))) {
+            await page.keyboard.press(direction);
           }
           assert.ok(await outside.evaluate(el => el.matches(":focus")), "Tab reaches the outside button");
           if (policy === "return") await start.focus();

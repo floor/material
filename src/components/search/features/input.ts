@@ -2,7 +2,7 @@
 
 import type { SearchComponent } from "../types";
 import { SearchConfig, SearchStructure, SearchSuggestion, SearchViewMode } from "../types";
-import { SEARCH_CLASSES, SEARCH_EVENTS } from "../constants";
+import { SEARCH_CLASSES, SEARCH_EVENTS, SEARCH_VIEW_MODES } from "../constants";
 import { activeElementOf } from "../../../core/dom/focus";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 
@@ -47,7 +47,7 @@ interface InputHost {
   // withInput in the pipe.
   states: {
     expand: () => void;
-    collapse: () => void;
+    collapse: (restoreFocus?: boolean) => void;
     getState: () => string;
     isExpanded: () => boolean;
     // `SearchViewMode`, not `string`. The producer in features/states.ts
@@ -344,13 +344,9 @@ export const withInput =
       }
       emitEvent(SEARCH_EVENTS.BLUR, e);
 
-      // Auto-collapse on blur if configured (with delay for click handling)
-      if (config.collapseOnBlur !== false && component.states?.collapse) {
+      if (config.collapseOnBlur !== false && component.states.getViewMode() === SEARCH_VIEW_MODES.FULLSCREEN) {
         const delay = config.collapseDelay ?? 150;
         setTimeout(() => {
-          // Only once focus has left the search: moving to its own back or
-          // clear button, or a suggestion, closed the view under the person
-          // using it, so the keyboard could never reach them.
           const root = component.structure?.surface ?? input;
           if (!root.contains(activeElementOf(input))) {
             component.states.collapse();
@@ -358,6 +354,25 @@ export const withInput =
         }, delay);
       }
     });
+
+    const surface = component.structure?.surface;
+    if (surface && config.collapseOnBlur !== false) {
+      let collapseTimer: ReturnType<typeof setTimeout> | undefined;
+      const onFocusOut = (event: FocusEvent): void => {
+        if (component.states.getViewMode() !== SEARCH_VIEW_MODES.DOCKED ||
+            !component.states.isExpanded() || surface.contains(event.relatedTarget as Node | null)) return;
+        clearTimeout(collapseTimer);
+        collapseTimer = setTimeout(() => {
+          if (component.states.getViewMode() === SEARCH_VIEW_MODES.DOCKED &&
+              !surface.contains(activeElementOf(input))) component.states.collapse(false);
+        }, config.collapseDelay ?? 150);
+      };
+      surface.addEventListener("focusout", onFocusOut);
+      resources.add(() => {
+        clearTimeout(collapseTimer);
+        surface.removeEventListener("focusout", onFocusOut);
+      });
+    }
 
     // Keydown event - Enter to submit, Escape to clear/collapse
     input.addEventListener("keydown", (e: KeyboardEvent) => {
