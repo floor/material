@@ -4,8 +4,7 @@ import { BUTTON_GROUP_COMPRESSION_LIMIT } from "./constants";
 
 type Displacement = { width: number; left: number; right: number };
 type Neutral = Displacement & { iconRoom: number };
-const geometry = new Set(["width", "minWidth", "maxWidth", "inlineSize", "minInlineSize", "maxInlineSize",
-  "padding", "paddingLeft", "paddingRight", "paddingInline", "paddingInlineStart", "paddingInlineEnd", "flex", "flexBasis"]);
+const geometry = /^(?:width$|inlineSize$|(?:min|max)(?:Width|InlineSize)$|padding|flex)/;
 type Motion = { from: Displacement[]; to: Displacement[]; animations: Animation[]; frame: number };
 
 const zero = (): Displacement => ({ width: 0, left: 0, right: 0 });
@@ -54,8 +53,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   let resize: ResizeObserver | undefined;
   let mutation: MutationObserver | undefined;
   let constrained = false;
-  let fillSlot = false;
-  let constraint = 0;
+
   const slot = () => group.parentElement ?? shadowHost(group.getRootNode()) as HTMLElement | null;
   const measure = (nodes: HTMLElement[]): Neutral[] => nodes.map(button => {
     const style = view!.getComputedStyle(button);
@@ -98,6 +96,10 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
       right: blend(right, motion!.to[i].right, progress),
     }));
   };
+  const appOwnsGeometry = () => buttons.some(button => button.getAnimations().some(animation =>
+    !motion?.animations.includes(animation) && (animation.pending || animation.playState === "running") &&
+    (animation.effect as KeyframeEffect | null)?.getKeyframes().some(keyframe =>
+      Object.keys(keyframe).some(property => geometry.test(property)))));
   const start = (from: Displacement[], pressed: number | undefined) => {
     const style = view!.getComputedStyle(group);
     const to = targets(neutral, pressed, ratio, style.direction === "rtl");
@@ -122,7 +124,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     const paint = (time: number) => {
       if (motion !== stage) return;
       stage.frame = 0;
-      if (!group.isConnected) { cancel(); return; }
+      if (!group.isConnected || appOwnsGeometry()) { cancel(); return; }
       started ??= time;
       // Some engines start separate effects on different frames. Give all
       // effects one elapsed time, beginning at the first rendering callback.
@@ -144,16 +146,12 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
 
   const syncTwin = () => {
     if (!twin) return;
-    for (const name of ["class", "dir", "disabled", "data-density", "data-variant"]) {
-      const value = group.getAttribute(name);
-      if (value === null) twin.removeAttribute(name);
-      else twin.setAttribute(name, value);
-    }
+    twin.className = group.className;
+    twin.dir = group.dir;
     twin.style.cssText = group.style.cssText;
     Object.assign(twin.style, {
       position: "absolute", visibility: "hidden", pointerEvents: "none", insetBlockStart: "0", insetInlineStart: "0",
     });
-    if (constrained) twin.style.inlineSize = `${constraint}px`;
     if (resize) for (const child of twin.children) resize.unobserve(child);
     const children = buttons.map(button => button.cloneNode(true) as HTMLElement);
     for (const button of children) {
@@ -166,10 +164,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   const refresh = () => {
     if (!twin) return;
     if (!group.isConnected) { cancel(); return; }
-    if (constrained) {
-      const width = fillSlot ? slot()?.clientWidth ?? constraint : constraint;
-      twin.style.inlineSize = `${width}px`;
-    }
+    if (constrained) twin.style.inlineSize = `${group.getBoundingClientRect().width / effectiveZoom(group)}px`;
     const measured = measure([...twin.children] as HTMLElement[]);
     const unchanged = measured.every(({ width, left, right, iconRoom }, i) => {
       const previous = neutral[i];
@@ -202,19 +197,21 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     twin = group.cloneNode(false) as HTMLElement;
     twin.removeAttribute("id");
     twin.inert = true;
-    constraint = group.getBoundingClientRect().width / effectiveZoom(group);
-    const available = slot()?.clientWidth;
-    fillSlot = available !== undefined && Math.abs(available - constraint) < 1;
-    constrained = fillSlot || view!.getComputedStyle(group).display === "flex";
+    const width = group.getBoundingClientRect().width / effectiveZoom(group);
+    const parent = slot();
     if (typeof view!.ResizeObserver === "function") {
       resize = new view!.ResizeObserver(refresh);
       resize.observe(twin);
       resize.observe(group);
-      const parent = slot();
       if (parent) resize.observe(parent);
     }
     syncTwin();
     group.parentNode!.insertBefore(twin, group.nextSibling);
+    // Capture the live root width only if its layout slot constrains the
+    // unanimated copy. Intrinsic groups must remain free to grow on relabel.
+    constrained = Math.abs(twin.getBoundingClientRect().width / effectiveZoom(twin) - width) > 0.5 ||
+      (view!.getComputedStyle(group).display === "flex" && width === parent?.clientWidth);
+    if (constrained) twin.style.inlineSize = `${width}px`;
     mutation = new view!.MutationObserver(refreshContent);
     mutation.observe(group, {
       attributes: true, attributeFilter: ["class", "style", "dir", "disabled", "data-density", "data-variant"],
@@ -226,12 +223,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   return {
     press(index: number, event: PointerEvent) {
       if (!view || event.button !== 0 || !group.isConnected || typeof buttons[index].animate !== "function") return;
-      // A running app animation can already own these dimensions.
-      const appOwnsGeometry = buttons.some(button => button.getAnimations().some(animation =>
-        !motion?.animations.includes(animation) && (animation.pending || animation.playState === "running") &&
-        (animation.effect as KeyframeEffect | null)?.getKeyframes().some(keyframe =>
-          Object.keys(keyframe).some(property => geometry.has(property)))));
-      if (appOwnsGeometry) { cancel(); return; }
+      if (appOwnsGeometry()) { cancel(); return; }
       if (!twin && !begin()) return;
       pointers.delete(event.pointerId);
       pointers.set(event.pointerId, index);

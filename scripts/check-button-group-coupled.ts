@@ -9,8 +9,10 @@ const wideFont = "d09GMgABAAAAAAFgAAoAAAAAAtgAAAEZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAA
 const fixture = `<!doctype html><html lang="en" data-theme="baseline">
 <link rel="stylesheet" href="/dist/styles.css"><main></main>
 <style>
-  main { width: 850px }
+  main { box-sizing: content-box; width: 850px; padding-inline: 22px }
   main > .mtrl-button-group--equal-width { display: flex; width: 100% }
+  main > .mtrl-button-group--equal-width[data-half] { width: 50%; min-width: 0 }
+  main > m-button-group[equal-width] { display: block !important; box-sizing: content-box; padding-inline: 24px }
   main.delayed-font .mtrl-button__text { font-family: "Wide Fixture", sans-serif }
 </style>
 <script type="module">
@@ -20,7 +22,7 @@ import "/dist/elements/css/icon-button.js";
 import { defineButtonGroup } from "/dist/elements/button-group.js";
 const labels = ["Bold", "Italic", "Underline"];
 const main = document.querySelector("main");
-let root, buttons, control, component, reference, trace = [], tick;
+let root, buttons, control, component, reference, appAnimation, trace = [], tick;
 const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
 const read = () => ({ width: root.getBoundingClientRect().width,
   buttons: buttons.map(button => {
@@ -57,19 +59,30 @@ window.groupFixture = {
       main.append(root);
     } else {
       defineButtonGroup();
-      const host = document.createElement("m-button-group");
-      host.setAttribute("size", options.size || "l");
-      host.toggleAttribute("equal-width", !!options.equal);
-      host.innerHTML = labels.map(label => '<m-button-group-item>' + label + '</m-button-group-item>').join("");
-      main.append(host);
-      root = host.shadowRoot.querySelector(".mtrl-button-group");
+      const makeGroup = () => {
+        const host = document.createElement("m-button-group");
+        host.setAttribute("size", options.size || "l");
+        host.toggleAttribute("equal-width", !!options.equal);
+        host.innerHTML = labels.map(label => '<m-button-group-item>' + label + '</m-button-group-item>').join("");
+        main.append(host);
+        if (options.equal) {
+          const style = document.createElement("style");
+          style.textContent = ".mtrl-button-group--equal-width { display: flex; width: 100% }";
+          host.shadowRoot.append(style);
+        }
+        return host.shadowRoot.querySelector(".mtrl-button-group");
+      };
+      root = makeGroup();
+      if (options.control) control = makeGroup();
     }
+    root.toggleAttribute("data-half", !!options.half);
     buttons = [...root.querySelectorAll("button")];
     if (options.control) {
-      control = reference.element;
+      if (mode === "factory") control = reference.element;
+      control.toggleAttribute("data-half", !!options.half);
       control.style.visibility = "hidden";
       control.style.setProperty("--mtrl-button-group-resize-duration", "0ms");
-      main.append(control);
+      if (mode === "factory") main.append(control);
     }
     return read();
   },
@@ -111,6 +124,16 @@ window.groupFixture = {
     void button.offsetWidth;
     button.style.width = "190px";
   },
+  startAppAnimation() {
+    const button = buttons[0];
+    const from = button.getBoundingClientRect().width;
+    appAnimation = button.animate([{ width: from + "px" }, { width: "250px" }], { duration: 600, fill: "both" });
+  },
+  appAnimationWidth() {
+    const timing = appAnimation.effect.getComputedTiming();
+    const [from, to] = appAnimation.effect.getKeyframes().map(keyframe => parseFloat(keyframe.width));
+    return { expected: from + (to - from) * timing.progress, actual: buttons[0].getBoundingClientRect().width };
+  },
   callerWidthState() {
     return { style: buttons[0].style.transition, width: buttons[0].style.width,
       running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "width" && animation.playState === "running") };
@@ -133,7 +156,7 @@ window.groupFixture = {
 type Box = { left: number; width: number; clip: number; iconRoom: number | null };
 type Reading = { width: number; buttons: Box[] };
 type Frame = Reading & { phase: string; time: number; index: number };
-type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean };
+type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; half?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean };
 declare global {
   interface Window { groupFixture: {
     mount(mode: string, options: Setup): Reading;
@@ -145,6 +168,8 @@ declare global {
     caller(): void;
     callerState(): { style: string; running: boolean };
     callerWidth(): void;
+    startAppAnimation(): void;
+    appAnimationWidth(): { expected: number; actual: number };
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; measurementCopies: number };
@@ -229,6 +254,17 @@ async function callerWidth(page: Page): Promise<void> {
   assert.deepEqual(after, before, "an app's width transition owns its dimensions for this press");
 }
 
+async function appAnimationDuringRelease(page: Page, mode: string): Promise<void> {
+  await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
+  await press(page, 0);
+  await Bun.sleep(170);
+  await page.mouse.up();
+  await page.evaluate(() => window.groupFixture.startAppAnimation());
+  await Bun.sleep(100);
+  const { expected, actual } = await page.evaluate(() => window.groupFixture.appAnimationWidth());
+  assert.ok(Math.abs(expected - actual) <= 0.5, `the app's animation paints at ${actual}px, expected ${expected}px`);
+}
+
 async function overlappingPointers(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: "reduce" });
   try {
@@ -249,9 +285,10 @@ async function overlappingPointers(page: Page): Promise<void> {
   } finally { await page.emulateMedia({ reducedMotion: "no-preference" }); }
 }
 
-async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void> {
-  const before = await page.evaluate(kind =>
-    window.groupFixture.mount("factory", { equal: kind === "resize", control: true, font: kind === "font", icon: kind === "density", size: kind === "density" ? "s" : "l" }), kind);
+async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-family" | "resize" | "density", half = false, mode = "factory"): Promise<void> {
+  const before = await page.evaluate(({ kind, half, mode }) =>
+    window.groupFixture.mount(mode, { half, equal: kind === "resize", control: true, font: kind === "font",
+      icon: kind === "density", size: kind === "density" ? "s" : half ? "s" : "l" }), { kind, half, mode });
   await press(page, 0);
   await Bun.sleep(170);
   await page.mouse.up();
@@ -288,6 +325,9 @@ try {
       await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
       await check("caller opacity", () => callerMotion(page));
       await check("caller width", () => callerWidth(page));
+      for (const mode of ["factory", "element"]) {
+        await check(mode + " app width animation started during release", () => appAnimationDuringRelease(page, mode));
+      }
       await check("multiple pointers, reduced motion", () => overlappingPointers(page));
       for (const size of ["xs", "s", "m", "xl"]) {
         await check(size + " motion", () => rapid(page, "factory", { size }, 16));
@@ -302,6 +342,8 @@ try {
       for (const kind of ["label", "font", "font-family", "resize", "density"] as const) {
         await check(kind + " during release", () => measureChangedLayout(page, kind));
       }
+      await check("percentage width during release", () => measureChangedLayout(page, "resize", true));
+      await check("padded host during release", () => measureChangedLayout(page, "resize", false, "element"));
       if (engine === chromium) {
         await check("6× CPU throttling", async () => {
           const session = await page.context().newCDPSession(page);
@@ -311,7 +353,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 30 : 29} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 34 : 33} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }

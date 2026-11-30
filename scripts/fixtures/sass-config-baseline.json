@@ -64,7 +64,7 @@
     "components/button-group/config.js": "4e13b2b7ba002671b6529796d674eb5f5d2c4c711cf71493dea129b72ad38df7",
     "components/button-group/constants.js": "8adc799e5ad72e9006d4c358422bff62d38afd8176d8de9514ae87d22496ee08",
     "components/button-group/index.js": "c4a762fd1dedc91c216d699063f70cdfaa0ff460bedb23f12248cbe4cefb8597",
-    "components/button-group/press-motion.js": "f70644e6c7c2263dcfb906fafeb00d999094ae71e2cb86e602bf21ed2252a38b",
+    "components/button-group/press-motion.js": "55080da1373fb3e02aa844088a25f2289610b4d220a66b993d48ec5d882a3d43",
     "components/button/api.js": "2c1486959252d72b6ccd2d29c634ef4af8530013b8a3b431c62039eab678e684",
     "components/button/button.js": "d2ac859e7cb1778edb2515eabe9c948329b5c76c22d083229048c1c2dacd23b0",
     "components/button/compose.js": "7479a94d533fc4a2c912dc182f626354987c6dfe0632297ffbe3986953c8b045",
