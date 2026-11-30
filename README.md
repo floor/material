@@ -1066,6 +1066,9 @@ The zero-margin 560 px card leaves 320 px for the main pane. Set outer padding t
 `--mtrl-scaffold-margin-leading` and `--mtrl-scaffold-margin-trailing`. These properties cascade.
 The frame hooks are private. A pane that does not fit is hidden until selected or given room.
 
+After a plain append, `getSize()` and `getVisible()` resolve the factory's custom widths in the same task.
+A pane request does too. A DOM box read on its own can be stale until the first ResizeObserver callback.
+
 The factory, element properties and adapters use `twoPaneMinWidth` and `fixedPaneWidth`.
 Both accept whole pixels from 1 to 10,000. Clearing an option restores its default. The
 size class still describes the frame, and `panechange` reports changes in visible panes.
