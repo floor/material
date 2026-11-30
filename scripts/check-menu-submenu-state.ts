@@ -10,7 +10,6 @@ const html = `<!doctype html><html data-theme="baseline" data-theme-mode="light"
 <style>
 body { margin: 0; background:#fff; }
 #opener {position:fixed;left:448px;top:24px}
-.mtrl-menu { transition:none !important; }
 </style>
 <button id="opener">Actions</button><main></main><script type="module">
 import {createMenu} from "/dist/components/menu/index.js";
