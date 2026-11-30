@@ -34,7 +34,7 @@ const COMMANDS = [
   "timepicker-element-motion:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-group-coupled:check",
-  "forced-colors-edges:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
+  "forced-colors-edges:check", "forced-colors-state:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
   "ripple-zoom:check",
   // On the nightly run only.
   "matrix:determinism",
