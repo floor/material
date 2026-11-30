@@ -15,6 +15,11 @@ const parts: Record<Kind, string> = {
   checkbox: ".mtrl-checkbox__icon",
   switch: ".mtrl-switch__thumb",
 };
+const labels: Record<Kind, string> = {
+  radios: ".mtrl-radios__text",
+  checkbox: ".mtrl-checkbox__label",
+  switch: ".mtrl-switch__label",
+};
 assert(await Bun.file(resolve(dist, "styles.css")).exists(), "run bun run build first");
 
 const server = Bun.serve({
@@ -100,7 +105,10 @@ async function sample(page: Page, box: Box, track: Box | null, checked: boolean)
       ? Array.from({ length: 7 }, (_, i) => pixel(track.x - 7 + i, track.y + track.height / 2))
       : Array.from({ length: 10 }, (_, i) => pixel(x - 26 + i, y));
     const trackFill = track && pixel(track.x + (checked ? 10 : track.width - 10), track.y + track.height / 2);
-    return { colours, ink, disabled, background, selectedInk, ring, trackFill };
+    const outline = track ?? box;
+    const middle = outline.x + outline.width / 2;
+    const edge = [pixel(middle, outline.y + 0.5), pixel(middle, outline.y + 1.5)];
+    return { colours, edge, ink, disabled, background, selectedInk, ring, trackFill };
   }, { box, track, checked, png: shot.toString("base64") });
 }
 
@@ -150,6 +158,21 @@ async function check(page: Page, kind: Kind, surface: Surface, state: string, di
     assert(box, "the state mark has a box");
     const checked = state === "on";
     const paint = await sample(page, box, track, checked);
+    if (disabled) {
+      assert(paint.edge.includes(paint.colours.disabled), `the disabled edge must use GrayText: ${paint.edge}`);
+    }
+    if (state === "off" && !disabled && mode === "rest") {
+      assert(paint.edge.some(pixel => pixel !== paint.colours.disabled && pixel !== paint.colours.canvas),
+        `the enabled off edge must differ from the disabled edge and Canvas: ${paint.edge}`);
+    }
+    if (disabled || state === "off") {
+      const name = row.locator(labels[kind]);
+      const label = await name.evaluate(node => ({
+        colour: getComputedStyle(node).color,
+        gray: getComputedStyle(document.getElementById("disabled")!).backgroundColor,
+      }));
+      assert.equal(label.colour === label.gray, disabled, "only the disabled label uses GrayText");
+    }
     if (track) {
       assert.equal(box.width, mode === "pressed" ? 28 : checked ? 24 : 16, "switch handle width");
       const selected = checked && !disabled;

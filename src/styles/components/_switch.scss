@@ -367,6 +367,10 @@ $component: '#{base.$prefix}-switch';
       .#{$component}__thumb-icon:not(.#{$component}__thumb-icon--unselected) { color: Highlight; }
     }
 
+    &--disabled {
+      .#{$component}__label, .#{$component}__helper { color: GrayText; }
+    }
+
     &--disabled, &--disabled.#{$component}--checked {
       .#{$component}__track {
         border-color: GrayText;

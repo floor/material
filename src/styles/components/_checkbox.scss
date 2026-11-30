@@ -251,6 +251,11 @@ $component: '#{base.$prefix}-checkbox';
     &.#{$component}--indeterminate .#{$component}__icon::after { background-color: CanvasText; }
 
     &--disabled {
+      .#{$component}__icon,
+      .#{$component}__input:checked ~ .#{$component}__icon,
+      &.#{$component}--indeterminate .#{$component}__icon { border-color: GrayText; }
+
+      .#{$component}__label { color: GrayText; }
       .#{$component}__icon svg { fill: GrayText; }
       &.#{$component}--indeterminate .#{$component}__icon::after { background-color: GrayText; }
     }
