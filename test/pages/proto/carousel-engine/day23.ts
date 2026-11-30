@@ -5,6 +5,10 @@
 // press that stops, RTL and zoom.
 import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "playwright";
 
+const watchdog = setTimeout(() => {
+  console.error(`${import.meta.file} exceeded its 8-minute wall clock`);
+  process.exit(3);
+}, 8 * 60_000);
 const url = process.env.PROTO_URL ?? "http://127.0.0.1:4799/";
 let server: ReturnType<typeof Bun.spawn> | null = null;
 if (!process.env.PROTO_URL) {
@@ -30,7 +34,11 @@ const number = async (page: Page, pattern: RegExp): Promise<number> => Number(pa
 
 async function open(browser: Browser, options: { count?: number; loop?: boolean; zoom?: number; rtl?: boolean } = {}): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 900, height: 800 } });
+  context.setDefaultTimeout(15000);
+  context.setDefaultNavigationTimeout(20000);
   const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(20000);
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.selectOption("#count", String(options.count ?? 20));
   await page.evaluate(() => {
@@ -174,6 +182,7 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
   }
 }
 
+clearTimeout(watchdog);
 server?.kill();
 const perEngine = checked / 3;
 console.log(`day23: ${checked - failures.length}/${checked} cases passed (${perEngine} per engine x 3)`);

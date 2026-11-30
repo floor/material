@@ -7,6 +7,10 @@
 // beside it.
 import { chromium, firefox, webkit, type BrowserType, type Page } from "playwright";
 
+const watchdog = setTimeout(() => {
+  console.error(`${import.meta.file} exceeded its 8-minute wall clock`);
+  process.exit(3);
+}, 8 * 60_000);
 const url = process.env.PROTO_URL ?? "http://127.0.0.1:4799/";
 let server: ReturnType<typeof Bun.spawn> | null = null;
 if (!process.env.PROTO_URL) {
@@ -31,7 +35,11 @@ const readout = (page: Page) => page.evaluate(() => document.getElementById("eng
 
 const open = async (browser: Awaited<ReturnType<BrowserType["launch"]>>): Promise<Page> => {
   const context = await browser.newContext({ viewport: { width: 900, height: 900 } });
+  context.setDefaultTimeout(15000);
+  context.setDefaultNavigationTimeout(20000);
   const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(20000);
   const errors: string[] = [];
   page.on("pageerror", (error) => { errors.push(error.message); failures.push({ engine: "page", case: "error", detail: error.message }); });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -410,6 +418,7 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
   }
 }
 
+clearTimeout(watchdog);
 server?.kill();
 console.log(`gestures: ${checked - failures.length}/${checked} cases passed`);
 if (failures.length) {
