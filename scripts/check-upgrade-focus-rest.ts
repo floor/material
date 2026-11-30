@@ -38,7 +38,7 @@ async function mount(page: Page, component: string, markup: string) {
     <input id="before"><main>${markup}</main><input id="after">
     <script type="module">
     import "/dist/elements/css/${component}.js";
-    import { define${cases.find(([name]) => name === component)?.[1]} as define } from "/dist/elements/${component}.js";
+    import { define${cases.find(([name]) => name === component)![1]} as define } from "/dist/elements/${component}.js";
     window.upgradeSubject = define;
     </script>`);
   await page.waitForFunction(() => "upgradeSubject" in window);
@@ -287,6 +287,25 @@ try {
         await upgrade(page);
         assert.equal((await read(page, upper)).target, true);
       });
+
+      for (const slotted of [false, true]) {
+        await check(`button in a ${slotted ? "slotted" : "nested"} focus scope`, async page => {
+          const button = cases[4];
+          const template = slotted ? "<slot></slot>" : markup(button);
+          const children = slotted ? markup(button) : "";
+          await mount(page, "button", `<div id="scope"><template shadowrootmode="open">${template}</template>${children}</div>`);
+          const host = page.locator("m-button#subject");
+          const activeInRoot = () => host.evaluate(element =>
+            element.shadowRoot!.activeElement?.matches(":focus-visible") ?? false);
+          await page.locator("#before").focus();
+          await page.keyboard.press(name === "webkit" ? "Alt+Tab" : "Tab");
+          assert(await activeInRoot(), "keyboard focus entered the declared control");
+          await upgrade(page);
+          assert(await activeInRoot(), "keyboard focus remained in the same scope");
+          await page.keyboard.press(name === "webkit" ? "Alt+Tab" : "Tab");
+          assert.equal(await page.evaluate(() => document.activeElement?.id), "after");
+        });
+      }
 
       await check("two buttons defined in the same task", async page => {
         const button = cases[4];
