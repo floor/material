@@ -90,9 +90,8 @@ cases.push({
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
 
-// The two rows m3.material.io adds and Compose has no token for: the menu
-// icon's optical offset when unselected, and the layer a selected trailing
-// half carries without changing colour.
+// The website specifies the closed chevron offset. Compose supplies the
+// opacity of the checked trailing layer over the unchanged container tone.
 for (const size of SIZES) {
   cases.push({
     id: `chevron offset/${size}`,
@@ -112,8 +111,8 @@ for (const size of SIZES) {
       button.element.querySelector<HTMLElement>(".mtrl-split-button__trailing")?.click();
     },
     config: { variant: "filled", size },
-    parts: [{ name: "trailing layer", selector: ".mtrl-split-button__trailing", pseudo: "::before" }],
-    properties: ["opacity", "backgroundColor"],
+    parts: [{ name: "trailing layer", selector: ".mtrl-split-button__trailing" }],
+    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage"],
   });
 }
 
