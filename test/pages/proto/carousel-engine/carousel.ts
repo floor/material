@@ -392,20 +392,24 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     engine.cancel();
     const start = engine.position;
     const finiteEnd = options.loop ? Number.MAX_SAFE_INTEGER : finiteMax;
-    let landingPosition: number | null = null;
-    if (Math.abs(hand) >= 1 || true) {
-      const projected = start + Math.sign(hand) * flingDistance(Math.abs(hand));
-      let target = landing(start, projected, hand);
-      if (options.loop) {
-        const current = mod(start, lap);
-        const wanted = mod(target, lap);
-        const half = lap / 2;
-        const delta = wanted - current > half ? wanted - current - lap : current - wanted > half ? wanted - current + lap : wanted - current;
-        landingPosition = start + delta;
-      } else {
-        target = Math.max(0, Math.min(finiteMax, target));
-        landingPosition = target;
-      }
+    const projected = start + Math.sign(hand) * flingDistance(Math.abs(hand));
+    const target = landing(start, projected, hand);
+    let landingPosition: number;
+    if (options.loop) {
+      const current = mod(start, lap);
+      const wanted = mod(target, lap);
+      const half = lap / 2;
+      const delta = wanted - current > half ? wanted - current - lap : current - wanted > half ? wanted - current + lap : wanted - current;
+      landingPosition = start + delta;
+    } else {
+      landingPosition = Math.max(0, Math.min(finiteMax, target));
+    }
+    // Reduced motion: the landing is written, no frames run.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      releasePending = false;
+      lastRelease = landingPosition;
+      engine.jump(landingPosition);
+      return;
     }
     const motion = release({ position: start, velocity: hand, landing: landingPosition, end: finiteEnd });
     lastRelease = start;
@@ -415,12 +419,19 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       if (!container.isConnected) return;
       if (frameStart === null) frameStart = now;
       const t = Math.max(0, (now - frameStart) / 1000 + 0.016);
+      // The file's own end: write the landing once with the idle phase and
+      // stop. Nothing at the end is a paint, not a missing frame.
+      if (t >= motion.duration) {
+        lastRelease = motion.at(motion.duration);
+        paint(lastRelease, 0, "idle");
+        return;
+      }
       const x = motion.at(t);
       const epsilon = 1e-3;
       const v = (motion.at(t + epsilon) - motion.at(t - epsilon)) / (2 * epsilon);
       lastRelease = x;
       paint(x, v, motion.kind === "settle" ? "settle" : "decay");
-      if (t < motion.duration) releaseFrame = showFrame("driver", step);
+      releaseFrame = showFrame("driver", step);
     };
     releaseFrame = showFrame("driver", step);
   });
@@ -437,6 +448,9 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     width = Math.max(1, container.clientWidth);
     strategy = createStrategy(multiBrowseKeylines(width, preferred, gap, strategyCount, rules), width, gap, padding, padding);
     unit = strategy.itemSize + strategy.gap;
+    // The pitch is published for the case files: no magic number, no
+    // inference through a motion a loaded machine could delay.
+    container.dataset.unit = String(unit);
     lap = count * unit;
     finiteMax = Math.max(0, maxScrollOffset(strategy, strategyCount));
     offsetAtStart = -snapPositionOffset(strategy, 0, strategyCount);
@@ -447,7 +461,10 @@ export const createProtoCarousel = (options: ProtoOptions) => {
   };
   // The observer defers the rebuild by a frame: writing layout inside its
   // callback is what the browser reports as an undelivered notification loop.
-  new ResizeObserver(() => requestAnimationFrame(rebuild)).observe(container);
+  // A layout change is one of the ways out: the release stops first, at the
+  // position it last wrote, and the rebuild repaints that (one pitch no longer
+  // writes into another).
+  new ResizeObserver(() => requestAnimationFrame(() => { stopRelease(); rebuild(); })).observe(container);
   paint(0, 0, "idle");
 
   return {
