@@ -89,7 +89,7 @@ export function createDatePickerShell<M extends string = "single">(
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
-  let opened = false, destroyed = false, navigationRequested = false, readOnly = false;
+  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, keyModality = false, escapeHeld = false;
   // While it is open: a modal picker's place among the open modals (Escape is
   // a key press handled there, for the topmost one), and for a docked one the
   // marker that tells the click that opened it from every later one
@@ -156,7 +156,7 @@ export function createDatePickerShell<M extends string = "single">(
   };
   const close = (restoreFocus = true) => {
     if (!opened) return;
-    opened = false; release();
+    opened = false; escapeHeld = false; release();
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     hideSurface();
     resetDraft();
@@ -164,10 +164,20 @@ export function createDatePickerShell<M extends string = "single">(
     if (restoreFocus && returnFocus?.isConnected) returnFocus.focus();
     if (!destroyed) base.emit("close", { value: getValue() });
   };
+  const escapeOrClose = () => {
+    if (escapeHeld) return;
+    if (!state.inputMode && state.variant !== "fullscreen" && state.currentView !== "day") {
+      escapeHeld = true;
+      const action = modal || state.currentView === "year" ? "year" : "month";
+      state.currentView = "day";
+      renderSurface(false, action);
+    } else close();
+  };
   const open = () => {
     if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
-    opened = true; release();
-    guard = modal ? onModalEscape(dialog, () => close()) : eventsFrom(dialog);
+    opened = true; escapeHeld = false; release();
+    if (keyModality) delete dialog.dataset.pointer; else dialog.dataset.pointer = "";
+    guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
     let initial = committed ?? today;
     if (state.minDate && initial < state.minDate) initial = state.minDate;
@@ -212,18 +222,28 @@ export function createDatePickerShell<M extends string = "single">(
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
+  const onPointerDown = () => {
+    keyModality = false;
+    dialog.dataset.pointer = "";
+  };
   const onClick = (event: MouseEvent) => {
     if (destroyed || base.disabled.isDisabled()) return;
+    if (event.detail > 0) { keyModality = false; dialog.dataset.pointer = ""; }
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
     if (!target || !base.element.contains(target) || target.hasAttribute('disabled')) return;
     // The calendar's own buttons stop their click at the dialog; this is the
     // trigger's open/close.
     if (target.dataset.action === "open" && !dialog.contains(target)) { opened ? close() : open(); }
   };
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === "Escape") escapeHeld = false;
+  };
   const onKey = (event: KeyboardEvent) => {
+    keyModality = true;
+    delete dialog.dataset.pointer;
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); return; }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) {
       const elements = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled)'));
       const first = elements[0], last = elements.at(-1);
@@ -241,23 +261,28 @@ export function createDatePickerShell<M extends string = "single">(
     if (!modal && event.target instanceof Node && !event.composedPath().includes(base.element)) close(false);
     if (modal && event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close(); }
   };
-  const onDialogClick = (event: MouseEvent) => { clickSurface(event); onOutside(event); event.stopPropagation(); };
+  const onDialogClick = (event: MouseEvent) => {
+    if (event.detail > 0) { keyModality = false; dialog.dataset.pointer = ""; }
+    clickSurface(event); onOutside(event); event.stopPropagation();
+  };
   const onInputClick = () => { if (modal) open(); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
     // Use the destination so moving between days cannot close the popup mid-click.
     if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && !base.element.contains(event.relatedTarget)) close(false);
   };
-  const listeners: [EventTarget, string, EventListener][] = [
+  const listeners: [EventTarget, string, EventListener, boolean?][] = [
+    [base.element, "pointerdown", onPointerDown as EventListener, true],
     [base.element, "click", onClick as EventListener],
     [base.element, "keydown", onKey as EventListener],
     [base.element, "focusout", onFocusOut as EventListener],
     [dialog, "click", onDialogClick as EventListener],
     [input, "change", onInputChange],
     [input, "click", onInputClick],
+    [doc, "keyup", onKeyUp as EventListener, true],
     [doc, "click", onOutside as EventListener],
   ];
-  for (const [el, ev, fn] of listeners) el.addEventListener(ev, fn);
+  for (const [el, ev, fn, cap] of listeners) el.addEventListener(ev, fn, cap);
   // The entry's surface: the calendar, or the stand-in that imports it. The
   // tuple is the surface's whole runtime contract, so a stand-in forwards
   // without this shell knowing which it holds.
@@ -292,7 +317,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (destroyed) return;
     destroyed = true; close();
     destroySurface();
-    for (const [el, ev, fn] of listeners) el.removeEventListener(ev, fn);
+    for (const [el, ev, fn, cap] of listeners) el.removeEventListener(ev, fn, cap);
     base.lifecycle.destroy();
   };
   const showView = (v: DatePickerView) => () => { state.currentView = v; state.inputMode = false; renderSurface(); };
@@ -302,7 +327,12 @@ export function createDatePickerShell<M extends string = "single">(
   };
   // Month steps start from a first of the month, where no clamp can bite, so
   // the constructor's own month rollover replaces the helper it would pull.
-  const stepMonth = (d: number) => nav(() => setDisplayDate(new Date(state.currentYear, state.currentMonth + d, 1)));
+  const stepMonth = (d: number) => nav(() => {
+    const next = new Date(0);
+    next.setFullYear(state.currentYear, state.currentMonth + d, 1);
+    next.setHours(0, 0, 0, 0);
+    setDisplayDate(next);
+  });
   const api = withAPI({
     element: base.element, input, getClass: base.getClass,
     disabled: { enable: () => setDisabled(false), disable: () => setDisabled(true), isDisabled: () => base.disabled.isDisabled() }, lifecycle: { destroy }, destroy,
