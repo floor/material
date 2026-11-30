@@ -108,7 +108,7 @@ type EnterCase = {
   external?: boolean;
   cancel?: "input" | "form" | "window" | "button";
   synthetic?: "composing" | "ordinary";
-  expected?: { clicks?: string[]; submit: Submission };
+  expected?: { clicks?: string[]; submit?: Submission };
 };
 
 const withButton = { clicks: ["send"], submit: { submitter: "send", query: "Ada", intent: "send" } };
@@ -117,6 +117,11 @@ const implicitCases: EnterCase[] = [
   { name: "one field activates the native default button", markup: field + button, expected: withButton },
   { name: "several fields still activate the default button", markup: field + '<input name="other">' + button, expected: withButton },
   { name: "one field can submit without a button", markup: field, expected: withoutButton },
+  { name: "buttonless submit works with a control named elements", markup: field + '<input name="elements" type="hidden">', expected: withoutButton },
+  { name: "an image input can be the first submitter", markup: field + '<input id="image" type="image" alt="Send">' + button,
+    expected: { clicks: ["image"], submit: { submitter: "image", query: "Ada", intent: null } } },
+  { name: "a default button still runs constraint validation", markup: field.replace('name="query"', 'name="query" type="email"') + button,
+    expected: { clicks: ["send"] } },
   { name: "a second native field blocks buttonless submission", markup: field + '<input name="other">' },
   { name: "a second custom field blocks buttonless submission", markup: field + '<m-text-field></m-text-field>' },
   { name: "hidden and textarea controls do not block buttonless submission", markup: field + '<input type="hidden"><textarea></textarea><m-text-field type="multiline"></m-text-field>', expected: withoutButton },
@@ -172,7 +177,7 @@ async function checkEnter(page: Page, row: EnterCase): Promise<void> {
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
   const result = await combined.jsonValue();
   assert.equal(result.keydowns, 1);
-  assert.deepEqual(result.submissions, row.expected ? [row.expected.submit] : []);
+  assert.deepEqual(result.submissions, row.expected?.submit ? [row.expected.submit] : []);
   assert.deepEqual(result.clicks, row.cancel === "button" ? ["send"] : row.expected?.clicks ?? []);
   if (row.name.startsWith("Enter on textarea")) assert.match(await keyTarget.inputValue(), /\n/);
 }
@@ -196,6 +201,24 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   };
   try {
     for (const row of implicitCases) await check(row.name, page => checkEnter(page, row));
+    if (name === "chromium") await check("trusted IME Enter leaves the form alone", async page => {
+      await setup(page, field + button);
+      const trace = await page.evaluateHandle(() => {
+        const events: Array<{ composing: boolean; trusted: boolean }> = [];
+        const result = { events, submits: 0 };
+        document.addEventListener("keydown", event => {
+          if (event.key === "Enter") events.push({ composing: event.isComposing, trusted: event.isTrusted });
+        });
+        document.querySelector("form")!.addEventListener("submit", event => { event.preventDefault(); result.submits++; });
+        return result;
+      });
+      await page.locator("#field input").focus();
+      const session = await page.context().newCDPSession(page);
+      await session.send("Input.imeSetComposition", { text: "あ", selectionStart: 1, selectionEnd: 1 });
+      await page.keyboard.press("Enter");
+      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
+      assert.deepEqual(await trace.jsonValue(), { events: [{ composing: true, trusted: true }], submits: 0 });
+    });
     await check("barred malformed email clears mirrored validity and keeps its value", async page => {
       const errors: Error[] = [];
       page.on("pageerror", error => errors.push(error));

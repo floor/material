@@ -29,6 +29,7 @@ import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { activateDefaultSubmitButton } from "./form-button";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
@@ -78,6 +79,23 @@ const inputAttribute =
     if (v === null || v === false) c.removeAttribute(name);
     else c.setAttribute(name, v === true ? "" : String(v));
   };
+
+// HTML counts these input types for implicit submission without a button.
+const blockingTypes = new Set(["text", "search", "tel", "url", "email", "password", "date", "month", "week", "time", "datetime-local", "number"]);
+const textInputs = new WeakMap<Element, HTMLInputElement | HTMLTextAreaElement>();
+
+const submitOnEnter = (form: HTMLFormElement): void => {
+  if (activateDefaultSubmitButton(form)) return;
+  // Named controls can shadow form.elements. The collection includes associated
+  // controls outside the form and counts even fields with no name.
+  const controls = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements")!.get!.call(form) as HTMLFormControlsCollection;
+  let blockers = 0;
+  for (const control of controls) {
+    const input = textInputs.get(control) ?? control as HTMLInputElement;
+    if (input.localName === "input" && blockingTypes.has(input.type) && ++blockers > 1) return;
+  }
+  HTMLFormElement.prototype.requestSubmit.call(form);
+};
 
 const textFieldSpec = {
   name: "text-field",
@@ -199,8 +217,25 @@ const textFieldSpec = {
     // The inner input's native `input` event is composed and would reach the
     // page beside the element's own: it stops at the shadow root.
     const stop = (event: Event): void => event.stopPropagation();
-    c.input.addEventListener("input", stop);
-    return () => c.input.removeEventListener("input", stop);
+    const input = c.input;
+    const onEnter = (event: KeyboardEvent): void => {
+      if (event.key !== "Enter" || !event.isTrusted || event.isComposing || event.keyCode === 229 ||
+          event.defaultPrevented || input.localName !== "input" || !blockingTypes.has(input.type)) return;
+      const form = host.internals?.form;
+      if (!form) return;
+      // Wait for listeners outside the shadow root to have a chance to cancel.
+      setTimeout(() => {
+        if (!event.defaultPrevented && host.internals?.form === form && input.isConnected && !input.disabled) submitOnEnter(form);
+      });
+    };
+    textInputs.set(host, input);
+    input.addEventListener("input", stop);
+    input.addEventListener("keydown", onEnter);
+    return () => {
+      textInputs.delete(host);
+      input.removeEventListener("input", stop);
+      input.removeEventListener("keydown", onEnter);
+    };
   },
 } satisfies ElementSpec<TextFieldElementComponent>;
 
