@@ -108,6 +108,8 @@ Form controls are form-associated: the form value, reset and validation work as 
 
 The framework components render the elements, load their CSS and register each one the first time it mounts. An app imports `material/styles/base` once for the theme. Each framework is an optional peer dependency: `material` uses the one your app has.
 
+On an already closed factory sheet, assigning `inert = true` repeats the sheet’s empty attribute. Set a nonempty value such as `inert="inert"` to keep app-managed inert through the next opening. A wrapper or the custom-element host can also carry app-managed inert.
+
 ## Server rendering
 
 `renderElement` from `material/ssr` renders an element to declarative shadow DOM. Each framework has a bridge, such as `material/ssr/react`, that makes its components emit the same roots and hydrate.

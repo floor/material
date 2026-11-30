@@ -641,6 +641,7 @@
     "drawer-label-weight:check": "bun run scripts/check-drawer-label-weight.ts",
     "drawer-headline:check": "bun run scripts/check-drawer-headline.ts",
     "bottom-sheet:check": "bun run scripts/check-bottom-sheet-drag.ts",
+    "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
     "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts",

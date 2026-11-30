@@ -12,6 +12,7 @@ import {
   inertOutside,
   onModalEscape,
   onTopLayerClose,
+  sheetInert,
   showInTopLayer,
   type ModalEscape,
 } from "../../../core/dom/layer";
@@ -41,6 +42,7 @@ export const withState =
     const isModal = config.variant === SIDE_SHEET_VARIANTS.MODAL;
     // A modal sheet whose root is a <dialog> shown with showModal()
     const top = config.layer === "top";
+    const setInert = sheetInert(element);
 
     let open = false;
     let previouslyFocused: HTMLElement | null = null;
@@ -73,6 +75,8 @@ export const withState =
 
     const apply = (): void => {
       element.classList.toggle(`${root}--open`, open);
+      // Keep the closing animation visible while taking its controls out of the Tab order.
+      setInert(!open);
       element.setAttribute("aria-hidden", open ? "false" : "true");
       // a closed sheet must not intercept clicks meant for the page
       element.style.pointerEvents = open ? "" : "none";
@@ -82,6 +86,7 @@ export const withState =
       if (open) return;
       if (isModal) previouslyFocused = deepActiveElement() as HTMLElement | null;
       if (top) {
+        setInert(false);
         if (!showInTopLayer(element, { kind: "modal" })) element.setAttribute("open", "");
         // styled closed first, so the sheet slides and the backdrop fades in
         void element.offsetWidth;
@@ -95,6 +100,8 @@ export const withState =
 
     function hide(): void {
       if (!open) return;
+      const returnFocus = previouslyFocused;
+      previouslyFocused = null;
       open = false;
       apply();
       trap(false);
@@ -102,10 +109,7 @@ export const withState =
       // stylesheet keeps it in the top layer while it slides out.
       if (top) hideFromTopLayer(element);
       // focus returns to whatever opened the sheet
-      if (isModal && previouslyFocused?.isConnected) {
-        previouslyFocused.focus();
-        previouslyFocused = null;
-      }
+      if (isModal && returnFocus?.isConnected) returnFocus.focus();
       component.emit(SIDE_SHEET_EVENTS.CLOSE);
     }
 
