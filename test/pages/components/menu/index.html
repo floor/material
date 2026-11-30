@@ -50,7 +50,7 @@
     scenario(submenuShape, {
       title: form + " · Export submenu",
       lookFor: "Open the menu, then hover or click Export. From the keyboard, focus Export and press Right Arrow. Compare the four submenu corners with the inset items.",
-      expected: "The active submenu has four 16 px corners. Read the parent and its groups separately.",
+      expected: "The active submenu has four 16 px corners. The grouped parent paints 8 px corners while its submenu is open.",
       mount: (body) => {
         const button = opener(body);
         const items = [
@@ -281,7 +281,6 @@
     lookFor: "focus Actions, press Enter, then Escape. Try it with the simulated stall enabled and disabled.",
     expected: "Copy receives focus on Enter, and Escape returns focus to Actions. The menu keeps its opening and closing animation.",
     mount: (body) => {
-      defineMenu();
       body.innerHTML = `
         <label><input type="checkbox" checked> Stall opening for 350 ms</label>
         <button type="button" id="tp-menu-actions">Actions</button>

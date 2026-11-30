@@ -639,11 +639,12 @@ $component: "#{$prefix}-menu";
             background-color: var(--#{$prefix}-menu-container);
             padding: 4px; // GroupPadding
             @include m.elevation(2);
+            transition: border-radius v.motion("spring-fast-spatial-duration")
+                v.motion("spring-fast-spatial-easing");
 
             // A corner facing a gap is the group's own shape, 8dp
-            // (SegmentedMenuTokens.GroupShape). Only the outside of the menu
-            // keeps the 16dp container shape, so the run of groups reads as
-            // one menu that has been cut, rather than as loose cards.
+            // (SegmentedMenuTokens.GroupShape). The outside of the menu
+            // follows the container shape, including its inactive state.
             border-radius: v.shape("small");
 
             // Block edges again: the pairs mirror to themselves
@@ -666,6 +667,9 @@ $component: "#{$prefix}-menu";
                 flex-direction: column;
                 gap: 2px;
             }
+        }
+        &.#{$component}--inactive .#{$component}__group {
+            border-radius: v.shape("small");
         }
     }
 
