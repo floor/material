@@ -225,6 +225,10 @@ destination responds to pointer clicks and shows hover and press feedback in
 either mode. Its chevron is the only tab stop. Use the latest 3.16.x release
 for the full-row tab stop and earlier reveal structure.
 
+### Chip hit targets
+
+The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. Set `--mtrl-chips-row-gap` to change the gap and the target height together.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`

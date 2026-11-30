@@ -224,28 +224,21 @@ $container: "#{base.$prefix}-chips";
         &.#{$component}--selected, &.#{$component}--elevated { background: t.alpha("on-surface", 0.12); outline-color: transparent; }
         .#{base.$prefix}-ripple { display: none; }
     }
-    // 48dp touch targets on every pointer (site): the action reaches 8dp above and
-    // below the 32dp chip, and the remove button's 48 x 48 runs back from the chip's
-    // end over the label's end, so it never sticks out past the chip -- centred on
-    // the icon it overflowed by 7px, which a scrolling chip set would scroll to. It
-    // was only under pointer: coarse, only vertically, and the remove button 32 wide.
-    &__action::before { content: ""; position: absolute; inset-inline: 0; inset-block: -8px; }
-    &__remove, &__trailing-action {
+    // A row may use half the space on either side, up to a 48px target.
+    &__action, &__remove, &__trailing-action {
         &::before {
             content: "";
             position: absolute;
-            top: 50%;
-            @include d.end(0, $arm: false);
-            width: 48px;
-            height: 48px;
-            transform: translateY(-50%);
+            inset-block: 0;
+            @include d.sides(0, 0, $arm: false);
         }
-        // Match the direction on the button so the guard precedes ::before.
+    }
+    // Use half of the 8px padding before the trailing icon's button. The
+    // other half stays on the label side, and the chip keeps its width.
+    &__remove, &__trailing-action {
+        &::before { @include d.start(-4px, $arm: false); }
         @include d.arms {
-            &::before {
-                right: auto;
-                left: 0;
-            }
+            &::before { left: 0; right: -4px; }
         }
     }
 }
@@ -289,7 +282,14 @@ $container: "#{base.$prefix}-chips";
     &__container {
         display: flex;
         flex-wrap: wrap;
-        gap: v.spacing("2");
+        $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
+        gap: $row-gap v.spacing("2");
+
+        .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
+            $overhang: max(-8px, calc(#{$row-gap} / -2));
+            // Chromium and WebKit include both boxes at a shared hit edge.
+            inset-block: min(0px, calc(#{$overhang} + 1px)) $overhang;
+        }
         width: 100%;
     }
 
@@ -340,7 +340,6 @@ $container: "#{base.$prefix}-chips";
         .#{$container}__container {
             flex-direction: column;
             align-items: flex-start;
-            gap: v.spacing("2");
         }
     }
 }

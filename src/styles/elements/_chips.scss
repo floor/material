@@ -1,6 +1,7 @@
 // src/styles/elements/_chips.scss
 // <m-chips> before upgrade: the chip set's rows, with a box per <m-chip>,
 // which is drawn on upgrade.
+@use '../abstract/base' as base;
 @use '../abstract/variables' as v;
 @use '../abstract/mixins' as m;
 @use 'config' as c;
@@ -8,7 +9,7 @@
 @include c.host('chips') {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--#{base.$prefix}-chips-row-gap, 8px) 8px;
 
   &[vertical] {
     flex-direction: column;
