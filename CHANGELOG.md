@@ -17,6 +17,19 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.5] - 2026-11-30
+
+**Theme.** Carries every fix of 3.16.16 (listed under that version) and the button group fix for zoomed containers.
+
+### Fixed
+
+- **Button group press widths under CSS zoom.** Standard groups now size pressed buttons in local CSS pixels, keeping labels readable inside zoomed containers.
+- **Markup options and the HTML policy.** With a policy configured through `configureHTML`, a value given where markup is expected that is not a string — an array, an object, a node — is converted to text once and passed through the policy. `null`, `undefined` and the empty string clear the element and do not reach the policy. A `TrustedHTML` recognised by `trustedTypes.isHTML`, and whatever the policy returns, are written as they are. With no policy set, values are written as before.
+
+### Size
+
+The release base measured **968,688 B** packed (**+4,263 B** since v3.17.0-next.4), **5,505,685 B** unpacked, and **1,340 files**.
+
 ## [3.17.0-next.4] - 2026-11-29
 
 This preview adds the opt-in scaffold layout, server rendering, and framework adapters.
@@ -7764,7 +7777,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.4...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.5...HEAD
+[3.17.0-next.5]: https://github.com/floor/material/compare/v3.17.0-next.4...v3.17.0-next.5
 [3.17.0-next.4]: https://github.com/floor/material/compare/v3.17.0-next.3...v3.17.0-next.4
 [3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
