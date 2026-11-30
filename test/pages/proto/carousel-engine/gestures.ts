@@ -134,6 +134,32 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       assert(result.dead, name, "first-pointer-dead", JSON.stringify(result));
       await page.context().close();
     }
+    // 2c. At 0.55 zoom a wheel delta moves the engine and the native carousel
+    // by the same CSS pixels (a wheel delta is not a pointer delta).
+    {
+      const page = await open(browser);
+      await page.evaluate(() => {
+        (document.getElementById("native") as HTMLElement).style.display = "";
+        (document.getElementById("engine") as HTMLElement).style.zoom = "0.55";
+        (document.getElementById("native") as HTMLElement).style.zoom = "0.55";
+      });
+      await page.waitForTimeout(400);
+      const read = () => page.evaluate(() => ({
+        engine: Number((document.getElementById("engine") as HTMLElement).dataset.position ?? "NaN"),
+        native: (document.querySelector("#native .mtrl-carousel__scroller") as HTMLElement | null)?.scrollLeft ?? Number.NaN,
+      }));
+      const before = await read();
+      const rect = await at(page, "#engine");
+      await page.mouse.move(rect.x, rect.y);
+      for (let i = 0; i < 3; i += 1) { await page.mouse.wheel(120, 0); await page.waitForTimeout(150); }
+      await page.waitForTimeout(700);
+      const after = await read();
+      const engineDelta = after.engine - before.engine;
+      const nativeDelta = after.native - before.native;
+      assert(Math.abs(engineDelta - nativeDelta) <= 6, name, "zoom-wheel-native-pace",
+        `engine ${engineDelta} px, native ${nativeDelta} px at 0.55 zoom`);
+      await page.context().close();
+    }
     // 2b. Real touch (CDP, Chromium): the finger on the column moves the column
     // and the sheet stays; a finger outside it moves the sheet. The phone's own
     // rubber-band and URL bar stay open.

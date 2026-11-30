@@ -234,6 +234,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       shell.style.top = `${String(itemTop)}px`;
       const x = sign() === 1 ? slotLeft : width - slotLeft - strategy.itemSize;
       shell.style.transform = `translateX(${x}px)`;
+    container.dataset.position = String(Math.round(position * 1000) / 1000);
       shell.style.clipPath = inset > 0 ? `inset(0 ${Math.round(inset)}px round 28px)` : "";
       shell.style.opacity = visible <= 0 ? "0" : "";
       const recordIndex = mod(index, count);
