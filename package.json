@@ -648,6 +648,7 @@
     "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
+    "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
     "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts",
     "navigation-bar:check": "bun run scripts/check-navigation-bar.ts",
     "navigation-rail:check": "bun run scripts/check-navigation-rail.ts",

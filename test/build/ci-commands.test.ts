@@ -22,6 +22,8 @@ const COMMANDS = [
   "build", "catalogue:identity:check",
   "comparators:check",
   "ssr-worker:check",
+  // The nightly conformance step.
+  "conformance-rtl:check",
   // the browser checks
   "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
   "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
@@ -123,6 +125,10 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // The main tree proof gates the three entry points to full CI.
   const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
+    const nightlyRtl = workflow.jobs.browser.steps.find(step => step.run === "bun run conformance-rtl:check");
+    expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(nightlyRtl?.["timeout-minutes"]).toBe(24);
+    expect(nightlyRtl?.["continue-on-error"]).toBeUndefined();
     // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
     const affected = "(needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
     const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
@@ -140,7 +146,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
-      const steps = job.steps.filter(step => commandsOf(job, step).length);
+      const steps = job.steps.filter(step => step !== nightlyRtl && commandsOf(job, step).length);
       if (!steps.length) continue;
       const filtered = name in filters && job.if === filters[name] ||
         ["static", "tests", "build"].includes(name) && job.if === fullCi;

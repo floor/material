@@ -11,7 +11,7 @@ import type { CaseResult, PartResult } from "./measure";
 import type { ComposeReference, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
 
 const root = resolve(import.meta.dir, "../..");
-const engines = ["chromium", "webkit"] as const;
+export const engines = ["chromium", "webkit"] as const;
 type Engine = typeof engines[number];
 type MaterialValue = {
   value: string;
@@ -127,7 +127,7 @@ function visibleRect(part: PartResult): PartResult["rect"] {
 
 const decimal = (value: number) => Math.round(value * 100) / 100;
 
-function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResult, probe: Probe, id: string, roleFor: (value: string) => string): string {
+export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResult, probe: Probe, id: string, roleFor: (value: string) => string): string {
   if ("read" in probe && probe.read === "present") {
     if (!Object.hasOwn(row.parts, probe.part)) throw new Error(`${id}: missing presence probe ${probe.part}`);
     return row.parts[probe.part] ? "Present" : "Absent";
@@ -217,7 +217,7 @@ function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResult, prob
   return colorValue(value) ? roleFor(value) : cssValue(value);
 }
 
-async function readFixture(entry: string, ids: string[], engine: Engine, themeCases: string[] = [], metricCases: string[] = []): Promise<Map<string, CaseResult>> {
+export async function readFixture(entry: string, ids: string[], engine: Engine, themeCases: string[] = [], metricCases: string[] = []): Promise<Map<string, CaseResult>> {
   const command = [process.execPath, join(import.meta.dir, `${entry}.ts`), `--cases=${JSON.stringify(ids)}`];
   if (ids.length === 1 && ids[0] === "behavior") command.push("--matrix-behavior");
   if (engine === "webkit") command.push("--webkit");
