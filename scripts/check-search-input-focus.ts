@@ -33,7 +33,7 @@ const server = Bun.serve({
       default: return new Response(
         '<!doctype html><html data-theme="baseline"><link rel="stylesheet" href="/styles.css">' +
         '<body><button id="before">Before search</button><div id="stage" style="width: 420px; margin: 20px"></div>' +
-        '<script type="module" src="/demo.js"></script>',
+        '<button id="after">After search</button><script type="module" src="/demo.js"></script>',
         { headers: { "Content-Type": "text/html" } },
       );
     }
@@ -46,7 +46,7 @@ const outlineRule = ":focus-visible { outline: 5px solid rgb(255, 0, 128); outli
 
 type Mode = "open" | "mouse" | "touch" | "keyboard";
 type Search = { element: HTMLElement; expand(): void; destroy(): void };
-type Case = { form: string; variant: string; layout: string; mode: Mode; theme: string; pageRule: boolean; collapsed?: boolean };
+type Case = { form: string; variant: string; layout: string; mode: Mode; theme: string; pageRule: boolean; collapsed?: boolean; value?: string; withoutAvatar?: boolean; noCollapse?: boolean };
 type SearchWindow = Window & { createSearch: (config: object) => Search; search?: Search };
 
 async function mount(page: Page, sample: Case) {
@@ -69,7 +69,8 @@ async function mount(page: Page, sample: Case) {
       const search = w.createSearch({
         variant: sample.variant, viewMode: sample.layout, leadingIcon: icon,
         placeholder: "Search mail", suggestions, expandOnFocus: !sample.collapsed,
-        trailingItems: [{ id: "account", type: "avatar", content: avatar, ariaLabel: "Account", onClick: () => {} }],
+        value: sample.value, collapseOnBlur: !sample.noCollapse,
+        trailingItems: sample.withoutAvatar ? [] : [{ id: "account", type: "avatar", content: avatar, ariaLabel: "Account", onClick: () => {} }],
       });
       stage.append(search.element);
       w.search = search;
@@ -79,8 +80,12 @@ async function mount(page: Page, sample: Case) {
       search.setAttribute("view-mode", sample.layout);
       search.setAttribute("leading-icon", icon);
       search.setAttribute("placeholder", "Search mail");
-      search.setAttribute("avatar", avatar);
-      search.setAttribute("avatar-label", "Account");
+      if (sample.value) search.setAttribute("value", sample.value);
+      if (!sample.withoutAvatar) {
+        search.setAttribute("avatar", avatar);
+        search.setAttribute("avatar-label", "Account");
+      }
+      search.toggleAttribute("no-collapse-on-blur", !!sample.noCollapse);
       search.toggleAttribute("no-expand-on-focus", !!sample.collapsed);
       for (const { text } of suggestions) {
         const option = document.createElement("m-search-suggestion");
@@ -185,6 +190,58 @@ async function checkCollapsedTyping(page: Page, form: string, engine: string) {
   assert.equal(await outline(), "solid", "keyboard entry shows the bar ring again");
 }
 
+async function checkDockedFocusExit(browser: Browser, engine: string) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 650 } });
+  try {
+    await page.goto("http://127.0.0.1:" + server.port);
+    await page.waitForFunction(() => !!customElements.get("m-search"));
+    await page.clock.install();
+    const tab = engine === "webkit" ? "Alt+Tab" : "Tab";
+    for (const form of ["factory", "element"]) {
+      for (const [control, selector, direction, destination, policy] of [
+        ["Clear", ".mtrl-search__clear-button", tab, "#after", "close"],
+        ["trailing", "button.mtrl-search__avatar", tab, "#after", "close"],
+        ["Back", ".mtrl-search__leading-icon", "Shift+" + tab, "#before", "close"],
+        ["Clear with auto-collapse off", ".mtrl-search__clear-button", tab, "#after", "off"],
+        ["Clear then focus returns", ".mtrl-search__clear-button", tab, "#after", "return"],
+      ]) {
+        const label = `${engine} ${form} ${control}`;
+        try {
+          const input = await mount(page, {
+            form, variant: "contained", layout: "docked", mode: "open", theme: "light", pageRule: false,
+            value: "Rail", withoutAvatar: control !== "trailing", noCollapse: policy === "off",
+          });
+          const expanded = () => input.getAttribute("aria-expanded");
+          await input.focus();
+          await page.clock.runFor(50);
+          assert.equal(await expanded(), "true", "view opens");
+          const start = page.locator(selector!);
+          await start.focus();
+          await page.clock.runFor(200);
+          assert.ok(await start.evaluate(el => el.matches(":focus")), "focus stays on the control");
+          assert.equal(await expanded(), "true", "focus moving inside keeps the view open past the delay");
+          const outside = page.locator(destination!);
+          await page.keyboard.press(direction!);
+          if (control === "Back" && await page.locator(".mtrl-search__surface").evaluate(el => el.matches(":focus-within") && el.getRootNode() instanceof ShadowRoot ? (el.getRootNode() as ShadowRoot).activeElement === el : el.ownerDocument.activeElement === el)) {
+            await page.keyboard.press(direction!);
+          }
+          assert.ok(await outside.evaluate(el => el.matches(":focus")), "Tab reaches the outside button");
+          if (policy === "return") await start.focus();
+          await page.clock.runFor(200);
+          assert.equal(await expanded(), policy === "close" ? "false" : "true", "expanded state after the focus exit");
+          const focused = policy === "return" ? start : outside;
+          assert.ok(await focused.evaluate(el => el.matches(":focus")), "the view leaves focus where Tab or the app placed it");
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 const engines = ["chromium", "firefox", "webkit"];
 const failures: string[] = [];
 const record = process.argv.includes("--record");
@@ -196,6 +253,7 @@ try {
     const before = total;
     let supportsForced = false;
     try {
+      await checkDockedFocusExit(browser, engine);
       for (const theme of ["light", "dark", "forced"]) {
         const page = await browser.newPage({ viewport: { width: 900, height: 650 }, hasTouch: true, colorScheme: theme === "dark" ? "dark" : "light" });
         try {
