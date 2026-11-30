@@ -119,6 +119,29 @@ try {
             }
           }
         }
+        const standalone = page.locator("article").filter({ has: page.getByRole("heading", { name: "Standalone input chips in a wrapping row" }) });
+        await standalone.scrollIntoViewIfNeeded();
+        const geometry = await standalone.evaluate(article => {
+          const [first, second] = article.querySelectorAll(".mtrl-chip");
+          const [firstBox, secondBox] = [first, second].map(chip => chip.getBoundingClientRect());
+          const action = first.querySelector(".mtrl-chip__action")!;
+          const firstRemove = first.querySelector(".mtrl-chip__remove")!;
+          const secondRemove = second.querySelector(".mtrl-chip__remove")!;
+          const [actionHeight, removeHeight] = [action, firstRemove].map(button => parseFloat(getComputedStyle(button, "::before").height));
+          const hitRemove = (button: Element, y: number) => {
+            const box = button.getBoundingClientRect();
+            return document.elementsFromPoint(box.left + box.width / 2, y).some(node => button.contains(node));
+          };
+          return {
+            actionHeight, removeHeight,
+            gap: secondBox.top - firstBox.bottom,
+            firstRemovalInGap: hitRemove(firstRemove, firstBox.bottom + 2),
+            secondRemovalInGap: hitRemove(secondRemove, secondBox.top - 2),
+          };
+        });
+        if (geometry.actionHeight !== 48 || geometry.removeHeight !== 32 || geometry.gap !== 8 || geometry.firstRemovalInGap || geometry.secondRemovalInGap) {
+          failures.push(`${engine.name()}: standalone hit targets ${JSON.stringify(geometry)}`);
+        }
         assert.deepEqual(errors, [], `${engine.name()}: owner page errors`);
         await page.close();
       }

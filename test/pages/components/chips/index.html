@@ -9,7 +9,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
-import { createChips } from "../../../../dist/components/chips/index.js";
+import { createChips, createInputChip } from "../../../../dist/components/chips/index.js";
 import "../../../../dist/elements/css/chips.js";
 import { defineChips } from "../../../../dist/elements/chips.js";
 
@@ -84,6 +84,17 @@ for (const api of ["Input chips · factory", "Input chips · element", "Selected
     measure: () => `Selected chips ${selected.join(", ") || "none"} · Removed chips ${removed.join(", ") || "none"}`,
   });
 }
+scenario(targets, {
+  title: "Standalone input chips in a wrapping row",
+  lookFor: "Press just above a chip's label, then try the same spot above its remove icon.",
+  expected: "The primary action reaches outside a lone chip. Remove stays within the visible chip, including where the app wraps the row.",
+  mount(body) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;width:160px;gap:8px;margin-block:12px";
+    for (const label of ["Alex", "Samantha Holt"]) row.append(createInputChip({ label }).element);
+    body.append(row);
+  },
+});
 </script>
 </body>
 </html>

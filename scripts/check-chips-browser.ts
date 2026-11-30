@@ -108,7 +108,7 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   assert.equal(await page.locator("#chip-2").evaluate(el => el.scrollWidth <= el.clientWidth), true, "Long input labels must fit beside removal");
   assert.equal(await page.locator("#chip-2 .mtrl-chip__label").evaluate(el => el.scrollWidth > el.clientWidth), true);
   // Conformance on the painted page (#202): M3's paddings with the
-  // stroke drawn inside, standalone hit targets inside the chip, the trailing button, no
+  // stroke drawn inside, standalone primary hit targets, the trailing button, no
   // icon motion on a chip's first render but motion after, the dragged state, and a
   // ripple that belongs to the action alone.
   // With motion on: under reduced motion (which check-core sets before this) nothing
@@ -161,7 +161,7 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   for (const [name, geometry] of [["remove", painted.remove], ["trailing", painted.trailing]] as const) {
     assert.deepEqual(geometry, { fromLabel: 8, toEdge: 8, overflow: 0 }, `${name} icon: 8dp from the label and the edge, no overflow`);
   }
-  for (const hit of [painted.hitAbove, painted.hitBelow]) assert.doesNotMatch(hit, /mtrl-chip__action/, "a standalone action stays inside the chip");
+  for (const hit of [painted.hitAbove, painted.hitBelow]) assert.match(hit, /mtrl-chip__action/, "a standalone primary action reaches outside the chip");
   assert.match(painted.hitInside, /mtrl-chip__action/, "the action reaches the top of the chip");
   assert.doesNotMatch(painted.hitAboveRemove, /mtrl-chip__remove/, "standalone removal stays inside the chip");
   assert.match(painted.hitInsideRemove, /mtrl-chip__remove/, "the remove target reaches the top of the chip");
