@@ -136,6 +136,30 @@
     }).join(" · "),
   });
 
+  const headerCards = new Map();
+  scenario(section(main, "Interaction"), {
+    title: "Last header with a ripple",
+    lookFor: "compare the plain card with the clickable card, then press the clickable one",
+    expected: "both headers keep 16 px bottom padding and the app's 12 px bottom margin",
+    mount: (body) => {
+      const style = document.createElement("style");
+      style.textContent = ":where(.card-last-header) .mtrl-card__header { margin-bottom: 12px }";
+      body.append(style);
+      for (const clickable of [false, true]) {
+        const card = createCard({
+          variant: "filled", clickable, class: "card-last-header",
+          header: { title: clickable ? "Clickable card" : "Plain card", subtitle: "Header only" },
+        });
+        headerCards.set(clickable ? "clickable" : "plain", card.element.querySelector(".mtrl-card__header"));
+        body.append(card.element);
+      }
+    },
+    measure: () => [...headerCards].map(([label, header]) => {
+      const style = getComputedStyle(header);
+      return `${label} · padding ${style.paddingBottom} · margin ${style.marginBottom}`;
+    }).join(" · "),
+  });
+
   // ------------------------------------------------------- Action counts
   const counts = section(main, "Actions");
   scenario(counts, {
