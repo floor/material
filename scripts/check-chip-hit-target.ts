@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit } from "playwright";
+
+const root = resolve(import.meta.dir, "..");
+const pagePath = "/test/pages/components/chips/";
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (!path.startsWith("/test/pages/") && !path.startsWith("/dist/")) {
+      return new Response(null, { status: 404 });
+    }
+    const file = Bun.file(resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path)));
+    return await file.exists() ? new Response(file) : new Response(null, { status: 404 });
+  },
+});
+
+const title = ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"];
+const failures: string[] = [];
+try {
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    const before = failures.length;
+    try {
+      for (const touch of [false, true]) {
+        const page = await browser.newPage({ hasTouch: touch, viewport: { width: 900, height: 1100 } });
+        const errors: string[] = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(new URL(pagePath, server.url).href);
+        const press = async ({ x, y }: { x: number; y: number }) => {
+          if (touch) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+        };
+        for (const dir of ["ltr", "rtl"] as const) {
+          for (const density of [0, -5]) {
+            await page.evaluate(({ dir, density }) => {
+              document.documentElement.dir = dir;
+              document.documentElement.style.setProperty("--mtrl-density", String(density));
+            }, { dir, density });
+            for (const name of title) {
+              const demo = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+              await demo.scrollIntoViewIfNeeded();
+              const reset = () => demo.getByRole("button", { name: "Reset chips" }).click();
+              const chips = demo.locator(".mtrl-chip");
+              const label = `${engine.name()} ${touch ? "touch" : "mouse"} ${dir} density ${density} ${name}`;
+              for (const index of [0, 1]) {
+                await reset();
+                const text = chips.nth(index).locator(".mtrl-chip__label");
+                const box = await text.boundingBox();
+                assert(box, `${label}: visible label`);
+                const action = chips.nth(index).locator(".mtrl-chip__action");
+                const selected = await action.getAttribute("aria-checked");
+                await press({ x: dir === "rtl" ? box.x + 2 : box.x + box.width - 2, y: box.y + box.height / 2 });
+                if (await chips.count() !== 6) failures.push(`${label}: label ${index + 1} removed a chip`);
+                else if (await action.getAttribute("aria-checked") === selected) failures.push(`${label}: label ${index + 1} did not change selection`);
+              }
+
+              await reset();
+              const rows = await demo.evaluate(article => {
+                const selectors = ".mtrl-chip__action, .mtrl-chip__remove, .mtrl-chip__trailing-action";
+                const inner = article.querySelector("m-chips")?.shadowRoot;
+                const root = inner ?? article;
+                const chips = Array.from(root.querySelectorAll(".mtrl-chip"));
+                const upper = chips[0].getBoundingClientRect();
+                const lowerIndex = chips.findIndex(chip => chip.getBoundingClientRect().top >= upper.bottom);
+                if (lowerIndex < 0) return null;
+                const lower = chips[lowerIndex].getBoundingClientRect();
+                const remove = chips[lowerIndex].querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!.getBoundingClientRect();
+                const gapPress = { x: remove.left + remove.width / 2, y: upper.bottom + 3 };
+                // Inspect the stack so the winning target cannot hide a second hit.
+                let overlap = false;
+                for (let y = upper.bottom - .5; y <= lower.top + .5; y += 1) {
+                  for (let x = Math.max(upper.left, lower.left) + .5; x < Math.min(upper.right, lower.right); x += 2) {
+                    const stack = (inner ?? document).elementsFromPoint(x, y);
+                    const hitChips = new Set(stack.map(node => node.closest(selectors))
+                      .filter(node => node && root.contains(node))
+                      .map(node => node!.closest(".mtrl-chip")));
+                    if (hitChips.size > 1) overlap = true;
+                  }
+                }
+                return { lowerIndex, gapPress, overlap };
+              });
+              assert(rows, `${label}: fixture must wrap`);
+              if (rows.overlap) failures.push(`${label}: neighbouring row targets overlap`);
+              const lower = await chips.nth(rows.lowerIndex).elementHandle();
+              assert(lower, `${label}: lower chip exists`);
+              await press(rows.gapPress);
+              if (!await lower.evaluate(chip => chip.isConnected)) failures.push(`${label}: a press in the upper half of the gap removed the lower chip`);
+
+              await reset();
+              const remove = chips.first().getByRole("button", { name: "Remove Alex", exact: true });
+              const target = await remove.boundingBox();
+              assert(target, `${label}: explicit remove control exists`);
+              await press({ x: target.x + target.width / 2, y: target.y + target.height / 2 });
+              if (await chips.count() !== 5) failures.push(`${label}: explicit removal does not remove exactly one`);
+
+              if (!touch && name.startsWith("Input")) {
+                await reset();
+                await chips.first().getByRole("button", { name: "Remove Alex", exact: true }).focus();
+                await page.keyboard.press("Enter");
+                if (await chips.count() !== 5) failures.push(`${label}: Enter changed removal behaviour`);
+              }
+            }
+          }
+        }
+        assert.deepEqual(errors, [], `${engine.name()}: owner page errors`);
+        await page.close();
+      }
+    } finally {
+      await browser.close();
+    }
+    console.log(`${engine.name()}: ${failures.length - before} failures`);
+  }
+} finally {
+  server.stop(true);
+}
+
+assert.deepEqual(failures, [], `label hits, wrapped rows and explicit removal\n${failures.join("\n")}`);

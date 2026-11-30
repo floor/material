@@ -42,6 +42,7 @@ export const GROUPS: readonly Group[] = [
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check"] },
+  { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check"] },
@@ -95,6 +96,7 @@ export const GROUPS: readonly Group[] = [
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
   "carousel-reference:check": ["carousel"],
+  "chip-hit-target:check": ["chips"],
   "button-group-pressed-corner:check": ["button-group"],
   "tabs:check": ["tabs"],
   "tabs-fixed-row:check": ["tabs"],
