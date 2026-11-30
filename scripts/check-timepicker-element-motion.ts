@@ -100,37 +100,59 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
   await frame(page);
 }
 
-const sample = async (page: Page, property = ANGLE, choiceName = "Hour 12 of 12") => {
+interface DialReading {
+  start: number;
+  immediate: number;
+  target: number;
+  duration: number | null;
+  times: number[];
+  values: number[];
+}
+
+async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12") {
   const face = page.locator(FACE);
-  const start = await face.evaluate((element, angle) => parseFloat(getComputedStyle(element).getPropertyValue(angle)), property);
-  const choice = page.getByRole("option", { name: choiceName, exact: true });
-  const box = await choice.boundingBox();
+  const box = await page.getByRole("option", { name: choiceName, exact: true }).boundingBox();
   assert(box);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  try {
-    // Release can retarget the transition. Read the pointerdown transition first.
-    await frame(page);
-    return await face.evaluate((element, { angle, start }) => {
-      const css = () => getComputedStyle(element).getPropertyValue(angle);
-      const immediate = parseFloat(css());
-      const target = parseFloat((element as HTMLElement).style.getPropertyValue(angle));
+  const probe = await face.evaluateHandle((element, property) => {
+    const reading: { sample?: DialReading } = {};
+    const css = () => parseFloat(getComputedStyle(element).getPropertyValue(property));
+    const start = css();
+
+    // The dial has already installed its handler. Flush the new transition and
+    // pause it in the same event dispatch, before a frame or pointer release.
+    element.addEventListener("pointerdown", () => {
+      const immediate = css();
+      const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
       const motion = element.getAnimations().find(animation =>
-        animation instanceof CSSTransition && animation.transitionProperty === angle);
+        animation instanceof CSSTransition && animation.transitionProperty === property);
+      const duration = motion?.effect?.getTiming().duration;
+      motion?.pause();
       const times = [0, 50, 100, 150, 200, 250, 300, 375];
       const values = times.map(time => {
-        if (motion) {
-          motion.pause();
-          motion.currentTime = time;
-        }
-        return parseFloat(css());
+        if (motion) motion.currentTime = time;
+        return css();
       });
-      return { start, immediate, target, duration: motion?.effect?.getTiming().duration ?? null, times, values };
-    }, { angle: property, start });
+      reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+    }, { once: true });
+    return reading;
+  }, property);
+  try {
+    await page.mouse.down();
+    const result = await probe.evaluate(reading => reading.sample);
+    assert(result, "Pointer did not reach the dial");
+    return result;
   } finally {
     await page.mouse.up();
+    await probe.dispose();
   }
-};
+}
+
+function radiusInterpolates({ start, target, duration, values }: DialReading, expectedDuration: number) {
+  const low = Math.min(start, target);
+  const high = Math.max(start, target);
+  return duration === expectedDuration && high - low >= 1 && values.some(value => value > low && value < high);
+}
 
 async function readDensity(page: Page, withBase: boolean) {
   await page.setContent('<!doctype html><html data-theme="baseline"><body><div id="density" style="--mtrl-density:-3"><m-button label="Element"></m-button></div></body></html>');
@@ -229,11 +251,23 @@ try {
           await setUp(page, surface, "fast", { inner: true });
           const result = await sample(page, RADIUS, "Hour 0");
           console.log(JSON.stringify({ name, surface, radius: result }));
-          if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.start - result.target) < 1 ||
-              !result.values.some(value => value > Math.min(result.start, result.target) && value < Math.max(result.start, result.target)))
+          if (!radiusInterpolates(result, springOption ? 425 : 450))
             failures.push(`${name} / ${surface}: dial radius does not interpolate`);
         } finally { await page.close(); }
       }
+
+      const jump = await browser.newPage({ reducedMotion: "no-preference" });
+      try {
+        await setUp(jump, "factory", "fast", { inner: true });
+        await jump.locator(FACE).evaluate((face: HTMLElement) => { face.style.transitionTimingFunction = "step-start"; });
+        const result = await sample(jump, RADIUS, "Hour 0");
+        const expected = springOption ? 425 : 450;
+        console.log(JSON.stringify({ name, radiusJumpControl: result }));
+        assert.equal(result.duration, expected);
+        assert(result.start < result.target);
+        assert(result.values.every(value => value === result.target));
+        assert(!radiusInterpolates(result, expected), `${name}: a step jump must fail the interpolation check`);
+      } finally { await jump.close(); }
 
       const csp = await browser.newPage();
       try {
