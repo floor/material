@@ -64,7 +64,13 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
     {
       const page = await open(browser);
       await page.evaluate(() => (window as unknown as { gestures: { selections: unknown[] } }).gestures.selections.length = 0);
-      await (await page.$("#sheet-field .mtrl-time-picker__hours"))?.focus();
+      // No focus first: here() is isConnected, not focus. The sheet is
+      // scrolled so the column is in sight, as a wheel needs a visible target.
+      await page.evaluate(() => {
+        document.getElementById("sheet")!.scrollIntoView({ block: "center" });
+        (document.getElementById("sheet") as HTMLElement).scrollTop = 200;
+      });
+      await page.waitForTimeout(200);
       const fieldBox = await at(page, "#sheet-field .mtrl-time-picker__scroll-item");
       const sheetBefore = await page.evaluate(() => (window as unknown as { gestures: { sheetScroll: () => number } }).gestures.sheetScroll());
       await page.mouse.move(fieldBox.x, fieldBox.y);
@@ -225,7 +231,72 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
         return out;
       }, { frames, panels });
       const fewest = (list: number[]) => (list.length ? Math.min(...list) : 0);
-      console.log(`large images at 4x: ${frames.length} painted frames, fewest dark engine ${fewest(dark.engine)}, native ${fewest(dark.native)}`);
+      const decode = await page.evaluate(async () => {
+        const started: number[] = [];
+        for (let index = 0; index < 6; index += 1) {
+          const image = new Image();
+          image.src = `/img/large/${String(index)}.svg?fresh=${String(Date.now())}`;
+          const begin = performance.now();
+          await image.decode().catch(() => undefined);
+          started.push(Math.round(performance.now() - begin));
+        }
+        const mounted = [...document.querySelectorAll("#engine .mtrl-carousel__image")] as HTMLImageElement[];
+        return {
+          count: started.length, min: Math.min(...started), max: Math.max(...started),
+          sources: mounted.slice(0, 2).map((image) => image.getAttribute("src")),
+        };
+      });
+      console.log(`large images at 4x: ${frames.length} painted frames, fewest dark engine ${fewest(dark.engine)}, native ${fewest(dark.native)}; large-image resources ${decode.count}, decode ${decode.min}-${decode.max} ms, sources ${JSON.stringify(decode.sources)}`);
+
+      // The count can fail: paint the engine's slides white for 100 ms during a
+      // fling and its dark count must collapse while the native panel's does not.
+      const faultFrames: string[] = [];
+      const faultOn = (frame: { data: string; sessionId: number }) => {
+        faultFrames.push(frame.data);
+        cdp.send("Page.screencastFrameAck", { sessionId: frame.sessionId }).catch(() => {});
+      };
+      cdp.on("Page.screencastFrame", faultOn);
+      await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+      await page.evaluate(() => {
+        const pictures = [...document.querySelectorAll("#engine .mtrl-carousel__image")] as HTMLImageElement[];
+        setTimeout(() => { for (const image of pictures) image.style.filter = "brightness(0) invert(1)"; }, 60);
+        setTimeout(() => { for (const image of pictures) image.style.filter = ""; }, 160);
+      });
+      await page.mouse.move(engineBox.x, engineBox.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 40; step += 1) await page.mouse.move(engineBox.x - step * 18, engineBox.y, { steps: 1 });
+      await page.mouse.up();
+      await page.waitForTimeout(600);
+      await cdp.send("Page.stopScreencast");
+      cdp.off("Page.screencastFrame", faultOn);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      const faultDark = await eye.evaluate(async ({ frames, panels }) => {
+        const out: Record<string, number[]> = { engine: [], native: [] };
+        for (const data of frames) {
+          const image = new Image();
+          image.src = "data:image/png;base64," + data;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext("2d")!;
+          context.drawImage(image, 0, 0);
+          const k = image.width / window.innerWidth;
+          for (const key of ["engine", "native"] as const) {
+            const rect = panels[key];
+            const px = context.getImageData(rect.x * k + 4, rect.y * k + 4, (rect.width - 8) * k, (rect.height - 8) * k).data;
+            let count = 0;
+            for (let i = 0; i < px.length; i += 4) if (px[i]! < 170) count += 1;
+            out[key].push(count);
+          }
+        }
+        return out;
+      }, { frames: faultFrames, panels });
+      const faultFewestEngine = faultDark.engine.length ? Math.min(...faultDark.engine) : 0;
+      const faultFewestNative = faultDark.native.length ? Math.min(...faultDark.native) : 0;
+      console.log(`white-out fault: ${faultFrames.length} frames, fewest dark engine ${faultFewestEngine}, native ${faultFewestNative}`);
+      assert(faultFewestEngine * 2 < fewest(dark.engine), name, "count-can-fail", `engine white-out ${faultFewestEngine} against normal ${fewest(dark.engine)}`);
+      assert(faultFewestNative > 150, name, "native-unaffected-by-the-fault", `native ${faultFewestNative}`);
       assert(frames.length > 10, name, "large-frames", `only ${frames.length} painted frames`);
       assert(fewest(dark.engine) > 150, name, "large-engine-not-blank", `fewest dark engine ${fewest(dark.engine)} of ${frames.length} frames`);
       assert(fewest(dark.native) > 150, name, "large-native-not-blank", `fewest dark native ${fewest(dark.native)} of ${frames.length} frames`);

@@ -98,7 +98,15 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
     // engines); a horizontal one advances the engine.
     {
       const page = await open(browser, { count: 20 });
-      await page.evaluate(() => { (document.getElementById("native") as HTMLElement).style.display = ""; document.getElementById("show-all") ?? null; });
+      // The page must have somewhere to scroll for the vertical wheel: a tall
+      // spacer stands in for real content below the carousel.
+      await page.evaluate(() => {
+        (document.getElementById("native") as HTMLElement).style.display = "";
+        const spacer = document.createElement("div");
+        spacer.id = "wheel-spacer";
+        spacer.style.height = "1400px";
+        document.body.append(spacer);
+      });
       const rect = await box(page);
       await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
       const before = await page.evaluate(() => window.scrollY);

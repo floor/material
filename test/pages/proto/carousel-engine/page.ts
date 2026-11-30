@@ -39,6 +39,8 @@ const renderShowAll = (count: number): void => {
 };
 
 const mount = (): void => {
+  // The image size decides the records, so it is read before they are built.
+  setLargeImages(largeInput.checked);
   const count = Number(countSelect.value);
   const loop = loopInput.checked;
   const rtl = rtlInput.checked;
@@ -83,9 +85,6 @@ for (const control of [countSelect, loopInput, rtlInput, largeInput, landingSele
 }
 byId<HTMLButtonElement>("next").addEventListener("click", () => engine?.next());
 byId<HTMLButtonElement>("prev").addEventListener("click", () => engine?.prev());
-const largeCheck = (): void => { setLargeImages(largeInput.checked); };
-largeCheck();
-largeInput.addEventListener("change", largeCheck);
 
 // ── Gestures: the picker's scroll field inside a bottom sheet and a dialog,
 // and a pointer that never ends. The owner's page; the cases live in day23.ts.
