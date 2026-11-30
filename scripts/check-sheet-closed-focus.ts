@@ -309,14 +309,67 @@ async function checkInertReasons(page: Page): Promise<void> {
   }, "each inert reason releases independently");
 }
 
+async function checkOtherModalWriters(page: Page): Promise<void> {
+  await page.goto(new URL("/blank", server.url).href);
+  const results = await page.evaluate(async () => {
+    const bottom = "/dist/components/bottom-sheet/index.js";
+    const dialogModule = "/dist/components/dialog/index.js";
+    const drawerModule = "/dist/components/drawer/index.js";
+    const { createBottomSheet } = await import(bottom) as typeof import("../src/components/bottom-sheet");
+    const { createDialog } = await import(dialogModule) as typeof import("../src/components/dialog");
+    const { createDrawer } = await import(drawerModule) as typeof import("../src/components/drawer");
+    const results = [];
+    for (const writer of ["dialog", "drawer"]) {
+      const waitForHold = async (sheet: HTMLElement) => {
+        for (let frame = 0; frame < 30 && !sheet.inert; frame++) {
+          await new Promise<void>(done => requestAnimationFrame(() => done()));
+        }
+        return sheet.inert;
+      };
+      const sheet = createBottomSheet({ variant: "standard", content: "Sheet" });
+      const modal = writer === "dialog"
+        ? createDialog({ title: "Modal", content: "Page dialog" })
+        : createDrawer({ variant: "modal", items: [{ id: "item", label: "Item" }] });
+      const witness = document.createElement("button");
+      document.body.append(sheet.element, witness);
+      if (writer === "drawer") document.body.append(modal.element);
+      sheet.open();
+      modal.open();
+      const held = await waitForHold(witness) && sheet.element.inert;
+      sheet.close();
+      modal.close();
+      const modalFirst = sheet.element.inert;
+      modal.open();
+      const whileClosed = await waitForHold(witness) && sheet.element.inert;
+      modal.close();
+      const closeFirst = sheet.element.inert;
+      sheet.open();
+      const reopened = sheet.element.inert;
+      modal.destroy();
+      sheet.destroy();
+      witness.remove();
+      results.push({ writer, held, modalFirst, whileClosed, closeFirst, reopened });
+    }
+    return results;
+  });
+  assert.deepEqual(results, ["dialog", "drawer"].map(writer => ({
+    writer, held: true, modalFirst: true, whileClosed: true, closeFirst: true, reopened: false,
+  })), "page dialog and drawer release only their own inert reason");
+}
+
 const report = process.argv.includes("--report");
 const overlapOnly = process.argv.includes("--overlap-only");
+const writersOnly = process.argv.includes("--writers-only");
 const selectedEngine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1];
 const failures: string[] = [];
 let count = 0;
 const engines = ["chromium", "firefox", "webkit"] as const;
 async function run(engine: (typeof engines)[number], context: BrowserContext): Promise<void> {
   const page = await context.newPage();
+  if (writersOnly) {
+    await checkOtherModalWriters(page);
+    return;
+  }
   if (overlapOnly) {
     await checkInertReasons(page);
     return;
@@ -376,7 +429,10 @@ async function run(engine: (typeof engines)[number], context: BrowserContext): P
     }
   }
   assert.deepEqual(errors, []);
-  if (!report) await checkInertReasons(page);
+  if (!report) {
+    await checkInertReasons(page);
+    await checkOtherModalWriters(page);
+  }
 }
 
 try {

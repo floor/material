@@ -121,7 +121,7 @@ export const onTopLayerClose = (
 /** Track library reasons independently of any inert flag the app already set. */
 const inertReasons = new WeakMap<Element, { count: number; appInert: boolean }>();
 
-const holdInert = (element: Element): (() => void) => {
+export const holdInert = (element: Element): (() => void) => {
   const reasons = inertReasons.get(element) ?? { count: 0, appInert: element.hasAttribute("inert") };
   if (reasons.count++ === 0) {
     inertReasons.set(element, reasons);

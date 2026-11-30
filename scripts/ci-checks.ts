@@ -148,7 +148,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "switch-transition:check": ["switch"],
   "bottom-sheet:check": ["bottom-sheet"],
   "bottom-sheet-top-inset:check": ["bottom-sheet"],
-  "sheet-closed-focus:check": ["bottom-sheet", "side-sheet"],
+  "sheet-closed-focus:check": ["bottom-sheet", "side-sheet", "dialog", "drawer"],
   "divider-sheet-conformance:check": ["divider", "side-sheet", "bottom-sheet"],
   "slider:check": ["slider"],
   "menu-deferred:check": ["menu"],
