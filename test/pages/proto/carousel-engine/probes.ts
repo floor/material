@@ -247,6 +247,85 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       results.push({ engine: engine.name(), probe: "wheel", vertical, horizontal, errors: (page as Page & { errors?: string[] }).errors });
       await page.context().close();
     }
+    // Builder-5's recorded trackpad streams, replayed at the engine: the same
+    // trusted deltas at the same times (traces/firefox-native-control.jsonl,
+    // rows 0 and 20). On the native page under mandatory snap Firefox lands
+    // 8→25 for the horizontal stream and 8→20 for the vertical one; proximity
+    // gives 8→9 in hero and 8→8 on full-screen. The engine's wheel path is
+    // read here with the same stream in hero (landing A) and full-screen
+    // (landing B), the one-event 363 px control, and the vertical stream.
+    {
+      const hero = { times: [74, 102, 136, 165, 198, 239, 274, 297, 330, 363, 397, 429, 463, 496, 529, 562, 596], deltas: [8, 17, 28, 40, 47, 51, 48, 38, 28, 20, 13, 9, 6, 4, 3, 2, 1] };
+      const fullScreen = { times: [67, 100, 133, 167, 199, 233, 266, 299, 332, 367, 400, 433], deltas: [2, 3, 5, 7, 9, 10, 9, 7, 5, 3, 2, 1] };
+      const rows: Record<string, unknown>[] = [];
+      const settled = async (page: Page): Promise<void> => {
+        await page.waitForTimeout(150);
+        let quiet = 0;
+        for (let tries = 0; tries < 90 && quiet < 2; tries += 1) {
+          quiet = /· idle ·/.test(await readout(page)) ? quiet + 1 : 0;
+          await page.waitForTimeout(50);
+        }
+      };
+      const send = async (page: Page, deltas: number[], times: number[], axis: "x" | "y"): Promise<boolean[]> => {
+        await page.evaluate(() => {
+          const seen = window as unknown as { wheelTrust: boolean[]; wheelTrustHandler: EventListener };
+          seen.wheelTrust = [];
+          seen.wheelTrustHandler = (event) => seen.wheelTrust.push((event as WheelEvent).isTrusted);
+          document.getElementById("engine")!.addEventListener("wheel", seen.wheelTrustHandler, { capture: true, passive: true });
+        });
+        let last = 0;
+        for (const [index, delta] of deltas.entries()) {
+          await page.waitForTimeout(times[index]! - last);
+          last = times[index]!;
+          await page.mouse.wheel(axis === "x" ? delta : 0, axis === "y" ? delta : 0);
+        }
+        return page.evaluate(() => {
+          const seen = window as unknown as { wheelTrust: boolean[]; wheelTrustHandler: EventListener };
+          document.getElementById("engine")!.removeEventListener("wheel", seen.wheelTrustHandler, { capture: true });
+          return seen.wheelTrust;
+        });
+      };
+      const at8 = async (page: Page): Promise<number> => {
+        await page.evaluate(() => (window as unknown as { protoEngine: { goTo: (index: number) => void } }).protoEngine.goTo(8));
+        await settled(page);
+        const rect = await box(page);
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return number(page, /slide (\d+)/);
+      };
+      const streamErrors: string[] = [];
+      for (const [caseName, layout, axis, stream] of [
+        ["hero · 17 deltas, 363 px", "A", "x", hero],
+        ["full-screen · 17 deltas, 363 px", "B", "x", hero],
+        ["hero · one event, 363 px", "A", "x", null],
+        ["full-screen · 12 vertical deltas, 63 px", "B", "y", fullScreen],
+      ] as const) {
+        const page = await open(browser, { hideNative: false, landing: layout });
+        const start = await at8(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const pageBefore = await page.evaluate(() => window.scrollY);
+        let trust: boolean[] = [];
+        if (stream) {
+          trust = await send(page, stream.deltas, stream.times, axis);
+        } else {
+          await page.mouse.wheel(363, 0);
+        }
+        await page.waitForTimeout(1600);
+        await settled(page);
+        const text = await readout(page);
+        rows.push({
+          case: caseName,
+          start,
+          end: Number(/slide (\d+)/.exec(text)?.[1] ?? Number.NaN),
+          trusted: stream ? `${String(trust.filter(Boolean).length)}/${String(trust.length)}` : "single",
+          release: await page.evaluate(() => document.getElementById("engine")?.dataset.release ?? ""),
+          pageScrolled: (await page.evaluate(() => window.scrollY)) - pageBefore,
+          idle: /· idle ·/.test(text),
+        });
+        streamErrors.push(...((page as Page & { errors?: string[] }).errors ?? []));
+        await page.context().close();
+      }
+      results.push({ engine: engine.name(), probe: "wheel-stream", rows, errors: streamErrors });
+    }
     // The cross-lap seam: loop on, Next past the lap, every slide lands once,
     // and slide 0 after the fold paints the same pixels as before it.
     {

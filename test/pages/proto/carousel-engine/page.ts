@@ -200,6 +200,11 @@ const dialog = byId<HTMLDivElement>("dialog");
   pageScroll: () => window.scrollY,
   selections,
 };
+// The probes set a start index instantly (a stream must begin at rest on a
+// slot, not after eight animated steps).
+const protoEngine = { goTo: (index: number): void => engine?.goTo(index) };
+(window as unknown as { protoEngine: typeof protoEngine }).protoEngine = protoEngine;
+
 const commit = (window as unknown as { __COMMIT__?: string }).__COMMIT__ ?? "unknown";
 const stamp = document.createElement("div");
 stamp.style.cssText = "margin-top:12px;font:12px ui-monospace,monospace;color:#49454f";
