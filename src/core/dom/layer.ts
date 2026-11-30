@@ -1,5 +1,7 @@
 // src/core/dom/layer.ts
 
+import { shadowHost } from "./shadow-host";
+
 /**
  * How an element is promoted to the browser's top layer:
  * - `popover-auto`: `popover="auto"`, which the browser light-dismisses (a
@@ -142,7 +144,7 @@ export const inertOutside = (keep: Element): (() => void) => {
     node =
       parent === document.body
         ? null
-        : (parent as ShadowRoot).host || (parent.parentElement && (parent as Element));
+        : shadowHost(parent) ?? (parent.parentElement && (parent as Element));
   }
   return () => {
     made.splice(0).forEach((el) => el.removeAttribute("inert"));

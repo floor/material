@@ -11,6 +11,8 @@
 // scrollers. Nothing is matched by position, nothing is guessed, and a value is
 // never read: text, checked state and the caret are not this module's.
 
+import { shadowHost } from "../core/dom/shadow-host";
+
 /** What an element's spec lets it keep across an upgrade over server markup. */
 export interface KeepSpec {
   /**
@@ -123,7 +125,7 @@ export const restore = (root: ShadowRoot, keep: KeepSpec, kept: Kept): void => {
   // Focus is where the removal left it (the page, or this host), and the build
   // focused nothing of its own.
   const now = root.ownerDocument.activeElement;
-  if ((now && now !== root.ownerDocument.body && now !== root.host) || root.activeElement) return;
+  if ((now && now !== root.ownerDocument.body && now !== shadowHost(root)) || root.activeElement) return;
   const found = withKey(root, keep, wanted.key);
   const target = found.length === 1 ? found[0] : null;
   // The same control: one key, the same tag and the same role, and not

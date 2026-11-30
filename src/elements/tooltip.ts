@@ -30,6 +30,7 @@
 import createTooltip, { TOOLTIP_DEFAULTS } from "../components/tooltip";
 import type { TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { shadowHost } from "../core/dom/shadow-host";
 
 const textOf = (host: HTMLElement): string => host.getAttribute("text") ?? (host.textContent ?? "").trim();
 
@@ -52,10 +53,13 @@ const setIdrefs = (el: Element, list: string[]): void => {
 
 /** Whether `tree` is the root of `node` or of one of its shadow hosts. */
 const reaches = (tree: Node, node: Node): boolean => {
-  for (let root = node.getRootNode(); ; root = (root as ShadowRoot).host.getRootNode()) {
-    if (root === tree) return true;
-    if (!(root as Partial<ShadowRoot>).host) return false;
+  let root = node.getRootNode();
+  while (root !== tree) {
+    const host = shadowHost(root);
+    if (!host) return false;
+    root = host.getRootNode();
   }
+  return true;
 };
 
 /** Makes the target described by the tooltip text; returns the undo. */

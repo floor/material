@@ -1,3 +1,4 @@
+import { shadowHost } from "../core/dom/shadow-host";
 import type { Keeping } from "./keep";
 
 type ReadState = (root: ShadowRoot) => string | null;
@@ -12,16 +13,17 @@ const canEdit = (element: Element): boolean => !element.matches("[disabled],[rea
 /** A restore goes through the quiet form path, including its one form sync. */
 export const keepingChecked = (capture: CaptureState): Keeping => ({
   capture(root, expire) {
-    if (!canEdit(root.host)) return null;
+    const sourceHost = shadowHost(root);
+    if (!sourceHost || !canEdit(sourceHost)) return null;
     const read = capture(root);
     if (!read) return null;
     queueMicrotask(expire);
     return target => {
-      if (!canEdit(target.host)) return false;
+      const host = shadowHost(target);
+      if (!host || !canEdit(host)) return false;
       const state = read(target);
       if (state === null) return false;
-      const host = target.host as HTMLElement & { formStateRestoreCallback(state: string): void };
-      host.formStateRestoreCallback(state);
+      (host as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback(state);
       return true;
     };
   },

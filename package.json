@@ -634,6 +634,7 @@
     "tooltip-menu:check": "bun run scripts/check-tooltip-menu.ts",
     "tooltip-hide-delay:check": "bun run scripts/check-tooltip-hide-delay.ts",
     "tooltip-zoom:check": "bun run scripts/check-tooltip-zoom.ts && bun run scripts/check-tooltip-zoom.ts --webkit",
+    "zoom-shadow:check": "bun run scripts/check-zoom-shadow.ts",
     "drawer:check": "bun run scripts/check-drawer.ts",
     "drawer-header:check": "bun run scripts/check-drawer-header.ts",
     "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
@@ -744,6 +745,7 @@
     "button-profile:check": "bun run scripts/check-button-profile.ts && bun run scripts/check-button-density.ts",
     "search-input-focus:check": "bun run scripts/check-search-input-focus.ts",
     "search-zoom:check": "bun run scripts/check-search-zoom.ts",
+    "shadow-host:check": "bun run scripts/check-shadow-host.ts",
     "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts"
   },
   "repository": {
