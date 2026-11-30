@@ -1,6 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { getComponentDefaults } from "../core/config/global";
@@ -236,6 +237,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
         scope.mount(element);
+        stampDeclaredFocus(element, entry.name);
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");

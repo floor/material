@@ -18,6 +18,8 @@ const CSS = new URL("../../../dist/elements/css/", import.meta.url).href;
  * @param {string[]} spec.styles Its stylesheets, as its spec lists them.
  * @param {string} spec.attributes The host's attributes, as markup.
  * @param {(prefix: string) => string} spec.children Its light children for a tag prefix.
+ * @param {(host: HTMLElement) => void} [spec.prepare] Annotates the example server tree before copying it.
+ * @param {(node: Element) => string} [spec.focusLabel] Describes the focused control.
  * @param {string} [spec.scroller] A selector in the shadow root whose scroll offset is read.
  * @returns {{reading: () => string}}
  */
@@ -35,6 +37,7 @@ export function lateUpgrade(body, spec) {
   made.hidden = true;
   made.innerHTML = `<made-${spec.name} ${spec.attributes}>${spec.children("made")}</made-${spec.name}>`;
   document.body.append(made);
+  spec.prepare?.(made.firstElementChild);
   const tree = made.firstElementChild.shadowRoot.innerHTML;
   made.remove();
 
@@ -65,7 +68,8 @@ export function lateUpgrade(body, spec) {
       const root = host?.shadowRoot;
       const focused = root?.activeElement;
       const scroller = spec.scroller ? root?.querySelector(spec.scroller) : null;
-      return `${status} · focus on ${focused?.dataset.id ?? "nothing in it"}` +
+      const focus = focused ? (spec.focusLabel?.(focused) ?? focused.dataset.id) : null;
+      return `${status} · focus on ${focus ?? "nothing in it"}` +
         (scroller ? ` · scrolled ${Math.round(scroller.scrollTop)} px` : "");
     },
   };
