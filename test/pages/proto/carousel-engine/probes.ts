@@ -11,10 +11,13 @@ import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } 
 
 // A machine without a running prototype server gets one started for the run,
 // so the probe is a single command anywhere.
-const url = process.env.PROTO_URL ?? "http://127.0.0.1:4799/";
+// A port of its own: a serve left behind on a fixed port once answered a
+// run with another build's code.
+const port = Number(process.env.PROTO_PORT ?? 4700 + (process.pid % 300));
+const url = process.env.PROTO_URL ?? `http://127.0.0.1:${port}/`;
 let server: ReturnType<typeof Bun.spawn> | null = null;
 if (!process.env.PROTO_URL) {
-  server = Bun.spawn([process.execPath, "test/pages/proto/carousel-engine/serve.ts", "--port=4799"], { stdout: "pipe", stderr: "pipe" });
+  server = Bun.spawn([process.execPath, "test/pages/proto/carousel-engine/serve.ts", `--port=${port}`], { stdout: "pipe", stderr: "pipe" });
   const deadline = Date.now() + 30000;
   for (;;) {
     try {
