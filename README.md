@@ -714,6 +714,8 @@ A navigation bar or rail now restores focus to the same enabled destination when
 
 Checkboxes, switches, radio groups and text fields also restore focus to the same enabled control, including its visible focus indicator. Focus stays with another control when it takes focus before the handoff. If an earlier event handler blocks the browser's focus events and removes the temporary target before the upgrade checks focus, the rebuilt control may receive focus. Password fields keep only focus and its indicator.
 
+Upgrade replaces the server-rendered form control. App listeners can still observe browser focus events as the original control is removed and the replacement receives focus.
+
 A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
 
 Load the element code as early as possible; for a form that must work without script, use native controls until then.
