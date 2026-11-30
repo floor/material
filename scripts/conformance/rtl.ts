@@ -10,8 +10,13 @@ import { rtlTwins, skippedRtlRows } from "./rtl-bindings";
 
 type Engine = typeof engines[number];
 type Comparison = { actual: string | null; error?: string };
-type Matrix = { components: { properties: { id: string; material: { value: string } }[] }[] };
-type ReportRow = { id: string; case: string; expected: string; results: Partial<Record<Engine, Comparison>> };
+type Material = { value: string; engines?: Partial<Record<Engine, string>> };
+type Matrix = { components: { properties: { id: string; material: Material }[] }[] };
+type ReportRow = {
+  id: string; case: string; expected: string;
+  expectedEngines?: Partial<Record<Engine, string>>;
+  results: Partial<Record<Engine, Comparison>>;
+};
 
 const oppositeSide = { left: "right", right: "left" } as const;
 const oppositeStyle = new Map([
@@ -69,8 +74,8 @@ async function checkRtl(): Promise<number> {
   const analysis = join(root, "analysis");
   const artifact = "analysis/conformance-rtl.json";
   const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
-  const values = new Map(matrix.components.flatMap(component =>
-    component.properties.map(row => [row.id, row.material.value] as const),
+  const materials = new Map(matrix.components.flatMap(component =>
+    component.properties.map(row => [row.id, row.material] as const),
   ));
   const ltrBindings = new Map(bindings.flatMap(binding => binding.rows.map(row =>
     [matrixRowId(binding.id, row.key), { fixture: binding.fixture, probe: row.probe }] as const,
@@ -78,16 +83,24 @@ async function checkRtl(): Promise<number> {
   const grouped = new Map<string, { row: ReportRow; probe: Probe }[]>();
   const rows = rtlTwins.map(twin => {
     const ltr = ltrBindings.get(twin.id);
-    const expected = values.get(twin.id);
-    if (expected === undefined || !ltr) throw new Error(`Missing LTR matrix row ${twin.id}`);
+    const material = materials.get(twin.id);
+    if (!material || !ltr) throw new Error(`Missing LTR matrix row ${twin.id}`);
     if (!isDeepStrictEqual(twin.probe, mirrorProbe(ltr.probe))) throw new Error(`Invalid mirrored probe for ${twin.id}`);
-    const row: ReportRow = { id: twin.id, case: twin.case, expected, results: {} };
+    const row: ReportRow = {
+      id: twin.id, case: twin.case, expected: material.value,
+      ...(material.engines ? { expectedEngines: material.engines } : {}),
+      results: {},
+    };
     const group = grouped.get(ltr.fixture) ?? [];
     group.push({ row, probe: twin.probe });
     grouped.set(ltr.fixture, group);
     return row;
   });
   const skipped = skippedRtlRows.flatMap(({ ids, reason }) => ids.map(id => ({ id, reason })));
+  // A skip names a row that must exist on this head; a skip list from another
+  // tree must fail rather than quietly claim a row that is not here.
+  const missingSkips = skipped.filter(({ id }) => !materials.has(id)).map(({ id }) => id);
+  if (missingSkips.length) throw new Error(`Skip ids are not in the matrix: ${missingSkips.join(", ")}`);
   await mkdir(analysis, { recursive: true });
   for (const [fixture, group] of grouped) {
     const cases = [...new Set(group.map(({ row }) => row.case))];
@@ -95,7 +108,8 @@ async function checkRtl(): Promise<number> {
       try {
         const measurements = await readFixture(fixture, cases, engine);
         for (const { row, probe } of group) {
-          row.results[engine] = compareRtl(measurements.get(row.case)!, probe, row.expected);
+          const expected = row.expectedEngines?.[engine] ?? row.expected;
+          row.results[engine] = compareRtl(measurements.get(row.case)!, probe, expected);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
