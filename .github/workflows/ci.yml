@@ -544,7 +544,7 @@ jobs:
     if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     # Determinism and Firefox can each use 24 minutes, plus setup and artifact collection.
-    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 60 || 25 }}
+    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 80 || 25 }}
     container:
       # Playwright 1.63.0 Noble (linux/amd64). Update this digest with bun.lock.
       image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7' || '' }}

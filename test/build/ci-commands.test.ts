@@ -149,7 +149,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const upload = browser.steps.find(step => step.name === "Firefox twin artifact")!;
     const determinism = browser.steps.find(step => step.name === "Conformance matrix determinism (nightly)")!;
     const cap = /^\$\{\{ matrix\.group == 'conformance-matrix' && github\.event_name == 'schedule' && (\d+) \|\| 25 \}\}$/.exec(String(browser["timeout-minutes"]));
-    expect(Number(cap?.[1])).toBeGreaterThanOrEqual(Number(check["timeout-minutes"]) + Number(determinism["timeout-minutes"]) + 10);
+    expect(Number(cap?.[1])).toBeGreaterThanOrEqual(Number(check["timeout-minutes"]) + Number(determinism["timeout-minutes"]) + 20);
     expect(check.id).toBe("firefox_twin");
     expect(collect.env?.FIREFOX_OUTCOME).toBe("${{ steps.firefox_twin.outcome }}");
     expect(collect.if).toBe(check.if);
