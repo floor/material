@@ -1,6 +1,10 @@
 {
   "schema": 1,
   "read": "2026-11-26",
+  "updated": "2026-11-30",
+  "updatedPages": [
+    "https://m3.material.io/components/bottom-sheets/specs"
+  ],
   "pages": {
     "https://m3.material.io/components/app-bars/specs": [
       "Measurements",
@@ -13,6 +17,7 @@
       "Tokens & specs \u00b7 Badges \u00b7 Badge large color"
     ],
     "https://m3.material.io/components/bottom-sheets/specs": [
+      "Measurements",
       "Bottom-sheet maximum width",
       "Expanded bottom sheet",
       "Modal bottom sheet",

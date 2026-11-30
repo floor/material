@@ -155,8 +155,8 @@
     "spec": {
       "value": "56dp",
       "url": "https://m3.material.io/components/bottom-sheets/specs",
-      "section": "Bottom sheets, window width above 640dp: start/end margin",
-      "read": "2026-11-26"
+      "section": "Measurements",
+      "read": "2026-11-30"
     },
     "compose": {
       "value": "56dp",
@@ -187,8 +187,8 @@
     "spec": {
       "value": "56dp",
       "url": "https://m3.material.io/components/bottom-sheets/specs",
-      "section": "Bottom sheets, window width above 640dp: start/end margin",
-      "read": "2026-11-26"
+      "section": "Measurements",
+      "read": "2026-11-30"
     },
     "compose": {
       "value": "56dp",
@@ -2282,7 +2282,7 @@
       "file": "SplitButton.kt",
       "symbol": "TrailingButtonStateLayerAlpha",
       "line": 421,
-      "url": "https://android.googlesource.com/platform/frameworks/support/+/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#421"
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L421"
     }
   },
   "tabs/container-height/primary-stacked": {
