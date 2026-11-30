@@ -5,11 +5,16 @@ import { settle } from "./browser-settle";
 
 const dist = resolve(process.env.FORCED_COLORS_DIST ?? "dist");
 const fixture = "/test/pages/shared/forced-control-states.js";
-const kinds = ["radios", "checkbox"] as const;
+const kinds = ["radios", "checkbox", "switch"] as const;
 type Kind = typeof kinds[number];
 type Surface = "factory" | "element";
+type Mode = "rest" | "focused" | "pressed";
 type Box = { x: number; y: number; width: number; height: number };
-const parts: Record<Kind, string> = { radios: ".mtrl-radios__circle", checkbox: ".mtrl-checkbox__icon" };
+const parts: Record<Kind, string> = {
+  radios: ".mtrl-radios__circle",
+  checkbox: ".mtrl-checkbox__icon",
+  switch: ".mtrl-switch__thumb",
+};
 assert(await Bun.file(resolve(dist, "styles.css")).exists(), "run bun run build first");
 
 const server = Bun.serve({
@@ -28,7 +33,8 @@ const server = Bun.serve({
           .swatches i { width: 16px; height: 16px; forced-color-adjust: none; }
         </style>
         <div class="swatches"><i id="canvas" style="background: Canvas"></i>
-        <i id="ink" style="background: CanvasText"></i><i id="disabled" style="background: GrayText"></i></div>
+        <i id="ink" style="background: CanvasText"></i><i id="disabled" style="background: GrayText"></i>
+        <i id="selected" style="background: Highlight"></i><i id="selected-ink" style="background: HighlightText"></i></div>
         <button id="before">Before</button><main></main>`,
       { headers: { "Content-Type": "text/html" } });
     }
@@ -56,9 +62,9 @@ async function mount(page: Page, palette: "light" | "dark", kind: Kind) {
   await settle(page);
 }
 
-async function sample(page: Page, box: Box) {
+async function sample(page: Page, box: Box, track: Box | null, checked: boolean) {
   const shot = await page.screenshot();
-  return page.evaluate(async ({ box, png }) => {
+  return page.evaluate(async ({ box, track, checked, png }) => {
     const image = new Image();
     image.src = "data:image/png;base64," + png;
     await image.decode();
@@ -72,26 +78,47 @@ async function sample(page: Page, box: Box) {
       const r = document.getElementById(id)!.getBoundingClientRect();
       return pixel(r.x + 8, r.y + 8);
     };
-    const colours = { canvas: swatch("canvas"), ink: swatch("ink"), disabled: swatch("disabled") };
+    const colours = {
+      canvas: swatch("canvas"), ink: swatch("ink"), disabled: swatch("disabled"),
+      selected: swatch("selected"), selectedInk: swatch("selected-ink"),
+    };
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
-    let ink = 0, disabled = 0, background = 0;
+    let ink = 0, disabled = 0, background = 0, selectedInk = 0;
     for (let dy = -5; dy <= 5; dy++) {
       for (let dx = -5; dx <= 5; dx++) {
         const colour = pixel(x + dx, y + dy);
         if (colour === colours.ink) ink++;
         if (colour === colours.disabled) disabled++;
         if (colour === colours.canvas) background++;
+        if (colour === colours.selectedInk) selectedInk++;
       }
     }
     // Both samples come from this same frame. The inner mark and the 3 px
     // ring outside the 40 px focus layer must stay independently visible.
-    const ring = Array.from({ length: 10 }, (_, i) => pixel(x - 26 + i, y));
-    return { colours, ink, disabled, background, ring };
-  }, { box, png: shot.toString("base64") });
+    const ring = track
+      ? Array.from({ length: 7 }, (_, i) => pixel(track.x - 7 + i, track.y + track.height / 2))
+      : Array.from({ length: 10 }, (_, i) => pixel(x - 26 + i, y));
+    const trackFill = track && pixel(track.x + (checked ? 10 : track.width - 10), track.y + track.height / 2);
+    return { colours, ink, disabled, background, selectedInk, ring, trackFill };
+  }, { box, track, checked, png: shot.toString("base64") });
 }
 
-async function check(page: Page, kind: Kind, surface: Surface, state: string, disabled: boolean, focus: boolean, engine: string) {
+function luminance(rgb: string): number {
+  const [red, green, blue] = rgb.split(",").map(value => {
+    const channel = Number(value) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+}
+
+function visibleRing(pixel: string, canvas: string): boolean {
+  const first = luminance(pixel);
+  const second = luminance(canvas);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05) >= 3;
+}
+
+async function check(page: Page, kind: Kind, surface: Surface, state: string, disabled: boolean, mode: Mode, engine: string) {
   const row = page.locator(`[data-paint="${kind}-${surface}-${state}-${disabled ? "disabled" : "enabled"}"]`);
   const input = row.locator("input");
   const inputState = await input.evaluate(node => {
@@ -99,7 +126,7 @@ async function check(page: Page, kind: Kind, surface: Surface, state: string, di
     return { checked, indeterminate, disabled };
   });
   assert.deepEqual(inputState, { checked: state === "on", indeterminate: state === "mixed", disabled });
-  if (focus) {
+  if (mode !== "rest") {
     // Tab establishes keyboard modality. WebKit's sequential navigation can
     // skip form controls under its default keyboard navigation setting.
     await page.locator("#before").focus();
@@ -108,21 +135,44 @@ async function check(page: Page, kind: Kind, surface: Surface, state: string, di
     assert(await input.evaluate(node => node.matches(":focus-visible")), "keyboard focus reached the control");
     await settle(page);
   }
-  const box = await row.locator(parts[kind]).boundingBox();
-  assert(box, "the state mark has a box");
-  const paint = await sample(page, box);
-  if (state === "off") {
-    assert.equal(paint.ink + paint.disabled, 0, "the unselected centre is empty");
-  } else {
-    assert((disabled ? paint.disabled : paint.ink) >= 6,
-      `missing ${disabled ? "GrayText" : "CanvasText"} ${state} mark: ${JSON.stringify(paint)}`);
-  }
-  if (focus) {
-    const ring = engine === "webkit"
-      ? paint.ring.filter(colour => colour !== paint.colours.canvas)
-      : paint.ring.filter(colour => colour === paint.colours.ink);
-    assert(ring.length >= 2, `the focus ring must survive beside the state mark: ${JSON.stringify(paint)}`);
-    await input.blur();
+  const track = kind === "switch" ? await row.locator(".mtrl-switch__track").boundingBox() : null;
+  let down = false;
+  try {
+    if (mode === "pressed") {
+      assert(track, "the pressed switch has a track");
+      await page.mouse.move(track.x + track.width / 2, track.y + track.height / 2);
+      await page.mouse.down();
+      down = true;
+      assert(await input.evaluate(node => node.matches(":active")), "the pointer presses the switch");
+      await settle(page);
+    }
+    const box = await row.locator(parts[kind]).boundingBox();
+    assert(box, "the state mark has a box");
+    const checked = state === "on";
+    const paint = await sample(page, box, track, checked);
+    if (track) {
+      assert.equal(box.width, mode === "pressed" ? 28 : checked ? 24 : 16, "switch handle width");
+      const selected = checked && !disabled;
+      assert.equal(paint.trackFill, selected ? paint.colours.selected : paint.colours.canvas, "switch track paint");
+      assert((disabled ? paint.disabled : selected ? paint.selectedInk : paint.ink) >= 6,
+        `the handle must differ from its track: ${JSON.stringify(paint)}`);
+    } else if (state === "off") {
+      assert.equal(paint.ink + paint.disabled, 0, "the unselected centre is empty");
+    } else {
+      assert((disabled ? paint.disabled : paint.ink) >= 6,
+        `missing ${disabled ? "GrayText" : "CanvasText"} ${state} mark: ${JSON.stringify(paint)}`);
+    }
+    if (mode === "focused") {
+      // The curved ring crosses fractional pixels, so read its contrast
+      // against Canvas even when antialiasing softens the system ink.
+      const ring = paint.ring.filter(colour => engine === "webkit"
+        ? colour !== paint.colours.canvas
+        : visibleRing(colour, paint.colours.canvas));
+      assert(ring.length >= 2, `the focus ring must survive beside the state mark: ${JSON.stringify(paint)}`);
+    }
+  } finally {
+    if (down) await page.mouse.up();
+    if (mode !== "rest") await input.blur();
   }
 }
 
@@ -143,14 +193,17 @@ try {
         for (const surface of surfaces) for (const disabled of [false, true]) {
           const states = kind === "checkbox" ? ["off", "on", "mixed"] : ["off", "on"];
           for (const state of states) {
-            const focus = !disabled && state !== "off";
-            const name = [engine.name(), palette, kind, surface, state, disabled ? "disabled" : focus ? "focused" : "rest"].join(" / ");
-            try {
-              await check(page, kind, surface, state, disabled, focus, engine.name());
-              passed++;
-            } catch (error) {
-              errors.push(`${name}: ${error}`);
-              await page.locator("#before").focus();
+            const modes: readonly Mode[] = !disabled && kind === "switch" ? ["rest", "focused", "pressed"]
+              : !disabled && state !== "off" ? ["focused"] : ["rest"];
+            for (const mode of modes) {
+              const name = [engine.name(), palette, kind, surface, state, disabled ? "disabled" : mode].join(" / ");
+              try {
+                await check(page, kind, surface, state, disabled, mode, engine.name());
+                passed++;
+              } catch (error) {
+                errors.push(`${name}: ${error}`);
+                await page.locator("#before").focus();
+              }
             }
           }
         }

@@ -171,7 +171,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
   "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
-  "forced-colors-state:check": ["checkbox", "radios"],
+  "forced-colors-state:check": ["checkbox", "radios", "switch"],
   "listbox:check": ["listbox", "list"],
   "scaffold:check": ["scaffold"],
   "scaffold-server:check": ["scaffold"],
