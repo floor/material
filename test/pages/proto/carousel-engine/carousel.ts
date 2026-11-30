@@ -460,8 +460,10 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     // A step settles on a spring from rest, never a one-frame jump.
     // A rapid repeat accumulates on the destination a settle is heading to,
     // so three quick presses step three times (vlist's snap deadline idea).
-    next(): void { engine.retarget(engine.destination + (sign() === 1 ? unit : -unit)); },
-    prev(): void { engine.retarget(engine.destination - (sign() === 1 ? unit : -unit)); },
-    destroy(): void { layer.remove(); },
+    // The page's own controls stop the shared release driver first, so the
+    // engine steps from the position the driver last wrote.
+    next(): void { stopRelease(); engine.retarget(engine.destination + (sign() === 1 ? unit : -unit)); },
+    prev(): void { stopRelease(); engine.retarget(engine.destination - (sign() === 1 ? unit : -unit)); },
+    destroy(): void { stopRelease(false); layer.remove(); },
   };
 };
