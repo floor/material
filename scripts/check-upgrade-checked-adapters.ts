@@ -10,15 +10,16 @@ const root = resolve(import.meta.dir, "..");
 const dist = resolve(process.env.CHECKED_ADAPTER_DIST ?? resolve(root, "dist"));
 const adapters = ["react", "vue", "solid", "svelte"] as const;
 const text = process.argv.includes("--text-field");
-const file = text ? "text-field" : "checkbox";
-const exported = text ? "TextField" : "Checkbox";
+const knownSvelteFocus = process.argv.includes("--button-focus-known");
+const file = knownSvelteFocus ? "button" : text ? "text-field" : "checkbox";
+const exported = knownSvelteFocus ? "Button" : text ? "TextField" : "Checkbox";
 const model = text ? '{ value: "Seed" } : { defaultValue: "Seed" }' : '{ checked: false } : { defaultChecked: false }';
 type Adapter = typeof adapters[number];
 const fixtures = {
   props: `const props = controlled => ({
     id: "subject", name: "q", "aria-label": "Choice",
-    ${text ? "" : 'value: "yes",'}
-    ...(controlled ? ${model})
+    ${knownSvelteFocus ? 'label: "Save",' : text ? "" : 'value: "yes",'}
+    ...(${knownSvelteFocus ? "{}" : `controlled ? ${model}`})
   });`,
   App: resolve(root, "scripts/upgrade-checked-app.svelte"),
 };
@@ -92,7 +93,7 @@ async function bundle(adapter: Adapter, target: "browser" | "bun"): Promise<stri
       import Field from "${dist}/svelte/${exported}.svelte";
       let props = $props();
     </script>
-    <Field {...props} />`
+    ${knownSvelteFocus ? "<Field {...props}>Save</Field>" : "<Field {...props} />"}`
             : await Bun.file(path).text(), { filename: path, generate: inBrowser ? "client" : "server" }).js.code,
           loader: "js",
         }));
@@ -113,7 +114,7 @@ const output = await mkdtemp(resolve(root, "scripts/.checked-adapters-"));
 const files: string[] = [];
 const fixturesByAdapter = new Map<Adapter, AdapterFixture>();
 try {
-  for (const adapter of adapters) {
+  for (const adapter of knownSvelteFocus ? ["svelte"] as const : adapters) {
     const file = resolve(output, adapter + ".mjs");
     const code = await bundle(adapter, "bun");
     await Bun.write(file, code);
@@ -134,9 +135,9 @@ try {
   for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) {
     const browser = await launcher.launch();
     try {
-      for (const [adapter, fixture] of fixturesByAdapter) for (const controlled of [true, false])
+      for (const [adapter, fixture] of fixturesByAdapter) for (const controlled of knownSvelteFocus ? [false] : [true, false])
         for (const definedFirst of [true, false]) {
-          const label = [engine, adapter, controlled ? "controlled" : "default", definedFirst ? "definition first" : "adapter first"].join(" | ");
+          const label = [engine, adapter, knownSvelteFocus ? "known hydration focus loss" : controlled ? "controlled" : "default", definedFirst ? "definition first" : "adapter first"].join(" | ");
           const page = await browser.newPage();
           page.setDefaultTimeout(5_000);
           const errors: Error[] = [];
@@ -147,7 +148,10 @@ try {
             const host = page.locator("#subject");
             assert.equal(await host.evaluate(node => !!node.shadowRoot && !customElements.get(node.localName)), true);
             const input = page.locator("#subject input");
-            if (text) {
+            if (knownSvelteFocus) {
+              await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+              assert.equal(await host.evaluate(node => node.shadowRoot!.activeElement?.localName), "button");
+            } else if (text) {
               await input.fill("Edited");
               assert.equal(await input.inputValue(), "Edited");
             } else {
@@ -156,20 +160,30 @@ try {
               assert.equal(await input.isChecked(), true);
             }
             await page.addScriptTag({ content: fixture.code });
-            if (definedFirst) await page.evaluate(() => (window as unknown as { defineCase(): void }).defineCase());
+            if (definedFirst) {
+              await page.evaluate(() => (window as unknown as { defineCase(): void }).defineCase());
+              if (knownSvelteFocus)
+                assert.equal(await host.evaluate(node => node.shadowRoot!.activeElement?.localName), "button", "definition alone keeps focus");
+            }
             await page.evaluate(controlled => (window as unknown as { hydrateCase(controlled: boolean): void }).hydrateCase(controlled), controlled);
             await page.waitForFunction(tag =>
               (window as unknown as { caseReady?: boolean }).caseReady === true && !!customElements.get(tag), "m-" + file);
             await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
             assert.deepEqual(errors, []);
-            const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
-            if (text) {
-              const value = controlled ? "Seed" : "Edited";
-              assert.equal(await input.inputValue(), value);
-              assert.equal(submitted, value);
+            if (knownSvelteFocus) {
+              // Svelte hydration clears focus even when the element already kept it.
+              assert.equal(await page.evaluate(() => document.activeElement?.localName), "body");
+              assert.ok(await host.evaluate(node => node.shadowRoot!.querySelector("button")));
             } else {
-              assert.equal(await input.isChecked(), !controlled);
-              assert.equal(submitted, controlled ? null : "yes");
+              const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
+              if (text) {
+                const value = controlled ? "Seed" : "Edited";
+                assert.equal(await input.inputValue(), value);
+                assert.equal(submitted, value);
+              } else {
+                assert.equal(await input.isChecked(), !controlled);
+                assert.equal(submitted, controlled ? null : "yes");
+              }
             }
             passed++;
             console.log(label + " | passed");
