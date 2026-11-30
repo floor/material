@@ -84,7 +84,7 @@ const blockingType = /^(text|search|tel|url|email|password|date|month|week|time|
 
 const submitOnEnter = (form: HTMLFormElement): void => {
   const root = form.getRootNode() as Document | ShadowRoot;
-  type SubmitButton = HTMLButtonElement & ElementHost<TextFieldElementComponent>;
+  type SubmitButton = (HTMLButtonElement | HTMLInputElement) & ElementHost<TextFieldElementComponent>;
   for (const button of root.querySelectorAll<SubmitButton>("button,input,[type=submit]")) {
     const owner = button.form ?? (button.component?.element.localName === "button" && button.internals?.form);
     if (owner !== form || (button.type !== "submit" && button.type !== "image")) continue;
