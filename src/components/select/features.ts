@@ -191,8 +191,8 @@ const setupCombobox = (
   let pending: "selected" | "first" | "last" = "selected";
   let buffer = "";
   let bufferTimer: ReturnType<typeof setTimeout> | null = null;
-  // What was typed before the listbox's chunk arrived, applied to it then
-  let queued = "";
+  let connected = false;
+  let queued: KeyboardEvent[] = [];
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -233,9 +233,10 @@ const setupCombobox = (
     });
     if (element) {
       input.setAttribute("aria-activedescendant", element.id);
-      // A key moves the option after the menu is open, when its box is the
-      // one on screen. The opening placement uses `revealInList` instead.
-      if (scroll) element.scrollIntoView?.({ block: "nearest" });
+      if (scroll) {
+        if (positioned) element.scrollIntoView?.({ block: "nearest" });
+        else revealInList(element);
+      }
     } else {
       input.removeAttribute("aria-activedescendant");
     }
@@ -272,7 +273,7 @@ const setupCombobox = (
 
   // Select the active option and close
   const commit = (event?: Event): void => {
-    const option = optionFor(active);
+    const option = active && enabled().includes(active) ? optionFor(active) : undefined;
     if (option) choose(option, event);
     close(event);
   };
@@ -301,23 +302,27 @@ const setupCombobox = (
     return !!match;
   };
 
-  // Wires the input to the listbox that is now there and places the active
-  // option, including a character typed while the chunk was still loading
+  // Establish the starting option before handling keys received during load.
   const connect = (): void => {
+    if (connected || !menu.isOpen()) return;
     const list = menu.element.querySelector('[role="listbox"]');
-    if (list?.id) input.setAttribute("aria-controls", list.id);
+    if (!list) return;
+    connected = true;
+    if (list.id) input.setAttribute("aria-controls", list.id);
     placeActive();
-    const typed = queued;
-    queued = "";
-    for (const key of typed) typeahead(key);
+    const opening = queued;
+    for (const event of opening) {
+      if (queued !== opening) return;
+      handleKeydown(event);
+    }
+    if (queued === opening) queued = [];
   };
 
   // The menu renders its listbox when it is created; until its chunk arrives
   // the stand-in has none, and whenReady places instead
   const place = (): void => {
-    if (!menu.isOpen()) return;
-    if (menu.element.querySelector('[role="listbox"]')) connect();
-    else setTimeout(() => { if (menu.isOpen() && menu.element.querySelector('[role="listbox"]')) connect(); }, 0);
+    connect();
+    if (menu.isOpen() && !connected) setTimeout(connect, 0);
   };
 
   menu.on("open", () => {
@@ -337,19 +342,26 @@ const setupCombobox = (
 
   menu.on("close", () => {
     positioned = false;
+    connected = false;
+    queued = [];
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-controls");
     setActive(null);
     pending = "selected";
-    queued = "";
   });
 
-  input.addEventListener("keydown", (e: KeyboardEvent) => {
+  function handleKeydown(e: KeyboardEvent): void {
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
     keyboard = true;
     const isOpen = menu.isOpen();
+    const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (isOpen && !connected && (printable || /^(Arrow(Down|Up)|Page(Down|Up)|Home|End|Enter| )$/.test(e.key))) {
+      e.preventDefault();
+      queued.push(e);
+      return;
+    }
     const list = enabled();
     const index = active ? list.indexOf(active) : -1;
 
@@ -406,36 +418,29 @@ const setupCombobox = (
         close(e);
         return;
       case "Tab":
-        // The active option is chosen and focus moves on as usual
-        if (isOpen) commit(e);
+        if (connected) commit(e);
+        else if (isOpen) close(e);
         return;
       default:
         break;
     }
 
     // Space selects, unless it continues a search already being typed
-    if (e.key === " " && !buffer && !queued) {
+    if (e.key === " " && !buffer) {
       e.preventDefault();
       if (isOpen) commit(e);
       else open("selected", e);
       return;
     }
 
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (printable) {
       e.preventDefault();
       if (!isOpen) open("selected", e);
-      if (!options().length) {
-        // The listbox's chunk has not arrived; the character is applied to it
-        // when it does, through connect()
-        queued += e.key;
-      } else if (!isOpen) {
-        // The options are placed once the listbox has opened
-        setTimeout(() => typeahead(e.key), 0);
-      } else {
-        typeahead(e.key);
-      }
+      if (connected) typeahead(e.key);
+      else if (menu.isOpen()) queued.push(e);
     }
-  });
+  }
+  input.addEventListener("keydown", handleKeydown);
 
   // A press anywhere on the field, its label or icon included, puts focus on
   // the combobox, as a native select does
@@ -460,7 +465,7 @@ const setupCombobox = (
   // top-layer listbox is beside the field rather than inside it.
   input.addEventListener("blur", (e: FocusEvent) => {
     const next = e.relatedTarget as Node | null;
-    if (menu.isOpen() && !field.contains(next) && !menu.element.contains(next)) close(e);
+    if (menu.isOpen() && (!connected || (!field.contains(next) && !menu.element.contains(next)))) close(e);
   });
 };
 

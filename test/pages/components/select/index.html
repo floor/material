@@ -103,6 +103,32 @@ scenario(states, {
 
 const interaction = section(main, "Interaction");
 scenario(interaction, {
+  title: "Keys while the options load",
+  lookFor: "reload the page, then press Enter, Down and Enter in quick succession in the Country field",
+  expected: "the field selects Canada once the list opens; Escape cancels the selection",
+  measure: () => {
+    const doc = document.getElementById("select-opening-keys")?.contentDocument;
+    const input = doc?.querySelector("[role=combobox]");
+    const option = doc?.getElementById(input?.getAttribute("aria-activedescendant") ?? "");
+    return input ? `selected ${input.value} · active ${option?.textContent?.trim() ?? "none"}` : "no select";
+  },
+  mount: (body) => {
+    // The shell loads the menu eagerly. Keep this select in its own document.
+    const frame = document.createElement("iframe");
+    frame.id = "select-opening-keys";
+    frame.title = "Select with on-demand options";
+    frame.style.cssText = "border:0;width:min(100%, 320px);height:230px";
+    frame.srcdoc = `<!doctype html><html lang="en" data-theme="baseline">
+      <link rel="stylesheet" href="../../../../dist/styles.css">
+      <script type="module">
+        import { createSelect } from "../../../../dist/components/select/index.js";
+        const select = createSelect({ label: "Country", options: ${JSON.stringify(options)}, value: "us" });
+        document.body.append(select.element);
+      <\/script></html>`;
+    body.append(frame);
+  },
+});
+scenario(interaction, {
   title: "Open rotation",
   lookFor: "open the menu with the keyboard and watch the arrow turn",
   expected: "the focused arrow keeps OnSurfaceVariant and rotates 180° when the menu opens",

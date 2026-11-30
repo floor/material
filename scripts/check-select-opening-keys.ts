@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import { chromium, firefox, webkit, type Page } from "playwright";
+import { resolve } from "node:path";
+
+const dist = resolve(process.env.SELECT_TEST_DIST ?? "dist");
+const options = [
+  { id: "af", text: "Africa" }, { id: "as", text: "Asia" }, { id: "eu", text: "Europe" },
+  { id: "am", text: "Americas" }, { id: "oc", text: "Oceania" },
+];
+
+const fixture = (kind: string): string => `
+import createSelect from "./dist/components/select/index.js";
+import "./dist/elements/css/select.js";
+import { defineSelect } from "./dist/elements/select.js";
+const options = ${JSON.stringify(options)};
+const changes = [];
+const host = document.getElementById("mount");
+const elementMode = ${kind === "element"};
+let element, select;
+if (elementMode) {
+  element = document.createElement("m-select");
+  element.setAttribute("label", "Region");
+  element.setAttribute("value", "eu");
+  for (const option of options) {
+    const child = document.createElement("m-select-option");
+    child.value = option.id;
+    child.setAttribute("value", option.id);
+    child.textContent = option.text;
+    element.append(child);
+  }
+  element.addEventListener("change", e => changes.push(e.detail.value));
+  host.append(element);
+  defineSelect();
+} else {
+  select = createSelect({ label: "Region", value: "eu", options });
+  element = select.element;
+  select.on("change", e => changes.push(e.value));
+  host.append(element);
+}
+const root = element.shadowRoot ?? document;
+const input = root.querySelector("[role=combobox]");
+window.waitForMenuModule = () => import("./dist/components/menu/index.js");
+window.selectState = () => {
+  const selected = input.getAttribute("aria-activedescendant");
+  const options = [...root.querySelectorAll("[role=option]")];
+  return {
+    expanded: input.getAttribute("aria-expanded") === "true",
+    active: options.find(option => option.id === selected)?.getAttribute("data-id") ?? null,
+    optionCount: options.length,
+    value: elementMode ? element.value : select.getValue(),
+    focused: root.activeElement === input,
+    changes: [...changes],
+  };
+};
+`;
+
+type Gate = { release(): void; ready: Promise<void>; requests: number };
+const gates = new Map<string, Gate>();
+let next = 0;
+const openGate = (): [string, Gate] => {
+  const id = String(next++);
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  const gate = { requests: 0, release, ready };
+  gates.set(id, gate);
+  return [id, gate];
+};
+
+const server = Bun.serve({
+  hostname: "127.0.0.1", port: 0,
+  async fetch(request) {
+    const url = new URL(request.url);
+    const [, id, ...parts] = url.pathname.split("/");
+    const name = parts.join("/");
+    if (name === "page.html") return new Response(`<!doctype html><html data-theme="baseline">
+      <link rel="stylesheet" href="dist/styles.css"><div id="mount"></div>
+      <button id="outside">Outside</button>
+      <script type="module" src="fixture.js${url.search}"></script>`, { headers: {"Content-Type":"text/html"} });
+    if (name === "fixture.js") return new Response(fixture(url.searchParams.get("mode") ?? ""), {
+      headers: {"Content-Type":"text/javascript"},
+    });
+    if (!name.startsWith("dist/")) return new Response(null, {status:404});
+    const path = resolve(dist, name.slice(5));
+    if (!path.startsWith(dist + "/")) return new Response(null, {status:404});
+    if (name === "dist/components/menu/index.js") {
+      const gate = gates.get(id);
+      if (gate) { gate.requests++; await gate.ready; }
+    }
+    return new Response(Bun.file(path), {headers:{"Cache-Control":"no-store"}});
+  },
+});
+
+type Reading = { expanded: boolean; active: string | null; optionCount: number; value: string; focused: boolean; changes: string[] };
+declare global {
+  interface Window { selectState(): Reading; waitForMenuModule(): Promise<unknown> }
+}
+
+const cases = [
+  { name: "Down", keys: ["ArrowDown", "Enter"], value: "am" },
+  { name: "Up", keys: ["ArrowUp", "Enter"], value: "as" },
+  { name: "Home", keys: ["Home", "Enter"], value: "af" },
+  { name: "End", keys: ["End", "Enter"], value: "oc" },
+  { name: "Letters", keys: ["a", "m", "Enter"], value: "am" },
+  { name: "Letters then navigation", keys: ["a", "m", "ArrowDown", "Enter"], value: "oc" },
+  { name: "Escape", keys: ["ArrowDown", "Enter", "Escape"], value: "eu", cancel: true },
+  { name: "Tab", keys: ["ArrowDown", "Enter", "Tab"], value: "eu", cancel: true, leaves: true },
+  { name: "Blur", keys: ["ArrowDown", "Enter"], value: "eu", cancel: true, leaves: true, blur: true },
+] as const;
+const read = (page: Page): Promise<Reading> => page.evaluate(() => window.selectState());
+const failures: string[] = [];
+
+try {
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    try {
+      const failedBefore = failures.length;
+      const page = await browser.newPage();
+      const pageErrors: string[] = [];
+      page.on("pageerror", error => pageErrors.push(error.message));
+      for (const mode of ["factory", "element"]) {
+        for (const delay of [0, 32, 64]) {
+          for (const test of cases) {
+            const [id, gate] = openGate();
+            const caseName = `${engine.name()} ${mode} ${delay}ms ${test.name}`;
+            try {
+              pageErrors.length = 0;
+              await page.goto(new URL(`${id}/page.html?mode=${mode}`, server.url).href);
+              await page.waitForFunction(() => window.selectState);
+              await page.locator('[role="combobox"]').focus();
+              assert.equal((await read(page)).focused, true);
+              await page.keyboard.press("Enter");
+              const opened = await read(page);
+              assert.deepEqual([opened.expanded, opened.optionCount, opened.active], [true, 0, null], "menu import held");
+              if (delay) await Bun.sleep(delay);
+              for (const key of test.keys) await page.keyboard.press(key);
+              if ("blur" in test) await page.locator("#outside").focus();
+              const waiting = await read(page);
+              assert.deepEqual([waiting.value, waiting.changes], ["eu", []], "no selection before the list exists");
+              gate.release();
+              await page.evaluate(async () => {
+                await window.waitForMenuModule();
+                await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+              });
+              const done = await read(page);
+              assert.equal(gate.requests, 1, "the opening used the held menu import");
+              assert.deepEqual([done.value, done.changes, done.expanded],
+                [test.value, "cancel" in test ? [] : [test.value], false], "keys applied in order");
+              assert.equal(done.focused, !("leaves" in test), "focus stays with the current control");
+              if ("cancel" in test) {
+                await page.locator('[role="combobox"]').focus();
+                await page.keyboard.press("Enter");
+                const reopened = await read(page);
+                assert.deepEqual([reopened.active, reopened.value, reopened.changes],
+                  ["eu", "eu", []], "reopen starts with the current option and an empty key queue");
+                await page.keyboard.press("Escape");
+              }
+              assert.deepEqual(pageErrors, []);
+            } catch (error) {
+              failures.push(`${caseName}: ${String(error)}`);
+            } finally {
+              gate.release();
+              gates.delete(id);
+            }
+          }
+        }
+      }
+      const count = cases.length * 2 * 3;
+      console.log(`${engine.name()}: ${count - (failures.length - failedBefore)}/${count} passed`);
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.stop(true);
+}
+if (failures.length) throw new Error(failures.join("\n"));
