@@ -154,6 +154,7 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       for (const mode of modes) {
         const warm = mode === "split-element"; // Importing the element also imports the menu declaration's factory.
+        if (warm) await page.clock.install();
         for (const delay of [0, 32, 64]) {
           for (const test of cases) {
             const id = String(next++);
@@ -161,17 +162,26 @@ try {
             const ready = new Promise<void>(resolveReady => { release = resolveReady; });
             const gate = { ready, release, requests: 0 };
             if (!warm) gates.set(id, gate);
+            let paused = false;
             try {
               errors.length = 0;
               await page.goto(new URL(`${id}/page.html?mode=${mode}`, server.url).href, { waitUntil: "commit" });
               await page.waitForFunction(() => window.readMenu?.()?.active === "opener", undefined, { timeout: 2500 });
+              if (warm) {
+                // Drive the pre-focus window without spending it on browser RPCs.
+                await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+                paused = true;
+              }
               if (test.held) await page.keyboard.down("Enter");
               else await page.keyboard.press("Enter");
               const opening = await read(page);
               assert.equal(opening.open, true);
               assert.deepEqual(opening.events, ["open"]);
               if (!warm) assert.deepEqual(opening, { open: true, active: "opener", popup: false, events: ["open"] });
-              if (delay) await Bun.sleep(delay);
+              if (warm) {
+                await page.clock.runFor(delay);
+                assert.equal((await read(page)).active, "opener", "initial focus has not reached the menu");
+              } else if (delay) await Bun.sleep(delay);
               if (test.held) await page.keyboard.down("Enter");
               for (const key of test.keys) await page.keyboard.press(key);
               if (test.cancel) {
@@ -185,6 +195,10 @@ try {
                 if (test.reopen) await page.keyboard.press("Enter");
               }
               gate.release();
+              if (paused) {
+                await page.clock.resume();
+                paused = false;
+              }
               if (!warm) {
                 await page.waitForFunction(() => window.menuModuleLoaded === true, undefined, { timeout: 2500 });
                 assert.equal(gate.requests, 1, "one menu request, including a reopen while it is pending");
@@ -219,6 +233,7 @@ try {
               console.error(detail);
               failures.push(description);
             } finally {
+              if (paused) await page.clock.resume();
               if (test.held) await page.keyboard.up("Enter");
               gate.release();
               gates.delete(id);
