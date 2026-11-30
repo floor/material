@@ -107,7 +107,7 @@ type EnterCase = {
   markup: string;
   external?: boolean;
   noKeydown?: boolean;
-  cancel?: "input" | "form" | "window" | "button" | "awaited" | "later" | "capture";
+  cancel?: "input" | "host" | "form" | "document" | "window" | "button" | "awaited" | "later" | "capture";
   synthetic?: "composing" | "ordinary";
   expected?: { clicks?: string[]; submit?: Submission };
 };
@@ -139,15 +139,15 @@ const implicitCases: EnterCase[] = [
   { name: "composing Enter leaves the form alone", markup: field + button, synthetic: "composing" },
   { name: "synthetic Enter leaves the form alone", markup: field + button, synthetic: "ordinary" },
   { name: "cancelled default button click stops submission", markup: field + button, cancel: "button" },
-  { name: "awaited keydown cancellation follows native behavior", markup: field + button, cancel: "awaited" },
+  { name: "awaited keydown cancellation stops element submission in every engine", markup: field + button, cancel: "awaited" },
   { name: "cancellation in a later task misses submission", markup: field + button, cancel: "later", expected: withButton },
   { name: "host capture can stop Enter from reaching the shadow input", markup: field + button, cancel: "capture" },
-  ...(["input", "form", "window"] as const).map(cancel => ({
+  ...(["input", "host", "form", "document", "window"] as const).map(cancel => ({
     name: `Enter cancelled by the ${cancel} stops submission`, markup: field + button, cancel,
   })),
 ];
 
-async function checkEnter(page: Page, row: EnterCase, native = false): Promise<void> {
+async function checkEnter(page: Page, row: EnterCase): Promise<void> {
   await setup(page, row.markup, async page => {
     if (!row.external) return;
     await page.evaluate(() => {
@@ -160,7 +160,7 @@ async function checkEnter(page: Page, row: EnterCase, native = false): Promise<v
       form.append(Object.assign(document.createElement("input"), { name: "elements", type: "hidden" }));
     });
   });
-  const keyTarget = page.locator(native ? "#field" : "#field :is(input, textarea)");
+  const keyTarget = page.locator("#field :is(input, textarea)");
   const combined = await keyTarget.evaluateHandle((input, cancel) => {
     const owner = document.querySelector("form")!;
     const state: { keydowns: number; clicks: string[]; submissions: Submission[] } = { keydowns: 0, clicks: [], submissions: [] };
@@ -174,9 +174,11 @@ async function checkEnter(page: Page, row: EnterCase, native = false): Promise<v
     if (cancel === "button") document.getElementById("send")!.addEventListener("click", e => e.preventDefault());
     else if (cancel === "capture") document.getElementById("field")!.addEventListener("keydown", e => e.stopPropagation(), true);
     else if (cancel === "awaited") window.addEventListener("keydown", async e => { await Promise.resolve(); e.preventDefault(); });
-    else if (cancel === "later") window.addEventListener("keydown", e => { setTimeout(() => e.preventDefault()); }, true);
-    else if (cancel) (cancel === "input" ? input : cancel === "form" ? owner : window)
-      .addEventListener("keydown", e => e.preventDefault());
+    else if (cancel === "later") window.addEventListener("keydown", e => { setTimeout(() => e.preventDefault()); });
+    else if (cancel) {
+      const target = { input, host: document.getElementById("field")!, form: owner, document, window }[cancel];
+      target.addEventListener("keydown", e => e.preventDefault());
+    }
     return state;
   }, row.cancel);
   await keyTarget.focus();
@@ -211,15 +213,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     }
   };
   try {
-    for (const row of implicitCases) await check(row.name, async page => {
-      if (row.cancel === "awaited") {
-        // Firefox submits before the promise continuation. Chromium and WebKit
-        // give it a chance to cancel, as the native control establishes here.
-        const expected = name === "firefox" ? withButton : undefined;
-        await checkEnter(page, { ...row, markup: '<input id="field" name="query" value="Ada">' + button, expected }, true);
-        await checkEnter(page, { ...row, expected });
-      } else await checkEnter(page, row);
-    });
+    for (const row of implicitCases) await check(row.name, page => checkEnter(page, row));
     await check("an edited value changes before submit", async page => {
       for (const native of [true, false]) {
         const markup = native ? '<input id="field" name="query" value="Ada">' : field;
@@ -240,31 +234,27 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         assert.deepEqual(await trace.jsonValue(), ["input", "change", "submit:Ada Lovelace"], native ? "native" : "element");
       }
     });
-    await check("held and modified Enter match a native input", async page => {
-      const results: number[][] = [];
-      for (const native of [true, false]) {
-        const markup = native ? '<input id="field" name="query" value="Ada">' : field;
-        await setup(page, markup + button);
-        const trace = await page.evaluateHandle(() => {
-          const state = { count: 0 };
-          document.querySelector("form")!.addEventListener("submit", event => { event.preventDefault(); state.count++; });
-          return state;
-        });
-        await page.locator(native ? "#field" : "#field input").focus();
-        const counts: number[] = [];
-        await page.keyboard.down("Enter");
-        await page.keyboard.down("Enter");
-        await page.keyboard.up("Enter");
+    await check("held Enter and Shift submit, Ctrl Alt and Meta do not", async page => {
+      await setup(page, field + button);
+      const trace = await page.evaluateHandle(() => {
+        const state = { count: 0 };
+        document.querySelector("form")!.addEventListener("submit", event => { event.preventDefault(); state.count++; });
+        return state;
+      });
+      await page.locator("#field input").focus();
+      await page.keyboard.down("Enter");
+      await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
+      assert.equal((await trace.jsonValue()).count, 2);
+      await page.keyboard.press("Shift+Enter");
+      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
+      assert.equal((await trace.jsonValue()).count, 3);
+      for (const key of ["Control+Enter", "Alt+Enter", "Meta+Enter"]) {
+        await page.keyboard.press(key);
         await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
-        counts.push((await trace.jsonValue()).count);
-        for (const key of ["Shift+Enter", "Control+Enter", "Alt+Enter", "Meta+Enter"]) {
-          await page.keyboard.press(key);
-          await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
-          counts.push((await trace.jsonValue()).count);
-        }
-        results.push(counts);
+        assert.equal((await trace.jsonValue()).count, 3, key);
       }
-      assert.deepEqual(results[1], results[0]);
     });
     await check("a host custom error survives entering a barred state", async page => {
       await setup(page, field);

@@ -573,7 +573,9 @@ Form controls are form-associated. As on native controls, these work:
 - `<label for>`;
 - back-navigation restore.
 
-Enter in a single-line text field element can submit its form. Call `preventDefault()` synchronously on the keydown to cancel submission. Stopping propagation before the key reaches the window also stops the element's submission.
+Enter and Shift+Enter in a single-line text field element can submit its form. Ctrl, Alt and Meta combinations leave the form alone.
+
+Call `preventDefault()` on the keydown to cancel submission, including after awaiting a resolved promise. The element allows that awaited cancellation in Firefox too. Stopping propagation before the key reaches the inner input also stops submission.
 
 Declaration children describe a component's items, as native `<select>` and `<option>` do:
 
