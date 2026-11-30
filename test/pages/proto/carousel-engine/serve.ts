@@ -6,7 +6,7 @@
 //   bun run test/pages/proto/carousel-engine/serve.ts [--port=4700]
 import { resolve } from "node:path";
 import * as sass from "sass";
-import { imageSvg } from "./carousel";
+import { imageSvg, plainImageSvg } from "./carousel";
 import { execFileSync } from "node:child_process";
 
 const root = resolve(import.meta.dir, "../../../..");
@@ -74,7 +74,10 @@ Bun.serve({
       return body ? new Response(body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } }) : new Response(null, { status: 404 });
     }
     const image = /^\/img\/(\d+)\.svg$/.exec(url.pathname);
-    if (image) return new Response(imageSvg(Number(image[1])), { headers: { "Content-Type": "image/svg+xml" } });
+    if (image) {
+      const plain = url.searchParams.get("plain") === "0";
+      return new Response(plain ? plainImageSvg(Number(image[1])) : imageSvg(Number(image[1])), { headers: { "Content-Type": "image/svg+xml" } });
+    }
     // A large image, for the decode-during-a-fling reading: 1600x1067 with
     // hundreds of shapes is real rasterising work, where the small slide is not.
     const large = /^\/img\/large\/(\d+)\.svg$/.exec(url.pathname);

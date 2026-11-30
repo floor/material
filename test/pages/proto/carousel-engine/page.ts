@@ -3,7 +3,7 @@
 // Wires the prototype page: today's carousel and the synthetic engine over
 // the same records, the controls, the readouts and the show-all list.
 import { createCarousel } from "../../../../src/components/carousel/index";
-import { createProtoCarousel, records, setLargeImages, type ProtoReadout } from "./carousel";
+import { createProtoCarousel, records, setLargeImages, setPlainImages, type ProtoReadout } from "./carousel";
 import { createScrollField } from "./picker-scroll";
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -19,6 +19,13 @@ const engineHost = byId<HTMLDivElement>("engine");
 // ?native=0 skips the comparison carousel entirely: the cases that only drive
 // the engine do not need 10,000 native slides built beside it.
 const noNative = new URLSearchParams(location.search).get("native") === "0";
+// ?labels=0 hides the DOM title overlays: a picture-only strip, for the fold's
+// byte-identical frame (the SVG numbers are images and rasterize the same).
+const noLabels = new URLSearchParams(location.search).get("labels") === "0";
+if (noLabels) document.documentElement.dataset.labels = "0";
+// ?plain=0 serves the images with no number in them: a strip with no glyphs
+// anywhere, for the fold's byte-identical picture frame.
+if (new URLSearchParams(location.search).get("plain") === "0") setPlainImages(true);
 const nativeReadout = byId<HTMLDivElement>("native-readout");
 const engineReadout = byId<HTMLDivElement>("engine-readout");
 const showAllList = byId<HTMLUListElement>("show-all-list");
