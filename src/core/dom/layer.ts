@@ -118,15 +118,30 @@ export const onTopLayerClose = (
   };
 };
 
+/** Track library reasons independently of any inert flag the app already set. */
+const inertReasons = new WeakMap<Element, { count: number; appInert: boolean }>();
+
+const holdInert = (element: Element): (() => void) => {
+  const reasons = inertReasons.get(element) ?? { count: 0, appInert: element.hasAttribute("inert") };
+  if (reasons.count++ === 0) {
+    inertReasons.set(element, reasons);
+    if (!reasons.appInert) element.setAttribute("inert", "");
+  }
+  return () => {
+    if (--reasons.count > 0) return;
+    inertReasons.delete(element);
+    if (!reasons.appInert) element.removeAttribute("inert");
+  };
+};
+
 /**
  * A modal outside the top layer: makes everything but `keep` inert,
  * as showModal() does for a top-layer dialog. The siblings of `keep` and of
  * each of its ancestors, up to the body, crossing shadow roots, get `inert`;
- * elements already inert are left alone. Returns the undo, which removes
- * `inert` from exactly the elements it set it on.
+ * app-owned inert flags stay in place. The undo releases this modal’s holds.
  */
 export const inertOutside = (keep: Element): (() => void) => {
-  const made: Element[] = [];
+  const releases: (() => void)[] = [];
   for (
     let node: Element | null = keep, parent: ParentNode | null | undefined;
     (parent = node?.parentNode);
@@ -134,11 +149,9 @@ export const inertOutside = (keep: Element): (() => void) => {
     for (const sibling of parent.children) {
       if (
         sibling !== node &&
-        !sibling.hasAttribute("inert") &&
         !/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(sibling.tagName)
       ) {
-        sibling.setAttribute("inert", "");
-        made.push(sibling);
+        releases.push(holdInert(sibling));
       }
     }
     node =
@@ -147,7 +160,20 @@ export const inertOutside = (keep: Element): (() => void) => {
         : shadowHost(parent) ?? (parent.parentElement && (parent as Element));
   }
   return () => {
-    made.splice(0).forEach((el) => el.removeAttribute("inert"));
+    releases.splice(0).forEach((release) => release());
+  };
+};
+
+/** Holds inert while the sheet is closed, independently of other layers. */
+export const sheetInert = (element: HTMLElement): ((hidden: boolean) => void) => {
+  let release: (() => void) | undefined;
+  return (hidden) => {
+    if (hidden) release ??= holdInert(element);
+    else {
+      const undo = release;
+      release = undefined;
+      undo?.();
+    }
   };
 };
 

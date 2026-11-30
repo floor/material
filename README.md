@@ -680,6 +680,8 @@ A component owns the `on…` props of its element's events and its `default…` 
 
 Each guide covers props and events, controlled and uncontrolled state, named slots, refs and server rendering.
 
+On an already closed factory sheet, another write of `inert = true` is indistinguishable from the sheet’s own flag. Use the custom-element host or a container for app-managed inert during that interval.
+
 ## Server rendering
 
 `renderElement` from `material/ssr` renders an element to declarative shadow DOM, so the first paint is the component. Each framework has a bridge that makes its components emit the same roots; import it in the server bootstrap:

@@ -13,6 +13,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { mountSheetFocus } from "../../shared/sheet-focus.js";
 import { readOutline } from "../../shared/forced-colors.js";
 import { createBottomSheet } from "../../../../dist/components/bottom-sheet/index.js";
 import "../../../../dist/elements/css/bottom-sheet.js";
@@ -158,6 +159,13 @@ scenario(edge, {
   expected: "no stuck sheet in either direction",
   mount: (body) => { mount(body, "modal"); },
 });
+scenario(section(main, "Keyboard focus"), {
+  title: "Tab past a closed sheet",
+  lookFor: "Tab from Open to After. Press Enter on Open, then Tab to Close sheet. Escape also closes a modal.",
+  expected: "Closed sheets are skipped. A modal returns focus to Open, and the next Tab goes to After even during the exit.",
+  mount: (body) => mountSheetFocus(body, "m-bottom-sheet", createBottomSheet),
+});
+
 </script>
 </body>
 </html>
