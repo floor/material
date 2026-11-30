@@ -369,6 +369,8 @@ const cases = async (name: string, page: Page): Promise<void> => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x, y - 70, { steps: 5 });
+    // A touch meanwhile is another kind of pointer, and primary too.
+    await pointer([["pointerdown", 0], ["pointerup", 0]]);
     const left = await page.evaluate(() => {
       const w = window as unknown as Fixture & { left: number; picker: { destroy: () => void } };
       const during = w.left;

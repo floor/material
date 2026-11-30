@@ -348,7 +348,8 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   // not throw. `touch-action` leaves vertical movement to this code.
   let swallow = false;
   list.addEventListener("pointerdown", (down: PointerEvent) => {
-    if (!down.isPrimary || down.button !== 0 || disabled()) return;
+    // One press at a time: each kind of pointer has a primary of its own.
+    if (pressed || !down.isPrimary || down.button !== 0 || disabled()) return;
     // A press on a moving field stops it there, and is not a choice.
     const stopped = moving();
     halt();
