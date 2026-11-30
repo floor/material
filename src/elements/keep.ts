@@ -1,139 +1,162 @@
 // src/elements/keep.ts
 //
-// What a person did in server-rendered markup before the element was defined,
-// kept across the upgrade. Defining an element empties its declarative shadow
-// root and builds the component again, so the focused control and a scrolled
-// area are new nodes. The element notes them just before, and puts them back on
-// the new nodes just after, in the same task.
-//
-// Only what a component can name is kept: a control with a stable, unique key
-// of the component's own (a destination's id), and the component's own
-// scrollers. Nothing is matched by position, nothing is guessed, and a value is
-// never read: text, checked state and the caret are not this module's.
+// Defining an element empties its declarative root. Specs can name the control
+// to refocus and any scrollers to restore after the first build, in the same
+// task. The focus handoff reads identity and focus visibility, never form data.
 
 import { shadowHost } from "../core/dom/shadow-host";
 
+type FocusKey = (node: Element) => string | null;
+
 /** What an element's spec lets it keep across an upgrade over server markup. */
 export interface KeepSpec {
-  /**
-   * The key of a control of this element: stable across the server's markup
-   * and the client's build, and unique in the element. Null for any other node.
-   */
-  focus?: (node: Element) => string | null;
+  /** A stable, unique key for a control owned by this element. */
+  focus?: FocusKey;
   /** The element's own scrollers, each under a stable name. */
   scroll?: (root: ShadowRoot) => Record<string, Element | null>;
 }
 
-/** A snapshot of one element's upgrade. It lives from the constructor to the end of the first build. */
-export interface Kept {
-  focus: { key: string; tag: string; role: string | null } | null;
-  scroll: Map<string, [top: number, left: number]>;
-  /** Something took focus after the capture: the restore is dropped. */
-  stale: boolean;
-  /** Stops listening and forgets what was captured. */
-  release: () => void;
+interface FocusSnapshot {
+  key: string;
+  tag: string;
+  role: string | null;
+  visible?: boolean;
+  roots: ShadowRoot[];
+  document: Document;
+  moved(): boolean;
+  release(): void;
 }
 
-const withKey = (root: ShadowRoot, keep: KeepSpec, key: string): Element[] =>
-  Array.from(root.querySelectorAll("*")).filter((node) => keep.focus?.(node) === key);
-const unique = (root: ShadowRoot, keep: KeepSpec, key: string): boolean => withKey(root, keep, key).length === 1;
+interface Kept {
+  focus: FocusSnapshot | null;
+  scroll: Map<string, [top: number, left: number]>;
+}
 
-/**
- * Notes the focused keyed control and the scrolled offsets of a declarative
- * root that is about to be emptied. Null when there is nothing to keep.
- */
-export const capture = (root: ShadowRoot, keep: KeepSpec, expire?: () => void): Kept | null => {
-  const active = root.activeElement;
-  const named = active ? (keep.focus?.(active) ?? null) : null;
-  // A key two controls share names neither: it is unique here, or it is not a key.
-  const key = named !== null && unique(root, keep, named) ? named : null;
+const withKey = (root: ShadowRoot, keyOf: FocusKey, key: string): Element[] =>
+  Array.from(root.querySelectorAll("*")).filter(node => keyOf(node) === key);
+
+// A move between controls in one outer shadow root can be retargeted away
+// before it reaches the window. Include both containing and assigned roots.
+const containingRoots = (root: ShadowRoot): ShadowRoot[] => {
+  const roots = [root];
+  for (const scope of roots) {
+    const host = shadowHost(scope);
+    for (const candidate of [host?.getRootNode(), host?.assignedSlot?.getRootNode()]) {
+      if (shadowHost(candidate) && !roots.includes(candidate as ShadowRoot)) roots.push(candidate as ShadowRoot);
+    }
+  }
+  return roots;
+};
+
+const captureFocus = (root: ShadowRoot, keyOf: FocusKey, form = false): FocusSnapshot | null => {
+  const node = root.activeElement;
+  const key = node && keyOf(node);
+  if (!node || key === null || withKey(root, keyOf, key).length !== 1) return null;
+
+  let moved = false;
+  const seen = (event: Event): void => { if (event.isTrusted) moved = true; };
+  const roots = form ? containingRoots(root) : [];
+  const type = form ? "focus" : "focusin";
+  const view = root.ownerDocument.defaultView;
+  for (const scope of roots) scope.addEventListener(type, seen, true);
+  view?.addEventListener(type, seen, true);
+
+  return {
+    key, tag: node.localName, role: node.getAttribute("role"),
+    visible: form ? node.matches(":focus-visible") : undefined,
+    roots, document: root.ownerDocument,
+    moved: () => moved,
+    release: () => {
+      for (const scope of roots) scope.removeEventListener(type, seen, true);
+      view?.removeEventListener(type, seen, true);
+    },
+  };
+};
+
+const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot): void => {
+  wanted.release();
+  if (wanted.moved()) return;
+  const document = root.ownerDocument;
+  const current = document.activeElement;
+  const host = shadowHost(root);
+
+  if (wanted.roots.length) {
+    if (!host?.isConnected || document !== wanted.document || !document.hasFocus()) return;
+    const scopes = containingRoots(root);
+    if (scopes.length !== wanted.roots.length || scopes.some((scope, i) => scope !== wanted.roots[i])) return;
+    const hosts = scopes.map(shadowHost);
+    if (current && current !== document.body && !hosts.includes(current)) return;
+    if (scopes.some(scope => scope.activeElement && !hosts.includes(scope.activeElement))) return;
+  } else if (root.activeElement || (current && current !== document.body && current !== host)) {
+    return;
+  }
+
+  const [target, extra] = withKey(root, keyOf, wanted.key);
+  if (!target || extra || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role ||
+      target.getAttribute("aria-disabled") === "true") return;
+  const options = { preventScroll: true, focusVisible: wanted.visible };
+  (target as HTMLElement).focus(options);
+};
+
+const capture = (root: ShadowRoot, keep: KeepSpec, expire: () => void): Kept | null => {
+  const focus = keep.focus ? captureFocus(root, keep.focus) : null;
   const scroll = new Map<string, [number, number]>();
   for (const [name, node] of Object.entries(keep.scroll?.(root) ?? {})) {
     if (node && (node.scrollTop || node.scrollLeft)) scroll.set(name, [node.scrollTop, node.scrollLeft]);
   }
-  if (key === null && !scroll.size) return null;
-
-  const kept: Kept = {
-    focus: active && key !== null ? { key, tag: active.localName, role: active.getAttribute("role") } : null,
-    scroll,
-    stale: false,
-    release: () => {},
-  };
-  // Any focus between here and the restore is someone else's choice, even one
-  // that is gone again by then: a handler that focused a field and removed it
-  // leaves the body active, which alone would look like nothing happened.
-  // Heard on the window, in capture, so a listener on the document cannot stop
-  // it first; and only a focus the browser reports, not an event a script made
-  // up. The bound: a listener added to the window before this one, in capture,
-  // that stops the event at once hides that focus from everyone after it.
-  const view = root.ownerDocument.defaultView;
-  const seen = (event: Event): void => {
-    if (event.isTrusted) kept.stale = true;
-  };
-  if (kept.focus) view?.addEventListener("focusin", seen, true);
-  kept.release = (): void => {
-    view?.removeEventListener("focusin", seen, true);
-    kept.release = () => {};
-  };
-  // An upgrade builds in the task that constructs. Whatever happens, nothing
-  // captured outlives that task.
+  if (!focus && !scroll.size) return null;
+  const kept = { focus, scroll };
   queueMicrotask(() => {
-    kept.release();
+    kept.focus?.release();
     kept.focus = null;
     kept.scroll.clear();
-    expire?.();
+    expire();
   });
   return kept;
 };
 
-
-/**
- * What the element layer calls: the capture and the restore of one spec. The
- * layer imports nothing from this module, so an element whose spec keeps
- * nothing does not carry it.
- */
+/** The element layer carries the spec's callbacks with no runtime import. */
 export interface Keeping {
   capture: (root: ShadowRoot, expire: () => void) => Upgrade | null;
 }
 
-/** Returns true when the handoff has already synced the form. */
-export type Upgrade = (root: ShadowRoot) => boolean | void;
+/** Returns true when the handoff already synced form data. */
+export type Upgrade = ((root: ShadowRoot) => boolean | void) & {
+  /** Called after the first build and its form sync. */
+  focus?: (root: ShadowRoot) => void;
+};
 
-/** A spec's `keep`: what it can name, bound to the capture and the restore. */
 export const keeping = (keep: KeepSpec): Keeping => ({
   capture(root, expire) {
     const kept = capture(root, keep, expire);
-    return kept && (target => restore(target, keep, kept));
+    if (!kept) return null;
+    return target => {
+      kept.focus?.release();
+      const scrollers = kept.scroll.size ? (keep.scroll?.(target) ?? {}) : {};
+      for (const [name, [top, left]] of kept.scroll) {
+        const node = scrollers[name];
+        if (!node || node.scrollHeight - node.clientHeight < top || node.scrollWidth - node.clientWidth < left) continue;
+        node.scrollTop = top;
+        node.scrollLeft = left;
+      }
+      if (kept.focus && keep.focus) restoreFocus(target, keep.focus, kept.focus);
+    };
   },
 });
 
-/** Puts a snapshot back on the tree the component has just built. */
-export const restore = (root: ShadowRoot, keep: KeepSpec, kept: Kept): void => {
-  kept.release();
-
-  const scrollers = kept.scroll.size ? (keep.scroll?.(root) ?? {}) : {};
-  for (const [name, [top, left]] of kept.scroll) {
-    const node = scrollers[name];
-    // The same scroller, built, and able to scroll that far.
-    if (!node || node.scrollHeight - node.clientHeight < top || node.scrollWidth - node.clientWidth < left) continue;
-    node.scrollTop = top;
-    node.scrollLeft = left;
-  }
-
-  const wanted = kept.focus;
-  if (!wanted || kept.stale) return;
-  // Focus is where the removal left it (the page, or this host), and the build
-  // focused nothing of its own.
-  const now = root.ownerDocument.activeElement;
-  if ((now && now !== root.ownerDocument.body && now !== shadowHost(root)) || root.activeElement) return;
-  const found = withKey(root, keep, wanted.key);
-  const target = found.length === 1 ? found[0] : null;
-  // The same control: one key, the same tag and the same role, and not
-  // disabled for assistive technology. That last one is the state focus()
-  // does not refuse by itself: a disabled link destination is built with
-  // tabindex -1, and it has the tag and the role of a server link that carried
-  // the role already. A natively disabled, inert or unrendered control cannot
-  // take focus, so nothing is checked for those.
-  if (!target || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role || target.getAttribute("aria-disabled") === "true") return;
-  (target as HTMLElement).focus({ preventScroll: true });
-};
+/** Add focus to an existing state handoff, including when there is no edit. */
+export const keepingFocus = (state: Keeping, keyOf: FocusKey): Keeping => ({
+  capture(root, expire) {
+    const focus = captureFocus(root, keyOf, true);
+    const stateHandoff = state.capture(root, expire);
+    if (!focus) return stateHandoff;
+    const apply: Upgrade = stateHandoff ?? (() => {});
+    apply.focus = target => restoreFocus(target, keyOf, focus);
+    queueMicrotask(() => {
+      focus.release();
+      apply.focus = undefined;
+      expire();
+    });
+    return apply;
+  },
+});

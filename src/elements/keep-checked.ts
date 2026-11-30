@@ -1,5 +1,5 @@
 import { shadowHost } from "../core/dom/shadow-host";
-import type { Keeping } from "./keep";
+import { keepingFocus, type Keeping } from "./keep";
 
 type ReadState = (root: ShadowRoot) => string | null;
 type CaptureState = (root: ShadowRoot) => ReadState | null;
@@ -11,7 +11,7 @@ const controls = (root: ShadowRoot, kind: NativeKind): HTMLInputElement[] =>
 const canEdit = (element: Element): boolean => !element.matches("[disabled],[readonly],:disabled");
 
 /** A restore goes through the quiet form path, including its one form sync. */
-export const keepingChecked = (capture: CaptureState): Keeping => ({
+export const keepingChecked = (capture: CaptureState, kind: NativeKind = "checkbox"): Keeping => keepingFocus({
   capture(root, expire) {
     const sourceHost = shadowHost(root);
     if (!sourceHost || !canEdit(sourceHost)) return null;
@@ -27,7 +27,8 @@ export const keepingChecked = (capture: CaptureState): Keeping => ({
       return true;
     };
   },
-});
+}, node => node.matches(`input[part~=input][type=${kind}]`) ?
+  kind === "radio" ? node.getAttribute("value") : "checked-control" : null);
 
 export const checkboxEdit = (root: ShadowRoot): ReadState | null => {
   const [input, extra] = controls(root, "checkbox");

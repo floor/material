@@ -16,7 +16,7 @@ g.Element = dom.window.Element;
 g.Node = dom.window.Node;
 g.FocusEvent = dom.window.FocusEvent;
 
-import { capture, restore, type KeepSpec } from "../../src/elements/keep";
+import { keeping, type KeepSpec } from "../../src/elements/keep";
 
 const keep: KeepSpec = {
   focus: (node) => (node.localName === "button" ? ((node as HTMLElement).dataset.id ?? null) : null),
@@ -45,18 +45,24 @@ const rebuild = (root: ShadowRoot, ids: string[], disabled: string[] = []): void
 
 beforeEach(() => document.body.replaceChildren());
 
+const keeper = keeping(keep);
+const capture = (root: ShadowRoot) => keeper.capture(root, () => {});
+
 describe("capture", () => {
   test("nothing focused and nothing scrolled: nothing is kept", () => {
     const { root } = host(["a", "b"]);
-    expect(capture(root, keep)).toBeNull();
+    expect(capture(root)).toBeNull();
   });
 
   test("a focused control with a key is noted by its key, tag and role", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep);
-    expect(kept?.focus).toEqual({ key: "b", tag: "button", role: null });
-    kept?.release();
+    const withAnyTag = keeping({ focus: node => node.getAttribute("data-id") });
+    const kept = withAnyTag.capture(root, () => {});
+    expect(kept).not.toBeNull();
+    root.innerHTML = '<a data-id="b" href="/">Other kind</a>';
+    kept!(root);
+    expect(root.activeElement).toBeNull();
   });
 
   test("a focused control with no key is not noted", () => {
@@ -64,24 +70,32 @@ describe("capture", () => {
     button("b").removeAttribute("data-id");
     button("a"); // still keyed, not focused
     (root.querySelector("button:not([data-id])") as HTMLElement).focus();
-    expect(capture(root, keep)).toBeNull();
+    expect(capture(root)).toBeNull();
   });
 
   test("a key two controls share names neither", () => {
     const { root, button } = host(["a", "b", "c"]);
     button("c").dataset.id = "b";
     (root.querySelector('[data-id="b"]') as HTMLElement).focus();
-    expect(capture(root, keep)).toBeNull();
+    expect(capture(root)).toBeNull();
   });
 
   test("nothing captured outlives the task", async () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep);
-    expect(kept?.focus).not.toBeNull();
+    (root.querySelector(".list") as HTMLElement).scrollTop = 40;
+    let expired = false;
+    const kept = keeper.capture(root, () => { expired = true; });
+    expect(kept).not.toBeNull();
     await Promise.resolve();
-    expect(kept?.focus).toBeNull();
-    expect(kept?.scroll.size).toBe(0);
+    expect(expired).toBe(true);
+    rebuild(root, ["a", "b"]);
+    const list = root.querySelector(".list") as HTMLElement;
+    Object.defineProperty(list, "scrollHeight", { value: 100 });
+    Object.defineProperty(list, "clientHeight", { value: 20 });
+    kept!(root);
+    expect(root.activeElement).toBeNull();
+    expect(list.scrollTop).toBe(0);
   });
 });
 
@@ -89,18 +103,18 @@ describe("restore", () => {
   test("focus goes back to the control with the same key", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["a", "b"]);
-    restore(root, keep, kept);
+    kept(root);
     expect(root.activeElement).toBe(button("b"));
   });
 
   test("by key, not by position", () => {
     const { root, button } = host(["a", "b", "c"]);
     button("a").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["b", "c", "a"]);
-    restore(root, keep, kept);
+    kept(root);
     expect(root.activeElement).toBe(button("a"));
   });
 
@@ -108,9 +122,9 @@ describe("restore", () => {
     for (const next of [["a", "c"], ["a", "b", "b"]]) {
       const { root, button } = host(["a", "b"]);
       button("b").focus();
-      const kept = capture(root, keep)!;
+      const kept = capture(root)!;
       rebuild(root, next);
-      restore(root, keep, kept);
+      kept(root);
       expect(root.activeElement).toBeNull();
     }
   });
@@ -118,81 +132,104 @@ describe("restore", () => {
   test("a control whose role changed is another control", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["a", "b"]);
     button("b").setAttribute("role", "link");
-    restore(root, keep, kept);
+    kept(root);
     expect(root.activeElement).toBeNull();
   });
 
   test("a control disabled for assistive technology does not take focus back", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["a", "b"]);
     button("b").setAttribute("aria-disabled", "true");
-    restore(root, keep, kept);
+    kept(root);
     expect(root.activeElement).toBeNull();
   });
 
   test("a focusin a script made up does not drop the handoff", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["a", "b"]);
     window.dispatchEvent(new FocusEvent("focusin"));
-    expect(kept.stale).toBe(false);
-    restore(root, keep, kept);
+    kept(root);
     expect(root.activeElement).toBe(button("b"));
   });
 
   test("a focus taken in between is honoured, even one that is gone again", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["a", "b"]);
     const field = document.createElement("input");
     document.body.append(field);
     field.focus();
     field.remove();
     expect(document.activeElement).toBe(document.body);
-    restore(root, keep, kept);
+    kept(root);
     expect(root.activeElement).toBeNull();
   });
 
   test("focus held elsewhere is not taken", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
+    const kept = capture(root)!;
     rebuild(root, ["a", "b"]);
     const field = document.createElement("input");
     document.body.append(field);
     field.focus();
-    restore(root, keep, kept);
+    kept(root);
     expect(document.activeElement).toBe(field);
+  });
+
+  test("a built control keeps focus even if the arrival event did not reach the handoff", () => {
+    const { root, button } = host(["a", "b"]);
+    button("b").focus();
+    const stop = (event: Event) => event.stopImmediatePropagation();
+    window.addEventListener("focusin", stop, true);
+    try {
+      const kept = capture(root)!;
+      rebuild(root, ["a", "b"]);
+      button("a").focus();
+      kept(root);
+      expect(root.activeElement).toBe(button("a"));
+    } finally {
+      window.removeEventListener("focusin", stop, true);
+    }
   });
 
   test("after the restore nothing listens for focus any more", () => {
     const { root, button } = host(["a", "b"]);
     button("b").focus();
-    const kept = capture(root, keep)!;
-    rebuild(root, ["a", "b"]);
-    restore(root, keep, kept);
-    const field = document.createElement("input");
-    document.body.append(field);
-    field.focus();
-    expect(kept.stale).toBe(false);
+    const removed: string[] = [];
+    const original = window.removeEventListener;
+    window.removeEventListener = function (type, listener, options) {
+      removed.push(type);
+      original.call(this, type, listener, options);
+    };
+    try {
+      const kept = capture(root)!;
+      rebuild(root, ["a", "b"]);
+      kept(root);
+      expect(removed).toContain("focusin");
+      expect(root.activeElement).toBe(button("b"));
+    } finally {
+      window.removeEventListener = original;
+    }
   });
 
   test("a scroller that cannot scroll that far is left alone", () => {
     const { root } = host(["a"]);
     const list = root.querySelector(".list") as HTMLElement;
     list.scrollTop = 40;
-    const kept = capture(root, keep);
+    const kept = capture(root);
     // JSDOM keeps the assigned offset; the rebuilt scroller has no range.
-    expect(kept?.scroll.get("list")).toEqual([40, 0]);
+    expect(kept).not.toBeNull();
     rebuild(root, ["a"]);
-    restore(root, keep, kept!);
+    kept!(root);
     expect((root.querySelector(".list") as HTMLElement).scrollTop).toBe(0);
   });
 });

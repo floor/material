@@ -31,13 +31,13 @@ const controls = {
   },
 };
 
-/** Lets the control be used before the built element code loads on click. */
+/** Lets the control be used while its definition is delayed. */
 export function upgradeFormScenario(main, kind) {
   const control = controls[kind];
   scenario(section(main, "Edge cases"), {
-    title: "Form edits before upgrade",
-    lookFor: `${control.action}, then press Upgrade control.`,
-    expected: control.expected ?? "The control keeps the edit and the form now submits it.",
+    title: "Focus and form edits before upgrade",
+    lookFor: `Press Upgrade in 3 seconds, then use Shift+Tab to return to the control. ${control.action} before the timer ends.`,
+    expected: `Focus and its indicator stay on the control. ${control.expected ?? "The control keeps the edit and submits it."}`,
     mount(body) {
       const frame = document.createElement("iframe");
       const output = document.createElement("output");
@@ -47,7 +47,7 @@ export function upgradeFormScenario(main, kind) {
         const doc = frame.contentDocument;
         const root = doc?.getElementById("subject")?.shadowRoot;
         if (!root) return;
-        for (const event of ["input", "change", "select"]) root.addEventListener(event, update, true);
+        for (const event of ["input", "change", "select", "focusin", "focusout"]) root.addEventListener(event, update, true);
         doc.addEventListener("material-form-upgraded", update);
         update();
       });
@@ -61,11 +61,13 @@ export function upgradeFormScenario(main, kind) {
           <template shadowrootmode="open" shadowrootdelegatesfocus>${control.fields}</template>
           ${control.declarations ?? ""}
         </m-${kind}>
-        <button id="upgrade" type="button">Upgrade control</button>
+        <button id="upgrade" type="button">Upgrade in 3 seconds</button>
         </form>
         <script type="module">
         const button = document.getElementById("upgrade");
         button.addEventListener("click", async () => {
+          button.textContent = "Upgrading in 3 seconds";
+          await new Promise(resolve => setTimeout(resolve, 3000));
           button.disabled = true;
           await import("/dist/elements/css/${kind}.js");
           const element = await import("/dist/elements/${kind}.js");
@@ -92,12 +94,14 @@ function measure(frame, kind) {
   const after = !!frame.contentWindow.customElements.get(host.localName);
   const submitted = new frame.contentWindow.FormData(document.getElementById("form")).get("q");
   const input = inputs[0];
+  const focused = host.shadowRoot.activeElement;
+  const focus = focused ? (focused.matches(":focus-visible") ? "visible focus" : "focus") : "focus elsewhere";
   if (kind === "text-field") {
     const selection = `${input.selectionStart}–${input.selectionEnd}`;
-    return `${after ? "Upgraded" : "Before upgrade"} · Selection ${selection} · Form value ${JSON.stringify(submitted)} · Restoration state ${host.dataset.restoration ?? "not yet written"}`;
+    return `${after ? "Upgraded" : "Before upgrade"} · ${focus} · Selection ${selection} · Form value ${JSON.stringify(submitted)} · Restoration state ${host.dataset.restoration ?? "not yet written"}`;
   }
   const value = kind === "radios"
       ? Array.from(inputs).find(input => input.checked)?.value ?? "no selection"
       : input.checked ? "checked" : "unchecked";
-  return `${after ? "Upgraded" : "Before upgrade"} · ${value} · form value ${submitted === null ? "absent" : JSON.stringify(submitted)}`;
+  return `${after ? "Upgraded" : "Before upgrade"} · ${focus} · ${value} · form value ${submitted === null ? "absent" : JSON.stringify(submitted)}`;
 }

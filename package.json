@@ -601,6 +601,7 @@
     "upgrade-focus:check": "bun run scripts/check-upgrade-focus.ts && bun run scripts/check-upgrade-focus.ts --engine=firefox && bun run scripts/check-upgrade-focus.ts --engine=webkit",
     "upgrade-checked-state:check": "bun run scripts/check-upgrade-checked-state.ts && bun run scripts/check-upgrade-checked-adapters.ts",
     "upgrade-text-state:check": "bun run scripts/check-upgrade-text-state.ts && bun run scripts/check-upgrade-checked-adapters.ts --text-field",
+    "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "form-control-state:check": "bun run scripts/check-form-control-state.ts",
     "form-reconnect:check": "bun run scripts/check-form-reconnect.ts",
     "carousel:check": "bun run scripts/check-carousel.ts && bun run scripts/check-carousel-click-drag.ts && bun run scripts/check-carousel-zoom-drag.ts",
