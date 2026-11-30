@@ -56,7 +56,10 @@ const rules: KeylineRules = {
 
 // Served by the prototype's own server: the carousel refuses a data: URL,
 // so both panels load the same real HTTP images.
-export const imageFor = (index: number): string => `/img/${String(index)}.svg`;
+let largeImages = false;
+export const setLargeImages = (value: boolean): void => { largeImages = value; };
+export const imageFor = (index: number): string =>
+  largeImages ? `/img/large/${String(index)}.svg` : `/img/${String(index)}.svg`;
 export const imageSvg = (index: number): string => {
   const hue = (index * 47) % 360;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320"><rect width="560" height="320" fill="hsl(${hue} 55% 78%)"/><text x="280" y="180" font-family="sans-serif" font-size="72" text-anchor="middle" fill="hsl(${hue} 45% 25%)">${String(index + 1)}</text></svg>`;

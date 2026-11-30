@@ -16,7 +16,7 @@ const port = Number((process.argv.find((argument) => argument.startsWith("--port
 const commit = (() => { try { return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim(); } catch { return "unknown"; } })();
 const page = (file: string): string =>
   Bun.file(resolve(dir, file)).text().then((text) => text.replace("</head>", `<script>window.__COMMIT__ = ${JSON.stringify(commit)};</script></head>`));
-const css = sass.compileString('@use "components/carousel";', {
+const css = sass.compileString('@use "components/carousel"; @use "components/timepicker";', {
   loadPaths: [resolve(root, "src/styles")],
   style: "expanded",
   logger: sass.Logger.silent,
@@ -48,6 +48,19 @@ Bun.serve({
     if (url.pathname === "/styles.css") return new Response(css, { headers: { "Content-Type": "text/css" } });
     const image = /^\/img\/(\d+)\.svg$/.exec(url.pathname);
     if (image) return new Response(imageSvg(Number(image[1])), { headers: { "Content-Type": "image/svg+xml" } });
+    // A large image, for the decode-during-a-fling reading: 1600x1067 with
+    // hundreds of shapes is real rasterising work, where the small slide is not.
+    const large = /^\/img\/large\/(\d+)\.svg$/.exec(url.pathname);
+    if (large) {
+      const index = Number(large[1]);
+      const shapes = Array.from({ length: 300 }, (_, at) => {
+        const x = (at * 137 + index * 31) % 1560;
+        const y = (at * 91 + index * 17) % 1030;
+        return `<rect x="${x}" y="${y}" width="120" height="90" fill="hsl(${(at * 7 + index * 11) % 360} 60% 70%)" opacity="0.8"/>`;
+      }).join("");
+      return new Response(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1067"><rect width="1600" height="1067" fill="#e8def8"/>${shapes}<text x="800" y="560" font-family="sans-serif" font-size="180" text-anchor="middle" fill="#31111d">${String(index + 1)}</text></svg>`,
+        { headers: { "Content-Type": "image/svg+xml" } });
+    }
     return new Response(await page("index.html"), { headers: { "Content-Type": "text/html" } });
   },
 });

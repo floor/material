@@ -3,12 +3,14 @@
 // Wires the prototype page: today's carousel and the synthetic engine over
 // the same records, the controls, the readouts and the show-all list.
 import { createCarousel } from "../../../../src/components/carousel/index";
-import { createProtoCarousel, records, type ProtoReadout } from "./carousel";
+import { createProtoCarousel, records, setLargeImages, type ProtoReadout } from "./carousel";
+import { createScrollField } from "./picker-scroll";
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const countSelect = byId<HTMLSelectElement>("count");
 const loopInput = byId<HTMLInputElement>("loop");
 const rtlInput = byId<HTMLInputElement>("rtl");
+const largeInput = byId<HTMLInputElement>("large");
 const landingSelect = byId<HTMLSelectElement>("landing");
 const omegaSelect = byId<HTMLSelectElement>("omega");
 const nativeHost = byId<HTMLDivElement>("native");
@@ -76,11 +78,63 @@ const mount = (): void => {
   renderShowAll(count);
 };
 
-for (const control of [countSelect, loopInput, rtlInput, landingSelect, omegaSelect]) {
+for (const control of [countSelect, loopInput, rtlInput, largeInput, landingSelect, omegaSelect]) {
   control.addEventListener("change", mount);
 }
 byId<HTMLButtonElement>("next").addEventListener("click", () => engine?.next());
 byId<HTMLButtonElement>("prev").addEventListener("click", () => engine?.prev());
+const largeCheck = (): void => { setLargeImages(largeInput.checked); };
+largeCheck();
+largeInput.addEventListener("change", largeCheck);
+
+// ── Gestures: the picker's scroll field inside a bottom sheet and a dialog,
+// and a pointer that never ends. The owner's page; the cases live in day23.ts.
+const selections: Array<{ where: string; value: number; final: boolean }> = [];
+(window as unknown as { fieldSelections: typeof selections }).fieldSelections = selections;
+const gestures = document.createElement("section");
+gestures.id = "gestures";
+gestures.style.cssText = "margin-top:24px";
+gestures.innerHTML = `
+  <h2>Gestures: the picker's scroll in a sheet and a dialog</h2>
+  <p style="margin:0 0 8px;color:#49454f">A wheel over the hour column moves the column, not the sheet; a wheel on the sheet's header, its buttons or its body moves the sheet; the page still scrolls. Press the column, never lift, then press it again: the second press takes it and the first is dead.</p>
+  <div id="sheet" style="position:relative;height:260px;overflow:auto;border-radius:20px;background:#f1ecf7;touch-action:pan-y">
+    <div id="sheet-handle" style="height:24px;line-height:24px;text-align:center;color:#79747e">━</div>
+    <header id="sheet-header" style="padding:8px 16px;font-weight:600">Bottom sheet</header>
+    <div id="sheet-fill" style="height:160px"></div>
+    <div id="sheet-field" style="display:flex;justify-content:center"></div>
+    <div id="sheet-buttons" style="padding:16px;display:flex;justify-content:flex-end"><button type="button" id="sheet-done" style="height:40px;padding:0 24px">Done</button></div>
+    <div id="sheet-fill2" style="height:260px"></div>
+  </div>
+  <div id="dialog" style="position:relative;margin-top:16px;height:240px;overflow:auto;border-radius:28px;background:#fff;box-shadow:0 2px 8px #0002;touch-action:pan-y">
+    <header style="padding:16px 24px;font-weight:600">Dialog</header>
+    <div id="dialog-fill" style="height:120px"></div>
+    <div id="dialog-field" style="display:flex;justify-content:center"></div>
+    <div style="padding:16px;display:flex;justify-content:flex-end"><button type="button" id="dialog-close" style="height:40px;padding:0 24px">Close</button></div>
+    <div id="dialog-fill2" style="height:220px"></div>
+  </div>`;
+document.body.append(gestures);
+const field = (where: string, host: HTMLElement) => {
+  const created = createScrollField({
+    prefix: "mtrl", unit: "hour", label: "Hour",
+    values: Array.from({ length: 24 }, (_, index) => index),
+    value: 9,
+    text: (value: number) => String(value).padStart(2, "0"),
+    allowed: () => true,
+    onSelect: (value, final) => selections.push({ where, value, final }),
+  });
+  host.append(created.element);
+  return created;
+};
+const sheetField = field("sheet", byId<HTMLDivElement>("sheet-field"));
+const dialogField = field("dialog", byId<HTMLDivElement>("dialog-field"));
+const sheet = byId<HTMLDivElement>("sheet");
+const dialog = byId<HTMLDivElement>("dialog");
+(window as unknown as { gestures: unknown }).gestures = {
+  sheetField: sheetField.element, dialogField: dialogField.element,
+  sheetScroll: () => sheet.scrollTop, dialogScroll: () => dialog.scrollTop,
+  pageScroll: () => window.scrollY,
+  selections,
+};
 const commit = (window as unknown as { __COMMIT__?: string }).__COMMIT__ ?? "unknown";
 const stamp = document.createElement("div");
 stamp.style.cssText = "margin-top:12px;font:12px ui-monospace,monospace;color:#49454f";
