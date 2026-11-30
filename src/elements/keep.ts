@@ -17,14 +17,13 @@ export interface KeepSpec {
   scroll?: (root: ShadowRoot) => Record<string, Element | null>;
 }
 
+interface FocusGuard {
+  available(root: ShadowRoot): boolean;
+  release(): void;
+}
+
 interface FocusSnapshot {
-  key: string;
-  tag: string;
-  role: string | null;
-  visible?: boolean;
-  roots: ShadowRoot[];
-  document: Document;
-  moved(): boolean;
+  restore(root: ShadowRoot): void;
   release(): void;
 }
 
@@ -33,40 +32,36 @@ interface Kept {
   scroll: Map<string, [top: number, left: number]>;
 }
 
-const withKey = (root: ShadowRoot, keyOf: FocusKey, key: string): Element[] =>
-  Array.from(root.querySelectorAll("*")).filter(node => keyOf(node) === key);
+const uniqueMatch = (root: ShadowRoot, selector: string, matches: (node: Element) => boolean): Element | null => {
+  let match: Element | null = null;
+  for (const node of root.querySelectorAll(selector)) {
+    if (!matches(node)) continue;
+    if (match) return null;
+    match = node;
+  }
+  return match;
+};
 
 // A move between controls in one outer shadow root can be retargeted away
 // before it reaches the window. Include both containing and assigned roots.
 const containingRoots = (root: ShadowRoot): ShadowRoot[] => {
   const roots = [root];
   for (const scope of roots) {
-    const host = shadowHost(scope);
-    for (const candidate of [host?.getRootNode(), host?.assignedSlot?.getRootNode()]) {
+    const host = scope.host;
+    for (const candidate of [host.getRootNode(), host.assignedSlot?.getRootNode()]) {
       if (shadowHost(candidate) && !roots.includes(candidate as ShadowRoot)) roots.push(candidate as ShadowRoot);
     }
   }
   return roots;
 };
 
-const captureFocus = (root: ShadowRoot, keyOf: FocusKey, guarded = false, check?: FocusCheck): FocusSnapshot | null => {
-  const node = root.activeElement;
-  const key = node && keyOf(node);
-  if (!node || key === null || (check && !check(root, node, key, true)) || withKey(root, keyOf, key).length !== 1) return null;
-
+const watchFocus = (view: Window | null, roots: ShadowRoot[], type: "focus" | "focusin", allowed: FocusGuard["available"]): FocusGuard => {
   let moved = false;
   const seen = (event: Event): void => { if (event.isTrusted) moved = true; };
-  const roots = guarded ? containingRoots(root) : [];
-  const type = guarded ? "focus" : "focusin";
-  const view = root.ownerDocument.defaultView;
   for (const scope of roots) scope.addEventListener(type, seen, true);
   view?.addEventListener(type, seen, true);
-
   return {
-    key, tag: node.localName, role: node.getAttribute("role"),
-    visible: guarded ? node.matches(":focus-visible") : undefined,
-    roots, document: root.ownerDocument,
-    moved: () => moved,
+    available: root => !moved && allowed(root),
     release: () => {
       for (const scope of roots) scope.removeEventListener(type, seen, true);
       view?.removeEventListener(type, seen, true);
@@ -74,29 +69,58 @@ const captureFocus = (root: ShadowRoot, keyOf: FocusKey, guarded = false, check?
   };
 };
 
-const restoreFocus = (root: ShadowRoot, keyOf: FocusKey, wanted: FocusSnapshot, check?: FocusCheck): void => {
-  wanted.release();
-  if (wanted.moved()) return;
+const guardFocus = (root: ShadowRoot): FocusGuard => {
   const document = root.ownerDocument;
-  const current = document.activeElement;
-  const host = shadowHost(root);
-
-  if (wanted.roots.length) {
-    if (!host?.isConnected || document !== wanted.document || !document.hasFocus()) return;
+  const roots = containingRoots(root);
+  const hosts = roots.map(scope => scope.host);
+  return watchFocus(document.defaultView, roots, "focus", next => {
+    if (next !== root || !root.host.isConnected || root.ownerDocument !== document || !document.hasFocus()) return false;
     const scopes = containingRoots(root);
-    if (scopes.length !== wanted.roots.length || scopes.some((scope, i) => scope !== wanted.roots[i])) return;
-    const hosts = scopes.map(shadowHost);
-    if (current && current !== document.body && !hosts.includes(current)) return;
-    if (scopes.some(scope => scope.activeElement && !hosts.includes(scope.activeElement))) return;
-  } else if (root.activeElement || (current && current !== document.body && current !== host)) {
-    return;
-  }
+    if (scopes.length !== roots.length || scopes.some((scope, i) => scope !== roots[i])) return false;
+    const current = document.activeElement;
+    if (current && current !== document.body && !hosts.includes(current)) return false;
+    return !scopes.some(scope => scope.activeElement && !hosts.includes(scope.activeElement));
+  });
+};
 
-  const [target, extra] = withKey(root, keyOf, wanted.key);
-  if (!target || extra || target.localName !== wanted.tag || target.getAttribute("role") !== wanted.role ||
-      target.getAttribute("aria-disabled") === "true" || (check && !check(root, target, wanted.key, false))) return;
-  const options = { preventScroll: true, focusVisible: wanted.visible };
-  (target as HTMLElement).focus(options);
+const guardNavigationFocus = (root: ShadowRoot): FocusGuard =>
+  watchFocus(root.ownerDocument.defaultView, [], "focusin", next => {
+    const document = next.ownerDocument;
+    const current = document.activeElement;
+    return !next.activeElement && (!current || current === document.body || current === shadowHost(next));
+  });
+
+const snapshotFocus = (
+  node: Element,
+  guard: FocusGuard,
+  find: (root: ShadowRoot) => Element | null,
+  visible?: boolean,
+): FocusSnapshot => {
+  const tag = node.localName;
+  const role = node.getAttribute("role");
+  return {
+    release: guard.release,
+    restore(root) {
+      guard.release();
+      if (!guard.available(root)) return;
+      const target = find(root);
+      if (target?.localName !== tag || target.getAttribute("role") !== role || target.getAttribute("aria-disabled") === "true") return;
+      const options = { preventScroll: true, focusVisible: visible };
+      (target as HTMLElement).focus(options);
+    },
+  };
+};
+
+const captureFocus = (root: ShadowRoot, keyOf: FocusKey, guarded = false, check?: FocusCheck): FocusSnapshot | null => {
+  const node = root.activeElement;
+  const key = node && keyOf(node);
+  if (!node || key === null) return null;
+  const find = (scope: ShadowRoot) => uniqueMatch(scope, "*", candidate => keyOf(candidate) === key);
+  if (find(root) !== node || (check && !check(root, node, key, true))) return null;
+  return snapshotFocus(node, guarded ? guardFocus(root) : guardNavigationFocus(root), next => {
+    const target = find(next);
+    return target && (!check || check(next, target, key, false)) ? target : null;
+  }, guarded ? node.matches(":focus-visible") : undefined);
 };
 
 const capture = (root: ShadowRoot, keep: KeepSpec, expire: () => void): Kept | null => {
@@ -140,38 +164,54 @@ export const keeping = (keep: KeepSpec): Keeping => ({
         node.scrollTop = top;
         node.scrollLeft = left;
       }
-      if (kept.focus && keep.focus) restoreFocus(target, keep.focus, kept.focus);
+      kept.focus?.restore(target);
     };
   },
 });
+
+const withFocus = (focus: FocusSnapshot, state: Upgrade | null, expire: () => void): Upgrade => {
+  const apply = state ?? (() => {});
+  apply.focus = focus.restore;
+  queueMicrotask(() => {
+    focus.release();
+    apply.focus = undefined;
+    expire();
+  });
+  return apply;
+};
 
 /** Add focus to an existing state handoff, including when there is no edit. */
 export const keepingFocus = (state: Keeping | undefined, keyOf: FocusKey, check?: FocusCheck): Keeping => ({
   capture(root, expire) {
     const focus = captureFocus(root, keyOf, true, check);
     const stateHandoff = state?.capture(root, expire) ?? null;
-    if (!focus) return stateHandoff;
-    const apply: Upgrade = stateHandoff ?? (() => {});
-    apply.focus = target => restoreFocus(target, keyOf, focus, check);
-    queueMicrotask(() => {
-      focus.release();
-      apply.focus = undefined;
-      expire();
-    });
-    return apply;
+    return focus ? withFocus(focus, stateHandoff, expire) : stateHandoff;
   },
 });
+
+const disabled = '[hidden], [inert], [aria-disabled="true"]';
+const enabled = (root: ShadowRoot, node: Element) =>
+  !node.matches(":disabled") && !node.closest(disabled) && !root.host.closest(disabled);
 
 /** Restore only an owned, enabled control. The browser also checks its visibility on focus. */
 export const keepingControl = (keyOf: FocusKey, check?: FocusCheck): Keeping =>
   keepingFocus(undefined, keyOf, (root, node, key, before) =>
-    !node.matches(":disabled") && !node.closest('[hidden], [inert], [aria-disabled="true"]') &&
-    !root.host.closest('[hidden], [inert], [aria-disabled="true"]') &&
-    (!check || check(root, node, key, before)));
+    enabled(root, node) && (!check || check(root, node, key, before)));
 
-export const keepingSingleControl = (selector: string, container?: string): Keeping =>
-  keepingControl(node => {
-    if (!node.matches(selector)) return null;
+export const keepingSingleControl = (selector: string, container?: string): Keeping => {
+  const find = (root: ShadowRoot) => uniqueMatch(root, selector, node => {
     const owner = container ? node.closest(container) : node;
-    return owner?.parentNode === node.getRootNode() ? "" : null;
+    return owner?.parentNode === root;
   });
+  return {
+    capture(root, expire) {
+      const node = root.activeElement;
+      if (!node || find(root) !== node || !enabled(root, node)) return null;
+      const focus = snapshotFocus(node, guardFocus(root), next => {
+        const target = find(next);
+        return target && enabled(next, target) ? target : null;
+      }, node.matches(":focus-visible"));
+      return withFocus(focus, null, expire);
+    },
+  };
+};
