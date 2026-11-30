@@ -580,6 +580,8 @@ Declaration children describe a component's items, as native `<select>` and `<op
 </m-tabs>
 ```
 
+Each `<m-navigation-bar-item>` and `<m-navigation-rail-item>` requires an icon. An item without `icon` is omitted and warns once per upgrading browser host in bundled development builds. Server rendering and native browser ESM without a `process` global stay silent. Production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic.
+
 Attributes are defaults and properties the live state, as on native controls. A `checked` attribute sets the state until the user or a script changes it, and `form.reset()` goes back to it.
 
 | Element | Attribute | Values |
