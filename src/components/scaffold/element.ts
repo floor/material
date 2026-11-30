@@ -424,7 +424,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       // A root the server wrote brings its stylesheet, and one styled before keeps
       // it. Otherwise the registered one is adopted; a sheet constructed in
       // another document cannot be, and its text goes in a style element.
-      if (!Array.from(root.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style,link")).some(node => node.sheet)) {
+      if (!Array.from(root.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style,link")).some(node => node.localName === "link" || node.sheet)) {
         try {
           if (!root.adoptedStyleSheets?.length) applyStyles(root, STYLES);
         } catch {

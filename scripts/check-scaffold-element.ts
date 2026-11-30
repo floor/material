@@ -848,6 +848,41 @@ try {
     checked++;
   }
 
+  {
+    const linked = await open(written("", BOTH), 900, "later");
+    const stylesheet = "https://scaffold.test/pending.css";
+    let release = () => {};
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    try {
+      await linked.page.route(stylesheet, async route => {
+        await pending;
+        await route.fulfill({ contentType: "text/css", body: SCAFFOLD_HOST_STYLES + css });
+      });
+      const requested = linked.page.waitForRequest(stylesheet);
+      await linked.page.evaluate(href => {
+        const host = document.getElementById("s")!;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        host.attachShadow({ mode: "open" }).append(link);
+      }, stylesheet);
+      await requested;
+      await linked.page.evaluate(() => (window as unknown as { defineScaffold: () => string }).defineScaffold());
+      const before = await linked.host(host => {
+        const root = host.shadowRoot!;
+        return [root.querySelector("link")!.sheet === null, root.adoptedStyleSheets.length];
+      });
+      assert.deepEqual(before, [true, 0], "a pending link keeps zero adopted base sheets");
+      release();
+      await linked.page.waitForFunction(() => document.getElementById("s")!.shadowRoot!.querySelector("link")!.sheet !== null);
+      assert.deepEqual((await linked.read()).widths, { list: 360, detail: 468 }, "the linked stylesheet lays out the panes when it loads");
+    } finally {
+      release();
+      await linked.page.close();
+    }
+    checked++;
+  }
+
   // A value that is not a pane of the layout is corrected on the host to the pane in force,
   // by attribute and by property; out of the page the property does not echo it; and a
   // changed layout leaves the host saying the new layout's pane.
