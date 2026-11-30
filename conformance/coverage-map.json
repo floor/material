@@ -72,6 +72,26 @@
     }
   },
   "bottom-sheet": {
+    "DragHandleTokens.kt": {
+      "unmeasured": [
+        "Color",
+        "ContainerWidth",
+        "DraggedColor",
+        "DraggedElevation",
+        "DraggedHeight",
+        "DraggedShape",
+        "DraggedWidth",
+        "Elevation",
+        "Height",
+        "PressedColor",
+        "PressedElevation",
+        "PressedHeight",
+        "PressedShape",
+        "PressedWidth",
+        "Shape",
+        "Width"
+      ]
+    },
     "SheetBottomTokens.kt": {
       "unmeasured": [
         "DockedDragHandleColor",
@@ -484,6 +504,39 @@
         "InnerCornerCornerSize",
         "PressedInnerCornerCornerSize",
         "SelectedInnerCornerCornerSizePercent"
+      ]
+    },
+    "OutlinedSegmentedButtonTokens.kt": {
+      "unmeasured": [
+        "ContainerHeight",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "DisabledOutlineColor",
+        "DisabledOutlineOpacity",
+        "IconSize",
+        "LabelTextFont",
+        "OutlineColor",
+        "OutlineWidth",
+        "SelectedContainerColor",
+        "SelectedFocusIconColor",
+        "SelectedFocusLabelTextColor",
+        "SelectedHoverIconColor",
+        "SelectedHoverLabelTextColor",
+        "SelectedIconColor",
+        "SelectedLabelTextColor",
+        "SelectedPressedIconColor",
+        "SelectedPressedLabelTextColor",
+        "Shape",
+        "UnselectedFocusIconColor",
+        "UnselectedFocusLabelTextColor",
+        "UnselectedHoverIconColor",
+        "UnselectedHoverLabelTextColor",
+        "UnselectedIconColor",
+        "UnselectedLabelTextColor",
+        "UnselectedPressedIconColor",
+        "UnselectedPressedLabelTextColor"
       ]
     }
   },
@@ -899,6 +952,12 @@
         "IconSize",
         "SupportingTextColor",
         "SupportingTextFont"
+      ]
+    },
+    "ScrimTokens.kt": {
+      "unmeasured": [
+        "ContainerColor",
+        "ContainerOpacity"
       ]
     }
   },
