@@ -11,6 +11,7 @@ const countSelect = byId<HTMLSelectElement>("count");
 const loopInput = byId<HTMLInputElement>("loop");
 const rtlInput = byId<HTMLInputElement>("rtl");
 const largeInput = byId<HTMLInputElement>("large");
+const photosSelect = byId<HTMLSelectElement>("photos");
 const landingSelect = byId<HTMLSelectElement>("landing");
 const omegaSelect = byId<HTMLSelectElement>("omega");
 const nativeHost = byId<HTMLDivElement>("native");
@@ -38,17 +39,18 @@ const renderShowAll = (count: number): void => {
   }
 };
 
-const mount = (): void => {
+const mount = async (): Promise<void> => {
   // The image size decides the records, so it is read before they are built.
   setLargeImages(largeInput.checked);
   const count = Number(countSelect.value);
+  const photoSize = photosSelect.value as "" | "1600" | "3000";
   const loop = loopInput.checked;
   const rtl = rtlInput.checked;
   for (const host of [nativeHost, engineHost]) {
     host.replaceChildren();
     host.style.direction = rtl ? "rtl" : "ltr";
   }
-  const all = records(count);
+  const all = photoSize ? await photoRecords(count, photoSize) : records(count);
   today?.destroy();
   engine?.destroy();
   engineHost.style.background = "#e8def8";
@@ -65,6 +67,7 @@ const mount = (): void => {
   element.querySelector(".mtrl-carousel__scroller")?.addEventListener("scroll", updateNative, { passive: true });
   engine = createProtoCarousel({
     recordCount: count,
+    slides: photoSize ? all : undefined,
     loop,
     rtl,
     landing: (landingSelect.value as "A" | "B"),
@@ -80,11 +83,49 @@ const mount = (): void => {
   renderShowAll(count);
 };
 
-for (const control of [countSelect, loopInput, rtlInput, largeInput, landingSelect, omegaSelect]) {
+for (const control of [countSelect, loopInput, rtlInput, largeInput, photosSelect, landingSelect, omegaSelect]) {
   control.addEventListener("change", mount);
 }
 byId<HTMLButtonElement>("next").addEventListener("click", () => engine?.next());
 byId<HTMLButtonElement>("prev").addEventListener("click", () => engine?.prev());
+
+// ── Photographs: seeded noisy JPEGs generated in the page (the browser is the
+// only JPEG encoder here), posted to the server and loaded back over HTTP, so
+// a fling can be read cache cold under an emulated network.
+const photoRecords = async (count: number, size: "1600" | "3000"): Promise<Array<{ title: string; image: string; alt: string }>> => {
+  const [width, height] = size === "1600" ? [1600, 1067] : [3000, 2000];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d")!;
+  const made: Array<{ title: string; image: string; alt: string }> = [];
+  const random = (seed: number) => () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let index = 0; index < Math.min(count, 12); index += 1) {
+    const next = random(index * 977 + Number(size));
+    const image = context.createImageData(width, height);
+    for (let at = 0; at < image.data.length; at += 4) {
+      image.data[at] = Math.floor(next() * 255);
+      image.data[at + 1] = Math.floor(next() * 255);
+      image.data[at + 2] = Math.floor(next() * 255);
+      image.data[at + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    context.fillStyle = "#000";
+    context.font = "120px sans-serif";
+    context.fillText(String(index + 1), width / 2 - 40, height / 2);
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((value) => resolve(value!), "image/jpeg", 0.85));
+    const key = `photo-${size}-${String(index)}`;
+    await fetch(`/photo?key=${key}`, { method: "POST", body: blob });
+    made.push({ title: `Photo ${String(index + 1)}`, image: `/img/photo/${key}.jpg`, alt: `Photo ${String(index + 1)}` });
+  }
+  return made;
+};
+(window as unknown as { photoRecords: typeof photoRecords }).photoRecords = photoRecords;
 
 // ── Gestures: the picker's scroll field inside a bottom sheet and a dialog,
 // and a pointer that never ends. The owner's page; the cases live in day23.ts.

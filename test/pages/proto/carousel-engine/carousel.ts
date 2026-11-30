@@ -39,6 +39,8 @@ export interface ProtoReadout {
 
 export interface ProtoOptions {
   recordCount: number;
+  /** Records to show instead of the generated ones (photographs). */
+  slides?: ProtoRecord[];
   loop: boolean;
   rtl: boolean;
   landing: "A" | "B";
@@ -72,7 +74,7 @@ const mod = (value: number, n: number): number => ((value % n) + n) % n;
 
 export const createProtoCarousel = (options: ProtoOptions) => {
   const { container } = options;
-  const data = records(options.recordCount);
+  const data = options.slides ?? records(options.recordCount);
   const count = data.length;
   container.style.position = "relative";
   container.style.overflow = "hidden";

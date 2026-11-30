@@ -179,8 +179,10 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
     // Chromium's screencast only; the other engines take the first two cases.
     if (name === "chromium") {
       const page = await open(browser);
-      await page.check("#large");
-      await page.waitForTimeout(1500);
+      // Photographs: seeded noisy 1600x1067 JPEGs generated in the page and
+      // loaded back over HTTP, cache cold under a 4G-like network at 4x CPU.
+      await page.selectOption("#photos", "1600");
+      await page.waitForTimeout(3000);
       const panels = await page.evaluate(() => {
         const rect = (id: string) => {
           const box = document.getElementById(id)!.getBoundingClientRect();
@@ -191,6 +193,11 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       const context = page.context();
       const eye = await context.newPage();
       const cdp = await context.newCDPSession(page);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: false, latency: 40, downloadThroughput: 1.5 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8,
+      });
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       const frames: string[] = [];
       const on = (frame: { data: string; sessionId: number }) => {
@@ -233,20 +240,24 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       const fewest = (list: number[]) => (list.length ? Math.min(...list) : 0);
       const decode = await page.evaluate(async () => {
         const started: number[] = [];
-        for (let index = 0; index < 6; index += 1) {
+        const sizes: number[] = [];
+        for (let index = 0; index < 4; index += 1) {
+          const response = await fetch(`/img/photo/photo-1600-${String(index)}.jpg?fresh=${String(Date.now())}`, { cache: "no-store" });
+          const blob = await response.blob();
           const image = new Image();
-          image.src = `/img/large/${String(index)}.svg?fresh=${String(Date.now())}`;
+          image.src = URL.createObjectURL(blob);
           const begin = performance.now();
           await image.decode().catch(() => undefined);
           started.push(Math.round(performance.now() - begin));
+          sizes.push(Math.round(blob.size / 1024));
         }
         const mounted = [...document.querySelectorAll("#engine .mtrl-carousel__image")] as HTMLImageElement[];
         return {
-          count: started.length, min: Math.min(...started), max: Math.max(...started),
+          count: started.length, min: Math.min(...started), max: Math.max(...started), kb: sizes,
           sources: mounted.slice(0, 2).map((image) => image.getAttribute("src")),
         };
       });
-      console.log(`large images at 4x: ${frames.length} painted frames, fewest dark engine ${fewest(dark.engine)}, native ${fewest(dark.native)}; large-image resources ${decode.count}, decode ${decode.min}-${decode.max} ms, sources ${JSON.stringify(decode.sources)}`);
+      console.log(`large images at 4x: ${frames.length} painted frames, fewest dark engine ${fewest(dark.engine)}, native ${fewest(dark.native)}; large-image resources ${decode.count}, decode ${decode.min}-${decode.max} ms, bytes ${JSON.stringify(decode.kb)} KB, sources ${JSON.stringify(decode.sources)}`);
 
       // The count can fail: paint the engine's slides white for 100 ms during a
       // fling and its dark count must collapse while the native panel's does not.
@@ -292,6 +303,11 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
         }
         return out;
       }, { frames: faultFrames, panels });
+      const restEngine = Math.max(...dark.engine.slice(-10, -1), 1);
+      const restNative = Math.max(...dark.native.slice(-10, -1), 1);
+      const halfDrawnEngine = dark.engine.filter((count) => count < restEngine * 0.5).length;
+      const halfDrawnNative = dark.native.filter((count) => count < restNative * 0.5).length;
+      console.log(`half-drawn frames in the fling: engine ${halfDrawnEngine}, native ${halfDrawnNative} of ${dark.engine.length} (rest dark engine ${restEngine}, native ${restNative})`);
       const faultFewestEngine = faultDark.engine.length ? Math.min(...faultDark.engine) : 0;
       const faultFewestNative = faultDark.native.length ? Math.min(...faultDark.native) : 0;
       console.log(`white-out fault: ${faultFrames.length} frames, fewest dark engine ${faultFewestEngine}, native ${faultFewestNative}`);

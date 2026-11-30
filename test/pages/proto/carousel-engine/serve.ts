@@ -13,6 +13,7 @@ const root = resolve(import.meta.dir, "../../../..");
 const dir = import.meta.dir;
 const port = Number((process.argv.find((argument) => argument.startsWith("--port="))?.split("=")[1]) ?? 4700);
 
+const photos = new Map<string, Uint8Array>();
 const commit = (() => { try { return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim(); } catch { return "unknown"; } })();
 const page = (file: string): string =>
   Bun.file(resolve(dir, file)).text().then((text) => text.replace("</head>", `<script>window.__COMMIT__ = ${JSON.stringify(commit)};</script></head>`));
@@ -59,6 +60,19 @@ Bun.serve({
     }
     if (url.pathname === "/phone") return new Response(await page("phone.html"), { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/styles.css") return new Response(css, { headers: { "Content-Type": "text/css" } });
+    // Photographs for the decode reading: the page generates seeded noisy
+    // JPEGs in the browser (the only JPEG encoder in reach), posts them here,
+    // and the slides load them back over HTTP with the network emulated.
+    if (url.pathname === "/photo" && request.method === "POST") {
+      const key = url.searchParams.get("key") ?? "photo";
+      photos.set(key, new Uint8Array(await request.arrayBuffer()));
+      return new Response("ok");
+    }
+    const photo = /^\/img\/photo\/([A-Za-z0-9._-]+)\.jpg$/.exec(url.pathname);
+    if (photo) {
+      const body = photos.get(photo[1]!);
+      return body ? new Response(body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } }) : new Response(null, { status: 404 });
+    }
     const image = /^\/img\/(\d+)\.svg$/.exec(url.pathname);
     if (image) return new Response(imageSvg(Number(image[1])), { headers: { "Content-Type": "image/svg+xml" } });
     // A large image, for the decode-during-a-fling reading: 1600x1067 with
