@@ -108,7 +108,7 @@ Form controls are form-associated: the form value, reset and validation work as 
 
 The framework components render the elements, load their CSS and register each one the first time it mounts. An app imports `material/styles/base` once for the theme. Each framework is an optional peer dependency: `material` uses the one your app has.
 
-On an already closed factory sheet, another write of `inert = true` is indistinguishable from the sheet’s own flag. Use the custom-element host or a container for app-managed inert during that interval.
+On an already closed factory sheet, assigning `inert = true` repeats the sheet’s empty attribute. Set a nonempty value such as `inert="inert"` to keep app-managed inert through the next opening. A wrapper or the custom-element host can also carry app-managed inert.
 
 ## Server rendering
 

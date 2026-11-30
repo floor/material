@@ -130,7 +130,7 @@ export const holdInert = (element: Element): (() => void) => {
   return () => {
     if (--reasons.count > 0) return;
     inertReasons.delete(element);
-    if (!reasons.appInert) element.removeAttribute("inert");
+    if (!reasons.appInert && !element.getAttribute("inert")) element.removeAttribute("inert");
   };
 };
 

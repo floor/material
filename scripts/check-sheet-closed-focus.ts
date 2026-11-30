@@ -212,9 +212,15 @@ async function checkAppInert(page: Page): Promise<void> {
     window.sheetFocus.close();
     const libraryClosed = root.inert;
     await window.sheetFocus.show();
-    return { reopened, libraryClosed, dismissed: [root.inert, inside.inert] };
+    const dismissed = [root.inert, inside.inert];
+    window.sheetFocus.close();
+    root.setAttribute("inert", "app");
+    await window.sheetFocus.show();
+    return { reopened, libraryClosed, dismissed, explicit: root.getAttribute("inert") };
   });
-  assert.deepEqual(retained, { reopened: [true, true, "false"], libraryClosed: true, dismissed: [false, true] });
+  assert.deepEqual(retained, {
+    reopened: [true, true, "false"], libraryClosed: true, dismissed: [false, true], explicit: "app",
+  });
 }
 
 async function checkModalLifecycle(page: Page, kind: Kind, key: string): Promise<void> {
