@@ -34,8 +34,8 @@ const period = piece("period");
 const selectedPeriod = `${period} [aria-checked='true']`;
 const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
-  part("inline", ".mtrl-time-picker input:not(dialog input)"),
-  part("scroll", ".mtrl-time-picker__wheel"),
+  part("inline", ".mtrl-time-picker__inline input"),
+  part("scroll", piece("scroll-field")),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
   part("inputLabel", piece("input-label")), part("separator", piece("separator")),
