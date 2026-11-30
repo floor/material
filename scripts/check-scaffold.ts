@@ -489,13 +489,15 @@ try {
         const detached = make({ twoPaneMinWidth: threshold, fixedPaneWidth: 216 });
         const events: string[][] = [];
         detached.on("panechange", ({ visible }) => events.push(visible));
+        let beforeRead = false;
         let synchronous: string[] = [];
         const marked = detached.element.hasAttribute("data-scaffold-widths");
         await nextPaint(() => {
           light.append(detached.element);
+          beforeRead = detached.element.querySelector(".mtrl-scaffold__pane--detail")!.getClientRects().length === 0;
           synchronous = detached.getVisible();
         });
-        initialVisibility.push({ marked, synchronous, painted: detached.getVisible(), events });
+        initialVisibility.push({ marked, beforeRead, synchronous, painted: detached.getVisible(), events });
         detached.destroy();
       }
 
@@ -510,8 +512,8 @@ try {
       events: [["list", "detail"]], released: [1, 1],
     })), "a same-size move keeps one pane, then widening shows two and transfers the sheet");
     assert.deepEqual(initialVisibility, [
-      { marked: true, synchronous: ["list"], painted: ["list"], events: [] },
-      { marked: true, synchronous: ["list"], painted: ["list", "detail"], events: [] },
+      { marked: true, beforeRead: true, synchronous: ["list"], painted: ["list"], events: [] },
+      { marked: true, beforeRead: true, synchronous: ["list", "detail"], painted: ["list", "detail"], events: [] },
     ], "detached insertion suppresses the stock query and first paint is silent");
     assert.deepEqual(lifetime, {
       inserted: { geometry: [216, 320], sheets: 1 }, initialized: { geometry: [216, 320], sheets: 0 },

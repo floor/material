@@ -38,7 +38,10 @@ export const acquirePaneWidths = (root: StyleRoot, widths: PaneWidths): (() => v
 };
 
 /** A factory can be appended later or moved to another shadow tree. */
-export const followPaneWidths = (node: HTMLElement, state: HTMLElement, widths: PaneWidths): (() => void) => {
+export const followPaneWidths = (node: HTMLElement, state: HTMLElement, widths: PaneWidths): {
+  sync: () => void;
+  destroy: () => void;
+} => {
   const key = widthKey(widths);
   // Keep the stock query off from attachment until the width sheet takes over.
   node.setAttribute(WIDTHS_ATTRIBUTE, key);
@@ -62,9 +65,12 @@ export const followPaneWidths = (node: HTMLElement, state: HTMLElement, widths: 
   observer?.observe(node);
   observer?.observe(state);
   sync();
-  return () => {
-    destroyed = true;
-    observer?.disconnect();
-    release?.();
+  return {
+    sync,
+    destroy() {
+      destroyed = true;
+      observer?.disconnect();
+      release?.();
+    },
   };
 };
