@@ -201,11 +201,15 @@ export const createProtoCarousel = (options: ProtoOptions) => {
   const KEEP_IMAGES = 24;
   const kept = new Map<number, HTMLImageElement>();
   const imageRecord = new WeakMap<HTMLImageElement, number>();
+  // Loop: a shell and its picture belong to the record, not to the lap's raw
+  // index, so crossing a fold keeps both and the frame does not change.
+  const keyOf = (index: number): number => (options.loop ? mod(index, count) : index);
   const takeImage = (index: number, record: ProtoRecord, like: HTMLImageElement): HTMLImageElement => {
-    const cached = kept.get(index);
+    const key = keyOf(index);
+    const cached = kept.get(key);
     if (cached) {
-      kept.delete(index);
-      kept.set(index, cached);
+      kept.delete(key);
+      kept.set(key, cached);
       cached.alt = record.alt;
       return cached;
     }
@@ -213,7 +217,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     image.src = record.image;
     image.alt = record.alt;
     image.setAttribute("loading", "lazy");
-    imageRecord.set(image, index);
+    imageRecord.set(image, key);
     return image;
   };
   const keepImage = (shell: HTMLElement): void => {
@@ -229,7 +233,8 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     }
   };
   const shellFor = (index: number) => {
-    let shell = shells.get(index);
+    const key = keyOf(index);
+    let shell = shells.get(key);
     if (shell) return shell;
     if (shells.size >= 18) {
       const [oldIndex, old] = shells.entries().next().value as [number, HTMLElement];
@@ -253,18 +258,14 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     }
     const title = shell.querySelector(".mtrl-carousel__title");
     if (title) title.textContent = record.title;
-    shells.set(index, shell);
+    shells.set(keyOf(index), shell);
     return shell;
   };
 
   const paint = (position: number, velocity: number, phase: string): void => {
     const logical = options.loop ? mod(position, lap) : position;
     const fold = options.loop ? Math.floor(position / lap) : 0;
-    if (fold !== folds && options.loop) {
-      folds = fold;
-      for (const shell of shells.values()) shell.remove();
-      shells.clear();
-    }
+    if (fold !== folds && options.loop) folds = fold;
     const scroll = logical + offsetAtStart;
     const keylines = keylinesForScrollOffset(strategy, scroll, finiteMax, false);
     // One slide of overscan in the direction of travel; two each side at rest.
@@ -281,7 +282,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       const inset = Math.max(0, (strategy.itemSize - visible) / 2);
       if (left > width + strategy.itemSize || left + strategy.itemSize < -strategy.itemSize) continue;
       const shell = shellFor(index);
-      seen.add(index);
+      seen.add(keyOf(index));
       // The carousel's own placement: the slot is itemSize wide, the visible
       // width comes from the keyline, and the clip cuts the difference.
       const slotLeft = placement.center - strategy.itemSize / 2;
