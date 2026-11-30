@@ -2202,12 +2202,19 @@
     }
   },
   "split-button/state-layer/filled-trailing/selected": {
-    "reason": "The website specifies a selected layer without changing the container tone and gives no numeric opacity.",
+    "reason": "The website specifies a selected layer over the unchanged container tone. Compose uses pressed opacity underneath the ripple.",
     "spec": {
       "value": "Visible state layer",
       "url": "https://m3.material.io/components/split-button/specs",
       "section": "Measurements",
       "read": "2026-11-26"
+    },
+    "compose": {
+      "value": "0.1",
+      "file": "SplitButton.kt",
+      "symbol": "TrailingButtonStateLayerAlpha",
+      "line": 421,
+      "url": "https://android.googlesource.com/platform/frameworks/support/+/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#421"
     }
   },
   "tabs/container-height/primary-stacked": {
