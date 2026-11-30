@@ -59,7 +59,11 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const js = await build.outputs[0]!.text();
 
-type Setup = { frame: number; leading?: number; trailing?: number; pane?: string; layout?: string; supportingPosition?: string; development?: boolean; transform?: number };
+type Setup = {
+  frame: number; leading?: number; trailing?: number; pane?: string; layout?: string;
+  supportingPosition?: string; development?: boolean; transform?: number; zoom?: number;
+  twoPaneMinWidth?: number; fixedPaneWidth?: number; zeroMargins?: boolean;
+};
 type Reading = { size: string; list: number | null; detail: number | null; leading: number | null; visible: string[]; overflow: number };
 
 const browser = await engines[requested as keyof typeof engines].launch({ headless: true });
@@ -68,7 +72,7 @@ try {
   // A fresh page per case: a layout that is right only after a resize must not pass a cold load.
   const open = async (setup: Setup, context: Record<string, unknown> = {}) => {
     const page = await browser.newPage({ viewport: { width: 1800, height: 700 }, ...context });
-    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px}${setup.transform ? `#wrap{transform:scale(${setup.transform})}` : ""}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
+    await page.setContent(`<!doctype html><html><head><style>${css}</style><style>body{margin:0}#wrap{margin:20px 0 0 40px;height:300px;zoom:${setup.zoom ?? 1}}${setup.transform ? `#wrap{transform:scale(${setup.transform})}` : ""}</style></head><body><input id="outside"><div id="wrap" style="width:${setup.frame}px"></div></body></html>`);
     const warnings: string[] = [];
     page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
     // What a bundler's development mode gives the library: without it nothing warns.
@@ -92,16 +96,24 @@ try {
         return node;
       };
       const layout = (setup.layout ?? "list-detail") as Scaffold.ScaffoldLayout;
-      const panes = layout === "supporting-pane" ? { main: pane("list"), supporting: pane("detail") } : layout === "feed" ? { feed: pane("list") } : { list: pane("list"), detail: pane("detail") };
+      const panes = layout === "supporting-pane" ? { main: pane("list"), supporting: pane("detail") }
+        : layout === "single-pane" ? { main: pane("list") }
+        : layout === "feed" ? { feed: pane("list") } : { list: pane("list"), detail: pane("detail") };
       const scaffold = createScaffold({
         layout,
         panes,
+        twoPaneMinWidth: setup.twoPaneMinWidth,
+        fixedPaneWidth: setup.fixedPaneWidth,
         ...(setup.pane ? { pane: setup.pane as Scaffold.ScaffoldPane } : {}),
         ...(setup.supportingPosition ? { supportingPosition: setup.supportingPosition as "leading" | "trailing" } : {}),
         ...(setup.leading ? { leading: Object.assign(box(setup.leading), { id: "leading" }) } : {}),
         ...(setup.trailing ? { trailing: Object.assign(box(setup.trailing), { id: "trailing" }) } : {}),
         container: document.getElementById("wrap") as HTMLElement,
       });
+      if (setup.zeroMargins) {
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+      }
       const log: string[] = [];
       scaffold.on("sizechange", ({ size }) => log.push(`sizechange:${size}`));
       scaffold.on("panechange", ({ pane, visible }) => log.push(`panechange:${pane}:${visible.join("+")}`));
@@ -142,6 +154,71 @@ try {
     checked += 1;
     await page.close();
   };
+
+  // The stock constructor wires the scaffold before its container connects the panes.
+  // Width configuration installs the sheet before the first controller read.
+  {
+    const { page, settle } = await open({ frame: 560 });
+    const readings = [];
+    for (const configured of [false, true]) {
+      for (const [from, to, initial, events] of [
+        [360, 900, ["detail"], ["sizechange:expanded", "panechange:detail:list+detail"]],
+        [900, 1300, ["list", "detail"], ["sizechange:large"]],
+        [1300, 360, ["list", "detail"], ["sizechange:compact", "panechange:detail:detail"]],
+      ] as const) {
+        const before = await page.evaluate(({ from, configured }) => {
+          const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+          const holder = document.createElement("div");
+          holder.style.cssText = `width:${from}px;height:300px`;
+          document.body.append(holder);
+          const trace: string[] = [];
+          const name = `trace-pane-${from}-${Number(configured)}`;
+          customElements.define(name, class extends HTMLElement {
+            connectedCallback() {
+              const scaffold = this.closest(".mtrl-scaffold")!;
+              trace.push(`connected:${scaffold.getAttribute("data-layout")}:${scaffold.getAttribute("data-pane")}`);
+            }
+          });
+          const scaffold = createScaffold({
+            container: holder, panes: { list: document.createElement(name), detail: document.createElement("div") },
+            ...(configured ? { twoPaneMinWidth: 560, fixedPaneWidth: 216 } : {}),
+          });
+          scaffold.on("panerequest", ({ pane, from }) => trace.push(`panerequest:${from}:${pane}`));
+          scaffold.on("sizechange", ({ size }) => trace.push(`sizechange:${size}`));
+          scaffold.on("panechange", ({ pane, visible }) => trace.push(`panechange:${pane}:${visible.join("+")}`));
+          Object.assign(window, { containerTrace: { holder, scaffold, trace } });
+          return trace.slice();
+        }, { from, configured });
+        assert.deepEqual(before, [configured ? "connected:null:null" : "connected:list-detail:list"], "container connects at the expected construction step");
+        await settle();
+        const sync = await page.evaluate(to => {
+          const { holder, scaffold, trace } = (window as unknown as {
+            containerTrace: { holder: HTMLElement; scaffold: Scaffold.ScaffoldComponent; trace: string[] };
+          }).containerTrace;
+          const initial = trace.splice(0);
+          scaffold.show("detail");
+          const visible = scaffold.getVisible();
+          holder.style.width = `${to}px`;
+          return { initial, visible, events: trace.splice(0) };
+        }, to);
+        assert.deepEqual(sync, { initial: before, visible: initial, events: ["panerequest:list:detail", `panechange:detail:${initial.join("+")}`] });
+        await settle();
+        const asyncEvents = await page.evaluate(() => {
+          const { holder, scaffold, trace } = (window as unknown as {
+            containerTrace: { holder: HTMLElement; scaffold: Scaffold.ScaffoldComponent; trace: string[] };
+          }).containerTrace;
+          scaffold.destroy();
+          holder.remove();
+          return trace;
+        });
+        assert.deepEqual(asyncEvents, events);
+        readings.push({ from, to, configured, connected: before, synchronous: sync.events, afterResize: asyncEvents });
+        checked++;
+      }
+    }
+    console.log(`scaffold container events (${requested}): ${JSON.stringify(readings)}`);
+    await page.close();
+  }
 
   // The frame alone: the class at each boundary, one pane under 840px, two from it.
   await expectPanes("599.5px", { frame: 599.5 }, { size: "compact", list: 567.5, detail: null });
@@ -196,6 +273,221 @@ try {
   await expectPanes("supporting-pane at the leading side, 900px", { frame: 900, layout: "supporting-pane", supportingPosition: "leading" }, { size: "expanded", list: 468, detail: 360 });
   await expectPanes("supporting-pane, 700px", { frame: 700, layout: "supporting-pane" }, { size: "medium", list: 652, detail: null });
   await expectPanes("feed, 1300px", { frame: 1300, layout: "feed" }, { size: "large", list: 1252, detail: null });
+  await expectPanes("single pane, 1300px", { frame: 1300, layout: "single-pane" }, { size: "large", list: 1252, detail: null });
+
+  const card = { layout: "supporting-pane", twoPaneMinWidth: 560, fixedPaneWidth: 216, zeroMargins: true };
+  await expectPanes("card below threshold", { frame: 559, ...card }, { size: "compact", list: 559, detail: null });
+  await expectPanes("card at threshold", { frame: 560, ...card }, { size: "compact", list: 320, detail: 216 });
+  await expectPanes("card with the fixed pane leading", { frame: 560, ...card, supportingPosition: "leading" }, { size: "compact", list: 320, detail: 216 });
+  await expectPanes("card without enough pane area", { frame: 560, ...card, zeroMargins: false }, { size: "compact", list: 528, detail: null });
+  await expectPanes("fit with a higher frame threshold", { frame: 560, ...card, twoPaneMinWidth: 561 }, { size: "compact", list: 560, detail: null });
+  await expectPanes("wide frame below its override", { frame: 900, ...card, twoPaneMinWidth: 901 }, { size: "expanded", list: 900, detail: null });
+  await expectPanes("stock query cannot enable an unfit override", { frame: 840, twoPaneMinWidth: 900, fixedPaneWidth: 600 }, { size: "expanded", list: 792, detail: null });
+  await expectPanes("fixed override needs space even above its threshold", { frame: 900, twoPaneMinWidth: 900, fixedPaneWidth: 600 }, { size: "expanded", list: 852, detail: null });
+  await expectPanes("new threshold with the stock fixed width", { frame: 800, twoPaneMinWidth: 780 }, { size: "medium", list: 360, detail: 368 });
+  await expectPanes("large frame with the stock large fixed width", { frame: 1200, twoPaneMinWidth: 780 }, { size: "large", list: 412, detail: 716 });
+  await expectPanes("fixed override with the stock threshold", { frame: 840, fixedPaneWidth: 216 }, { size: "expanded", list: 216, detail: 552 });
+
+  {
+    const invalid = await open({ frame: 900, twoPaneMinWidth: 10_001, fixedPaneWidth: 216.5, development: true });
+    const { list, detail, visible } = await invalid.read();
+    assert.deepEqual([list, detail, visible], [360, 468, ["list", "detail"]], "invalid factory widths leave stock geometry");
+    assert.deepEqual(invalid.warnings.map(text => text.includes("Scaffold") && text.includes("whole pixels")), [true], "both invalid factory options warn once");
+    await invalid.page.close();
+    checked++;
+  }
+
+  // A same-size move into a scope that already has the tuple stays painted.
+  // If that scope's first user goes, the mover must pick up the ownership.
+  {
+    const { page } = await open({ frame: 560, zeroMargins: true });
+    const trace = await page.evaluate(async baseCSS => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const wrap = document.getElementById("wrap")!;
+      const roots = [wrap.attachShadow({ mode: "open" }), document.createElement("div").attachShadow({ mode: "closed" })];
+      const secondHost = roots[1]!.host as HTMLElement;
+      secondHost.style.cssText = "width:560px;height:300px";
+      document.body.append(secondHost);
+      for (const root of roots) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(baseCSS);
+        root.adoptedStyleSheets = [sheet];
+      }
+      const active = new Set<ResizeObserver>();
+      const NativeResizeObserver = ResizeObserver;
+      window.ResizeObserver = class extends NativeResizeObserver {
+        observe(target: Element, options?: ResizeObserverOptions) {
+          active.add(this);
+          super.observe(target, options);
+        }
+
+        disconnect() {
+          active.delete(this);
+          super.disconnect();
+        }
+      };
+      const make = (widths: Pick<Scaffold.ScaffoldConfig, "twoPaneMinWidth" | "fixedPaneWidth"> = { twoPaneMinWidth: 560, fixedPaneWidth: 216 }) => {
+        const scaffold = createScaffold({
+          ...widths,
+          panes: { list: document.createElement("div"), detail: document.createElement("div") },
+        });
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+        return scaffold;
+      };
+      const mover = make();
+      const resident = make();
+      const first = roots[0]!;
+      const second = roots[1]!;
+      const nextPaint = (change: () => void) => new Promise<void>(resolve => requestAnimationFrame(() => {
+        change();
+        requestAnimationFrame(() => resolve());
+      }));
+      const geometry = () => Array.from(mover.element.querySelectorAll(".mtrl-scaffold__pane"), cell => (cell as HTMLElement).clientWidth);
+      const sheets = () => roots.map(root => root.adoptedStyleSheets.length);
+
+      const light = document.createElement("div");
+      light.style.cssText = "width:560px;height:300px";
+      document.body.append(light);
+      await nextPaint(() => light.append(mover.element));
+      const inserted = { geometry: geometry(), sheets: document.adoptedStyleSheets.length };
+      await nextPaint(() => { first.append(mover.element); second.append(resident.element); });
+      const initialized = { geometry: geometry(), sheets: document.adoptedStyleSheets.length };
+      await nextPaint(() => second.append(mover.element));
+      const moved = geometry();
+      await nextPaint(() => resident.destroy());
+      const afterResident = geometry();
+      await nextPaint(() => mover.element.remove());
+      const removed = sheets();
+      await nextPaint(() => first.append(mover.element));
+      const returned = geometry();
+      await nextPaint(() => mover.destroy());
+      const afterDestroy = sheets();
+
+      const older = make();
+      const newer = make();
+      await nextPaint(() => first.append(older.element, newer.element));
+      const shared = sheets();
+      await nextPaint(() => newer.destroy());
+      const afterNewer = sheets();
+      await nextPaint(() => older.destroy());
+      const afterBoth = sheets();
+      const onePaneMoves = [];
+      for (const options of [{ twoPaneMinWidth: 561, fixedPaneWidth: 216 }, { twoPaneMinWidth: 560 }]) {
+        const single = make(options);
+        const events: string[][] = [];
+        single.on("panechange", ({ visible }) => events.push(visible));
+        await nextPaint(() => first.append(single.element));
+        const mounted = { size: [single.element.clientWidth, single.element.clientHeight], visible: single.getVisible(), sheets: sheets() };
+        await nextPaint(() => second.append(single.element));
+        const relocated = { size: [single.element.clientWidth, single.element.clientHeight], visible: single.getVisible() };
+        await nextPaint(() => { secondHost.style.width = "900px"; });
+        const widened = { visible: single.getVisible(), sheets: sheets() };
+        single.destroy();
+        await nextPaint(() => { secondHost.style.width = "560px"; });
+        onePaneMoves.push({ mounted, relocated, widened, events, released: sheets() });
+      }
+
+      light.style.width = "900px";
+      const initialVisibility = [];
+      for (const threshold of [901, 560]) {
+        const detached = make({ twoPaneMinWidth: threshold, fixedPaneWidth: 216 });
+        const events: string[][] = [];
+        detached.on("panechange", ({ visible }) => events.push(visible));
+        let synchronous: string[] = [];
+        const marked = detached.element.hasAttribute("data-scaffold-widths");
+        await nextPaint(() => {
+          light.append(detached.element);
+          synchronous = detached.getVisible();
+        });
+        initialVisibility.push({ marked, synchronous, painted: detached.getVisible(), events });
+        detached.destroy();
+      }
+
+      window.ResizeObserver = NativeResizeObserver;
+      return { inserted, initialized, moved, afterResident, removed, returned, afterDestroy, shared, afterNewer, afterBoth, onePaneMoves, initialVisibility, observers: active.size };
+    }, css);
+    const { onePaneMoves, initialVisibility, ...lifetime } = trace;
+    assert.deepEqual(onePaneMoves, Array.from({ length: 2 }, () => ({
+      mounted: { size: [560, 300], visible: ["list"], sheets: [2, 1] },
+      relocated: { size: [560, 300], visible: ["list"] },
+      widened: { visible: ["list", "detail"], sheets: [1, 2] },
+      events: [["list", "detail"]], released: [1, 1],
+    })), "a same-size move keeps one pane, then widening shows two and transfers the sheet");
+    assert.deepEqual(initialVisibility, [
+      { marked: true, synchronous: ["list"], painted: ["list"], events: [] },
+      { marked: true, synchronous: ["list"], painted: ["list", "detail"], events: [] },
+    ], "detached insertion suppresses the stock query and first paint is silent");
+    assert.deepEqual(lifetime, {
+      inserted: { geometry: [216, 320], sheets: 1 }, initialized: { geometry: [216, 320], sheets: 0 },
+      moved: [216, 320], afterResident: [216, 320], removed: [1, 1],
+      returned: [216, 320], afterDestroy: [1, 1], shared: [2, 1], afterNewer: [2, 1], afterBoth: [1, 1], observers: 0,
+    }, "an option sheet is in force at the first paint after insertion, relocation and reattachment");
+    await page.close();
+    checked++;
+  }
+
+  // No sheet for the default; one per configured tuple; move and release across roots.
+  {
+    const { page, settle } = await open({ frame: 560 });
+    const initial = await page.evaluate((sheetText) => {
+      type WindowWithScaffold = { createScaffold: typeof Scaffold.createScaffold; scaffold: Scaffold.ScaffoldComponent };
+      const { createScaffold, scaffold } = window as unknown as WindowWithScaffold;
+      const wrap = document.getElementById("wrap")!;
+      const before = [document.adoptedStyleSheets.length, scaffold.element.hasAttribute("data-scaffold-widths")];
+      const make = () => createScaffold({
+        twoPaneMinWidth: 560, fixedPaneWidth: 216, container: wrap,
+        panes: { list: document.createElement("div"), detail: document.createElement("div") },
+      });
+      const first = make();
+      const second = make();
+      const shared = document.adoptedStyleSheets.length;
+      first.destroy();
+      const remaining = document.adoptedStyleSheets.length;
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "closed" });
+      const base = new CSSStyleSheet();
+      base.replaceSync(sheetText);
+      shadow.adoptedStyleSheets = [base];
+      wrap.append(host);
+      shadow.append(second.element);
+      Object.assign(window, { movedWidths: { second, shadow } });
+      return { before, shared, remaining };
+    }, css);
+    assert.deepEqual(initial, { before: [0, false], shared: 1, remaining: 1 });
+    await settle();
+    assert.deepEqual(await page.evaluate(() => {
+      const { second, shadow } = (window as unknown as { movedWidths: { second: Scaffold.ScaffoldComponent; shadow: ShadowRoot } }).movedWidths;
+      const moved = [document.adoptedStyleSheets.length, shadow.adoptedStyleSheets.length];
+      second.destroy();
+      return { moved, released: shadow.adoptedStyleSheets.length };
+    }), { moved: [0, 2], released: 1 });
+
+    await page.evaluate(() => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const late = createScaffold({
+        twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        panes: { list: document.createElement("div"), detail: document.createElement("div") },
+      });
+      late.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+      late.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+      Object.assign(window, { late });
+    });
+    await settle();
+    await page.evaluate(() => {
+      const { late, movedWidths } = window as unknown as { late: Scaffold.ScaffoldComponent; movedWidths: { shadow: ShadowRoot } };
+      movedWidths.shadow.append(late.element);
+    });
+    await settle();
+    assert.deepEqual(await page.evaluate(() => {
+      const { late, movedWidths } = window as unknown as { late: Scaffold.ScaffoldComponent; movedWidths: { shadow: ShadowRoot } };
+      const visible = late.getVisible();
+      late.destroy();
+      return [visible, movedWidths.shadow.adoptedStyleSheets.length];
+    }), [["list", "detail"], 1], "a detached factory gets its closed shadow root's sheet on insertion");
+    checked++;
+    await page.close();
+  }
 
   // What the factory reports as the width changes: once per change, the class first.
   {
@@ -211,6 +503,18 @@ try {
     assert.deepEqual(await log(), ["sizechange:compact", "panechange:list:list"], "expanded to compact");
     assert.deepEqual((await read()).visible, ["list"]);
     checked += 4;
+    await page.close();
+  }
+
+  // CSS zoom can round the observer sentinel's computed size.
+  {
+    const { page, resize, log, read } = await open({ frame: 830, zoom: 0.6 });
+    await resize(900);
+    assert.deepEqual((await read()).visible, ["list", "detail"], "zoom: both panes fit");
+    assert.deepEqual(await log(), ["sizechange:expanded", "panechange:list:list+detail"], "zoom: report the panes that fit");
+    await resize(830);
+    assert.deepEqual(await log(), ["sizechange:medium", "panechange:list:list"], "zoom: report when a pane stops fitting");
+    checked += 3;
     await page.close();
   }
 
@@ -811,7 +1115,7 @@ try {
   {
     const css = await open({ frame: 900 });
     const sheet = await css.page.addStyleTag({ content: `
-      .mtrl-scaffold__state { block-size: 0 !important; }
+      .mtrl-scaffold__state { --mtrl-scaffold-fit: 0 !important; }
       .mtrl-scaffold__pane--detail { display: none !important; }
     ` });
     await css.settle();

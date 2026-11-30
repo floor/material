@@ -13,7 +13,9 @@
 import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
-import { createController, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { createController, labelPane, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldSize } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
@@ -42,6 +44,7 @@ export interface ScaffoldTreeOptions {
   supportingPosition?: string | null;
   /** The name of a pane for assistive technology, by pane. */
   labels?: Partial<Record<ScaffoldPane, string | null>>;
+  widths?: PaneWidths;
 }
 
 /**
@@ -54,9 +57,13 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const layout = layoutOf(options.layout ?? null);
   const side = sideOf(options.supportingPosition);
   const region = (name: string): string => `<div class="${BLOCK}__${name}"><slot name="${name}"></slot></div>`;
-  const cell = (name: ScaffoldPane): string =>
-    `<div class="${BLOCK}__pane ${BLOCK}__pane--${name}" tabindex="-1" role="group" aria-label="${escape(options.labels?.[name] ?? paneLabel(name))}"><slot name="${name}"></slot></div>`;
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}>` +
+  const cell = (name: ScaffoldPane): string => {
+    const label = paneLabel(layout, name, options.labels?.[name]);
+    const naming = label === null ? "" : ` role="group" aria-label="${escape(label)}"`;
+    return `<div class="${BLOCK}__pane ${BLOCK}__pane--${name}" tabindex="-1"${naming}><slot name="${name}"></slot></div>`;
+  };
+  const geometry = options.widths && PANES[layout].length > 1 ? ` ${WIDTHS_ATTRIBUTE}="${escape(widthKey(options.widths))}"` : "";
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}>` +
     region("leading") + region("top") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     paneOrder(layout, side).map(cell).join("") +
@@ -82,8 +89,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
     const node = doc.createElement("div");
     node.className = `${BLOCK}__pane ${BLOCK}__pane--${name}`;
     node.setAttribute("tabindex", "-1");
-    node.setAttribute("role", "group");
-    node.setAttribute("aria-label", options.labels?.[name] ?? paneLabel(name));
+    labelPane(node, paneLabel(layout, name, options.labels?.[name]));
     node.append(slot(name));
     return node;
   };
@@ -168,12 +174,16 @@ export type ScaffoldPaneChangeEvent = CustomEvent<{ pane: ScaffoldPane; visible:
 export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
 
 export interface ScaffoldElement extends HTMLElement {
-  /** The layout: `list-detail`, `supporting-pane` or `feed`. The `layout` attribute. */
+  /** The layout, reflected by the `layout` attribute. */
   layout: ScaffoldLayout;
   /** The selected pane. Writing it, or the `pane` attribute, changes it without asking and without an event. */
   pane: ScaffoldPane;
   /** The side of the supporting pane. The `supporting-position` attribute. */
   supportingPosition: Side;
+  /** The optional frame threshold in CSS pixels. */
+  twoPaneMinWidth: number | undefined;
+  /** The optional fixed pane width in CSS pixels. */
+  fixedPaneWidth: number | undefined;
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
@@ -186,9 +196,10 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", "list-label", "detail-label", "main-label", "supporting-label", "feed-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "list-label", "detail-label", "main-label", "supporting-label", "feed-label"];
 
 const text = { type: "string" } as const;
+const number = { type: "number" } as const;
 
 /**
  * What an adapter reads of the element: the attributes an app writes, `pane`
@@ -201,6 +212,7 @@ export const scaffoldSpec = {
   model: "pane",
   attributes: {
     layout: text, pane: text, "supporting-position": text,
+    [TWO_PANE_MIN_WIDTH]: number, [FIXED_PANE_WIDTH]: number,
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text,
   },
   properties: { pane: {} },
@@ -215,6 +227,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #controller: ScaffoldController | null = null;
     #tree: HTMLElement | null = null;
     #reflection: readonly [string, string] | null = null;
+    #widths: { key: string; release?: () => void } | undefined;
+    #warnedWidth = false;
 
     constructor() {
       super();
@@ -225,7 +239,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -239,6 +253,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
     disconnectedCallback(): void {
       this.#controller?.destroy();
       this.#controller = null;
+      this.#widths?.release?.();
+      this.#widths = undefined;
     }
 
     attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
@@ -258,10 +274,16 @@ const createScaffoldClass = (): CustomElementConstructor => {
           controller.setPane(next); // Warn about the invalid input.
           if (this.#controller === controller && this.getAttribute(name) === value) this.#reflect(name, controller.getPane());
         }
+      } else if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
+        this.#applyWidths(this.layout);
       } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
         if (this.layout === "supporting-pane") controller.setSupportingPosition((value ?? "trailing") as Side);
-      } else this.#cell(name.slice(0, -6) as ScaffoldPane)?.setAttribute("aria-label", value ?? paneLabel(name.slice(0, -6) as ScaffoldPane));
+      } else {
+        const pane = name.slice(0, -6) as ScaffoldPane;
+        const cell = this.#cell(pane);
+        if (cell) this.#labelCell(cell, this.layout, pane, value);
+      }
     }
 
     get layout(): ScaffoldLayout {
@@ -284,6 +306,60 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
     set supportingPosition(value: Side) {
       this.setAttribute("supporting-position", value);
+    }
+
+    get twoPaneMinWidth(): number | undefined {
+      return paneWidth(this.getAttribute(TWO_PANE_MIN_WIDTH));
+    }
+    set twoPaneMinWidth(value: number | undefined) {
+      this.#setWidth(TWO_PANE_MIN_WIDTH, value);
+    }
+
+    get fixedPaneWidth(): number | undefined {
+      return paneWidth(this.getAttribute(FIXED_PANE_WIDTH));
+    }
+    set fixedPaneWidth(value: number | undefined) {
+      this.#setWidth(FIXED_PANE_WIDTH, value);
+    }
+
+    #warnWidth(): void {
+      if (this.#warnedWidth) return;
+      this.#warnedWidth = true;
+      warnPaneWidth();
+    }
+
+    #setWidth(attribute: string, value: number | undefined): void {
+      const width = paneWidth(value);
+      if (width === undefined) {
+        if (value !== undefined) this.#warnWidth();
+        this.removeAttribute(attribute);
+      } else this.setAttribute(attribute, String(width));
+    }
+
+    #applyWidths(layout: ScaffoldLayout): void {
+      const tree = this.#tree as HTMLElement;
+      const min = this.getAttribute(TWO_PANE_MIN_WIDTH) ?? undefined;
+      const fixed = this.getAttribute(FIXED_PANE_WIDTH) ?? undefined;
+      if (min === undefined && fixed === undefined && !tree.hasAttribute(WIDTHS_ATTRIBUTE) && !this.#widths) return;
+      const widths = paneWidths(min, fixed, () => this.#warnWidth());
+      const key = widths && PANES[layout].length > 1 ? widthKey(widths) : undefined;
+      if (key !== undefined && this.#widths?.key === key) {
+        tree.setAttribute(WIDTHS_ATTRIBUTE, key);
+        return;
+      }
+      this.#widths?.release?.();
+      this.#widths = undefined;
+      if (key !== undefined && widths) {
+        const root = this.shadowRoot as ShadowRoot;
+        const served = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`)?.sheet;
+        const release = served ? undefined : acquirePaneWidths(root, widths);
+        if (served || release) {
+          this.#widths = { key, release };
+          tree.setAttribute(WIDTHS_ATTRIBUTE, key);
+          return;
+        }
+      }
+      tree.removeAttribute(WIDTHS_ATTRIBUTE);
     }
 
     get size(): ScaffoldSize {
@@ -317,6 +393,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       return this.#tree?.querySelector(`.${BLOCK}__pane--${name}`) ?? null;
     }
 
+    #labelCell(cell: HTMLElement, layout: ScaffoldLayout, pane: ScaffoldPane, value: string | null): void {
+      const label = paneLabel(layout, pane, value);
+      if (layout === "single-pane") labelPane(cell, label);
+      else cell.setAttribute("aria-label", label ?? "");
+    }
+
     /** Whether a slot of the tree has anything assigned to it. */
     #filled(part: string): boolean {
       const slot = this.#tree?.querySelector<HTMLSlotElement>(`.${BLOCK}__${part} > slot`);
@@ -342,7 +424,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       // A root the server wrote brings its stylesheet, and one styled before keeps
       // it. Otherwise the registered one is adopted; a sheet constructed in
       // another document cannot be, and its text goes in a style element.
-      if (!root.querySelector("style,link")) {
+      if (!Array.from(root.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style,link")).some(node => node.localName === "link" || node.sheet)) {
         try {
           if (!root.adoptedStyleSheets?.length) applyStyles(root, STYLES);
         } catch {
@@ -351,10 +433,11 @@ const createScaffoldClass = (): CustomElementConstructor => {
           root.prepend(style);
         }
       }
+      this.#applyWidths(layout);
 
       const part = (name: string): HTMLElement => (tree as HTMLElement).querySelector(`.${BLOCK}__${name}`) as HTMLElement;
       const cells = new Map(names.map((name) => [name, part(`pane--${name}`)]));
-      for (const [name, cell] of cells) cell.setAttribute("aria-label", this.getAttribute(`${name}-label`) ?? paneLabel(name));
+      for (const [name, cell] of cells) this.#labelCell(cell, layout, name, this.getAttribute(`${name}-label`));
       const fire = (type: string, detail: unknown, cancelable = false): boolean =>
         this.dispatchEvent(new CustomEvent(type, { detail, cancelable, bubbles: true, composed: true }));
       const controller = createController(

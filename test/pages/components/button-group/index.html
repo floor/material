@@ -76,6 +76,42 @@ scenario(states, {
 });
 
 const interaction = section(main, "Interaction");
+let rapidPress;
+scenario(interaction, {
+  title: "Release one button and immediately press the next",
+  lookFor: "Alternate between Bold and Italic as quickly as you can.",
+  expected: "The group's edge stays in place, and both labels stay readable through release.",
+  mount: (body) => {
+    const { element } = createButtonGroup({
+      kind: "standard", size: "l", buttons: ["Bold", "Italic", "Underline"].map(text => ({ text })),
+    });
+    const output = document.createElement("output");
+    body.append(element, output);
+    const width = () => element.getBoundingClientRect().width;
+    rapidPress = () => `Group ${width().toFixed(2)} px`;
+    let frame;
+    let release;
+    element.addEventListener("pointerup", event => {
+      release = { time: event.timeStamp, width: width() };
+    }, { capture: true });
+    element.addEventListener("pointerdown", event => {
+      cancelAnimationFrame(frame);
+      const baseline = width();
+      const gap = release ? ` · ${(event.timeStamp - release.time).toFixed(0)} ms since release · press edge ${(baseline - release.width).toFixed(2)} px` : "";
+      let drift = 0;
+      let clipped = 0;
+      const sample = (start) => {
+        drift = Math.max(drift, Math.abs(width() - baseline));
+        const labels = element.querySelectorAll(".mtrl-button__text");
+        for (const label of labels) clipped = Math.max(clipped, label.scrollWidth - label.clientWidth);
+        output.value = `Group width change ${drift.toFixed(2)} px · label clipping ${clipped} px${gap}`;
+        frame = requestAnimationFrame(now => { if (now - start < 1000) sample(start); });
+      };
+      frame = requestAnimationFrame(sample);
+    }, { capture: true });
+  },
+  measure: () => rapidPress(),
+});
 let phone;
 let zoomControl;
 let group;

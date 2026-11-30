@@ -45,6 +45,7 @@ window.upgrade = () => { defineNavigationBar(); defineNavigationRail(); };
 `;
 const build = await Bun.build({
   entrypoints: ["upgrade-focus-entry.ts"], target: "browser", format: "iife",
+  define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
   plugins: [{
     name: "upgrade-focus",
     setup(plugin) {
@@ -371,6 +372,157 @@ try {
       return host.shadowRoot?.innerHTML.replace(/<style>[\s\S]*?<\/style>/g, "").slice(0, 300) ?? "no root";
     });
     assert.match(built, /data-id="home"/, "a client-rendered bar builds as before");
+    checked += 1;
+    await page.close();
+  }
+
+  // An icon-less <m-navigation-bar-item> or <m-navigation-rail-item> is omitted and warns once per host in development only, naming the item by value or position.
+  {
+    for (const entryFile of ["src/elements/navigation-bar.ts", "src/elements/navigation-rail.ts"]) {
+      const prodBuild = await Bun.build({
+        entrypoints: [resolve(root, entryFile)], target: "browser", minify: true,
+        define: { "process.env.NODE_ENV": '"production"' },
+      });
+      assert(prodBuild.success, String(prodBuild.logs));
+      const prodCode = await prodBuild.outputs[0]!.text();
+      assert(!prodCode.includes("has no icon"), `${entryFile}: production bundle must strip the missing-icon diagnostic`);
+    }
+    const previousEnv = process.env.NODE_ENV;
+    const originalServerWarn = console.warn;
+    const ssrWarnings: string[] = [];
+    console.warn = (...args: unknown[]) => { ssrWarnings.push(args.map(String).join(" ")); };
+    try {
+      for (const mode of ["development", undefined, "production"] as const) {
+        if (mode === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = mode;
+        const ssrBar = renderElement(
+          "m-navigation-bar",
+          { value: "home" },
+          `<m-navigation-bar-item value="home">Home</m-navigation-bar-item><m-navigation-bar-item value="saved" icon="${ICON}">Saved</m-navigation-bar-item>`,
+        );
+        const ssrRail = renderElement(
+          "m-navigation-rail",
+          { value: "inbox" },
+          `<m-navigation-rail-item value="inbox">Inbox</m-navigation-rail-item><m-navigation-rail-item value="saved" icon="${ICON}">Saved</m-navigation-rail-item>`,
+        );
+        assert.match(ssrBar, /data-id="saved"/);
+        assert.doesNotMatch(ssrBar, /data-id="home"/);
+        assert.match(ssrRail, /data-id="saved"/);
+        assert.doesNotMatch(ssrRail, /data-id="inbox"/);
+      }
+    } finally {
+      console.warn = originalServerWarn;
+      if (previousEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousEnv;
+    }
+    assert.deepEqual(ssrWarnings, [], "material/ssr stays silent for icon-less items in every NODE_ENV mode");
+    const page = await open("");
+    await page.addScriptTag({ content: js });
+    const probe = await page.evaluate(async (icon) => {
+      const w = window as unknown as { process?: { env: { NODE_ENV: string } }; upgrade: () => void };
+      delete w.process;
+      w.upgrade();
+      const seen: string[] = [];
+      const originalWarn = console.warn;
+      console.warn = (...args: unknown[]) => { seen.push(args.map(String).join(" ")); };
+      try {
+        const frame = document.getElementById("frame")!;
+        // Native ESM with no process global omits icon-less items and stays silent.
+        const rawBar = document.createElement("m-navigation-bar");
+        rawBar.innerHTML = `<m-navigation-bar-item value="raw">Raw</m-navigation-bar-item>`;
+        const rawRail = document.createElement("m-navigation-rail");
+        rawRail.innerHTML = `<m-navigation-rail-item value="raw">Raw</m-navigation-rail-item>`;
+        frame.append(rawBar, rawRail);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null))));
+        const rawCount = seen.length;
+        rawBar.remove();
+        rawRail.remove();
+
+        w.process = { env: { NODE_ENV: "development" } };
+        // Icon supplied in the same task, supplied in a microtask, or host removed before the frame: no warning.
+        const sameTaskBar = document.createElement("m-navigation-bar");
+        sameTaskBar.innerHTML = `<m-navigation-bar-item value="same-task">Same task</m-navigation-bar-item>`;
+        frame.append(sameTaskBar);
+        sameTaskBar.querySelector("m-navigation-bar-item")!.setAttribute("icon", icon);
+
+        const microtaskRail = document.createElement("m-navigation-rail");
+        microtaskRail.innerHTML = `<m-navigation-rail-item value="microtask">Microtask</m-navigation-rail-item>`;
+        frame.append(microtaskRail);
+        queueMicrotask(() => {
+          microtaskRail.querySelector("m-navigation-rail-item")!.setAttribute("icon", icon);
+        });
+
+        const removedBar = document.createElement("m-navigation-bar");
+        removedBar.innerHTML = `<m-navigation-bar-item value="removed">Removed</m-navigation-bar-item>`;
+        frame.append(removedBar);
+        removedBar.remove();
+
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null))));
+        const transientCount = seen.length;
+        sameTaskBar.remove();
+        microtaskRail.remove();
+
+        frame.innerHTML = `
+          <m-navigation-bar id="bar-val" value="home">
+            <m-navigation-bar-item value="home">Home</m-navigation-bar-item>
+            <m-navigation-bar-item value="search">Search</m-navigation-bar-item>
+            <m-navigation-bar-item value="library" icon="${icon}">Library</m-navigation-bar-item>
+          </m-navigation-bar>
+          <m-navigation-bar id="bar-pos">
+            <m-navigation-bar-item value="home" icon="${icon}">Home</m-navigation-bar-item>
+            <m-navigation-bar-item>Search</m-navigation-bar-item>
+          </m-navigation-bar>
+          <m-navigation-rail id="rail-val" value="inbox">
+            <m-navigation-rail-item value="inbox">Inbox</m-navigation-rail-item>
+            <m-navigation-rail-item value="sent" icon="${icon}">Sent</m-navigation-rail-item>
+          </m-navigation-rail>
+          <m-navigation-rail id="rail-pos">
+            <m-navigation-rail-item>Inbox</m-navigation-rail-item>
+          </m-navigation-rail>
+        `;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null))));
+        // Mutating the same host does not warn a second time.
+        const extra = document.createElement("m-navigation-bar-item");
+        extra.setAttribute("value", "more");
+        extra.textContent = "More";
+        document.getElementById("bar-val")!.append(extra);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null))));
+        const devCount = seen.length;
+        w.process = { env: { NODE_ENV: "production" } };
+        const prodBar = document.createElement("m-navigation-bar");
+        prodBar.innerHTML = `<m-navigation-bar-item value="quiet">Quiet</m-navigation-bar-item>`;
+        const prodRail = document.createElement("m-navigation-rail");
+        prodRail.innerHTML = `<m-navigation-rail-item>Quiet</m-navigation-rail-item>`;
+        frame.append(prodBar, prodRail);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null))));
+        const ids = (id: string) =>
+          [...(document.getElementById(id)?.shadowRoot?.querySelectorAll<HTMLElement>("[data-id]") ?? [])].map((el) => el.dataset.id);
+        return {
+          rawCount,
+          transientCount,
+          devCount,
+          prodCount: seen.length - devCount,
+          seen,
+          rendered: {
+            barVal: ids("bar-val"),
+            barPos: ids("bar-pos"),
+            railVal: ids("rail-val"),
+            railPos: ids("rail-pos"),
+          },
+        };
+      } finally {
+        console.warn = originalWarn;
+      }
+    }, ICON);
+    assert.equal(probe.rawCount, 0, "native ESM without process stays silent");
+    assert.equal(probe.transientCount, 0, "same-task icon, microtask icon, and removed host stay silent");
+    assert.equal(probe.devCount, 4, `expected 4 development warnings (one per host), got ${probe.devCount}: ${JSON.stringify(probe.seen)}`);
+    assert.equal(probe.prodCount, 0, "production mode stays silent");
+    assert.match(probe.seen[0] ?? "", /m-navigation-bar.*m-navigation-bar-item.*"home"/);
+    assert.match(probe.seen[1] ?? "", /m-navigation-bar.*m-navigation-bar-item.*position 2/);
+    assert.match(probe.seen[2] ?? "", /m-navigation-rail.*m-navigation-rail-item.*"inbox"/);
+    assert.match(probe.seen[3] ?? "", /m-navigation-rail.*m-navigation-rail-item.*position 1/);
+    assert.deepEqual(probe.rendered, { barVal: ["library"], barPos: ["home"], railVal: ["sent"], railPos: [] });
     checked += 1;
     await page.close();
   }

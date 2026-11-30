@@ -5,7 +5,7 @@ import { warnUnknownValue } from '../../core/utils/warn';
 import { createBase, withElement } from '../../core/compose/component';
 import { withEvents, withLifecycle } from '../../core/compose/features';
 import { createEmitter } from '../../core/state/emitter';
-import { effectiveZoom } from '../../core/dom/zoom';
+import { createPressMotion } from './press-motion';
 import createIconButton from '../icon-button/icon-button';
 import createButton from '../button';
 import {
@@ -30,8 +30,7 @@ import {
 import {
   BUTTON_GROUP_DEFAULTS,
   BUTTON_GROUP_DENSITY,
-  BUTTON_GROUP_EXPANDED_RATIO,
-  BUTTON_GROUP_COMPRESSION_LIMIT
+  BUTTON_GROUP_EXPANDED_RATIO
 } from './constants';
 
 /**
@@ -166,89 +165,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       }
     };
 
-    // Standard groups: while pressed, a button widens by the expanded ratio
-    // of its width and each neighbour gives up the same amount, limited to
-    // the neighbour's padding on the facing side so its label never clips
-    // (ButtonGroupDefaults.ExpandedRatio and the ButtonGroup measure policy;
-    // m3.material.io button group states). Compose animates those widths on
-    // the spatial spring (ButtonGroup.kt). A width written straight from
-    // `auto` to a length cannot: it jumps in one frame while the padding
-    // eases, and the label shows an ellipsis in between.
     const expandedRatio = baseConfig.expandedRatio ?? BUTTON_GROUP_EXPANDED_RATIO;
-    // Width and the facing padding go back to the stylesheet together. Width
-    // becomes auto in that same frame, so a later label or container change
-    // sizes the button again.
-    const releasePress = () => {
-      buttons.forEach(b => {
-        b.element.style.width = '';
-        b.element.style.minWidth = '';
-        b.element.style.maxWidth = '';
-        b.element.style.paddingLeft = '';
-        b.element.style.paddingRight = '';
-      });
-      document.removeEventListener('pointerup', releasePress);
-      document.removeEventListener('pointercancel', releasePress);
-    };
-    const pressExpand = (index: number) => {
-      if (kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal') return;
-      const widths = buttons.map(b => b.element.getBoundingClientRect().width / effectiveZoom(b.element));
-      if (!widths[index]) return;
-      const view = component.element.ownerDocument.defaultView;
-      const padding = (i: number, side: 'paddingLeft' | 'paddingRight') =>
-        view ? parseFloat(view.getComputedStyle(buttons[i].element)[side]) || 0 : 0;
-      // In RTL the previous button sits on the right, so the facing side swaps.
-      const rtl = view?.getComputedStyle(component.element).direction === 'rtl';
-      const previous = buttons[index - 1] ? index - 1 : -1;
-      const next = buttons[index + 1] ? index + 1 : -1;
-      const middle = previous >= 0 && next >= 0;
-      // a middle button shares its growth between both sides, an end button
-      // takes all of it from its only neighbour
-      const share = expandedRatio * widths[index] / (middle ? 2 : 1);
-      let growth = 0;
-      // Targets are applied after one layout read. Writing the measured width
-      // and the target in the same turn would leave the used value at `auto`,
-      // which cannot ease, so the width would jump while the padding eases
-      // The read does not paint, and the measured length is the
-      // border box already on screen.
-      const apply: Array<() => void> = [];
-      // A neighbour narrows by up to the compression limit, whatever its own
-      // padding: an icon button has none and still gives way. A text button
-      // gives no more than its facing padding (12/16/24dp by size, 48/64 at
-      // l and xl, where the constant binds first anyway), so its label never
-      // clips: the padding shrinks by the loss and the width follows it.
-      // min-width at the target overrides the 58px minimum for the gesture
-      // and stops the spatial spring's overshoot short of the label.
-      const compress = (i: number, side: 'paddingLeft' | 'paddingRight') => {
-        const facing = padding(i, side);
-        const room = facing > 0
-          ? Math.min(facing, BUTTON_GROUP_COMPRESSION_LIMIT)
-          : BUTTON_GROUP_COMPRESSION_LIMIT;
-        const limit = Math.min(share, room, widths[i]);
-        if (limit <= 0) return;
-        const el = buttons[i].element;
-        const to = widths[i] - limit;
-        el.style.minWidth = `${to}px`;
-        el.style.width = `${widths[i]}px`;
-        apply.push(() => {
-          el.style.width = `${to}px`;
-          if (facing > 0) el.style[side] = `${Math.max(0, facing - limit)}px`;
-        });
-        growth += limit;
-      };
-      if (previous >= 0) compress(previous, rtl ? 'paddingLeft' : 'paddingRight');
-      if (next >= 0) compress(next, rtl ? 'paddingRight' : 'paddingLeft');
-      const pressed = buttons[index].element;
-      const to = widths[index] + growth;
-      // The pressed button's max-width holds the same overshoot, so the group
-      // does not grow while the neighbours are held at their targets.
-      pressed.style.maxWidth = `${to}px`;
-      pressed.style.width = `${widths[index]}px`;
-      void pressed.offsetWidth;
-      apply.forEach(fn => fn());
-      pressed.style.width = `${to}px`;
-      document.addEventListener('pointerup', releasePress);
-      document.addEventListener('pointercancel', releasePress);
-    };
+    let pressMotion: ReturnType<typeof createPressMotion> | undefined;
 
     const emitChange = (button?: ButtonComponent, originalEvent?: Event) => {
       const selected = buttons.filter(b => selectedValues.has(valueOf(b)));
@@ -286,6 +204,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       if (selected) selectedValues.add(value);
       else selectedValues.delete(value);
       applySelectedState(target, selected);
+      if (baseConfig.labels === "selected") pressMotion?.cancel();
       if (button) emitChange(button, originalEvent);
       return true;
     };
@@ -325,8 +244,11 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       if (selectable) {
         button.element.setAttribute('aria-pressed', 'false');
       }
-      button.element.addEventListener('pointerdown', () => {
-        if (!button.disabled?.isDisabled()) pressExpand(index);
+      button.element.addEventListener('pointerdown', (event) => {
+        if (kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
+            button.disabled?.isDisabled()) return;
+        pressMotion ??= createPressMotion(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
+        pressMotion.press(index, event);
       });
       // The forwarder hands a { event, element, originalEvent } payload, not
       // the DOM event. This read the whole payload and stored it as
@@ -410,6 +332,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
      * @private
      */
     const updateOrientation = (orientation: ButtonGroupOrientation) => {
+      if (orientation !== currentOrientation) pressMotion?.cancel();
       component.element.classList.remove(
         `${baseConfig.prefix}-button-group--horizontal`,
         `${baseConfig.prefix}-button-group--vertical`
@@ -465,6 +388,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setVariant(variant: ButtonGroupVariant) {
+        if (variant !== currentVariant) pressMotion?.cancel();
         updateVariant(variant);
         return this;
       },
@@ -483,6 +407,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setDensity(density: ButtonGroupDensity) {
+        if (density !== currentDensity) pressMotion?.cancel();
         updateDensity(density);
         return this;
       },
@@ -576,7 +501,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       destroy() {
-        releasePress();
+        pressMotion?.cancel();
 
         // Destroy all buttons
         buttons.forEach(button => {

@@ -39,8 +39,8 @@ modules.
 - `components/scaffold/` — `<m-scaffold>` in a dashed frame that stands for the window, with width buttons: one or two panes with live size, panes and widths; the supporting pane and its side; opening a message and coming back with the request refused or not; a scaffold in a pane of another; feed.
 - `components/select/` — the trailing arrow takes its colour with the field, and rotates 180° while the menu is open.
 - `components/extended-fab/` — undefined variant and width match omitted ones; a defined global variant wins.
-- `components/navigation-bar/` — the selected horizontal destination's colours; focus kept on a destination when the element is defined after the page was used (a countdown defines it).
-- `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths; focus and scroll kept when the element is defined late.
+- `components/navigation-bar/` — the selected horizontal destination's colours; focus kept on a destination when the element is defined after the page was used (a countdown defines it); an icon-less destination declaration omitted with one development warning per host.
+- `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths; focus and scroll kept when the element is defined late; an icon-less destination declaration omitted with one development warning per host.
 - `components/list/` — 12 px between the slots, 20 px segmented icons, the segmented trailing icon in on-surface, a selected icon that turns on-surface while hovered, focused, or pressed, and a list nested in a selected or disabled row that keeps its own unselected icon colour.
 - `components/tabs/` — surface and label tokens, the previous appearance, and wide and narrow fixed rows.
 - `components/toolbar/` — a collapsed icon item keeps its target, a shadow-wrapped item follows the toolbar, and an expanded nested toolbar keeps its label.

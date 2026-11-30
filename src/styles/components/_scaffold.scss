@@ -182,8 +182,9 @@ $one-column: minmax(0, 1fr);
 
   &__pane {
     #{$p}-one: var(#{$p}-first);
+    #{$p}-width-motion: initial;
     display: var(#{$p}-one);
-    transition: var(#{$p}-motion);
+    transition: var(#{$p}-width-motion, var(#{$p}-motion));
     min-inline-size: 0;
     min-block-size: 0;
     // The pane scrolls in its own cell, which keeps its offset while hidden.
@@ -240,7 +241,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 840px) {
-  .#{$component}:not([data-layout="feed"]) > .#{$component}__area {
+  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
@@ -254,7 +255,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 1200px) {
-  .#{$component}:not([data-layout="feed"]) > .#{$component}__area {
+  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
@@ -294,11 +295,12 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}__pane {
     display: var(#{$p}-two-360, var(#{$p}-one));
-    transition: var(#{$p}-still-360, var(#{$p}-motion));
+    transition: var(#{$p}-width-motion, var(#{$p}-still-360, var(#{$p}-motion)));
   }
 
   .#{$component}__state {
-    block-size: var(#{$p}-fits-360, 0);
+    #{$p}-fit: var(#{$p}-fits-360, 0);
+    block-size: var(#{$p}-fit);
   }
 }
 
@@ -309,11 +311,12 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}__pane {
     display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
-    transition: var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion)));
+    transition: var(#{$p}-width-motion, var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion))));
   }
 
   .#{$component}__state {
-    block-size: var(#{$p}-fits-412, var(#{$p}-fits-360, 0));
+    #{$p}-fit: var(#{$p}-fits-412, var(#{$p}-fits-360, 0));
+    block-size: var(#{$p}-fit);
   }
 }
 

@@ -21,11 +21,12 @@
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
+import { FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
 /**
- * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting-position`
- * and the five `*-label`s) also shape the tree; every other valid attribute
+ * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting-position`,
+ * the pane widths and the five `*-label`s) also shape the tree; every other valid attribute
  * (`id`, `class`, `style`, `data-*`, `aria-*`, globals) is written on the host
  * as given. `true` writes an empty attribute; `false`, `null` and `undefined`
  * omit it.
@@ -93,6 +94,7 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
   if (!attributes || typeof attributes !== "object" || Array.isArray(attributes)) throw new TypeError("Attributes must be a record");
   const values = new Map<string, string>();
   const seen = new Set<string>();
+  let warnedWidth = false;
   for (const key of Reflect.ownKeys(attributes)) {
     if (typeof key !== "string") throw new TypeError("Attribute names must be strings");
     const name = key.toLowerCase();
@@ -100,6 +102,15 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
     seen.add(name);
     const value = attributes[key];
     if (value === false || value === null || value === undefined) continue;
+    if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
+      const width = paneWidth(value);
+      if (width !== undefined) values.set(name, String(width));
+      else if (!warnedWidth) {
+        warnedWidth = true;
+        warnPaneWidth();
+      }
+      continue;
+    }
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {
       throw new TypeError(`Invalid value for attribute: ${key}`);
     }
@@ -121,7 +132,12 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
-  return { layout: values.get("layout"), pane: values.get("pane"), supportingPosition: values.get("supporting-position"), labels };
+  const layout = values.get("layout");
+  const min = values.get(TWO_PANE_MIN_WIDTH);
+  const fixed = values.get(FIXED_PANE_WIDTH);
+  const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
+    ? undefined : paneWidths(min, fixed);
+  return { layout, pane: values.get("pane"), supportingPosition: values.get("supporting-position"), labels, widths };
 };
 
 /**
@@ -157,8 +173,13 @@ const sheetText = (): string => {
 };
 
 /** The root and the template, written from a snapshot this call already took. */
-const writeRoot = (values: ReadonlyMap<string, string>): string =>
-  `<style>${SCAFFOLD_HOST_STYLES}\n${sheetText()}</style>${scaffoldTree(treeOptions(values))}`;
+const writeRoot = (values: ReadonlyMap<string, string>): string => {
+  const options = treeOptions(values);
+  const { widths } = options;
+  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"` : "";
+  const rules = widths ? paneWidthRules(widths) : "";
+  return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
+};
 
 const writeTemplate = (values: ReadonlyMap<string, string>): string =>
   `<template shadowrootmode="open">${writeRoot(values)}</template>`;

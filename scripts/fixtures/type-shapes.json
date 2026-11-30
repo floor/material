@@ -1622,11 +1622,26 @@
       "HTMLElement"
     ]
   },
+  "ScaffoldElement.fixedPaneWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.twoPaneMinWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
   "ScaffoldLayout": {
     "kind": "union",
     "members": [
       "\"feed\"",
       "\"list-detail\"",
+      "\"single-pane\"",
       "\"supporting-pane\""
     ]
   },
