@@ -549,6 +549,8 @@ Opt in with `promoteChildActions` or `promote-child-actions` when that clickable
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
 
+Ripple waves scale with CSS zoom and uniform scale transforms; non-uniform X/Y scale transforms are not compensated.
+
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 
 For pre-upgrade reservation, group multiple controls in one `slot="actions"` container. Separate actions-slot siblings form a row after upgrade.
