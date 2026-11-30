@@ -19989,15 +19989,15 @@
             }
           },
           "material": {
-            "value": "CornerMedium",
+            "value": "CornerSmall",
             "engines": null,
             "resolved": {
-              "radius": "12px"
+              "radius": "8px"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "",
           "issue": null
@@ -20029,15 +20029,15 @@
             }
           },
           "material": {
-            "value": "CornerSmall",
+            "value": "CornerExtraSmall",
             "engines": null,
             "resolved": {
-              "radius": "8px"
+              "radius": "4px"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "",
           "issue": null
@@ -20069,15 +20069,15 @@
             }
           },
           "material": {
-            "value": "CornerLarge",
+            "value": "CornerMedium",
             "engines": null,
             "resolved": {
-              "radius": "16px"
+              "radius": "12px"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
           "note": "",
           "issue": null
@@ -20282,21 +20282,21 @@
             "read": "2026-11-26"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "0.1",
+            "file": "SplitButton.kt",
+            "symbol": "TrailingButtonStateLayerAlpha",
+            "line": 421,
+            "url": "https://android.googlesource.com/platform/frameworks/support/+/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#421"
           },
           "material": {
-            "value": "0",
+            "value": "0.1",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "no-value"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The website specifies a selected layer without changing the container tone and gives no numeric opacity.",
+          "note": "The website specifies a selected layer over the unchanged container tone. Compose uses pressed opacity underneath the ripple.",
           "issue": null
         },
         {
