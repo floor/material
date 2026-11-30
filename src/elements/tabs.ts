@@ -18,6 +18,7 @@
  * @module elements
  */
 
+import { keepingDeclaredControl } from "./keep-declarations";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
 import {
@@ -93,6 +94,7 @@ const updateTabs = (host: HTMLElement, component: TabsComponent): boolean => {
 
 const tabsSpec = {
   name: "tabs",
+  keep: keepingDeclaredControl("tabs"),
   create: (config) => createTabs(config as TabsConfig),
   styles: ["badge", "progress", "button", "tabs"],
   // A `dir` on the page does not reach the [dir='rtl'] mirror of the tab badges

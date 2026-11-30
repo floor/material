@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createTabs } from "../../../../dist/components/tabs/index.js";
 import { defineTabs } from "../../../../dist/elements/tabs.js";
@@ -105,6 +106,7 @@ for (const [title, width, count] of [["Five tabs at 320 px", 320, 5], ["Three ta
     },
   });
 }
+upgradeControlScenario(main, "tabs");
 </script>
 </body>
 </html>

@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createSelect } from "../../../../dist/components/select/index.js";
 await initPage({ name: "select" });
@@ -193,6 +194,7 @@ scenario(edge, {
   },
   mount: (body) => mountSelect(body, "select-closed"),
 });
+upgradeControlScenario(main, "select");
 </script>
 </body>
 </html>

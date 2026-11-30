@@ -108,6 +108,7 @@
 </script>
 </div>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createSlider } from "../../../../dist/index.js";
 await initPage({ name: "slider" });
@@ -345,6 +346,7 @@ scenario(edge, {
     setTimeout(() => late.slider.showTicks(true), 400);
   },
 });
+upgradeControlScenario(main, "slider");
 </script>
 </body>
 </html>
