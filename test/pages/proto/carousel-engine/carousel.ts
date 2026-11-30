@@ -13,6 +13,7 @@ import {
   snapPositionOffset,
 } from "../../../../src/components/carousel/strategy";
 import { multiBrowseKeylines, type KeylineRules } from "../../../../src/components/carousel/keylines";
+import { effectiveZoom } from "../../../../src/core/dom/zoom";
 import { CAROUSEL_DEFAULTS } from "../../../../src/components/carousel/constants";
 import { createCarousel } from "../../../../src/components/carousel/index";
 import { createEngine } from "./engine";
@@ -295,17 +296,24 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     stepMax = 0;
   };
 
+  // A pointer delta is in the page's zoomed pixels; the strip moves its own,
+  // so the delta is divided by the effective zoom (the carousel's drag rule).
+  let dragOrigin = 0;
+  let dragZoom = 1;
+  const along = (clientX: number): number => sign() * (dragOrigin + (clientX - dragOrigin) / dragZoom);
   container.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "mouse" && event.pointerType !== "touch") return;
     container.setPointerCapture(event.pointerId);
+    dragOrigin = event.clientX;
+    dragZoom = effectiveZoom(container) || 1;
     trail.length = 0;
-    trail.push([event.timeStamp, sign() * event.clientX]);
-    engine.begin(event.pointerId, sign() * event.clientX, event.clientY, event.timeStamp);
+    trail.push([event.timeStamp, along(event.clientX)]);
+    engine.begin(event.pointerId, along(event.clientX), event.clientY, event.timeStamp);
   });
   container.addEventListener("pointermove", (event) => {
-    trail.push([event.timeStamp, sign() * event.clientX]);
+    trail.push([event.timeStamp, along(event.clientX)]);
     if (trail.length > 80) trail.shift();
-    engine.move(event.pointerId, sign() * event.clientX, event.clientY, event.timeStamp);
+    engine.move(event.pointerId, along(event.clientX), event.clientY, event.timeStamp);
   });
   container.addEventListener("pointerup", (event) => {
     // The hand's speed over the last 100 ms of samples on the event clock, as

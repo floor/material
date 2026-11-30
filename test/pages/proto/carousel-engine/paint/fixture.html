@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="baseline"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Independent carousel paint probe</title>
+<link rel="stylesheet" href="/fixture.css">
+<style>
+  body { margin:0; background:#e8def8; color:#26212a; min-height:2200px; font:16px system-ui }
+  main { display:flex; align-items:flex-start; gap:24px; margin:35px 20px 8px }
+  h1 { font-size:17px; margin:0 0 8px }
+  .host { position:relative; width:426px; height:240px; overflow:hidden; background:#e8def8; touch-action:pan-y pinch-zoom }
+  .mtrl-carousel__item[data-paint-id]::before { pointer-events:none; position:absolute; z-index:10; top:8%; height:9%; inset-inline:0; content:""; background:var(--paint-id) }
+  .fault-shade { position:absolute; inset:0; z-index:8; pointer-events:none }
+  .probe-modal-body { max-height:300px; overflow:auto; overscroll-behavior:contain; min-width:208px }
+  .probe-modal-body header { padding:12px; background:#dfd2ec }
+  .probe-modal-body .pad { height:120px }
+  .probe-modal-body .field { display:flex; justify-content:center }
+  .probe-modal-body button { min-height:40px }
+  .mtrl-time-picker__scroll-field { position:relative; width:96px; height:220px; overflow:clip; --mtrl-time-picker-pitch:44px }
+  .mtrl-time-picker__scroll-list { position:absolute; inset:0; overflow:clip; touch-action:pan-x pinch-zoom; user-select:none }
+  .mtrl-time-picker__scroll-item { position:absolute; inset-inline:0; top:calc(50% - 22px); display:grid; place-items:center; height:44px; transform:translateY(calc(var(--mtrl-time-picker-offset) * 44px)); pointer-events:none; font:36px system-ui }
+</style>
+<main>
+<section><h1>Native</h1><div id="native" class="host"></div></section>
+<section><h1>Prototype engine</h1><div id="engine" class="host"></div></section>
+</main>
+<script type="module" src="/fixture.js"></script>
