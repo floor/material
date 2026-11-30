@@ -134,6 +134,7 @@ export const renderTimePicker = (
         text: item => nameFor(unit, config.format, item),
         allowed: item => canReach(unit, item),
         onSelect: (item, final) => selectFromScroll(unit, item, final),
+        onTyped: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
       });
       if (disabled) {
         scroll.element.tabIndex = -1;
@@ -653,11 +654,18 @@ export const renderTimePicker = (
     onSettled?.();
   }
 
-  // Scroll mode: Enter confirms a field and moves on, as in the input mode.
+  // Scroll mode: Left and Right move between the fields, which read left to
+  // right in any direction; Enter confirms one and moves on, as in the input mode.
   if (scrollMode) {
     const order = fields().map(([, field]) => field);
     order.forEach((field, index) => field.addEventListener("keydown", event => {
-      if ((event as KeyboardEvent).key !== "Enter") return;
+      const key = (event as KeyboardEvent).key;
+      if (key === "ArrowLeft" || key === "ArrowRight") {
+        event.preventDefault();
+        order[index + (key === "ArrowRight" ? 1 : -1)]?.focus();
+        return;
+      }
+      if (key !== "Enter") return;
       event.preventDefault();
       (order[index + 1] ?? (config.inline ? field : confirmButton)).focus();
     }));

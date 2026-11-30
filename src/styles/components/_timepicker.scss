@@ -652,17 +652,21 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   }
 }
 
-// A scroll field: the values scroll and snap under a clipped, rounded box.
+// A scroll field: a ring of values on a track that scrolls and snaps.
 .#{$component}__scroll-field {
   position: relative;
   box-sizing: border-box;
-  cursor: ns-resize;
+  overflow: clip;
+  cursor: pointer;
+
+  &[data-dragging] { cursor: grabbing; }
 }
 
 .#{$component}__scroll-list {
-  width: 100%;
-  height: 100%;
-  overflow: hidden auto;
+  position: absolute;
+  inset: 0;
+  overflow: hidden scroll;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
@@ -670,41 +674,49 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   touch-action: pan-y;
   user-select: none;
   outline: none;
+  -webkit-tap-highlight-color: transparent;
 
   &::-webkit-scrollbar { display: none; }
 }
 
-// Unselected, Display Medium in outline; at the centre, Display Large
-// Emphasized in on-surface (Compose ScrollFieldDefaults.Item). The text is
-// taller than its row and overlaps the neighbours, as there.
+.#{$component}__scroll-track {
+  position: relative;
+  height: calc(var(--#{$component}-rows) * var(--#{$component}-pitch));
+}
+
 .#{$component}__scroll-item {
+  position: absolute;
+  inset-inline: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   height: var(--#{$component}-pitch);
   scroll-snap-align: center;
-  scroll-snap-stop: normal;
-  @include m.typography('display-medium');
+}
+
+// Unselected, Display Medium in outline; at the centre, Display Large
+// Emphasized in on-surface (Compose ScrollFieldDefaults.Item). There each value
+// springs from one to the other; here size and colour are its distance from the
+// centre, so they follow the finger and nothing is left to play at rest. The
+// label is always set at the large size and scaled: a changing font size moves
+// the digits on whole pixels. It is taller than its row and overlaps the
+// neighbours, as there.
+.#{$component}__scroll-label {
+  @include m.typography('display-large');
   line-height: 1;
-  color: t.color('outline');
-  transition: m.spring(font-size, fast-spatial), m.spring(color, fast-effects);
-  -webkit-tap-highlight-color: transparent;
+  font-weight: 400;
+  color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near, 0) * 100%), t.color('outline'));
+  transform: scale(calc((45 + 12 * var(--#{$component}-near, 0)) / 57));
 
-  &[data-selected] {
-    @include m.typography('display-large');
-    line-height: 1;
-    font-weight: 500;
-    color: t.color('on-surface');
-  }
-
-  &[data-disabled] { color: t.alpha('on-surface', 0.38); }
+  [data-selected] > & { font-weight: 500; }
+  [data-disabled] > & { color: t.alpha('on-surface', 0.38); }
 }
 
 .#{$component}__scroll-field[aria-disabled="true"] {
   cursor: default;
 
   .#{$component}__scroll-list { overflow: hidden; pointer-events: none; }
-  .#{$component}__scroll-item { color: t.alpha('on-surface', 0.38); }
+  .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
 }
 
 // The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
@@ -806,6 +818,6 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 @media (prefers-reduced-motion: reduce) {
   .#{$component}__dialog[open] { animation: none; }
   .#{$component}__dial-face { transition: none; }
-  .#{$component}__scroll-item, .#{$component}--expressive .#{$component}__period > * { transition: none; }
+  .#{$component}--expressive .#{$component}__period > * { transition: none; }
   .#{$component}__dial-face--swap .#{$component}__dial-numbers { animation: none; }
 }
