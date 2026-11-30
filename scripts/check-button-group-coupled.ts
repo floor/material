@@ -1,0 +1,319 @@
+#!/usr/bin/env bun
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+
+const dist = resolve(process.env.BUTTON_GROUP_TEST_DIST ?? "dist");
+// Synthetic font with wide glyphs for the fixture labels. No network font is needed.
+const wideFont = "d09GMgABAAAAAAFgAAoAAAAAAtgAAAEZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgQYKHDcBNgIkAwgLBgAEIAVvBysbOAIgngPuzgZDhKKAPJZhav35/uYW8Xz8vXnuzNuW1nE9VrU0jHg04GGPcBf8I3O7eElff4jPVu9NxEtRPLIOlREj65Dpf4BfsgnOiaOT41bigWIetbaA7KQtoMADSW+4c8+KiEt5HDbqTrOZGagB3Y7Gg67pf/Qa+BQAWINC40gLjgzvACf2tLkHIpXNF8uUGt0kJXalOHdvD/dMN+dMq7kA2AmMuIFQYCAYmAMGIEPfR/dcUnqVAACC8Pbx09xlf0TDH/F/gbCh+lUGQCsQphLGl4VpgAQAUPmiERBlCCgAAAw3AmILAWVhS8sggThzmHrZcX7Uqlw8dX3j/6L6A6CLeXy0F7FJp9fwSXyhXsbWgFgqUsjSAA==";
+const fixture = `<!doctype html><html lang="en" data-theme="baseline">
+<link rel="stylesheet" href="/dist/styles.css"><main></main>
+<style>
+  main { width: 850px }
+  main > .mtrl-button-group--equal-width { display: flex; width: 100% }
+  main.delayed-font .mtrl-button__text { font-family: "Wide Fixture", sans-serif }
+</style>
+<script type="module">
+import { createButtonGroup } from "/dist/components/button-group/index.js";
+import "/dist/elements/css/button-group.js";
+import "/dist/elements/css/icon-button.js";
+import { defineButtonGroup } from "/dist/elements/button-group.js";
+const labels = ["Bold", "Italic", "Underline"];
+const main = document.querySelector("main");
+let root, buttons, control, component, reference, trace = [], tick;
+const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
+const read = () => ({ width: root.getBoundingClientRect().width,
+  buttons: buttons.map(button => {
+    const rect = button.getBoundingClientRect();
+    const label = button.querySelector(".mtrl-button__text");
+    const glyph = button.querySelector("svg");
+    return { left: rect.left, width: rect.width,
+      clip: label ? label.scrollWidth - label.clientWidth : 0,
+      iconRoom: glyph ? rect.width - glyph.getBoundingClientRect().width : null };
+  })
+});
+const record = (phase, event) => trace.push({ phase, time: performance.now(),
+  index: event ? buttons.indexOf(event.composedPath().find(node => buttons.includes(node))) : -1,
+  ...read()
+});
+const capture = event => { if (buttons?.some(button => event.composedPath().includes(button))) record(event.type, event); };
+for (const key of ["pointerdown", "pointerup"]) document.addEventListener(key, capture, true);
+window.groupFixture = {
+  mount(mode, options) {
+    cancelAnimationFrame(tick);
+    main.replaceChildren();
+    main.style.width = "850px";
+    main.classList.toggle("delayed-font", !!options.font);
+    main.dir = options.dir || "ltr";
+    main.style.zoom = options.zoom || "1";
+    const items = labels.map((text, index) => options.icon && index === 1
+      ? { icon, ariaLabel: text }
+      : { text, disabled: options.disabled && index === 0 });
+    if (mode === "factory") {
+      const config = { kind: "standard", size: options.size || "l", equalWidth: !!options.equal, buttons: items };
+      component = createButtonGroup(config);
+      root = component.element;
+      if (options.control) reference = createButtonGroup(config);
+      main.append(root);
+    } else {
+      defineButtonGroup();
+      const host = document.createElement("m-button-group");
+      host.setAttribute("size", options.size || "l");
+      host.toggleAttribute("equal-width", !!options.equal);
+      host.innerHTML = labels.map(label => '<m-button-group-item>' + label + '</m-button-group-item>').join("");
+      main.append(host);
+      root = host.shadowRoot.querySelector(".mtrl-button-group");
+    }
+    buttons = [...root.querySelectorAll("button")];
+    if (options.control) {
+      control = reference.element;
+      control.style.visibility = "hidden";
+      control.style.setProperty("--mtrl-button-group-resize-duration", "0ms");
+      main.append(control);
+    }
+    return read();
+  },
+  point(index) {
+    const { x, y, width, height } = buttons[index].getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  },
+  start() { trace = []; const sample = () => { record("frame"); tick = requestAnimationFrame(sample); }; sample(); },
+  stop() { cancelAnimationFrame(tick); return trace; },
+  async update(kind) {
+    if (kind === "label") {
+      for (const group of [root, control]) {
+        group.querySelectorAll(".mtrl-button__text")[1].textContent = "A much longer button label during release";
+      }
+    } else if (kind === "font") {
+      const face = new FontFace("Wide Fixture", "url(/wide.woff2)");
+      document.fonts.add(await face.load());
+    } else if (kind === "font-family") {
+      for (const group of [root, control]) {
+        group.querySelector(".mtrl-button__text").style.fontFamily = '"Wide Fixture", sans-serif';
+      }
+    } else if (kind === "density") {
+      component.setDensity("compact");
+      reference.setDensity("compact");
+    } else main.style.width = "700px";
+  },
+  layout() { return { active: read(), neutral: control.getBoundingClientRect().width,
+    neutralButtons: [...control.querySelectorAll("button")].map(button => button.getBoundingClientRect().width) }; },
+  caller() {
+    const style = buttons[0].style;
+    style.transition = "opacity 2s linear";
+    void buttons[0].offsetWidth;
+    style.opacity = "0.3";
+  },
+  callerWidth() {
+    const button = buttons[0];
+    button.style.transition = "width 2s linear";
+    button.style.width = button.getBoundingClientRect().width + "px";
+    void button.offsetWidth;
+    button.style.width = "190px";
+  },
+  callerWidthState() {
+    return { style: buttons[0].style.transition, width: buttons[0].style.width,
+      running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "width" && animation.playState === "running") };
+  },
+  pointer(type, id, index) {
+    const destination = type === "pointerdown" ? buttons[index] : document;
+    destination.dispatchEvent(new PointerEvent(type, { button: 0, pointerId: id, pointerType: "touch", bubbles: true, composed: true }));
+    return read();
+  },
+  resting() {
+    return { box: read(), measurementCopies: main.querySelectorAll(".mtrl-button-group[inert]").length };
+  },
+  callerState() {
+    return { style: buttons[0].style.transition,
+      running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "opacity" && animation.playState === "running") };
+  },
+};
+</script>`;
+
+type Box = { left: number; width: number; clip: number; iconRoom: number | null };
+type Reading = { width: number; buttons: Box[] };
+type Frame = Reading & { phase: string; time: number; index: number };
+type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean };
+declare global {
+  interface Window { groupFixture: {
+    mount(mode: string, options: Setup): Reading;
+    point(index: number): {x: number; y: number};
+    start(): void;
+    stop(): Frame[];
+    update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
+    layout(): { active: Reading; neutral: number; neutralButtons: number[] };
+    caller(): void;
+    callerState(): { style: string; running: boolean };
+    callerWidth(): void;
+    callerWidthState(): { style: string; running: boolean; width: string };
+    pointer(type: string, id: number, index?: number): Reading;
+    resting(): { box: Reading; measurementCopies: number };
+  } }
+}
+
+const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+  const name = new URL(request.url).pathname;
+  if (name === "/") return new Response(fixture, { headers: { "Content-Type": "text/html" } });
+  if (name === "/wide.woff2") {
+    await Bun.sleep(30);
+    return new Response(Uint8Array.fromBase64(wideFont), { headers: { "Content-Type": "font/woff2" } });
+  }
+  if (!name.startsWith("/dist/")) return new Response(null, { status: 404 });
+  const file = resolve(dist, name.slice(6));
+  return file.startsWith(dist + "/") ? new Response(Bun.file(file)) : new Response(null, { status: 404 });
+} });
+
+async function press(page: Page, index: number): Promise<void> {
+  const point = await page.evaluate(index => window.groupFixture.point(index), index);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+}
+
+async function rapid(page: Page, mode: string, setup: Setup, gap: number): Promise<void> {
+  const rest = await page.evaluate(({mode, setup}) => window.groupFixture.mount(mode, setup), {mode, setup});
+  await page.evaluate(() => window.groupFixture.start());
+  await press(page, 0);
+  await Bun.sleep(180);
+  const second = await page.evaluate(() => window.groupFixture.point(1));
+  await page.mouse.up();
+  if (gap) await Bun.sleep(gap);
+  await page.mouse.move(second.x, second.y);
+  await page.mouse.down();
+  await Bun.sleep(160);
+  await page.mouse.up();
+  await Bun.sleep(60);
+  const frames = await page.evaluate(() => window.groupFixture.stop());
+  const downs = frames.filter(frame => frame.phase === "pointerdown");
+  const releases = frames.filter(frame => frame.phase === "pointerup");
+  assert.deepEqual(downs.map(frame => frame.index), [0, 1], "the presses reached both buttons");
+  assert.equal(releases.length, 2);
+  const secondDown = downs[1];
+  const firstPaint = frames.find(frame => frame.phase === "frame" && frame.time > secondDown.time)!;
+  assert.ok(firstPaint);
+  const drift = Math.max(...frames.map(frame => Math.abs(frame.width - rest.width)));
+  const clip = Math.max(...frames.flatMap(frame => frame.buttons.map(button => button.clip)));
+  const jump = Math.abs(firstPaint.buttons[2].left - secondDown.buttons[2].left);
+  const iconRoom = Math.min(...frames.flatMap(frame => frame.buttons.flatMap(button => button.iconRoom ?? [])));
+  assert.ok(iconRoom >= -0.5, `the icon has ${iconRoom.toFixed(2)} px of room`);
+  const interval = secondDown.time - releases[0].time;
+  assert.ok(drift <= 0.5 && clip <= 0.5 && jump <= 1,
+    `gap ${interval.toFixed(1)} ms, drift ${drift.toFixed(2)} px, clip ${clip} px, boundary jump ${jump.toFixed(2)} px`);
+}
+
+async function callerMotion(page: Page): Promise<void> {
+  await page.evaluate(() => window.groupFixture.mount("factory", {}));
+  await press(page, 0);
+  await Bun.sleep(150);
+  await page.mouse.up();
+  await page.evaluate(() => window.groupFixture.caller());
+  await Bun.sleep(750);
+  const before = await page.evaluate(() => window.groupFixture.callerState());
+  await press(page, 1);
+  const after = await page.evaluate(() => window.groupFixture.callerState());
+  await page.mouse.up();
+  assert.deepEqual(before, { style: "opacity 2s linear", running: true });
+  assert.deepEqual(after, before, "an unrelated caller transition keeps its declaration and playback");
+}
+
+async function callerWidth(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.groupFixture.mount("factory", {});
+    window.groupFixture.callerWidth();
+  });
+  await Bun.sleep(120);
+  const before = await page.evaluate(() => window.groupFixture.callerWidthState());
+  await press(page, 1);
+  await page.mouse.up();
+  const after = await page.evaluate(() => window.groupFixture.callerWidthState());
+  assert.deepEqual(before, { style: "width 2s linear", running: true, width: "190px" });
+  assert.deepEqual(after, before, "an app's width transition owns its dimensions for this press");
+}
+
+async function overlappingPointers(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
+    const values = await page.evaluate(() => {
+      const fixture = window.groupFixture;
+      const rest = fixture.mount("factory", {});
+      const first = fixture.pointer("pointerdown", 4, 0);
+      const second = fixture.pointer("pointerdown", 7, 1);
+      const earlierLift = fixture.pointer("pointerup", 4);
+      const afterCancel = fixture.pointer("pointercancel", 7);
+      return { rest, first, second, earlierLift, afterCancel, copies: fixture.resting().measurementCopies };
+    });
+    assert.ok(values.first.buttons[0].width > values.rest.buttons[0].width + 1);
+    assert.ok(values.second.buttons[1].width > values.rest.buttons[1].width + 1);
+    assert.deepEqual(values.earlierLift, values.second, "releasing the earlier pointer leaves the latest press in charge");
+    assert.deepEqual(values.afterCancel, values.rest);
+    assert.equal(values.copies, 0, "neutral sizing is removed when the gesture finishes");
+  } finally { await page.emulateMedia({ reducedMotion: "no-preference" }); }
+}
+
+async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void> {
+  const before = await page.evaluate(kind =>
+    window.groupFixture.mount("factory", { equal: kind === "resize", control: true, font: kind === "font", icon: kind === "density", size: kind === "density" ? "s" : "l" }), kind);
+  await press(page, 0);
+  await Bun.sleep(170);
+  await page.mouse.up();
+  await page.evaluate(async kind => {
+    await window.groupFixture.update(kind);
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }, kind);
+  const { active, neutral, neutralButtons } = await page.evaluate(() => window.groupFixture.layout());
+  assert.ok(Math.abs(before.width - neutral) > 1, "the unpressed reference changed size");
+  assert.ok(Math.abs(active.width - neutral) <= 0.5, `painted width ${active.width}, neutral width ${neutral}`);
+  const transfer = active.buttons.reduce((total, button, index) => total + button.width - neutralButtons[index], 0);
+  assert.ok(Math.abs(transfer) <= 0.5, `the buttons' total width moved by ${transfer} px`);
+  assert.ok(active.buttons.every(button => button.clip === 0), "the changed labels have their neutral width");
+}
+
+const failures: string[] = [];
+try {
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1200, height: 600 } });
+      await page.goto(server.url.href);
+      await page.waitForFunction(() => window.groupFixture);
+      let passed = 0;
+      const check = async (name: string, run: () => Promise<void>) => {
+        try { await run(); passed += 1; } catch (error) { failures.push(`${engine.name()} ${name}: ${String(error)}`); }
+      };
+      for (const mode of ["factory", "element"]) {
+        for (const gap of [0, 16, 50, 150, 200, 300]) await check(`${mode}, ${gap} ms`, () => rapid(page, mode, {}, gap));
+      }
+      await check("RTL", () => rapid(page, "factory", { dir: "rtl" }, 16));
+      await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
+      await check("icon room", () => rapid(page, "factory", { size: "xs", icon: true }, 16));
+      await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
+      await check("caller opacity", () => callerMotion(page));
+      await check("caller width", () => callerWidth(page));
+      await check("multiple pointers, reduced motion", () => overlappingPointers(page));
+      for (const size of ["xs", "s", "m", "xl"]) {
+        await check(size + " motion", () => rapid(page, "factory", { size }, 16));
+      }
+      await check("disabled", async () => {
+        const rest = await page.evaluate(() => window.groupFixture.mount("factory", { disabled: true }));
+        await press(page, 0);
+        await page.mouse.up();
+        const actual = await page.evaluate(() => window.groupFixture.resting());
+        assert.deepEqual(actual, { box: rest, measurementCopies: 0 }, "a disabled button starts no sizing session");
+      });
+      for (const kind of ["label", "font", "font-family", "resize", "density"] as const) {
+        await check(kind + " during release", () => measureChangedLayout(page, kind));
+      }
+      if (engine === chromium) {
+        await check("6× CPU throttling", async () => {
+          const session = await page.context().newCDPSession(page);
+          try {
+            await session.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+            await rapid(page, "factory", {}, 16);
+          } finally { await session.detach(); }
+        });
+      }
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 30 : 29} cases passed`);
+    } finally { await browser.close(); }
+  }
+} finally { server.stop(true); }
+if (failures.length) throw new Error(failures.join("\n"));
+console.log("Coupled release passed in Chromium, Firefox and WebKit.");
