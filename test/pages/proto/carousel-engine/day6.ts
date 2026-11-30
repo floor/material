@@ -47,7 +47,7 @@ async function open(browser: Browser, options: { count?: number; loop?: boolean 
   await page.goto(`${url}?native=0`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.selectOption("#count", String(options.count ?? 20));
   await page.evaluate(() => {
-    document.getElementById("show-all")?.remove();
+    // The disclosure is a case here: the show-all section stays.
     (document.getElementById("native") as HTMLElement).style.display = "none";
   });
   if (options.loop) await page.check("#loop");
@@ -163,8 +163,11 @@ for (const engine of ([chromium, firefox, webkit] as BrowserType[]).filter((cand
       await page.evaluate(() => {
         const region = document.getElementById("engine") as HTMLElement;
         (window as unknown as { busy: string[] }).busy = [];
-        new MutationObserver(() => (window as unknown as { busy: string[] }).busy.push(region.getAttribute("aria-busy") ?? "none"))
-          .observe(region, { attributes: true, attributeFilter: ["aria-busy"] });
+        // Attribute records are batched: the old value is what proves the
+        // busy state existed, since the callback sees only the final value.
+        new MutationObserver((records) => {
+          for (const record of records) (window as unknown as { busy: string[] }).busy.push(record.oldValue ?? "none");
+        }).observe(region, { attributes: true, attributeFilter: ["aria-busy"], attributeOldValue: true });
       });
       await page.click("#next");
       await rest(page);
