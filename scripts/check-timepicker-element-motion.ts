@@ -1,0 +1,323 @@
+// Compare document-level and shadow dial motion at fixed points in the transition.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+import * as sass from "sass";
+import { renderElement } from "../src/ssr/index";
+import { registerStyles, timepickerElement } from "../src/elements/index";
+import { baseStyles } from "./style-manifest";
+import type createTimePicker from "../src/components/timepicker";
+
+const ANGLE = "--mtrl-time-picker-angle";
+const RADIUS = "--mtrl-time-picker-radius";
+const FACE = ".mtrl-time-picker__dial-face";
+const compile = (...entries: string[]) => sass.compileString(entries.map(name => `@use "${name}";`).join("\n"), {
+  loadPaths: [resolve("src/styles")], style: "compressed", logger: sass.Logger.silent,
+}).css;
+const styles = {
+  ripple: compile("utilities/ripple"),
+  progress: compile("components/progress"),
+  button: compile("components/button"),
+  timepicker: compile("components/timepicker"),
+};
+registerStyles(styles);
+
+const entry = resolve("timepicker-motion-entry.ts");
+const browserCode = await Bun.build({
+  entrypoints: [entry], target: "browser", format: "iife",
+  plugins: [{ name: "timepicker-motion", setup(build) {
+    build.onResolve({ filter: /timepicker-motion-entry\.ts$/ }, () => ({ path: entry }));
+    build.onLoad({ filter: /timepicker-motion-entry\.ts$/ }, () => ({
+      contents: `
+        import createTimePicker from "./src/components/timepicker";
+        import createButton from "./src/components/button";
+        import { defineTimepicker, defineButton, registerStyles } from "./src/elements";
+        registerStyles(${JSON.stringify(styles)});
+        Object.assign(window, { createTimePicker, createButton, defineTimepicker, defineButton });
+      `,
+      loader: "ts",
+    }));
+  } }],
+});
+assert(browserCode.success, String(browserCode.logs));
+const code = await browserCode.outputs[0]!.text();
+const base = compile(...baseStyles);
+const springOption = "dial-spring" in (timepickerElement.spec.attributes ?? {});
+const cspSite = Bun.serve({
+  port: 0,
+  hostname: "127.0.0.1",
+  fetch(request) {
+    if (new URL(request.url).pathname === "/base.css")
+      return new Response(base, { headers: { "Content-Type": "text/css" } });
+    return new Response(`<!doctype html><html data-theme="baseline">
+      <link rel="stylesheet" href="/base.css"><body>
+      ${renderElement("m-timepicker", { value: "07:00" })}
+      </body></html>`, { headers: {
+      "Content-Type": "text/html",
+      "Content-Security-Policy": "style-src 'self'",
+    } });
+  },
+});
+type Surface = "factory" | "client" | "server";
+type Spring = "fast" | "default";
+type FixtureWindow = typeof globalThis & {
+  createTimePicker: typeof createTimePicker;
+  createButton: typeof import("../src/components/button").default;
+  defineTimepicker: typeof import("../src/elements/timepicker").defineTimepicker;
+  defineButton: typeof import("../src/elements/button").defineButton;
+};
+
+const frame = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
+async function setUp(page: Page, surface: Surface, spring: Spring, options: { inner?: boolean; csp?: boolean; factoryCss?: boolean } = {}) {
+  const settings = spring === "default" ? { "dial-spring": "default-spatial" } : {};
+  const value = options.inner ? "19:00" : "07:00";
+  const format: "24h" | "12h" = options.inner ? "24h" : "12h";
+  const attrs = { value, format, ...settings };
+  const markup = surface === "server" ? renderElement("m-timepicker", attrs)
+    : surface === "client" ? `<m-timepicker value="${value}" format="${format}" ${spring === "default" ? 'dial-spring="default-spatial"' : ""}></m-timepicker>` : "";
+  if (options.csp) await page.goto(cspSite.url.href);
+  else {
+    await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
+    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + styles.timepicker : base });
+  }
+  assert.equal(await page.locator("m-timepicker").count(), surface === "factory" ? 0 : 1);
+  if (surface !== "factory") {
+    assert.equal(await page.locator("m-timepicker").evaluate(host => !!host.shadowRoot), surface === "server");
+  }
+  await page.addScriptTag({ content: code });
+  await page.evaluate(({ surface, spring, value, format }) => {
+    const app = window as unknown as FixtureWindow;
+    if (surface === "factory") {
+      const picker = app.createTimePicker({ value, format, dialSpring: spring === "default" ? "default-spatial" : undefined });
+      document.body.append(picker.element);
+      picker.open();
+    } else {
+      app.defineTimepicker();
+      (document.querySelector("m-timepicker") as HTMLElement & { show(): void }).show();
+    }
+  }, { surface, spring, value, format });
+  await frame(page);
+}
+
+interface DialReading {
+  start: number;
+  immediate: number;
+  target: number;
+  duration: number | null;
+  times: number[];
+  values: number[];
+}
+
+async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12") {
+  const face = page.locator(FACE);
+  const box = await page.getByRole("option", { name: choiceName, exact: true }).boundingBox();
+  assert(box);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const probe = await face.evaluateHandle((element, property) => {
+    const reading: { sample?: DialReading } = {};
+    const css = () => parseFloat(getComputedStyle(element).getPropertyValue(property));
+    const start = css();
+
+    // The dial has already installed its handler. Flush the new transition and
+    // pause it in the same event dispatch, before a frame or pointer release.
+    element.addEventListener("pointerdown", () => {
+      const immediate = css();
+      const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
+      const motion = element.getAnimations().find(animation =>
+        animation instanceof CSSTransition && animation.transitionProperty === property);
+      const duration = motion?.effect?.getTiming().duration;
+      motion?.pause();
+      const times = [0, 50, 100, 150, 200, 250, 300, 375];
+      const values = times.map(time => {
+        if (motion) motion.currentTime = time;
+        return css();
+      });
+      reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+    }, { once: true });
+    return reading;
+  }, property);
+  try {
+    await page.mouse.down();
+    const result = await probe.evaluate(reading => reading.sample);
+    assert(result, "Pointer did not reach the dial");
+    return result;
+  } finally {
+    await page.mouse.up();
+    await probe.dispose();
+  }
+}
+
+function radiusInterpolates({ start, target, duration, values }: DialReading, expectedDuration: number) {
+  const low = Math.min(start, target);
+  const high = Math.max(start, target);
+  return duration === expectedDuration && high - low >= 1 && values.some(value => value > low && value < high);
+}
+
+async function readDensity(page: Page, withBase: boolean) {
+  await page.setContent('<!doctype html><html data-theme="baseline"><body><div id="density" style="--mtrl-density:-3"><m-button label="Element"></m-button></div></body></html>');
+  if (withBase) await page.addStyleTag({ content: base });
+  await page.addStyleTag({ content: styles.button });
+  await page.addScriptTag({ content: code });
+  return page.evaluate(() => {
+    const app = window as unknown as FixtureWindow;
+    const holder = document.getElementById("density")!;
+    app.defineButton();
+    const factory = app.createButton({ text: "Factory" });
+    holder.append(factory.element);
+    const read = (button: Element) => ({ height: button.getBoundingClientRect().height,
+      density: getComputedStyle(button).getPropertyValue("--mtrl-density").trim() });
+    const element = holder.querySelector("m-button")!.shadowRoot!.querySelector("button")!;
+    const inherited = [read(factory.element), read(element)];
+    holder.style.transition = "--mtrl-density 200ms linear";
+    holder.style.setProperty("--mtrl-density", "0");
+    read(element);
+    const motion = holder.getAnimations().find(animation =>
+      animation instanceof CSSTransition && animation.transitionProperty === "--mtrl-density");
+    if (motion) {
+      motion.pause();
+      motion.currentTime = 100;
+    }
+    const midpoint = { active: !!motion, values: [read(factory.element), read(element)] };
+    motion?.finish();
+    holder.style.transition = "none";
+    holder.style.setProperty("--mtrl-density", "invalid");
+    return { inherited, midpoint, invalid: [read(factory.element), read(element)] };
+  });
+}
+
+async function checkRegistrations(page: Page) {
+  await page.setContent("<!doctype html>");
+  await page.addScriptTag({ content: code });
+  return page.evaluate(({ angle, radius, code }) => {
+    const window = globalThis as unknown as FixtureWindow;
+    const read = (doc: Document) => {
+      const probe = doc.createElement("div");
+      doc.body.append(probe);
+      for (const name of [angle, radius]) probe.style.setProperty(name, "invalid");
+      const style = doc.defaultView!.getComputedStyle(probe);
+      return [style.getPropertyValue(angle).trim(), style.getPropertyValue(radius).trim()];
+    };
+
+    const app = window.CSS.registerProperty.bind(window.CSS);
+    app({ name: angle, syntax: "<angle>", inherits: true, initialValue: "37deg" });
+    const calls: PropertyDefinition[] = [];
+    window.CSS.registerProperty = property => { calls.push(property); app(property); };
+    window.defineTimepicker({ prefix: "probe" });
+    const before = read(document);
+    const host = document.createElement("probe-timepicker");
+    document.body.append(host);
+    document.body.append(document.createElement("probe-timepicker"));
+    const local = read(document);
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const foreign = frame.contentDocument!;
+    const fresh = read(foreign);
+    foreign.body.append(foreign.adoptNode(host));
+    const adopted = read(foreign);
+    const isolated = frame.contentWindow as unknown as FixtureWindow;
+    isolated.eval(code);
+    isolated.defineTimepicker({ prefix: "frame" });
+    foreign.body.append(foreign.createElement("frame-timepicker"));
+    return { before, local, fresh, adopted, builtInFrame: read(foreign), calls };
+  }, { angle: ANGLE, radius: RADIUS, code });
+}
+
+const failures: string[] = [];
+try {
+  for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
+    const browser = await engine.launch();
+    try {
+      for (const surface of ["factory", "client", "server"] as const) {
+        for (const spring of springOption ? ["fast", "default"] as const : ["fast"] as const) {
+          const page = await browser.newPage({ reducedMotion: "no-preference" });
+          try {
+            await setUp(page, surface, spring);
+            const result = await sample(page);
+            console.log(JSON.stringify({ name, surface, spring, ...result }));
+            const expected = springOption && spring === "fast" ? 425 : 450;
+            const peak = Math.max(...result.values);
+            if (result.duration !== expected || Math.abs(result.values[0]! - result.start) > 2 ||
+                (expected === 425 ? peak < 10 : peak < 1 || peak > 4))
+              failures.push(`${name} / ${surface} / ${spring}: dial does not follow the spring`);
+          } finally {
+            await page.close();
+          }
+        }
+      }
+      for (const surface of ["factory", "client", "server"] as const) {
+        const page = await browser.newPage();
+        try {
+          await setUp(page, surface, "fast", { inner: true });
+          const result = await sample(page, RADIUS, "Hour 0");
+          console.log(JSON.stringify({ name, surface, radius: result }));
+          if (!radiusInterpolates(result, springOption ? 425 : 450))
+            failures.push(`${name} / ${surface}: dial radius does not interpolate`);
+        } finally { await page.close(); }
+      }
+
+      const jump = await browser.newPage({ reducedMotion: "no-preference" });
+      try {
+        await setUp(jump, "factory", "fast", { inner: true });
+        await jump.locator(FACE).evaluate((face: HTMLElement) => { face.style.transitionTimingFunction = "step-start"; });
+        const result = await sample(jump, RADIUS, "Hour 0");
+        const expected = springOption ? 425 : 450;
+        console.log(JSON.stringify({ name, radiusJumpControl: result }));
+        assert.equal(result.duration, expected);
+        assert(result.start < result.target);
+        assert(result.values.every(value => value === result.target));
+        assert(!radiusInterpolates(result, expected), `${name}: a step jump must fail the interpolation check`);
+      } finally { await jump.close(); }
+
+      const csp = await browser.newPage();
+      try {
+        await setUp(csp, "server", "fast", { csp: true });
+        const result = await sample(csp);
+        console.log(JSON.stringify({ name, csp: result }));
+        if (result.duration !== (springOption ? 425 : 450))
+          failures.push(`${name}: dial does not interpolate under strict style CSP`);
+        assert.equal(await csp.locator("m-timepicker").evaluate(host => host.shadowRoot!.querySelectorAll("style").length), 0);
+      } finally { await csp.close(); }
+
+      const coexist = await browser.newPage();
+      try {
+        await setUp(coexist, "client", "fast", { factoryCss: true });
+        const result = await sample(coexist);
+        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.values[0]! - result.start) > 2)
+          failures.push(`${name}: factory and element registrations disagree`);
+      } finally { await coexist.close(); }
+
+      const reduced = await browser.newPage({ reducedMotion: "reduce" });
+      try {
+        await setUp(reduced, "client", "fast");
+        const result = await sample(reduced);
+        if (result.duration !== null || result.immediate !== result.target)
+          failures.push(`${name}: reduced motion still animates`);
+      } finally { await reduced.close(); }
+
+      const realm = await browser.newPage();
+      try {
+        const result = await checkRegistrations(realm);
+        console.log(JSON.stringify({ name, registered: result }));
+        assert.deepEqual(result.before, ["37deg", "invalid"]);
+        assert.deepEqual(result.local, ["37deg", "101px"]);
+        assert.deepEqual(result.fresh, ["invalid", "invalid"]);
+        // A same-task adoption preserves the component and skips its setup.
+        assert.deepEqual(result.adopted, ["invalid", "invalid"]);
+        assert.deepEqual(result.builtInFrame, ["0deg", "101px"]);
+        assert.deepEqual(result.calls.map(({ name }) => name), [ANGLE, RADIUS]);
+      } catch (error) {
+        failures.push(`${name} / registration: ${String(error)}`);
+      } finally { await realm.close(); }
+
+      for (const withBase of [false, true]) {
+        const page = await browser.newPage();
+        try { console.log(JSON.stringify({ name, withBase, density: await readDensity(page, withBase) })); }
+        finally { await page.close(); }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+} finally { cspSite.stop(true); }
+assert.deepEqual(failures, []);
