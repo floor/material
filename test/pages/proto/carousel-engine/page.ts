@@ -16,6 +16,9 @@ const landingSelect = byId<HTMLSelectElement>("landing");
 const omegaSelect = byId<HTMLSelectElement>("omega");
 const nativeHost = byId<HTMLDivElement>("native");
 const engineHost = byId<HTMLDivElement>("engine");
+// ?native=0 skips the comparison carousel entirely: the cases that only drive
+// the engine do not need 10,000 native slides built beside it.
+const noNative = new URLSearchParams(location.search).get("native") === "0";
 const nativeReadout = byId<HTMLDivElement>("native-readout");
 const engineReadout = byId<HTMLDivElement>("engine-readout");
 const showAllList = byId<HTMLUListElement>("show-all-list");
@@ -50,10 +53,14 @@ const mount = async (): Promise<void> => {
     host.replaceChildren();
     host.style.direction = rtl ? "rtl" : "ltr";
   }
-  const all = photoSize ? await photoRecords(count, photoSize) : records(count);
+  const all = noNative ? [] : photoSize ? await photoRecords(count, photoSize) : records(count);
   today?.destroy();
   engine?.destroy();
   engineHost.style.background = "#e8def8";
+  if (noNative) {
+    nativeHost.hidden = true;
+    nativeReadout.textContent = "native carousel off for this page (native=0)";
+  } else {
   today = createCarousel({ variant: "multi-browse", slides: all.map((record) => ({ image: record.image, alt: record.alt, title: record.title })) });
   const element = today.element as HTMLElement;
   element.style.height = "100%";
@@ -65,9 +72,10 @@ const mount = async (): Promise<void> => {
   };
   updateNative();
   element.querySelector(".mtrl-carousel__scroller")?.addEventListener("scroll", updateNative, { passive: true });
+  }
   engine = createProtoCarousel({
     recordCount: count,
-    slides: photoSize ? all : undefined,
+    slides: photoSize && !noNative ? all : undefined,
     loop,
     rtl,
     landing: (landingSelect.value as "A" | "B"),
@@ -80,7 +88,7 @@ const mount = async (): Promise<void> => {
       if (title) title.textContent = `Engine (synthetic, windowed${loop ? ", loop" : ""})`;
     },
   });
-  renderShowAll(count);
+  if (!noNative) renderShowAll(count);
 };
 
 for (const control of [countSelect, loopInput, rtlInput, largeInput, photosSelect, landingSelect, omegaSelect]) {

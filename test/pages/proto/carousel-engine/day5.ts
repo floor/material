@@ -47,7 +47,7 @@ async function open(browser: Browser, options: { count?: number; loop?: boolean;
   page.setDefaultNavigationTimeout(20000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.goto(`${url}?native=0`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.selectOption("#count", String(options.count ?? 20));
   await page.evaluate(() => {
     document.getElementById("show-all")?.remove();
@@ -99,7 +99,8 @@ const guarded = async (engineName: string, label: string, body: () => Promise<vo
   try { await body(); } catch (error) { assert(false, engineName, label, String(error)); }
 };
 
-for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
+const onlyEngine = process.argv.find((argument) => argument.startsWith("--engine="))?.slice("--engine=".length);
+for (const engine of ([chromium, firefox, webkit] as BrowserType[]).filter((candidate) => !onlyEngine || candidate.name() === onlyEngine)) {
   let browser: Browser;
   try { browser = await engine.launch(); } catch { continue; }
   const name = engine.name();
