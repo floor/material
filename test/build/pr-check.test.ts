@@ -1,14 +1,17 @@
 // test/build/pr-check.test.ts
 //
 // The pre-push runner `bun run pr:check` (scripts/pr-check.ts): step order,
-// merge-base resolution for changelog:check, start/end commit and tree state,
-// --light selection for docs-only diffs, and fail-fast red exit on a red step.
+// merge-base resolution for changelog:check, dirty-tree and moved-HEAD guards,
+// --base target resolution without fallback to HEAD, --light docs-only diff
+// enforcement, and fail-fast red exit on a red step.
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   PR_CHECK_STEPS,
+  isDocPath,
+  parseCliArgs,
   readTreeState,
   resolveMergeBase,
   runPrCheck,
@@ -19,9 +22,10 @@ import {
 
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
+const SHA_C = "c".repeat(40);
 const SCRIPT_PATH = resolve("scripts/pr-check.ts");
 
-describe("pr:check step manifest", () => {
+describe("pr:check step manifest and CLI arguments", () => {
   test("lists the 11 pre-push steps in fail-fast order", () => {
     expect(PR_CHECK_STEPS.map((step) => step.name)).toEqual([
       "ts:check",
@@ -46,10 +50,32 @@ describe("pr:check step manifest", () => {
       "changelog:check",
     ]);
   });
+
+  test("parses --light and --base, and rejects unknown or missing arguments", () => {
+    expect(parseCliArgs([])).toEqual({ light: false, base: "origin/main" });
+    expect(parseCliArgs(["--light"])).toEqual({ light: true, base: "origin/main" });
+    expect(parseCliArgs(["--base", "origin/next", "--light"])).toEqual({ light: true, base: "origin/next" });
+    expect(parseCliArgs(["--base=origin/next"])).toEqual({ light: false, base: "origin/next" });
+    expect(() => parseCliArgs(["--base"])).toThrow("--base requires a target ref");
+    expect(() => parseCliArgs(["--base="])).toThrow("--base requires a target ref");
+    expect(() => parseCliArgs(["--base", "origin/main", "--base", "origin/next"])).toThrow("conflicting --base");
+    expect(() => parseCliArgs(["--unknown"])).toThrow("unknown argument");
+  });
+
+  test("classifies documentation-only paths", () => {
+    expect(isDocPath("README.md")).toBe(true);
+    expect(isDocPath("npm-readme.md")).toBe(true);
+    expect(isDocPath(".changes/fix.md")).toBe(true);
+    expect(isDocPath("LICENSE")).toBe(true);
+    expect(isDocPath("NOTICE")).toBe(true);
+    expect(isDocPath("src/index.ts")).toBe(false);
+    expect(isDocPath("package.json")).toBe(false);
+    expect(isDocPath("scripts/pr-check.ts")).toBe(false);
+  });
 });
 
 describe("pr:check runner", () => {
-  test("runs every step when green, sets CHANGELOG_BASE from merge base, and prints start/end state and exit codes", async () => {
+  test("runs every step when green on a clean tree, sets CHANGELOG_BASE from merge base, and prints start/end state", async () => {
     const seenEnv: Record<string, string | undefined> = {};
     const tree: TreeState = { commit: SHA_A, clean: true };
     const result = await runPrCheck({
@@ -58,6 +84,7 @@ describe("pr:check runner", () => {
       runStep: async (step, { env }) => {
         if (step.name === "changelog:check") {
           seenEnv.CHANGELOG_BASE = env.CHANGELOG_BASE;
+          seenEnv.CHANGELOG_BASE_REF = env.CHANGELOG_BASE_REF;
         }
         return { code: 0, output: `${step.name}: ok` };
       },
@@ -65,9 +92,11 @@ describe("pr:check runner", () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.failedStep).toBeUndefined();
+    expect(result.failureReason).toBeUndefined();
     expect(seenEnv.CHANGELOG_BASE).toBe(SHA_B);
+    expect(seenEnv.CHANGELOG_BASE_REF).toBe("main");
     expect(result.steps).toEqual(PR_CHECK_STEPS.map((step) => ({ name: step.name, exitCode: 0 })));
-    expect(result.output).toContain(`pr:check start: commit ${SHA_A} (tree: clean) (CHANGELOG_BASE=${SHA_B})`);
+    expect(result.output).toContain(`pr:check start: commit ${SHA_A} (tree: clean) (target=origin/main, CHANGELOG_BASE=${SHA_B})`);
     const lastLine = result.output.trim().split("\n").at(-1)!;
     expect(lastLine).toBe(
       `pr:check end: PASS (exit 0) commit ${SHA_A} (tree: clean) [` +
@@ -79,12 +108,8 @@ describe("pr:check runner", () => {
   for (const [index, failing] of PR_CHECK_STEPS.entries()) {
     test(`a red step (${failing.name}) stops at the first red with its output and makes pr:check red`, async () => {
       const executed: string[] = [];
-      let calls = 0;
       const result = await runPrCheck({
-        readTree: async () => {
-          calls += 1;
-          return { commit: SHA_A, clean: calls === 1 };
-        },
+        readTree: async () => ({ commit: SHA_A, clean: true }),
         resolveBase: async () => SHA_B,
         runStep: async (step) => {
           executed.push(step.name);
@@ -97,13 +122,11 @@ describe("pr:check runner", () => {
 
       expect(result.exitCode).toBe(2);
       expect(result.failedStep).toBe(failing.name);
-      // Stops immediately at the failing step; later steps do not run.
       expect(executed).toEqual(PR_CHECK_STEPS.slice(0, index + 1).map((step) => step.name));
       expect(result.output).toContain(`${failing.name}: red failure detail\npr:check step: ${failing.name} (exit 2)`);
       for (const later of PR_CHECK_STEPS.slice(index + 1)) {
         expect(result.output).not.toContain(`${later.name}: green`);
       }
-      // Prints start and end commit, whether the tree is clean, and the exit code of each step that ran.
       expect(result.output).toContain(`pr:check start: commit ${SHA_A} (tree: clean)`);
       const expectedCodes = [
         ...PR_CHECK_STEPS.slice(0, index).map((step) => `${step.name}=0`),
@@ -111,17 +134,69 @@ describe("pr:check runner", () => {
       ].join(", ");
       const lastLine = result.output.trim().split("\n").at(-1)!;
       expect(lastLine).toBe(
-        `pr:check end: FAIL at ${failing.name} (exit 2) commit ${SHA_A} (tree: dirty) [${expectedCodes}]`,
+        `pr:check end: FAIL at ${failing.name} (exit 2) commit ${SHA_A} (tree: clean) [${expectedCodes}]`,
       );
     });
   }
 
-  test("--light stops at a red docs step and reports --light in start output", async () => {
+  test("rejects a dirty tree at the start before running any step", async () => {
+    const executed: string[] = [];
+    const result = await runPrCheck({
+      readTree: async () => ({ commit: SHA_A, clean: false }),
+      resolveBase: async () => SHA_B,
+      runStep: async (step) => {
+        executed.push(step.name);
+        return { code: 0, output: "ok" };
+      },
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(executed).toEqual([]);
+    expect(result.failureReason).toBe("working tree is dirty");
+    expect(result.output.trim().split("\n").at(-1)).toBe(
+      `pr:check end: FAIL (working tree is dirty) (exit 1) commit ${SHA_A} (tree: dirty) []`,
+    );
+  });
+
+  test("rejects a run where a step dirties the tree even if all steps exit 0", async () => {
+    let calls = 0;
+    const result = await runPrCheck({
+      readTree: async () => {
+        calls += 1;
+        return { commit: SHA_A, clean: calls === 1 };
+      },
+      resolveBase: async () => SHA_B,
+      runStep: async () => ({ code: 0, output: "ok" }),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.failureReason).toBe("working tree is dirty");
+    expect(result.output).toContain("pr:check end: FAIL (working tree is dirty) (exit 1)");
+  });
+
+  test("rejects a run where HEAD moves during execution even if all steps exit 0", async () => {
+    let calls = 0;
+    const result = await runPrCheck({
+      readTree: async () => {
+        calls += 1;
+        return { commit: calls === 1 ? SHA_A : SHA_C, clean: true };
+      },
+      resolveBase: async () => SHA_B,
+      runStep: async () => ({ code: 0, output: "ok" }),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.failureReason).toContain(`HEAD moved during run from ${SHA_A} to ${SHA_C}`);
+    expect(result.output).toContain(`FAIL (HEAD moved during run from ${SHA_A} to ${SHA_C}) (exit 1) commit ${SHA_C}`);
+  });
+
+  test("--light runs docs steps on a docs-only diff and stops at a red docs step", async () => {
     const executed: string[] = [];
     const result = await runPrCheck({
       light: true,
       readTree: async () => ({ commit: SHA_A, clean: true }),
       resolveBase: async () => SHA_B,
+      readChangedPaths: async () => ["README.md", ".changes/note.md"],
       runStep: async (step: PrCheckStep) => {
         executed.push(step.name);
         if (step.name === "readme:check") {
@@ -133,11 +208,30 @@ describe("pr:check runner", () => {
 
     expect(result.exitCode).toBe(1);
     expect(executed).toEqual(["ids:check", "public-names:check", "readme:check"]);
-    expect(result.output).toContain(`pr:check start: commit ${SHA_A} (tree: clean) --light (CHANGELOG_BASE=${SHA_B})`);
+    expect(result.output).toContain(`pr:check start: commit ${SHA_A} (tree: clean) --light (target=origin/main, CHANGELOG_BASE=${SHA_B})`);
     expect(result.output).toContain("README.md: paragraph over 440 characters");
     expect(result.output.trim().split("\n").at(-1)).toBe(
       `pr:check end: FAIL at readme:check (exit 1) commit ${SHA_A} (tree: clean) [ids:check=0, public-names:check=0, readme:check=1]`,
     );
+  });
+
+  test("--light fails closed before running any step when the diff includes code", async () => {
+    const executed: string[] = [];
+    const result = await runPrCheck({
+      light: true,
+      readTree: async () => ({ commit: SHA_A, clean: true }),
+      resolveBase: async () => SHA_B,
+      readChangedPaths: async () => ["README.md", "src/components/button/button.ts"],
+      runStep: async (step: PrCheckStep) => {
+        executed.push(step.name);
+        return { code: 0, output: "ok" };
+      },
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(executed).toEqual([]);
+    expect(result.failureReason).toContain("--light requires a docs-only diff; found non-doc path(s): src/components/button/button.ts");
+    expect(result.output).toContain("FAIL (--light requires a docs-only diff");
   });
 });
 
@@ -153,7 +247,65 @@ describe("pr:check git integration and CLI process", () => {
     return res.stdout.toString().trim();
   };
 
-  test("spawns pr-check.ts in a git repository, resolves merge-base, detects clean/dirty tree, and exits non-zero on a red step", async () => {
+  test("resolves target merge-base strictly, rejects missing target refs, and detects untracked files under showUntrackedFiles=no", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pr-check-git-"));
+    dirs.push(dir);
+
+    git(["init", "-b", "main"], dir);
+    git(["config", "user.name", "Test"], dir);
+    git(["config", "user.email", "test@example.com"], dir);
+
+    await writeFile(join(dir, "README.md"), "# Test\n");
+    git(["add", "README.md"], dir);
+    git(["commit", "-m", "initial"], dir);
+    const baseSha = git(["rev-parse", "HEAD"], dir);
+
+    // Before origin/main exists, resolveMergeBase rejects with no fallback to main or HEAD.
+    await expect(resolveMergeBase(dir, "origin/main", {})).rejects.toThrow("target ref 'origin/main' cannot be resolved");
+
+    git(["update-ref", "refs/remotes/origin/main", baseSha], dir);
+    git(["checkout", "-b", "feat/test"], dir);
+    await writeFile(join(dir, "README.md"), "# Test\n\nUpdated.\n");
+    git(["add", "README.md"], dir);
+    git(["commit", "-m", "docs update"], dir);
+    const headSha = git(["rev-parse", "HEAD"], dir);
+
+    // Advance origin/main independently so merge-base(HEAD, origin/main) === baseSha !== origin/main.
+    git(["checkout", "main"], dir);
+    await writeFile(join(dir, "NOTICE"), "Notice\n");
+    git(["add", "NOTICE"], dir);
+    git(["commit", "-m", "main advance"], dir);
+    const advancedMain = git(["rev-parse", "HEAD"], dir);
+    git(["update-ref", "refs/remotes/origin/main", advancedMain], dir);
+    git(["checkout", "feat/test"], dir);
+
+    expect(await resolveMergeBase(dir, "origin/main", {})).toBe(baseSha);
+    // Even if CHANGELOG_BASE=HEAD is set in env, resolveMergeBase returns the target's merge base (never HEAD).
+    expect(await resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE: "HEAD" })).toBe(baseSha);
+    // An unresolvable CHANGELOG_BASE or missing --base target is rejected instead of falling back.
+    await expect(resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE: "no-such-ref" })).rejects.toThrow(
+      "CHANGELOG_BASE 'no-such-ref' cannot be resolved",
+    );
+    await expect(resolveMergeBase(dir, "origin/next", {})).rejects.toThrow(
+      "target ref 'origin/next' cannot be resolved",
+    );
+    await expect(resolveMergeBase(dir, "HEAD", {})).rejects.toThrow("may not be HEAD");
+    await expect(resolveMergeBase(dir, "origin/main", { CHANGELOG_BASE_REF: "next" })).rejects.toThrow(
+      "does not match target ref",
+    );
+
+    // --base origin/next works when origin/next exists.
+    git(["update-ref", "refs/remotes/origin/next", baseSha], dir);
+    expect(await resolveMergeBase(dir, "origin/next", {})).toBe(baseSha);
+
+    // Even with status.showUntrackedFiles=no, an untracked file marks the tree dirty.
+    git(["config", "status.showUntrackedFiles", "no"], dir);
+    expect(await readTreeState(dir)).toEqual({ commit: headSha, clean: true });
+    await writeFile(join(dir, "untracked.txt"), "dirty\n");
+    expect(await readTreeState(dir)).toEqual({ commit: headSha, clean: false });
+  });
+
+  test("spawns pr-check.ts in a git repository: fails on red step, dirty tree, --light with code, and CHANGELOG_BASE=HEAD without fragment", async () => {
     const dir = await mkdtemp(join(tmpdir(), "pr-check-cli-"));
     dirs.push(dir);
 
@@ -169,6 +321,10 @@ describe("pr:check git integration and CLI process", () => {
           "ts:check": "bun -e 'console.log(\"ts:check passed\")'",
           "lint": "bun -e 'console.error(\"lint failed on line 4\"); process.exit(3)'",
           "tooling:check": "bun -e 'console.log(\"should not run\")'",
+          "ids:check": "bun -e 'console.log(\"ids ok\")'",
+          "public-names:check": "bun -e 'console.log(\"names ok\")'",
+          "readme:check": "bun -e 'console.log(\"readme ok\")'",
+          "changelog:check": "bun -e 'if (process.env.CHANGELOG_BASE === process.env.EXPECTED_HEAD) process.exit(0); console.error(\"missing fragment against \" + process.env.CHANGELOG_BASE); process.exit(1)'",
         },
       }),
     );
@@ -178,20 +334,16 @@ describe("pr:check git integration and CLI process", () => {
     git(["update-ref", "refs/remotes/origin/main", baseSha], dir);
 
     git(["checkout", "-b", "feat/branch"], dir);
-    await writeFile(join(dir, "note.txt"), "branch work\n");
-    git(["add", "note.txt"], dir);
-    git(["commit", "-m", "branch commit"], dir);
+    await writeFile(join(dir, "README.md"), "branch docs work\n");
+    git(["add", "README.md"], dir);
+    git(["commit", "-m", "docs commit"], dir);
     const headSha = git(["rev-parse", "HEAD"], dir);
 
-    // Clean tree state and merge base resolution.
-    expect(await readTreeState(dir)).toEqual({ commit: headSha, clean: true });
-    expect(await resolveMergeBase(dir, {})).toBe(baseSha);
-
-    // Spawn the CLI on the clean tree where `lint` (step 2) fails with exit code 3.
+    // 1. Clean tree: fails at `lint` (step 2) with exit code 3 and stops before `tooling:check`.
     const cleanRun = Bun.spawnSync(["bun", SCRIPT_PATH], { cwd: dir, stdout: "pipe", stderr: "pipe" });
     const cleanOut = `${cleanRun.stdout.toString()}${cleanRun.stderr.toString()}`;
     expect(cleanRun.exitCode).toBe(3);
-    expect(cleanOut).toContain(`pr:check start: commit ${headSha} (tree: clean) (CHANGELOG_BASE=${baseSha})`);
+    expect(cleanOut).toContain(`pr:check start: commit ${headSha} (tree: clean) (target=origin/main, CHANGELOG_BASE=${baseSha})`);
     expect(cleanOut).toContain("ts:check passed");
     expect(cleanOut).toContain("lint failed on line 4");
     expect(cleanOut).not.toContain("should not run");
@@ -199,15 +351,39 @@ describe("pr:check git integration and CLI process", () => {
       `pr:check end: FAIL at lint (exit 3) commit ${headSha} (tree: clean) [ts:check=0, lint=3]`,
     );
 
-    // Dirty the tree and confirm the CLI reports (tree: dirty) at start and end.
+    // 2. With CHANGELOG_BASE=HEAD in env on --light, pr:check still passes baseSha (not HEAD) to changelog:check, so changelog:check exits 1.
+    const spoofedBaseRun = Bun.spawnSync(["bun", SCRIPT_PATH, "--light"], {
+      cwd: dir,
+      env: { ...process.env, CHANGELOG_BASE: "HEAD", EXPECTED_HEAD: headSha },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const spoofedOut = `${spoofedBaseRun.stdout.toString()}${spoofedBaseRun.stderr.toString()}`;
+    expect(spoofedBaseRun.exitCode).toBe(1);
+    expect(spoofedOut).toContain(`missing fragment against ${baseSha}`);
+
+    // 3. Add a code file commit and verify --light is rejected before any step runs.
+    await mkdir(join(dir, "src"), { recursive: true });
+    await writeFile(join(dir, "src/index.ts"), "export const x = 1;\n");
+    git(["add", "src/index.ts"], dir);
+    git(["commit", "-m", "code commit"], dir);
+    const codeHeadSha = git(["rev-parse", "HEAD"], dir);
+
+    const lightOnCodeRun = Bun.spawnSync(["bun", SCRIPT_PATH, "--light"], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    const lightOnCodeOut = `${lightOnCodeRun.stdout.toString()}${lightOnCodeRun.stderr.toString()}`;
+    expect(lightOnCodeRun.exitCode).toBe(1);
+    expect(lightOnCodeOut).toContain("--light requires a docs-only diff; found non-doc path(s): src/index.ts");
+    expect(lightOnCodeOut).not.toContain("ids ok");
+
+    // 4. Dirty the tree (even with status.showUntrackedFiles=no) and confirm pr:check exits 1 without running any step.
+    git(["config", "status.showUntrackedFiles", "no"], dir);
     await writeFile(join(dir, "untracked.txt"), "dirty\n");
-    expect(await readTreeState(dir)).toEqual({ commit: headSha, clean: false });
     const dirtyRun = Bun.spawnSync(["bun", SCRIPT_PATH], { cwd: dir, stdout: "pipe", stderr: "pipe" });
     const dirtyOut = `${dirtyRun.stdout.toString()}${dirtyRun.stderr.toString()}`;
-    expect(dirtyRun.exitCode).toBe(3);
-    expect(dirtyOut).toContain(`pr:check start: commit ${headSha} (tree: dirty)`);
+    expect(dirtyRun.exitCode).toBe(1);
+    expect(dirtyOut).not.toContain("ts:check passed");
     expect(dirtyOut.trim().split("\n").at(-1)).toBe(
-      `pr:check end: FAIL at lint (exit 3) commit ${headSha} (tree: dirty) [ts:check=0, lint=3]`,
+      `pr:check end: FAIL (working tree is dirty) (exit 1) commit ${codeHeadSha} (tree: dirty) []`,
     );
   });
 });
