@@ -1,0 +1,37 @@
+// test/scripts/coverage-totals.test.ts
+import { describe, expect, test } from "bun:test";
+
+type CoverageReport = {
+  totals: { tokens: number; measured: number; unmeasured: number; notApplicable: number; coveragePercent: number };
+  entries: { file: string; status: string }[];
+  foundation: { files: number; tokens: number; coveragePercent: number };
+};
+
+const { totals, entries, foundation } = await Bun.file(new URL("../../conformance/coverage.json", import.meta.url)).json() as CoverageReport;
+
+describe("conformance coverage totals", () => {
+  test("computes component coverage from the applicable token counts", () => {
+    const { tokens, measured, unmeasured, notApplicable, coveragePercent } = totals;
+    const applicable = measured + unmeasured;
+    expect(tokens).toBe(applicable + notApplicable);
+    expect(coveragePercent).toBe(Math.round(10_000 * measured / applicable) / 100);
+    expect(measured).toBe(528);
+    expect(applicable).toBe(2_113);
+    expect(coveragePercent).toBe(24.99);
+  });
+
+  test.each(["OutlinedSegmentedButtonTokens.kt", "DragHandleTokens.kt", "ScrimTokens.kt"])(
+    "counts the tokens in %s as unmeasured",
+    (file) => {
+      const tokens = entries.filter(entry => entry.file === file);
+      expect(tokens.length).toBeGreaterThan(0);
+      expect(tokens.filter(entry => entry.status !== "unmeasured")).toEqual([]);
+    },
+  );
+
+  test("reports foundation tokens separately", () => {
+    expect(foundation.files).toBe(16);
+    expect(foundation.tokens).toBe(555);
+    expect(foundation.coveragePercent).toBe(0);
+  });
+});

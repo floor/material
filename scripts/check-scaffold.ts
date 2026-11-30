@@ -297,6 +297,101 @@ try {
     checked++;
   }
 
+  // Consult geometry in the same task as an append or a move.
+  {
+    const { page } = await open({ frame: 560, zeroMargins: true });
+    const results = await page.evaluate(baseCSS => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const light = document.getElementById("wrap")!;
+      const host = document.createElement("div");
+      host.style.cssText = "width:560px;height:300px";
+      document.body.append(host);
+      const shadow = host.attachShadow({ mode: "open" });
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(baseCSS);
+      shadow.adoptedStyleSheets = [sheet];
+      const make = (pane: Scaffold.ScaffoldPane = "main") => {
+        const scaffold = createScaffold({
+          layout: "supporting-pane", pane, twoPaneMinWidth: 560, fixedPaneWidth: 216,
+          panes: { main: document.createElement("div"), supporting: document.createElement("div") },
+        });
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+        return scaffold;
+      };
+      const changes = (scaffold: Scaffold.ScaffoldComponent) => {
+        const events: string[][] = [];
+        scaffold.on("panechange", ({ visible }) => events.push(visible));
+        return events;
+      };
+
+      const ordinary = make();
+      light.append(ordinary.element);
+      const immediateLight = ordinary.getVisible();
+      ordinary.destroy();
+
+      const sized = make();
+      shadow.append(sized.element);
+      const size = sized.getSize();
+      const sheetAfterSize = shadow.adoptedStyleSheets.length;
+      sized.destroy();
+
+      const moved = make();
+      light.append(moved.element);
+      moved.getVisible();
+      shadow.append(moved.element);
+      const immediateShadowMove = moved.getVisible();
+      const sheetsAfterMove = [document.adoptedStyleSheets.length, shadow.adoptedStyleSheets.length];
+      light.append(moved.element);
+      const immediateMoveBack = moved.getVisible();
+      moved.destroy();
+
+      const shown = make();
+      const showEvents = changes(shown);
+      shadow.append(shown.element);
+      const show = shown.show("supporting");
+      shown.destroy();
+
+      const dismissed = make("supporting");
+      const dismissEvents = changes(dismissed);
+      shadow.append(dismissed.element);
+      const dismiss = dismissed.dismiss();
+      dismissed.destroy();
+
+      const steady = make();
+      shadow.append(steady.element);
+      const initialShadow = steady.getVisible();
+      const descriptor = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "adoptedStyleSheets")!;
+      let sheetReads = 0;
+      let sheetWrites = 0;
+      Object.defineProperty(shadow, "adoptedStyleSheets", {
+        configurable: true,
+        get() { sheetReads++; return descriptor.get!.call(shadow); },
+        set(value) { sheetWrites++; descriptor.set!.call(shadow, value); },
+      });
+      steady.getVisible();
+      steady.getSize();
+      steady.show("supporting");
+      steady.dismiss();
+      Reflect.deleteProperty(shadow, "adoptedStyleSheets");
+      steady.destroy();
+      return {
+        immediateLight, initialShadow, size, sheetAfterSize, immediateShadowMove, sheetsAfterMove, immediateMoveBack,
+        show, showEvents, dismiss, dismissEvents, sheetReads, sheetWrites,
+        afterDestroy: [document.adoptedStyleSheets.length, shadow.adoptedStyleSheets.length],
+      };
+    }, css);
+    const both = ["main", "supporting"];
+    assert.deepEqual(results, {
+      immediateLight: both, initialShadow: both, size: "compact", sheetAfterSize: 2,
+      immediateShadowMove: both, sheetsAfterMove: [0, 2], immediateMoveBack: both,
+      show: true, showEvents: [both], dismiss: true, dismissEvents: [both], sheetReads: 0, sheetWrites: 0,
+      afterDestroy: [0, 1],
+    }, "factory reads and pane requests see the attached width rules in the same task");
+    await page.close();
+    checked++;
+  }
+
   // A same-size move into a scope that already has the tuple stays painted.
   // If that scope's first user goes, the mover must pick up the ownership.
   {
@@ -394,13 +489,15 @@ try {
         const detached = make({ twoPaneMinWidth: threshold, fixedPaneWidth: 216 });
         const events: string[][] = [];
         detached.on("panechange", ({ visible }) => events.push(visible));
+        let beforeRead = false;
         let synchronous: string[] = [];
         const marked = detached.element.hasAttribute("data-scaffold-widths");
         await nextPaint(() => {
           light.append(detached.element);
+          beforeRead = detached.element.querySelector(".mtrl-scaffold__pane--detail")!.getClientRects().length === 0;
           synchronous = detached.getVisible();
         });
-        initialVisibility.push({ marked, synchronous, painted: detached.getVisible(), events });
+        initialVisibility.push({ marked, beforeRead, synchronous, painted: detached.getVisible(), events });
         detached.destroy();
       }
 
@@ -415,8 +512,8 @@ try {
       events: [["list", "detail"]], released: [1, 1],
     })), "a same-size move keeps one pane, then widening shows two and transfers the sheet");
     assert.deepEqual(initialVisibility, [
-      { marked: true, synchronous: ["list"], painted: ["list"], events: [] },
-      { marked: true, synchronous: ["list"], painted: ["list", "detail"], events: [] },
+      { marked: true, beforeRead: true, synchronous: ["list"], painted: ["list"], events: [] },
+      { marked: true, beforeRead: true, synchronous: ["list", "detail"], painted: ["list", "detail"], events: [] },
     ], "detached insertion suppresses the stock query and first paint is silent");
     assert.deepEqual(lifetime, {
       inserted: { geometry: [216, 320], sheets: 1 }, initialized: { geometry: [216, 320], sheets: 0 },
