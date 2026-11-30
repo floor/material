@@ -14,6 +14,7 @@
 import createCheckbox from "../components/checkbox";
 import type { CheckboxComponent, CheckboxConfig, CheckboxChangePayload } from "../components/checkbox/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { checkboxEdit, keepingChecked } from "./keep-checked";
 
 const checkboxSpec = {
   name: "checkbox",
@@ -51,6 +52,7 @@ const checkboxSpec = {
     attribute: "label" as const,
     config: "label",
   },
+  keep: keepingChecked(checkboxEdit),
   form: {
     value: (c) => (c.isChecked() ? c.getValueAttribute() || "on" : null),
     control: (c) => c.input,

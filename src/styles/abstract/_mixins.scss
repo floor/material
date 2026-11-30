@@ -405,6 +405,25 @@ $sheet-overshoot-guard: 32px;
   }
 }
 
+// Use inside high-contrast. An overlay keeps the painted edge above media
+// and separate from a component's own focus outline.
+@mixin high-contrast-edge($offset: -1px, $overlay: false) {
+  @if $overlay {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      border: 1px solid CanvasText;
+      border-radius: inherit;
+    }
+  } @else {
+    outline: 1px solid CanvasText;
+    outline-offset: $offset;
+  }
+}
+
 // RTL Support
 //
 // Three forms, because the rule has to reach where it is written and resolve

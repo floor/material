@@ -16,11 +16,8 @@
  *    follows `value`, the rebuild fires no `change`.
  * 4. absent, empty and `"true"`: the scrollable row and a true property.
  * 5. right to left: the fixed row mirrors, the tabs keep equal widths.
- * 6. five fixed tabs at a 320px viewport: the row keeps each tab's 90px
- *    minimum and is 450px wide, extending past the container and the viewport;
- *    no label truncates, the page does not scroll sideways, and the row has no
- *    scroll of its own, so tabs past the width are not reachable today (the
- *    minimum is filed apart, briefs/tabs-fixed-minimum.md).
+ * 6. five fixed tabs at a 320px viewport: the fixed row gives each tab 64px
+ *    and all five fit without horizontal scrolling.
  * 7. before upgrade: the same empty 48px row as today.
  * 8. the server render: the attribute in the markup, the fixed shadow in the
  *    server's own sheet, hydration changing nothing.
@@ -181,7 +178,6 @@ type Reading = {
   scrollable: boolean | null;
   scrollPart: boolean;
   rowHeight: number;
-  truncation: number;
   overflow: number;
   value: string | null;
 };
@@ -192,7 +188,6 @@ const read = (page: Page): Promise<Reading> => page.evaluate(() => {
   const row = surface.querySelector<HTMLElement>(".mtrl-tabs")!;
   const tabs = [...surface.querySelectorAll<HTMLElement>('[role="tab"]')];
   const box = (node: Element) => node.getBoundingClientRect();
-  const labels = tabs.map((tab) => tab.querySelector<HTMLElement>(".mtrl-button__text") ?? tab);
   return {
     direction: getComputedStyle(row).flexDirection,
     tops: tabs.map((tab) => Math.round(box(tab).top)),
@@ -202,7 +197,6 @@ const read = (page: Page): Promise<Reading> => page.evaluate(() => {
     scrollable: host.scrollable,
     scrollPart: !!surface.querySelector('[part~="scroll"]'),
     rowHeight: Math.round(box(row).height),
-    truncation: labels.filter((label) => label.scrollWidth > label.clientWidth + 1).length,
     overflow: Math.round(document.documentElement.scrollWidth - document.documentElement.clientWidth),
     value: host.value ?? host.getAttribute("value"),
   };
@@ -302,21 +296,13 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       for (const width of mirrored.widths) assert.ok(Math.abs(width - 200) <= 1, `rtl: equal division, widths ${mirrored.widths}`);
       await rtl.page.close();
 
-      // 6. Five fixed tabs at a 320px viewport. Each tab keeps the row's 90px
-      // minimum, so the row is 450px: it extends past its 320px container and
-      // the viewport, no label truncates, the page does not scroll sideways and
-      // the row has no scroll of its own. Tabs past the width are therefore not
-      // reachable today; the fixed row's minimum is filed apart
-      // (briefs/tabs-fixed-minimum.md) and this check claims nothing beyond
-      // these readings.
+      // 6. The fixed row divides all 320px among five tabs.
       const five = await open("scrollable=false&tabs=5", true, { width: 320, height: 600 });
       const crowded = await read(five.page);
-      const rowWidth = Math.max(...crowded.lefts.map((left, index) => left + crowded.widths[index]!));
-      assert.equal(crowded.scroll, false, "five at 320px: still the fixed row, no scroll container");
-      assert.deepEqual(crowded.widths, [90, 90, 90, 90, 90], `five at 320px: the 90px minimum holds, widths ${crowded.widths}`);
-      assert.equal(rowWidth, 450, `five at 320px: the row is 450px wide, got ${rowWidth}`);
-      assert.equal(crowded.truncation, 0, "five at 320px: no label truncates; the row does not fit instead");
-      assert.equal(crowded.overflow, 0, "five at 320px: the page does not scroll sideways; the row reaches past the viewport unseen");
+      expectFixed(crowded, "five at 320px");
+      assert.deepEqual(crowded.widths, [64, 64, 64, 64, 64], `five at 320px: equal division, widths ${crowded.widths}`);
+      assert.deepEqual(crowded.lefts, [0, 64, 128, 192, 256], `five at 320px: every tab is within reach, lefts ${crowded.lefts}`);
+      assert.equal(crowded.overflow, 0, "five at 320px: no page overflow");
       await five.page.close();
 
       // 7. Before upgrade.

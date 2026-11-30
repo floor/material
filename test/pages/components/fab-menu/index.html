@@ -9,6 +9,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
 import { createFabMenu } from "../../../../dist/components/fab-menu/index.js";
 await initPage({ name: "fab-menu", toolbar: { density: true } });
 const main = document.getElementById("tp-main");
@@ -48,6 +49,18 @@ scenario(states, {
   lookFor: "state layers on items; a disabled item does not react",
   expected: "the disabled item keeps its opacity and skips focus",
   mount: (body) => { mount(body, "top-end", false); },
+});
+
+let contrastMenu;
+scenario(states, {
+  title: "List edge in forced colours",
+  lookFor: "Enable forced colours, open the FAB menu and Tab between a pill and the close button.",
+  expected: "The pill edge thickens to 3 px on focus. The close button keeps its 1 px edge and adds a separate 3 px keyboard ring.",
+  mount: (body) => { contrastMenu = mount(body, "top-end", false, "list"); },
+  measure: () => {
+    const openMenu = contrastMenu?.element.matches(".mtrl-fab-menu--open") ? contrastMenu.element : null;
+    return `Pill: ${readOutline(openMenu?.querySelector(".mtrl-fab-menu__item"))} · Close: ${readOutline(openMenu?.querySelector(".mtrl-fab-menu__fab"))}`;
+  },
 });
 
 const interaction = section(main, "Interaction");

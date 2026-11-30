@@ -125,7 +125,7 @@ describe("what runs the full matrix", () => {
     "the build": ["scripts/build.ts"],
     "a fixture that is not a pin": ["scripts/fixtures/elements.ts"],
     "a file nothing knows": ["tools/new-thing.sh"],
-    "a component with no check of its own": ["src/components/checkbox/checkbox.ts"],
+    "a component with no check of its own": ["src/components/badge/badge.ts"],
     "a component together with the core": ["src/components/carousel/carousel.ts", "src/core/compose/pipe.ts"],
   };
   for (const [name, files] of Object.entries(full)) {
@@ -215,7 +215,7 @@ describe("imports between components", () => {
     ["select", new Set(["menu"])],
     ["split-button", new Set(["menu", "button"])],
     ["datepicker", new Set(["select"])],
-    ["checkbox", new Set(["slider"])],
+    ["badge", new Set(["slider"])],
     ["tabs", new Set(["*"])],
   ]);
   const withGraph = (files: string[]) => select({ files, components, scripts, imports: graph, fastTier: true, base: "main" });
@@ -235,7 +235,13 @@ describe("imports between components", () => {
   test("a dependent with no check of its own runs the full matrix", () => {
     const result = withGraph(["src/components/slider/slider.ts"]);
     expect(result.full).toBe(true);
-    expect(result.reason).toContain("checkbox");
+    expect(result.reason).toContain("badge");
+  });
+
+  test("the form reconnect check follows each form-model component", () => {
+    for (const name of COVERS["form-reconnect:check"]!) {
+      expect(withGraph([`src/components/${name}/index.ts`]).checks).toContain("form-reconnect:check");
+    }
   });
 
   test("a stylesheet change follows the same imports", () => {
