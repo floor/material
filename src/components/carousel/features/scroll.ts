@@ -39,6 +39,8 @@ const FLING_VELOCITY = 0.4;
 const DRAG_THRESHOLD = 4;
 /** 120 ms of quiet separates gestures while retaining a continuous momentum tail. */
 const WHEEL_QUIET = 120;
+/** Wait for the browser's own focus scroll (including its snap) to finish. */
+const FOCUS_SCROLL_QUIET = 120;
 /** A fresh wheel gesture still lands on a snap its destination has passed by less than this. */
 const WHEEL_SNAP_REACH = 1;
 
@@ -92,7 +94,10 @@ export const withScroll = (config: CarouselConfig) =>
 
     const { element, scroller, track, layer, slideElements } = component;
     const prefix = component.getClass("carousel");
+    const itemSelector = `.${prefix}__item`;
     const snapClass = `${prefix}__snap`;
+    const activeElement = (): Element | null =>
+      (scroller.getRootNode?.() as Document | ShadowRoot | undefined)?.activeElement ?? null;
     element.classList.toggle(`${prefix}--snap`, snap);
 
     // Direction: the scroll range is 0..scrollRange in logical terms, and the
@@ -157,24 +162,35 @@ export const withScroll = (config: CarouselConfig) =>
 
     // A programmatic scroll reports its target, not every item it passes
     let pending: number | null = null;
+    let pendingPosition = 0;
     let pendingTimer = 0;
+    let keyboardFocusTarget: HTMLElement | null = null;
+    let navigationEpoch = 0;
+    let focusScrollTarget: HTMLElement | null = null;
+    let focusScrollTimer = 0;
     const clearPending = (): void => {
       pending = null;
       window.clearTimeout(pendingTimer);
     };
-    const expect = (index: number): void => {
-      pending = index;
+    // Bound a stalled or detached scroll by idle time, not its total duration.
+    const armPending = (position: number): void => {
+      pendingPosition = position;
       window.clearTimeout(pendingTimer);
       pendingTimer = window.setTimeout(clearPending, 1000);
     };
+    const expect = (index: number, position: number): void => {
+      pending = index;
+      armPending(position);
+    };
 
+    const readOffset = (): number => vertical ? scroller.scrollTop : scroller.scrollLeft * sign;
     const scrollPosition = (): number => {
       // A dir flip re-anchors the scroller, and a stale rtl here would clamp a
       // goTo() to no motion at all (no scroll event, nothing would self-heal),
       // so the read itself checks: a changed direction rebuilds the physical
       // anchors before the value returns (readRtl is false when vertical).
       if (readRtl() !== rtl) rebuild();
-      return vertical ? scroller.scrollTop : scroller.scrollLeft * sign;
+      return readOffset();
     };
     const setScrollPosition = (value: number, smooth: boolean): void => {
       const behavior = smooth && !reduceMotion?.matches ? "smooth" : "auto";
@@ -190,24 +206,26 @@ export const withScroll = (config: CarouselConfig) =>
     };
 
     const nearestIndex = (position: number): number => {
-      // An uncontained strip names the last of its tied end snaps. In a
-      // multi-browse focal group, keep a selection that shares the nearest snap
-      // so a scroll event cannot undo a keyboard or programmatic selection.
       const lastWins = variant === CAROUSEL_VARIANTS.UNCONTAINED;
-      const keepGroupSelection = variant === CAROUSEL_VARIANTS.MULTI_BROWSE;
       let best = 0;
       let bestDistance = Number.MAX_VALUE;
       // An indexed loop: this runs on every scroll event, and a callback is a closure each time.
       for (let i = 0; i < snapPositions.length; i++) {
         const snapPosition = snapPositions[i]!;
         const distance = Math.abs(position - snapPosition);
-        const selectedAtSameSnap = keepGroupSelection && i === currentIndex && snapPosition === snapPositions[best];
-        if (distance < bestDistance || (distance === bestDistance && (lastWins || selectedAtSameSnap))) {
+        if (distance < bestDistance || (distance === bestDistance && lastWins)) {
           bestDistance = distance;
           best = i;
         }
       }
       return best;
+    };
+
+    // Keep an explicit selection when scrolling settles at its stop. Motion
+    // arriving from a different stop names the last slide at the new stop.
+    const selectionAtStop = (index: number): number => {
+      const stop = snapPositions[index];
+      return stop === snapPositions[currentIndex] ? currentIndex : snapPositions.lastIndexOf(stop!);
     };
 
     // ── Strategy ────────────────────────────────────────────────
@@ -319,6 +337,10 @@ export const withScroll = (config: CarouselConfig) =>
           previous = Math.min(scrollRange, Math.max(previous, position));
           return previous;
         });
+      } else if (!isUncontained) {
+        // The last keyline defines the range. Other keylines beyond it
+        // share that reachable stop, even when their raw offsets differ.
+        snapPositions = snapPositions.map(position => Math.min(scrollRange, position));
       }
 
       // Track length and one snap point per item
@@ -365,7 +387,7 @@ export const withScroll = (config: CarouselConfig) =>
 
     // ── Placement ───────────────────────────────────────────────
 
-    const layout = (): void => {
+    const layout = (report = true): void => {
       if (!strategy) return;
       // Read once, before anything is written: this is the scroll listener,
       // and the position read checks the computed direction. Asked again
@@ -378,6 +400,7 @@ export const withScroll = (config: CarouselConfig) =>
       const scrollOffset = position + scrollOffsetAtStart;
       const keylines = isUncontained ? null : keylinesForScrollOffset(strategy, scrollOffset, maxScrollOffset(strategy, count), false, shiftKeylines);
       const fadeRange = strategy.maxItemSize - strategy.minItemSize;
+      const focused = activeElement()?.closest(itemSelector);
 
       for (let i = 0; i < count; i++) {
         const el = slideElements[i]!;
@@ -398,7 +421,9 @@ export const withScroll = (config: CarouselConfig) =>
         }
         let told = placed.get(el);
         if (!told) placed.set(el, (told = new Float64Array(4).fill(NaN)));
-        if (offscreen) {
+        // A kept slide still needs its offscreen transform and clip. Simply
+        // revealing it would paint it at its stale position (or at the origin).
+        if (offscreen && el !== focused && el !== keyboardFocusTarget) {
           if (told[3] !== 1) {
             told[3] = 1;
             el.style.visibility = "hidden";
@@ -430,40 +455,53 @@ export const withScroll = (config: CarouselConfig) =>
         }
       }
 
+      if (!report) return;
       if (pending !== null) {
         if (Math.abs(position - (snapPositions[pending] ?? 0)) < 1) clearPending();
+        else if (Math.abs(position - pendingPosition) >= 0.5) armPending(position);
         return;
       }
-      const index = nearestIndex(position);
+      const index = selectionAtStop(nearestIndex(position));
       if (index !== currentIndex) {
         currentIndex = index;
         emitChange();
       }
+    };
+    const handleScroll = (): void => {
+      layout();
+      if (focusScrollTarget) waitForFocusScroll();
     };
 
     const rebuild = (): void => {
       stopWheel();
       build();
       if (strategy) {
-        expect(currentIndex);
+        expect(currentIndex, readOffset());
         setScrollPosition(snapPositions[currentIndex] ?? 0, false);
-      }
+      } else clearPending();
       layout();
     };
 
     // ── Navigation ──────────────────────────────────────────────
 
     const goTo = (index: number): void => {
+      cancelFocusScroll();
+      navigationEpoch++;
       stopWheel();
       if (!count) return;
       // goTo writes without reading, so the flip check scrollPosition() owns
       // would not run (a stale rtl would clamp this very write to no motion):
       // bring the direction current by asking for the position.
-      scrollPosition();
+      const position = scrollPosition();
       const target = Math.min(Math.max(index, 0), count - 1);
       if (strategy) {
-        expect(target);
-        setScrollPosition(snapPositions[target] ?? 0, true);
+        const destination = snapPositions[target] ?? 0;
+        expect(target, position);
+        setScrollPosition(destination, true);
+        // Zero-distance and reduced-motion requests can settle without a
+        // scroll event. Place the reduced-motion destination in the same task.
+        if (Math.abs(readOffset() - destination) < 1) clearPending();
+        if (reduceMotion?.matches) layout(false);
       }
       if (target !== currentIndex) {
         currentIndex = target;
@@ -476,8 +514,25 @@ export const withScroll = (config: CarouselConfig) =>
     // ── Keyboard and focus (m3.material.io carousel accessibility) ──
 
     const indexOf = (target: EventTarget | null): number => {
-      const item = (target as HTMLElement | null)?.closest?.(`.${prefix}__item`) as HTMLElement | null;
+      const item = (target as HTMLElement | null)?.closest?.(itemSelector) as HTMLElement | null;
       return item ? slideElements.indexOf(item) : -1;
+    };
+
+    const cancelFocusScroll = (): void => {
+      if (!focusScrollTarget) return;
+      focusScrollTarget = null;
+      window.clearTimeout(focusScrollTimer);
+    };
+    const waitForFocusScroll = (): void => {
+      window.clearTimeout(focusScrollTimer);
+      focusScrollTimer = window.setTimeout(() => {
+        const slide = focusScrollTarget;
+        focusScrollTarget = null;
+        if (!slide || !scroller.isConnected || !slide.contains(activeElement())) return;
+        const index = slideElements.indexOf(slide);
+        const position = scrollPosition();
+        if (index >= 0 && Math.abs(position - (snapPositions[index] ?? position)) >= 1) goTo(index);
+      }, FOCUS_SCROLL_QUIET);
     };
 
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -495,6 +550,7 @@ export const withScroll = (config: CarouselConfig) =>
       if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
       const from = indexOf(e.target);
       if (from < 0) return;
+      scrollPosition();
       // Arrows are physical: the forward item sits leftwards on an RTL page.
       const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
       const backward = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
@@ -505,8 +561,28 @@ export const withScroll = (config: CarouselConfig) =>
       else if (e.key === "End") target = count - 1;
       if (target < 0 || target >= count) return;
       e.preventDefault();
-      slideElements[target]!.focus({ preventScroll: true });
-      goTo(target);
+      const slide = slideElements[target]!;
+      const previousFocus = activeElement();
+      const previousTarget = keyboardFocusTarget;
+      const epoch = navigationEpoch;
+      let receivedFocus = false;
+      const markFocus = (): void => { receivedFocus = true; };
+      slide.addEventListener("focus", markFocus, { capture: true, once: true });
+      keyboardFocusTarget = slide;
+      try {
+        if (slide.style.visibility === "hidden") layout(false);
+        slide.focus({ preventScroll: true });
+      } finally {
+        keyboardFocusTarget = previousTarget;
+        slide.removeEventListener("focus", markFocus, true);
+      }
+      // An app may redirect this focus or call goTo synchronously. A failed
+      // focus on an app-inert slide still performs the existing selection.
+      const focused = activeElement();
+      const index = slideElements.indexOf(slide);
+      if (index >= 0 && navigationEpoch === epoch &&
+          (slide.contains(focused) || (!receivedFocus && focused === previousFocus))) goTo(index);
+      layout(false);
     };
 
     const handleFocusIn = (e: FocusEvent): void => {
@@ -514,13 +590,29 @@ export const withScroll = (config: CarouselConfig) =>
       // scroll the carousel away from a pointer that is holding it — the
       // press may be a drag. The click after the release selects the slide
       // instead; the keyboard keeps its follow-focus.
-      if (dragging) return;
+      if (dragging || e.target === keyboardFocusTarget) return;
       if (ignorePointerFocus) {
         ignorePointerFocus = false;
         return;
       }
       const index = indexOf(e.target);
-      if (index >= 0 && index !== currentIndex) goTo(index);
+      if (index < 0) return;
+      const slide = slideElements[index]!;
+      if (index !== currentIndex) {
+        const epoch = navigationEpoch + 1;
+        goTo(index);
+        if (navigationEpoch !== epoch || !slide.contains(activeElement())) return;
+        // Native Tab can replace the smooth scroll started in focus-in.
+        // Keep its focused node, then correct the position at most once.
+        focusScrollTarget = slide;
+      }
+      if (focusScrollTarget === slide) waitForFocusScroll();
+    };
+    const handleFocusOut = (e: FocusEvent): void => {
+      if (indexOf(e.target) !== indexOf(e.relatedTarget)) {
+        cancelFocusScroll();
+        layout(false);
+      }
     };
 
     // ── Mouse drag (touch and trackpad scroll natively) ─────────
@@ -555,6 +647,7 @@ export const withScroll = (config: CarouselConfig) =>
     };
 
     const handlePointerDown = (e: PointerEvent): void => {
+      cancelFocusScroll();
       stopWheel();
       clearPending();
       ignorePointerFocus = false;
@@ -657,7 +750,7 @@ export const withScroll = (config: CarouselConfig) =>
         // advances is negative in either direction.
         if (dragVelocity < -FLING_VELOCITY) target = Math.min(count - 1, target + 1);
         else if (dragVelocity > FLING_VELOCITY) target = Math.max(0, target - 1);
-        goTo(target);
+        goTo(selectionAtStop(target));
         scroller.addEventListener("scrollend", restoreSnap, { once: true });
         settleTimer = window.setTimeout(restoreSnap, 600);
       } else {
@@ -736,17 +829,28 @@ export const withScroll = (config: CarouselConfig) =>
       else wheelFrame = window.requestAnimationFrame(glide);
     };
     const handleTouchStart = (): void => {
+      cancelFocusScroll();
       stopWheel();
       clearPending();
     };
+    const handleNativeWheel = (e: WheelEvent): void => {
+      if (e.ctrlKey) return;
+      cancelFocusScroll();
+      clearPending();
+    };
     const handleWheel = (e: WheelEvent): void => {
-      if (e.ctrlKey || dragging || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || !strategy) return;
+      if (e.ctrlKey || dragging || !strategy) return;
+      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) {
+        handleNativeWheel(e);
+        return;
+      }
       const position = scrollPosition();
       const end = snapPositions[count - 1] ?? 0;
       const direction = Math.sign(e.deltaY);
       // Use the physical range: a smooth navigation may still be travelling.
       if (direction < 0 ? position <= 1 : position >= end - 1) return;
       e.preventDefault();
+      cancelFocusScroll();
       if (direction !== wheelDirection) stopWheel();
       const fresh = e.timeStamp - lastWheel >= WHEEL_QUIET || direction !== wheelDirection;
       if (fresh) {
@@ -775,20 +879,13 @@ export const withScroll = (config: CarouselConfig) =>
           break;
         }
       }
-      // The capped end ties several snaps to the range: the wheel names the
-      // item actually in view — the last of the tied snaps (the backward
-      // scan already starts there), so a wheel to the end reads 24 / 24.
-      // A multi-browse group keeps its first member on a forward wheel
-      // gesture. Its other members can be selected directly at that stop.
-      if (variant === CAROUSEL_VARIANTS.UNCONTAINED && direction > 0) {
-        while (index + 1 < count && snapPositions[index + 1] === snapPositions[index]) index++;
-      }
+      index = selectionAtStop(index);
       const target = snapPositions[index]!;
       // One spring for notches and momentum avoids switching animation engines
       // when a second wheel event arrives. Suspend native snap until landing.
       if (direction * (target - wheelTarget) > 0) {
         wheelTarget = target;
-        expect(index);
+        expect(index, position);
         if (reduceMotion?.matches) {
           setScrollPosition(target, false);
         } else if (!wheelFrame) {
@@ -805,25 +902,24 @@ export const withScroll = (config: CarouselConfig) =>
           currentIndex = index;
           emitChange();
         }
-      } else {
-        // The existing passive listener clears pending before this handler runs.
-        expect(currentIndex);
-      }
+      } else expect(currentIndex, position);
     };
     const setWheel = (on: boolean): void => {
       scroller.removeEventListener("wheel", handleWheel);
+      scroller.removeEventListener("wheel", handleNativeWheel);
       stopWheel();
       if (on && !vertical) scroller.addEventListener("wheel", handleWheel, { passive: false });
+      else scroller.addEventListener("wheel", handleNativeWheel, { passive: true });
     };
 
     // ── Wiring ──────────────────────────────────────────────────
 
-    scroller.addEventListener("scroll", layout, { passive: true });
-    scroller.addEventListener("wheel", clearPending, { passive: true });
+    scroller.addEventListener("scroll", handleScroll, { passive: true });
     setWheel(!!config.wheel);
     scroller.addEventListener("touchstart", handleTouchStart, { passive: true });
     scroller.addEventListener("keydown", handleKeyDown);
     scroller.addEventListener("focusin", handleFocusIn);
+    scroller.addEventListener("focusout", handleFocusOut);
     scroller.addEventListener("pointerdown", handlePointerDown);
     scroller.addEventListener("pointermove", handlePointerMove);
     scroller.addEventListener("pointerup", handlePointerUp);
@@ -877,12 +973,14 @@ export const withScroll = (config: CarouselConfig) =>
       resizeObserver?.disconnect();
       directionObserver?.disconnect();
       reduceMotion?.removeEventListener?.("change", rebuild);
+      cancelFocusScroll();
       clearPending();
-      scroller.removeEventListener("scroll", layout);
-      scroller.removeEventListener("wheel", clearPending);
+      scroller.removeEventListener("scroll", handleScroll);
+      scroller.removeEventListener("wheel", handleNativeWheel);
       scroller.removeEventListener("touchstart", handleTouchStart);
       scroller.removeEventListener("keydown", handleKeyDown);
       scroller.removeEventListener("focusin", handleFocusIn);
+      scroller.removeEventListener("focusout", handleFocusOut);
       scroller.removeEventListener("pointerdown", handlePointerDown);
       scroller.removeEventListener("pointermove", handlePointerMove);
       scroller.removeEventListener("pointerup", handlePointerUp);
