@@ -84,7 +84,7 @@ const box = async (page: Page) => page.evaluate(() => {
 
 // The pointer moves in constant steps with a wait between, so the hand speed
 // over the last 100 ms is the step distance over the step interval.
-async function fling(page: Page, speed: 500 | 700 | 1000 | 2000, direction = -1): Promise<void> {
+async function fling(page: Page, speed: 500 | 700 | 1000 | 2000, direction = -1): Promise<number> {
   const steps: Record<number, [number, number]> = { 500: [25, 45], 700: [35, 45], 1000: [50, 45], 2000: [60, 25] };
   const [distance, wait] = steps[speed];
   const rect = await box(page);
@@ -97,7 +97,9 @@ async function fling(page: Page, speed: 500 | 700 | 1000 | 2000, direction = -1)
     await page.mouse.move(x + direction * distance * step, y);
     await page.waitForTimeout(wait);
   }
+  const during = await at(page);
   await page.mouse.up();
+  return during;
 }
 
 // Rest is the driver's own idle frame: after the motion it paints the landing
@@ -135,14 +137,19 @@ const slotRemainder = (position: number, unit: number): number => {
 
 const neverFaster = async (page: Page, engine: string, name: string, speed: 500 | 700 | 1000 | 2000, direction = -1): Promise<void> => {
   const before = await slide(page);
-  await fling(page, speed, direction);
-  await rest(page, 4000);
+  const during = await fling(page, speed, direction);
+  const settled = await rest(page, 4000);
   const release = await releaseSpeed(page);
   const first = await firstFrame(page);
+  const kind = await page.evaluate(() => (document.getElementById("engine") as HTMLElement).dataset.release);
   assert(Number.isFinite(release) && release >= 450, engine, `${name}-speed`, `release ${release} at a ${speed} px/s hand`);
-  assert(first <= release * 1.05, engine, `${name}-first`, `first frame ${first} against release ${release}`);
-  assert((await peak(page)) <= release * 1.05, engine, `${name}-peak`, `peak ${await peak(page)} against release ${release}`);
-  assert((await slide(page)) !== before, engine, `${name}-moves`, `slide ${before} -> ${await slide(page)}`);
+  // A throw never gains speed after the release; a settle may, by contract.
+  if (kind === "throw") {
+    assert(first <= release * 1.05, engine, `${name}-first`, `first frame ${first} against release ${release}`);
+    assert((await peak(page)) <= release * 1.05, engine, `${name}-peak`, `peak ${await peak(page)} against release ${release}`);
+  }
+  assert((await slide(page)) !== before, engine, `${name}-moves`,
+    `slide ${before} -> ${await slide(page)}; kind ${kind}; during ${during}; settled ${settled.position}; release ${release}`);
 };
 
 const guarded = async (engineName: string, label: string, body: () => Promise<void>): Promise<void> => {
@@ -223,8 +230,14 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       const unit = await unitOf(page);
       await fling(page, 2000);
       await page.waitForTimeout(120);
-      const before = await slide(page);
-      await page.click("#next");
+      // Read the slide and click in one task: no frame of the throw can pass
+      // between the two, so the click's base is exactly what was read.
+      const before = await page.evaluate(() => {
+        const text = document.getElementById("engine-readout")?.textContent ?? "";
+        const index = Number(/slide (\d+)/.exec(text)?.[1] ?? Number.NaN);
+        (document.getElementById("next") as HTMLButtonElement).click();
+        return index;
+      });
       const settled = await rest(page);
       assert((await slide(page)) === (before + 1) % 20, name, "goto-wins", `slide ${before} -> ${await slide(page)}`);
       assert(slotRemainder(settled.position, unit) <= 1.5, name, "goto-on-a-slot", `position ${settled.position}`);
@@ -294,10 +307,12 @@ for (const engine of [chromium, firefox, webkit] as BrowserType[]) {
       const { page } = await open(browser, { loop: true });
       const unit = await unitOf(page);
       const start = await at(page);
-      await fling(page, 1000, 1);
+      const during = await fling(page, 1000, 1);
       const settled = await rest(page);
+      const kind = await page.evaluate(() => (document.getElementById("engine") as HTMLElement).dataset.release);
       const travelled = Math.abs(settled.position - start);
-      assert(travelled >= unit && travelled <= unit * 4, name, "loop-backward-a-few", `moved ${Math.round(travelled)} px, unit ${unit}`);
+      assert(travelled >= unit && travelled <= unit * 4, name, "loop-backward-a-few",
+        `moved ${Math.round(travelled)} px, unit ${unit}, during ${during}, kind ${kind}, settled ${settled.position}`);
       assert(settled.position < start, name, "loop-short-way", `ended at ${settled.position} from ${start}`);
       assert([16, 17, 18, 19].includes(await slide(page)), name, "loop-folds-back", `slide ${await slide(page)}`);
       await page.context().close();

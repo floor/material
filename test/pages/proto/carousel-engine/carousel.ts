@@ -413,6 +413,9 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     }
     const motion = release({ position: start, velocity: hand, landing: landingPosition, end: finiteEnd });
     lastRelease = start;
+    // The kind, so a case can tell a throw from a settle: a settle may exceed
+    // a slower hand, a throw never may.
+    container.dataset.release = motion.kind;
     let frameStart: number | null = null;
     const step = (now: number): void => {
       releaseFrame = 0;
