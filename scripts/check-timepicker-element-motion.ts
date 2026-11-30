@@ -60,7 +60,7 @@ const cspSite = Bun.serve({
 });
 type Surface = "factory" | "client" | "server";
 type Spring = "fast" | "default";
-type FixtureWindow = Window & {
+type FixtureWindow = typeof globalThis & {
   createTimePicker: typeof createTimePicker;
   createButton: typeof import("../src/components/button").default;
   defineTimepicker: typeof import("../src/elements/timepicker").defineTimepicker;
@@ -72,7 +72,7 @@ const frame = (page: Page) => page.evaluate(() => new Promise<void>(resolve => r
 async function setUp(page: Page, surface: Surface, spring: Spring, options: { inner?: boolean; csp?: boolean; factoryCss?: boolean } = {}) {
   const settings = spring === "default" ? { "dial-spring": "default-spatial" } : {};
   const value = options.inner ? "19:00" : "07:00";
-  const format = options.inner ? "24h" : "12h";
+  const format: "24h" | "12h" = options.inner ? "24h" : "12h";
   const attrs = { value, format, ...settings };
   const markup = surface === "server" ? renderElement("m-timepicker", attrs)
     : surface === "client" ? `<m-timepicker value="${value}" format="${format}" ${spring === "default" ? 'dial-spring="default-spatial"' : ""}></m-timepicker>` : "";
@@ -87,7 +87,7 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
   }
   await page.addScriptTag({ content: code });
   await page.evaluate(({ surface, spring, value, format }) => {
-    const app = window as FixtureWindow;
+    const app = window as unknown as FixtureWindow;
     if (surface === "factory") {
       const picker = app.createTimePicker({ value, format, dialSpring: spring === "default" ? "default-spatial" : undefined });
       document.body.append(picker.element);
@@ -138,7 +138,7 @@ async function readDensity(page: Page, withBase: boolean) {
   await page.addStyleTag({ content: styles.button });
   await page.addScriptTag({ content: code });
   return page.evaluate(() => {
-    const app = window as FixtureWindow;
+    const app = window as unknown as FixtureWindow;
     const holder = document.getElementById("density")!;
     app.defineButton();
     const factory = app.createButton({ text: "Factory" });
@@ -168,7 +168,7 @@ async function checkRegistrations(page: Page) {
   await page.setContent("<!doctype html>");
   await page.addScriptTag({ content: code });
   return page.evaluate(({ angle, radius, code }) => {
-    const window = globalThis as unknown as FixtureWindow & typeof globalThis;
+    const window = globalThis as unknown as FixtureWindow;
     const read = (doc: Document) => {
       const probe = doc.createElement("div");
       doc.body.append(probe);
@@ -193,7 +193,7 @@ async function checkRegistrations(page: Page) {
     const fresh = read(foreign);
     foreign.body.append(foreign.adoptNode(host));
     const adopted = read(foreign);
-    const isolated = frame.contentWindow as FixtureWindow & typeof globalThis;
+    const isolated = frame.contentWindow as unknown as FixtureWindow;
     isolated.eval(code);
     isolated.defineTimepicker({ prefix: "frame" });
     foreign.body.append(foreign.createElement("frame-timepicker"));

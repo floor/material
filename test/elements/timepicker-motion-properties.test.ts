@@ -6,7 +6,10 @@ const connect = (view: object) => {
   const host = { ownerDocument: { defaultView: view }, hasAttribute: () => false };
   const component = { element: { addEventListener() {}, removeEventListener() {} }, on() {}, off() {} };
   type Setup = NonNullable<typeof timepickerElement.spec.setup>;
-  return () => timepickerElement.spec.setup?.(host as Parameters<Setup>[0], component as Parameters<Setup>[1]);
+  return () => timepickerElement.spec.setup?.(
+    host as unknown as Parameters<Setup>[0],
+    component as unknown as Parameters<Setup>[1],
+  );
 };
 
 test("dial property registration matches the factory Sass declarations", () => {
