@@ -170,7 +170,7 @@ export const keeping = (keep: KeepSpec): Keeping => ({
 });
 
 const withFocus = (focus: FocusSnapshot, state: Upgrade | null, expire: () => void): Upgrade => {
-  const apply = state ?? (() => {});
+  const apply: Upgrade = state ?? (() => {});
   apply.focus = focus.restore;
   queueMicrotask(() => {
     focus.release();
