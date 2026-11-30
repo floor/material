@@ -28,8 +28,7 @@
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
-import { defineElement, type AttributeValue, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
-import { activateDefaultSubmitButton } from "./form-button";
+import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
@@ -81,18 +80,25 @@ const inputAttribute =
   };
 
 // HTML counts these input types for implicit submission without a button.
-const blockingTypes = new Set(["text", "search", "tel", "url", "email", "password", "date", "month", "week", "time", "datetime-local", "number"]);
-const textInputs = new WeakMap<Element, HTMLInputElement | HTMLTextAreaElement>();
+const blockingType = /^(text|search|tel|url|email|password|date|month|week|time|datetime-local|number)$/;
 
 const submitOnEnter = (form: HTMLFormElement): void => {
-  if (activateDefaultSubmitButton(form)) return;
-  // Named controls can shadow form.elements. The collection includes associated
-  // controls outside the form and counts even fields with no name.
-  const controls = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements")!.get!.call(form) as HTMLFormControlsCollection;
+  const root = form.getRootNode() as Document | ShadowRoot;
+  type SubmitButton = HTMLButtonElement & ElementHost<TextFieldElementComponent>;
+  for (const button of root.querySelectorAll<SubmitButton>("button,[type=submit i],[type=image i]")) {
+    const owner = button.form ?? (button.component?.element.localName === "button" && button.internals?.form);
+    if (owner !== form || (button.type !== "submit" && button.type !== "image")) continue;
+    if (!button.matches(":disabled")) button.click();
+    return;
+  }
+  // Named controls can shadow form.elements. The collection still includes
+  // associated controls outside the form and fields with no name.
+  const controls = Reflect.get(HTMLFormElement.prototype, "elements", form) as HTMLFormControlsCollection;
   let blockers = 0;
   for (const control of controls) {
-    const input = textInputs.get(control) ?? control as HTMLInputElement;
-    if (input.localName === "input" && blockingTypes.has(input.type) && ++blockers > 1) return;
+    const input = control.localName.endsWith("-text-field")
+      ? (control as ElementHost<TextFieldElementComponent>).component?.input : control;
+    if (input?.localName === "input" && blockingType.test((input as HTMLInputElement).type) && ++blockers > 1) return;
   }
   HTMLFormElement.prototype.requestSubmit.call(form);
 };
@@ -220,21 +226,31 @@ const textFieldSpec = {
     const input = c.input;
     const onEnter = (event: KeyboardEvent): void => {
       if (event.key !== "Enter" || !event.isTrusted || event.isComposing || event.keyCode === 229 ||
-          event.defaultPrevented || input.localName !== "input" || !blockingTypes.has(input.type)) return;
+          event.composedPath()[0] !== input || !blockingType.test(input.type)) return;
+      // Gecko also submits on modified Enter. Chromium and WebKit reserve it.
+      if ((event.altKey || event.ctrlKey || event.metaKey) && !navigator.userAgent.includes("Gecko/")) return;
       const form = host.internals?.form;
-      if (!form) return;
-      // Wait for listeners outside the shadow root to have a chance to cancel.
+      const view = host.ownerDocument.defaultView;
+      if (!form || !view) return;
+      let submit = false;
+      const finish = (key: KeyboardEvent): void => {
+        if (key !== event) return;
+        view.removeEventListener("keydown", finish);
+        submit = !event.defaultPrevented;
+      };
+      view.addEventListener("keydown", finish);
+      // Read cancellation at the end of the event path. The native input then
+      // commits any change before our task requests submission.
       setTimeout(() => {
-        if (!event.defaultPrevented && host.internals?.form === form && input.isConnected && !input.disabled) submitOnEnter(form);
+        view.removeEventListener("keydown", finish);
+        if (submit && host.internals?.form === form && input.isConnected && !input.disabled) submitOnEnter(form);
       });
     };
-    textInputs.set(host, input);
     input.addEventListener("input", stop);
-    input.addEventListener("keydown", onEnter);
+    host.addEventListener("keydown", onEnter, true);
     return () => {
-      textInputs.delete(host);
       input.removeEventListener("input", stop);
-      input.removeEventListener("keydown", onEnter);
+      host.removeEventListener("keydown", onEnter, true);
     };
   },
 } satisfies ElementSpec<TextFieldElementComponent>;

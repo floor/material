@@ -82,31 +82,9 @@ export const buttonForm = <C extends Disableable>(): FormSpec<C> => ({
   disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
 });
 
-const formButtons = new WeakMap<Element, HTMLElement>();
-
-/** Activates the first submit button in tree order, including buttons with a form attribute. */
-export const activateDefaultSubmitButton = (form: HTMLFormElement): boolean => {
-  const root = form.getRootNode() as Document | ShadowRoot;
-  for (const candidate of root.querySelectorAll("button,input,[type=submit]")) {
-    const native = candidate as HTMLButtonElement | HTMLInputElement;
-    if ((native.localName === "button" || native.localName === "input") &&
-        native.form === form && (native.type === "submit" || native.type === "image")) {
-      native.click();
-      return true;
-    }
-    const control = formButtons.get(candidate);
-    if (control && candidate.getAttribute("type") === "submit" && (candidate as ElementHost<ElementComponent>).internals?.form === form) {
-      if (!candidate.matches(":disabled")) control.click();
-      return true;
-    }
-  }
-  return false;
-};
-
 /** Submits or resets the host's form on click, as `type` asks. Returns the cleanup. */
 export const setupFormButton = <C extends ElementComponent>(host: ElementHost<C>, component: C): (() => void) => {
   syncButtonAria(host, component);
-  formButtons.set(host, component.element);
   const onClick = (): void => {
     const form = host.internals?.form;
     const type = host.getAttribute("type");
@@ -115,8 +93,5 @@ export const setupFormButton = <C extends ElementComponent>(host: ElementHost<C>
     else if (type === "reset") HTMLFormElement.prototype.reset.call(form);
   };
   host.addEventListener("click", onClick);
-  return () => {
-    formButtons.delete(host);
-    host.removeEventListener("click", onClick);
-  };
+  return () => host.removeEventListener("click", onClick);
 };

@@ -842,9 +842,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const control = form.control?.(this.component);
       if (control) {
         // A barred control can retain invalid flags with no validation message.
+        // Leave an explicit custom error set on the host in place while barred.
         const validity = control.willValidate ? control.validity : null;
         if (validity && !validity.valid) internals.setValidity(validity, control.validationMessage, control);
-        else if (!internals.validity.valid) internals.setValidity({});
+        else if (!internals.validity.valid && (validity || !internals.validity.customError)) internals.setValidity({});
       }
     }
   }
