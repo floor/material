@@ -84,10 +84,12 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     if (element) place(region, element);
   }
 
-  if (options.container) options.container.append(root);
   const widths = options.twoPaneMinWidth === undefined && options.fixedPaneWidth === undefined
     ? undefined : paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth);
-  const stopWidths = widths && cells.size > 1 ? followPaneWidths(root, widths) : undefined;
+  const geometry = cells.size > 1 ? widths : undefined;
+  // Connect early only when the width rules need a root before the controller observes it.
+  if (geometry) options.container?.append(root);
+  const stopWidths = geometry && followPaneWidths(root, state, geometry);
 
   const controller = createController({ root, panes, grid, state, cells }, layout, { pane: options.pane, supporting: options.supportingPosition }, {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
@@ -107,6 +109,8 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     changed: (pane, visible) => emitter.emit("panechange", { pane, visible }),
     resized: (size) => emitter.emit("sizechange", { size }),
   });
+
+  if (!geometry) options.container?.append(root);
 
   const originalDestroy = component.lifecycle.destroy.bind(component.lifecycle);
   const destroy = (): void => {

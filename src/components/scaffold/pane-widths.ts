@@ -29,7 +29,7 @@ export const paneWidths = (min: unknown, fixed: unknown, warn = warnPaneWidth): 
 export const widthKey = ({ min, fixed }: PaneWidths): string => `${min ?? 0}-${fixed ?? 0}`;
 
 const BLOCK = `${PREFIX}-scaffold`;
-const P = `--${BLOCK}`;
+const P = `--${PREFIX}-scaffold`;
 const COLUMN = "minmax(0,1fr)";
 
 /** The same scoped rules for a constructed sheet and the served shadow root. */

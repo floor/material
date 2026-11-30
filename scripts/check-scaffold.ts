@@ -155,6 +155,71 @@ try {
     await page.close();
   };
 
+  // The stock constructor wires the scaffold before its container connects the panes.
+  // Width configuration installs the sheet before the first controller read.
+  {
+    const { page, settle } = await open({ frame: 560 });
+    const readings = [];
+    for (const configured of [false, true]) {
+      for (const [from, to, initial, events] of [
+        [360, 900, ["detail"], ["sizechange:expanded", "panechange:detail:list+detail"]],
+        [900, 1300, ["list", "detail"], ["sizechange:large"]],
+        [1300, 360, ["list", "detail"], ["sizechange:compact", "panechange:detail:detail"]],
+      ] as const) {
+        const before = await page.evaluate(({ from, configured }) => {
+          const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+          const holder = document.createElement("div");
+          holder.style.cssText = `width:${from}px;height:300px`;
+          document.body.append(holder);
+          const trace: string[] = [];
+          const name = `trace-pane-${from}-${Number(configured)}`;
+          customElements.define(name, class extends HTMLElement {
+            connectedCallback() {
+              const scaffold = this.closest(".mtrl-scaffold")!;
+              trace.push(`connected:${scaffold.getAttribute("data-layout")}:${scaffold.getAttribute("data-pane")}`);
+            }
+          });
+          const scaffold = createScaffold({
+            container: holder, panes: { list: document.createElement(name), detail: document.createElement("div") },
+            ...(configured ? { twoPaneMinWidth: 560, fixedPaneWidth: 216 } : {}),
+          });
+          scaffold.on("panerequest", ({ pane, from }) => trace.push(`panerequest:${from}:${pane}`));
+          scaffold.on("sizechange", ({ size }) => trace.push(`sizechange:${size}`));
+          scaffold.on("panechange", ({ pane, visible }) => trace.push(`panechange:${pane}:${visible.join("+")}`));
+          Object.assign(window, { containerTrace: { holder, scaffold, trace } });
+          return trace.slice();
+        }, { from, configured });
+        assert.deepEqual(before, [configured ? "connected:null:null" : "connected:list-detail:list"], "container connects at the expected construction step");
+        await settle();
+        const sync = await page.evaluate(to => {
+          const { holder, scaffold, trace } = (window as unknown as {
+            containerTrace: { holder: HTMLElement; scaffold: Scaffold.ScaffoldComponent; trace: string[] };
+          }).containerTrace;
+          const initial = trace.splice(0);
+          scaffold.show("detail");
+          const visible = scaffold.getVisible();
+          holder.style.width = `${to}px`;
+          return { initial, visible, events: trace.splice(0) };
+        }, to);
+        assert.deepEqual(sync, { initial: before, visible: initial, events: ["panerequest:list:detail", `panechange:detail:${initial.join("+")}`] });
+        await settle();
+        const asyncEvents = await page.evaluate(() => {
+          const { holder, scaffold, trace } = (window as unknown as {
+            containerTrace: { holder: HTMLElement; scaffold: Scaffold.ScaffoldComponent; trace: string[] };
+          }).containerTrace;
+          scaffold.destroy();
+          holder.remove();
+          return trace;
+        });
+        assert.deepEqual(asyncEvents, events);
+        readings.push({ from, to, configured, connected: before, synchronous: sync.events, afterResize: asyncEvents });
+        checked++;
+      }
+    }
+    console.log(`scaffold container events (${requested}): ${JSON.stringify(readings)}`);
+    await page.close();
+  }
+
   // The frame alone: the class at each boundary, one pane under 840px, two from it.
   await expectPanes("599.5px", { frame: 599.5 }, { size: "compact", list: 567.5, detail: null });
   await expectPanes("600px", { frame: 600 }, { size: "medium", list: 552, detail: null });
@@ -222,6 +287,145 @@ try {
   await expectPanes("new threshold with the stock fixed width", { frame: 800, twoPaneMinWidth: 780 }, { size: "medium", list: 360, detail: 368 });
   await expectPanes("large frame with the stock large fixed width", { frame: 1200, twoPaneMinWidth: 780 }, { size: "large", list: 412, detail: 716 });
   await expectPanes("fixed override with the stock threshold", { frame: 840, fixedPaneWidth: 216 }, { size: "expanded", list: 216, detail: 552 });
+
+  {
+    const invalid = await open({ frame: 900, twoPaneMinWidth: 10_001, fixedPaneWidth: 216.5, development: true });
+    const { list, detail, visible } = await invalid.read();
+    assert.deepEqual([list, detail, visible], [360, 468, ["list", "detail"]], "invalid factory widths leave stock geometry");
+    assert.deepEqual(invalid.warnings.map(text => text.includes("Scaffold") && text.includes("whole pixels")), [true], "both invalid factory options warn once");
+    await invalid.page.close();
+    checked++;
+  }
+
+  // A same-size move into a scope that already has the tuple stays painted.
+  // If that scope's first user goes, the mover must pick up the ownership.
+  {
+    const { page } = await open({ frame: 560, zeroMargins: true });
+    const trace = await page.evaluate(async baseCSS => {
+      const { createScaffold } = window as unknown as { createScaffold: typeof Scaffold.createScaffold };
+      const wrap = document.getElementById("wrap")!;
+      const roots = [wrap.attachShadow({ mode: "open" }), document.createElement("div").attachShadow({ mode: "closed" })];
+      const secondHost = roots[1]!.host as HTMLElement;
+      secondHost.style.cssText = "width:560px;height:300px";
+      document.body.append(secondHost);
+      for (const root of roots) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(baseCSS);
+        root.adoptedStyleSheets = [sheet];
+      }
+      const active = new Set<ResizeObserver>();
+      const NativeResizeObserver = ResizeObserver;
+      window.ResizeObserver = class extends NativeResizeObserver {
+        observe(target: Element, options?: ResizeObserverOptions) {
+          active.add(this);
+          super.observe(target, options);
+        }
+
+        disconnect() {
+          active.delete(this);
+          super.disconnect();
+        }
+      };
+      const make = (widths: Pick<Scaffold.ScaffoldConfig, "twoPaneMinWidth" | "fixedPaneWidth"> = { twoPaneMinWidth: 560, fixedPaneWidth: 216 }) => {
+        const scaffold = createScaffold({
+          ...widths,
+          panes: { list: document.createElement("div"), detail: document.createElement("div") },
+        });
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+        scaffold.element.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+        return scaffold;
+      };
+      const mover = make();
+      const resident = make();
+      const first = roots[0]!;
+      const second = roots[1]!;
+      const nextPaint = (change: () => void) => new Promise<void>(resolve => requestAnimationFrame(() => {
+        change();
+        requestAnimationFrame(() => resolve());
+      }));
+      const geometry = () => Array.from(mover.element.querySelectorAll(".mtrl-scaffold__pane"), cell => (cell as HTMLElement).clientWidth);
+      const sheets = () => roots.map(root => root.adoptedStyleSheets.length);
+
+      const light = document.createElement("div");
+      light.style.cssText = "width:560px;height:300px";
+      document.body.append(light);
+      await nextPaint(() => light.append(mover.element));
+      const inserted = { geometry: geometry(), sheets: document.adoptedStyleSheets.length };
+      await nextPaint(() => { first.append(mover.element); second.append(resident.element); });
+      const initialized = { geometry: geometry(), sheets: document.adoptedStyleSheets.length };
+      await nextPaint(() => second.append(mover.element));
+      const moved = geometry();
+      await nextPaint(() => resident.destroy());
+      const afterResident = geometry();
+      await nextPaint(() => mover.element.remove());
+      const removed = sheets();
+      await nextPaint(() => first.append(mover.element));
+      const returned = geometry();
+      await nextPaint(() => mover.destroy());
+      const afterDestroy = sheets();
+
+      const older = make();
+      const newer = make();
+      await nextPaint(() => first.append(older.element, newer.element));
+      const shared = sheets();
+      await nextPaint(() => newer.destroy());
+      const afterNewer = sheets();
+      await nextPaint(() => older.destroy());
+      const afterBoth = sheets();
+      const onePaneMoves = [];
+      for (const options of [{ twoPaneMinWidth: 561, fixedPaneWidth: 216 }, { twoPaneMinWidth: 560 }]) {
+        const single = make(options);
+        const events: string[][] = [];
+        single.on("panechange", ({ visible }) => events.push(visible));
+        await nextPaint(() => first.append(single.element));
+        const mounted = { size: [single.element.clientWidth, single.element.clientHeight], visible: single.getVisible(), sheets: sheets() };
+        await nextPaint(() => second.append(single.element));
+        const relocated = { size: [single.element.clientWidth, single.element.clientHeight], visible: single.getVisible() };
+        await nextPaint(() => { secondHost.style.width = "900px"; });
+        const widened = { visible: single.getVisible(), sheets: sheets() };
+        single.destroy();
+        await nextPaint(() => { secondHost.style.width = "560px"; });
+        onePaneMoves.push({ mounted, relocated, widened, events, released: sheets() });
+      }
+
+      light.style.width = "900px";
+      const initialVisibility = [];
+      for (const threshold of [901, 560]) {
+        const detached = make({ twoPaneMinWidth: threshold, fixedPaneWidth: 216 });
+        const events: string[][] = [];
+        detached.on("panechange", ({ visible }) => events.push(visible));
+        let synchronous: string[] = [];
+        const marked = detached.element.hasAttribute("data-scaffold-widths");
+        await nextPaint(() => {
+          light.append(detached.element);
+          synchronous = detached.getVisible();
+        });
+        initialVisibility.push({ marked, synchronous, painted: detached.getVisible(), events });
+        detached.destroy();
+      }
+
+      window.ResizeObserver = NativeResizeObserver;
+      return { inserted, initialized, moved, afterResident, removed, returned, afterDestroy, shared, afterNewer, afterBoth, onePaneMoves, initialVisibility, observers: active.size };
+    }, css);
+    const { onePaneMoves, initialVisibility, ...lifetime } = trace;
+    assert.deepEqual(onePaneMoves, Array.from({ length: 2 }, () => ({
+      mounted: { size: [560, 300], visible: ["list"], sheets: [2, 1] },
+      relocated: { size: [560, 300], visible: ["list"] },
+      widened: { visible: ["list", "detail"], sheets: [1, 2] },
+      events: [["list", "detail"]], released: [1, 1],
+    })), "a same-size move keeps one pane, then widening shows two and transfers the sheet");
+    assert.deepEqual(initialVisibility, [
+      { marked: true, synchronous: ["list"], painted: ["list"], events: [] },
+      { marked: true, synchronous: ["list"], painted: ["list", "detail"], events: [] },
+    ], "detached insertion suppresses the stock query and first paint is silent");
+    assert.deepEqual(lifetime, {
+      inserted: { geometry: [216, 320], sheets: 1 }, initialized: { geometry: [216, 320], sheets: 0 },
+      moved: [216, 320], afterResident: [216, 320], removed: [1, 1],
+      returned: [216, 320], afterDestroy: [1, 1], shared: [2, 1], afterNewer: [2, 1], afterBoth: [1, 1], observers: 0,
+    }, "an option sheet is in force at the first paint after insertion, relocation and reattachment");
+    await page.close();
+    checked++;
+  }
 
   // No sheet for the default; one per configured tuple; move and release across roots.
   {

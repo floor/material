@@ -351,7 +351,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#widths = undefined;
       if (key !== undefined && widths) {
         const root = this.shadowRoot as ShadowRoot;
-        const served = root.querySelector(`style[${WIDTHS_ATTRIBUTE}="${key}"]`);
+        const served = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`)?.sheet;
         const release = served ? undefined : acquirePaneWidths(root, widths);
         if (served || release) {
           this.#widths = { key, release };
@@ -424,7 +424,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       // A root the server wrote brings its stylesheet, and one styled before keeps
       // it. Otherwise the registered one is adopted; a sheet constructed in
       // another document cannot be, and its text goes in a style element.
-      if (!root.querySelector("style,link")) {
+      if (!Array.from(root.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style,link")).some(node => node.sheet)) {
         try {
           if (!root.adoptedStyleSheets?.length) applyStyles(root, STYLES);
         } catch {

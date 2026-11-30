@@ -7,6 +7,7 @@
 import { describe as suite, test, expect } from "bun:test";
 import { camel, describe, type ComponentSpec } from "../../../src/elements/adapter";
 import { elements } from "../../../src/elements";
+import { PANES } from "../../../src/components/scaffold/controller";
 import { scaffoldSpec, scaffoldTree } from "../../../src/components/scaffold/element";
 
 suite("the scaffold's spec, as the adapters read it", () => {
@@ -42,7 +43,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
   });
 
   test("every slot of the spec is a slot of some layout's tree, and every slot of a tree is in the spec", () => {
-    const inTrees = new Set(["list-detail", "supporting-pane", "feed"].flatMap((layout) =>
+    const inTrees = new Set(Object.keys(PANES).flatMap((layout) =>
       [...scaffoldTree({ layout }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
     expect([...inTrees].sort()).toEqual([...read.slots].sort());
   });

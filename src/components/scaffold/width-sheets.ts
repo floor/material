@@ -38,7 +38,10 @@ export const acquirePaneWidths = (root: StyleRoot, widths: PaneWidths): (() => v
 };
 
 /** A factory can be appended later or moved to another shadow tree. */
-export const followPaneWidths = (node: HTMLElement, widths: PaneWidths): (() => void) => {
+export const followPaneWidths = (node: HTMLElement, state: HTMLElement, widths: PaneWidths): (() => void) => {
+  const key = widthKey(widths);
+  // Keep the stock query off from attachment until the width sheet takes over.
+  node.setAttribute(WIDTHS_ATTRIBUTE, key);
   let scope: StyleRoot | undefined;
   let release: (() => void) | undefined;
   let destroyed = false;
@@ -49,25 +52,19 @@ export const followPaneWidths = (node: HTMLElement, widths: PaneWidths): (() => 
     release?.();
     scope = next;
     release = next && acquirePaneWidths(next, widths);
-    if (release) node.setAttribute(WIDTHS_ATTRIBUTE, widthKey(widths));
+    if (!next || release) node.setAttribute(WIDTHS_ATTRIBUTE, key);
     else node.removeAttribute(WIDTHS_ATTRIBUTE);
-    moves?.disconnect();
-    if (next) moves?.observe(next, { childList: true, subtree: true });
   };
-  // The current root sees same-size moves. The resize observer also sees
-  // initial insertion into a previously unknown shadow tree.
-  const moves = typeof MutationObserver === "function" ? new MutationObserver(sync) : undefined;
-  const size = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : undefined;
-  size?.observe(node);
+  // Attachment changes the box. If a same-size move changes fit, the
+  // sentinel notices. Otherwise the geometry stays right and a later
+  // resize synchronizes the sheet, or destroy releases it.
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : undefined;
+  observer?.observe(node);
+  observer?.observe(state);
   sync();
-  if (!scope) {
-    moves?.observe(node.ownerDocument, { childList: true, subtree: true });
-    queueMicrotask(sync);
-  }
   return () => {
     destroyed = true;
-    size?.disconnect();
-    moves?.disconnect();
+    observer?.disconnect();
     release?.();
   };
 };

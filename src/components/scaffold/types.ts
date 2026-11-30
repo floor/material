@@ -3,7 +3,7 @@
 /** The layouts a scaffold arranges its panes in. */
 export type ScaffoldLayout = "list-detail" | "supporting-pane" | "feed" | "single-pane";
 
-/** The panes of the three layouts. */
+/** Pane names across the scaffold layouts. */
 export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed";
 
 /** The regions around the panes. */

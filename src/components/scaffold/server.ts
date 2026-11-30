@@ -25,7 +25,7 @@ import { FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_W
 import type { ScaffoldPane } from "./types";
 
 /**
- * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting-position`
+ * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting-position`,
  * the pane widths and the five `*-label`s) also shape the tree; every other valid attribute
  * (`id`, `class`, `style`, `data-*`, `aria-*`, globals) is written on the host
  * as given. `true` writes an empty attribute; `false`, `null` and `undefined`

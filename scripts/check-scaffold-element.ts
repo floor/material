@@ -204,6 +204,24 @@ try {
     checked++;
   }
 
+  {
+    const invalid = await open(written('two-pane-min-width="10001" fixed-pane-width="216.5"', BOTH), 900, "first", true);
+    assert.deepEqual((await invalid.read()).widths, { list: 360, detail: 468 }, "invalid element attributes leave stock geometry");
+    await invalid.host(host => {
+      host.twoPaneMinWidth = 900;
+      host.fixedPaneWidth = 300;
+    });
+    assert.deepEqual((await invalid.read()).widths, { list: 300, detail: 528 }, "valid properties activate the override");
+    await invalid.host(host => {
+      host.twoPaneMinWidth = 0;
+      host.fixedPaneWidth = 300.5;
+    });
+    assert.deepEqual((await invalid.read()).widths, { list: 360, detail: 468 }, "invalid element properties restore stock geometry");
+    assert.deepEqual(invalid.warnings.map(text => text.includes("Scaffold") && text.includes("whole pixels")), [true], "invalid widths warn once per element");
+    await invalid.page.close();
+    checked++;
+  }
+
   // The element follows the attributes its spec gives the adapters, under the spec's name.
   {
     const named = await open(written("", BOTH), 500);
