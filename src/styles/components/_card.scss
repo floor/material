@@ -54,8 +54,8 @@ $component: '#{base.$prefix}-card';
     opacity: f.get-state-opacity('hover'); // Use function for standard opacity
   }
   
-  // Ensure proper stacking for inner components
-  > :not(:last-child) {
+  // Only a following region suppresses a child's bottom margin.
+  > :has(~ *:not(.#{base.$prefix}-ripple)) {
     margin-bottom: 0;
   }
   
@@ -193,8 +193,11 @@ $component: '#{base.$prefix}-card';
     padding-bottom: 0;
 
     // A header that is the card's edge keeps the same 16px the other sides use.
-    // Interior headers stay flush so content or actions can follow.
-    &:last-child {
+    // Interior headers stay flush so content or actions can follow. The edge
+    // test allows the ripple of a clickable card to follow (it can sit
+    // anywhere among the card's children), so it asks what follows besides
+    // ripples rather than which child is last.
+    &:not(:has(~ *:not(.#{base.$prefix}-ripple))) {
       padding-bottom: v.card('padding');
     }
 
