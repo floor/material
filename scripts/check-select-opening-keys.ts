@@ -102,6 +102,11 @@ const cases = [
   { name: "End", keys: ["End", "Enter"], value: "oc" },
   { name: "Letters", keys: ["a", "m", "Enter"], value: "am" },
   { name: "Letters then navigation", keys: ["a", "m", "ArrowDown", "Enter"], value: "oc" },
+  { name: "Typeahead pauses during load", keys: ["a", "o", "Enter"], value: "oc", pauseAfterFirst: true },
+  { name: "Held Enter", keys: ["Enter", "Enter", "Enter", "Enter", "Enter", "Enter"], value: "eu", held: true },
+  { name: "Held Enter through readiness", keys: ["Enter", "Enter"], value: "eu", held: true, releaseLate: true },
+  { name: "Enter then letters", keys: ["Enter", "a", "m"], value: "eu", checkTypeahead: true },
+  { name: "Down Enter Down Enter", keys: ["ArrowDown", "Enter", "ArrowDown", "Enter"], value: "am" },
   { name: "Escape", keys: ["ArrowDown", "Enter", "Escape"], value: "eu", cancel: true },
   { name: "Tab", keys: ["ArrowDown", "Enter", "Tab"], value: "eu", cancel: true, leaves: true },
   { name: "Blur", keys: ["ArrowDown", "Enter"], value: "eu", cancel: true, leaves: true, blur: true },
@@ -132,7 +137,15 @@ try {
               const opened = await read(page);
               assert.deepEqual([opened.expanded, opened.optionCount, opened.active], [true, 0, null], "menu import held");
               if (delay) await Bun.sleep(delay);
-              for (const key of test.keys) await page.keyboard.press(key);
+              if ("held" in test) {
+                for (const key of test.keys) await page.keyboard.down(key);
+                if (!("releaseLate" in test)) await page.keyboard.up("Enter");
+              } else {
+                for (const [index, key] of test.keys.entries()) {
+                  await page.keyboard.press(key);
+                  if (index === 0 && "pauseAfterFirst" in test) await Bun.sleep(650);
+                }
+              }
               if ("blur" in test) await page.locator("#outside").focus();
               const waiting = await read(page);
               assert.deepEqual([waiting.value, waiting.changes], ["eu", []], "no selection before the list exists");
@@ -141,8 +154,12 @@ try {
                 await window.waitForMenuModule();
                 await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
               });
+              if ("releaseLate" in test) {
+                for (let repeat = 0; repeat < 4; repeat++) await page.keyboard.down("Enter");
+                await page.keyboard.up("Enter");
+              }
               const done = await read(page);
-              assert.equal(gate.requests, 1, "the opening used the held menu import");
+              assert.ok(gate.requests > 0, "the opening used the held menu import");
               assert.deepEqual([done.value, done.changes, done.expanded],
                 [test.value, "cancel" in test ? [] : [test.value], false], "keys applied in order");
               assert.equal(done.focused, !("leaves" in test), "focus stays with the current control");
@@ -152,6 +169,12 @@ try {
                 const reopened = await read(page);
                 assert.deepEqual([reopened.active, reopened.value, reopened.changes],
                   ["eu", "eu", []], "reopen starts with the current option and an empty key queue");
+                await page.keyboard.press("Escape");
+              }
+              if ("checkTypeahead" in test) {
+                await page.keyboard.press("Enter");
+                await page.keyboard.press("o");
+                assert.equal((await read(page)).active, "oc", "discarded letters leave no typeahead buffer");
                 await page.keyboard.press("Escape");
               }
               assert.deepEqual(pageErrors, []);

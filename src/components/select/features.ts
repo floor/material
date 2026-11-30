@@ -190,7 +190,7 @@ const setupCombobox = (
   let keyboard = false;
   let pending: "selected" | "first" | "last" = "selected";
   let buffer = "";
-  let bufferTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastTyped = 0;
   let connected = false;
   let queued: KeyboardEvent[] = [];
 
@@ -267,6 +267,8 @@ const setupCombobox = (
   };
 
   const close = (event?: Event): void => {
+    // A key that closes this opening ends its replay immediately.
+    queued = [];
     // Focus is already on the input, and after Tab it has moved on
     menu.close(event, false);
   };
@@ -285,12 +287,8 @@ const setupCombobox = (
   };
 
   // Typing moves to the next option starting with what was typed
-  const typeahead = (key: string): boolean => {
-    if (bufferTimer) clearTimeout(bufferTimer);
-    bufferTimer = setTimeout(() => {
-      buffer = "";
-      bufferTimer = null;
-    }, TYPEAHEAD_DELAY);
+  const typeahead = (key: string, time: number): boolean => {
+    lastTyped = time;
     buffer += key.toLowerCase();
     const list = enabled();
     const start = active ? list.indexOf(active) + (buffer.length === 1 ? 1 : 0) : 0;
@@ -362,6 +360,8 @@ const setupCombobox = (
       queued.push(e);
       return;
     }
+    // The interval follows the original key presses, including during replay.
+    if (buffer && e.timeStamp - lastTyped >= TYPEAHEAD_DELAY) buffer = "";
     const list = enabled();
     const index = active ? list.indexOf(active) : -1;
 
@@ -410,7 +410,7 @@ const setupCombobox = (
       case "Enter":
         e.preventDefault();
         if (isOpen) commit(e);
-        else open("selected", e);
+        else if (!e.repeat) open("selected", e);
         return;
       case "Escape":
         if (!isOpen) return;
@@ -436,7 +436,7 @@ const setupCombobox = (
     if (printable) {
       e.preventDefault();
       if (!isOpen) open("selected", e);
-      if (connected) typeahead(e.key);
+      if (connected) typeahead(e.key, e.timeStamp);
       else if (menu.isOpen()) queued.push(e);
     }
   }
