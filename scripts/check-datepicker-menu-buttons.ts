@@ -317,6 +317,10 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const mPillBefore = getComputedStyle(mSelectedYear, "::before");
         const mPillWidth = mPillBefore.width;
         const mPillHeight = mPillBefore.height;
+        const mManyItems = Array.from(mYears.querySelectorAll<HTMLElement>("[data-year]"));
+        const mManyRow0Top = mManyItems[0]!.offsetTop;
+        const mManyRowPitch = mManyItems[3]!.offsetTop - mManyItems[0]!.offsetTop;
+        const mManyRowHeight = mManyItems[0]!.offsetHeight;
 
         // API month view in modal returns to day when clicking year-menu
         modalPicker.calendar.showMonthView();
@@ -324,6 +328,27 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         mDialog.querySelector<HTMLButtonElement>(".mtrl-datepicker__year-menu")!.click();
         const mApiReturnView = modalPicker.calendar.getCurrentView();
         modalPicker.destroy();
+
+        // Modal with few years (2020-2025, 2 rows): must stay at 52px pitch from top (16px) with no stretching
+        const fewModalPicker = w.mtrl.createDatePicker({
+          variant: "modal",
+          value: "2025-08-15",
+          minDate: "2020-01-01",
+          maxDate: "2025-12-31",
+          animate: false,
+        });
+        stage.append(fewModalPicker.element);
+        fewModalPicker.open();
+        fewModalPicker.element
+          .querySelector<HTMLButtonElement>(".mtrl-datepicker__year-menu")!
+          .click();
+        const mFewItems = Array.from(
+          fewModalPicker.element.querySelectorAll<HTMLElement>(".mtrl-datepicker__years [data-year]"),
+        );
+        const mFewRow0Top = mFewItems[0]!.offsetTop;
+        const mFewRowPitch = mFewItems[3]!.offsetTop - mFewItems[0]!.offsetTop;
+        const mFewRowHeight = mFewItems[0]!.offsetHeight;
+        fewModalPicker.destroy();
 
         // Docked anatomy & geometry
         const dockedPicker = w.mtrl.createDatePicker({
@@ -473,6 +498,12 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           mYearsDivider,
           mPillWidth,
           mPillHeight,
+          mManyRow0Top,
+          mManyRowPitch,
+          mManyRowHeight,
+          mFewRow0Top,
+          mFewRowPitch,
+          mFewRowHeight,
           mApiMonthView,
           mApiReturnView,
           dDialogWidth: dDialogRect.width,
@@ -530,6 +561,12 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         geo.mYearsDivider !== "1px" ||
         geo.mPillWidth !== "72px" ||
         geo.mPillHeight !== "36px" ||
+        geo.mManyRow0Top !== 16 ||
+        geo.mManyRowPitch !== 52 ||
+        geo.mManyRowHeight !== 36 ||
+        geo.mFewRow0Top !== 16 ||
+        geo.mFewRowPitch !== 52 ||
+        geo.mFewRowHeight !== 36 ||
         geo.mApiMonthView !== "month" ||
         geo.mApiReturnView !== "day" ||
         geo.dDialogWidth !== 360 ||

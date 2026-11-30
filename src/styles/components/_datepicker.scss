@@ -246,7 +246,7 @@ $component: '#{base.$prefix}-datepicker';
   }
   &__months, &__years {
     position: relative; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 16px 24px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 16px 8px; padding: 16px 24px;
     height: 288px; border-bottom: 1px solid t.color('outline-variant');
   }
   &--docked &__months, &--docked &__years {
@@ -254,7 +254,7 @@ $component: '#{base.$prefix}-datepicker';
     height: 336px; border-top: 1px solid t.color('outline-variant'); border-bottom: 0;
   }
   &__month, &__year {
-    position: relative; isolation: isolate; min-width: 0; height: 48px; border: 0; background: transparent;
+    position: relative; isolation: isolate; min-width: 0; height: 36px; border: 0; background: transparent;
     // Without the base reset: a button's UA padding would remain.
     padding: 0;
     color: t.color('on-surface-variant'); @include m.typography('body-large'); cursor: pointer;
@@ -265,7 +265,7 @@ $component: '#{base.$prefix}-datepicker';
     &:disabled { opacity: 0.38; cursor: default; }
   }
   &--docked &__month, &--docked &__year {
-    display: flex; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 0 16px;
+    display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; min-height: 48px; padding: 0 16px;
     box-sizing: border-box; color: t.color('on-surface');
     &::before { width: 100%; height: 100%; border-radius: 0; }
     &[aria-pressed='true'] { color: t.color('on-surface'); &::before { background: t.color('surface-variant'); } }
