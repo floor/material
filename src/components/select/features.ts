@@ -193,6 +193,7 @@ const setupCombobox = (
   let lastTyped = 0;
   let connected = false;
   let queued: KeyboardEvent[] = [];
+  let suppressEnterRepeat = false;
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -311,7 +312,7 @@ const setupCombobox = (
     const opening = queued;
     for (const event of opening) {
       if (queued !== opening) return;
-      handleKeydown(event);
+      handleKeydown(event, true);
     }
     if (queued === opening) queued = [];
   };
@@ -348,7 +349,7 @@ const setupCombobox = (
     pending = "selected";
   });
 
-  function handleKeydown(e: KeyboardEvent): void {
+  function handleKeydown(e: KeyboardEvent, replayed = false): void {
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
@@ -409,8 +410,12 @@ const setupCombobox = (
         return;
       case "Enter":
         e.preventDefault();
-        if (isOpen) commit(e);
-        else if (!e.repeat) open("selected", e);
+        if (!e.repeat) suppressEnterRepeat = false;
+        if (isOpen) {
+          // A held Enter can outlive the open whose queued key chose an option.
+          if (replayed) suppressEnterRepeat = true;
+          commit(e);
+        } else if (!suppressEnterRepeat) open("selected", e);
         return;
       case "Escape":
         if (!isOpen) return;
@@ -436,8 +441,17 @@ const setupCombobox = (
     if (printable) {
       e.preventDefault();
       if (!isOpen) open("selected", e);
-      if (connected) typeahead(e.key, e.timeStamp);
-      else if (menu.isOpen()) queued.push(e);
+      if (!menu.isOpen()) return;
+      if (!connected) queued.push(e);
+      else if (isOpen) typeahead(e.key, e.timeStamp);
+      else {
+        // A loaded listbox first opens on the selected option. Its opening
+        // letter moves the active option in the next task, if still open.
+        const opening = queued;
+        setTimeout(() => {
+          if (queued === opening) typeahead(e.key, e.timeStamp);
+        }, 0);
+      }
     }
   }
   input.addEventListener("keydown", handleKeydown);

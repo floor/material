@@ -59,6 +59,14 @@ window.selectState = () => {
     openings,
   };
 };
+window.pressWarmLetter = () => {
+  const order = ["before keydown"];
+  select?.on("open", () => order.push("open"));
+  const event = new KeyboardEvent("keydown", { key: "o", bubbles: true, cancelable: true });
+  input.dispatchEvent(event);
+  order.push("after keydown");
+  return { order, prevented: event.defaultPrevented, state: window.selectState() };
+};
 `;
 
 type Gate = { release(): void; ready: Promise<void>; requests: number };
@@ -107,7 +115,11 @@ const server = Bun.serve({
 
 type Reading = { expanded: boolean; active: string | null; optionCount: number; value: string; focused: boolean; changes: string[]; openings: number };
 declare global {
-  interface Window { selectState(): Reading; menuModuleLoaded?: boolean }
+  interface Window {
+    selectState(): Reading;
+    pressWarmLetter(): { order: string[]; prevented: boolean; state: Reading };
+    menuModuleLoaded?: boolean;
+  }
 }
 
 const cases = [
@@ -125,6 +137,7 @@ const cases = [
   { name: "Escape", keys: ["ArrowDown", "Enter", "Escape"], value: "eu", cancel: true },
   { name: "Tab", keys: ["ArrowDown", "Enter", "Tab"], value: "eu", cancel: true, leaves: true },
   { name: "Blur", keys: ["ArrowDown", "Enter"], value: "eu", cancel: true, leaves: true, blur: true },
+  { name: "Warm opening letter", keys: ["Escape"], value: "eu", cancel: true, warmLetter: true },
 ] as const;
 const read = (page: Page): Promise<Reading> => page.evaluate(() => window.selectState());
 const failures: string[] = [];
@@ -177,7 +190,19 @@ try {
               assert.deepEqual([done.value, done.changes, done.expanded],
                 [test.value, "cancel" in test ? [] : [test.value], false], "keys applied in order");
               assert.equal(done.focused, !("leaves" in test), "focus stays with the current control");
-              if ("cancel" in test) {
+              if ("warmLetter" in test) {
+                const immediate = await page.evaluate(() => window.pressWarmLetter());
+                const expectedOrder = mode === "factory" ? ["before keydown", "open", "after keydown"] :
+                  ["before keydown", "after keydown"];
+                assert.deepEqual(immediate.order, expectedOrder, "the open event is synchronous");
+                assert.equal(immediate.prevented, true);
+                assert.deepEqual([immediate.state.expanded, immediate.state.active], [true, "eu"],
+                  "the original option is active when keydown returns");
+                await page.waitForFunction(() => window.selectState().active === "oc");
+                assert.deepEqual([(await read(page)).value, (await read(page)).changes], ["eu", []],
+                  "the next task changes the active option only");
+                await page.keyboard.press("Escape");
+              } else if ("cancel" in test) {
                 await page.locator('[role="combobox"]').focus();
                 await page.keyboard.press("Enter");
                 const reopened = await read(page);
