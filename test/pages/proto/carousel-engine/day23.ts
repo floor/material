@@ -5,14 +5,18 @@
 // press that stops, RTL and zoom.
 import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "playwright";
 
+// Each run owns a port derived from its pid: a serve left behind on the
+// default port must never answer for this run's page.
+const port = Number(process.env.PROTO_PORT ?? 4700 + (process.pid % 300));
 const watchdog = setTimeout(() => {
   console.error(`${import.meta.file} exceeded its 20-minute wall clock`);
+  server?.kill();
   process.exit(3);
 }, 20 * 60_000);
-const url = process.env.PROTO_URL ?? "http://127.0.0.1:4799/";
+const url = process.env.PROTO_URL ?? `http://127.0.0.1:${port}/`;
 let server: ReturnType<typeof Bun.spawn> | null = null;
 if (!process.env.PROTO_URL) {
-  server = Bun.spawn([process.execPath, "test/pages/proto/carousel-engine/serve.ts", "--port=4799"], { stdout: "pipe", stderr: "pipe" });
+  server = Bun.spawn([process.execPath, "test/pages/proto/carousel-engine/serve.ts", `--port=${port}`], { stdout: "pipe", stderr: "pipe" });
   const deadline = Date.now() + 30000;
   for (;;) {
     try { await (await fetch(url)).text(); break; } catch {
