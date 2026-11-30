@@ -463,6 +463,14 @@ export const createProtoCarousel = (options: ProtoOptions) => {
 
   const rebuild = (): void => {
     width = Math.max(1, container.clientWidth);
+
+    // Loop only: a 16 px seam mask at the leading edge (trailing in RTL), so
+    // the last record can never paint beside the first at the lap junction.
+    const mask = options.loop
+      ? `linear-gradient(to ${sign() === 1 ? "right" : "left"}, transparent 0, #000 16px)`
+      : "";
+    container.style.maskImage = mask;
+    container.style.webkitMaskImage = mask;
     strategy = createStrategy(multiBrowseKeylines(width, preferred, gap, strategyCount, rules), width, gap, padding, padding);
     unit = strategy.itemSize + strategy.gap;
     // The pitch is published for the case files: no magic number, no
