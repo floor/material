@@ -682,6 +682,7 @@
     "list-conformance:check": "bun run scripts/check-list-conformance.ts",
     "list-drifts:check": "bun run scripts/check-list-drifts.ts",
     "select:check": "bun run scripts/check-select-on-demand.ts && bun run scripts/check-icon-registry-expand-more.ts && bun run scripts/check-select-popup-surface.ts && bun run scripts/check-select-conformance.ts",
+    "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
     "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "forced-colors-edges:check": "bun run scripts/check-forced-colors-edges.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
