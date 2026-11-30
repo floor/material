@@ -11,6 +11,7 @@ let document: Document;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
     url: "http://localhost",
+    pretendToBeVisual: true,
   });
   document = dom.window.document;
   (global as any).document = document;
@@ -43,6 +44,31 @@ import {
   BUTTON_GROUP_ORIENTATIONS,
   BUTTON_GROUP_DENSITY,
 } from "../../../src/components/button-group/constants";
+
+// The browser check samples actual geometry. JSDOM exposes the calculated
+// endpoints here so the transfer and its caps can be checked with exact widths.
+const endpoints = new WeakMap<HTMLElement, Keyframe[]>();
+const motionButton = (button: HTMLElement, width: number, padding: number): void => {
+  button.getBoundingClientRect = () => ({ width, height: 40 } as DOMRect);
+  button.style.padding = `0 ${padding}px`;
+  button.parentElement?.style.setProperty("--mtrl-button-group-press-duration", "450ms");
+  button.parentElement?.style.setProperty("--mtrl-button-group-release-duration", "425ms");
+  const icon = button.querySelector("svg");
+  if (icon) icon.getBoundingClientRect = () => ({ width: 20, height: 20 } as DOMRect);
+  button.getAnimations = () => [];
+  button.animate = (frames) => {
+    endpoints.set(button, frames as Keyframe[]);
+    return {
+      pause() {}, play() {}, cancel() {},
+      effect: { getComputedTiming: () => ({ progress: 1 }) },
+      finished: new Promise(() => {}),
+    } as unknown as Animation;
+  };
+};
+const pointer = (target: EventTarget, type: string): void => {
+  target.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, button: 0 }));
+};
+const endpoint = (button: HTMLElement): Keyframe | undefined => endpoints.get(button)?.[1];
 
 describe("Button Group Component", () => {
   describe("Creation", () => {
@@ -711,37 +737,33 @@ describe("Button group selection (Material 3 kinds)", () => {
   it("a pressed button in a standard group widens by 15% and its neighbours narrow", () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }, { text: "C" }] });
     document.body.appendChild(group.element);
-    group.buttons.forEach((b) => {
-      b.element.getBoundingClientRect = () => ({ width: 100, height: 40 } as DOMRect);
-      b.element.style.padding = "0 16px";
-    });
-    group.buttons[1].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
-    expect(group.buttons[1].element.style.width).toBe("115px");
-    expect(group.buttons[0].element.style.width).toBe("92.5px");
-    expect(group.buttons[0].element.style.paddingRight).toBe("8.5px");
-    expect(group.buttons[2].element.style.width).toBe("92.5px");
-    expect(group.buttons[2].element.style.paddingLeft).toBe("8.5px");
-    document.dispatchEvent(new dom.window.Event("pointerup"));
-    expect(group.buttons[1].element.style.width).toBe("");
-    expect(group.buttons[0].element.style.width).toBe("");
-    expect(group.buttons[0].element.style.paddingRight).toBe("");
+    group.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    pointer(group.buttons[1].element, "pointerdown");
+    expect(endpoint(group.buttons[1].element)?.width).toBe("115px");
+    expect(endpoint(group.buttons[0].element)?.width).toBe("92.5px");
+    expect(endpoint(group.buttons[0].element)?.paddingRight).toBe("8.5px");
+    expect(endpoint(group.buttons[2].element)?.width).toBe("92.5px");
+    expect(endpoint(group.buttons[2].element)?.paddingLeft).toBe("8.5px");
+    pointer(document, "pointerup");
+    expect(endpoints.get(group.buttons[1].element)?.[0].width).toBe("115px");
+    expect(endpoint(group.buttons[1].element)?.width).toBe("100px");
+    expect(endpoint(group.buttons[0].element)?.width).toBe("100px");
+    expect(endpoint(group.buttons[0].element)?.paddingRight).toBe("16px");
+    group.destroy();
   });
 
   it("a neighbour gives no more than its facing padding; an end button takes all its growth from one side", () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
-    group.buttons.forEach((b) => {
-      b.element.getBoundingClientRect = () => ({ width: 100, height: 40 } as DOMRect);
-      b.element.style.padding = "0 4px";
-    });
-    group.buttons[0].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
+    group.buttons.forEach((b) => motionButton(b.element, 100, 4));
+    pointer(group.buttons[0].element, "pointerdown");
     // 15% of 100 is 15, but the neighbour's facing padding is 4: it gives the
     // padding and no more, so its label never clips, and the pressed button
     // grows by what it actually got
-    expect(group.buttons[1].element.style.width).toBe("96px");
-    expect(group.buttons[1].element.style.paddingLeft).toBe("0px");
-    expect(group.buttons[0].element.style.width).toBe("104px");
-    document.dispatchEvent(new dom.window.Event("pointerup"));
+    expect(endpoint(group.buttons[1].element)?.width).toBe("96px");
+    expect(endpoint(group.buttons[1].element)?.paddingLeft).toBe("0px");
+    expect(endpoint(group.buttons[0].element)?.width).toBe("104px");
+    pointer(document, "pointerup");
   });
 
   it("at each size a neighbour gives up to that size's facing padding", () => {
@@ -757,16 +779,13 @@ describe("Button group selection (Material 3 kinds)", () => {
     for (const [size, padding, limit, facingAfter] of sizes) {
       const group = createButtonGroup({ size, buttons: [{ text: "A" }, { text: "B" }] });
       document.body.appendChild(group.element);
-      group.buttons.forEach((b) => {
-        b.element.getBoundingClientRect = () => ({ width: 100, height: 40 } as DOMRect);
-        b.element.style.padding = `0 ${padding}px`;
-      });
-      group.buttons[1].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
-      expect(group.buttons[0].element.style.width).toBe(`${100 - limit}px`);
-      expect(group.buttons[0].element.style.paddingRight).toBe(facingAfter);
-      expect(group.buttons[1].element.style.width).toBe(`${100 + limit}px`);
-      document.dispatchEvent(new dom.window.Event("pointerup"));
-      group.element.remove();
+      group.buttons.forEach((b) => motionButton(b.element, 100, padding));
+      pointer(group.buttons[1].element, "pointerdown");
+      expect(endpoint(group.buttons[0].element)?.width).toBe(`${100 - limit}px`);
+      expect(endpoint(group.buttons[0].element)?.paddingRight).toBe(facingAfter);
+      expect(endpoint(group.buttons[1].element)?.width).toBe(`${100 + limit}px`);
+      pointer(document, "pointerup");
+      group.destroy();
     }
   });
 
@@ -774,18 +793,15 @@ describe("Button group selection (Material 3 kinds)", () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.element.style.direction = "rtl";
-    group.buttons.forEach((b) => {
-      b.element.getBoundingClientRect = () => ({ width: 100, height: 40 } as DOMRect);
-      b.element.style.padding = "0 16px";
-    });
-    group.buttons[1].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
+    group.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    pointer(group.buttons[1].element, "pointerdown");
     // 15% of 100 is 15, under the 16dp padding: the neighbour's left side,
     // the one facing the pressed button in rtl, gives it up; the right side
     // is untouched
-    expect(group.buttons[0].element.style.width).toBe("85px");
-    expect(group.buttons[0].element.style.paddingLeft).toBe("1px");
-    expect(group.buttons[0].element.style.paddingRight).toBe("16px");
-    document.dispatchEvent(new dom.window.Event("pointerup"));
+    expect(endpoint(group.buttons[0].element)?.width).toBe("85px");
+    expect(endpoint(group.buttons[0].element)?.paddingLeft).toBe("1px");
+    expect(endpoint(group.buttons[0].element)?.paddingRight).toBe("16px");
+    pointer(document, "pointerup");
   });
 
   it("icon buttons, which have no padding, still make room for a pressed neighbour", () => {
@@ -798,48 +814,46 @@ describe("Button group selection (Material 3 kinds)", () => {
       ],
     });
     document.body.appendChild(group.element);
-    group.buttons.forEach((b) => {
-      b.element.getBoundingClientRect = () => ({ width: 40, height: 40 } as DOMRect);
-      // the icon button stylesheet gives no padding; JSDOM does not load it
-      b.element.style.padding = "0px";
-    });
+    group.buttons.forEach((b) => motionButton(b.element, 40, 0));
     // the end button takes 15% of 40 from its only neighbour
-    group.buttons[2].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
-    expect(group.buttons[2].element.style.width).toBe("46px");
-    expect(group.buttons[1].element.style.width).toBe("34px");
+    pointer(group.buttons[2].element, "pointerdown");
+    expect(endpoint(group.buttons[2].element)?.width).toBe("46px");
+    expect(endpoint(group.buttons[1].element)?.width).toBe("34px");
     // no padding to give: the group leaves it as the stylesheet set it
-    expect(group.buttons[1].element.style.paddingRight).toBe("0px");
-    document.dispatchEvent(new dom.window.Event("pointerup"));
+    expect(endpoint(group.buttons[1].element)?.paddingRight).toBe("0px");
+    pointer(document, "pointerup");
     // a middle button shares its growth between both neighbours
-    group.buttons[1].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
-    expect(group.buttons[1].element.style.width).toBe("46px");
-    expect(group.buttons[0].element.style.width).toBe("37px");
-    expect(group.buttons[2].element.style.width).toBe("37px");
-    document.dispatchEvent(new dom.window.Event("pointerup"));
-    expect(group.buttons.map((b) => b.element.style.width)).toEqual(["", "", ""]);
+    pointer(group.buttons[1].element, "pointerdown");
+    expect(endpoint(group.buttons[1].element)?.width).toBe("46px");
+    expect(endpoint(group.buttons[0].element)?.width).toBe("37px");
+    expect(endpoint(group.buttons[2].element)?.width).toBe("37px");
+    pointer(document, "pointerup");
+    expect(group.buttons.map((b) => endpoint(b.element)?.width)).toEqual(["40px", "40px", "40px"]);
+    group.destroy();
   });
 
   it("a neighbour gives up no more than the 24dp compression limit", () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
-    group.buttons.forEach((b) => {
-      b.element.getBoundingClientRect = () => ({ width: 200, height: 40 } as DOMRect);
-      b.element.style.padding = "0 30px";
-    });
-    group.buttons[0].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
+    group.buttons.forEach((b) => motionButton(b.element, 200, 30));
+    pointer(group.buttons[0].element, "pointerdown");
     // 15% of 200 would be 30
-    expect(group.buttons[1].element.style.width).toBe("176px");
-    expect(group.buttons[1].element.style.paddingLeft).toBe("6px");
-    expect(group.buttons[0].element.style.width).toBe("224px");
-    document.dispatchEvent(new dom.window.Event("pointerup"));
+    expect(endpoint(group.buttons[1].element)?.width).toBe("176px");
+    expect(endpoint(group.buttons[1].element)?.paddingLeft).toBe("6px");
+    expect(endpoint(group.buttons[0].element)?.width).toBe("224px");
+    pointer(document, "pointerup");
   });
 
   it("connected groups and expandedRatio 0 do not change widths on press", () => {
     const connected = createButtonGroup({ kind: "connected", buttons: [{ text: "A" }, { text: "B" }] });
-    connected.buttons[0].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
-    expect(connected.buttons[0].element.style.width).toBe("");
+    document.body.append(connected.element);
+    connected.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    pointer(connected.buttons[0].element, "pointerdown");
+    expect(endpoint(connected.buttons[0].element)).toBeUndefined();
     const still = createButtonGroup({ expandedRatio: 0, buttons: [{ text: "A" }, { text: "B" }] });
-    still.buttons[0].element.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
-    expect(still.buttons[0].element.style.width).toBe("");
+    document.body.append(still.element);
+    still.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    pointer(still.buttons[0].element, "pointerdown");
+    expect(endpoint(still.buttons[0].element)).toBeUndefined();
   });
 });
