@@ -19,7 +19,7 @@ const html = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="
 <script type="module">
 import { createCarousel } from "/carousel.js";
 const mount = document.querySelector("#mount");
-let carousel, root, strip, items, changes, requests, trusted, cancelled, hold, timers;
+let carousel, root, strip, items, changes, requests, destinations, trusted, cancelled, hold, timers;
 const verticalStrip = () => strip.scrollHeight > strip.clientHeight && strip.scrollWidth === strip.clientWidth;
 const snapOffset = index => {
   const marker = strip.querySelectorAll(".mtrl-carousel__snap")[index];
@@ -64,11 +64,12 @@ window.fixture = {
     (shadow ? root : host).append(carousel.element);
     strip = carousel.element.querySelector(".mtrl-carousel__scroller");
     items = carousel.slides.getElements();
-    changes = []; requests = []; trusted = []; cancelled = []; hold = false; timers = new Set();
+    changes = []; requests = []; destinations = []; trusted = []; cancelled = []; hold = false; timers = new Set();
     carousel.on("change", ({value}) => changes.push(value));
     const nativeScroll = strip.scrollTo;
     strip.scrollTo = function(options) {
       requests.push(options.behavior);
+      destinations.push(Math.abs(options.left ?? options.top ?? 0));
       if (!hold || options.behavior !== "smooth") nativeScroll.call(this, options);
     };
     strip.addEventListener("keydown", event => {
@@ -83,8 +84,8 @@ window.fixture = {
     const box = strip.getBoundingClientRect();
     const rect = item?.getBoundingClientRect();
     const focused = items.findIndex(slide => slide.contains(active));
-    return {selected:carousel.getValue(), focused, outside:document.activeElement?.id,
-      visible:active?.matches(":focus-visible"), changes:[...changes], requests:[...requests],
+    return {selected:carousel.getValue(), focused, inCarousel:strip.contains(active), outside:document.activeElement?.id,
+      visible:active?.matches(":focus-visible"), changes:[...changes], requests:[...requests], destinations:[...destinations],
       trusted:[...trusted], cancelled:[...cancelled], offset:Math.abs(strip.scrollLeft) + strip.scrollTop,
       destination:snapOffset(index), timers:timers.size,
       hidden:item ? getComputedStyle(item).visibility === "hidden" : false,
@@ -93,7 +94,7 @@ window.fixture = {
   },
   focus(index) { items[index].focus({preventScroll:true}); },
   field() { const field = items[8].querySelector("input"); field.focus(); field.setSelectionRange(1,1); },
-  reset() { changes.length = 0; requests.length = 0; trusted.length = 0; cancelled.length = 0; },
+  reset() { changes.length = 0; requests.length = 0; destinations.length = 0; trusted.length = 0; cancelled.length = 0; },
   go(index) { carousel.goTo(index); },
   snap(index) {
     const position = snapOffset(index);
@@ -153,10 +154,12 @@ interface Mount {
 interface State {
   selected: number;
   focused: number;
+  inCarousel: boolean;
   outside: string;
   visible: boolean;
   changes: number[];
   requests: string[];
+  destinations: number[];
   trusted: boolean[];
   cancelled: boolean[];
   offset: number;
@@ -369,10 +372,20 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
   });
   await check("removing the last slide clears pending immediately", async page => {
     await controlled(page, { variant: "uncontained", count: 1, start: 0, width: 200 });
-    await page.evaluate(() => { window.fixture.scrollStart(); window.fixture.go(0); });
-    assert.equal((await read(page)).timers, 1, "the only slide is wider than the viewport and its snap is pending");
-    await page.evaluate(() => window.fixture.remove());
-    assert.equal((await read(page)).timers, 0);
+    await page.evaluate(() => window.fixture.scrollStart());
+    await page.waitForFunction(() => {
+      const state = window.fixture.state(0);
+      return state.offset === 0 && state.destination! > 1;
+    });
+    const [before, after] = await page.evaluate(() => {
+      const fixture = window.fixture;
+      fixture.go(0);
+      const before = fixture.state(0).timers;
+      fixture.remove();
+      return [before, fixture.state().timers];
+    });
+    assert.equal(before, 1, "the only slide is wider than the viewport and its snap is pending");
+    assert.equal(after, 0);
   });
   await check("a detached stalled request releases on idle", async page => {
     await controlled(page);
@@ -392,6 +405,65 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
       assert.deepEqual((await read(page)).changes, [29]);
     });
   }
+
+  const enterByTab = async (page: Page) => {
+    await page.locator("#before").focus();
+    await page.evaluate(() => window.fixture.reset());
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const state = await read(page);
+    assert.ok(state.focused >= 0);
+    assert.equal(state.selected, state.focused);
+    return state.focused;
+  };
+  for (const variant of ["hero", "hero-center"]) {
+    await check(`Tab aligns focus and visible slide in ${variant}`, async page => {
+      await mount(page, { variant });
+      const focused = await enterByTab(page);
+      try {
+        await page.waitForFunction(focused => {
+          const state = window.fixture.state(focused);
+          return state.intersects && Math.abs(state.offset - state.destination!) < 1;
+        }, focused, { timeout: 3500 });
+      } catch {
+        assert.fail(`focused slide ${focused} never reached its snap: ${JSON.stringify(await read(page, focused))}`);
+      }
+      const state = await read(page, focused);
+      assert.equal(state.focused, focused);
+      assert.equal(state.selected, focused);
+      assert.equal(state.changes.filter(value => value === focused).length, 1);
+      const requests = state.destinations.filter(offset => Math.abs(offset - state.destination!) < 1);
+      assert.ok(requests.length >= 1 && requests.length <= 2, "one request and at most one correction");
+    });
+  }
+  await check("Tab leaving the carousel cancels its correction before quiet", async page => {
+    await page.clock.install();
+    await mount(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    await enterByTab(page);
+    for (let steps = 0; steps < 4 && (await read(page)).inCarousel; steps++) {
+      await page.keyboard.press("Shift+Tab");
+    }
+    const before = await read(page);
+    assert.equal(before.inCarousel, false, "trusted Shift+Tab leaves the carousel");
+    await page.clock.runFor(500);
+    const after = await read(page);
+    assert.equal(after.inCarousel, false);
+    assert.equal(after.outside, before.outside);
+    assert.deepEqual(after.destinations, before.destinations);
+  });
+  await check("Tab correction yields to a subsequent public goTo", async page => {
+    await mount(page);
+    await enterByTab(page);
+    await page.evaluate(() => window.fixture.go(12));
+    await page.waitForFunction(() => {
+      const state = window.fixture.state(12);
+      return state.intersects && Math.abs(state.offset - state.destination!) < 1;
+    }, { }, { timeout: 3500 });
+    const state = await read(page, 12);
+    assert.equal(state.selected, 12);
+    assert.equal(state.destinations.at(-1), state.destination);
+  });
   console.log(`${engine}: ${passed} cases passed`);
 };
 
@@ -404,3 +476,4 @@ try {
   }
 } finally { server.stop(true); }
 assert.equal(failures, 0, "carousel keyboard regressions");
+console.log("Carousel keyboard focus check passed.");

@@ -41,7 +41,7 @@ export const GROUPS: readonly Group[] = [
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "split-button:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "carousel-keyboard:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "split-button:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
@@ -103,6 +103,7 @@ export const GROUPS: readonly Group[] = [
  */
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
+  "carousel-keyboard:check": ["carousel"],
   "carousel-reference:check": ["carousel"],
   "button-group-pressed-corner:check": ["button-group"],
   "button-group-coupled:check": ["button-group"],

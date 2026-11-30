@@ -39,6 +39,8 @@ const FLING_VELOCITY = 0.4;
 const DRAG_THRESHOLD = 4;
 /** 120 ms of quiet separates gestures while retaining a continuous momentum tail. */
 const WHEEL_QUIET = 120;
+/** Wait for the browser's own focus scroll (including its snap) to finish. */
+const FOCUS_SCROLL_QUIET = 120;
 /** A fresh wheel gesture still lands on a snap its destination has passed by less than this. */
 const WHEEL_SNAP_REACH = 1;
 
@@ -164,6 +166,8 @@ export const withScroll = (config: CarouselConfig) =>
     let pendingTimer = 0;
     let keyboardFocusTarget: HTMLElement | null = null;
     let navigationEpoch = 0;
+    let focusScrollTarget: HTMLElement | null = null;
+    let focusScrollTimer = 0;
     const clearPending = (): void => {
       pending = null;
       window.clearTimeout(pendingTimer);
@@ -457,7 +461,10 @@ export const withScroll = (config: CarouselConfig) =>
         emitChange();
       }
     };
-    const handleScroll = (): void => { layout(); };
+    const handleScroll = (): void => {
+      layout();
+      if (focusScrollTarget) waitForFocusScroll();
+    };
 
     const rebuild = (): void => {
       stopWheel();
@@ -472,6 +479,7 @@ export const withScroll = (config: CarouselConfig) =>
     // ── Navigation ──────────────────────────────────────────────
 
     const goTo = (index: number): void => {
+      cancelFocusScroll();
       navigationEpoch++;
       stopWheel();
       if (!count) return;
@@ -502,6 +510,23 @@ export const withScroll = (config: CarouselConfig) =>
     const indexOf = (target: EventTarget | null): number => {
       const item = (target as HTMLElement | null)?.closest?.(itemSelector) as HTMLElement | null;
       return item ? slideElements.indexOf(item) : -1;
+    };
+
+    const cancelFocusScroll = (): void => {
+      if (!focusScrollTarget) return;
+      focusScrollTarget = null;
+      window.clearTimeout(focusScrollTimer);
+    };
+    const waitForFocusScroll = (): void => {
+      window.clearTimeout(focusScrollTimer);
+      focusScrollTimer = window.setTimeout(() => {
+        const slide = focusScrollTarget;
+        focusScrollTarget = null;
+        if (!slide || !scroller.isConnected || !slide.contains(activeElement())) return;
+        const index = slideElements.indexOf(slide);
+        const position = scrollPosition();
+        if (index >= 0 && Math.abs(position - (snapPositions[index] ?? position)) >= 1) goTo(index);
+      }, FOCUS_SCROLL_QUIET);
     };
 
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -565,10 +590,23 @@ export const withScroll = (config: CarouselConfig) =>
         return;
       }
       const index = indexOf(e.target);
-      if (index >= 0 && index !== currentIndex) goTo(index);
+      if (index < 0) return;
+      const slide = slideElements[index]!;
+      if (index !== currentIndex) {
+        const epoch = navigationEpoch + 1;
+        goTo(index);
+        if (navigationEpoch !== epoch || !slide.contains(activeElement())) return;
+        // Native Tab can replace the smooth scroll started in focus-in.
+        // Keep its focused node, then correct the position at most once.
+        focusScrollTarget = slide;
+      }
+      if (focusScrollTarget === slide) waitForFocusScroll();
     };
     const handleFocusOut = (e: FocusEvent): void => {
-      if (indexOf(e.target) !== indexOf(e.relatedTarget)) layout(false);
+      if (indexOf(e.target) !== indexOf(e.relatedTarget)) {
+        cancelFocusScroll();
+        layout(false);
+      }
     };
 
     // ── Mouse drag (touch and trackpad scroll natively) ─────────
@@ -603,6 +641,7 @@ export const withScroll = (config: CarouselConfig) =>
     };
 
     const handlePointerDown = (e: PointerEvent): void => {
+      cancelFocusScroll();
       stopWheel();
       clearPending();
       ignorePointerFocus = false;
@@ -784,11 +823,14 @@ export const withScroll = (config: CarouselConfig) =>
       else wheelFrame = window.requestAnimationFrame(glide);
     };
     const handleTouchStart = (): void => {
+      cancelFocusScroll();
       stopWheel();
       clearPending();
     };
     const handleNativeWheel = (e: WheelEvent): void => {
-      if (!e.ctrlKey) clearPending();
+      if (e.ctrlKey) return;
+      cancelFocusScroll();
+      clearPending();
     };
     const handleWheel = (e: WheelEvent): void => {
       if (e.ctrlKey || dragging || !strategy) return;
@@ -802,6 +844,7 @@ export const withScroll = (config: CarouselConfig) =>
       // Use the physical range: a smooth navigation may still be travelling.
       if (direction < 0 ? position <= 1 : position >= end - 1) return;
       e.preventDefault();
+      cancelFocusScroll();
       if (direction !== wheelDirection) stopWheel();
       const fresh = e.timeStamp - lastWheel >= WHEEL_QUIET || direction !== wheelDirection;
       if (fresh) {
@@ -931,6 +974,7 @@ export const withScroll = (config: CarouselConfig) =>
       resizeObserver?.disconnect();
       directionObserver?.disconnect();
       reduceMotion?.removeEventListener?.("change", rebuild);
+      cancelFocusScroll();
       clearPending();
       scroller.removeEventListener("scroll", handleScroll);
       scroller.removeEventListener("wheel", handleNativeWheel);

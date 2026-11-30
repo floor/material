@@ -237,8 +237,8 @@ scenario(edge, {
 const keyboard = section(main, "Keyboard focus");
 scenario(keyboard, {
   title: "Home and End across 30 slides",
-  lookFor: "Press End from the middle of the carousel. Watch the focus ring and the reported slide, then press Home.",
-  expected: "Each key scrolls to the destination and reports it once. Tab after arrival enters the focused slide's link.",
+  lookFor: "Press End from slide 9, then Home. For Tab, reset the scenario, focus the button before the carousel without activating it, and press Tab twice.",
+  expected: "Home and End scroll to the destination and report it once. After two Tabs the slide with focus comes into view.",
   mount: (body) => {
     const start = document.createElement("button");
     start.textContent = "Focus slide 9";
