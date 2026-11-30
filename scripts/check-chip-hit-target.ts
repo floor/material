@@ -58,6 +58,20 @@ try {
               }
 
               await reset();
+              const lane = await chips.first().evaluate((chip, dir) => {
+                const root = chip.getRootNode() as Document | ShadowRoot;
+                const label = chip.querySelector(".mtrl-chip__label")!.getBoundingClientRect();
+                const remove = chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
+                const edge = dir === "rtl" ? label.left : label.right;
+                const step = dir === "rtl" ? -1 : 1;
+                const y = label.top + label.height / 2;
+                const hitsRemove = (offset: number) => remove.contains(root.elementFromPoint(edge + step * offset, y));
+                return { padding: hitsRemove(3), start: hitsRemove(5), end: hitsRemove(33), outside: hitsRemove(35) };
+              }, dir);
+              if (lane.padding || !lane.start || !lane.end || lane.outside) {
+                failures.push(`${label}: the 30px remove lane starts 4px after the label: ${JSON.stringify(lane)}`);
+              }
+
               const rows = await demo.evaluate(article => {
                 const selectors = ".mtrl-chip__action, .mtrl-chip__remove, .mtrl-chip__trailing-action";
                 const inner = article.querySelector("m-chips")?.shadowRoot;
