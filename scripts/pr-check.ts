@@ -2,8 +2,8 @@
 // scripts/pr-check.ts
 //
 // Runs the pre-push verification list in fail-fast order, printing the head
-// commit and working-tree cleanliness at the start and the end together with
-// each executed step's exit code.
+// commit, the merge-base commit and its date, and working-tree cleanliness at
+// the start and the end together with each executed step's exit code.
 
 export interface PrCheckStep {
   name: string;
@@ -29,10 +29,16 @@ export const PR_CHECK_STEPS: readonly PrCheckStep[] = [
 ];
 
 export const DEFAULT_TARGET_REF = "origin/main";
+export const MAX_BASE_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 export interface TreeState {
   commit: string;
   clean: boolean;
+}
+
+export interface BaseInfo {
+  sha: string;
+  date: string;
 }
 
 export interface StepExecutionResult {
@@ -51,6 +57,7 @@ export interface PrCheckResult {
   end: TreeState;
   targetRef: string;
   mergeBase?: string;
+  baseDate?: string;
   light: boolean;
   steps: StepRecord[];
   failedStep?: string;
@@ -65,7 +72,7 @@ export interface PrCheckOptions {
   light?: boolean;
   steps?: readonly PrCheckStep[];
   readTree?: (cwd: string) => Promise<TreeState>;
-  resolveBase?: (cwd: string, targetRef: string, env: Record<string, string | undefined>) => Promise<string>;
+  resolveBase?: (cwd: string, targetRef: string, env: Record<string, string | undefined>) => Promise<string | BaseInfo>;
   readChangedPaths?: (cwd: string, mergeBase: string) => Promise<string[]>;
   runStep?: (step: PrCheckStep, options: { cwd: string; env: Record<string, string | undefined> }) => Promise<StepExecutionResult>;
   onOutput?: (chunk: string) => void;
@@ -106,16 +113,24 @@ export const readTreeState = async (cwd = process.cwd()): Promise<TreeState> => 
 const shortBranchName = (ref: string): string =>
   ref.replace(/^refs\/remotes\/origin\/|^refs\/heads\/|^origin\//, "");
 
+const remoteSpec = (ref: string): { remote: string; branch: string } | undefined => {
+  const remotesMatch = /^refs\/remotes\/([^/]+)\/(.+)$/.exec(ref);
+  if (remotesMatch) return { remote: remotesMatch[1]!, branch: remotesMatch[2]! };
+  const slashMatch = /^(origin)\/(.+)$/.exec(ref);
+  if (slashMatch) return { remote: slashMatch[1]!, branch: slashMatch[2]! };
+  return undefined;
+};
+
 const isForbiddenHeadTarget = (ref: string): boolean => {
   const trimmed = ref.trim();
   return !trimmed || trimmed === "@" || /^HEAD(?:[~^:].*)?$/i.test(trimmed);
 };
 
-export const resolveMergeBase = async (
+export const resolveMergeBaseInfo = async (
   cwd = process.cwd(),
   targetRef = DEFAULT_TARGET_REF,
   env: Record<string, string | undefined> = process.env,
-): Promise<string> => {
+): Promise<BaseInfo> => {
   if (isForbiddenHeadTarget(targetRef)) {
     throw new Error(`target ref '${targetRef}' may not be HEAD`);
   }
@@ -136,6 +151,22 @@ export const resolveMergeBase = async (
     }
   }
 
+  const remote = remoteSpec(targetRef);
+  if (remote) {
+    const remoteUrl = await runGit(["remote", "get-url", remote.remote], cwd);
+    if (remoteUrl.code === 0 && remoteUrl.stdout) {
+      const fetchRes = await runGit(
+        ["fetch", "--quiet", remote.remote, `+refs/heads/${remote.branch}:refs/remotes/${remote.remote}/${remote.branch}`],
+        cwd,
+      );
+      if (fetchRes.code !== 0) {
+        throw new Error(
+          `target ref '${targetRef}' cannot be fetched from ${remote.remote}: ${fetchRes.stderr || "fetch failed"}`,
+        );
+      }
+    }
+  }
+
   const targetCommit = await runGit(["rev-parse", "--verify", "--quiet", `${targetRef}^{commit}`], cwd);
   if (targetCommit.code !== 0 || !targetCommit.stdout) {
     throw new Error(`target ref '${targetRef}' cannot be resolved to a commit`);
@@ -146,8 +177,41 @@ export const resolveMergeBase = async (
     throw new Error(`cannot compute merge base between HEAD and '${targetRef}'`);
   }
 
-  return mergeBase.stdout;
+  const ancestor = await runGit(["merge-base", "--is-ancestor", mergeBase.stdout, "HEAD"], cwd);
+  if (ancestor.code !== 0) {
+    throw new Error(`merge base ${mergeBase.stdout} is not an ancestor of HEAD`);
+  }
+
+  const [baseMeta, headMeta] = await Promise.all([
+    runGit(["show", "-s", "--format=%ct%n%cI", mergeBase.stdout], cwd),
+    runGit(["show", "-s", "--format=%ct%n%cI", "HEAD"], cwd),
+  ]);
+  if (baseMeta.code !== 0 || headMeta.code !== 0) {
+    throw new Error(`cannot read commit dates for ${mergeBase.stdout} and HEAD`);
+  }
+  const [baseEpochRaw, baseDateRaw] = baseMeta.stdout.split(/\r?\n/);
+  const [headEpochRaw, headDateRaw] = headMeta.stdout.split(/\r?\n/);
+  const baseEpoch = Number(baseEpochRaw);
+  const headEpoch = Number(headEpochRaw);
+  const baseDate = (baseDateRaw ?? "").trim();
+  const headDate = (headDateRaw ?? "").trim();
+  if (!Number.isFinite(baseEpoch) || !Number.isFinite(headEpoch) || !baseDate) {
+    throw new Error(`invalid commit timestamp for ${mergeBase.stdout}`);
+  }
+  if (headEpoch - baseEpoch > MAX_BASE_AGE_SECONDS) {
+    throw new Error(
+      `merge base ${mergeBase.stdout} (${baseDate}) is not an ancestor within the last 30 days of HEAD (${headDate})`,
+    );
+  }
+
+  return { sha: mergeBase.stdout, date: baseDate };
 };
+
+export const resolveMergeBase = async (
+  cwd = process.cwd(),
+  targetRef = DEFAULT_TARGET_REF,
+  env: Record<string, string | undefined> = process.env,
+): Promise<string> => (await resolveMergeBaseInfo(cwd, targetRef, env)).sha;
 
 export const parseChangedPaths = (raw: string): string[] => {
   const fields = raw.split("\0");
@@ -250,7 +314,7 @@ export const runPrCheck = async (options: PrCheckOptions = {}): Promise<PrCheckR
   const light = Boolean(options.light);
   const targetRef = options.base ?? DEFAULT_TARGET_REF;
   const readTree = options.readTree ?? readTreeState;
-  const resolveBase = options.resolveBase ?? resolveMergeBase;
+  const resolveBase = options.resolveBase ?? resolveMergeBaseInfo;
   const readChangedPaths = options.readChangedPaths ?? readChangedPathsFromGit;
   const executeStep = options.runStep ?? defaultRunStep;
   const lines: string[] = [];
@@ -261,13 +325,20 @@ export const runPrCheck = async (options: PrCheckOptions = {}): Promise<PrCheckR
 
   const start = await readTree(cwd);
   let mergeBase: string | undefined;
+  let baseDate: string | undefined;
   let preflightFailure: string | undefined;
 
   if (!start.clean) {
     preflightFailure = "working tree is dirty";
   } else {
     try {
-      mergeBase = await resolveBase(cwd, targetRef, baseEnv);
+      const resolved = await resolveBase(cwd, targetRef, baseEnv);
+      if (typeof resolved === "string") {
+        mergeBase = resolved;
+      } else {
+        mergeBase = resolved.sha;
+        baseDate = resolved.date;
+      }
     } catch (error) {
       preflightFailure = error instanceof Error ? error.message : String(error);
     }
@@ -285,7 +356,10 @@ export const runPrCheck = async (options: PrCheckOptions = {}): Promise<PrCheckR
     }
   }
 
-  const baseNote = mergeBase ? ` (target=${targetRef}, CHANGELOG_BASE=${mergeBase})` : ` (target=${targetRef})`;
+  const dateSuffix = baseDate ? `, base_date=${baseDate}` : "";
+  const baseNote = mergeBase
+    ? ` (target=${targetRef}, CHANGELOG_BASE=${mergeBase}${dateSuffix})`
+    : ` (target=${targetRef})`;
   emit(`pr:check start: ${formatTree(start)}${light ? " --light" : ""}${baseNote}\n`);
 
   const records: StepRecord[] = [];
@@ -343,6 +417,7 @@ export const runPrCheck = async (options: PrCheckOptions = {}): Promise<PrCheckR
     end,
     targetRef,
     mergeBase,
+    baseDate,
     light,
     steps: records,
     failedStep,

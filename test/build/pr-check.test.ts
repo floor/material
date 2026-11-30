@@ -14,6 +14,7 @@ import {
   parseCliArgs,
   readTreeState,
   resolveMergeBase,
+  resolveMergeBaseInfo,
   runPrCheck,
   stepsFor,
   type PrCheckStep,
@@ -296,7 +297,39 @@ describe("pr:check git integration and CLI process", () => {
 
     // --base origin/next works when origin/next exists.
     git(["update-ref", "refs/remotes/origin/next", baseSha], dir);
-    expect(await resolveMergeBase(dir, "origin/next", {})).toBe(baseSha);
+    const info = await resolveMergeBaseInfo(dir, "origin/next", {});
+    expect(info.sha).toBe(baseSha);
+    expect(info.date).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    // Fails when merge base is more than 30 days older than HEAD.
+    const oldDir = await mkdtemp(join(tmpdir(), "pr-check-old-base-"));
+    dirs.push(oldDir);
+    git(["init", "-b", "main"], oldDir);
+    git(["config", "user.name", "Test"], oldDir);
+    git(["config", "user.email", "test@example.com"], oldDir);
+    await writeFile(join(oldDir, "README.md"), "# Old\n");
+    git(["add", "README.md"], oldDir);
+    Bun.spawnSync(["git", "commit", "-m", "old base"], {
+      cwd: oldDir,
+      env: { ...process.env, GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z" },
+    });
+    const oldBaseSha = git(["rev-parse", "HEAD"], oldDir);
+    git(["update-ref", "refs/remotes/origin/main", oldBaseSha], oldDir);
+    await writeFile(join(oldDir, "README.md"), "# New\n");
+    git(["add", "README.md"], oldDir);
+    Bun.spawnSync(["git", "commit", "-m", "new head"], {
+      cwd: oldDir,
+      env: { ...process.env, GIT_AUTHOR_DATE: "2026-03-15T00:00:00Z", GIT_COMMITTER_DATE: "2026-03-15T00:00:00Z" },
+    });
+    await expect(resolveMergeBaseInfo(oldDir, "origin/main", {})).rejects.toThrow(
+      "not an ancestor within the last 30 days of HEAD",
+    );
+
+    // Fails when remote origin is configured to an unreachable URL and cannot be fetched.
+    git(["remote", "add", "origin", join(oldDir, "nonexistent-remote.git")], oldDir);
+    await expect(resolveMergeBaseInfo(oldDir, "origin/main", {})).rejects.toThrow(
+      "target ref 'origin/main' cannot be fetched from origin",
+    );
 
     // Even with status.showUntrackedFiles=no, an untracked file marks the tree dirty.
     git(["config", "status.showUntrackedFiles", "no"], dir);
@@ -343,7 +376,7 @@ describe("pr:check git integration and CLI process", () => {
     const cleanRun = Bun.spawnSync(["bun", SCRIPT_PATH], { cwd: dir, stdout: "pipe", stderr: "pipe" });
     const cleanOut = `${cleanRun.stdout.toString()}${cleanRun.stderr.toString()}`;
     expect(cleanRun.exitCode).toBe(3);
-    expect(cleanOut).toContain(`pr:check start: commit ${headSha} (tree: clean) (target=origin/main, CHANGELOG_BASE=${baseSha})`);
+    expect(cleanOut).toContain(`pr:check start: commit ${headSha} (tree: clean) (target=origin/main, CHANGELOG_BASE=${baseSha}, base_date=`);
     expect(cleanOut).toContain("ts:check passed");
     expect(cleanOut).toContain("lint failed on line 4");
     expect(cleanOut).not.toContain("should not run");
