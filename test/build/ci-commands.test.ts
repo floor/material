@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { GROUPS } from "../../scripts/ci-checks";
 
-// What CI runs on every pull request. The jobs can be split, merged or reordered
+// What CI runs across its events. The jobs can be split, merged or reordered
 // to make a run faster, and this list must come out the same: a check that moves
 // stays in it, a check that is dropped fails here. Adding a check to CI adds it
 // to this list in the same change.
@@ -35,6 +35,8 @@ const COMMANDS = [
   "menu-visible-startup:check", "menu-dense-padding:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-group-coupled:check",
   "forced-colors-edges:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
+  // On the nightly run only.
+  "matrix:determinism",
 ];
 
 interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
@@ -129,6 +131,11 @@ describe("CI (.github/workflows/ci.yml)", () => {
       // Reads the changes job's outputs, and still runs when that job failed and the build did not.
       package: "${{ !cancelled() && needs.build.result == 'success' }}",
     };
+    const stepFilters: Record<string, string> = {
+      "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
+      "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
+    };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
       const steps = job.steps.filter(step => commandsOf(job, step).length);
@@ -139,9 +146,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
       if (job["continue-on-error"] !== undefined) loose.push(`${name}: continue-on-error`);
       for (const step of steps) {
         const command = commandsOf(job, step).join(" ");
-        // The one step with a filter of its own: it runs on a release candidate.
-        const declared = command === "combined-stylesheet-pins:check" && step.if === "steps.release.outputs.candidate == 'true'";
-        if (step.if !== undefined && !declared) loose.push(`${name} (${command}): if`);
+        const expected = stepFilters[`${name}:${step.name}`] ?? stepFilters[`${name}:${command}`];
+        if (step.if !== expected) loose.push(`${name} (${step.name ?? command}): if`);
         if (step["continue-on-error"] !== undefined) loose.push(`${name} (${command}): continue-on-error`);
       }
     }
