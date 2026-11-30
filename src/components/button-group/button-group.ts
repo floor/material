@@ -204,7 +204,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       if (selected) selectedValues.add(value);
       else selectedValues.delete(value);
       applySelectedState(target, selected);
-      pressMotion?.refreshContent();
+      if (baseConfig.labels === "selected") pressMotion?.cancel();
       if (button) emitChange(button, originalEvent);
       return true;
     };
@@ -388,8 +388,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setVariant(variant: ButtonGroupVariant) {
+        if (variant !== currentVariant) pressMotion?.cancel();
         updateVariant(variant);
-        pressMotion?.refreshContent();
         return this;
       },
 
@@ -407,8 +407,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setDensity(density: ButtonGroupDensity) {
+        if (density !== currentDensity) pressMotion?.cancel();
         updateDensity(density);
-        pressMotion?.refreshContent();
         return this;
       },
 

@@ -47,15 +47,12 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   const view = document.defaultView;
   const pointers = new Map<number, number>();
   const pressing = `${prefix}-button-group--pressing`;
-  let twin: HTMLElement | undefined;
   let neutral: Neutral[] = [];
   let motion: Motion | undefined;
   let resize: ResizeObserver | undefined;
   let mutation: MutationObserver | undefined;
-  let constrained = false;
 
-  const slot = () => group.parentElement ?? shadowHost(group.getRootNode()) as HTMLElement | null;
-  const measure = (nodes: HTMLElement[]): Neutral[] => nodes.map(button => {
+  const measure = (): Neutral[] => buttons.map(button => {
     const style = view!.getComputedStyle(button);
     const zoom = effectiveZoom(button);
     const width = button.getBoundingClientRect().width / zoom;
@@ -80,8 +77,8 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     resize = undefined;
     mutation?.disconnect();
     mutation = undefined;
-    twin?.remove();
-    twin = undefined;
+    document.fonts?.removeEventListener("loading", cancel);
+    document.fonts?.removeEventListener("loadingdone", cancel);
     group.classList.remove(pressing);
     neutral = [];
     document.removeEventListener("pointerup", release);
@@ -144,78 +141,39 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     if (next !== previous) start(shown(), next);
   }
 
-  const syncTwin = () => {
-    if (!twin) return;
-    twin.className = group.className;
-    twin.dir = group.dir;
-    twin.style.cssText = group.style.cssText;
-    Object.assign(twin.style, {
-      position: "absolute", visibility: "hidden", pointerEvents: "none", insetBlockStart: "0", insetInlineStart: "0",
-    });
-    if (resize) for (const child of twin.children) resize.unobserve(child);
-    const children = buttons.map(button => button.cloneNode(true) as HTMLElement);
-    for (const button of children) {
-      button.removeAttribute("id");
-      button.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
-    }
-    twin.replaceChildren(...children);
-    if (resize) for (const child of children) resize.observe(child);
-  };
-  const refresh = () => {
-    if (!twin) return;
-    if (!group.isConnected) { cancel(); return; }
-    if (constrained) twin.style.inlineSize = `${group.getBoundingClientRect().width / effectiveZoom(group)}px`;
-    const measured = measure([...twin.children] as HTMLElement[]);
-    const unchanged = measured.every(({ width, left, right, iconRoom }, i) => {
-      const previous = neutral[i];
-      return Math.max(Math.abs(width - previous.width), Math.abs(left - previous.left),
-        Math.abs(right - previous.right), Math.abs(iconRoom - previous.iconRoom)) < 0.01;
-    });
-    if (unchanged) return;
-    const from = shown();
-    // Keep the transfer zero-sum if the new padding or icon room is smaller.
-    let scale = 1;
-    from.forEach(({ width, left, right }, i) => {
-      const box = measured[i];
-      if (left < 0) scale = Math.min(scale, box.left / -left);
-      if (right < 0) scale = Math.min(scale, box.right / -right);
-      if (width < 0 && !left && !right) scale = Math.min(scale, box.iconRoom / -width);
-    });
-    neutral = measured;
-    start(from.map(({ width, left, right }) => ({ width: width * scale, left: left * scale, right: right * scale })), target());
-  };
-  const refreshContent = () => {
-    if (!twin) return;
-    syncTwin();
-    refresh();
-    mutation?.takeRecords();
-  };
+  // Geometry is measured only at the start of a gesture. A change to the
+  // content or its layout ends the gesture's transfer and lets CSS lay it out.
   const begin = () => {
-    neutral = measure(buttons);
+    neutral = measure();
     if (neutral.some(box => !box.width)) return false;
     group.classList.add(pressing);
-    twin = group.cloneNode(false) as HTMLElement;
-    twin.removeAttribute("id");
-    twin.inert = true;
-    const width = group.getBoundingClientRect().width / effectiveZoom(group);
-    const parent = slot();
     if (typeof view!.ResizeObserver === "function") {
-      resize = new view!.ResizeObserver(refresh);
-      resize.observe(twin);
-      resize.observe(group);
-      if (parent) resize.observe(parent);
+      const parent = group.parentElement ?? shadowHost(group.getRootNode());
+      const boxes = new Map<Element, number>([[group, group.getBoundingClientRect().width]]);
+      if (parent) boxes.set(parent, parent.getBoundingClientRect().width);
+      resize = new view!.ResizeObserver(entries => {
+        if (entries.some(({ target }) => Math.abs(target.getBoundingClientRect().width - boxes.get(target)!) > 0.5)) cancel();
+      });
+      for (const box of boxes.keys()) resize.observe(box);
     }
-    syncTwin();
-    group.parentNode!.insertBefore(twin, group.nextSibling);
-    // Capture the live root width only if its layout slot constrains the
-    // unanimated copy. Intrinsic groups must remain free to grow on relabel.
-    constrained = Math.abs(twin.getBoundingClientRect().width / effectiveZoom(twin) - width) > 0.5 ||
-      (view!.getComputedStyle(group).display === "flex" && width === parent?.clientWidth);
-    if (constrained) twin.style.inlineSize = `${width}px`;
-    mutation = new view!.MutationObserver(refreshContent);
+    const content = `.${prefix}-button__text, .${prefix}-button__icon, .${prefix}-icon-button__icon`;
+    const touchesContent = ({ target, type, attributeName, addedNodes, removedNodes }: MutationRecord) => {
+      if (target === group) return true;
+      if (attributeName === "class") return false;
+      if (type === "attributes" && buttons.includes(target as HTMLElement)) return true;
+      const element = target.nodeType === 1 ? target as Element : target.parentElement;
+      return !!element?.closest(content) || [...addedNodes, ...removedNodes].some(node =>
+        node.nodeType === 1 && (node as Element).matches(content));
+    };
+    mutation = new view!.MutationObserver(records => {
+      if (records.some(touchesContent)) cancel();
+    });
     mutation.observe(group, {
+      subtree: true, childList: true, characterData: true,
       attributes: true, attributeFilter: ["class", "style", "dir", "disabled", "data-density", "data-variant"],
-      subtree: true, childList: true, characterData: true });
+    });
+    document.fonts?.addEventListener("loading", cancel);
+    document.fonts?.addEventListener("loadingdone", cancel);
     document.addEventListener("pointerup", release);
     document.addEventListener("pointercancel", release);
     return true;
@@ -224,12 +182,11 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     press(index: number, event: PointerEvent) {
       if (!view || event.button !== 0 || !group.isConnected || typeof buttons[index].animate !== "function") return;
       if (appOwnsGeometry()) { cancel(); return; }
-      if (!twin && !begin()) return;
+      if (!motion && !begin()) return;
       pointers.delete(event.pointerId);
       pointers.set(event.pointerId, index);
       start(shown(), index);
     },
     cancel,
-    refreshContent,
   };
 }
