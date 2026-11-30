@@ -9,6 +9,7 @@ import { baseStyles } from "./style-manifest";
 import type createTimePicker from "../src/components/timepicker";
 
 const ANGLE = "--mtrl-time-picker-angle";
+const RADIUS = "--mtrl-time-picker-radius";
 const FACE = ".mtrl-time-picker__dial-face";
 const compile = (...entries: string[]) => sass.compileString(entries.map(name => `@use "${name}";`).join("\n"), {
   loadPaths: [resolve("src/styles")], style: "compressed", logger: sass.Logger.silent,
@@ -42,6 +43,21 @@ assert(browserCode.success, String(browserCode.logs));
 const code = await browserCode.outputs[0]!.text();
 const base = compile(...baseStyles);
 const springOption = "dial-spring" in (timepickerElement.spec.attributes ?? {});
+const cspSite = Bun.serve({
+  port: 0,
+  hostname: "127.0.0.1",
+  fetch(request) {
+    if (new URL(request.url).pathname === "/base.css")
+      return new Response(base, { headers: { "Content-Type": "text/css" } });
+    return new Response(`<!doctype html><html data-theme="baseline">
+      <link rel="stylesheet" href="/base.css"><body>
+      ${renderElement("m-timepicker", { value: "07:00" })}
+      </body></html>`, { headers: {
+      "Content-Type": "text/html",
+      "Content-Security-Policy": "style-src 'self'",
+    } });
+  },
+});
 type Surface = "factory" | "client" | "server";
 type Spring = "fast" | "default";
 type FixtureWindow = Window & {
@@ -53,35 +69,41 @@ type FixtureWindow = Window & {
 
 const frame = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
-async function setUp(page: Page, surface: Surface, spring: Spring) {
+async function setUp(page: Page, surface: Surface, spring: Spring, options: { inner?: boolean; csp?: boolean } = {}) {
   const settings = spring === "default" ? { "dial-spring": "default-spatial" } : {};
-  const markup = surface === "server" ? renderElement("m-timepicker", { value: "07:00", ...settings })
-    : surface === "client" ? `<m-timepicker value="07:00" ${spring === "default" ? 'dial-spring="default-spatial"' : ""}></m-timepicker>` : "";
-  await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
-  await page.addStyleTag({ content: surface === "factory" ? base + styles.timepicker : base });
+  const value = options.inner ? "19:00" : "07:00";
+  const format = options.inner ? "24h" : "12h";
+  const attrs = { value, format, ...settings };
+  const markup = surface === "server" ? renderElement("m-timepicker", attrs)
+    : surface === "client" ? `<m-timepicker value="${value}" format="${format}" ${spring === "default" ? 'dial-spring="default-spatial"' : ""}></m-timepicker>` : "";
+  if (options.csp) await page.goto(cspSite.url.href);
+  else {
+    await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
+    await page.addStyleTag({ content: surface === "factory" ? base + styles.timepicker : base });
+  }
   assert.equal(await page.locator("m-timepicker").count(), surface === "factory" ? 0 : 1);
   if (surface !== "factory") {
     assert.equal(await page.locator("m-timepicker").evaluate(host => !!host.shadowRoot), surface === "server");
   }
   await page.addScriptTag({ content: code });
-  await page.evaluate(({ surface, spring }) => {
+  await page.evaluate(({ surface, spring, value, format }) => {
     const app = window as FixtureWindow;
     if (surface === "factory") {
-      const picker = app.createTimePicker({ value: "07:00", dialSpring: spring === "default" ? "default-spatial" : undefined });
+      const picker = app.createTimePicker({ value, format, dialSpring: spring === "default" ? "default-spatial" : undefined });
       document.body.append(picker.element);
       picker.open();
     } else {
       app.defineTimepicker();
       (document.querySelector("m-timepicker") as HTMLElement & { show(): void }).show();
     }
-  }, { surface, spring });
+  }, { surface, spring, value, format });
   await frame(page);
 }
 
-const sample = async (page: Page) => {
+const sample = async (page: Page, property = ANGLE, choiceName = "Hour 12 of 12") => {
   const face = page.locator(FACE);
-  const start = await face.evaluate((element, angle) => parseFloat(getComputedStyle(element).getPropertyValue(angle)), ANGLE);
-  const choice = page.getByRole("option", { name: "Hour 12 of 12", exact: true });
+  const start = await face.evaluate((element, angle) => parseFloat(getComputedStyle(element).getPropertyValue(angle)), property);
+  const choice = page.getByRole("option", { name: choiceName, exact: true });
   const box = await choice.boundingBox();
   assert(box);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -100,7 +122,7 @@ const sample = async (page: Page) => {
       return parseFloat(css());
     });
     return { start, immediate, target, duration: motion?.effect?.getTiming().duration ?? null, times, values };
-  }, { angle: ANGLE, start });
+  }, { angle: property, start });
 };
 
 async function readDensity(page: Page, withBase: boolean) {
@@ -135,7 +157,40 @@ async function readDensity(page: Page, withBase: boolean) {
   });
 }
 
+async function checkRegistrations(page: Page) {
+  await page.setContent("<!doctype html>");
+  await page.addScriptTag({ content: code });
+  return page.evaluate(({ angle, radius }) => {
+    const window = globalThis as unknown as FixtureWindow & typeof globalThis;
+    const read = (doc: Document) => {
+      const probe = doc.createElement("div");
+      doc.body.append(probe);
+      for (const name of [angle, radius]) probe.style.setProperty(name, "invalid");
+      const style = doc.defaultView!.getComputedStyle(probe);
+      return [style.getPropertyValue(angle).trim(), style.getPropertyValue(radius).trim()];
+    };
+
+    const app = window.CSS.registerProperty.bind(window.CSS);
+    app({ name: angle, syntax: "<angle>", inherits: true, initialValue: "37deg" });
+    const calls: PropertyDefinition[] = [];
+    window.CSS.registerProperty = property => { calls.push(property); app(property); };
+    window.defineTimepicker({ prefix: "probe" });
+    const before = read(document);
+    const host = document.createElement("probe-timepicker");
+    document.body.append(host);
+    document.body.append(document.createElement("probe-timepicker"));
+    const local = read(document);
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const foreign = frame.contentDocument!;
+    const fresh = read(foreign);
+    foreign.body.append(foreign.adoptNode(host));
+    return { before, local, fresh, adopted: read(foreign), calls };
+  }, { angle: ANGLE, radius: RADIUS });
+}
+
 const failures: string[] = [];
+try {
 for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   const browser = await engine.launch();
   try {
@@ -147,13 +202,50 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           const result = await sample(page);
           console.log(JSON.stringify({ name, surface, spring, ...result }));
           const expected = springOption && spring === "fast" ? 425 : 450;
-          if (result.duration !== expected || !result.values.some(value => Math.abs(value - result.target) > 1))
-            failures.push(`${name} / ${surface} / ${spring}: dial does not interpolate`);
+          const peak = Math.max(...result.values);
+          if (result.duration !== expected || Math.abs(result.immediate - result.start) > 2 ||
+              (expected === 425 ? peak < 10 : peak < 1 || peak > 4))
+            failures.push(`${name} / ${surface} / ${spring}: dial does not follow the spring`);
         } finally {
           await page.close();
         }
       }
     }
+    for (const surface of ["factory", "client", "server"] as const) {
+      const page = await browser.newPage();
+      try {
+        await setUp(page, surface, "fast", { inner: true });
+        const result = await sample(page, RADIUS, "Hour 12 of 24");
+        console.log(JSON.stringify({ name, surface, radius: result }));
+        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.start - result.target) < 1 ||
+            !result.values.some(value => value > Math.min(result.start, result.target) && value < Math.max(result.start, result.target)))
+          failures.push(`${name} / ${surface}: dial radius does not interpolate`);
+      } finally { await page.close(); }
+    }
+
+    const csp = await browser.newPage();
+    try {
+      await setUp(csp, "server", "fast", { csp: true });
+      const result = await sample(csp);
+      console.log(JSON.stringify({ name, csp: result }));
+      if (result.duration !== (springOption ? 425 : 450))
+        failures.push(`${name}: dial does not interpolate under strict style CSP`);
+      assert.equal(await csp.locator("m-timepicker").evaluate(host => host.shadowRoot!.querySelectorAll("style").length), 0);
+    } finally { await csp.close(); }
+
+    const realm = await browser.newPage();
+    try {
+      const result = await checkRegistrations(realm);
+      console.log(JSON.stringify({ name, registered: result }));
+      assert.deepEqual(result.before, ["37deg", "invalid"]);
+      assert.deepEqual(result.local, ["37deg", "101px"]);
+      assert.deepEqual(result.fresh, ["invalid", "invalid"]);
+      assert.deepEqual(result.adopted, ["0deg", "101px"]);
+      assert.deepEqual(result.calls.map(({ name }) => name), [ANGLE, RADIUS]);
+    } catch (error) {
+      failures.push(`${name} / registration: ${String(error)}`);
+    } finally { await realm.close(); }
+
     for (const withBase of [false, true]) {
       const page = await browser.newPage();
       try { console.log(JSON.stringify({ name, withBase, density: await readDensity(page, withBase) })); }
@@ -163,4 +255,5 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     await browser.close();
   }
 }
+} finally { cspSite.stop(true); }
 assert.deepEqual(failures, []);
