@@ -1,0 +1,48 @@
+// src/elements/keep-text.ts
+import type { Keeping } from "./keep";
+
+type TextControl = HTMLInputElement | HTMLTextAreaElement;
+type CanKeep = (host: HTMLElement, field: TextControl) => boolean;
+
+export const TEXT_ORIGIN = "data-mtrl-text-origin";
+
+const ownedControl = (root: ShadowRoot): TextControl | undefined => {
+  const [control, extra] = root.querySelectorAll<TextControl>("input[part~=input],textarea[part~=input]");
+  return extra ? undefined : control;
+};
+
+const editable = (node: Element): boolean => !node.matches("[readonly],[disabled],:disabled");
+
+/** Hand off only an edit in a control the current server renderer marked as editable. */
+export const keepingText = (
+  canKeep: CanKeep, suppressHistory: (host: HTMLElement) => void,
+): Keeping => ({
+  capture(root, expire) {
+    const field = ownedControl(root);
+    const host = root.host as HTMLElement;
+    if (!field || !canKeep(host, field) || field.getAttribute(TEXT_ORIGIN) !== "editable" ||
+        !editable(host) || !editable(field)) return null;
+    const value = field.value;
+    if (value === field.defaultValue) return null;
+    const { selectionStart, selectionEnd, selectionDirection, scrollTop, scrollLeft, localName } = field;
+    queueMicrotask(expire);
+    return target => {
+      const control = ownedControl(target);
+      if (!control || control.localName !== localName || !editable(host) || !editable(control) || !canKeep(host, control)) {
+        return false;
+      }
+      // All form writes from now on use explicit null for browser history.
+      // Set the policy before applying the live value and syncing submission.
+      suppressHistory(host);
+      (host as HTMLElement & { value: string }).value = value;
+      if (selectionStart !== null && selectionEnd !== null && control.selectionStart !== null && control.value === value) {
+        control.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? "none");
+      }
+      if (localName === "textarea") {
+        control.scrollTop = scrollTop;
+        control.scrollLeft = scrollLeft;
+      }
+      return true;
+    };
+  },
+});

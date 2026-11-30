@@ -15,6 +15,7 @@
 <body>
 <script type="module">
   import { initPage, section, scenario } from "../../shared/harness.js";
+  import { readOutline } from "../../shared/forced-colors.js";
   import { createCard, createCardActions } from "../../../../dist/index.js";
   import { booleanOption } from "../../shared/boolean-option.js";
   import { defineCard } from "../../../../dist/elements/card.js";
@@ -115,6 +116,26 @@
     return { factory: read(pair.factory), element: read(pair.element) };
   };
 
+  const contrastCards = new Map();
+  scenario(section(main, "States"), {
+    title: "Elevated and filled edges in forced colours",
+    lookFor: "Enable forced colours and Tab between the cards. Compare with the outlined card.",
+    expected: "Elevated and filled cards keep a 1 px edge around their media and add a separate 3 px keyboard ring on focus. The outlined card keeps its border.",
+    mount: (body) => {
+      for (const variant of ["elevated", "filled", "outlined"]) {
+        const media = document.createElement("div");
+      media.style.cssText = "display:block;width:100%;height:120px;background:var(--mtrl-sys-color-secondary-container)";
+      const card = createCard({ variant, clickable: true, media: { element: media, aspectRatio: "16:9" }, content: { text: `${variant} example` } });
+        contrastCards.set(variant, card.element);
+        body.append(card.element);
+      }
+    },
+    measure: () => [...contrastCards].map(([variant, element]) => {
+      const border = getComputedStyle(element);
+      return `${variant}: ${readOutline(element)}; border ${border.borderTopWidth} ${border.borderTopStyle} ${border.borderTopColor}`;
+    }).join(" · "),
+  });
+
   // ------------------------------------------------------- Action counts
   const counts = section(main, "Actions");
   scenario(counts, {
@@ -129,6 +150,26 @@
       two: measurePair("count-2"),
       three: measurePair("count-3"),
     }),
+  });
+
+  scenario(counts, {
+    title: "Vertical actions",
+    lookFor: "stacked actions, 16 px from both sides, 8 px between them, in either direction",
+    expected: "Each action is 16 px from both edges, with 8 px between the actions (m3 card specs, Measurements).",
+    mount: (body) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const holder = document.createElement("div");
+        holder.dir = dir;
+        const card = createCard({});
+        const actions = createCardActions({ vertical: true });
+        for (let index = 0; index < 3; index += 1) actions.append(button(`Action ${index + 1}`));
+        card.setActions(actions);
+        holder.append(card.element);
+        body.append(holder);
+        cards[`vertical-${dir}`] = { factory: card.element, element: card.element };
+      }
+    },
+    measure: () => json({ ltr: read(cards["vertical-ltr"].factory), rtl: read(cards["vertical-rtl"].factory) }),
   });
 
   // ----------------------------------------------------------- Alignment
@@ -153,7 +194,7 @@
   scenario(wrapping, {
     title: "A narrow card wraps three actions",
     lookFor: "the two wrapped rows keeping 8px between actions and 16px at the ends each column reaches.",
-    expected: "two rows with 0px between them. The element leads and trails 16px on every row; createCard keeps its own margins, so a wrapped line that does not hold the last item ends at 12px (known, not changed here).",
+    expected: "The element's rows stay 0 px apart, 16 px from each edge. The factory's wrapped lines are 8 px apart and meet the same edge.",
     mount: (body) => {
       mountPair(body, "narrow", { count: 3, align: "end", width: "240px" });
     },

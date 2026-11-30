@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createRadios } from "../../../../dist/components/radios/index.js";
 await initPage({ name: "radios" });
@@ -142,6 +143,7 @@ scenario(edge, {
     body.append(radios.element);
   },
 });
+upgradeFormScenario(document.getElementById("tp-main") ?? document.querySelector("main"), "radios");
 </script>
 </body>
 </html>

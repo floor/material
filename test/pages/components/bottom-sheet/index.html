@@ -13,6 +13,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
 import { createBottomSheet } from "../../../../dist/components/bottom-sheet/index.js";
 import "../../../../dist/elements/css/bottom-sheet.js";
 import { defineBottomSheet } from "../../../../dist/elements/bottom-sheet.js";
@@ -56,6 +57,34 @@ scenario(states, {
     return mounts.map((sheet, i) => `#${i} ${sheet.getState()}`).join(" · ") || "no sheets";
   },
   mount: () => {},
+});
+
+let contrastSheet;
+let contrastLayer;
+scenario(states, {
+  title: "Modal edge in forced colours",
+  lookFor: "Enable forced colours, open a modal sheet, and Tab through its controls.",
+  expected: "The panel retains a 1 px system-colour edge. The panel's own keyboard focus ring is 3 px.",
+  mount: (body) => {
+    for (const layer of ["page", "top"]) {
+      const opener = document.createElement("button");
+      opener.type = "button";
+      opener.textContent = `Open modal sheet (${layer} layer)`;
+      opener.addEventListener("click", () => {
+        contrastSheet?.destroy();
+        contrastLayer = layer;
+        contrastSheet = createBottomSheet({ variant: "modal", layer, title: "Actions",
+          content: "<button type='button'>Example control</button>" });
+        body.append(contrastSheet.element);
+        contrastSheet.expand();
+      });
+      body.append(opener);
+    }
+  },
+  measure: () => {
+    if (!contrastSheet) return "closed";
+    return `${contrastLayer}: ${readOutline(contrastSheet.element.querySelector(".mtrl-bottom-sheet__container"))}`;
+  },
 });
 
 const interaction = section(main, "Interaction");

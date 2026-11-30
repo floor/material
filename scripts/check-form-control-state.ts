@@ -156,6 +156,33 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
       await page.locator("#field").evaluate((host: Host) => host.formStateRestoreCallback("Restoration fixture"));
       expectValue(await state(page, "field"), "Restoration fixture", "Restoration fixture");
     });
+    await check("the field preference withdraws state and leaves the form value", async page => {
+      await setup(page, '<m-text-field id="field" name="field"></m-text-field>');
+      await edit(page, "field");
+      expectValue(await state(page, "field"), synthetic);
+      await page.locator("#field").evaluate(host => host.setAttribute("autocomplete", "off"));
+      expectValue(await state(page, "field"), null);
+      await page.locator("#field").evaluate((host: Host) => host.formStateRestoreCallback("Restoration fixture"));
+      expectValue(await state(page, "field"), null);
+      await page.locator("#field").evaluate(host => host.setAttribute("autocomplete", "one-time-code"));
+      expectValue(await state(page, "field"), synthetic);
+    });
+    await check("the form owner preference is left to the browser", async page => {
+      await setup(page, '<m-text-field id="field" name="field" autocomplete="on"></m-text-field>', async page => {
+        await page.evaluate(() => {
+          const form = document.querySelector("form")!;
+          form.id = "owner";
+          form.setAttribute("autocomplete", "off");
+          const host = document.getElementById("field")!;
+          host.setAttribute("form", form.id);
+          document.body.append(host);
+        });
+      });
+      await edit(page, "field");
+      expectValue(await state(page, "field"), synthetic);
+      await page.locator("#field").evaluate(host => host.setAttribute("autocomplete", "off"));
+      expectValue(await state(page, "field"), null);
+    });
     await check("search uses its ordinary text value and select stores only the option", async page => {
       await setup(page, `
         <m-search id="search" name="search" no-expand-on-focus></m-search>
