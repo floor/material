@@ -17,6 +17,34 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.7] - 2026-11-30
+
+### Added
+
+- **Scaffold.** A factory scaffold with custom pane widths resolves its layout in the same task as attachment or a move, including before a pane request.
+- **Scaffold.** Set `two-pane-min-width` and `fixed-pane-width` for a small frame, or use the single-pane layout with an optional accessible name.
+
+### Changed
+
+- **Split button.** Resting inner corners now follow Material 3 at 4, 4, 4, 8 and 12 px from XS to XL. To keep the previous corners, set `--mtrl-split-button-inner-shape` to 8, 12 or 16 px on the M, L or XL split button respectively. The open trailing half adds the 10% selected layer beneath hover, focus and press.
+
+### Fixed
+
+- **Button group.** A standard button group keeps its width and label padding when you release a button and immediately press its neighbour.
+- **Cards.** Clickable cards keep the last region's bottom padding and margin when a ripple follows it.
+- **Sheet keyboard focus.** Closed bottom and side sheets stay out of the Tab order, including while they animate out and before server-rendered sheets upgrade. Closing a modal sheet returns focus to its opener, and the next Tab stays on the page.
+- **Direction listeners never unwind the pass.** A direction listener that threw used to abort the delivery: the listeners after it were skipped, the root beside it in the same mutation batch kept a stale class, and an exception inside the waiting pass latched its continuation chain for the rest of the page. Each listener now runs isolated — its exception is reported through the platform's uncaught report (`reportError`, or a deferred throw where that reporter is absent) and the delivery continues — and a listener that mounts a waiting root where no mutation record reaches it starts the pass itself. A root is watched before it is read, so a listener that moves it to another unwatched shadow tree is read where it lands.
+- **Overlays.** Releasing the same inert hold again leaves other holds in place.
+- **Navigation bar and rail.** An `<m-navigation-bar-item>` or `<m-navigation-rail-item>` without an `icon` attribute now warns once per connected browser host in development builds where `process.env.NODE_ENV` is defined and not `"production"`, naming the omitted item by its value or position. `material/ssr` and native browser ESM without a `process` global stay silent, and production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic with zero added bytes.
+- **Split button and FAB menu.** Navigation, typeahead, Enter and Space work while the menu loads and before it first takes focus. A held key does not choose an item. Escape, Tab, moving focus away or pressing outside discards pending keys.
+- **Ripple.** Pressing a rippled control or a navigation bar or rail destination under CSS zoom or a uniform scale transform starts the wave under the pointer.
+- **Scaffold.** The element's `panerequest`, `panechange` and `sizechange` events carry typed details in the element and every adapter, instead of `unknown`.
+- **Scaffold.** Pane visibility changes report `panechange` at fractional CSS zoom.
+- **Select.** Navigation and typeahead entered while the listbox loads take effect in order, with pauses still starting a new search. Enter selects once. Escape or moving focus away cancels the pending selection.
+- **Time picker.** Animate the dial hand as it changes angle or ring in the custom element, including after a server-rendered upgrade.
+- **Form control focus during upgrade.** A focused server-rendered checkbox, switch, radio or text field keeps focus and its focus indicator when the element is defined. Moving focus elsewhere takes precedence.
+- **Elements.** Restore focus when tabs, lists, sliders, selects, buttons, and clickable cards upgrade from declarative shadow DOM. Tabs and lists match the same enabled item by its explicit value.
+
 ## [3.17.0-next.6] - 2026-11-30
 
 **Theme.** Keeps named form buttons working and aligns floating surfaces and carousel drags in zoomed containers.
@@ -7800,7 +7828,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.6...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.7...HEAD
+[3.17.0-next.7]: https://github.com/floor/material/compare/v3.17.0-next.6...v3.17.0-next.7
 [3.17.0-next.6]: https://github.com/floor/material/compare/v3.17.0-next.5...v3.17.0-next.6
 [3.17.0-next.5]: https://github.com/floor/material/compare/v3.17.0-next.4...v3.17.0-next.5
 [3.17.0-next.4]: https://github.com/floor/material/compare/v3.17.0-next.3...v3.17.0-next.4

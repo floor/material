@@ -127,7 +127,10 @@ export const holdInert = (element: Element): (() => void) => {
     inertReasons.set(element, reasons);
     if (!reasons.appInert) element.setAttribute("inert", "");
   }
+  let released = false;
   return () => {
+    if (released) return;
+    released = true;
     if (--reasons.count > 0) return;
     inertReasons.delete(element);
     if (!reasons.appInert && !element.getAttribute("inert")) element.removeAttribute("inert");
