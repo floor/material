@@ -322,6 +322,64 @@ const cases = async (name: string, page: Page): Promise<void> => {
     await rest();
     assert.match(await value(), /^(09|10|11):/);
   });
+  // Two frames into a movement of the hours from 07:46 to 12:46.
+  const moving = (options: Record<string, unknown> = {}, then: string = "") => page.evaluate(async ({ options, then }) => {
+    const w = window as unknown as Fixture & { picker: Record<string, (value?: string) => void> };
+    w.make(options);
+    const events: string[] = [];
+    (w.picker as unknown as { on: (name: string, run: (event: { value: string }) => void) => void }).on("input", event => events.push(event.value));
+    await new Promise(done => setTimeout(done, 100));
+    for (let i = 0; i < 5; i++) w.wheel({ deltaY: 100 }, -120);
+    for (let i = 0; i < 4; i++) await new Promise(done => requestAnimationFrame(done));
+    events.length = 0;
+    const [method, value] = then.split(" ");
+    if (method === "toggle") document.querySelector<HTMLElement>(".mtrl-time-picker__toggle-type")!.click();
+    else if (method) w.picker[method](value);
+    const after = events.length;
+    await new Promise(done => setTimeout(done, 1000));
+    return { value: w.picker.getValue() as unknown as string, changes: w.changes.join(), later: events.length - after };
+  }, { options, then });
+  await check("what an app does during a movement ends it, and nothing comes after", async () => {
+    assert.deepEqual(await moving({}, "setValue 18:45"), { value: "18:45", changes: "", later: 0 }, "setValue");
+    assert.deepEqual(await moving({}, "setValue 07:46"), { value: "07:46", changes: "", later: 0 }, "setValue to the value it had, as a form's reset");
+    assert.deepEqual(await moving({}, "setType input"), { value: "07:46", changes: "", later: 0 }, "setType");
+    assert.deepEqual(await moving({}, "setFormat 24h"), { value: "07:46", changes: "", later: 0 }, "setFormat");
+    assert.deepEqual(await moving({}, "disable"), { value: "07:46", changes: "", later: 0 }, "disable");
+    assert.deepEqual(await moving({}, "destroy"), { value: "07:46", changes: "", later: 0 }, "destroy");
+  });
+  await check("a person's keyboard button takes the value the field goes to", async () => {
+    assert.deepEqual(await moving({}, "toggle"), { value: "00:46", changes: "00:46", later: 0 });
+  });
+  await check("in a dialog OK takes it too, Cancel and close do not", async () => {
+    const dialog = (then: string) => page.evaluate(async (then) => {
+      const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void; getValue: () => string } };
+      w.make({ inline: false });
+      w.picker.open();
+      await new Promise(done => setTimeout(done, 400));
+      for (let i = 0; i < 5; i++) w.wheel({ deltaY: 100 }, -120);
+      for (let i = 0; i < 4; i++) await new Promise(done => requestAnimationFrame(done));
+      if (then === "close") w.picker.close();
+      else document.querySelector<HTMLElement>(`.mtrl-time-picker__${then}`)!.click();
+      await new Promise(done => setTimeout(done, 1000));
+      return `${w.picker.getValue()} ${w.changes.join()}`;
+    }, then);
+    assert.deepEqual([await dialog("confirm"), await dialog("cancel"), await dialog("close")], ["00:46 00:46", "07:46 ", "07:46 "]);
+  });
+  await check("two fields moving are one change", async () => {
+    assert.deepEqual(await page.evaluate(async () => {
+      const w = window as unknown as Fixture;
+      w.make();
+      await new Promise(done => setTimeout(done, 100));
+      for (const unit of ["hours", "minutes"]) {
+        const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 100 });
+        Object.defineProperty(event, "wheelDeltaY", { value: -120 });
+        document.querySelector(`.mtrl-time-picker__${unit} .mtrl-time-picker__scroll-list`)!.dispatchEvent(event);
+        await new Promise(done => setTimeout(done, 60));
+      }
+      await new Promise(done => setTimeout(done, 1200));
+      return w.changes;
+    }), ["08:47"]);
+  });
   await check("with reduced motion a key lands at once", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await make();

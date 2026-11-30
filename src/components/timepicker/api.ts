@@ -74,14 +74,18 @@ export const createTimePickerAPI = (
   // Inline there is no OK: a choice that has come to rest commits.
   const inline = config.inline === true;
   const expressive = `${config.prefix}-time-picker--expressive`;
+  // Ends a movement of the scroll fields, which a re-render replaces.
+  let stopFields: (finish: boolean) => boolean = () => false;
   const render = () => {
+    stopFields(false);
     // The scroll picker and the input it toggles to are M3 Expressive; the
     // dial and its input keep the baseline look.
     dialogElement.classList.toggle(expressive, config.alternate === TIME_PICKER_TYPE.SCROLL);
-    renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
+    stopFields = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
     setFormValue(formValue, getValue());
   };
   const restoreDraft = () => {
+    stopFields(false);
     Object.assign(timeValue, committed);
     render();
   };
@@ -118,7 +122,8 @@ export const createTimePickerAPI = (
   // OK commits the draft: one `change` if it differs, then `confirm`, both
   // while the picker is open; it emitted confirm after closing.
   const confirm = () => {
-    // OK can come while a scroll field is still moving.
+    // OK can come while a scroll field is still moving: it takes the value it goes to.
+    stopFields(true);
     if (config.type === TIME_PICKER_TYPE.SCROLL) {
       Object.assign(timeValue, constrainTime(timeValue, limitsOf(config.minTime, config.maxTime), config.minuteStep, config.secondStep));
     }
@@ -187,6 +192,7 @@ export const createTimePickerAPI = (
     close() {
       if (!isOpen) return this;
       
+      stopFields(false);
       dialogElement.classList.remove('active');
       if (typeof dialog.close === 'function' && dialog.open) dialog.close();
       else dialog.removeAttribute('open');
@@ -233,7 +239,8 @@ export const createTimePickerAPI = (
 
         // A value an inline picker already shows, as when an app writes back
         // what `change` gave it: re-rendering would take the person's focus.
-        if (inline && hours * 3600 + minutes * 60 + seconds === committed.hours * 3600 + committed.minutes * 60 + (committed.seconds ?? 0)) return this;
+        const moved = stopFields(false);
+        if (inline && !moved && hours * 3600 + minutes * 60 + seconds === committed.hours * 3600 + committed.minutes * 60 + (committed.seconds ?? 0)) return this;
 
         // Update time value: committed, and the draft with it
         timeValue.hours = hours;
@@ -377,6 +384,7 @@ export const createTimePickerAPI = (
     
     destroy() {
       if (isOpen) this.close();
+      stopFields(false);
       modalElement?.remove();
       options.lifecycle.destroy();
     },
@@ -412,6 +420,7 @@ export const createTimePickerAPI = (
       const newType = config.type === TIME_PICKER_TYPE.INPUT
         ? config.alternate ?? TIME_PICKER_TYPE.DIAL
         : TIME_PICKER_TYPE.INPUT;
+      stopFields(true);
       timePickerAPI.setType(newType);
       // The re-render replaced the toggle; keep focus where the person pressed,
       // or on the hour field when they switched to typing.

@@ -25,6 +25,10 @@ export interface ScrollField {
   element: HTMLElement;
   /** Shows a value. A field the person is moving is left alone. */
   update: (value: number) => void;
+  /** Whether it is being moved, or has not come to rest. */
+  moving: () => boolean;
+  /** Ends a movement: `finish` lands on its value and reports it, otherwise nothing more is reported. */
+  stop: (finish: boolean) => void;
 }
 
 // Compose's pager is endless. Here the field keeps its own position, counted in
@@ -330,7 +334,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
     const onMove = (event: PointerEvent): void => {
-      if (event.pointerId !== down.pointerId) return;
+      if (event.pointerId !== down.pointerId || !pressed) return;
       if (!dragging) {
         const by = event.clientY - down.clientY;
         if (Math.abs(by) < slop) return;
@@ -352,8 +356,10 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       list.removeEventListener("lostpointercapture", onUp);
       list.removeEventListener("pointerleave", onLeave);
       element.removeAttribute("data-dragging");
-      const dragged = dragging;
+      const [held, dragged] = [pressed, dragging];
       pressed = dragging = false;
+      // The movement was ended meanwhile.
+      if (!held) return;
       if (!dragged) {
         if (stopped) glide(nearest(Math.round(at)));
         return;
@@ -441,6 +447,15 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       if (moving()) return;
       const next = values.indexOf(value);
       if (next >= 0 && next !== current) jump(next);
+    },
+    moving,
+    stop(finish) {
+      if (!moving()) return;
+      const row = goal ?? nearest(Math.round(wheel ?? at));
+      halt();
+      pressed = dragging = false;
+      element.removeAttribute("data-dragging");
+      if (finish) settle(row);
     },
   };
 };

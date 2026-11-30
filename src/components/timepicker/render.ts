@@ -55,7 +55,7 @@ export const renderTimePicker = (
   config: ResolvedTimePickerConfig,
   onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
   onSettled?: () => void
-): void => {
+): ((finish: boolean) => boolean) => {
   // Clear container content
   container.replaceChildren();
 
@@ -645,7 +645,8 @@ export const renderTimePicker = (
     } else {
       timeValue.seconds = value;
     }
-    if (!final) return;
+    // Another field still moves: the time is whole when both have come to rest.
+    if (!final || Object.values(scrolls).some(field => field.moving())) return;
     const previousValue = started;
     started = null;
     if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
@@ -692,4 +693,15 @@ export const renderTimePicker = (
       });
     }
   }
+
+  // Ends what the scroll fields are doing. `finish` lands them and reports the
+  // time; otherwise the time is what it was before they moved.
+  return (finish) => {
+    const all = Object.values(scrolls);
+    const moved = all.some(field => field.moving()) || started !== null;
+    for (const field of all) field.stop(finish);
+    if (!finish && scrollMode && started) Object.assign(timeValue, started);
+    if (scrollMode) started = null;
+    return moved;
+  };
 };
