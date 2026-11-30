@@ -35,24 +35,30 @@ export interface ScrollField {
 const ROWS = 5;
 /** How long after the last wheel event a field counts as let go, in ms. */
 const REST = 110;
+/** The same for a wheel that turns in clicks. */
+const CLICK_REST = 160;
 /** Compose's animateScrollToPage: a spring without bounce, stiffness 400. */
 const OMEGA = 0.02;
 /** How far a throw goes: the time it would take at the hand's speed, in ms. */
 const THROW = 150;
-/** How closely a fast wheel is followed, in ms. */
+/** How closely a fast trackpad is followed, in ms. */
 const FOLLOW = 40;
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
 /**
- * The clicks of a mouse wheel in an event, or 0 when it is a trackpad's, whose
- * distance is the hand's. Only a wheel counts its clicks in 120ths; a trackpad's
- * `wheelDelta` is its distance times three.
+ * The values a mouse wheel's clicks are worth, or 0 when they are not counted:
+ * a trackpad's, or a wheel's the browser reports by its distance alone. Clicks
+ * come in 120ths of `wheelDelta`, which is otherwise the distance times three.
  */
 const clicks = (event: WheelEvent): number => {
   const { wheelDeltaY = 0 } = event as WheelEvent & { wheelDeltaY?: number };
-  if (event.deltaMode === 1) return Math.sign(event.deltaY) * Math.max(1, Math.round(Math.abs(event.deltaY) / 3));
-  if (wheelDeltaY && wheelDeltaY % 120 === 0 && Math.abs(wheelDeltaY + 3 * event.deltaY) > 1) return -wheelDeltaY / 120;
+  const way = Math.sign(event.deltaY);
+  if (event.deltaMode === 1) return way * Math.max(1, Math.round(Math.abs(event.deltaY) / 3));
+  if (wheelDeltaY && wheelDeltaY % 120 === 0 && Math.abs(wheelDeltaY + 3 * event.deltaY) > 1) {
+    // The system's acceleration may be in the distance alone.
+    return way * Math.max(Math.abs(wheelDeltaY) / 120, Math.round(Math.abs(event.deltaY) / 120));
+  }
   return 0;
 };
 
@@ -105,10 +111,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   let frame = 0;
   /** In rows a millisecond. */
   let speed = 0;
+  /** When the field was last drawn by a movement of ours; 0 when there is none. */
+  let clock = 0;
   /** The row a movement of ours is going to. */
   let goal: number | null = null;
-  /** Where the wheel has turned to. */
+  /** Where the wheel has turned to, the row it turned from, and whether it turns in clicks. */
   let wheel: number | null = null;
+  let turned = 0;
+  let coarse = false;
   let rest: ReturnType<typeof setTimeout> | undefined;
 
   const view = () => element.ownerDocument.defaultView;
@@ -144,8 +154,10 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     clearTimeout(rest);
     frame = 0;
     speed = 0;
+    clock = 0;
     goal = null;
     wheel = null;
+    coarse = false;
   };
 
   /** Shows a value at once. */
@@ -180,38 +192,56 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     onSelect(values[current], true);
   };
 
+  /** The time since the field was last drawn. A movement that takes over from another loses none. */
+  const elapsed = (now: number): number => {
+    const time = Math.max(0, Math.min(64, now - clock));
+    clock = Math.max(clock, now);
+    return time;
+  };
+
+  /** One step of Compose's spring, without bounce, with the speed the field has. */
+  const spring = (to: number, time: number): void => {
+    const left = at - to;
+    const push = speed + OMEGA * left;
+    const fade = Math.exp(-OMEGA * time);
+    at = to + (left + push * time) * fade;
+    speed = (push - OMEGA * (left + push * time)) * fade;
+  };
+
+  /** Stops what is moving and keeps its speed, for the next movement. */
+  const take = (): void => {
+    const [carried, time] = [speed, clock];
+    halt();
+    speed = carried;
+    clock = time || (view()?.performance.now() ?? 0);
+  };
+
   /**
    * Goes to a row: on Compose's spring, with the speed it has, or with `decay`
    * as a throw, which keeps the hand's speed and dies away from it.
    */
   const glide = (row: number, decay?: number): void => {
     const window = view();
-    const carried = speed;
-    halt();
+    take();
     if (!window || !pitch() || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       settle(row);
       return;
     }
     goal = row;
-    const from = at - row;
-    const push = carried + OMEGA * from;
-    let begin = 0;
     const tick = (now: number): void => {
-      begin ||= now;
-      const time = now - begin;
-      const left = decay ? from * Math.exp(-time / decay) : (from + push * time) * Math.exp(-OMEGA * time);
-      speed = decay ? -left / decay : (push - OMEGA * (from + push * time)) * Math.exp(-OMEGA * time);
-      if (Math.abs(left) < 0.006 && Math.abs(speed) < 0.0004) {
+      const time = elapsed(now);
+      // The end of a decay is slow: the spring takes over, at the same speed.
+      if (decay && Math.abs(at - row) > 0.3) {
+        at = row + (at - row) * Math.exp(-time / decay);
+        speed = (row - at) / decay;
+      } else {
+        spring(row, time);
+      }
+      if (Math.abs(at - row) < 0.006 && Math.abs(speed) < 0.0004) {
         settle(row);
         return;
       }
-      at = row + left;
       draw();
-      // The end of a decay is slow: the spring takes over, at the same speed.
-      if (decay && Math.abs(left) < 0.3) {
-        glide(row);
-        return;
-      }
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
@@ -227,7 +257,8 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   };
 
   // A trackpad is followed exactly; a jump of more than half a row is run
-  // through, in order, over the next frames.
+  // through, in order, over the next frames. Clicks come apart and uneven: the
+  // spring makes one movement of them, a click only moving where it ends.
   const follow = (): void => {
     const window = view();
     if (!window || frame) return;
@@ -235,6 +266,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const tick = (now: number): void => {
       frame = 0;
       if (wheel === null) return;
+      if (coarse) {
+        const before = at;
+        spring(wheel, elapsed(now));
+        track(Math.abs(wheel - at) < 0.003 && Math.abs(speed) < 0.0004 ? wheel : at);
+        if (at !== wheel || before !== at) frame = window.requestAnimationFrame(tick);
+        else clock = speed = 0;
+        return;
+      }
       const gap = wheel - at;
       const near = Math.abs(gap) < 0.5 && !last;
       const part = near ? 1 : 1 - Math.exp(-Math.min(50, last ? now - last : 16) / FOLLOW);
@@ -252,22 +291,27 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const size = pitch();
     if (dragging || !size || !event.deltaY) return;
     const notches = clicks(event);
-    if (notches) {
-      step(notches);
-      return;
-    }
+    // A Mac's wheel has distances in 1/10 of a line, never whole pixels.
+    const counted = notches !== 0 || !Number.isInteger(event.deltaY);
     if (wheel === null) {
-      halt();
-      wheel = at;
+      const from = counted && goal !== null ? goal : at;
+      take();
+      wheel = from;
+      turned = Math.round(from);
     }
-    wheel += event.deltaY / size;
+    coarse ||= counted;
+    if (coarse && !frame) clock = view()?.performance.now() ?? 0;
+    wheel += notches || event.deltaY / size;
     follow();
     clearTimeout(rest);
     rest = setTimeout(() => {
-      const end = wheel ?? at;
-      speed = 0;
-      glide(nearest(Math.round(end)));
-    }, REST);
+      const way = Math.sign((wheel ?? at) - turned);
+      let end = Math.round(wheel ?? at);
+      // One click of a wheel is a value, however short.
+      if (coarse && end === turned) end += way;
+      if (!coarse) speed = 0;
+      glide(nearest(end));
+    }, coarse ? CLICK_REST : REST);
   }, { passive: false });
 
   // The speed is that of the last 100 ms, so a pause before the release does
