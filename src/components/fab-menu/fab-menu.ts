@@ -14,7 +14,7 @@ import { composeButton } from "../button/compose";
 import createFab from "../fab";
 import type { FabVariant } from "../fab/types";
 import type { MenuInternalConfig } from "../menu/on-demand";
-import { createPendingMenuKeys } from "../menu/pending-keys";
+import { createPendingMenuKeys } from "../../core/dom/pending-keys";
 import { fitVertically } from "../../core/dom/placement";
 import { createConfig, CLOSE_ICON } from "./config";
 import { staggerDelays } from "./stagger";
