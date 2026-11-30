@@ -117,8 +117,20 @@ async function readDensity(page: Page, withBase: boolean) {
       density: getComputedStyle(button).getPropertyValue("--mtrl-density").trim() });
     const element = holder.querySelector("m-button")!.shadowRoot!.querySelector("button")!;
     const inherited = [read(factory.element), read(element)];
+    holder.style.transition = "--mtrl-density 200ms linear";
+    holder.style.setProperty("--mtrl-density", "0");
+    read(element);
+    const motion = holder.getAnimations().find(animation =>
+      animation instanceof CSSTransition && animation.transitionProperty === "--mtrl-density");
+    if (motion) {
+      motion.pause();
+      motion.currentTime = 100;
+    }
+    const midpoint = { active: !!motion, values: [read(factory.element), read(element)] };
+    motion?.finish();
+    holder.style.transition = "none";
     holder.style.setProperty("--mtrl-density", "invalid");
-    return { inherited, invalid: [read(factory.element), read(element)] };
+    return { inherited, midpoint, invalid: [read(factory.element), read(element)] };
   });
 }
 
