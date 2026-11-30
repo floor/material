@@ -29,6 +29,12 @@ export const PR_CHECK_STEPS: readonly PrCheckStep[] = [
 ];
 
 export const DEFAULT_TARGET_REF = "origin/main";
+export const ALLOWED_TARGET_REFS: ReadonlySet<string> = new Set([
+  "origin/main",
+  "origin/next",
+  "refs/remotes/origin/main",
+  "refs/remotes/origin/next",
+]);
 export const MAX_BASE_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 export interface TreeState {
@@ -134,6 +140,9 @@ export const resolveMergeBaseInfo = async (
   if (isForbiddenHeadTarget(targetRef)) {
     throw new Error(`target ref '${targetRef}' may not be HEAD`);
   }
+  if (!ALLOWED_TARGET_REFS.has(targetRef)) {
+    throw new Error(`target ref '${targetRef}' is not an allowed destination ref (expected origin/main or origin/next)`);
+  }
   if (env.CHANGELOG_BASE_REF !== undefined && env.CHANGELOG_BASE_REF.trim() !== "") {
     if (isForbiddenHeadTarget(env.CHANGELOG_BASE_REF)) {
       throw new Error(`CHANGELOG_BASE_REF '${env.CHANGELOG_BASE_REF}' may not be HEAD`);
@@ -149,6 +158,11 @@ export const resolveMergeBaseInfo = async (
     if (explicitCommit.code !== 0 || !explicitCommit.stdout) {
       throw new Error(`CHANGELOG_BASE '${env.CHANGELOG_BASE}' cannot be resolved to a commit`);
     }
+  }
+
+  const headCommit = await runGit(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], cwd);
+  if (headCommit.code !== 0 || !headCommit.stdout) {
+    throw new Error(`cannot resolve HEAD commit in ${cwd}`);
   }
 
   const remote = remoteSpec(targetRef);
@@ -171,10 +185,16 @@ export const resolveMergeBaseInfo = async (
   if (targetCommit.code !== 0 || !targetCommit.stdout) {
     throw new Error(`target ref '${targetRef}' cannot be resolved to a commit`);
   }
+  if (targetCommit.stdout === headCommit.stdout) {
+    throw new Error(`target ref '${targetRef}' resolves to HEAD (${headCommit.stdout})`);
+  }
 
   const mergeBase = await runGit(["merge-base", "HEAD", targetCommit.stdout], cwd);
   if (mergeBase.code !== 0 || !mergeBase.stdout) {
     throw new Error(`cannot compute merge base between HEAD and '${targetRef}'`);
+  }
+  if (mergeBase.stdout === headCommit.stdout) {
+    throw new Error(`merge base with '${targetRef}' is HEAD (${headCommit.stdout}); HEAD has no commits ahead of '${targetRef}'`);
   }
 
   const ancestor = await runGit(["merge-base", "--is-ancestor", mergeBase.stdout, "HEAD"], cwd);
@@ -370,9 +390,18 @@ export const runPrCheck = async (options: PrCheckOptions = {}): Promise<PrCheckR
   if (!preflightFailure && mergeBase) {
     const selected = stepsFor({ light, steps: options.steps });
     const targetBranch = shortBranchName(targetRef);
+    const branchRes = await runGit(["rev-parse", "--abbrev-ref", "HEAD"], cwd);
+    const currentBranch = branchRes.code === 0 && branchRes.stdout ? branchRes.stdout : "HEAD";
     for (const step of selected) {
       const stepEnv = step.withChangelogBase
-        ? { ...baseEnv, CHANGELOG_BASE: mergeBase, CHANGELOG_BASE_REF: targetBranch }
+        ? {
+            ...baseEnv,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: currentBranch,
+            CHANGELOG_BASE: mergeBase,
+            CHANGELOG_BASE_REF: targetBranch,
+            CHANGELOG_HEAD: start.commit,
+          }
         : baseEnv;
       const { code, output } = await executeStep(step, { cwd, env: stepEnv });
       if (output) {

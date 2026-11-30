@@ -357,7 +357,7 @@ describe("pr:check git integration and CLI process", () => {
           "ids:check": "bun -e 'console.log(\"ids ok\")'",
           "public-names:check": "bun -e 'console.log(\"names ok\")'",
           "readme:check": "bun -e 'console.log(\"readme ok\")'",
-          "changelog:check": "bun -e 'if (process.env.CHANGELOG_BASE === process.env.EXPECTED_HEAD) process.exit(0); console.error(\"missing fragment against \" + process.env.CHANGELOG_BASE); process.exit(1)'",
+          "changelog:check": "bun -e 'if (process.env.GITHUB_EVENT_NAME !== \"pull_request\" || (process.env.GITHUB_HEAD_REF ?? \"\").startsWith(\"release/\") || process.env.CHANGELOG_BASE === process.env.CHANGELOG_HEAD) process.exit(0); console.error(\"missing fragment against \" + process.env.CHANGELOG_BASE + \"..\" + process.env.CHANGELOG_HEAD); process.exit(1)'",
         },
       }),
     );
@@ -384,23 +384,47 @@ describe("pr:check git integration and CLI process", () => {
       `pr:check end: FAIL at lint (exit 3) commit ${headSha} (tree: clean) [ts:check=0, lint=3]`,
     );
 
-    // 2. With CHANGELOG_BASE=HEAD in env on --light, pr:check still passes baseSha (not HEAD) to changelog:check, so changelog:check exits 1.
-    const spoofedBaseRun = Bun.spawnSync(["bun", SCRIPT_PATH, "--light"], {
-      cwd: dir,
-      env: { ...process.env, CHANGELOG_BASE: "HEAD", EXPECTED_HEAD: headSha },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const spoofedOut = `${spoofedBaseRun.stdout.toString()}${spoofedBaseRun.stderr.toString()}`;
-    expect(spoofedBaseRun.exitCode).toBe(1);
-    expect(spoofedOut).toContain(`missing fragment against ${baseSha}`);
+    // 2. With CHANGELOG_BASE=HEAD, CHANGELOG_HEAD=origin/main, GITHUB_EVENT_NAME=push, or GITHUB_HEAD_REF=release/1.0.0 in env,
+    // pr:check pins CHANGELOG_BASE=baseSha, CHANGELOG_HEAD=headSha, GITHUB_EVENT_NAME=pull_request, and GITHUB_HEAD_REF=feat/branch.
+    for (const spoofedEnv of [
+      { CHANGELOG_BASE: "HEAD" },
+      { CHANGELOG_HEAD: "origin/main" },
+      { CHANGELOG_HEAD: baseSha },
+      { GITHUB_EVENT_NAME: "push" },
+      { GITHUB_HEAD_REF: "release/1.0.0" },
+    ]) {
+      const spoofedBaseRun = Bun.spawnSync(["bun", SCRIPT_PATH, "--light"], {
+        cwd: dir,
+        env: { ...process.env, ...spoofedEnv },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const spoofedOut = `${spoofedBaseRun.stdout.toString()}${spoofedBaseRun.stderr.toString()}`;
+      expect(spoofedBaseRun.exitCode).toBe(1);
+      expect(spoofedOut).toContain(`missing fragment against ${baseSha}..${headSha}`);
+    }
 
-    // 3. Add a code file commit and verify --light is rejected before any step runs.
+    // 3. Add a code file commit and verify --light is rejected before any step runs,
+    // and passing --base <headSha> or --base feat/branch (a HEAD alias) is rejected with or without --light.
     await mkdir(join(dir, "src"), { recursive: true });
     await writeFile(join(dir, "src/index.ts"), "export const x = 1;\n");
     git(["add", "src/index.ts"], dir);
     git(["commit", "-m", "code commit"], dir);
     const codeHeadSha = git(["rev-parse", "HEAD"], dir);
+
+    for (const aliasArgs of [
+      ["--base", codeHeadSha],
+      ["--base", "feat/branch"],
+      ["--base", codeHeadSha, "--light"],
+      ["--base", "feat/branch", "--light"],
+    ]) {
+      const aliasRun = Bun.spawnSync(["bun", SCRIPT_PATH, ...aliasArgs], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      const aliasOut = `${aliasRun.stdout.toString()}${aliasRun.stderr.toString()}`;
+      expect(aliasRun.exitCode).toBe(1);
+      expect(aliasOut).toContain("is not an allowed destination ref");
+      expect(aliasOut).not.toContain("ts:check passed");
+      expect(aliasOut).not.toContain("ids ok");
+    }
 
     const lightOnCodeRun = Bun.spawnSync(["bun", SCRIPT_PATH, "--light"], { cwd: dir, stdout: "pipe", stderr: "pipe" });
     const lightOnCodeOut = `${lightOnCodeRun.stdout.toString()}${lightOnCodeRun.stderr.toString()}`;
