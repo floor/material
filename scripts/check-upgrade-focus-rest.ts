@@ -73,8 +73,13 @@ const markup = ([component, , attrs, children]: Subject, id = "subject") =>
   renderElement(`m-${component}`, { id, ...attrs }, children);
 
 async function focus(page: Page, engine: string, selector: string, pointer = false) {
-  if (pointer) await page.locator(`#subject ${selector}`).click();
-  else {
+  if (pointer) {
+    const control = page.locator(`#subject ${selector}`);
+    await control.scrollIntoViewIfNeeded();
+    const box = await control.boundingBox();
+    assert(box, "the server-rendered control has a box");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  } else {
     await page.locator("#before").focus();
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
