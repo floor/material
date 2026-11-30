@@ -34,19 +34,23 @@ const read = () => ({ width: root.getBoundingClientRect().width,
       iconRoom: glyph ? rect.width - glyph.getBoundingClientRect().width : null };
   })
 });
-const record = (phase, event) => {
+const record = (phase, event, frameTime) => {
   const queried = [...root.getRootNode().querySelectorAll("button")];
   trace.push({ phase, time: performance.now(),
     index: event ? buttons.indexOf(event.composedPath().find(node => buttons.includes(node))) : -1,
-    ...read(),
+    ...read(), frameTime,
+    animationTimes: buttons.map(button => button.getAnimations().filter(isTransfer)
+      .map(animation => animation.currentTime)),
     originalButtons: queried.length === buttons.length && queried.every((button, index) => button === buttons[index])
   });
 };
+const isTransfer = animation => animation.effect?.getKeyframes().some(keyframe => keyframe.minWidth !== undefined);
 const capture = event => { if (buttons?.some(button => event.composedPath().includes(button))) record(event.type, event); };
 for (const key of ["pointerdown", "pointerup"]) document.addEventListener(key, capture, true);
 window.groupFixture = {
   mount(mode, options) {
     cancelAnimationFrame(tick);
+    trace = [];
     main.replaceChildren();
     main.style.width = "850px";
     main.classList.toggle("delayed-font", !!options.font);
@@ -94,7 +98,11 @@ window.groupFixture = {
     const { x, y, width, height } = buttons[index].getBoundingClientRect();
     return { x: x + width / 2, y: y + height / 2 };
   },
-  start() { trace = []; const sample = () => { record("frame"); tick = requestAnimationFrame(sample); }; sample(); },
+  width(index) { return buttons[index].getBoundingClientRect().width; },
+  start() {
+    const sample = frameTime => { record("frame", undefined, frameTime); tick = requestAnimationFrame(sample); };
+    tick = requestAnimationFrame(sample);
+  },
   stop() { cancelAnimationFrame(tick); return trace; },
   async update(kind) {
     if (kind === "label") {
@@ -137,6 +145,7 @@ window.groupFixture = {
     const from = button.getBoundingClientRect().width;
     appAnimation = button.animate([{ width: from + "px" }, { width: "250px" }], { duration: 600, fill: "both" });
   },
+  appAnimationTime() { return Number(appAnimation.currentTime ?? 0); },
   appAnimationWidth() {
     const timing = appAnimation.effect.getComputedTiming();
     const [from, to] = appAnimation.effect.getKeyframes().map(keyframe => parseFloat(keyframe.width));
@@ -152,8 +161,7 @@ window.groupFixture = {
     return read();
   },
   resting() {
-    return { box: read(), moving: buttons.some(button => button.getAnimations().some(animation =>
-      animation.effect?.getKeyframes().some(keyframe => keyframe.minWidth !== undefined))) };
+    return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
   callerState() {
     return { style: buttons[0].style.transition,
@@ -164,12 +172,16 @@ window.groupFixture = {
 
 type Box = { left: number; width: number; clip: number; iconRoom: number | null };
 type Reading = { width: number; buttons: Box[] };
-type Frame = Reading & { phase: string; time: number; index: number; originalButtons: boolean };
+type Frame = Reading & {
+  phase: string; time: number; frameTime?: number; index: number; originalButtons: boolean;
+  animationTimes: (number | null)[][];
+};
 type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; half?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean };
 declare global {
   interface Window { groupFixture: {
     mount(mode: string, options: Setup): Reading;
     point(index: number): {x: number; y: number};
+    width(index: number): number;
     start(): void;
     stop(): Frame[];
     update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
@@ -178,6 +190,7 @@ declare global {
     callerState(): { style: string; running: boolean };
     callerWidth(): void;
     startAppAnimation(): void;
+    appAnimationTime(): number;
     appAnimationWidth(): { expected: number; actual: number };
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
@@ -203,27 +216,50 @@ async function press(page: Page, index: number): Promise<void> {
   await page.mouse.down();
 }
 
+const motionTimeout = { timeout: 2000 };
+const describeFrames = (frames: Frame[]) => JSON.stringify(frames.map(({ phase, time, frameTime, buttons, animationTimes }) => ({
+  phase, time, frameTime, widths: buttons.map(button => button.width), animationTimes,
+})));
+
+async function waitForWidth(page: Page, index: number, rest: Reading): Promise<void> {
+  const width = rest.buttons[index].width;
+  try {
+    await page.waitForFunction(({ index, width }) => window.groupFixture.width(index) > width + 1,
+      { index, width }, motionTimeout);
+  } catch (cause) {
+    throw new Error(`button ${index + 1} did not grow beyond ${width + 1} px within ${motionTimeout.timeout} ms`, { cause });
+  }
+}
+
 async function rapid(page: Page, mode: string, setup: Setup, gap: number): Promise<void> {
-  const rest = await page.evaluate(({mode, setup}) => window.groupFixture.mount(mode, setup), {mode, setup});
+  const rest = await page.evaluate(({ mode, setup }) => window.groupFixture.mount(mode, setup), { mode, setup });
   await page.evaluate(() => window.groupFixture.start());
-  await press(page, 0);
-  await Bun.sleep(180);
-  const second = await page.evaluate(() => window.groupFixture.point(1));
-  await page.mouse.up();
-  if (gap) await Bun.sleep(gap);
-  await page.mouse.move(second.x, second.y);
-  await page.mouse.down();
-  await Bun.sleep(160);
-  await page.mouse.up();
-  await Bun.sleep(60);
+  try {
+    await press(page, 0);
+    await waitForWidth(page, 0, rest);
+    const second = await page.evaluate(() => window.groupFixture.point(1));
+    await page.mouse.up();
+    // The gap is stimulus between gestures, independent of rendering progress.
+    if (gap) await Bun.sleep(gap);
+    await page.mouse.move(second.x, second.y);
+    await page.mouse.down();
+    await waitForWidth(page, 1, rest);
+    await page.mouse.up();
+    await page.waitForFunction(() => !window.groupFixture.resting().moving, undefined, motionTimeout);
+  } catch (error) {
+    const frames = await page.evaluate(() => window.groupFixture.stop());
+    throw new Error(`${String(error)}; rest ${JSON.stringify(rest.buttons.map(button => button.width))}; frames ${describeFrames(frames)}`);
+  }
   const frames = await page.evaluate(() => window.groupFixture.stop());
   const downs = frames.filter(frame => frame.phase === "pointerdown");
   const releases = frames.filter(frame => frame.phase === "pointerup");
   assert.deepEqual(downs.map(frame => frame.index), [0, 1], "the presses reached both buttons");
   assert.equal(releases.length, 2);
   assert.ok(frames.every(frame => frame.originalButtons), "queries keep the original buttons in their original order");
-  assert.ok(releases[0].buttons[0].width > rest.buttons[0].width + 1, "the first press visibly transfers width");
-  assert.ok(releases[1].buttons[1].width > rest.buttons[1].width + 1, "the second press visibly transfers width");
+  assert.ok(releases[0].buttons[0].width > rest.buttons[0].width + 1,
+    `the first press visibly transfers width; frames ${describeFrames(frames)}`);
+  assert.ok(releases[1].buttons[1].width > rest.buttons[1].width + 1,
+    `the second press visibly transfers width; frames ${describeFrames(frames)}`);
   const secondDown = downs[1];
   const firstPaint = frames.find(frame => frame.phase === "frame" && frame.time > secondDown.time)!;
   assert.ok(firstPaint);
@@ -238,12 +274,12 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number): Promi
 }
 
 async function callerMotion(page: Page): Promise<void> {
-  await page.evaluate(() => window.groupFixture.mount("factory", {}));
+  const rest = await page.evaluate(() => window.groupFixture.mount("factory", {}));
   await press(page, 0);
-  await Bun.sleep(150);
+  await waitForWidth(page, 0, rest);
   await page.mouse.up();
   await page.evaluate(() => window.groupFixture.caller());
-  await Bun.sleep(750);
+  await page.waitForFunction(() => window.groupFixture.callerState().running, undefined, motionTimeout);
   const before = await page.evaluate(() => window.groupFixture.callerState());
   await press(page, 1);
   const after = await page.evaluate(() => window.groupFixture.callerState());
@@ -257,7 +293,7 @@ async function callerWidth(page: Page): Promise<void> {
     window.groupFixture.mount("factory", {});
     window.groupFixture.callerWidth();
   });
-  await Bun.sleep(120);
+  await page.waitForFunction(() => window.groupFixture.callerWidthState().running, undefined, motionTimeout);
   const before = await page.evaluate(() => window.groupFixture.callerWidthState());
   await press(page, 1);
   await page.mouse.up();
@@ -267,12 +303,12 @@ async function callerWidth(page: Page): Promise<void> {
 }
 
 async function appAnimationDuringRelease(page: Page, mode: string): Promise<void> {
-  await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
+  const rest = await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
   await press(page, 0);
-  await Bun.sleep(170);
+  await waitForWidth(page, 0, rest);
   await page.mouse.up();
   await page.evaluate(() => window.groupFixture.startAppAnimation());
-  await Bun.sleep(100);
+  await page.waitForFunction(() => window.groupFixture.appAnimationTime() >= 100, undefined, motionTimeout);
   const { expected, actual } = await page.evaluate(() => window.groupFixture.appAnimationWidth());
   assert.ok(Math.abs(expected - actual) <= 0.5, `the app's animation paints at ${actual}px, expected ${expected}px`);
 }
@@ -302,7 +338,7 @@ async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-f
     window.groupFixture.mount(mode, { half, equal: kind === "resize", control: true, font: kind === "font",
       icon: kind === "density", size: kind === "density" ? "s" : half ? "s" : "l" }), { kind, half, mode });
   await press(page, 0);
-  await Bun.sleep(170);
+  await waitForWidth(page, 0, before);
   if (!whileHeld) await page.mouse.up();
   assert.ok(await page.evaluate(() => window.groupFixture.resting().moving), "there is a transfer to invalidate");
   await page.evaluate(async kind => {
@@ -333,7 +369,10 @@ try {
       await page.waitForFunction(() => window.groupFixture);
       let passed = 0;
       const check = async (name: string, run: () => Promise<void>) => {
-        try { await run(); passed += 1; } catch (error) { failures.push(`${engine.name()} ${name}: ${String(error)}`); }
+        try { await run(); passed += 1; } catch (error) {
+          failures.push(`${engine.name()} ${name}: ${String(error)}`);
+          await page.mouse.up();
+        }
       };
       for (const mode of ["factory", "element"]) {
         for (const gap of [0, 16, 50, 150, 200, 300]) await check(`${mode}, ${gap} ms`, () => rapid(page, mode, {}, gap));
