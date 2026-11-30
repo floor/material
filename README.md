@@ -1046,7 +1046,7 @@ document.body.append(scaffold.element);
 
 Register the optional element with `defineScaffold` from `material/components/scaffold/element`.
 Import its stylesheet registration from `material/elements/css/scaffold`.
-Set the `two-pane-min-width` and `fixed-pane-width` attributes and use the `main` and `supporting` slots.
+Set the `two-pane-min-width` and `fixed-pane-width` attributes. Use the `main` and `supporting` slots.
 
 The zero-margin 560 px card leaves 320 px for the main pane. Set outer padding through
 `--mtrl-scaffold-margin-leading` and `--mtrl-scaffold-margin-trailing`. These properties cascade.
