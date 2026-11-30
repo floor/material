@@ -101,22 +101,33 @@ scenario(section(main, "Interaction"), {
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
           const dial = root.querySelector(".mtrl-time-picker__dial-face");
           const read = () => parseFloat(getComputedStyle(dial).getPropertyValue("--mtrl-time-picker-angle"));
+          write("07:00");
+          read();
+          await Promise.allSettled(dial.getAnimations().map(animation => animation.finished));
           window.dialReading = { before: read(), peak: -Infinity };
           write("12:00");
           const start = performance.now();
-          const draw = now => {
-            window.dialReading.peak = Math.max(window.dialReading.peak, read());
-            if (now - start < 425) requestAnimationFrame(draw);
-          };
-          requestAnimationFrame(draw);
+          await new Promise(done => {
+            const draw = now => {
+              window.dialReading.peak = Math.max(window.dialReading.peak, read());
+              if (now - start < 425) requestAnimationFrame(draw);
+              else done();
+            };
+            requestAnimationFrame(draw);
+          });
         };
         <\/script></body></html>`;
       dialFrames.set(surface, frame);
       lane.append(label, frame);
       lanes.append(lane);
     }
-    run.addEventListener("click", () => {
-      for (const frame of dialFrames.values()) frame.contentWindow.runDial?.();
+    run.addEventListener("click", async () => {
+      run.disabled = true;
+      try {
+        await Promise.all([...dialFrames.values()].map(frame => frame.contentWindow.runDial?.()));
+      } finally {
+        run.disabled = false;
+      }
     });
     body.append(run, lanes);
   },
