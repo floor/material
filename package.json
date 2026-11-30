@@ -547,6 +547,7 @@
     "styles-package:check": "bun run scripts/check-styles-package.ts",
     "pins:update": "bun run scripts/pins-update.ts",
     "pins:check": "bun run scripts/pins-update.ts --check",
+    "pr:check": "bun run scripts/pr-check.ts",
     "combined-stylesheet-pins:check": "bun run scripts/check-combined-stylesheet-pins.ts",
     "readme-browser:check": "bun run scripts/check-readme-browser.ts",
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
