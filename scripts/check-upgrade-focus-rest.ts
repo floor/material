@@ -209,8 +209,11 @@ try {
     const browser = await engine.launch();
     const check = async (label: string, run: (page: Page) => Promise<void>) => {
       const page = await browser.newPage({ reducedMotion: "reduce" });
+      const pageErrors: string[] = [];
+      page.on("pageerror", error => pageErrors.push(error.message));
       try {
         await run(page);
+        assert.deepEqual(pageErrors, []);
         checks++;
         console.log(`PASS ${name} ${label}`);
       } catch (error) {
