@@ -106,6 +106,8 @@ export const bindings: FixtureBinding[] = [
   fixture("bottom-sheet", "Bottom sheet", [
     ["side-clearance/standard/above-640", "Side clearance at 700px", "spacing", "standard/wide-700", inset("surface", "viewport", "left")],
     ["side-clearance/modal/above-640", "Side clearance at 700px", "spacing", "modal/wide-700", inset("surface", "viewport", "left")],
+    ["side-clearance/standard/both-references", "Side clearance at 752px", "spacing", "standard/wide-752", inset("surface", "viewport", "left")],
+    ["side-clearance/modal/both-references", "Side clearance at 752px", "spacing", "modal/wide-752", inset("surface", "viewport", "left")],
     ["top-clearance/standard/expanded", "Top clearance", "spacing", "standard/full/light", inset("surface", "viewport", "top")],
     ["corner/modal-partial", "Top corner radius", "shape", "modal/partial/light", corner("surface"), undefined, "modal, partial"],
     ["container-colour/modal", "Container tone", "colour", "modal/partial/light", colour("surface"), "SheetBottomTokens.DockedContainerColor", "modal"],
