@@ -653,6 +653,10 @@ for (const [engineName, launcher] of Object.entries(engines)) {
       }, v);
       // Real mouse click on trigger to open, then real mouse click on year menu button to open year list
       await page.locator('[data-action="open"]').click();
+      const dayOutlineAfterMouseOpen = await page.evaluate(() => {
+        const day = document.querySelector<HTMLElement>('[data-date="2025-08-15"]')!;
+        return getComputedStyle(day, "::after").outlineStyle;
+      });
       await page.locator('[data-action="year"]').click();
       const yearOutlineAfterMouseOpen = await page.evaluate(() => {
         const year = document.querySelector<HTMLElement>('[data-year="2025"]')!;
@@ -695,6 +699,7 @@ for (const [engineName, launcher] of Object.entries(engines)) {
       });
       await page.evaluate(() => (window as unknown as MtrlWindow).picker.destroy());
       if (
+        (engineName !== "webkit" && dayOutlineAfterMouseOpen !== "none") ||
         yearOutlineAfterMouseOpen !== "none" ||
         yearOutlineAfterKey !== "solid" ||
         menuOutlineAfterMouseYearPick !== "none" ||
@@ -702,7 +707,7 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         dayOutlineAfterExtKeyOpen !== "solid"
       ) {
         failures.push(
-          `${engineName} ${v} focus-ring modality: yearMouse=${yearOutlineAfterMouseOpen} yearKey=${yearOutlineAfterKey} menuMouse=${menuOutlineAfterMouseYearPick} menuKey=${menuOutlineAfterKeyEscape} extKey=${dayOutlineAfterExtKeyOpen}`,
+          `${engineName} ${v} focus-ring modality: dayMouse=${dayOutlineAfterMouseOpen} yearMouse=${yearOutlineAfterMouseOpen} yearKey=${yearOutlineAfterKey} menuMouse=${menuOutlineAfterMouseYearPick} menuKey=${menuOutlineAfterKeyEscape} extKey=${dayOutlineAfterExtKeyOpen}`,
         );
       }
     }
