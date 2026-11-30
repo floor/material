@@ -32,6 +32,12 @@ const coveragePath = join(directory, "coverage.json");
 const { artifact, version, commit, sources } = reference.reference.compose;
 const pin = { artifact, version, commit, sha256: sources[0]!.sha256 };
 const hashes: Record<string, string> = reference.tokenHashes;
+const foundationFiles = new Set([
+  "ColorDarkTokens", "ColorLightTokens", "ColorSchemeKeyTokens", "ElevationTokens",
+  "ExpressiveMotionTokens", "MotionSchemeKeyTokens", "MotionTokens", "PaletteTokens",
+  "ShapeKeyTokens", "ShapeTokens", "StandardMotionTokens", "StateTokens",
+  "TypeScaleTokens", "TypefaceTokens", "TypographyKeyTokens", "TypographyTokens",
+].map(name => `${name}.kt`));
 
 const roles: Record<string, Kind> = {
   ColorSchemeKeyTokens: "colour-role",
@@ -68,7 +74,7 @@ async function snapshot(directory: string, files: string[]): Promise<Snapshot> {
   const inventory: Snapshot["files"] = {};
   for (const file of files) {
     const rows = tokens.filter(row => `${row.file}.kt` === file);
-    if (!rows.length) throw new Error(`No Compose tokens in ${file}`);
+    if (!rows.length && !foundationFiles.has(file)) throw new Error(`No Compose tokens in ${file}`);
     const values = Object.fromEntries(rows.map(row => [row.token, tokenValue(row)]));
     if (Object.keys(values).length !== rows.length) throw new Error(`Duplicate token in ${file}`);
     inventory[file] = values;
@@ -134,7 +140,8 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
   for (const files of Object.values(review)) {
     for (const file of Object.keys(files)) fileUse.set(file, (fileUse.get(file) ?? 0) + 1);
   }
-  const unusedFiles = new Set(Object.keys(inventory.files));
+  const componentTokens = Object.fromEntries(Object.entries(inventory.files).filter(([file]) => !foundationFiles.has(file)));
+  const unusedFiles = new Set(Object.keys(componentTokens));
   const distinct = new Map<string, Entry>();
   const priority = { "not-applicable": 0, unmeasured: 1, measured: 2 };
   const entries: Entry[] = [];
@@ -147,11 +154,11 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
       const boundFile = `${object}.kt`;
       // A Compose runtime override changes the comparison. The fixture still
       // probes the component token named in its binding.
-      const bound = Object.hasOwn(inventory.files, boundFile);
+      const bound = Object.hasOwn(componentTokens, boundFile);
       const file = bound ? boundFile : compose.file;
       const symbol = bound ? boundSymbol : compose.symbol;
       if (!file || !symbol) continue;
-      if (!Object.hasOwn(inventory.files[file] ?? {}, symbol)) {
+      if (!Object.hasOwn(componentTokens[file] ?? {}, symbol)) {
         if (bound) throw new Error(`${rowId} names an unknown token ${file}:${symbol}`);
         continue;
       }
@@ -163,7 +170,7 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
     }
     const rowIds = new Set(properties.map(row => row.id));
     for (const file of Object.keys(files).sort()) {
-      const tokens = inventory.files[file];
+      const tokens = componentTokens[file];
       if (!hashes[file] || !tokens || !Object.keys(tokens).length) throw new Error(`No pinned tokens for ${id}/${file}`);
       unusedFiles.delete(file);
       const name = `${id}/${file}`;
@@ -193,7 +200,18 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
   });
   if (unusedFiles.size) throw new Error(`Snapshot files without matrix components: ${[...unusedFiles].join(", ")}`);
 
-  const summary = JSON.stringify({ schema: 1, compose: pin, totals: totals([...distinct.values()]), components }, null, 2);
+  const foundation = [...foundationFiles].filter(file => Object.hasOwn(inventory.files, file));
+  const foundationTokens = foundation.reduce((count, file) => count + Object.keys(inventory.files[file]!).length, 0);
+  const summary = JSON.stringify({
+    schema: 1,
+    compose: pin,
+    totals: totals([...distinct.values()]),
+    foundation: {
+      files: foundation.length, tokens: foundationTokens, measured: 0, unmeasured: foundationTokens,
+      notApplicable: 0, coveragePercent: 0,
+    },
+    components,
+  }, null, 2);
   const records = entries.map(entry => `    ${JSON.stringify(entry)}`).join(",\n");
   return `${summary.slice(0, -2)},\n  "entries": [\n${records}\n  ]\n}\n`;
 }
@@ -201,7 +219,7 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
 const review = await Bun.file(join(directory, "coverage-map.json")).json() as Review;
 const [command, source, ...remaining] = process.argv.slice(2);
 if (command === "--snapshot" && source && !remaining.length) {
-  const files = [...new Set(Object.values(review).flatMap(Object.keys))].sort();
+  const files = [...new Set([...Object.values(review).flatMap(Object.keys), ...foundationFiles])].sort();
   const data = await snapshot(source, files);
   await Bun.write(snapshotPath, JSON.stringify(data, null, 2) + "\n");
   console.log(`Wrote ${files.length} pinned Compose token files to the coverage snapshot`);
