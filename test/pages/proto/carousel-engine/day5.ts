@@ -38,7 +38,7 @@ const slide = (page: Page) => reading(page, /slide (\d+)/);
 const at = (page: Page) => page.evaluate(() => Number((document.getElementById("engine") as HTMLElement).dataset.position));
 const folds = (page: Page) => reading(page, /folds (-?\d+)/);
 
-async function open(browser: Browser, options: { count?: number; loop?: boolean; rtl?: boolean } = {}): Promise<{ page: Page; errors: string[] }> {
+async function open(browser: Browser, options: { count?: number; loop?: boolean; rtl?: boolean; labels?: boolean; plain?: boolean } = {}): Promise<{ page: Page; errors: string[] }> {
   const context = await browser.newContext({ viewport: { width: 900, height: 800 }, hasTouch: true });
   context.setDefaultTimeout(15000);
   context.setDefaultNavigationTimeout(20000);
@@ -47,7 +47,7 @@ async function open(browser: Browser, options: { count?: number; loop?: boolean;
   page.setDefaultNavigationTimeout(20000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto(`${url}?native=0`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.goto(`${url}?native=0${options.labels === false ? "&labels=0" : ""}${options.plain ? "&plain=0" : ""}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.selectOption("#count", String(options.count ?? 20));
   await page.evaluate(() => {
     document.getElementById("show-all")?.remove();
@@ -94,6 +94,42 @@ async function fling(page: Page, speed: 500 | 700 | 1000 | 2000, direction = -1)
   return during;
 }
 
+const frameOf = async (page: Page) => page.screenshot({ animations: "disabled", clip: await box(page) });
+
+// The count of pixels that differ by more than 3 in total channel distance.
+const glyphDiff = async (page: Page, a: Buffer, b: Buffer): Promise<number> =>
+  page.evaluate(async ({ a: aBytes, b: bBytes }) => {
+    const load = async (bytes: number[]) => {
+      const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d", { willReadFrequently: true })!;
+      context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height);
+    };
+    const [left, right] = [await load(aBytes), await load(bBytes)];
+    if (left.width !== right.width || left.height !== right.height) return Number.POSITIVE_INFINITY;
+    let count = 0;
+    for (let i = 0; i < left.data.length; i += 4) {
+      if (Math.abs(left.data[i]! - right.data[i]!) + Math.abs(left.data[i + 1]! - right.data[i + 1]!)
+        + Math.abs(left.data[i + 2]! - right.data[i + 2]!) > 3) count += 1;
+    }
+    return count;
+  }, { a: Array.from(a), b: Array.from(b) });
+
+const contentOf = (page: Page) => page.evaluate(() => [...document.querySelectorAll("#engine .mtrl-carousel__item")]
+  .map((item) => {
+    const node = item as HTMLElement;
+    const image = node.querySelector(".mtrl-carousel__image") as HTMLImageElement | null;
+    return {
+      record: ((Number(node.dataset.index) % 20) + 20) % 20,
+      transform: node.style.transform,
+      width: node.style.width,
+      src: (image?.src ?? "").slice(0, 160),
+      hidden: node.getAttribute("aria-hidden"),
+    };
+  })
+  .sort((a, b) => (a.record - b.record) || a.transform.localeCompare(b.transform)));
+
 const guarded = async (engineName: string, label: string, body: () => Promise<void>): Promise<void> => {
   console.log(`${engineName} · ${label}`);
   try { await body(); } catch (error) { assert(false, engineName, label, String(error)); }
@@ -119,43 +155,81 @@ for (const engine of ([chromium, firefox, webkit] as BrowserType[]).filter((cand
       assert((await folds(page)) === 1, name, "lap-folds-once", `folds ${await folds(page)}`);
       await page.context().close();
     });
-    // 2. The slide-0 strip is the same before and after the fold: every
-    // mounted shell's record, slot, width and picture source, plus a pixel
-    // comparison against a return without a fold (the raster state, not the
-    // layout, can differ after a long interaction; the content must not).
+    // 2. The slide-0 strip is the same before and after the fold: content
+    // identity, a picture-only frame byte-identical across the fold, and the
+    // fold's glyph drift no larger than twenty transitions that never fold.
     await guarded(name, "fold-frame", async () => {
-      const { page } = await open(browser, { loop: true });
+      const folds20 = async (page: Page) => {
+        for (let press = 0; press < 20; press += 1) {
+          await page.click("#next");
+          await rest(page);
+        }
+      };
+      // Fold path: fresh frame, then 20 steps across the lap back to 0.
+      const foldPage = await open(browser, { loop: true });
+      await rest(foldPage.page);
+      const beforeContent = await contentOf(foldPage.page);
+      const beforeShot = await frameOf(foldPage.page);
+      await folds20(foldPage.page);
+      assert((await slide(foldPage.page)) === 0, name, "fold-frame-back-at-0", `slide ${await slide(foldPage.page)}`);
+      assert((await folds(foldPage.page)) === 1, name, "fold-frame-folds", `folds ${await folds(foldPage.page)}`);
+      const afterContent = await contentOf(foldPage.page);
+      assert(JSON.stringify(afterContent) === JSON.stringify(beforeContent), name, "fold-frame-identical",
+        `content differs: ${JSON.stringify(beforeContent).slice(0, 240)} vs ${JSON.stringify(afterContent).slice(0, 240)}`);
+      const afterShot = await frameOf(foldPage.page);
+      await foldPage.page.context().close();
+      // Control path: a fresh page, 10 forward and 10 back, no fold.
+      const controlPage = await open(browser, { loop: true });
+      await rest(controlPage.page);
+      const controlBefore = await frameOf(controlPage.page);
+      const controlContent = await contentOf(controlPage.page);
+      for (let press = 0; press < 10; press += 1) {
+        await controlPage.page.click("#next");
+        await rest(controlPage.page);
+      }
+      for (let press = 0; press < 10; press += 1) {
+        await controlPage.page.click("#prev");
+        await rest(controlPage.page);
+      }
+      assert((await slide(controlPage.page)) === 0, name, "fold-frame-control-back-at-0", `slide ${await slide(controlPage.page)}`);
+      assert(JSON.stringify(await contentOf(controlPage.page)) === JSON.stringify(controlContent), name, "fold-frame-control-content", "a return without a fold differs");
+      const controlAfter = await frameOf(controlPage.page);
+      // The diff is computed on any live page: it only decodes the two buffers.
+      const foldDrift = await glyphDiff(controlPage.page, beforeShot, afterShot);
+      const controlDrift = await glyphDiff(controlPage.page, controlBefore, controlAfter);
+      // A second control, same shape: the no-fold drift is itself a noisy
+      // sample, so the fold must stay inside the larger band it gives (10%).
+      const second = await open(browser, { loop: true });
+      await rest(second.page);
+      const secondBefore = await frameOf(second.page);
+      for (let press = 0; press < 10; press += 1) {
+        await second.page.click("#next");
+        await rest(second.page);
+      }
+      for (let press = 0; press < 10; press += 1) {
+        await second.page.click("#prev");
+        await rest(second.page);
+      }
+      const secondAfter = await frameOf(second.page);
+      const secondDrift = await glyphDiff(second.page, secondBefore, secondAfter);
+      await second.page.context().close();
+      const band = Math.max(controlDrift, secondDrift) * 1.1;
+      assert(foldDrift <= band, name, "fold-frame-drift-no-worse",
+        `fold ${foldDrift} pixels vs controls ${controlDrift} and ${secondDrift} after twenty transitions (band ${Math.round(band)})`);
+      await controlPage.page.context().close();
+    });
+    // 2b. A picture-only strip (no DOM labels) is byte-identical across the fold.
+    await guarded(name, "fold-pictures", async () => {
+      const { page } = await open(browser, { loop: true, labels: false, plain: true });
       await rest(page);
-      const snapshot = () => page.evaluate(() => [...document.querySelectorAll("#engine .mtrl-carousel__item")]
-        .map((item) => {
-          const node = item as HTMLElement;
-          const image = node.querySelector(".mtrl-carousel__image") as HTMLImageElement | null;
-          return {
-            record: Number(node.dataset.index) % 20,
-            transform: node.style.transform,
-            width: node.style.width,
-            src: (image?.src ?? "").slice(0, 160),
-            hidden: node.getAttribute("aria-hidden"),
-          };
-        })
-        .sort((a, b) => (a.record - b.record) || a.transform.localeCompare(b.transform)));
-      const before = await snapshot();
+      const before = await frameOf(page);
       for (let press = 0; press < 20; press += 1) {
         await page.click("#next");
         await rest(page);
       }
-      assert((await slide(page)) === 0, name, "fold-frame-back-at-0", `slide ${await slide(page)}`);
-      assert((await folds(page)) === 1, name, "fold-frame-folds", `folds ${await folds(page)}`);
-      const after = await snapshot();
-      assert(JSON.stringify(after) === JSON.stringify(before), name, "fold-frame-identical",
-        `content differs: ${JSON.stringify(before).slice(0, 300)} vs ${JSON.stringify(after).slice(0, 300)}`);
-      await page.click("#next");
-      await rest(page);
-      await page.click("#prev");
-      await rest(page);
-      const control = await snapshot();
-      assert(JSON.stringify(control) === JSON.stringify(after), name, "fold-frame-control",
-        `a return without a fold differs: ${JSON.stringify(after).slice(0, 300)} vs ${JSON.stringify(control).slice(0, 300)}`);
+      assert((await slide(page)) === 0 && (await folds(page)) === 1, name, "fold-pictures-folds", `slide ${await slide(page)}, folds ${await folds(page)}`);
+      const after = await frameOf(page);
+      assert(before.equals(after), name, "fold-pictures-identical", `frames differ: ${before.length} vs ${after.length} bytes`);
       await page.context().close();
     });
     // 3. The seam: with loop on, the leading 16 px (trailing 16 px in RTL)
