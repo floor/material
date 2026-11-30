@@ -351,6 +351,10 @@ export const createProtoCarousel = (options: ProtoOptions) => {
   let dragOrigin = 0;
   let dragZoom = 1;
   const along = (clientX: number): number => sign() * (dragOrigin + (clientX - dragOrigin) / dragZoom);
+  // Every listener on the shared container hangs off this: a proto that is
+  // destroyed takes its listeners with it, or a remount stacks a second
+  // driver on the same pointer and the two release against each other.
+  const listeners = new AbortController();
   container.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "mouse" && event.pointerType !== "touch") return;
     stopRelease();
@@ -360,12 +364,12 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     trail.length = 0;
     trail.push([event.timeStamp, along(event.clientX)]);
     engine.begin(event.pointerId, along(event.clientX), event.clientY, event.timeStamp);
-  });
+  }, { signal: listeners.signal });
   container.addEventListener("pointermove", (event) => {
     trail.push([event.timeStamp, along(event.clientX)]);
     if (trail.length > 80) trail.shift();
     engine.move(event.pointerId, along(event.clientX), event.clientY, event.timeStamp);
-  });
+  }, { signal: listeners.signal });
   container.addEventListener("pointerup", (event) => {
     // The hand's speed over the last 100 ms of samples on the event clock, as
     // the picker's onUp: dispatch delay cannot make a throw look rested.
@@ -415,7 +419,7 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     lastRelease = start;
     // The kind, so a case can tell a throw from a settle: a settle may exceed
     // a slower hand, a throw never may.
-    container.dataset.release = motion.kind;
+    container.dataset.release = `${motion.kind}:${Math.round(start)}:${Math.round(landingPosition)}`;
     let frameStart: number | null = null;
     const step = (now: number): void => {
       releaseFrame = 0;
@@ -437,15 +441,15 @@ export const createProtoCarousel = (options: ProtoOptions) => {
       releaseFrame = showFrame("driver", step);
     };
     releaseFrame = showFrame("driver", step);
-  });
-  container.addEventListener("pointercancel", (event) => engine.end(event.pointerId, event.timeStamp));
+  }, { signal: listeners.signal });
+  container.addEventListener("pointercancel", (event) => engine.end(event.pointerId, event.timeStamp), { signal: listeners.signal });
   container.addEventListener("wheel", (event) => {
     if (!event.deltaX) return;
     event.preventDefault();
     stopRelease();
     const mode = event.deltaMode === 1 ? "line" : event.deltaMode === 2 ? "page" : "pixel";
     engine.wheel(sign() * event.deltaX, mode, event.timeStamp);
-  }, { passive: false });
+  }, { passive: false, signal: listeners.signal });
 
   const rebuild = (): void => {
     width = Math.max(1, container.clientWidth);
@@ -484,6 +488,6 @@ export const createProtoCarousel = (options: ProtoOptions) => {
     // engine steps from the position the driver last wrote.
     next(): void { stopRelease(); engine.retarget(engine.destination + (sign() === 1 ? unit : -unit)); },
     prev(): void { stopRelease(); engine.retarget(engine.destination - (sign() === 1 ? unit : -unit)); },
-    destroy(): void { stopRelease(false); layer.remove(); },
+    destroy(): void { stopRelease(false); engine.cancel(); listeners.abort(); layer.remove(); },
   };
 };
