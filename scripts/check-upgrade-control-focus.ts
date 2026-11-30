@@ -192,7 +192,8 @@ const server = Bun.serve({
     if (!spec) return new Response(null, { status: 404 });
     const [element, define, attrs, children] = spec;
     const markup = renderElement("m-" + element,
-      { ...attrs, id: "subject", name: "subject", "data-module": element, "data-define": define }, children);
+      { ...attrs, ...(url.searchParams.has("readonly") ? { readonly: true } : {}),
+        id: "subject", name: "subject", "data-module": element, "data-define": define }, children);
     const fixture = '<button id="before">Before</button><form>' + markup + '</form><button id="outside">Outside</button>';
     const body = url.searchParams.has("scroll") ? '<div id="pane"><div id="tall">' + fixture + '</div></div>' :
       url.searchParams.has("nested") ? '<div id="outer"><template shadowrootmode="open">' +
@@ -312,6 +313,25 @@ for (const browserType of [chromium, firefox, webkit]) {
         assert.equal(after.edit, false);
         assert.equal(after.submittedAtFocus, kind === "text" ? "Seed text here" : "Seed multiline");
       });
+      await check(kind + " read-only focus", kind, async () => {
+        const field = page.locator('#subject [part~="input"]');
+        const seed = await field.inputValue();
+        await keyFocus(page);
+        assert.equal(await field.evaluate(control => {
+          const native = control as HTMLInputElement | HTMLTextAreaElement;
+          native.value = "Temporary DOM value";
+          native.setSelectionRange(2, 6, "backward");
+          return native.readOnly;
+        }), true);
+        const before = await read(page);
+        assert.equal(before.visible, true);
+        const after = await upgrade();
+        assert.equal(after.target, before.target);
+        assert.equal(after.visible, before.visible);
+        assert.equal(after.fieldValue, seed);
+        assert.notDeepEqual(after.range, selection);
+        assert.equal(await field.evaluate(control => (control as HTMLInputElement | HTMLTextAreaElement).readOnly), true);
+      }, "?readonly");
     }
 
     await check("nested shadow restores focus", "checkbox", async () => {
