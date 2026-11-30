@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { defineExtendedFab, defineFab, defineIconButton } from "../../../../dist/elements/index.js";
 import "../../../../dist/elements/css/extended-fab.js";
@@ -163,6 +164,7 @@ scenario(section(main, "Edge cases"), {
     `${label} · field ${input.value} · submits ${submits} (last ${submitted}) · resets ${resets}`,
   ).join(" / "),
 });
+upgradeControlScenario(main, "button");
 </script>
 </body>
 </html>

@@ -26,6 +26,7 @@
  * @module elements
  */
 
+import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
 import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
 import { safeUrl } from "../core/utils/url";
@@ -201,6 +202,7 @@ const dispatchActivation = (host: ElementHost<ListComponent<ListItem>>, componen
 
 const listSpec = {
   name: "list",
+  keep: keepingDeclaredControl("list"),
   create: (config) => create(config as ListElementConfig),
   styles: ["list"],
   hostStyles: ":host{display:block}",

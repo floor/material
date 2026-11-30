@@ -14,6 +14,7 @@
 </head>
 <body>
 <script type="module">
+  import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
   import { initPage, section, scenario } from "../../shared/harness.js";
   import { readOutline } from "../../shared/forced-colors.js";
   import { createCard, createCardActions } from "../../../../dist/index.js";
@@ -246,6 +247,7 @@
     tag: "m-card", attribute: "ripple", property: "ripple", defaultValue: true,
     attributes: { headline: "Example card", clickable: "" }, feature: ".mtrl-ripple",
   });
+  upgradeControlScenario(main, "card");
 </script>
 </body>
 </html>
