@@ -143,7 +143,7 @@ const radiosSpec = {
     const host = shadowHost(root) as HTMLElement | null;
     if (!host) return null;
     return radioEdit(root, declaredRadios(host).filter(option => !option.disabled).map(option => option.value));
-  }),
+  }, "radio"),
   form: {
     value: (c) => c.getValue(),
     control: validityControl,

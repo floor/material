@@ -754,6 +754,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const kept = this.#kept;
       this.#kept = null;
       if (!kept?.(root)) this.#syncForm();
+      kept?.focus?.(root);
     }
 
     /**
