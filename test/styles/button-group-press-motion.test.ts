@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { compileString } from 'sass';
+import { list } from 'postcss';
 
 // A press moves a selected pill toward the pressed inner corner of its size:
 // 16→4, 20→4, 28→4, 48→12 and 68→16 (half the container height, down to the
@@ -26,15 +27,14 @@ const value = (selector: string, property: string) =>
 
 /** The timing of one property in a transition list: [duration, easing] */
 const timing = (transition: string, property: string) => {
-  const parts = transition.split(/,\s*(?=[a-z-]+\s+\d)/);
-  const part = parts.find(p => p.trim().startsWith(`${property} `));
+  const part = list.comma(transition).find(value => list.space(value)[0] === property);
   if (!part) throw new Error(`no ${property} in ${transition}`);
-  const [, duration, easing] = part.trim().match(/^[a-z-]+\s+(\S+)\s+(.+)$/)!;
+  const [, duration, easing] = list.space(part);
   return { duration, easing };
 };
 
 const overshoot = (easing: string) =>
-  Math.max(...Array.from(easing.matchAll(/-?\d*\.?\d+/g)).map(([n]) => Number(n))) - 1;
+  Math.max(...list.comma(easing.slice("linear(".length, -1)).map(stop => parseFloat(stop))) - 1;
 
 beforeAll(() => {
   css = compileString("@use 'components/button-group';", { loadPaths: ['src/styles'] }).css.replace(/\/\*[\s\S]*?\*\//g, '');

@@ -87,7 +87,9 @@ describe('button group stylesheet', () => {
 
   test('size and shape changes ride the fast spatial spring, colours the effects spring', () => {
     const transition = value('.mtrl-button-group > .mtrl-button, .mtrl-button-group > .mtrl-icon-button', 'transition') ?? '';
-    expect(transition).toMatch(/width 425ms linear\(0(\.0)?, 0\.102, .*1\.094.*\)/);
+    expect(transition).toMatch(/width var\(--mtrl-button-group-resize-duration, 425ms\) linear\(0(\.0)?, 0\.102, .*1\.094.*\)/);
+    expect(value('.mtrl-button-group--pressing', '--mtrl-button-group-resize-duration')).toBe('0ms');
+    expect(value('.mtrl-button-group', '--mtrl-button-group-resize-duration')).toBeUndefined();
     expect(transition).toMatch(/border-radius 425ms linear\(/);
     expect(transition).toMatch(/background-color 250ms linear\(0(\.0)?, /);
     expect(transition).not.toContain('cubic-bezier');
