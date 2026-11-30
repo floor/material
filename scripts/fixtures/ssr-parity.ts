@@ -72,7 +72,7 @@ export const snapshot = (host: Element, authoredIds: string[]): Snapshot => {
       if (name === "data-mtrl-ssr") continue;
       if (name === "data-mtrl-focus-key" && path.includes("/shadow/")) {
         const root = node.getRootNode();
-        const owner = shadowHost(root);
+        const owner: Element | null = shadowHost(root);
         if (owner && !customElements.get(owner.localName)) {
           const tab = owner.localName === "m-tabs" && node.matches('button.mtrl-tab[role="tab"]') &&
             node.closest(".mtrl-tabs")?.parentNode === root;
