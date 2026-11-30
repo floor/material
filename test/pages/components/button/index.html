@@ -76,6 +76,44 @@ scenario(section(main, "States"), {
   measure: () => `${toggle.element.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected"} · ${getComputedStyle(toggle.element).borderTopLeftRadius} corner`,
 });
 
+let zoomBox;
+let zoomSelect;
+let lastRipple = "press a button";
+scenario(section(main, "Interaction"), {
+  title: "Ripple under CSS zoom",
+  lookFor: "press near the ends of the small, medium and large buttons inside the zoomed box",
+  expected: "the wave starts under the pointer, with its centre within 2 px of the press",
+  mount: (body) => {
+    const label = document.createElement("label");
+    label.textContent = "CSS zoom ";
+    zoomSelect = document.createElement("select");
+    for (const zoom of [0.55, 0.8, 1, 1.5, 2]) {
+      zoomSelect.add(new Option(`${zoom}×`, String(zoom), false, zoom === 0.55));
+    }
+    label.append(zoomSelect);
+    zoomBox = Object.assign(document.createElement("div"), { className: "tp-row" });
+    zoomBox.style.cssText = "margin-block-start:12px;padding:16px;border:1px dashed var(--mtrl-sys-color-outline-variant, #ccc);border-radius:12px";
+    zoomBox.style.zoom = zoomSelect.value;
+    zoomSelect.addEventListener("change", () => { zoomBox.style.zoom = zoomSelect.value; });
+    for (const [size, text] of [["s", "Small"], ["m", "Medium"], ["l", "Large"]]) {
+      const { element } = createButton({ size, text });
+      element.dataset.size = size;
+      element.addEventListener("pointerdown", (event) => {
+        const waves = element.querySelectorAll(".mtrl-ripple-wave");
+        const wave = waves[waves.length - 1];
+        if (!wave) return;
+        const rect = wave.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - event.clientX;
+        const dy = rect.top + rect.height / 2 - event.clientY;
+        lastRipple = `${text} (${size}) · wave centre Δ (${dx.toFixed(2)}, ${dy.toFixed(2)}) px`;
+      });
+      zoomBox.append(element);
+    }
+    body.append(label, zoomBox);
+  },
+  measure: () => `${zoomSelect.value}× · ${lastRipple}`,
+});
+
 const formReadouts = [];
 scenario(section(main, "Edge cases"), {
   title: "Form buttons named after form methods",

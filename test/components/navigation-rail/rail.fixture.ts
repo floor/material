@@ -120,7 +120,12 @@ test('press ripples are removed on animation completion and destroy', () => {
     expect(wave).not.toBeNull();
     wave.dispatchEvent(new Event('animationend', { bubbles: true }));
     expect(rail.element.querySelector('.mtrl-navigation-rail__ripple')).toBeNull();
-    item.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true }));
+    const indicator = item.querySelector<HTMLElement>('.mtrl-navigation-rail__indicator')!;
+    Object.defineProperty(indicator, 'offsetWidth', { configurable: true, value: 56 });
+    indicator.getBoundingClientRect = () => ({ left: 10, top: 20, width: 112, height: 64 } as DOMRect);
+    item.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true, clientX: 94, clientY: 52 }));
+    const scaled = rail.element.querySelector<HTMLElement>('.mtrl-navigation-rail__ripple')!;
+    expect([scaled.style.width, scaled.style.height, scaled.style.left, scaled.style.top]).toEqual(['112px', '112px', '-14px', '-40px']);
     rail.destroy();
     expect(rail.element.querySelector('.mtrl-navigation-rail__ripple')).toBeNull();
 });

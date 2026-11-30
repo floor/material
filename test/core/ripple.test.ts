@@ -205,4 +205,41 @@ describe('rippleConfig', () => {
     expect(wave.isConnected).toBe(false);
     enhanced.element.remove();
   });
+
+  test('places the wave in local coordinates when the element is scaled and guards offsetWidth 0', () => {
+    const enhanced = withRipple({ ripple: true })(createBaseComponent());
+    const { element } = enhanced;
+    document.body.append(element);
+
+    for (const [scale, offsetWidth, expected] of [
+      [1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.55, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [2, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.64, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1, 0, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+    ] as const) {
+      Object.defineProperty(element, 'offsetWidth', { configurable: true, value: offsetWidth });
+      element.getBoundingClientRect = () =>
+        ({ left: 40, top: 20, width: 100 * scale, height: 40 * scale } as DOMRect);
+      element.dispatchEvent(
+        new dom.window.MouseEvent('pointerdown', {
+          bubbles: true,
+          clientX: 40 + 75 * scale,
+          clientY: 20 + 20 * scale,
+        }),
+      );
+      const waves = element.querySelectorAll<HTMLElement>(`.${PREFIX}-ripple-wave`);
+      const wave = waves[waves.length - 1]!;
+      expect({
+        width: wave.style.width,
+        height: wave.style.height,
+        left: wave.style.left,
+        top: wave.style.top,
+      }).toEqual(expected);
+      document.dispatchEvent(new dom.window.MouseEvent('pointerup'));
+    }
+
+    enhanced.element.remove();
+  });
 });
