@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>scaffold</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/styles/scaffold.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
 /* The frame stands for the window: the scaffold answers to its width, not the page's.
@@ -41,6 +42,7 @@ import { createList } from "../../../../dist/components/list/index.js";
 import { createButton } from "../../../../dist/components/button/index.js";
 import { createNavigationBar } from "../../../../dist/components/navigation-bar/index.js";
 import "../../../../dist/elements/css/scaffold.js";
+import { createScaffold } from "../../../../dist/components/scaffold/index.js";
 import { defineScaffold } from "../../../../dist/components/scaffold/element.js";
 import { renderScaffold } from "../../../../dist/components/scaffold/server.js";
 import { mount as mountSolid } from "./solid-example.js";
@@ -432,6 +434,32 @@ scenario(section(main, "Edge cases"), {
       inner.fixedPaneWidth = active ? undefined : 56;
     }));
     sizedNested = { outer, inner };
+  },
+});
+
+let immediatePanes = [];
+scenario(section(main, "Edge cases"), {
+  title: "Read a factory scaffold immediately after attaching it",
+  lookFor: "Press Attach new scaffold. The readout lists the panes returned in the same task as the attach.",
+  expected: "The 560 px frame shows main and supporting in the first read.",
+  measure: () => `Immediately after attach: ${immediatePanes.join(" + ")}`,
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.cssText = "width:560px;--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px";
+    let scaffold;
+    const attach = () => {
+      scaffold?.destroy();
+      const text = (label) => Object.assign(document.createElement("div"), { textContent: label });
+      scaffold = createScaffold({
+        layout: "supporting-pane", twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        panes: { main: text("Main pane"), supporting: text("Supporting pane") },
+      });
+      frame.append(scaffold.element);
+      immediatePanes = scaffold.getVisible();
+    };
+    body.append(button("Attach new scaffold", attach), stage(frame));
+    attach();
   },
 });
 
