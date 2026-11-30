@@ -307,6 +307,27 @@ const cases = async (name: string, page: Page): Promise<void> => {
     await rest();
     assert.equal(await value(), "07:46");
   });
+  await check("a touch the system took without a word gives way to the next one", async () => {
+    for (const taken of [[["pointerdown", 0]], [["pointerdown", 0], ["pointermove", -30], ["pointermove", -68]]] as Array<Array<[string, number]>>) {
+      await make();
+      await pointer(taken);
+      await page.waitForTimeout(150);
+      await pointer([["pointerdown", 0], ["pointermove", -30], ["pointermove", -78], ["pointermove", -78, 200], ["pointerup", -78]], { pointerId: 9 });
+      // What is left of the first comes too late.
+      await pointer([["pointermove", -300], ["pointerup", -300]]);
+      await rest();
+      const start = taken.length > 1 ? 8 : 7;
+      const hour = Number((await value()).split(":")[0]);
+      assert.ok(hour === start + 1 || hour === start + 2, `after ${taken.length} events ${await value()}`);
+      await settled(page, "after a taken touch");
+    }
+    await make();
+    await pointer([["pointerdown", 0], ["pointermove", -30], ["pointermove", -60]]);
+    await pointer([["pointerdown", 0], ["pointerup", 0]], { pointerId: 9 });
+    await rest();
+    await settled(page, "a tap after a taken drag");
+    assert.equal(await page.evaluate(() => document.querySelector("[data-dragging]")), null);
+  });
   await check("a fast touch is a throw; touch-action leaves sideways and pinch to the page", async () => {
     await make();
     await pointer([["pointerdown", 0], ["pointermove", -30], ["pointermove", -60], ["pointermove", -90], ["pointermove", -120], ["pointerup", -120, 0]]);
