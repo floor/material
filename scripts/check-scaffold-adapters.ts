@@ -74,7 +74,9 @@ const server = Bun.serve({
     if (url.searchParams.has("no-rule")) body = body.replace(/<style(?:\s[^>]*)?>[\s\S]*?<\/style>/g, style =>
       style.slice(style.indexOf(">") + 1, -8) === pageRule ? "" : style);
     if (url.searchParams.has("delegated")) body = body.replace('<template shadowrootmode="open">', '<template shadowrootmode="open" shadowrootdelegatesfocus>');
-    const app = `<div id="root" style="width:500px;height:400px">${body}</div>`;
+    const frame = mode === "supporting-position"
+      ? "width:560px;--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px" : "width:500px";
+    const app = `<div id="root" style="${frame};height:400px">${body}</div>`;
     const shell = url.searchParams.has("scope")
       ? `<fixture-shell><template shadowrootmode="open"><style>${preupgrade}</style>${app}</template></fixture-shell>`
       : app;
@@ -302,7 +304,7 @@ try {
             });
           }
         }
-        if (!baseline) await check(`${name} supporting position and slot through hydration`, async () => {
+        if (!baseline) await check(`${name} supporting position, slot and widths through hydration`, async () => {
           const page = await browser.newPage();
           page.setDefaultTimeout(4000);
           const errors: string[] = [];
@@ -319,8 +321,13 @@ try {
               legacy: node.getAttribute("supporting"),
               side: node.shadowRoot?.querySelector("[data-supporting]")?.getAttribute("data-supporting"),
               text: node.querySelector('[slot="supporting"]')?.textContent,
+              widths: [node.getAttribute("two-pane-min-width"), node.getAttribute("fixed-pane-width")],
+              panes: [...node.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane")].map(pane => pane.clientWidth),
             }));
-            const expected = { attribute: "leading", legacy: null, side: "leading", text: "Supporting content" };
+            const expected = {
+              attribute: "leading", legacy: null, side: "leading", text: "Supporting content",
+              widths: ["560", "216"], panes: [216, 320],
+            };
             assert.deepEqual(await read(), expected);
             await hydrate(page, framework);
             assert.deepEqual(await read(), expected);

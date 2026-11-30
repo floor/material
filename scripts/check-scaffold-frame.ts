@@ -114,6 +114,50 @@ for (const engine of [chromium, firefox, webkit]) {
         assert.deepEqual(observations.at600, { size: "medium", nested: "compact", padding: ["0px", "24px"], leading: false });
         assert.deepEqual(observations.at840, { size: "expanded", nested: "compact", padding: ["0px", "24px"], leading: false, nestedPadding: "19px" });
         assert.deepEqual(observations.at599, { size: "compact", nested: "compact", padding: ["16px", "16px"], leading: false });
+        const geometry = await page.evaluate(async (form) => {
+          const frame = document.querySelector<HTMLElement>("#frame")!;
+          frame.style.inlineSize = "780px";
+          frame.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+          frame.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+          const result = [];
+          for (const [outerOverride, innerOverride] of [[true, false], [false, true], [true, true]]) {
+            frame.replaceChildren();
+            const content = document.createElement("div");
+            content.style.cssText = "inline-size:500px;block-size:200px";
+            const make = (container: HTMLElement, override: boolean, min: number, fixed: number, main: HTMLElement) => {
+              const supporting = document.createElement("div");
+              if (form === "factory") return window.createFrameScaffold({
+                container, layout: "supporting-pane", panes: { main, supporting },
+                ...(override ? { twoPaneMinWidth: min, fixedPaneWidth: fixed } : {}),
+              });
+              const element = document.createElement("m-scaffold") as ScaffoldElement;
+              element.layout = "supporting-pane";
+              if (override) {
+                element.twoPaneMinWidth = min;
+                element.fixedPaneWidth = fixed;
+              }
+              main.slot = "main";
+              supporting.slot = "supporting";
+              element.append(main, supporting);
+              container.append(element);
+              return element;
+            };
+            const inner = make(content, !!innerOverride, 500, 156, document.createElement("div"));
+            const outer = make(frame, !!outerOverride, 760, 160, content);
+            await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            const visible = (scaffold: ScaffoldElement | ScaffoldComponent): string[] =>
+              "element" in scaffold ? scaffold.getVisible() : scaffold.visible;
+            result.push([visible(outer), visible(inner)]);
+            if ("element" in outer) outer.destroy();
+            if ("element" in inner) inner.destroy();
+          }
+          return result;
+        }, form);
+        assert.deepEqual(geometry, [
+          [["main", "supporting"], ["main"]],
+          [["main"], ["main", "supporting"]],
+          [["main", "supporting"], ["main", "supporting"]],
+        ], "the frame gates the outer override and neither nested scaffold inherits the other's widths");
         console.log(`PASS ${engine.name()} scaffold frame ${form}`);
       } catch (error) {
         failures.push(`${engine.name()} ${form}: ${String(error)}`);

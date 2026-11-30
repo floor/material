@@ -4,7 +4,9 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
-import { createController, paneLabel, PANES, paneOrder } from "./controller";
+import { createController, labelPane, paneLabel, PANES, paneOrder } from "./controller";
+import { paneWidths } from "./pane-widths";
+import { followPaneWidths } from "./width-sheets";
 import type {
   ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
@@ -54,8 +56,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     const cell = make(`__pane`);
     cell.classList.add(cls(`__pane--${name}`));
     cell.tabIndex = -1;
-    cell.setAttribute("role", "group");
-    cell.setAttribute("aria-label", options.labels?.[name] ?? paneLabel(name));
+    labelPane(cell, paneLabel(layout, name, options.labels?.[name]));
     const content = options.panes?.[name];
     if (content) cell.append(content);
     cells.set(name, cell);
@@ -83,6 +84,13 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     if (element) place(region, element);
   }
 
+  const widths = options.twoPaneMinWidth === undefined && options.fixedPaneWidth === undefined
+    ? undefined : paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth);
+  const geometry = cells.size > 1 ? widths : undefined;
+  // Connect early only when the width rules need a root before the controller observes it.
+  if (geometry) options.container?.append(root);
+  const stopWidths = geometry && followPaneWidths(root, state, geometry);
+
   const controller = createController({ root, panes, grid, state, cells }, layout, { pane: options.pane, supporting: options.supportingPosition }, {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
     beside: () => regions.has("leading") || regions.has("trailing"),
@@ -102,13 +110,14 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     resized: (size) => emitter.emit("sizechange", { size }),
   });
 
-  if (options.container) options.container.append(root);
+  if (!geometry) options.container?.append(root);
 
   const originalDestroy = component.lifecycle.destroy.bind(component.lifecycle);
   const destroy = (): void => {
     if (destroyed) return;
     destroyed = true;
     controller.destroy();
+    stopWidths?.();
     emitter.clear();
     root.remove();
     originalDestroy();

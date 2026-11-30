@@ -935,6 +935,8 @@ Use `renderScaffold` from `material/components/scaffold/server` to render a scaf
 
 The scaffold adapters have their own entry points. React uses `material/react/scaffold` and Vue uses `material/vue/scaffold`. Solid uses `material/solid/scaffold` and Svelte uses `material/svelte/scaffold`.
 
+Scaffold pane labels are text. Its `two-pane-min-width` and `fixed-pane-width` attributes are whole pixel values. They do not join the markup attributes below.
+
 Import `material/components/scaffold/server` in the server process to enable declarative roots for scaffold adapters. The adapters read `defaultPane` on mount. Use the live pane prop to change the pane afterwards.
 
 The `trustedChildren` option is markup the app composed and trusts: it is written as given, never through the policy, and user content never goes there. The scaffold's template, its page rule and its host attributes are the library's own text and do not go through it.
@@ -1015,6 +1017,51 @@ The registry is a fallback below the component's own options. The navigation rai
 The FAB menu's `closeIcon` and the chip's `trailingIcon` also win over the registry, including values supplied through component defaults. The dialog and the select field have no separate glyph option.
 
 A chip's explicit trailing-icon setter wins too. Clearing it restores the registry or built-in glyph captured when that chip was created. The split button's chevron, selection checks and other icon slots keep their existing behavior.
+
+## Scaffold in a small frame
+
+Use the scaffold for a page or a bounded section. The default layouts keep their usual breakpoints.
+For a small supporting-pane card, set the frame threshold and fixed pane width. The flexible pane
+keeps at least 320 CSS px, with 24 px between the two panes.
+
+```ts
+import { createScaffold } from 'material/components/scaffold';
+import 'material/styles/scaffold';
+
+const main = document.createElement('div');
+const supporting = document.createElement('div');
+main.textContent = 'Messages';
+supporting.textContent = 'Message details';
+const scaffold = createScaffold({
+  layout: 'supporting-pane',
+  twoPaneMinWidth: 560,
+  fixedPaneWidth: 216,
+  panes: { main, supporting },
+});
+scaffold.element.style.width = '560px';
+scaffold.element.style.setProperty('--mtrl-scaffold-margin-leading', '0px');
+scaffold.element.style.setProperty('--mtrl-scaffold-margin-trailing', '0px');
+document.body.append(scaffold.element);
+```
+
+Register the optional element with `defineScaffold` from `material/components/scaffold/element`.
+Import its stylesheet registration from `material/elements/css/scaffold`.
+Set the `two-pane-min-width` and `fixed-pane-width` attributes. Use the `main` and `supporting` slots.
+
+The zero-margin 560 px card leaves 320 px for the main pane. Set outer padding through
+`--mtrl-scaffold-margin-leading` and `--mtrl-scaffold-margin-trailing`. These properties cascade.
+The frame hooks are private. A pane that does not fit is hidden until selected or given room.
+
+The factory, element properties and adapters use `twoPaneMinWidth` and `fixedPaneWidth`.
+Both accept whole pixels from 1 to 10,000. Clearing an option restores its default. The
+size class still describes the frame, and `panechange` reports changes in visible panes.
+
+For one plain pane, use `single-pane` and put content in the `main` pane or slot. Use
+`main-label` to give the pane an accessible group name. Without a name it has no landmark role.
+
+The server entry includes any custom width rules in its existing inline shadow stylesheet.
+A page’s style policy must allow that stylesheet for the intended server paint. The client
+uses constructed sheets when it needs to apply custom widths.
 
 ## Navigation drawer links and sections
 

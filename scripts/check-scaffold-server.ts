@@ -101,6 +101,66 @@ try {
     return result;
   };
 
+  const card = renderScaffold({
+    id: "card", layout: "supporting-pane", "two-pane-min-width": 560, "fixed-pane-width": 216,
+    style: "--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px",
+  }, pane("main") + pane("supporting"));
+  for (const [width, expected] of [[559, { main: 559, supporting: null }], [560, { main: 320, supporting: 216 }]] as const) {
+    const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 900, height: 700 } });
+    await page.setContent(shell(width, card));
+    assert.deepEqual(await widths(page, ["main", "supporting"]), expected, "the served card lays out without script");
+    if (width === 559) assert.equal(await page.getByRole("group", { name: "Supporting" }).count(), 0, "the hidden pane is excluded");
+    await page.close();
+    checked++;
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+    await page.setContent(shell(560, card));
+    const host = page.locator("#card");
+    const cells = host.locator(".mtrl-scaffold__pane");
+    const first = await cells.first().elementHandle();
+    const before = await widths(page, ["main", "supporting"]);
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => (window as unknown as { defineScaffold: () => string }).defineScaffold());
+    assert.equal(await cells.first().evaluate((node, previous) => node === previous, first), true);
+    assert.deepEqual(await widths(page, ["main", "supporting"]), before);
+    assert.equal(await host.evaluate(node => node.shadowRoot!.adoptedStyleSheets.length), 0, "the server sheet is kept without a duplicate");
+    await host.evaluate((node: ScaffoldElement) => { node.fixedPaneWidth = 217; });
+    assert.deepEqual(await widths(page, ["main", "supporting"]), { main: 560, supporting: null });
+    await host.evaluate((node: ScaffoldElement) => { node.fixedPaneWidth = 216; });
+    assert.equal(await host.evaluate(node => node.shadowRoot!.adoptedStyleSheets.length), 0, "returning to the served tuple releases the constructed sheet");
+    await first?.dispose();
+    await page.close();
+    checked++;
+  }
+
+  // CSP can keep the served <style> node but refuse to give it a stylesheet.
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+    const headers = { "Content-Security-Policy": "style-src 'self'" };
+    const strict = renderScaffold({
+      id: "card", layout: "supporting-pane", "two-pane-min-width": 560, "fixed-pane-width": 216,
+    }, pane("main") + pane("supporting"));
+    await page.route("http://scaffold-csp.local/**", route => {
+      const name = new URL(route.request().url()).pathname;
+      if (name === "/app.js") return route.fulfill({ contentType: "text/javascript", headers, body: js });
+      if (name === "/frame.css") return route.fulfill({
+        contentType: "text/css", headers,
+        body: "body{margin:0}#card{width:560px;height:400px;--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px}",
+      });
+      return route.fulfill({ contentType: "text/html", headers, body: `<!doctype html><link rel="stylesheet" href="/frame.css">${strict}<script src="/app.js"></script>` });
+    });
+    await page.goto("http://scaffold-csp.local/");
+    const card = page.locator("#card");
+    const served = card.locator("style[data-scaffold-widths]");
+    assert.equal(await served.evaluate(node => (node as HTMLStyleElement).sheet), null, "the policy blocks the served geometry sheet");
+    await page.evaluate(() => (window as unknown as { defineScaffold: () => string }).defineScaffold());
+    assert.deepEqual(await widths(page, ["main", "supporting"]), { main: 320, supporting: 216 }, "upgrade supplies scaffold styles after the CSP refusal");
+    assert.equal(await card.evaluate(node => node.shadowRoot!.adoptedStyleSheets.length), 3, "both base sheets and the width sheet are adopted");
+    await page.close();
+    checked++;
+  }
+
   // Case 48: the entry's markup with script blocked, each width in a fresh page
   // (a layout right only after a resize must not pass a cold load).
   for (const [width, selected, expected] of [

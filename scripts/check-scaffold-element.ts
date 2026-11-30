@@ -156,6 +156,72 @@ try {
     checked += 3;
   }
 
+  // Optional geometry installs after the base sheet, and the same cells keep their width and identity.
+  {
+    const compact = await open(written('layout="supporting-pane" two-pane-min-width="560" fixed-pane-width="216" style="--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px"', pane("main") + pane("supporting")), 560);
+    assert.deepEqual((await compact.read()).widths, { main: 320, supporting: 216 });
+    await cells(compact.page);
+    await compact.host(host => { host.supportingPosition = "leading"; });
+    assert.deepEqual((await compact.read()).visible, ["supporting", "main"]);
+    assert.deepEqual((await compact.read()).widths, { main: 320, supporting: 216 }, "the width follows the pane when it moves");
+    assert.equal(await sameCells(compact.page), true);
+    await compact.page.locator("#supporting-in").focus();
+    await compact.host(host => { host.fixedPaneWidth = 217; });
+    await compact.settle();
+    assert.deepEqual((await compact.read()).visible, ["main"]);
+    assert.equal((await compact.read()).focus, "Main", "focus moves out of the pane hidden by fit");
+    assert.equal(await compact.host(host => host.shadowRoot!.querySelectorAll("style[data-scaffold-widths]").length), 0);
+    assert.equal(await compact.host(host => host.shadowRoot!.adoptedStyleSheets.length), 3, "the geometry follows the two base sheets");
+    await compact.host(host => {
+      host.fixedPaneWidth = undefined;
+      host.twoPaneMinWidth = undefined;
+    });
+    assert.equal(await compact.host(host => host.shadowRoot!.adoptedStyleSheets.length), 2, "clearing the last option releases the sheet");
+    await compact.page.close();
+    checked++;
+  }
+  {
+    const changed = await open(written('layout="supporting-pane" two-pane-min-width="560" fixed-pane-width="216" style="--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px"', pane("main") + pane("supporting") + BOTH), 560);
+    await changed.host(host => { host.layout = "list-detail"; });
+    assert.deepEqual((await changed.read()).visible, ["list", "detail"]);
+    const { list, detail } = (await changed.read()).widths;
+    assert.deepEqual({ list, detail }, { list: 216, detail: 320 }, "a changed layout keeps the width on the fixed track");
+    await changed.page.close();
+    checked++;
+  }
+  {
+    const single = await open(written('layout="single-pane" two-pane-min-width="560" fixed-pane-width="216" main-label="Settings"', pane("main")), 1300);
+    await single.host(host => { host.removeAttribute("main-label"); });
+    const name = await single.host(host => {
+      const cell = host.shadowRoot!.querySelector(".mtrl-scaffold__pane--main")!;
+      return [cell.getAttribute("role"), cell.getAttribute("aria-label"), host.shadowRoot!.adoptedStyleSheets.length];
+    });
+    assert.deepEqual(name, [null, null, 2], "removing the single pane's name clears the group and there is no geometry sheet");
+    await single.resize(560);
+    assert.deepEqual((await single.read()).visible, ["main"]);
+    assert.deepEqual(await single.log(), ["sizechange:compact [size=compact]"], "a single pane never reports a fit change");
+    await single.page.close();
+    checked++;
+  }
+
+  {
+    const invalid = await open(written('two-pane-min-width="10001" fixed-pane-width="216.5"', BOTH), 900, "first", true);
+    assert.deepEqual((await invalid.read()).widths, { list: 360, detail: 468 }, "invalid element attributes leave stock geometry");
+    await invalid.host(host => {
+      host.twoPaneMinWidth = 900;
+      host.fixedPaneWidth = 300;
+    });
+    assert.deepEqual((await invalid.read()).widths, { list: 300, detail: 528 }, "valid properties activate the override");
+    await invalid.host(host => {
+      host.twoPaneMinWidth = 0;
+      host.fixedPaneWidth = 300.5;
+    });
+    assert.deepEqual((await invalid.read()).widths, { list: 360, detail: 468 }, "invalid element properties restore stock geometry");
+    assert.deepEqual(invalid.warnings.map(text => text.includes("Scaffold") && text.includes("whole pixels")), [true], "invalid widths warn once per element");
+    await invalid.page.close();
+    checked++;
+  }
+
   // The element follows the attributes its spec gives the adapters, under the spec's name.
   {
     const named = await open(written("", BOTH), 500);
@@ -779,6 +845,41 @@ try {
     assert.deepEqual(outcome, [true, ["detail"], 1], "a refused shadow sheet falls back to text before the first request");
     assert.deepEqual(errors, []);
     await opened.page.close();
+    checked++;
+  }
+
+  {
+    const linked = await open(written("", BOTH), 900, "later");
+    const stylesheet = "https://scaffold.test/pending.css";
+    let release = () => {};
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    try {
+      await linked.page.route(stylesheet, async route => {
+        await pending;
+        await route.fulfill({ contentType: "text/css", body: SCAFFOLD_HOST_STYLES + css });
+      });
+      const requested = linked.page.waitForRequest(stylesheet);
+      await linked.page.evaluate(href => {
+        const host = document.getElementById("s")!;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        host.attachShadow({ mode: "open" }).append(link);
+      }, stylesheet);
+      await requested;
+      await linked.page.evaluate(() => (window as unknown as { defineScaffold: () => string }).defineScaffold());
+      const before = await linked.host(host => {
+        const root = host.shadowRoot!;
+        return [root.querySelector("link")!.sheet === null, root.adoptedStyleSheets.length];
+      });
+      assert.deepEqual(before, [true, 0], "a pending link keeps zero adopted base sheets");
+      release();
+      await linked.page.waitForFunction(() => document.getElementById("s")!.shadowRoot!.querySelector("link")!.sheet !== null);
+      assert.deepEqual((await linked.read()).widths, { list: 360, detail: 468 }, "the linked stylesheet lays out the panes when it loads");
+    } finally {
+      release();
+      await linked.page.close();
+    }
     checked++;
   }
 

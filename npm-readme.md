@@ -130,6 +130,16 @@ A form that contains material controls, submitted before the script arrives, car
 
 Load the element code as early as possible; for a form that must work without script, use native controls until then.
 
+## Scaffold
+
+The opt-in scaffold also fits small sections. Use `twoPaneMinWidth` and `fixedPaneWidth` to
+set the two-pane threshold and the fixed width in whole pixels. The flexible pane keeps
+320 CSS px when both panes show. For one unnamed pane, use the `single-pane` layout with
+the `main` slot or factory pane.
+
+The [scaffold guide](https://github.com/floor/material/blob/next/README.md#scaffold-in-a-small-frame)
+has the imports, element attributes and server behavior.
+
 ## Themes
 
 The baseline theme applies by default and follows the system light or dark preference. Eleven more are in the full stylesheet, each in light and dark, with three contrast levels:
