@@ -30,7 +30,7 @@ const snapOffset = index => {
 };
 const focusTimers = new Map();
 window.fixture = {
-  async mount({variant = "hero", count = 30, width = 720, zoom = 1, rtl = false, shadow = false, start, paint = false}) {
+  async mount({variant = "hero", count = 30, width = 720, zoom = 1, rtl = false, shadow = false, start, paint = false, itemWidth, snap}) {
     carousel?.destroy();
     mount.replaceChildren();
     const host = document.createElement("div");
@@ -43,7 +43,7 @@ window.fixture = {
       sheet.replaceSync(await fetch("/styles.css").then(response => response.text()));
       root.adoptedStyleSheets = [sheet];
     }
-    carousel = createCarousel({variant, initialSlide:start ?? (count === 30 ? 8 : 1), wheel:true,
+    carousel = createCarousel({variant, initialSlide:start ?? (count === 30 ? 8 : 1), wheel:true, itemWidth, snap,
       slides:Array.from({length:count}, (_, index) => {
         const content = document.createElement("div");
         if (paint) content.style.cssText = "height:280px;background:" + (index === count - 1 ? "#ff00ff" : "#c8e4ed");
@@ -98,6 +98,7 @@ window.fixture = {
   field() { const field = items[8].querySelector("input"); field.focus(); field.setSelectionRange(1,1); },
   reset() { changes.length = 0; requests.length = 0; destinations.length = 0; trusted.length = 0; cancelled.length = 0; },
   go(index) { carousel.goTo(index); },
+  next() { carousel.next(); },
   snap(index) {
     const position = snapOffset(index);
     if (verticalStrip()) strip.scrollTop = position;
@@ -181,6 +182,8 @@ interface Mount {
   shadow?: boolean;
   start?: number;
   paint?: boolean;
+  itemWidth?: number;
+  snap?: boolean;
 }
 interface State {
   selected: number;
@@ -207,6 +210,7 @@ interface Fixture {
   field(): void;
   reset(): void;
   go(index: number): void;
+  next(): void;
   snap(index: number): void;
   redirect(kind: string): void;
   flip(): void;
@@ -488,6 +492,75 @@ const run = async (engine: string, browser: Awaited<ReturnType<typeof chromium.l
         window.fixture.snap(29);
       }, ctrlKey);
       assert.deepEqual((await read(page)).changes, [29]);
+    });
+  }
+
+  // The hero strategies can share a stop between nonadjacent slides.
+  const sharedStops = [
+    { variant: "multi-browse", count: 6, width: 900, start: 2 },
+    { variant: "uncontained", count: 3, width: 720, start: 0, itemWidth: 230.25 },
+    { variant: "uncontained", count: 3, width: 720, start: 0, itemWidth: 230.25, snap: true },
+    { variant: "hero", count: 6, width: 900, start: 2, itemWidth: 280 },
+    { variant: "hero-center", count: 6, width: 900, start: 2, itemWidth: 280 },
+    { variant: "full-screen", count: 3, width: 720, start: 1 },
+  ];
+  for (const options of sharedStops) for (const rtl of [false, true]) {
+    const { variant, count, start } = options;
+    const label = `${variant}${options.snap ? " snapped" : ""} ${rtl ? "RTL" : "LTR"}`;
+    const target = start + 1, last = count - 1;
+    const sharesStop = variant !== "full-screen";
+    await check(`${sharesStop ? "shared stop" : "distinct stop"} in ${label} keeps each explicitly requested slide`, async page => {
+      await controlled(page, { ...options, rtl });
+      const stop = (await read(page, target)).destination;
+      assert.notEqual(stop, null);
+      assert.equal(stop, (await read(page, last)).destination);
+      assert.notEqual(stop, (await read(page, start)).destination);
+      const failures = [];
+      for (const action of ["Arrow", "goTo", "next", "End"]) {
+        await page.evaluate(index => {
+          window.fixture.go(index);
+          window.fixture.snap(index);
+        }, start);
+        await focus(page, start);
+        const expected = action === "End" ? last : target;
+        if (action === "Arrow" || action === "End") {
+          const key = action === "End" ? "End" : variant === "full-screen" ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
+          await page.keyboard.press(key);
+        } else if (action === "goTo") {
+          await page.evaluate(index => window.fixture.go(index), expected);
+        } else {
+          await page.evaluate(() => window.fixture.next());
+        }
+        // Render the arrival, then deliver a second scroll at exactly the
+        // same stop as native scrolling can do after clearing pending.
+        await page.evaluate(index => {
+          window.fixture.snap(index);
+          window.fixture.snap(index);
+        }, expected);
+        const state = await read(page, expected);
+        const keyAction = action === "Arrow" || action === "End";
+        if (state.selected !== expected || state.changes.length !== 1 || state.changes[0] !== expected ||
+          Math.abs(state.offset - stop!) >= 1 || state.timers !== 0 || (keyAction && (state.focused !== expected || !state.trusted[0]))) {
+          failures.push({ action, expected, state });
+        }
+      }
+      assert.deepEqual(failures, [], "one selection per explicit request at the stop");
+    });
+    if (!sharesStop) continue;
+    await check(`wheel approaches the shared stop in ${label} at its last slide`, async page => {
+      await controlled(page, { ...options, rtl });
+      const scroller = page.locator(".mtrl-carousel__scroller");
+      const box = (await scroller.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, 1200);
+      await page.waitForFunction(index => {
+        const state = window.fixture.state(index);
+        return state.destination !== null && Math.abs(state.offset - state.destination) < 1;
+      }, last);
+      await page.evaluate(index => window.fixture.snap(index), last);
+      const state = await read(page, last);
+      assert.equal(state.selected, last, JSON.stringify(state));
+      assert.deepEqual(state.changes, [last], JSON.stringify(state));
     });
   }
 

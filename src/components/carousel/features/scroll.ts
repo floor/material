@@ -206,24 +206,26 @@ export const withScroll = (config: CarouselConfig) =>
     };
 
     const nearestIndex = (position: number): number => {
-      // An uncontained strip names the last of its tied end snaps. In a
-      // multi-browse focal group, keep a selection that shares the nearest snap
-      // so a scroll event cannot undo a keyboard or programmatic selection.
       const lastWins = variant === CAROUSEL_VARIANTS.UNCONTAINED;
-      const keepGroupSelection = variant === CAROUSEL_VARIANTS.MULTI_BROWSE;
       let best = 0;
       let bestDistance = Number.MAX_VALUE;
       // An indexed loop: this runs on every scroll event, and a callback is a closure each time.
       for (let i = 0; i < snapPositions.length; i++) {
         const snapPosition = snapPositions[i]!;
         const distance = Math.abs(position - snapPosition);
-        const selectedAtSameSnap = keepGroupSelection && i === currentIndex && snapPosition === snapPositions[best];
-        if (distance < bestDistance || (distance === bestDistance && (lastWins || selectedAtSameSnap))) {
+        if (distance < bestDistance || (distance === bestDistance && lastWins)) {
           bestDistance = distance;
           best = i;
         }
       }
       return best;
+    };
+
+    // Keep an explicit selection when scrolling settles at its stop. Motion
+    // arriving from a different stop names the last slide at the new stop.
+    const selectionAtStop = (index: number): number => {
+      const stop = snapPositions[index];
+      return stop === snapPositions[currentIndex] ? currentIndex : snapPositions.lastIndexOf(stop!);
     };
 
     // ── Strategy ────────────────────────────────────────────────
@@ -335,6 +337,10 @@ export const withScroll = (config: CarouselConfig) =>
           previous = Math.min(scrollRange, Math.max(previous, position));
           return previous;
         });
+      } else if (!isUncontained) {
+        // The last keyline defines the range. Other keylines beyond it
+        // share that reachable stop, even when their raw offsets differ.
+        snapPositions = snapPositions.map(position => Math.min(scrollRange, position));
       }
 
       // Track length and one snap point per item
@@ -455,7 +461,7 @@ export const withScroll = (config: CarouselConfig) =>
         else if (Math.abs(position - pendingPosition) >= 0.5) armPending(position);
         return;
       }
-      const index = nearestIndex(position);
+      const index = selectionAtStop(nearestIndex(position));
       if (index !== currentIndex) {
         currentIndex = index;
         emitChange();
@@ -744,7 +750,7 @@ export const withScroll = (config: CarouselConfig) =>
         // advances is negative in either direction.
         if (dragVelocity < -FLING_VELOCITY) target = Math.min(count - 1, target + 1);
         else if (dragVelocity > FLING_VELOCITY) target = Math.max(0, target - 1);
-        goTo(target);
+        goTo(selectionAtStop(target));
         scroller.addEventListener("scrollend", restoreSnap, { once: true });
         settleTimer = window.setTimeout(restoreSnap, 600);
       } else {
@@ -873,14 +879,7 @@ export const withScroll = (config: CarouselConfig) =>
           break;
         }
       }
-      // The capped end ties several snaps to the range: the wheel names the
-      // item actually in view — the last of the tied snaps (the backward
-      // scan already starts there), so a wheel to the end reads 24 / 24.
-      // A multi-browse group keeps its first member on a forward wheel
-      // gesture. Its other members can be selected directly at that stop.
-      if (variant === CAROUSEL_VARIANTS.UNCONTAINED && direction > 0) {
-        while (index + 1 < count && snapPositions[index + 1] === snapPositions[index]) index++;
-      }
+      index = selectionAtStop(index);
       const target = snapPositions[index]!;
       // One spring for notches and momentum avoids switching animation engines
       // when a second wheel event arrives. Suspend native snap until landing.
