@@ -48,6 +48,13 @@
   </div>
   <section aria-labelledby="form-state-heading">
     <h2 id="form-state-heading">Interaction</h2>
+    <h3>Submit with Enter</h3>
+    <p>Type a name and press Enter. The result shows the value submitted by the form.</p>
+    <form id="enter-example">
+      <m-text-field id="enter-field" name="query" label="Sample name" required></m-text-field>
+      <button id="enter-submit" type="submit" name="action" value="Send">Send</button>
+    </form>
+    <output id="enter-result" aria-live="polite">Waiting for a submission.</output>
     <h3>Form value across input type changes</h3>
     <p>Type a sample word. Turn restoration off and on, then switch the input type twice. The form keeps the entry. Restoration state follows the preference until you switch the type.</p>
     <form id="form-state-example">
@@ -78,6 +85,13 @@
 
   upgradeFormScenario(document.getElementById("upgrade-example"), "text-field");
   defineTextField();
+  const enterForm = document.getElementById("enter-example");
+  enterForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = new FormData(enterForm, event.submitter);
+    document.getElementById("enter-result").textContent = `Submitted "${data.get("query")}" with ${data.get("action")}.`;
+  });
+
   const stateField = document.getElementById("form-state-field");
   const stateForm = document.getElementById("form-state-example");
   const statePreference = document.getElementById("form-state-preference");

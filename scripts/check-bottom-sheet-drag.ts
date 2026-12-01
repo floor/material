@@ -225,9 +225,26 @@ try {
     // Restoring the expanded height can start a spring that moves the handle.
     await settle(page);
     assert(distances.span > 120, `${api} ${variant} anchors are ${distances.span}px apart`);
+    await page.evaluate(() => {
+      const container = (window as unknown as PageState).containerOf();
+      const surface = container.parentElement!;
+      const handle = surface.querySelector<HTMLElement>(".mtrl-bottom-sheet__handle")!;
+      let pointerId = -1;
+      handle.addEventListener("pointerdown", event => { pointerId = event.pointerId; }, { once: true });
+      const setAttribute = surface.setAttribute.bind(surface);
+      surface.setAttribute = (name, value) => {
+        if (name === "inert") surface.dataset.closedWithCapture = String(handle.hasPointerCapture(pointerId));
+        setAttribute(name, value);
+      };
+    });
     await drag(distances.span + 80, 2200);
     await settled();
     assert.equal((await read()).state, "hidden", `${api} ${variant} drag past partial settled ${(await read()).state}`);
+    const capture = await page.evaluate(() => {
+      const surface = (window as unknown as PageState).containerOf().parentElement!;
+      return { inert: surface.inert, closedWithCapture: surface.dataset.closedWithCapture };
+    });
+    assert.deepEqual(capture, { inert: true, closedWithCapture: "false" }, `${api} ${variant} releases capture before making the sheet inert`);
 
     await mount(api, variant, "partial");
     const down = await handleCenter();
