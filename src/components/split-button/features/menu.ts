@@ -11,6 +11,7 @@
 
 import type { MenuContent } from "../../menu/types";
 import { MENU } from "../../menu/inner";
+import { createPendingMenuKeys } from "../../../core/dom/pending-keys";
 import type { ElementComponent } from "../../../core/compose/component";
 import { ButtonsFeature, MenuFeature, SplitButtonConfig } from "../types";
 import { SPLIT_BUTTON_DEFAULTS } from "../constants";
@@ -21,21 +22,32 @@ import { createOnDemandMenu, type OnDemandMenu } from "../../menu/on-demand";
  * @param {SplitButtonConfig} config - Component configuration
  * @returns {Function} Higher-order function that adds the menu
  */
-export const makeMenu = (config: SplitButtonConfig, trailing: HTMLElement, items: MenuContent[]): OnDemandMenu =>
+export const makeMenu = (config: SplitButtonConfig, trailing: HTMLElement, items: MenuContent[]): OnDemandMenu => {
+  const pending = createPendingMenuKeys(trailing, (event: Event) => { menu.close(event, false); });
   // Aligned to the trailing button and 4dp from it, as the guidelines ask.
   // The component opens and closes it, so the menu does not listen to the
   // opener itself.
-  createOnDemandMenu(
+  const menu = createOnDemandMenu(
     {
       opener: trailing,
       position: "bottom-end",
       offset: SPLIT_BUTTON_DEFAULTS.MENU_OFFSET,
       manualOpen: true,
+      takePendingKeys: pending.take,
       ...(config.layer ? { layer: config.layer } : {}),
       prefix: config.prefix,
     },
     items,
   );
+  menu.on("open", pending.start);
+  menu.on("close", pending.take);
+  const { destroy } = menu;
+  menu.destroy = () => {
+    pending.take();
+    destroy();
+  };
+  return menu;
+};
 
 export const withMenu =
   (config: SplitButtonConfig) =>

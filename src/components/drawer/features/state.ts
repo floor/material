@@ -1,7 +1,7 @@
 import { DrawerConfig } from "../types";
 import { DRAWER_EVENTS } from "../constants";
 import { activeElementOf, deepActiveElement } from "../../../core/dom/focus";
-import { hideFromTopLayer, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../../core/dom/layer";
+import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../../core/dom/layer";
 
 interface StateBaseComponent {
   element: HTMLElement;
@@ -26,21 +26,18 @@ export interface StateFeature {
 // Drawer modals share ownership so closing one cannot unlock another.
 interface ModalState {
   roots: HTMLElement[];
-  inerted: Element[];
+  inertReleases: (() => void)[];
   overflow: string;
   priority: string;
 }
 const modals = new WeakMap<Document, ModalState>();
 function updateBackground(doc: Document, state: ModalState): void {
-  state.inerted.splice(0).forEach(element => element.removeAttribute("inert"));
+  state.inertReleases.splice(0).forEach(release => release());
   const topmost = state.roots.at(-1);
   let branch: Element | undefined = topmost && topmost.localName !== "dialog" ? topmost : undefined;
   while (branch?.parentElement) {
     for (const sibling of branch.parentElement.children) {
-      if (sibling !== branch && !sibling.hasAttribute("inert")) {
-        sibling.setAttribute("inert", "");
-        state.inerted.push(sibling);
-      }
+      if (sibling !== branch) state.inertReleases.push(holdInert(sibling));
     }
     branch = branch.parentElement;
     if (branch === doc.body) break;
@@ -50,7 +47,7 @@ function acquireModal(root: HTMLElement): void {
   const doc = root.ownerDocument;
   let state = modals.get(doc);
   if (!state) {
-    state = { roots: [], inerted: [], overflow: doc.body.style.overflow, priority: doc.body.style.getPropertyPriority("overflow") };
+    state = { roots: [], inertReleases: [], overflow: doc.body.style.overflow, priority: doc.body.style.getPropertyPriority("overflow") };
     modals.set(doc, state);
     doc.body.style.setProperty("overflow", "hidden");
   }
