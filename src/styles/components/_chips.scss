@@ -150,10 +150,31 @@ $container: "#{base.$prefix}-chips";
                 m.spring(opacity, fast-effects), display m.spring-duration(fast-spatial) allow-discrete;
         }
     }
+    // When a leading icon and a checkmark trade places, the 26px slot stays open
+    // and the two cross-fade in place without width, margin or padding motion.
+    &--motion.#{$component}--swap {
+        .#{$component}__action { transition: none; }
+        .#{$component}__leading-icon, .#{$component}__checkmark {
+            transition: m.spring(opacity, slow-effects), display m.spring-duration(fast-effects) allow-discrete;
+            @starting-style { width: v.chip("icon-size"); margin-inline-end: 8px; opacity: 0; }
+            &[hidden] {
+                width: v.chip("icon-size");
+                opacity: 0;
+                transition: m.spring(opacity, fast-effects), display m.spring-duration(fast-effects) allow-discrete;
+            }
+        }
+        .#{$component}__leading-icon[hidden] {
+            margin-inline-end: calc(-1 * #{v.chip("icon-size")});
+        }
+        .#{$component}__checkmark[hidden] {
+            margin-inline-start: calc(-1 * (#{v.chip("icon-size")} + 8px));
+            margin-inline-end: 8px;
+        }
+    }
     &__leading-icon { color: var(--#{base.$prefix}-chip-leading-color); }
     &__trailing-icon { color: var(--#{base.$prefix}-chip-trailing-color); }
     &__checkmark { color: var(--#{base.$prefix}-chip-checkmark-color); }
-    &__leading-icon svg, &__trailing-icon svg, &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
+    &__leading-icon :is(svg, img), &__trailing-icon :is(svg, img), &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
     &--avatar &__leading-icon { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
     &--disabled.#{$component}--avatar &__leading-icon { opacity: 0.38; }
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }

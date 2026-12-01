@@ -122,8 +122,15 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
       if (selectable) root.setAttribute("aria-selected", String(selected));
       root.setAttribute("aria-disabled", String(disabled));
     } else if (selectable) action.setAttribute("aria-checked", String(selected));
-    leading.hidden = !avatar && (!leadingIcon || selected);
-    check.hidden = !(selected && (type === "filter" || (type === "input" && !avatar)));
+    const nextLeadingHidden = !avatar && (!leadingIcon || selected);
+    const nextCheckHidden = !(selected && (type === "filter" || (type === "input" && !avatar)));
+    if (leading.hidden !== nextLeadingHidden || check.hidden !== nextCheckHidden) {
+      const wasLeading = !leading.hidden || !check.hidden;
+      const isLeading = !nextLeadingHidden || !nextCheckHidden;
+      root.classList.toggle(base.getClass("chip--swap"), made && wasLeading && isLeading);
+    }
+    leading.hidden = nextLeadingHidden;
+    check.hidden = nextCheckHidden;
     trailing.hidden = !trailingIcon || !!remove || !!trailingAction;
     root.classList.toggle(base.getClass("chip--leading"), !leading.hidden || !check.hidden);
     root.classList.toggle(base.getClass("chip--trailing"), !trailing.hidden || !!remove || !!trailingAction);
