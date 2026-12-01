@@ -10,6 +10,7 @@ import {
   supportsTopLayer,
   showInTopLayer,
   hideFromTopLayer,
+  holdInert,
   onTopLayerClose,
 } from '../../../src/core/dom/layer';
 
@@ -90,6 +91,25 @@ const dialog = (): HTMLDialogElement & { calls: string[] } => {
   document.body.append(element);
   return element;
 };
+
+test('an inert release acts only once', () => {
+  const element = document.createElement('div');
+  const first = holdInert(element);
+  const second = holdInert(element);
+
+  first();
+  first();
+  expect(element.hasAttribute('inert')).toBe(true);
+
+  second();
+  expect(element.hasAttribute('inert')).toBe(false);
+
+  const later = holdInert(element);
+  first();
+  expect(element.hasAttribute('inert')).toBe(true);
+  later();
+  expect(element.hasAttribute('inert')).toBe(false);
+});
 
 describe('supportsTopLayer', () => {
   test('is false where the browser has neither popovers nor showModal', () => {
