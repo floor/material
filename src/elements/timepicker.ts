@@ -42,6 +42,7 @@ import {
 } from "../components/timepicker/types";
 import { createEmitter, type EventCallback } from "../core/state/emitter";
 import { defineElement, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
+import { PREFIX } from "../core/config";
 
 /** The time picker as the element sees it: its value can be empty. */
 export interface TimepickerElementComponent {
@@ -161,6 +162,27 @@ const setOpen = (c: TimepickerElementComponent, open: boolean, host: HTMLElement
   host.toggleAttribute("open", c.isOpen());
 };
 
+const registeredDialMotion = new WeakSet<Document>();
+
+const registerDialMotion = (host: HTMLElement): void => {
+  const document = host.ownerDocument;
+  const view = document.defaultView as (Window & typeof globalThis) | null;
+  if (!view?.CSS?.registerProperty || registeredDialMotion.has(document)) return;
+
+  // The element tag prefix is separate from the component CSS namespace.
+  for (const [part, syntax, initialValue] of [
+    ["angle", "<angle>", "0deg"],
+    ["radius", "<length>", "101px"],
+  ]) {
+    try {
+      view.CSS.registerProperty({ name: `--${PREFIX}-time-picker-${part}`, syntax, initialValue, inherits: true });
+    } catch (error) {
+      if (!(error instanceof view.DOMException) || error.name !== "InvalidModificationError") throw error;
+    }
+  }
+  registeredDialMotion.add(document);
+};
+
 const timepickerSpec = {
   name: "timepicker",
   create: (config) => create(config as TimepickerElementConfig),
@@ -226,6 +248,7 @@ const timepickerSpec = {
     disable: (c, disabled) => setDisabled(c, disabled),
   },
   setup: (host, c) => {
+    registerDialMotion(host);
     hosts.set(c, host);
     validate(c);
     // `open` reflects the dialog's state, as on <dialog>.

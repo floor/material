@@ -514,6 +514,10 @@ Form controls are form-associated. As on native controls, these work:
 - `<label for>`;
 - back-navigation restore.
 
+Enter and Shift+Enter in a single-line text field element can submit its form. Ctrl, Alt and Meta combinations leave the form alone.
+
+Call `preventDefault()` on the keydown to cancel submission, including after awaiting a resolved promise. A native Firefox input can submit before that awaited cancellation. Stopping propagation before the key reaches the inner input also stops submission.
+
 Declaration children describe a component's items, as native `<select>` and `<option>` do:
 
 ```html
@@ -548,6 +552,8 @@ A card can act as the primary control (`clickable`) or contain child buttons and
 Opt in with `promoteChildActions` or `promote-child-actions` when that clickable card should keep its child actions. The card becomes an article, Tab reaches those children, and the development warning stays off.
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
+
+Ripple waves scale with CSS zoom and uniform scale transforms; non-uniform X/Y scale transforms are not compensated.
 
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 
@@ -608,6 +614,8 @@ A component owns the `on…` props of its element's events and its `default…` 
 
 Each guide covers props and events, controlled and uncontrolled state, named slots, refs and server rendering.
 
+On an already closed factory sheet, assigning `inert = true` repeats the sheet’s empty attribute. Set a nonempty value such as `inert="inert"` to keep app-managed inert through the next opening. A wrapper or the custom-element host can also carry app-managed inert.
+
 ## Server rendering
 
 `renderElement` from `material/ssr` renders an element to declarative shadow DOM, so the first paint is the component. Each framework has a bridge that makes its components emit the same roots; import it in the server bootstrap:
@@ -649,6 +657,8 @@ A navigation bar or rail now restores focus to the same enabled destination when
 Checkboxes, switches, radio groups and text fields also restore focus to the same enabled control, including its visible focus indicator. Focus stays with another control when it takes focus before the handoff. If an earlier event handler blocks the browser's focus events and removes the temporary target before the upgrade checks focus, the rebuilt control may receive focus. Password fields keep only focus and its indicator.
 
 Upgrade replaces the server-rendered form control. App listeners can still observe browser focus events as the original control is removed and the replacement receives focus.
+
+The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
 
 A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
 
