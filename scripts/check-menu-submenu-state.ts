@@ -2,7 +2,7 @@
 /** Use trusted pointer and keyboard events to follow the vertical menu's shape states. */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, firefox, webkit, type Locator, type Page } from "playwright";
+import { chromium, firefox, webkit, type Browser, type Locator, type Page } from "playwright";
 
 const dist = resolve(process.env.MTRL_MENU_DIST ?? "dist");
 const html = `<!doctype html><html data-theme="baseline" data-theme-mode="light">
@@ -10,8 +10,9 @@ const html = `<!doctype html><html data-theme="baseline" data-theme-mode="light"
 <style>
 body { margin: 0; background:#fff; }
 #opener {position:fixed;left:448px;top:24px}
+#outside {position:fixed;bottom:24px;left:24px}
 </style>
-<button id="opener">Actions</button><main></main><script type="module">
+<button id="opener">Actions</button><main></main><button id="outside">Outside</button><script type="module">
 import {createMenu} from "/dist/components/menu/index.js";
 import {defineMenu} from "/dist/elements/menu.js";
 import "/dist/elements/css/menu.js";
@@ -79,7 +80,7 @@ const shape = (node: Locator) => node.evaluate(element => {
 
 const allCorners = (radius: string) => Array<string>(4).fill(radius);
 
-async function open(page: Page, form: string, method: string) {
+async function open(page: Page, form: string, method: string, byKeyboard = false) {
   await page.mouse.move(8, 8);
   await page.evaluate(({form, method}) =>
     (window as unknown as {mountMenu(config: object): void}).mountMenu({
@@ -87,7 +88,10 @@ async function open(page: Page, form: string, method: string) {
     }), {form, method});
   const parent = page.locator(rootSelector).first();
   const opener = page.locator("#opener");
-  await opener.click();
+  if (byKeyboard) {
+    await opener.focus();
+    await page.keyboard.press("ArrowDown");
+  } else await opener.click();
   await parent.waitFor();
   await page.clock.runFor(450);
   const trigger = parent.locator('[data-id="export"]');
@@ -171,6 +175,54 @@ async function checkHoverFocus(page: Page, form: string, direction: string, mode
   }
 }
 
+async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hover departure" | "key departure") {
+  const { child } = await open(page, form, "nested", true);
+  const trigger = child.locator('[data-id="pdf"]');
+  assert.ok(await trigger.evaluate(element => element.matches(":focus-visible")), "keyboard opens level one on its first item");
+  if (mode === "surface") {
+    await child.focus();
+    assert.ok(await child.evaluate(element => element.matches(":focus-visible")), "level-one surface starts with visible keyboard focus");
+  }
+  const trace = await child.evaluateHandle(element => {
+    const ids: string[] = [];
+    const scope = element.getRootNode();
+    const collect = (event: Event) => {
+      const target = event.target as Element;
+      if (target.id !== "outside") ids.push(target.getAttribute("data-id") ?? target.className);
+    };
+    scope.addEventListener("focusin", collect);
+    return { ids, stop() { scope.removeEventListener("focusin", collect); } };
+  });
+  try {
+    if (mode === "key departure") await page.keyboard.press("ArrowRight");
+    else await trigger.hover();
+    await page.clock.runFor(160);
+    const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+    await leaf.waitFor({ timeout: 1600 });
+    if (mode !== "surface") await page.locator("#outside").focus();
+    await page.clock.runFor(400);
+    const hops = await trace.evaluate(result => result.ids);
+    if (mode === "surface") {
+      assert.deepEqual(hops, ["pdf"], "hover transfers directly to the level-one trigger once");
+      assert.ok(await trigger.evaluate(element => element.matches(":focus-visible")), "the level-one trigger keeps its keyboard ring");
+    } else {
+      assert.ok(await page.locator("#outside").evaluate(element => element.matches(":focus")), "the delayed submenu entry must respect departure");
+      assert.deepEqual(hops, [], "the handoff never briefly reclaims focus");
+    }
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+  }
+}
+
+async function newMenuPage(browser: Browser): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
+  await page.goto(server.url.href);
+  await page.waitForFunction(() => "mountMenu" in window);
+  await page.clock.install();
+  return page;
+}
+
 const engines = { chromium, firefox, webkit };
 const args = process.argv.slice(2);
 const browserNames = args.length ? args : Object.keys(engines);
@@ -179,10 +231,21 @@ try {
   for (const name of browserNames) {
     const browser = await engines[name as keyof typeof engines].launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
-      await page.goto(server.url.href);
-      await page.waitForFunction(() => "mountMenu" in window);
-      await page.clock.install();
+      // Start with keyboard modality in a fresh document. Firefox can retain
+      // pointer modality across the programmatic focus in the shape cases.
+      const focusPage = await newMenuPage(browser);
+      for (const form of ["factory", "element"]) for (const mode of ["surface", "hover departure", "key departure"] as const) {
+        const label = `${name} ${form} nested focus ${mode}`;
+        try {
+          await checkNestedFocus(focusPage, form, mode);
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      await focusPage.close();
+
+      const page = await newMenuPage(browser);
       for (const form of ["factory", "element"]) for (const method of [
         "groups", "Escape", "ArrowLeft", "outside click", "choose item", "hover away", "nested",
       ]) {
@@ -203,10 +266,13 @@ try {
                 await page.clock.runFor(650);
                 const deepest = page.locator(childSelector).filter({ has: page.getByText("Raster", { exact: true }) });
                 await deepest.waitFor();
-                await deepest.locator('[data-id="raster"]').focus();
+                assert.ok(await deepest.locator('[data-id="raster"]').evaluate(element => element.matches(":focus")),
+                  "explicitly opening a nested submenu enters its first item");
                 await page.keyboard.press("Escape");
                 await page.clock.runFor(450);
                 assert.equal(await child.count(), 1);
+                assert.ok(await pdf.evaluate(element => element.matches(":focus")),
+                  "Escape returns to the trigger of the submenu it closed");
                 assert.equal(await child.evaluate(element => element.matches(".mtrl-menu--active")), true,
                   "the surviving submenu takes active shape again");
                 assert.equal(await parent.evaluate(element => element.matches(".mtrl-menu--inactive")), true);

@@ -464,13 +464,10 @@ const withSubmenu =
 
         if (index === -1) return;
 
-        // Focus the first item in the submenu if keyboard navigation is being used
-        if (!keepTrigger && submenuItems.length > 0) {
-          // If we're at level 2 or above, we should always focus the first item
-          if (currentLevel >= 2 || activeElementOf(itemElement) === itemElement) {
-            submenuItems[0].setAttribute("tabindex", "0");
-            submenuItems[0].focus();
-          }
+        // A delayed entry belongs to the trigger only while it still has focus.
+        if (!keepTrigger && activeElementOf(itemElement) === itemElement && submenuItems.length > 0) {
+          submenuItems[0].setAttribute("tabindex", "0");
+          submenuItems[0].focus();
         }
       }, 300); // Adjust to match your transition duration
     });
@@ -495,11 +492,15 @@ const withSubmenu =
 
     // Find submenus at or deeper than the specified level
     const submenuIndicesToRemove: number[] = [];
+    let focusInClosingMenu = false;
+    let returnFocus: HTMLElement | undefined;
 
     // Identify which submenus to remove, working from deepest level first
     for (let i = state.activeSubmenus.length - 1; i >= 0; i--) {
       if (state.activeSubmenus[i].level >= level) {
         const submenuToClose = state.activeSubmenus[i];
+        focusInClosingMenu ||= submenuToClose.element.contains(activeElementOf(submenuToClose.element));
+        returnFocus = submenuToClose.menuItem;
 
         // Set aria-expanded attribute to false on the parent menu item
         if (submenuToClose.menuItem) {
@@ -534,10 +535,6 @@ const withSubmenu =
       state.activeSubmenuItem = deepestRemaining.menuItem;
       state.submenuLevel = deepestRemaining.level;
 
-      // If the parent menu item still has focus, keep it focused
-      if (deepestRemaining.menuItem) {
-        deepestRemaining.menuItem.focus();
-      }
       markActiveMenu(deepestRemaining.element);
     } else {
       state.activeSubmenu = null;
@@ -548,6 +545,9 @@ const withSubmenu =
       window.removeEventListener("resize", handleWindowResizeForSubmenu);
       window.removeEventListener("scroll", handleWindowScrollForSubmenu);
     }
+
+    // Only the closing branch can return focus. Its shallowest trigger survives.
+    if (focusInClosingMenu) returnFocus?.focus({ preventScroll: true });
 
     // Emit event for other features to react
     component.emit("submenu-closed", { level });
