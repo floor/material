@@ -485,6 +485,27 @@ const withSubmenu =
     });
   };
 
+  const returnBranchFocus = (previous: Element, trigger?: HTMLElement, replacement?: HTMLElement): boolean => {
+    const doc = previous.ownerDocument;
+    const moveFocus = (target: HTMLElement | undefined): boolean => {
+      if (!target?.isConnected || target.ownerDocument !== doc) return false;
+      target.focus({ preventScroll: true });
+      // A hidden or inert control can reject focus. If a focus listener sent
+      // it to another control instead, leave that focus in place.
+      const active = activeElementOf(target) ?? doc.activeElement;
+      return active !== null && active !== previous && active !== doc.body && active !== doc.documentElement;
+    };
+
+    if (replacement && moveFocus(replacement)) return activeElementOf(replacement) === replacement;
+    if (moveFocus(trigger)) return false;
+    // The remaining submenus are ordered outermost first.
+    for (let index = state.activeSubmenus.length - 1; index >= 0; index--) {
+      if (moveFocus(state.activeSubmenus[index].menuItem)) return false;
+    }
+    (state.activeSubmenu ?? component.element).focus({ preventScroll: true });
+    return false;
+  };
+
   /**
    * Closes submenus at or deeper than the specified level
    * @param level - The level to start closing from
@@ -556,12 +577,12 @@ const withSubmenu =
     // Only visible focus within the closing branch transfers to its replacement.
     const transfer = hoverTrigger && hoverTrigger !== returnFocus &&
       focusInClosingMenu?.matches(":focus-visible");
-    const destination = transfer ? hoverTrigger : focusInClosingMenu ? returnFocus : undefined;
-    destination?.focus({ preventScroll: true });
+    const transferred = focusInClosingMenu ?
+      returnBranchFocus(focusInClosingMenu, returnFocus, transfer ? hoverTrigger : undefined) : false;
 
     // Emit event for other features to react
     component.emit("submenu-closed", { level });
-    return Boolean(transfer);
+    return transferred;
   };
 
   /**
