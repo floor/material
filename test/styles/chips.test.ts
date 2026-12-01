@@ -70,10 +70,13 @@ describe('chip focus and motion', () => {
   test('when a leading icon and checkmark swap, the 26px slot stays open and only opacity cross-fades', () => {
     const swapTransition = value(`${root}--motion${root}--swap ${root}__leading-icon`, 'transition') ?? '';
     expect(swapTransition).toMatch(/^opacity 350ms linear\(/);
+    expect(swapTransition).toContain('visibility 0s');
     expect(swapTransition).not.toContain('width');
     expect(value(`${root}--motion${root}--swap ${root}__action`, 'transition')).toBe('none');
-    expect(value(`${root}--motion${root}--swap ${root}__leading-icon[hidden]`, 'margin-inline-end')).toBe('calc(-1 * 18px)');
-    expect(value(`${root}--motion${root}--swap ${root}__checkmark[hidden]`, 'margin-inline-start')).toBe('calc(-1 * (18px + 8px))');
+    expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'display')).toBe('inline-flex');
+    expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'visibility')).toBe('hidden');
+    expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'margin-inline-end')).toBe('calc(-1 * 18px)');
+    expect(value(`${root}--swap ${root}__checkmark[hidden]`, 'margin-inline-start')).toBe('calc(-1 * (18px + 8px))');
   });
 
   test('nothing animates the first render: no transition or starting style outside --motion', () => {

@@ -21,8 +21,10 @@
       opacity var(--mtrl-sys-motion-spring-slow-effects-duration) var(--mtrl-sys-motion-spring-slow-effects-easing),
       display var(--mtrl-sys-motion-spring-fast-spatial-duration) allow-discrete !important;
   }
-  .chip-swap-legacy .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__leading-icon[hidden],
-  .chip-swap-legacy .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__checkmark[hidden] {
+  .chip-swap-legacy .mtrl-chip--swap .mtrl-chip__leading-icon[hidden],
+  .chip-swap-legacy .mtrl-chip--swap .mtrl-chip__checkmark[hidden] {
+    display: none !important;
+    visibility: visible !important;
     width: 0 !important;
     margin-inline-start: 0 !important;
     margin-inline-end: 0 !important;

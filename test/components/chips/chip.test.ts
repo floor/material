@@ -118,7 +118,7 @@ describe("Material chip factories", () => {
     const leading = chip.element.querySelector<HTMLElement>(".mtrl-chip__leading-icon")!;
     const check = chip.element.querySelector<HTMLElement>(".mtrl-chip__checkmark")!;
     expect(leading.hidden).toBe(false); expect(check.hidden).toBe(true);
-    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(false);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
     chip.setSelected(true);
     expect(leading.hidden).toBe(true); expect(check.hidden).toBe(false);
     expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);

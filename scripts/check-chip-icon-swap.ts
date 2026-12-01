@@ -179,12 +179,16 @@ for (const engine of [chromium, firefox, webkit]) {
           const kRect = check.getBoundingClientRect();
           const labelOffset = dir === "rtl" ? cRect.right - lRect.right : lRect.left - cRect.left;
           const nextEdge = nRect ? (dir === "rtl" ? nRect.right : nRect.left) : 0;
+          const iconStyle = getComputedStyle(icon);
+          const checkStyle = getComputedStyle(check);
           return {
             chipW: cRect.width,
             labelOffset,
             nextEdge,
             iconW: iRect.width,
             checkW: kRect.width,
+            iconOpacity: Number(iconStyle.opacity),
+            checkOpacity: Number(checkStyle.opacity),
             padStart: getComputedStyle(action).paddingInlineStart,
           };
         };
@@ -202,7 +206,7 @@ for (const engine of [chromium, firefox, webkit]) {
 
       function summarize(
         caseName: string,
-        runs: Array<{ rest: { chipW: number; labelOffset: number; nextEdge: number; padStart: string }; frames: Array<{ chipW: number; labelOffset: number; nextEdge: number; iconW: number; checkW: number; padStart: string }> }>,
+        runs: Array<{ rest: { chipW: number; labelOffset: number; nextEdge: number; padStart: string }; frames: Array<{ chipW: number; labelOffset: number; nextEdge: number; iconW: number; checkW: number; iconOpacity: number; checkOpacity: number; padStart: string }> }>,
       ) {
         const rest = runs[0]!.rest;
         let maxDeltaChipW = 0;
@@ -212,9 +216,12 @@ for (const engine of [chromium, firefox, webkit]) {
         let maxDeltaNextLeft = 0;
         let minIconW = Infinity, maxIconW = 0;
         let minCheckW = Infinity, maxCheckW = 0;
+        let minCombinedAlpha = Infinity;
+        let allRunsCrossFade = true;
         const pads = new Set<string>();
 
         for (const run of runs) {
+          let runHasOverlap = false;
           for (const f of run.frames) {
             const dW = Math.abs(f.chipW - run.rest.chipW);
             if (dW > maxDeltaChipW) { maxDeltaChipW = dW; worstChipW = f.chipW; }
@@ -224,12 +231,17 @@ for (const engine of [chromium, firefox, webkit]) {
             if (dN > maxDeltaNextLeft) maxDeltaNextLeft = dN;
             if (f.iconW > 0) { minIconW = Math.min(minIconW, f.iconW); maxIconW = Math.max(maxIconW, f.iconW); }
             if (f.checkW > 0) { minCheckW = Math.min(minCheckW, f.checkW); maxCheckW = Math.max(maxCheckW, f.checkW); }
+            minCombinedAlpha = Math.min(minCombinedAlpha, f.iconOpacity + f.checkOpacity);
+            if (f.iconOpacity > 0.05 && f.checkOpacity > 0.05) runHasOverlap = true;
             pads.add(f.padStart);
           }
+          if (!runHasOverlap) allRunsCrossFade = false;
         }
 
         const pass = maxDeltaChipW <= 0.5 && maxDeltaLabel <= 0.5 && maxDeltaNextLeft <= 0.5 &&
-          maxIconW <= 18.5 && maxCheckW <= 18.5 && pads.size === 1 && pads.has("8px");
+          minIconW >= 17.5 && maxIconW <= 18.5 && minCheckW >= 17.5 && maxCheckW <= 18.5 &&
+          minCombinedAlpha > 0.2 && allRunsCrossFade &&
+          pads.size === 1 && pads.has("8px");
 
         return {
           engine: engineName,
@@ -419,7 +431,8 @@ for (const engine of [chromium, firefox, webkit]) {
         const iconEl = chip.element.querySelector<HTMLElement>(".mtrl-chip__leading-icon")!;
         const checkEl = chip.element.querySelector<HTMLElement>(".mtrl-chip__checkmark")!;
         interruptedFinalOk = !chip.isSelected() && !iconEl.hidden && checkEl.hidden &&
-          getComputedStyle(iconEl).opacity === "1" && getComputedStyle(checkEl).display === "none";
+          getComputedStyle(iconEl).opacity === "1" && getComputedStyle(checkEl).opacity === "0" &&
+          getComputedStyle(checkEl).visibility === "hidden";
         const summary = summarize("interrupted-mid-fade-ltr", [interrupted]);
         summary.pass = summary.pass && interruptedFinalOk;
         out.push(summary);
