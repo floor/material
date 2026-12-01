@@ -416,6 +416,7 @@ export const bindings: FixtureBinding[] = [
     ["trailing-action-focus-ring/outlined/focus", "Trailing action focus ring", "focus", "outlined/trailing-focus", outline("trailing")],
     ["height/filled", "Container height", "size", "filled/light/rest", height("field"), undefined, "filled"],
     ["height/outlined", "Container height", "size", "outlined/light/rest", height("field"), "OutlinedTextFieldTokens.ContainerHeight", "outlined"],
+    ["target-height/filled", "Centred input pointer target height", "size", "filled/target/no-icons", css("input", "centredHitHeight"), undefined, "filled"],
     ["corner/outlined", "Container corner radius", "shape", "outlined/light/rest", corner("outline"), "OutlinedTextFieldTokens.ContainerShape", "outlined"],
     ["outline-width/outlined-focus", "Focus outline width", "focus", "outlined/light/focus", css("outline", "borderTopWidth"), "OutlinedTextFieldTokens.FocusOutlineWidth", "outlined"],
     ["leading-icon/filled", "Leading icon size", "size", "filled/light/rest", width("leadingIcon"), "FilledTextFieldTokens.LeadingIconSize", "filled"],
