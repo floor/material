@@ -276,8 +276,11 @@
     "https://m3.material.io/components/menus/specs": [
       "Baseline menu padding and size measurements \u00b7 Container maximum width",
       "Baseline menu padding and size measurements \u00b7 Container minimum width",
+      "Baseline menu padding and size measurements \u00b7 Divider height",
       "Baseline menu padding and size measurements \u00b7 Item left padding with icon",
       "Baseline menu padding and size measurements \u00b7 Item right padding with icon",
+      "Baseline menu padding and size measurements \u00b7 Leading/trailing icon size",
+      "Baseline menu padding and size measurements \u00b7 List item height",
       "Baseline menu padding and size measurements \u00b7 Padding between icon and label",
       "Measurements",
       "Menu (baseline) \u00b7 Measurements \u00b7 List item height",

@@ -184,7 +184,10 @@
       "measured": 109,
       "unmeasured": 35,
       "notApplicable": 2,
-      "coveragePercent": 75.69
+      "coveragePercent": 75.69,
+      "sharedFiles": [
+        "ListTokens.kt"
+      ]
     },
     {
       "component": "loading-indicator",
@@ -196,11 +199,15 @@
     },
     {
       "component": "menu",
-      "tokens": 168,
-      "measured": 115,
-      "unmeasured": 53,
+      "tokens": 171,
+      "measured": 117,
+      "unmeasured": 54,
       "notApplicable": 0,
-      "coveragePercent": 68.45
+      "coveragePercent": 68.42,
+      "sharedFiles": [
+        "DividerTokens.kt",
+        "ListTokens.kt"
+      ]
     },
     {
       "component": "navigation-bar",
@@ -1560,6 +1567,9 @@
     {"component":"loading-indicator","file":"LoadingIndicatorTokens.kt","token":"ContainerHeight","kind":"dp","value":48,"status":"measured","rowId":"loading-indicator/container-height"},
     {"component":"loading-indicator","file":"LoadingIndicatorTokens.kt","token":"ContainerShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
     {"component":"loading-indicator","file":"LoadingIndicatorTokens.kt","token":"ContainerWidth","kind":"dp","value":48,"status":"measured","rowId":"loading-indicator/container-width"},
+    {"component":"menu","file":"DividerTokens.kt","token":"Color","kind":"colour-role","value":"OutlineVariant","status":"unmeasured"},
+    {"component":"menu","file":"DividerTokens.kt","token":"Thickness","kind":"dp","value":1,"status":"measured","rowId":"menu/divider-height/baseline/rest"},
+    {"component":"menu","file":"ListTokens.kt","token":"ItemLeadingIconSize","kind":"dp","value":24,"status":"measured","rowId":"menu/leading-icon-size/baseline/rest"},
     {"component":"menu","file":"MenuTokens.kt","token":"ContainerColor","kind":"colour-role","value":"SurfaceContainer","status":"measured","rowId":"menu/container-colour/baseline"},
     {"component":"menu","file":"MenuTokens.kt","token":"ContainerElevation","kind":"elevation","value":"Level2","status":"measured","rowId":"menu/container-elevation/baseline/rest"},
     {"component":"menu","file":"MenuTokens.kt","token":"ContainerShape","kind":"shape","value":"CornerExtraSmall","status":"measured","rowId":"menu/container-corner/baseline"},

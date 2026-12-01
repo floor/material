@@ -1362,6 +1362,16 @@
     }
   },
   "menu": {
+    "DividerTokens.kt": {
+      "unmeasured": [
+        "Color"
+      ]
+    },
+    "ListTokens.kt": {
+      "include": [
+        "ItemLeadingIconSize"
+      ]
+    },
     "MenuTokens.kt": {},
     "SegmentedMenuTokens.kt": {
       "unmeasured": [

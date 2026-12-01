@@ -1620,13 +1620,13 @@
     "value": "280dp",
     "url": "https://m3.material.io/components/menus/specs",
     "section": "Baseline menu padding and size measurements · Container maximum width",
-    "read": "2026-11-27"
+    "read": "2026-12-01"
   },
   "menu/container-min-width/baseline/rest": {
     "value": "112dp",
     "url": "https://m3.material.io/components/menus/specs",
     "section": "Baseline menu padding and size measurements · Container minimum width",
-    "read": "2026-11-27"
+    "read": "2026-12-01"
   },
   "menu/container-opacity/standard/selected-disabled": {
     "value": "0.38",
@@ -1637,8 +1637,8 @@
   "menu/divider-height/baseline/rest": {
     "value": "1dp",
     "url": "https://m3.material.io/components/menus/specs",
-    "section": "Tokens & specs · md.comp.menu.divider.height",
-    "read": "2026-11-27"
+    "section": "Baseline menu padding and size measurements · Divider height",
+    "read": "2026-12-01"
   },
   "menu/focus-ring-colour/baseline/focus": {
     "value": "Secondary",
@@ -1739,8 +1739,8 @@
   "menu/item-height/baseline/rest": {
     "value": "48dp",
     "url": "https://m3.material.io/components/menus/specs",
-    "section": "Tokens & specs · md.comp.menu.list-item.container.height",
-    "read": "2026-11-27"
+    "section": "Baseline menu padding and size measurements · List item height",
+    "read": "2026-12-01"
   },
   "menu/item-height/segmented/rest": {
     "value": "44dp",
@@ -1752,7 +1752,7 @@
     "value": "12dp",
     "url": "https://m3.material.io/components/menus/specs",
     "section": "Baseline menu padding and size measurements · Padding between icon and label",
-    "read": "2026-11-27"
+    "read": "2026-12-01"
   },
   "menu/item-last-inner-corner/segmented/rest": {
     "value": "CornerExtraSmall",
@@ -1782,13 +1782,13 @@
     "value": "12dp",
     "url": "https://m3.material.io/components/menus/specs",
     "section": "Baseline menu padding and size measurements · Item left padding with icon",
-    "read": "2026-11-27"
+    "read": "2026-12-01"
   },
   "menu/item-padding-right/baseline/rest": {
     "value": "12dp",
     "url": "https://m3.material.io/components/menus/specs",
     "section": "Baseline menu padding and size measurements · Item right padding with icon",
-    "read": "2026-11-27"
+    "read": "2026-12-01"
   },
   "menu/item-top-space/segmented/rest": {
     "value": "8dp",
@@ -2093,8 +2093,8 @@
   "menu/leading-icon-size/baseline/rest": {
     "value": "24dp",
     "url": "https://m3.material.io/components/menus/specs",
-    "section": "Tokens & specs · md.comp.menu.list-item.with-leading-icon.leading-icon.size",
-    "read": "2026-11-27"
+    "section": "Baseline menu padding and size measurements · Leading/trailing icon size",
+    "read": "2026-12-01"
   },
   "menu/leading-icon-size/segmented/rest": {
     "value": "20dp",

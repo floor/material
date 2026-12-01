@@ -13198,14 +13198,14 @@
             "value": "280dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Container maximum width",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "280dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemDefaultMaxWidth",
+            "line": 2390,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2390-L2391"
           },
           "material": {
             "value": "280px",
@@ -13213,9 +13213,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 280 dp menu maximum. Compose applies the pinned item maximum during intrinsic menu measurement.",
           "issue": null
         },
         {
@@ -13229,14 +13229,14 @@
             "value": "112dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Container minimum width",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "112dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemDefaultMinWidth",
+            "line": 2388,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2388-L2389"
           },
           "material": {
             "value": "112px",
@@ -13244,9 +13244,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 112 dp menu minimum. Compose applies the pinned item minimum during intrinsic menu measurement.",
           "issue": null
         },
         {
@@ -13290,15 +13290,15 @@
           "spec": {
             "value": "1dp",
             "url": "https://m3.material.io/components/menus/specs",
-            "section": "Tokens & specs · md.comp.menu.divider.height",
-            "read": "2026-11-27"
+            "section": "Baseline menu padding and size measurements · Divider height",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "1dp",
+            "file": "DividerTokens.kt",
+            "symbol": "Thickness",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L27-L28"
           },
           "material": {
             "value": "1px",
@@ -13306,9 +13306,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 1 dp divider. Compose HorizontalDivider defaults to this shared thickness token.",
           "issue": null
         },
         {
@@ -13823,15 +13823,15 @@
           "spec": {
             "value": "48dp",
             "url": "https://m3.material.io/components/menus/specs",
-            "section": "Tokens & specs · md.comp.menu.list-item.container.height",
-            "read": "2026-11-27"
+            "section": "Baseline menu padding and size measurements · List item height",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "48dp",
+            "file": "Menu.kt",
+            "symbol": "MenuListItemContainerHeight",
+            "line": 2374,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2374-L2375"
           },
           "material": {
             "value": "48px",
@@ -13839,9 +13839,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 48 dp item height. Compose uses the pinned value as the minimum item height.",
           "issue": null
         },
         {
@@ -13886,14 +13886,14 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Padding between icon and label",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemHorizontalPadding",
+            "line": 2376,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2376-L2377"
           },
           "material": {
             "value": "12px",
@@ -13901,9 +13901,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives 12 dp between elements. Menu.kt:2188 uses this constant at the start of the label when a leading icon is present.",
           "issue": null
         },
         {
@@ -14028,14 +14028,14 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Item left padding with icon",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemHorizontalPadding",
+            "line": 2376,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2376-L2377"
           },
           "material": {
             "value": "12px",
@@ -14043,9 +14043,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives 12 dp of left padding. MenuDefaults.kt:860–861 uses the pinned constant for both edges.",
           "issue": null
         },
         {
@@ -14059,14 +14059,14 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Item right padding with icon",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemHorizontalPadding",
+            "line": 2376,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2376-L2377"
           },
           "material": {
             "value": "12px",
@@ -14074,9 +14074,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives 12 dp of right padding. MenuDefaults.kt:860–861 uses the pinned constant for both edges.",
           "issue": null
         },
         {
@@ -16196,15 +16196,15 @@
           "spec": {
             "value": "24dp",
             "url": "https://m3.material.io/components/menus/specs",
-            "section": "Tokens & specs · md.comp.menu.list-item.with-leading-icon.leading-icon.size",
-            "read": "2026-11-27"
+            "section": "Baseline menu padding and size measurements · Leading/trailing icon size",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "24dp",
+            "file": "ListTokens.kt",
+            "symbol": "ItemLeadingIconSize",
+            "line": 156,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L156-L157"
           },
           "material": {
             "value": "24px",
@@ -16212,9 +16212,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 24 dp icon. Menu.kt:2177 uses the shared token as the minimum slot width, while this fixture measures the SVG glyph width.",
           "issue": null
         },
         {
