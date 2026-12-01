@@ -2,7 +2,7 @@
 /** Use trusted pointer and keyboard events to follow the vertical menu's shape states. */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, firefox, webkit, type Locator, type Page } from "playwright";
+import { chromium, firefox, webkit, type Browser, type Locator, type Page } from "playwright";
 
 const dist = resolve(process.env.MTRL_MENU_DIST ?? "dist");
 const html = `<!doctype html><html data-theme="baseline" data-theme-mode="light">
@@ -10,8 +10,9 @@ const html = `<!doctype html><html data-theme="baseline" data-theme-mode="light"
 <style>
 body { margin: 0; background:#fff; }
 #opener {position:fixed;left:448px;top:24px}
+#outside {position:fixed;bottom:24px;left:24px}
 </style>
-<button id="opener">Actions</button><main></main><script type="module">
+<button id="opener">Actions</button><main></main><button id="outside">Outside</button><script type="module">
 import {createMenu} from "/dist/components/menu/index.js";
 import {defineMenu} from "/dist/elements/menu.js";
 import "/dist/elements/css/menu.js";
@@ -24,7 +25,8 @@ window.mountMenu = ({form, direction, color, grouped, dense, nested, children}) 
   document.documentElement.dir = direction;
   const childItems = children === "empty" ? [{type:"divider"}] : [
     {id:"pdf",text:"PDF",disabled:children === "disabled",...(nested ? {hasSubmenu:true,submenu:[{id:"raster",text:"Raster"}]} : {})},
-    {id:"png",text:"PNG",disabled:children === "disabled"},
+    {id:"png",text:"PNG",disabled:children === "disabled",...(nested ? {hasSubmenu:true,submenu:[{id:"vector",text:"Vector"}]} : {})},
+    ...(nested ? [{id:"svg",text:"SVG"}] : []),
   ];
   const items = [
     {id:"open",text:"Open"}, {id:"rename",text:"Rename"}, {type:"divider"},
@@ -79,19 +81,23 @@ const shape = (node: Locator) => node.evaluate(element => {
 
 const allCorners = (radius: string) => Array<string>(4).fill(radius);
 
-async function open(page: Page, form: string, method: string) {
+async function open(page: Page, form: string, method: string, byKeyboard = false) {
   await page.mouse.move(8, 8);
   await page.evaluate(({form, method}) =>
     (window as unknown as {mountMenu(config: object): void}).mountMenu({
-      form, direction: "ltr", color: "standard", grouped: true, dense: false, nested: method === "nested",
+      form, direction: "ltr", color: "standard", grouped: true, dense: false, nested: method === "nested" || method === "nested pointer",
     }), {form, method});
   const parent = page.locator(rootSelector).first();
   const opener = page.locator("#opener");
-  await opener.click();
+  if (byKeyboard) {
+    await opener.focus();
+    await page.keyboard.press("ArrowDown");
+  } else await opener.click();
   await parent.waitFor();
   await page.clock.runFor(450);
   const trigger = parent.locator('[data-id="export"]');
   if (method === "hover away") await trigger.hover();
+  else if (method === "nested pointer") await trigger.click();
   else {
     await trigger.focus();
     await page.keyboard.press("ArrowRight");
@@ -171,6 +177,181 @@ async function checkHoverFocus(page: Page, form: string, direction: string, mode
   }
 }
 
+function traceMenuFocus(menu: Locator) {
+  return menu.evaluateHandle(element => {
+    const ids: string[] = [];
+    const scope = element.getRootNode();
+    const collect = (event: Event) => {
+      const target = event.target as Element;
+      const level = target.getAttribute("data-level");
+      if (target.id !== "outside") ids.push(target.getAttribute("data-id") ?? (level ? "level " + level : target.className));
+    };
+    scope.addEventListener("focusin", collect);
+    return { ids, stop() { scope.removeEventListener("focusin", collect); } };
+  });
+}
+
+async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hover departure" | "key departure") {
+  const { child } = await open(page, form, "nested", true);
+  const trigger = child.locator('[data-id="pdf"]');
+  assert.ok(await trigger.evaluate(element => element.matches(":focus-visible")), "keyboard opens level one on its first item");
+  if (mode === "surface") {
+    await child.focus();
+    assert.ok(await child.evaluate(element => element.matches(":focus-visible")), "level-one surface starts with visible keyboard focus");
+  }
+  const trace = await traceMenuFocus(child);
+  try {
+    if (mode === "key departure") await page.keyboard.press("ArrowRight");
+    else await trigger.hover();
+    await page.clock.runFor(160);
+    const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+    await leaf.waitFor({ timeout: 1600 });
+    if (mode !== "surface") await page.locator("#outside").focus();
+    await page.clock.runFor(400);
+    const hops = await trace.evaluate(result => result.ids);
+    if (mode === "surface") {
+      assert.deepEqual(hops, ["pdf"], "hover transfers directly to the level-one trigger once");
+      assert.ok(await trigger.evaluate(element => element.matches(":focus-visible")), "the level-one trigger keeps its keyboard ring");
+    } else {
+      assert.ok(await page.locator("#outside").evaluate(element => element.matches(":focus")), "the delayed submenu entry must respect departure");
+      assert.deepEqual(hops, [], "the handoff never briefly reclaims focus");
+    }
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+  }
+}
+
+type ReplacementFocus = "open trigger" | "open leaf" | "no open branch" | "other item" | "outside" | "forced colours";
+
+async function checkReplacementFocus(page: Page, form: string, mode: ReplacementFocus) {
+  const replacing = mode === "open leaf" || mode === "forced colours";
+  const forcedColors = mode === "forced colours" ? "active" : "none";
+  await page.emulateMedia({ forcedColors });
+  assert.equal(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), forcedColors === "active");
+  await open(page, form, "nested", true);
+  const parent = page.locator(`${childSelector}[data-level="1"]`);
+  const pdf = parent.locator('[data-id="pdf"]');
+  const png = parent.locator('[data-id="png"]');
+  const svg = parent.locator('[data-id="svg"]');
+  const outside = page.locator("#outside");
+  const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+  if (mode === "no open branch") {
+    assert.equal(await leaf.count(), 0);
+    assert.ok(await pdf.evaluate(element => element.matches(":focus-visible")), "PDF has visible focus before its branch has opened");
+  } else {
+    await page.keyboard.press("ArrowRight");
+    await page.clock.runFor(450);
+    assert.ok(await leaf.evaluate(element => element.matches(":focus-visible")), "keyboard focus starts inside the branch");
+  }
+  if (mode === "open trigger") await pdf.focus();
+  if (mode === "other item") await svg.focus();
+  if (mode === "outside") await outside.focus();
+  const trace = await traceMenuFocus(parent);
+  try {
+    await png.hover();
+    await page.clock.runFor(600);
+    const vector = page.locator(`${childSelector}[data-level="2"] [data-id="vector"]`);
+    await vector.waitFor({ timeout: 1600 });
+    assert.equal(await leaf.count(), 0, "the previous submenu is absent after hover");
+    assert.deepEqual(await trace.evaluate(result => result.ids), replacing ? ["png"] : [],
+      "replacement transfers visible focus once from the branch it closes");
+    const focus = mode === "outside" ? outside : mode === "other item" ? svg : replacing ? png : pdf;
+    assert.ok(await focus.evaluate(element => element.matches(":focus")), "replacement leaves focus at the expected item");
+    if (replacing) {
+      assert.deepEqual(await png.evaluate(element => {
+        const style = getComputedStyle(element);
+        return [element.matches(":focus-visible"), style.outlineStyle, style.outlineWidth];
+      }), [true, "solid", "3px"], "the new trigger draws its keyboard ring");
+    }
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+    await page.emulateMedia({ forcedColors: "none" });
+  }
+}
+
+async function checkNestedHoverClose(page: Page, form: string, mode: "owned" | "outside" | "inert trigger") {
+  await open(page, form, "nested", true);
+  const parent = page.locator(`${childSelector}[data-level="1"]`);
+  const pdf = parent.locator('[data-id="pdf"]');
+  const outside = page.locator("#outside");
+  const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+  await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(450);
+  assert.ok(await leaf.evaluate(element => element.matches(":focus-visible")));
+  if (mode === "outside") await outside.focus();
+  if (mode === "inert trigger") await pdf.evaluate(element => (element as HTMLElement).inert = true);
+  const trace = await traceMenuFocus(parent);
+  try {
+    await leaf.hover();
+    await page.mouse.move(8, 8);
+    await page.clock.runFor(600);
+    assert.equal(await leaf.count(), 0, "hover-away closes the nested branch");
+    const hops = mode === "owned" ? ["pdf"] : mode === "inert trigger" ? ["export"] : [];
+    assert.deepEqual(await trace.evaluate(result => result.ids), hops);
+    if (mode === "outside") assert.ok(await outside.evaluate(element => element.matches(":focus")));
+    if (mode === "owned") assert.ok(await pdf.evaluate(element => element.matches(":focus-visible")));
+    if (mode === "inert trigger") {
+      assert.ok(await page.locator(rootSelector).locator('[data-id="export"]').evaluate(element => element.matches(":focus")));
+    }
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+  }
+}
+
+async function checkPointerFocusFallback(
+  page: Page,
+  form: string,
+  unavailable: "hidden" | "removed" | "all hidden",
+  close: "hover away" | "replacement",
+) {
+  const { parent } = await open(page, form, "nested pointer");
+  const survivor = page.locator(`${childSelector}[data-level="1"]`);
+  const trigger = survivor.locator('[data-id="pdf"]');
+  await trigger.click();
+  await page.clock.runFor(450);
+  const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+  assert.deepEqual(await leaf.evaluate(element => [element.matches(":focus"), element.matches(":focus-visible")]),
+    [true, false], "the pointer-opened leaf has focus without a ring");
+  if (close === "hover away") await leaf.hover();
+  else await survivor.locator('[data-id="svg"]').hover();
+
+  const ancestor = parent.locator('[data-id="export"]');
+  if (unavailable === "removed") await trigger.evaluate(element => element.remove());
+  else await trigger.evaluate(element => { (element as HTMLElement).style.visibility = "hidden"; });
+  if (unavailable === "all hidden") {
+    await ancestor.evaluate(element => { (element as HTMLElement).style.visibility = "hidden"; });
+  }
+  const trace = await traceMenuFocus(survivor);
+  try {
+    if (close === "replacement") await survivor.locator('[data-id="png"]').hover();
+    else await page.mouse.move(8, 8);
+    await page.clock.runFor(650);
+    assert.equal(await leaf.count(), 0, "the branch closes");
+    if (close === "replacement") {
+      await page.locator(`${childSelector}[data-level="2"] [data-id="vector"]`).waitFor({ timeout: 1600 });
+    }
+    const surfaceFallback = unavailable === "all hidden";
+    assert.deepEqual(await trace.evaluate(result => result.ids), [surfaceFallback ? "level 1" : "export"],
+      "focus goes directly to the nearest available trigger or surviving surface");
+    const destination = surfaceFallback ? survivor : ancestor;
+    assert.ok(await destination.evaluate(element => element.matches(":focus")));
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+  }
+}
+
+async function newMenuPage(browser: Browser): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
+  await page.goto(server.url.href);
+  await page.waitForFunction(() => "mountMenu" in window);
+  await page.clock.install();
+  return page;
+}
+
 const engines = { chromium, firefox, webkit };
 const args = process.argv.slice(2);
 const browserNames = args.length ? args : Object.keys(engines);
@@ -179,10 +360,54 @@ try {
   for (const name of browserNames) {
     const browser = await engines[name as keyof typeof engines].launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
-      await page.goto(server.url.href);
-      await page.waitForFunction(() => "mountMenu" in window);
-      await page.clock.install();
+      // Start with keyboard modality in a fresh document. Firefox can retain
+      // pointer modality across the programmatic focus in the shape cases.
+      const focusPage = await newMenuPage(browser);
+      for (const form of ["factory", "element"]) for (const mode of ["surface", "hover departure", "key departure"] as const) {
+        const label = `${name} ${form} nested focus ${mode}`;
+        try {
+          await checkNestedFocus(focusPage, form, mode);
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      for (const form of ["factory", "element"]) for (const mode of [
+        "open trigger", "open leaf", "no open branch", "other item", "outside", "forced colours",
+      ] as const) {
+        const label = `${name} ${form} replace submenu focus ${mode}`;
+        try {
+          await checkReplacementFocus(focusPage, form, mode);
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      for (const form of ["factory", "element"]) for (const mode of ["owned", "outside", "inert trigger"] as const) {
+        const label = `${name} ${form} hover closed submenu focus ${mode}`;
+        try {
+          await checkNestedHoverClose(focusPage, form, mode);
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      for (const form of ["factory", "element"]) {
+        for (const unavailable of ["hidden", "removed", "all hidden"] as const) {
+          for (const close of ["hover away", "replacement"] as const) {
+            const label = `${name} ${form} ${close} with ${unavailable} trigger`;
+            try {
+              await checkPointerFocusFallback(focusPage, form, unavailable, close);
+              console.log(label + ": pass");
+            } catch (error) {
+              failures.push(label + ": " + String(error));
+            }
+          }
+        }
+      }
+      await focusPage.close();
+
+      const page = await newMenuPage(browser);
       for (const form of ["factory", "element"]) for (const method of [
         "groups", "Escape", "ArrowLeft", "outside click", "choose item", "hover away", "nested",
       ]) {
@@ -203,16 +428,21 @@ try {
                 await page.clock.runFor(650);
                 const deepest = page.locator(childSelector).filter({ has: page.getByText("Raster", { exact: true }) });
                 await deepest.waitFor();
-                await deepest.locator('[data-id="raster"]').focus();
+                assert.ok(await deepest.locator('[data-id="raster"]').evaluate(element => element.matches(":focus")),
+                  "explicitly opening a nested submenu enters its first item");
                 await page.keyboard.press("Escape");
                 await page.clock.runFor(450);
                 assert.equal(await child.count(), 1);
+                assert.ok(await pdf.evaluate(element => element.matches(":focus")),
+                  "Escape returns to the trigger of the submenu it closed");
                 assert.equal(await child.evaluate(element => element.matches(".mtrl-menu--active")), true,
                   "the surviving submenu takes active shape again");
                 assert.equal(await parent.evaluate(element => element.matches(".mtrl-menu--inactive")), true);
                 await pdf.focus();
               }
               await page.keyboard.press(method === "ArrowLeft" ? method : "Escape");
+              assert.ok(await parent.locator('[data-id="export"]').evaluate(element => element.matches(":focus")),
+                "closing level one by keyboard returns to its trigger");
             }
             await page.clock.runFor(450);
             await child.waitFor({state:"hidden"});
