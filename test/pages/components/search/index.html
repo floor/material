@@ -19,6 +19,8 @@ import { defineSearch } from "../../../../dist/elements/search.js";
 
 defineSearch();
 const main = await initPage({ name: "search" });
+const scrolling = section(main, "Scrolling long results");
+scrolling.id = "long-results";
 const dockedExit = section(main, "Leaving a docked search");
 dockedExit.id = "docked-focus-exit";
 const focus = section(main, "Input focus");
@@ -103,18 +105,18 @@ const label = document.createElement("label");
 label.append(toggle, " Apply a page-wide focus outline");
 main.insertBefore(label, focus);
 
-const examples = ({ element, collapsed }) => {
+const examples = ({ element, collapsed = false, viewMode = "docked", placeholder = "Search mail", items = suggestions }) => {
   const wrapper = document.createElement("div");
   wrapper.style.maxWidth = "420px";
   if (element) {
     const search = document.createElement("m-search");
-    search.setAttribute("placeholder", "Search mail");
-    search.setAttribute("view-mode", "docked");
+    search.setAttribute("placeholder", placeholder);
+    search.setAttribute("view-mode", viewMode);
     search.setAttribute("variant", "contained");
     search.setAttribute("leading-icon", icon);
     search.setAttribute("full-width", "");
     search.toggleAttribute("no-expand-on-focus", collapsed);
-    for (const text of suggestions) {
+    for (const text of items) {
       const item = document.createElement("m-search-suggestion");
       item.textContent = text;
       search.append(item);
@@ -122,12 +124,26 @@ const examples = ({ element, collapsed }) => {
     wrapper.append(search);
   } else {
     wrapper.append(createSearch({
-      placeholder: "Search mail", viewMode: "docked", variant: "contained",
-      leadingIcon: icon, suggestions, expandOnFocus: !collapsed, fullWidth: true,
+      placeholder, viewMode, variant: "contained",
+      leadingIcon: icon, suggestions: items, expandOnFocus: !collapsed, fullWidth: true,
     }).element);
   }
   return wrapper;
 };
+
+const longResults = Array.from({ length: 30 }, (_, index) => `Result ${index + 1}`);
+for (const { title, viewport, viewMode, element } of [
+  { title: "Wide docked", viewport: "Use a window at least 600 px wide.", viewMode: "docked", element: false },
+  { title: "Compact docked", viewport: "Use a phone or narrow the window below 600 px.", viewMode: "docked", element: true },
+  { title: "Full screen", viewport: "Use any window width.", viewMode: "fullscreen", element: false },
+]) {
+  scenario(scrolling, {
+    title,
+    lookFor: `${viewport} Open the search field and use a wheel, trackpad or swipe to scroll to Result 30. Reopen it and try ArrowDown.`,
+    expected: "The list scrolls under the stationary search bar. The page stays in place and the last result is reachable.",
+    mount: (body) => body.append(examples({ element, viewMode, placeholder: `Search ${title.toLowerCase()}`, items: longResults })),
+  });
+}
 
 for (const element of [false, true]) {
   for (const collapsed of [false, true]) {
@@ -183,9 +199,8 @@ scenario(section(main, "States"), {
     return `${label} results: ${readOutline(surface)}, ${detail}`;
   }).join(" · "),
 });
-if (location.hash === "#docked-focus-exit") {
-  requestAnimationFrame(() => dockedExit.scrollIntoView());
-}
+const requestedSection = [scrolling, dockedExit].find(({ id }) => location.hash === `#${id}`);
+if (requestedSection) requestAnimationFrame(() => requestedSection.scrollIntoView());
 </script>
 </body>
 </html>
