@@ -743,11 +743,176 @@
     "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall container height",
     "read": "2026-11-26"
   },
+  "icon-button/corner/pressed-l": {
+    "value": "CornerLarge",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "16dp"
+    }
+  },
+  "icon-button/corner/pressed-m": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "icon-button/corner/pressed-s": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "icon-button/corner/pressed-xl": {
+    "value": "CornerLarge",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "16dp"
+    }
+  },
+  "icon-button/corner/pressed-xs": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "icon-button/corner/round-l": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "icon-button/corner/round-m": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "icon-button/corner/round-s": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "icon-button/corner/round-xl": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "icon-button/corner/round-xs": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "icon-button/corner/square-l": {
+    "value": "CornerExtraLarge",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "28dp"
+    }
+  },
+  "icon-button/corner/square-m": {
+    "value": "CornerLarge",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "16dp"
+    }
+  },
+  "icon-button/corner/square-s": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "icon-button/corner/square-xl": {
+    "value": "CornerExtraLarge",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "28dp"
+    }
+  },
+  "icon-button/corner/square-xs": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-01",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "icon-button/hit-target-height/s": {
+    "value": "48dp minimum",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Target sizes",
+    "read": "2026-12-01"
+  },
+  "icon-button/hit-target-height/xs": {
+    "value": "48dp minimum",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Target sizes",
+    "read": "2026-12-01"
+  },
+  "icon-button/hit-target-width/s": {
+    "value": "48dp minimum",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Target sizes",
+    "read": "2026-12-01"
+  },
+  "icon-button/hit-target-width/xs": {
+    "value": "48dp minimum",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Target sizes",
+    "read": "2026-12-01"
+  },
   "icon-button/icon-size/size-s": {
     "value": "24dp",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Tokens & specs · Icon button - Size - Small · Icon button small icon size",
     "read": "2026-11-26"
+  },
+  "icon-button/outline-colour/outlined": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Color",
+    "read": "2026-12-01"
   },
   "list/avatar-colour/standard/rest": {
     "value": "PrimaryContainer",

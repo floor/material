@@ -59,6 +59,18 @@ const iconHeights = buttonSizes.map(([size, token]): Spec => [
   `container-height/${size}`, "Container height", "size", `filled/${size}/rest`, height("root"),
   `${token}IconButtonTokens.ContainerHeight`, `filled, size ${size}`,
 ]);
+const iconShapes = buttonSizes.flatMap(([size, token]): Spec[] => [
+  [`corner/round-${size}`, "Round container corner radius", "shape", `filled/${size}/rest`,
+    corner("root"), `${token}IconButtonTokens.ContainerShapeRound`, `filled, round, size ${size}`],
+  [`corner/square-${size}`, "Square container corner radius", "shape", `filled/${size}/square rest`,
+    corner("root"), `${token}IconButtonTokens.ContainerShapeSquare`, `filled, square, size ${size}`],
+  [`corner/pressed-${size}`, "Pressed container corner radius", "shape", `filled/${size}/square pressed`,
+    corner("root"), `${token}IconButtonTokens.PressedContainerShape`, `filled, square, size ${size}`],
+]);
+const iconTargets = ["xs", "s"].flatMap(size => (["Height", "Width"] as const).map((axis): Spec =>
+  [`hit-target-${axis.toLowerCase()}/${size}`, `Centred pointer target ${axis.toLowerCase()}`, "size", `filled/${size}/touch target`,
+    css("root", `centredHit${axis}`), undefined, `filled, size ${size}`],
+));
 const splitHeights = buttonSizes.map(([size, token]): Spec => [
   `container-height/${size}`, "Container height", "size", `filled/${size}/rest`, height("root"),
   `SplitButton${token}Tokens.ContainerHeight`, `filled, size ${size}`,
@@ -252,6 +264,9 @@ export const bindings: FixtureBinding[] = [
   fixture("icon-button", "Icon button", [
     ["focus-ring/standard/focus", "Keyboard focus indicator", "focus", "standard/m/focus", outline("root")],
     ...iconHeights,
+    ...iconShapes,
+    ...iconTargets,
+    ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],
     ["focus-ring/filled/focus", "Focus indicator", "focus", "filled/m/focus", outline("root"), undefined, "filled"],
   ]),

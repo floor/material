@@ -1582,6 +1582,46 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
     }
   },
+  "icon-button/hit-target-height/s": {
+    "reason": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+    "compose": {
+      "value": "48dp minimum",
+      "file": "InteractiveComponentSize.kt",
+      "symbol": "LocalMinimumInteractiveComponentSize",
+      "line": 266,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+    }
+  },
+  "icon-button/hit-target-height/xs": {
+    "reason": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+    "compose": {
+      "value": "48dp minimum",
+      "file": "InteractiveComponentSize.kt",
+      "symbol": "LocalMinimumInteractiveComponentSize",
+      "line": 266,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+    }
+  },
+  "icon-button/hit-target-width/s": {
+    "reason": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+    "compose": {
+      "value": "48dp minimum",
+      "file": "InteractiveComponentSize.kt",
+      "symbol": "LocalMinimumInteractiveComponentSize",
+      "line": 266,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+    }
+  },
+  "icon-button/hit-target-width/xs": {
+    "reason": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+    "compose": {
+      "value": "48dp minimum",
+      "file": "InteractiveComponentSize.kt",
+      "symbol": "LocalMinimumInteractiveComponentSize",
+      "line": 266,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+    }
+  },
   "list/bottom-space/segmented-one-line/rest": {
     "reason": "Compose interactive row tokens apply to segmented items in the corresponding variant.",
     "compose": {

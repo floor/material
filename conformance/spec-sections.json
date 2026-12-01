@@ -151,6 +151,9 @@
       "Tokens & specs \u00b7 FAB - Size - Medium \u00b7 FAB medium icon size"
     ],
     "https://m3.material.io/components/icon-buttons/specs": [
+      "Button corner radius",
+      "Color",
+      "Target sizes",
       "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large container height",
       "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium container height",
       "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small container height",
