@@ -4,7 +4,8 @@
  * The 2026-11-30 answer: "Token line and value, section, URL: fail now." A token
  * row must name a symbol declared at the pinned URL's line and have a value
  * supported by the token. A source citation must contain the symbol at its
- * cited line. Every row needs a public Material URL, section and calendar date.
+ * cited line. Check simple dp literals where the cited declaration supplies one
+ * for the measured property. Every row needs a public Material URL, section and calendar date.
  *
  * `COMPOSE_TOKENS_DIR` can supply the released tokens offline. Token bytes are
  * checked against reference.json. Compose source citations use pinned downloads.
@@ -15,7 +16,7 @@ import reference from "../conformance/reference.json";
 import { matrixTokens } from "./conformance/matrix-reference";
 
 type Spec = { value: string | null; url: string; section: string; read: string };
-type Compose = { value: string | null; file: string | null; symbol: string | null; line: number | null; url: string };
+type Compose = { value: string | null; file: string | null; symbol: string | null; line: number | null; url: string; resolved?: { radius?: string } };
 type Row = { id: string; aspect: string; spec: Spec; compose: Compose; status: { spec: string; compose: string }; issue: string | null };
 type Matrix = { components: { id: string; properties: Row[] }[] };
 
@@ -43,6 +44,10 @@ const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 const prefix = /^(?:ColorSchemeKeyTokens|ShapeKeyTokens|ShapeTokens|TypographyKeyTokens|TypographyTokens|TypefaceTokens|ElevationTokens)\./;
 const numericForm = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\.?(dp|px|sp|ms|s|%)|f)?$/i;
+const kotlinDp = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)\.dp`;
+const directDp = new RegExp(`^(${kotlinDp})$`);
+const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(${kotlinDp})\s*\)$`);
+const avatarStartDp = new RegExp(String.raw`^if \(hasAvatar \|\| !hasLeadingIcon\) (${kotlinDp}) else ${kotlinDp}$`);
 
 function normalise(value: string): string {
   const compact = value.replace(prefix, "").replace(/\s+/g, "");
@@ -53,6 +58,22 @@ function normalise(value: string): string {
     .replace(/f$/, "")
     .replace(/(\d)\.0(?=\D|$)/g, "$1")
     .toLowerCase();
+}
+
+/** Recognise a direct dp declaration, a horizontal PaddingValues literal, or the pinned avatar start branch. */
+export function pinnedSourceDp(line: string, symbol: string, rowId: string): string | undefined {
+  const declaration = /^\s*(?:(?:public|private|internal|protected|const|inline)\s+)*val\s+(\w+)\s*(?::\s*[^=]+)?\s*=\s*(.+?)(?:\s+\/\/.*)?\s*$/.exec(line);
+  if (!declaration || declaration[1] !== symbol) return undefined;
+  const expression = declaration[2]!;
+  const raw = directDp.exec(expression)?.[1] ?? horizontalDp.exec(expression)?.[1] ??
+    (rowId === "chips/leading-padding-avatar/input" && symbol === "start" ? avatarStartDp.exec(expression)?.[1] : undefined);
+  return raw === undefined ? undefined : normalise(raw);
+}
+
+function fixedShapeRadius(value: string): string | undefined {
+  if (value === "square (RectangleShape)") return "0dp";
+  const length = /^(?:topStart\s+)?(\d+(?:\.\d+)?\s*dp)(?:$|\s)/.exec(value)?.[1];
+  return length === undefined ? undefined : normalise(length);
 }
 
 /** The value forms a token declaration can carry for the stored reference. */
@@ -82,7 +103,7 @@ async function fetchSource(path: string): Promise<string[]> {
 }
 
 export type ReferenceProblem = { row: string; problem: string };
-export type ReferenceCoverage = { token: number; tokenValues: number; source: number };
+export type ReferenceCoverage = { token: number; tokenValues: number; shapeRadii: number; source: number; sourceValues: number };
 
 /** Check the released token references and the cited lines in Compose source. */
 export async function checkMatrixReferences(): Promise<{ problems: ReferenceProblem[]; coverage: ReferenceCoverage }> {
@@ -95,7 +116,7 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
   const tokens = await matrixTokens(root, new Set(files.map(file => file.replace(/\.kt$/, ""))));
   const lookup = new Map(tokens.map(token => [`${token.file.replace(/\.kt$/, "")}.${token.token}`, token]));
   const problems: ReferenceProblem[] = [];
-  const coverage: ReferenceCoverage = { token: 0, tokenValues: 0, source: 0 };
+  const coverage: ReferenceCoverage = { token: 0, tokenValues: 0, shapeRadii: 0, source: 0, sourceValues: 0 };
   const sourceCache = new Map<string, Promise<string[]>>();
   const sections = await Bun.file(join(root, "conformance", "spec-sections.json")).json() as {
     pages: Record<string, string[]>;
@@ -149,7 +170,18 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
         const cited = (await source)[line - 1];
         if (cited === undefined) problems.push({ row: row.id, problem: `${file} has no cited line ${line} for ${symbol}` });
         else if (!cited.includes(symbol)) problems.push({ row: row.id, problem: `${file}:${line} does not contain ${symbol}` });
-        else coverage.source += 1;
+        else {
+          coverage.source += 1;
+          // Other source citations can derive their values from a constant,
+          // such as sheet clearance calculated from the maximum sheet width.
+          const actual = value !== null && file === "Chip.kt" && row.aspect === "spacing" ? normalise(value) : null;
+          const numeric = actual === null ? null : numericForm.exec(actual);
+          const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id) : undefined;
+          if (expected !== undefined) {
+            if (expected === actual) coverage.sourceValues += 1;
+            else problems.push({ row: row.id, problem: `${file}:${line} gives ${symbol} as ${expected}, not ${value}` });
+          }
+        }
       } catch (error) {
         problems.push({ row: row.id, problem: `could not verify ${file}:${line}: ${error instanceof Error ? error.message : String(error)}` });
       }
@@ -176,6 +208,12 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
     if (!forms.has(normalise(value))) {
       problems.push({ row: row.id, problem: `${file}:${symbol} is ${token.raw} (${token.resolved}), not ${value}` });
     } else coverage.tokenValues += 1;
+    const radius = row.compose.resolved?.radius;
+    if (row.aspect !== "shape" || radius === undefined) continue;
+    const expectedRadius = fixedShapeRadius(token.resolved);
+    if (expectedRadius === undefined) continue;
+    if (fixedShapeRadius(radius) === expectedRadius) coverage.shapeRadii += 1;
+    else problems.push({ row: row.id, problem: `${file}:${symbol} resolves to radius ${expectedRadius}, not ${radius}` });
   }
   return { problems, coverage };
 }
@@ -189,7 +227,7 @@ if (import.meta.main) {
   const unlinked = drifting.filter(row => row.issue === null);
   for (const { row, problem } of problems.slice(0, 40)) console.error(`references: ${row}: ${problem}`);
   if (problems.length > 40) console.error(`references: ${problems.length - 40} more problems`);
-  console.log(`references: token citations ${coverage.token} (URL and line checked, ${coverage.tokenValues} values checked), source citations ${coverage.source} (anchor and symbol checked at the cited line; value not checked here)`);
+  console.log(`references: token citations ${coverage.token} (URL and line checked, ${coverage.tokenValues} values and ${coverage.shapeRadii} fixed radii checked), source citations ${coverage.source} (anchor and symbol checked at the cited line, ${coverage.sourceValues} dp literals checked)`);
   console.log(`references: ${rows.length} rows checked, ${rows.length - unclean.size} clean`);
   console.log(`references: ${drifting.length} drifting rows, ${unlinked.length} without an issue link`);
   if (problems.length) process.exitCode = 1;
