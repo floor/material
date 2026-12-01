@@ -583,8 +583,6 @@
         "HoverOutlineColor",
         "IconColor",
         "IconSize",
-        "OutlineColor",
-        "OutlineWidth",
         "PressedContainerElevation",
         "PressedOutlineColor"
       ]

@@ -8,10 +8,10 @@
   },
   "totals": {
     "tokens": 2116,
-    "measured": 532,
-    "unmeasured": 1581,
+    "measured": 534,
+    "unmeasured": 1579,
     "notApplicable": 3,
-    "coveragePercent": 25.18
+    "coveragePercent": 25.27
   },
   "foundation": {
     "files": 16,
@@ -87,10 +87,10 @@
     {
       "component": "card",
       "tokens": 44,
-      "measured": 8,
-      "unmeasured": 36,
+      "measured": 10,
+      "unmeasured": 34,
       "notApplicable": 0,
-      "coveragePercent": 18.18
+      "coveragePercent": 22.73
     },
     {
       "component": "carousel",
@@ -840,8 +840,8 @@
     {"component":"card","file":"OutlinedCardTokens.kt","token":"HoverOutlineColor","kind":"colour-role","value":"OutlineVariant","status":"unmeasured"},
     {"component":"card","file":"OutlinedCardTokens.kt","token":"IconColor","kind":"colour-role","value":"Primary","status":"unmeasured"},
     {"component":"card","file":"OutlinedCardTokens.kt","token":"IconSize","kind":"dp","value":24,"status":"unmeasured"},
-    {"component":"card","file":"OutlinedCardTokens.kt","token":"OutlineColor","kind":"colour-role","value":"OutlineVariant","status":"unmeasured"},
-    {"component":"card","file":"OutlinedCardTokens.kt","token":"OutlineWidth","kind":"dp","value":1,"status":"unmeasured"},
+    {"component":"card","file":"OutlinedCardTokens.kt","token":"OutlineColor","kind":"colour-role","value":"OutlineVariant","status":"measured","rowId":"card/outline-colour/outlined"},
+    {"component":"card","file":"OutlinedCardTokens.kt","token":"OutlineWidth","kind":"dp","value":1,"status":"measured","rowId":"card/outline-width/outlined"},
     {"component":"card","file":"OutlinedCardTokens.kt","token":"PressedContainerElevation","kind":"elevation","value":"Level0","status":"unmeasured"},
     {"component":"card","file":"OutlinedCardTokens.kt","token":"PressedOutlineColor","kind":"colour-role","value":"OutlineVariant","status":"unmeasured"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"ContainerShape","kind":"shape","value":"RoundedCornerShape(2.0.dp)","status":"unmeasured"},

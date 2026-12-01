@@ -557,6 +557,9 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
     }
   },
+  "card/outline-width/outlined": {
+    "reason": "The page's Tokens & specs table gives a 1 dp outline. Card.kt:627 uses the pinned OutlineWidth token for the border stroke."
+  },
   "card/state-layer-opacity/elevated/dragged": {
     "reason": "The value measures effective opacity of the painted layer, including the colour alpha.",
     "spec": {

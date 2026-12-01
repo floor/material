@@ -153,6 +153,8 @@ export const bindings: FixtureBinding[] = [
     ]),
   ]),
   fixture("card", "Card", [
+    ["outline-colour/outlined", "Outline colour", "colour", "outlined/light/rest", css("card", "borderTopColor"), "OutlinedCardTokens.OutlineColor", "outlined"],
+    ["outline-width/outlined", "Outline width", "size", "outlined/light/rest", css("card", "borderTopWidth"), "OutlinedCardTokens.OutlineWidth", "outlined"],
     ["focus-elevation/filled/focus", "Keyboard focus elevation", "elevation", "filled/light/focus", elevation("card")],
     ["focus-ring/filled/focus", "Keyboard focus indicator", "focus", "filled/light/focus", outline("card")],
     ["state-layer-opacity/filled/dragged", "Dragged state layer opacity", "colour", "filled/light/dragged", opacity("layer"), "StateTokens.DraggedStateLayerOpacity"],

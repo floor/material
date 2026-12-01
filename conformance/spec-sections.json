@@ -75,11 +75,13 @@
     ],
     "https://m3.material.io/components/cards/specs": [
       "Measurements",
+      "Outlined card color",
       "Tokens & specs \u00b7 Card - Elevated \u00b7 Elevated card container color",
       "Tokens & specs \u00b7 Card - Filled \u00b7 Filled card container color",
       "Tokens & specs \u00b7 Card - Filled \u00b7 Filled card focus container elevation",
       "Tokens & specs \u00b7 Card - Outlined \u00b7 Outlined card container color",
-      "Tokens & specs \u00b7 Card - Outlined \u00b7 Outlined card focus container elevation"
+      "Tokens & specs \u00b7 Card - Outlined \u00b7 Outlined card focus container elevation",
+      "Tokens & specs \u00b7 Card - Outlined \u00b7 Outlined card outline width"
     ],
     "https://m3.material.io/components/carousel/specs": [
       "Measurements"

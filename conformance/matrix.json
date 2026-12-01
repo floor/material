@@ -4132,6 +4132,83 @@
           "issue": null
         },
         {
+          "id": "card/outline-colour/outlined",
+          "property": "Outline colour",
+          "aspect": "colour",
+          "variant": "outlined",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "OutlineVariant",
+            "url": "https://m3.material.io/components/cards/specs",
+            "section": "Outlined card color",
+            "read": "2026-12-01",
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "compose": {
+            "value": "OutlineVariant",
+            "file": "OutlinedCardTokens.kt",
+            "symbol": "OutlineColor",
+            "line": 64,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L64",
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "material": {
+            "value": "OutlineVariant",
+            "engines": null,
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "card/outline-width/outlined",
+          "property": "Outline width",
+          "aspect": "size",
+          "variant": "outlined",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "1dp",
+            "url": "https://m3.material.io/components/cards/specs",
+            "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "1.0dp",
+            "file": "OutlinedCardTokens.kt",
+            "symbol": "OutlineWidth",
+            "line": 67,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L67"
+          },
+          "material": {
+            "value": "1px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page's Tokens & specs table gives a 1 dp outline. Card.kt:627 uses the pinned OutlineWidth token for the border stroke.",
+          "issue": null
+        },
+        {
           "id": "card/state-layer-opacity/elevated/dragged",
           "property": "Dragged state layer opacity",
           "aspect": "colour",
