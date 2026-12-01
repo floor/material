@@ -166,6 +166,10 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
+### Chip hit targets
+
+The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
