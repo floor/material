@@ -101,17 +101,19 @@ async function mount(page: Page, sample: Case) {
   return input;
 }
 
+const expandSearch = () => {
+  const w = window as unknown as SearchWindow;
+  if (w.search) w.search.expand();
+  else (document.querySelector("m-search") as HTMLElement & { show(): void }).show();
+};
+
 async function measure(page: Page, sample: Case, engine: string) {
   const input = await mount(page, sample);
   switch (sample.mode) {
     case "mouse": await input.click(); break;
     case "touch": await input.tap(); break;
     case "open":
-      await page.evaluate(() => {
-        const w = window as unknown as SearchWindow;
-        if (w.search) w.search.expand();
-        else (document.querySelector("m-search") as HTMLElement & { show(): void }).show();
-      });
+      await page.evaluate(expandSearch);
       break;
     case "keyboard": {
       const key = engine === "webkit" ? "Alt+Tab" : "Tab";
@@ -236,9 +238,61 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
           failures.push(label + ": " + String(error));
         }
       }
+      await checkDockedCloseIntent(page, form, tab, engine);
     }
   } finally {
     await page.close();
+  }
+}
+
+async function checkDockedCloseIntent(page: Page, form: string, tab: string, engine: string) {
+  for (const selector of [".mtrl-search__input", ".mtrl-search__clear-button"]) {
+    for (const action of ["renew expand", "window focusout"] as const) {
+      const label = `${engine} ${form} ${selector} ${action}`;
+      try {
+        const input = await mount(page, {
+          form, variant: "contained", layout: "docked", mode: "open", theme: "light", pageRule: false,
+          value: "Rail", withoutAvatar: true,
+        });
+        await input.focus();
+        await page.clock.runFor(50);
+        const start = page.locator(selector);
+        await start.focus();
+        const expanded = () => input.getAttribute("aria-expanded");
+        assert.equal(await expanded(), "true");
+
+        if (action === "window focusout") {
+          // Page switching is not observable in headless browsers. Reproduce
+          // the null relatedTarget while the document retains its active input.
+          await start.dispatchEvent("focusout", { bubbles: true, composed: true, relatedTarget: null });
+          await page.clock.runFor(200);
+          assert.ok(await start.evaluate(el => el.matches(":focus")), "the control remains active in its document");
+          assert.equal(await expanded(), "true", "the delayed focus recheck keeps the view open");
+        } else {
+          const after = page.locator("#after");
+          // Freeze wall time so the explicit open request arrives just before
+          // the previous focus exit would close the view.
+          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+          try {
+            for (let step = 0; step < 3 && !await after.evaluate(el => el.matches(":focus")); step++) {
+              await page.keyboard.press(tab);
+            }
+            assert.ok(await after.evaluate(el => el.matches(":focus")), "Tab reaches the next page button");
+            await page.clock.runFor(149);
+            assert.equal(await expanded(), "true", "the previous view is still open at 149 ms");
+            await page.evaluate(expandSearch);
+            await page.clock.runFor(51);
+            assert.equal(await expanded(), "true", "an explicit expand supersedes the pending close");
+            assert.ok(await after.evaluate(el => el.matches(":focus")), "the open view does not move focus");
+          } finally {
+            await page.clock.resume();
+          }
+        }
+        console.log(label + ": pass");
+      } catch (error) {
+        failures.push(label + ": " + String(error));
+      }
+    }
   }
 }
 
