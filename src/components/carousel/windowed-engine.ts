@@ -397,6 +397,14 @@ export const windowedEngine: CarouselEngineFactory = (config) => (host) => {
       pending = false;
       resize();
     },
+    onCatch: (e) => {
+      // A mouse's focus comes while it is pressed, a finger's after its lift:
+      // it is no choice either, and does not tell where the strip rests.
+      if (e.pointerType !== "mouse") {
+        ignorePointerFocus = true;
+        told = false;
+      }
+    },
     onDrag: (dragging) => {
       if (dragging) {
         element.dataset.dragging = "true";

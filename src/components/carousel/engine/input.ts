@@ -22,6 +22,8 @@ export interface InputOptions {
   takes: (target: Element | null) => boolean;
   /** A press: a primary one, which the viewport takes if it can, or any other */
   onPress: (event: PointerEvent, primary: boolean) => void;
+  /** A press it has taken has stopped a movement */
+  onCatch: (event: PointerEvent) => void;
   /** A press has become a drag, or the drag is over */
   onDrag: (dragging: boolean) => void;
   /** The hand has let go at a speed; none for a press that ends without a release */
@@ -95,6 +97,7 @@ export const createInput = (options: InputOptions) => {
     if (!primary || !options.takes((e.composedPath?.()[0] ?? e.target) as Element | null)) return;
     // A press that stops a movement is not a choice of what is under it.
     swallow = moving;
+    if (moving) options.onCatch(e);
     origin = axis === "x" ? e.clientX : e.clientY;
     zoom = effectiveZoom(viewport) || 1;
     held = e.pointerId;

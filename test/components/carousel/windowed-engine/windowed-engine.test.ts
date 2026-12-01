@@ -506,6 +506,141 @@ describe("windowedEngine", () => {
     expect(carousel.getValue()).toBe(Number(under.dataset.index));
   });
 
+  describe("a tap that catches a moving strip", () => {
+    /** Thrown, or sent by a timer, and stopped on its way: a slide far along the window, and what is told from the press on. */
+    const caught = (options: CarouselConfig = {}, sent?: (carousel: ReturnType<typeof create>) => void) => {
+      const carousel = create({ slides: slides(200), ...options });
+      const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
+      if (sent) sent(carousel);
+      else {
+        pointer("pointerdown", strip, 900, 0);
+        for (let i = 1; i <= 6; i++) pointer("pointermove", strip, 900 - i * 24, i * 8);
+        pointer("pointerup", strip, 756, 48, { buttons: 0 });
+      }
+      for (let i = 0; i < 6; i++) {
+        const batch = frames;
+        frames = [];
+        now += 16;
+        for (const run of batch) run(now);
+      }
+      expect(frames.length).toBe(1);
+      const changes: number[] = [];
+      carousel.on("change", ({ value }) => changes.push(value));
+      const under = carousel.slides.getElements().at(-2)!;
+      return { carousel, strip, under, changes, index: Number(under.dataset.index), live: carousel.element.querySelector("[aria-live]")! };
+    };
+    /** The order of a finger's tap: its lift, the focus, and then the click. */
+    const tap = (target: HTMLElement, pointerType: string, at: number) => {
+      pointer("pointerdown", target, 300, at, { pointerType });
+      if (pointerType === "mouse") target.focus();
+      pointer("pointerup", target, 300, at + 60, { pointerType, buttons: 0 });
+      if (pointerType !== "mouse") target.focus();
+      const click = new dom.window.MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+      target.dispatchEvent(click);
+      return click;
+    };
+
+    for (const pointerType of ["mouse", "touch", "pen"]) for (const loop of [false, true])
+      test(`${pointerType}, ${loop ? "without" : "with"} ends: rests on the nearest stop with one change, keeps its focus, and the next tap selects`, async () => {
+        const { carousel, under, changes, index, live } = caught({ loop });
+        const lead = carousel.getValue();
+        expect(tap(under, pointerType, 400).defaultPrevented).toBe(true);
+        const landing = carousel.getValue();
+        expect(landing).not.toBe(index);
+        settle();
+        await Promise.resolve();
+        expect([carousel.getValue(), changes]).toEqual([landing, landing === lead ? [] : [landing]]);
+        expect(document.activeElement).toBe(under);
+        expect(live.textContent).toBe(`Slide ${landing + 1}, ${landing + 1} of 200`);
+        // It has the focus already: its click selects it.
+        expect(tap(under, pointerType, 2000).defaultPrevented).toBe(false);
+        settle();
+        expect([carousel.getValue(), changes.at(-1)]).toEqual([index, index]);
+      });
+
+    test("with the focus on the slide already: the same change, or none", () => {
+      for (const focused of [false, true]) {
+        const { carousel, under, changes, index } = caught();
+        if (focused) {
+          // As after a drag, whose focus does not move the strip.
+          pointer("pointerdown", under, 300, 300, { pointerType: "touch" });
+          under.focus();
+          pointer("pointerup", under, 300, 310, { pointerType: "touch", buttons: 0 });
+          expect(frames.length).toBeGreaterThan(0);
+          changes.length = 0;
+        }
+        const before = carousel.getValue();
+        tap(under, "touch", 400);
+        settle();
+        expect(carousel.getValue()).not.toBe(index);
+        expect(changes).toEqual(carousel.getValue() === before ? [] : [carousel.getValue()]);
+      }
+    });
+
+    for (const pointerType of ["touch", "pen"]) test(`${pointerType}, snap off: the strip stays where it was caught`, () => {
+      const { carousel, under, index } = caught({ variant: "uncontained" });
+      const held = carousel.slides.getElements().map((el) => el.style.transform);
+      tap(under, pointerType, 400);
+      settle();
+      expect(carousel.slides.getElements().map((el) => el.style.transform)).toEqual(held);
+      expect(carousel.getValue()).not.toBe(index);
+    });
+
+    test("one that a timer moves is told where the hand stopped it", async () => {
+      const { carousel, under, index, live } = caught({}, (one) => one.goTo(20));
+      expect(carousel.getValue()).toBe(20);
+      tap(under, "touch", 400);
+      settle();
+      await Promise.resolve();
+      const at = carousel.getValue();
+      expect(at).toBeLessThan(20);
+      expect(at).not.toBe(index);
+      expect(live.textContent).toBe(`Slide ${at + 1}, ${at + 1} of 200`);
+    });
+
+    test("at rest, a tap selects by its focus", () => {
+      const { carousel, changes } = caught();
+      settle();
+      changes.length = 0;
+      const next = carousel.slides.getElements().find((el) => el.dataset.index === String(carousel.getValue() + 1))!;
+      pointer("pointerdown", next, 300, 2000, { pointerType: "touch" });
+      pointer("pointerup", next, 300, 2060, { pointerType: "touch", buttons: 0 });
+      next.focus();
+      expect(changes).toEqual([Number(next.dataset.index)]);
+    });
+
+    test("the keyboard's focus goes to its slide after one", () => {
+      const { carousel, under } = caught();
+      tap(under, "touch", 400);
+      settle();
+      const next = carousel.slides.getElements().find((el) => Number(el.dataset.index) === carousel.getValue() + 1)!;
+      next.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+      next.focus();
+      expect(carousel.getValue()).toBe(Number(next.dataset.index));
+    });
+
+    test("a script's focus goes to its slide after a mouse's", () => {
+      const { carousel, under } = caught();
+      tap(under, "mouse", 400);
+      settle();
+      const next = carousel.slides.getElements().find((el) => Number(el.dataset.index) === carousel.getValue() + 1)!;
+      expect(next).not.toBe(under);
+      next.focus();
+      expect(carousel.getValue()).toBe(Number(next.dataset.index));
+    });
+
+    test("a field's press is the field's, on a moving strip too", () => {
+      const { carousel, under, index } = caught();
+      const input = document.createElement("input");
+      under.append(input);
+      pointer("pointerdown", input, 300, 400, { pointerType: "touch" });
+      pointer("pointerup", input, 300, 460, { pointerType: "touch", buttons: 0 });
+      input.focus();
+      settle();
+      expect(carousel.getValue()).toBe(index);
+    });
+  });
+
   test("a press that stays short of a drag moves nothing, however fast", () => {
     const carousel = create();
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
