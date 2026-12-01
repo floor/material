@@ -36,6 +36,7 @@ const COMMANDS = [
   "timepicker-element-motion:check",
   "chip-hit-target:check",
   "forced-colors-state:check",
+  "carousel-keyboard:check",
 ];
 
 interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
