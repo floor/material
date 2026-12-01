@@ -262,8 +262,8 @@ async function checkDockedCloseIntent(page: Page, form: string, tab: string, eng
         assert.equal(await expanded(), "true");
 
         if (action === "window focusout") {
-          // Page switching is not observable in headless browsers. Reproduce
-          // the null relatedTarget while the document retains its active input.
+          // Model a window switch with a null relatedTarget while the
+          // document retains its active input.
           await start.dispatchEvent("focusout", { bubbles: true, composed: true, relatedTarget: null });
           await page.clock.runFor(200);
           assert.ok(await start.evaluate(el => el.matches(":focus")), "the control remains active in its document");

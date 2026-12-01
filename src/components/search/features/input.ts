@@ -50,6 +50,7 @@ interface InputHost {
     collapse: (restoreFocus?: boolean) => void;
     getState: () => string;
     isExpanded: () => boolean;
+    getDockedExpansion: () => number;
     // `SearchViewMode`, not `string`. The producer in features/states.ts
     // takes and returns the union, and a host declaring the wider `string`
     // promises to call `setViewMode` with values -- any string -- that the
@@ -362,8 +363,10 @@ export const withInput =
         if (component.states.getViewMode() !== SEARCH_VIEW_MODES.DOCKED ||
             !component.states.isExpanded() || surface.contains(event.relatedTarget as Node | null)) return;
         clearTimeout(collapseTimer);
+        const expansion = component.states.getDockedExpansion();
         collapseTimer = setTimeout(() => {
           if (component.states.getViewMode() === SEARCH_VIEW_MODES.DOCKED &&
+              component.states.getDockedExpansion() === expansion &&
               !surface.contains(activeElementOf(input))) component.states.collapse(false);
         }, config.collapseDelay ?? 150);
       };
