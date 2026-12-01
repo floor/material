@@ -71,7 +71,7 @@ export const GROUPS: readonly Group[] = [
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox", checks: ["forced-colors-edges:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-buttons:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
@@ -154,6 +154,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
+  "forced-colors-buttons:check": ["button", "icon-button", "split-button", "button-group", "fab", "extended-fab", "fab-menu"],
   "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
   "listbox:check": ["listbox", "list"],
   "search-input-focus:check": ["search"],
@@ -170,7 +171,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "chips", "extended-fab", "loading-indicator",
+  "badge", "chips", "loading-indicator",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */

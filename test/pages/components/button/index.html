@@ -14,6 +14,8 @@ import "../../../../dist/elements/css/extended-fab.js";
 import "../../../../dist/elements/css/fab.js";
 import "../../../../dist/elements/css/icon-button.js";
 import { createButton } from "../../../../dist/components/button/index.js";
+import { createButtonGroup } from "../../../../dist/components/button-group/index.js";
+import { createSplitButton } from "../../../../dist/components/split-button/index.js";
 import { configureHTML } from "../../../../dist/core/index.js";
 await initPage({ name: "button" });
 defineIconButton();
@@ -74,6 +76,73 @@ scenario(section(main, "States"), {
     body.append(toggle.element);
   },
   measure: () => `${toggle.element.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected"} · ${getComputedStyle(toggle.element).borderTopLeftRadius} corner`,
+});
+
+const edgeControls = [];
+const seamControls = [];
+scenario(section(main, "Accessibility"), {
+  title: "Control edges in forced colours",
+  lookFor: "Turn on a contrast theme or emulate forced colours. Compare the edge swatches, then tab through the controls. Look between the two split halves and the two connected members.",
+  expected: "Filled and elevated controls have a 1 px CanvasText edge. Tab switches it to the existing focus ring. Each pair has two visible edges and a gap. The outlined button keeps its border, and the text button keeps just its label.",
+  mount: (body) => {
+    body.style.display = "grid";
+    body.style.gap = "12px";
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    body.append(row);
+    for (const [tag, variant, label] of [
+      ["m-icon-button", "filled", "Icon button"],
+      ["m-fab", "primary-container", "Floating action button"],
+      ["m-extended-fab", "secondary-container", "Add a file"],
+    ]) {
+      const host = document.createElement(tag);
+      host.setAttribute("variant", variant);
+      host.setAttribute("icon", icon);
+      host.setAttribute("aria-label", label);
+      if (tag === "m-extended-fab") host.setAttribute("label", label);
+      row.append(host);
+      edgeControls.push([label, host.shadowRoot.querySelector("button")]);
+    }
+    for (const [variant, text] of [["elevated", "Elevated"], ["outlined", "Outlined"], ["text", "Text"]]) {
+      const { element } = createButton({ variant, text });
+      row.append(element);
+      edgeControls.push([text, element]);
+    }
+    const pairs = Object.assign(document.createElement("div"), { className: "tp-row" });
+    const split = createSplitButton({ variant: "filled", text: "Save", items: [{ id: "copy", text: "Save a copy" }] });
+    const group = createButtonGroup({ variant: "tonal", kind: "connected", selection: "single",
+      buttons: [{ text: "List", value: "list", selected: true }, { text: "Grid", value: "grid" }] });
+    pairs.append(split.element, group.element);
+    for (const [name, root] of [["Split", split.element], ["Connected", group.element]]) {
+      seamControls.push([name, ...root.querySelectorAll("button")]);
+    }
+    const palette = Object.assign(document.createElement("figure"), { className: "tp-row" });
+    palette.style.margin = "0";
+    for (const colour of ["CanvasText", "ButtonText"]) {
+      const swatch = document.createElement("span");
+      swatch.textContent = colour;
+      swatch.style.cssText = `padding: 8px 12px; color: ButtonText; background: ButtonFace; outline: 1px solid ${colour}; outline-offset: -1px; forced-color-adjust: none;`;
+      palette.append(swatch);
+    }
+    const caption = document.createElement("figcaption");
+    caption.textContent = "System-colour edges on ButtonFace";
+    palette.append(caption);
+    body.append(pairs, palette);
+  },
+  measure: () => {
+    const forced = matchMedia("(forced-colors: active)").matches;
+    const outlines = edgeControls.map(([name, button]) => {
+      const style = getComputedStyle(button);
+      return `${name} ${style.outlineStyle === "solid" ? style.outlineWidth : "0 px"}`;
+    });
+    const gaps = seamControls.map(([name, first, second]) => {
+      const a = first.getBoundingClientRect();
+      const b = second.getBoundingClientRect();
+      const gap = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+      return `${name} gap ${Number(gap.toFixed(2))} px`;
+    });
+    return [forced ? "Forced colours on" : "Forced colours off", ...outlines, ...gaps].join(" · ");
+  },
 });
 
 let zoomBox;
