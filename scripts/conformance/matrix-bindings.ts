@@ -219,6 +219,13 @@ export const bindings: FixtureBinding[] = [
     ["colour/basic", "Container tone", "colour", "900/medium/light/rest", colour("dialog"), "DialogTokens.ContainerColor", "basic"],
     ["body-tracking/basic", "Body letter spacing", "typography", "900/medium/light/rest", css("body", "letterSpacing"), "TypeScaleTokens.BodyMediumTracking", "basic"],
     ["close-focus/basic", "Close button focus indicator", "focus", "900/medium/light/close-focus", outline("close"), undefined, "basic"],
+    ["min-width/basic", "Container width at 320px", "size", "320/medium/light/basic-geometry", width("dialog"), undefined, "basic"],
+    ["max-width/basic", "Container width at 900px", "size", "900/medium/light/basic-geometry", width("dialog"), undefined, "basic"],
+    ["container-padding/basic", "Container padding at the title's leading edge", "spacing", "900/medium/light/basic-geometry", inset("title", "dialog", "left"), undefined, "basic"],
+    ["title-body-spacing/basic", "Title to body spacing", "spacing", "900/medium/light/basic-geometry", gap("title", "body", "bottom"), undefined, "basic"],
+    ["body-actions-spacing/basic", "Body to actions spacing", "spacing", "900/medium/light/basic-geometry", gap("body", "action", "bottom"), undefined, "basic"],
+    ["button-spacing/basic", "Horizontal button spacing", "spacing", "900/medium/light/basic-geometry", gap("action", "action2", "right"), undefined, "basic"],
+    ["divider-height/basic", "Divider height", "spacing", "900/medium/light/rest", height("divider"), "DividerTokens.Thickness", "basic"],
   ]),
   fixture("divider", "Divider", [
     ["thickness/horizontal", "Divider thickness", "size", "full-width/horizontal/ltr/light", height("divider"), "DividerTokens.Thickness", "horizontal"],

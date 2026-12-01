@@ -109,6 +109,7 @@
       "Full-screen dialog"
     ],
     "https://m3.material.io/components/dialogs/specs": [
+      "Basic dialog measurements",
       "Full-screen dialog color",
       "Measurements",
       "Tokens & specs \u00b7 Dialog - Basic \u00b7 Dialog container color",

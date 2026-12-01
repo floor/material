@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 import type { DialogComponent, DialogConfig } from "../../src/components/dialog/types";
 
-type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean };
+type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton } = data as Fixture;
+  const { size, wrap, closeButton, divider = true } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
@@ -14,7 +14,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const dialog = create({
     size, title: "Discard changes?",
     content: wrap ? "The changes on this page will be discarded. ".repeat(18) : "The changes on this page will be discarded.",
-    divider: true,
+    divider,
     ...(closeButton ? { closeButton: true } : {}),
     buttons: [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
   });
@@ -44,16 +44,28 @@ const parts = [
 
 const action = parts[0]!.selector;
 const widths = [900, 360];
+const properties = [...CONFORMANCE_PROPERTIES, "maxHeight", "minWidth", "textAlign", "overflowY", "transitionDuration"];
+const basicGeometry = [900, 320].map(width => ({
+  width,
+  id: `${width}/medium/light/basic-geometry`,
+  mount,
+  scheme: "light" as const,
+  state: "rest" as const,
+  before: 600,
+  config: { size: "medium", wrap: false, divider: false },
+  properties,
+  parts,
+}));
 const closeFocus = {
   width: 900,
   id: "900/medium/light/close-focus",
   mount, scheme: "light" as const, state: "focus" as const, before: 600,
   config: { size: "medium", wrap: false, closeButton: true },
   focusTarget: ".mtrl-dialog__header button",
-  properties: [...CONFORMANCE_PROPERTIES, "maxHeight", "minWidth", "textAlign", "overflowY", "transitionDuration"],
+  properties,
   parts: [...parts, { name: "verifiedClose", document: true, selector: ".mtrl-dialog__header button:focus-visible" }],
 };
-const cases = selectFixtureCases([closeFocus, ...widths.flatMap(width => {
+const cases = selectFixtureCases([closeFocus, ...basicGeometry, ...widths.flatMap(width => {
   const sizes = width === 360
     ? (["small", "large", "fullscreen", "medium"] as const)
     : (["small", "medium", "large", "fullscreen"] as const);
@@ -65,7 +77,7 @@ const cases = selectFixtureCases([closeFocus, ...widths.flatMap(width => {
           id: `${width}/${size}/${scheme}/${state}`,
           mount, scheme, state, before: 600, config: { size, wrap: width === 360 },
           focusTarget: action,
-          properties: [...CONFORMANCE_PROPERTIES, "maxHeight", "minWidth", "textAlign", "overflowY", "transitionDuration"],
+          properties,
           parts: [...parts, ...(state !== "rest"
             ? [{ name: "verifiedAction", document: true, selector: `${action}:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
             : [])],
@@ -78,7 +90,7 @@ const engine = fixtureEngine();
 const harness = await createConformanceHarness({ component: "dialog", engine });
 try {
   const rows = [];
-  for (const width of widths) {
+  for (const width of [...widths, 320]) {
     const measured = cases.filter(testCase => testCase.width === width);
     if (measured.length === 0) continue;
     await harness.page.setViewportSize({ width, height: 600 });

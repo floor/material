@@ -1253,6 +1253,38 @@
       "read": "2026-11-26"
     }
   },
+  "dialog/body-actions-spacing/basic": {
+    "reason": "The pinned default padding below the body is 24dp. Its precision-pointer variant uses 16dp.",
+    "spec": {
+      "value": "24dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "24dp",
+      "file": "AlertDialog.kt",
+      "symbol": "textPaddingValue",
+      "line": 232,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L232-L233"
+    }
+  },
+  "dialog/button-spacing/basic": {
+    "reason": "The horizontal probe uses ButtonsMainAxisSpacing. The pinned ButtonsCrossAxisSpacing declaration also starts at 8dp.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "AlertDialog.kt",
+      "symbol": "ButtonsMainAxisSpacing",
+      "line": 414,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L414-L417"
+    }
+  },
   "dialog/close-focus/basic": {
     "reason": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
     "compose": {
@@ -1278,6 +1310,22 @@
       "read": "2026-11-28"
     }
   },
+  "dialog/container-padding/basic": {
+    "reason": "The pinned default dialog padding is 24dp. Its precision-pointer variant uses 20dp.",
+    "spec": {
+      "value": "24dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "24dp",
+      "file": "AlertDialog.kt",
+      "symbol": "dialogPaddingValue",
+      "line": 229,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L229-L230"
+    }
+  },
   "dialog/container-width/full-screen/rest": {
     "reason": "The guidelines say full-screen dialogs fill compact windows. The fixture measures a 360 px viewport.",
     "spec": {
@@ -1296,6 +1344,63 @@
       "resolved": {
         "radius": "28dp"
       }
+    }
+  },
+  "dialog/divider-height/basic": {
+    "spec": {
+      "value": "1dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "reason": "The dialog divider uses the general divider thickness reference."
+  },
+  "dialog/max-width/basic": {
+    "reason": "This viewport exercises the upper width bound. The pinned BasicAlertDialog uses DialogMaxWidth.",
+    "spec": {
+      "value": "560dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "560dp",
+      "file": "AlertDialog.kt",
+      "symbol": "DialogMaxWidth",
+      "line": 411,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L411-L412"
+    }
+  },
+  "dialog/min-width/basic": {
+    "reason": "This viewport exercises the lower width bound. The pinned BasicAlertDialog uses DialogMinWidth.",
+    "spec": {
+      "value": "280dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "280dp",
+      "file": "AlertDialog.kt",
+      "symbol": "DialogMinWidth",
+      "line": 409,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L409-L410"
+    }
+  },
+  "dialog/title-body-spacing/basic": {
+    "reason": "The pinned title box uses the 16dp bottom value of TitlePadding.",
+    "spec": {
+      "value": "16dp",
+      "url": "https://m3.material.io/components/dialogs/specs",
+      "section": "Basic dialog measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "16dp",
+      "file": "AlertDialog.kt",
+      "symbol": "TitlePadding",
+      "line": 420,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L420"
     }
   },
   "divider/thickness/horizontal": {

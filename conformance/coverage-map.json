@@ -950,6 +950,11 @@
         "SupportingTextFont"
       ]
     },
+    "DividerTokens.kt": {
+      "unmeasured": [
+        "Color"
+      ]
+    },
     "ScrimTokens.kt": {
       "unmeasured": [
         "ContainerColor",

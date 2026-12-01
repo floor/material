@@ -6155,6 +6155,37 @@
       "name": "Dialog",
       "properties": [
         {
+          "id": "dialog/body-actions-spacing/basic",
+          "property": "Body to actions spacing",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "AlertDialog.kt",
+            "symbol": "textPaddingValue",
+            "line": 232,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L232-L233"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned default padding below the body is 24dp. Its precision-pointer variant uses 16dp.",
+          "issue": null
+        },
+        {
           "id": "dialog/body-tracking/basic",
           "property": "Body letter spacing",
           "aspect": "typography",
@@ -6201,6 +6232,37 @@
             "compose": "drift"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "dialog/button-spacing/basic",
+          "property": "Horizontal button spacing",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "AlertDialog.kt",
+            "symbol": "ButtonsMainAxisSpacing",
+            "line": 414,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L414-L417"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The horizontal probe uses ButtonsMainAxisSpacing. The pinned ButtonsCrossAxisSpacing declaration also starts at 8dp.",
           "issue": null
         },
         {
@@ -6327,6 +6389,37 @@
           "issue": null
         },
         {
+          "id": "dialog/container-padding/basic",
+          "property": "Container padding at the title's leading edge",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "AlertDialog.kt",
+            "symbol": "dialogPaddingValue",
+            "line": 229,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L229-L230"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned default dialog padding is 24dp. Its precision-pointer variant uses 20dp.",
+          "issue": null
+        },
+        {
           "id": "dialog/container-width/full-screen/rest",
           "property": "Full-screen container width at 360px",
           "aspect": "size",
@@ -6395,6 +6488,130 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "dialog/divider-height/basic",
+          "property": "Divider height",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "1dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "1.0dp",
+            "file": "DividerTokens.kt",
+            "symbol": "Thickness",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L27"
+          },
+          "material": {
+            "value": "1px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The dialog divider uses the general divider thickness reference.",
+          "issue": null
+        },
+        {
+          "id": "dialog/max-width/basic",
+          "property": "Container width at 900px",
+          "aspect": "size",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "560dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "560dp",
+            "file": "AlertDialog.kt",
+            "symbol": "DialogMaxWidth",
+            "line": 411,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L411-L412"
+          },
+          "material": {
+            "value": "560px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "This viewport exercises the upper width bound. The pinned BasicAlertDialog uses DialogMaxWidth.",
+          "issue": null
+        },
+        {
+          "id": "dialog/min-width/basic",
+          "property": "Container width at 320px",
+          "aspect": "size",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "280dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "280dp",
+            "file": "AlertDialog.kt",
+            "symbol": "DialogMinWidth",
+            "line": 409,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L409-L410"
+          },
+          "material": {
+            "value": "280px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "This viewport exercises the lower width bound. The pinned BasicAlertDialog uses DialogMinWidth.",
+          "issue": null
+        },
+        {
+          "id": "dialog/title-body-spacing/basic",
+          "property": "Title to body spacing",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "16dp",
+            "file": "AlertDialog.kt",
+            "symbol": "TitlePadding",
+            "line": 420,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L420"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned title box uses the 16dp bottom value of TitlePadding.",
           "issue": null
         }
       ]
