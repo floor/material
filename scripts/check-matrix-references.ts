@@ -59,6 +59,9 @@ const listDpSymbols = new Set([
 const menuDpSymbols = new Set([
   "MenuListItemContainerHeight", "DropdownMenuItemHorizontalPadding", "DropdownMenuItemDefaultMinWidth", "DropdownMenuItemDefaultMaxWidth",
 ]);
+const tooltipDpSymbols = new Set([
+  "TooltipMinHeight", "PlainTooltipHorizontalPadding", "PlainTooltipVerticalPadding", "RichTooltipHorizontalPadding",
+]);
 const textFieldDpSymbols = new Map([
   ["TextFieldDefaults.kt", new Set(["MinHeight"])],
   ["TextField.kt", new Set(["TextFieldWithLabelVerticalPadding"])],
@@ -200,7 +203,8 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
           const dialogGeometry = file === "AlertDialog.kt" && row.id.startsWith("dialog/") && dialogDpSymbols.has(symbol);
           const listSpacing = file === "ListItem.kt" && row.aspect === "spacing" && row.id.startsWith("list/") && listDpSymbols.has(symbol);
           const menuGeometry = file === "Menu.kt" && row.id.startsWith("menu/") && menuDpSymbols.has(symbol);
-          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing || menuGeometry)
+          const tooltipGeometry = file === "Tooltip.kt" && row.id.startsWith("tooltip/") && tooltipDpSymbols.has(symbol);
+          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing || menuGeometry || tooltipGeometry)
             ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;
