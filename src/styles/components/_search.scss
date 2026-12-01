@@ -96,8 +96,7 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             border-radius: v.shape("extra-large") v.shape("extra-large") 0 0;
         }
 
-        .#{$component}__divider,
-        .#{$component}__content {
+        .#{$component}__divider {
             display: block;
         }
 

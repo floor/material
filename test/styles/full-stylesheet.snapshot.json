@@ -1681,7 +1681,7 @@
     ".mtrl-search--view",
     ".mtrl-search--view .mtrl-search__container",
     ".mtrl-search--view .mtrl-search__content",
-    ".mtrl-search--view .mtrl-search__divider,.mtrl-search--view .mtrl-search__content",
+    ".mtrl-search--view .mtrl-search__divider",
     ".mtrl-search--view .mtrl-search__surface",
     ".mtrl-search__avatar",
     ".mtrl-search__avatar>*",
