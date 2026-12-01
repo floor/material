@@ -592,6 +592,7 @@
     "drawer:check": "bun run scripts/check-drawer.ts",
     "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
     "drawer-headline:check": "bun run scripts/check-drawer-headline.ts",
+    "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
     "bottom-sheet:check": "bun run scripts/check-bottom-sheet-drag.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
@@ -694,6 +695,7 @@
     "search-input-focus:check": "bun run scripts/check-search-input-focus.ts",
     "zoom-shadow:check": "bun run scripts/check-zoom-shadow.ts",
     "shadow-host:check": "bun run scripts/check-shadow-host.ts",
+    "ripple-zoom:check": "bun run scripts/check-ripple-zoom.ts",
     "search-zoom:check": "bun run scripts/check-search-zoom.ts",
     "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts"
   },
