@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at f87fc27ab on 2026-11-30. Regenerate with
+Measured at c2da54d0e on 2026-12-01. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -43,7 +43,7 @@ Measured at f87fc27ab on 2026-11-30. Regenerate with
 | split-button | 29.3 KB | 10.4 KB | +6.7 KB | +18.2 KB |
 | radios | 16.7 KB | 5.8 KB | +2.1 KB |  |
 | search | 34.6 KB | 11.8 KB | +8.1 KB |  |
-| select | 43.3 KB | 14.1 KB | +10.4 KB | +11.7 KB |
+| select | 43.5 KB | 14.2 KB | +10.5 KB | +11.7 KB |
 | slider | 36.4 KB | 12.8 KB | +9.1 KB |  |
 | snackbar | 38.7 KB | 13.3 KB | +9.6 KB | +7.0 KB |
 | switch | 20.4 KB | 6.9 KB | +3.2 KB |  |
@@ -53,5 +53,5 @@ Measured at f87fc27ab on 2026-11-30. Regenerate with
 | top-app-bar | 14.3 KB | 5.1 KB | +1.4 KB |  |
 | tooltip | 20.6 KB | 7.4 KB | +3.7 KB |  |
 | toolbar | 35.3 KB | 12.1 KB | +8.4 KB | +7.0 KB |
-| all | 415.8 KB | 132.7 KB | +129.0 KB | +2.1 KB |
+| all | 416.1 KB | 132.8 KB | +129.1 KB | +2.1 KB |
 <!-- /size-table -->

@@ -17,6 +17,13 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.16.18] - 2026-12-01
+
+### Fixed
+
+- **Select.** Navigation and typeahead entered while the listbox loads take effect in order, with pauses still starting a new search. Enter selects once. Escape or moving focus away cancels the pending selection.
+- **Form control focus during upgrade.** A focused server-rendered checkbox, switch, radio or text field keeps focus and its focus indicator when the element is defined. Moving focus elsewhere takes precedence.
+
 ## [3.16.17] - 2026-11-30
 
 **Theme.** Keeps search, button groups and named form buttons working, and aligns zoomed search views.
@@ -7679,7 +7686,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.16.17...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.16.18...HEAD
+[3.16.18]: https://github.com/floor/material/compare/v3.16.17...v3.16.18
 [3.16.17]: https://github.com/floor/material/compare/v3.16.16...v3.16.17
 [3.16.16]: https://github.com/floor/material/compare/v3.16.15...v3.16.16
 [3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
