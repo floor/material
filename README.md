@@ -514,6 +514,10 @@ Form controls are form-associated. As on native controls, these work:
 - `<label for>`;
 - back-navigation restore.
 
+Enter and Shift+Enter in a single-line text field element can submit its form. Ctrl, Alt and Meta combinations leave the form alone.
+
+Call `preventDefault()` on the keydown to cancel submission, including after awaiting a resolved promise. A native Firefox input can submit before that awaited cancellation. Stopping propagation before the key reaches the inner input also stops submission.
+
 Declaration children describe a component's items, as native `<select>` and `<option>` do:
 
 ```html
@@ -548,6 +552,8 @@ A card can act as the primary control (`clickable`) or contain child buttons and
 Opt in with `promoteChildActions` or `promote-child-actions` when that clickable card should keep its child actions. The card becomes an article, Tab reaches those children, and the development warning stays off.
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
+
+Ripple waves scale with CSS zoom and uniform scale transforms; non-uniform X/Y scale transforms are not compensated.
 
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 
@@ -607,6 +613,8 @@ Good to know:
 A component owns the `on…` props of its element's events and its `default…` props, typed with the element's own payloads. Any other HTML attribute passes to the host.
 
 Each guide covers props and events, controlled and uncontrolled state, named slots, refs and server rendering.
+
+On an already closed factory sheet, assigning `inert = true` repeats the sheet’s empty attribute. Set a nonempty value such as `inert="inert"` to keep app-managed inert through the next opening. A wrapper or the custom-element host can also carry app-managed inert.
 
 ## Server rendering
 

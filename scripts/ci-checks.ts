@@ -41,13 +41,13 @@ export const GROUPS: readonly Group[] = [
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check"] },
   { group: "components-b", browsers: "chromium", checks: ["consumer:check", "tabs:check", "tooltip:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "menu-pending-keys:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check"] },
   { group: "drawer-divider", browsers: "chromium webkit", checks: ["drawer-divider:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check"] },
@@ -71,8 +71,9 @@ export const GROUPS: readonly Group[] = [
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-buttons:check", "forced-colors-state:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
+  { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check"] },
@@ -122,6 +123,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "split-button:check": ["split-button"],
   "select:check": ["select"],
   "select-opening-keys:check": ["select"],
+  "menu-pending-keys:check": ["menu", "split-button", "fab-menu"],
   "datepicker-deferred:check": ["datepicker"],
   "progress:check": ["progress"],
   "dialog-afteropen:check": ["dialog"],
@@ -131,6 +133,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "switch-transition:check": ["switch"],
   "bottom-sheet:check": ["bottom-sheet"],
   "bottom-sheet-top-inset:check": ["bottom-sheet"],
+  "sheet-closed-focus:check": ["bottom-sheet", "side-sheet", "dialog", "drawer"],
   "divider-sheet-conformance:check": ["divider", "side-sheet", "bottom-sheet"],
   "slider:check": ["slider"],
   "menu-deferred:check": ["menu"],
@@ -150,12 +153,14 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
+  "forced-colors-buttons:check": ["button", "icon-button", "split-button", "button-group", "fab", "extended-fab", "fab-menu"],
   "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
   "forced-colors-state:check": ["checkbox", "radios"],
   "listbox:check": ["listbox", "list"],
   "search-input-focus:check": ["search"],
   "search-zoom:check": ["search"],
   "zoom-shadow:check": ["menu", "tooltip", "carousel"],
+  "ripple-zoom:check": ["button", "card", "list", "fab", "icon-button", "button-group", "navigation-bar", "navigation-rail"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };
@@ -166,7 +171,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "chips", "extended-fab", "loading-indicator",
+  "badge", "chips", "loading-indicator",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
