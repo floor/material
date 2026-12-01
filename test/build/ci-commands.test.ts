@@ -33,6 +33,7 @@ const COMMANDS = [
   "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b",
   "ripple-zoom:check",
   "menu-pending-keys:check",
+  "timepicker-element-motion:check",
   "forced-colors-state:check",
 ];
 

@@ -658,6 +658,8 @@ Checkboxes, switches, radio groups and text fields also restore focus to the sam
 
 Upgrade replaces the server-rendered form control. App listeners can still observe browser focus events as the original control is removed and the replacement receives focus.
 
+The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
+
 A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
 
 Load the element code as early as possible; for a form that must work without script, use native controls until then.
