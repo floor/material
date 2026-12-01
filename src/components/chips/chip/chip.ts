@@ -122,6 +122,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
       if (selectable) root.setAttribute("aria-selected", String(selected));
       root.setAttribute("aria-disabled", String(disabled));
     } else if (selectable) action.setAttribute("aria-checked", String(selected));
+    root.classList.toggle(base.getClass("chip--swap"), selectable && !avatar && !!leadingIcon);
     leading.hidden = !avatar && (!leadingIcon || selected);
     check.hidden = !(selected && (type === "filter" || (type === "input" && !avatar)));
     trailing.hidden = !trailingIcon || !!remove || !!trailingAction;
