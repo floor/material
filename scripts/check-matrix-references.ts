@@ -47,7 +47,12 @@ const numericForm = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\.?(dp|px|sp|ms|s|%)|f)?$
 const kotlinDp = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)\.dp`;
 const directDp = new RegExp(`^(${kotlinDp})$`);
 const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(${kotlinDp})\s*\)$`);
+const bottomDp = new RegExp(String.raw`^PaddingValues\(\s*bottom\s*=\s*(${kotlinDp})\s*\)$`);
 const avatarStartDp = new RegExp(String.raw`^if \(hasAvatar \|\| !hasLeadingIcon\) (${kotlinDp}) else ${kotlinDp}$`);
+const dialogDefaultDp = new RegExp(String.raw`^if \(shouldUsePrecisionPointerComponentSizing\.value\) ${kotlinDp} else (${kotlinDp})$`);
+const dialogDpSymbols = new Set([
+  "DialogMinWidth", "DialogMaxWidth", "dialogPaddingValue", "textPaddingValue", "TitlePadding", "ButtonsMainAxisSpacing",
+]);
 const textFieldDpSymbols = new Map([
   ["TextFieldDefaults.kt", new Set(["MinHeight"])],
   ["TextField.kt", new Set(["TextFieldWithLabelVerticalPadding"])],
@@ -66,14 +71,16 @@ function normalise(value: string): string {
     .toLowerCase();
 }
 
-/** Recognise a direct dp declaration or getter and the cited chip padding forms. */
+/** Recognise a direct dp declaration or getter and the cited padding forms. */
 export function pinnedSourceDp(line: string, symbol: string, rowId: string, nextLine = ""): string | undefined {
   const declaration = /^\s*(?:(?:public|private|internal|protected|const|inline)\s+)*val\s+(\w+)\s*(?::\s*[^=]+)?(?:\s*=\s*(.+?))?(?:\s+\/\/.*)?\s*$/.exec(line);
   if (!declaration || declaration[1] !== symbol) return undefined;
   const expression = declaration[2] ?? /^\s+get\(\)\s*=\s*(.*?)\s*$/.exec(nextLine)?.[1];
   if (expression === undefined) return undefined;
   const raw = directDp.exec(expression)?.[1] ?? horizontalDp.exec(expression)?.[1] ??
-    (rowId === "chips/leading-padding-avatar/input" && symbol === "start" ? avatarStartDp.exec(expression)?.[1] : undefined);
+    (rowId.startsWith("dialog/") ? bottomDp.exec(expression)?.[1] : undefined) ??
+    (rowId === "chips/leading-padding-avatar/input" && symbol === "start" ? avatarStartDp.exec(expression)?.[1] : undefined) ??
+    (/^dialog\/(?:container-padding|body-actions-spacing)\/basic$/.test(rowId) ? dialogDefaultDp.exec(expression)?.[1] : undefined);
   return raw === undefined ? undefined : normalise(raw);
 }
 
@@ -184,7 +191,8 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
           // such as sheet clearance calculated from the maximum sheet width.
           const chipSpacing = file === "Chip.kt" && row.aspect === "spacing";
           const textFieldGeometry = row.id.startsWith("text-field/") && textFieldDpSymbols.get(file)?.has(symbol);
-          const actual = value !== null && (chipSpacing || textFieldGeometry) ? normalise(value) : null;
+          const dialogGeometry = file === "AlertDialog.kt" && row.id.startsWith("dialog/") && dialogDpSymbols.has(symbol);
+          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry) ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;
           if (expected !== undefined) {

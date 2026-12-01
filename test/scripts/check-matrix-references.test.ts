@@ -27,3 +27,11 @@ test("leaves unrelated literals and expressions to the source citation check", (
   expect(pinnedSourceDp("val ContentPadding = PaddingValues(start = 4.dp, end = 8.dp)", "ContentPadding", "chips/leading-padding/assist")).toBeUndefined();
   expect(pinnedSourceDp("val HorizontalSpacing = OtherSpacing + 8.dp", "HorizontalSpacing", "chips/element-gap/assist")).toBeUndefined();
 });
+
+test("reads the basic dialog bottom padding and default pointer-sizing branch", () => {
+  expect(pinnedSourceDp("private val TitlePadding = PaddingValues(bottom = 16.dp)", "TitlePadding", "dialog/title-body-spacing/basic")).toBe("16dp");
+  const declaration = "    private val dialogPaddingValue";
+  const getter = "        get() = if (shouldUsePrecisionPointerComponentSizing.value) 20.dp else 24.dp";
+  expect(pinnedSourceDp(declaration, "dialogPaddingValue", "dialog/container-padding/basic", getter)).toBe("24dp");
+  expect(pinnedSourceDp(declaration, "dialogPaddingValue", "dialog/title-body-spacing/basic", getter)).toBeUndefined();
+});
