@@ -1468,7 +1468,7 @@
     {"component":"list","file":"ListTokens.kt","token":"ItemLeadingImageHeight","kind":"dp","value":56,"status":"measured","rowId":"list/image-height/standard/rest"},
     {"component":"list","file":"ListTokens.kt","token":"ItemLeadingImageShape","kind":"shape","value":"CornerNone","status":"measured","rowId":"list/image-corner-radius/standard/rest"},
     {"component":"list","file":"ListTokens.kt","token":"ItemLeadingImageWidth","kind":"dp","value":56,"status":"measured","rowId":"list/image-width/standard/rest"},
-    {"component":"list","file":"ListTokens.kt","token":"ItemLeadingSpace","kind":"dp","value":16,"status":"measured","rowId":"list/leading-space/standard/rest"},
+    {"component":"list","file":"ListTokens.kt","token":"ItemLeadingSpace","kind":"dp","value":16,"status":"measured","rowId":"list/label-left-padding"},
     {"component":"list","file":"ListTokens.kt","token":"ItemLeadingVideoShape","kind":"shape","value":"CornerSmall","status":"measured","rowId":"list/video-corner-radius/segmented/rest"},
     {"component":"list","file":"ListTokens.kt","token":"ItemLeadingVideoWidth","kind":"dp","value":100,"status":"measured","rowId":"list/video-width/standard/rest"},
     {"component":"list","file":"ListTokens.kt","token":"ItemOneLineContainerHeight","kind":"dp","value":56,"status":"measured","rowId":"list/one-line-item-height/standard/rest"},

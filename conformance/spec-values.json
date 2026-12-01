@@ -809,8 +809,8 @@
   "list/divider-bottom-space/standard/rest": {
     "value": "0dp",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.divider.bottom-space",
-    "read": "2026-11-27"
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
   },
   "list/divider-colour/standard/rest": {
     "value": "Outline",
@@ -827,14 +827,14 @@
   "list/divider-leading-space/standard/rest": {
     "value": "16dp",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.divider.leading-space",
-    "read": "2026-11-27"
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
   },
   "list/divider-top-space/standard/rest": {
     "value": "0dp",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.divider.top-space",
-    "read": "2026-11-27"
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
   },
   "list/focus-ring-colour/standard/focus": {
     "value": "Secondary",
@@ -845,8 +845,8 @@
   "list/group-outer-corner/segmented/rest": {
     "value": "CornerLarge",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.container.shape",
-    "read": "2026-11-27",
+    "section": "Shape morphing",
+    "read": "2026-12-01",
     "resolved": {
       "radius": "16dp"
     }
@@ -932,8 +932,8 @@
   "list/item-corner-radius/segmented/rest": {
     "value": "CornerExtraSmall",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.list-item.container.expressive.shape",
-    "read": "2026-11-27",
+    "section": "Shape morphing",
+    "read": "2026-12-01",
     "resolved": {
       "radius": "4dp"
     }
@@ -977,8 +977,8 @@
   "list/item-corner-radius/segmented/selected-rest": {
     "value": "CornerLarge",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.list-item.selected.container.expressive.shape",
-    "read": "2026-11-27",
+    "section": "Shape morphing",
+    "read": "2026-12-01",
     "resolved": {
       "radius": "16dp"
     }
@@ -1009,6 +1009,12 @@
     "resolved": {
       "elevation": "0dp"
     }
+  },
+  "list/label-left-padding": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/lists/specs",
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
   },
   "list/label-text-colour/standard/disabled": {
     "value": "OnSurface",
@@ -1190,11 +1196,17 @@
     "section": "Tokens & specs · md.comp.list.list-item.leading-icon.size",
     "read": "2026-11-27"
   },
+  "list/leading-icon-top-padding": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/lists/specs",
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
+  },
   "list/leading-space/standard/rest": {
     "value": "16dp",
     "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.list-item.leading-space",
-    "read": "2026-11-27"
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
   },
   "list/metadata-typography/standard/rest": {
     "value": "LabelSmall",
@@ -1357,6 +1369,12 @@
     "url": "https://m3.material.io/components/lists/specs",
     "section": "Tokens & specs · md.comp.list.list-item.top-space",
     "read": "2026-11-27"
+  },
+  "list/trailing-element-left-padding": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/lists/specs",
+    "section": "Baseline list item measurements and padding",
+    "read": "2026-12-01"
   },
   "list/trailing-icon-colour/segmented/rest": {
     "value": "OnSurface",

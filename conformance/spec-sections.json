@@ -158,6 +158,7 @@
     ],
     "https://m3.material.io/components/lists/specs": [
       "Baseline list item measurements and padding",
+      "Shape morphing",
       "Tokens & specs \u00b7 List - Common \u00b7 List list item supporting text tracking",
       "Tokens & specs \u00b7 md.comp.list.container.shape",
       "Tokens & specs \u00b7 md.comp.list.divider.bottom-space",

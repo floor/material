@@ -1608,7 +1608,7 @@
       "value": "24dp",
       "url": "https://m3.material.io/components/lists/specs",
       "section": "Baseline list item measurements and padding",
-      "read": "2026-11-27"
+      "read": "2026-12-01"
     },
     "compose": {
       "value": "16dp",
@@ -1634,6 +1634,26 @@
       "read": "2026-11-26"
     }
   },
+  "list/leading-icon-top-padding": {
+    "reason": "The baseline table and pinned Compose list item give 8 dp of top padding. The fixture measures the visible icon inset on a one-line row.",
+    "compose": {
+      "value": "8dp",
+      "file": "ListItem.kt",
+      "symbol": "ListItemVerticalPadding",
+      "line": 1275,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1275"
+    }
+  },
+  "list/leading-space/standard/rest": {
+    "reason": "The baseline table gives a 16 dp leading element inset. The pinned Compose list item uses that same start padding.",
+    "compose": {
+      "value": "16dp",
+      "file": "ListItem.kt",
+      "symbol": "ListItemStartPadding",
+      "line": 1279,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1279"
+    }
+  },
   "list/top-space/segmented-one-line/rest": {
     "reason": "Compose interactive row tokens apply to segmented items in the corresponding variant.",
     "compose": {
@@ -1644,20 +1664,30 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L326"
     }
   },
-  "list/trailing-space/three-line/rest": {
-    "reason": "The website baseline three-line diagram uses a 24 dp trailing inset. Compose uses 16 dp. The reference choice is pending.",
+  "list/trailing-element-left-padding": {
+    "reason": "The baseline table gives 16 dp before the trailing element. The pinned Compose list item applies that padding at the start of its trailing slot.",
     "compose": {
       "value": "16dp",
-      "file": "ListTokens.kt",
-      "symbol": "ItemTrailingSpace",
-      "line": 338,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L338"
+      "file": "ListItem.kt",
+      "symbol": "TrailingContentStartPadding",
+      "line": 1289,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1289"
+    }
+  },
+  "list/trailing-space/three-line/rest": {
+    "reason": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp.",
+    "compose": {
+      "value": "16dp",
+      "file": "ListItem.kt",
+      "symbol": "ListItemEndPadding",
+      "line": 1281,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1281"
     },
     "spec": {
       "value": "24dp",
       "url": "https://m3.material.io/components/lists/specs",
       "section": "Baseline list item measurements and padding",
-      "read": "2026-11-27"
+      "read": "2026-12-01"
     }
   },
   "list/vertical-padding/segmented-three-line/rest": {
