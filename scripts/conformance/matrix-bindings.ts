@@ -73,6 +73,16 @@ const chipSizes = chips.flatMap(([variant, token]): Spec[] => [
   [`container-height/${variant}`, "Container height", "size", `${variant}/rest`, height("chip"), `${token}ChipTokens.ContainerHeight`, variant],
   [`container-corner/${variant}`, "Container corner radius", "shape", `${variant}/rest`, corner("chip"), `${token}ChipTokens.ContainerShape`, variant],
 ]);
+const chipSpacing = (["assist", "filter", "suggestion"] as const).flatMap((variant): Spec[] => [
+  [`leading-padding/${variant}`, "Leading padding without an icon", "spacing", `${variant}/rest`, css("action", "paddingLeft"), undefined, variant],
+  [`leading-padding-with-icon/${variant}`, "Leading padding with an icon", "spacing", `${variant}/icon/rest`, css("action", "paddingLeft"), undefined, variant],
+  [variant === "filter" ? "element-gap/filter-with-icons" : `element-gap/${variant}`, "Leading icon to label gap", "spacing",
+    variant === "filter" ? "filter/icons/rest" : `${variant}/icon/rest`, gap("leading icon", "label", "right"), undefined, variant],
+]);
+const chipGlyphs = chips.map(([variant]): Spec => [
+  variant === "assist" ? "leading-icon-glyph-size/assist" : `icon-size/${variant}`,
+  "Leading icon glyph width", "size", `${variant}/icon/rest`, width("leading glyph"), "ChipsTokens.LeadingIconSize", variant,
+]);
 const fabSizes = [["default", "Baseline"], ["medium", "Medium"], ["large", "Large"]] as const;
 const fabGeometry = fabSizes.flatMap(([size, token]): Spec[] => [
   [`container-height/${size}`, "Container height", "size", `size/${size}/rest`, height("root"), `Fab${token}Tokens.ContainerHeight`, size],
@@ -184,8 +194,15 @@ export const bindings: FixtureBinding[] = [
   ]),
   fixture("chips", "Chips", [
     ...chipSizes,
+    ...chipSpacing,
+    ...chipGlyphs,
     ["selected-colour/filter", "Selected container tone", "colour", "filter/selected/rest", colour("chip"), "FilterChipTokens.FlatSelectedContainerColor", "filter"],
     ["icon-size/assist", "Leading icon size", "size", "assist/icon/rest", width("leading icon"), "AssistChipTokens.IconSize", "assist"],
+    ["avatar-size/input", "Avatar size", "size", "input/avatar/rest", width("avatar"), "InputChipTokens.AvatarSize", "input"],
+    ["avatar-corner/input", "Avatar corner radius", "shape", "input/avatar/rest",
+      { part: "avatar", style: "borderTopLeftRadius", resolveRadiusPercent: true }, "InputChipTokens.AvatarShape", "input"],
+    ["leading-padding-avatar/input", "Leading padding with an avatar", "spacing", "input/avatar/rest", css("action", "paddingLeft"), undefined, "input"],
+    ["trailing-icon-size/input", "Trailing icon glyph width", "size", "input/trailing/rest", width("trailing icon"), "ChipsTokens.TrailingIconSize", "input"],
   ]),
   fixture("date-picker", "Date picker", [
     ["confirmation-footer/docked-day/rest", "Built-in confirmation footer", "other", "docked/single/day/light", present("confirm")],

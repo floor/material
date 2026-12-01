@@ -924,6 +924,26 @@
       "read": "2026-11-26"
     }
   },
+  "chips/avatar-corner/input": {
+    "spec": {
+      "value": "CornerFull",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Input chip measurements",
+      "read": "2026-12-01",
+      "resolved": {
+        "radius": "12dp"
+      }
+    },
+    "reason": "The page gives a 12dp avatar radius. The pinned CornerFull token is circular and the pinned AvatarSize is 24dp."
+  },
+  "chips/avatar-size/input": {
+    "spec": {
+      "value": "24dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Input chip measurements",
+      "read": "2026-12-01"
+    }
+  },
   "chips/container-corner/assist": {
     "spec": {
       "value": "CornerSmall",
@@ -1000,12 +1020,212 @@
       "read": "2026-11-26"
     }
   },
+  "chips/element-gap/assist": {
+    "reason": "HorizontalSpacing sets the gap from the leading icon to the label.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Assist chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "HorizontalSpacing",
+      "line": 1956,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1956"
+    }
+  },
+  "chips/element-gap/filter-with-icons": {
+    "reason": "The pinned FilterChipDefaults.horizontalArrangement uses CompactHorizontalSpacing when both icons are present.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Filter chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "4dp",
+      "file": "Chip.kt",
+      "symbol": "CompactHorizontalSpacing",
+      "line": 2238,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2238"
+    }
+  },
+  "chips/element-gap/suggestion": {
+    "reason": "HorizontalSpacing sets the gap from the leading icon to the label.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Suggestion chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "HorizontalSpacing",
+      "line": 2918,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2918"
+    }
+  },
   "chips/icon-size/assist": {
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
       "section": "Measurements",
       "read": "2026-11-26"
+    }
+  },
+  "chips/icon-size/filter": {
+    "spec": {
+      "value": "18dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Filter chip measurements",
+      "read": "2026-12-01"
+    }
+  },
+  "chips/icon-size/input": {
+    "spec": {
+      "value": "18dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Input chip measurements",
+      "read": "2026-12-01"
+    }
+  },
+  "chips/icon-size/suggestion": {
+    "spec": {
+      "value": "18dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Suggestion chip measurements",
+      "read": "2026-12-01"
+    }
+  },
+  "chips/leading-icon-glyph-size/assist": {
+    "spec": {
+      "value": "18dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Assist chip measurements",
+      "read": "2026-12-01"
+    }
+  },
+  "chips/leading-padding-avatar/input": {
+    "reason": "The pinned contentPadding selects the 4dp start inset when the chip has an avatar.",
+    "spec": {
+      "value": "4dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Input chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "4dp",
+      "file": "Chip.kt",
+      "symbol": "start",
+      "line": 2683,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2683"
+    }
+  },
+  "chips/leading-padding-with-icon/assist": {
+    "reason": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Assist chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "ContentPadding",
+      "line": 1962,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1962"
+    }
+  },
+  "chips/leading-padding-with-icon/filter": {
+    "reason": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Filter chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "ContentPadding",
+      "line": 2269,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2269"
+    }
+  },
+  "chips/leading-padding-with-icon/suggestion": {
+    "reason": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Suggestion chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "ContentPadding",
+      "line": 2915,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
+    }
+  },
+  "chips/leading-padding/assist": {
+    "reason": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+    "spec": {
+      "value": "16dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Assist chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "ContentPadding",
+      "line": 1962,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1962"
+    }
+  },
+  "chips/leading-padding/filter": {
+    "reason": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+    "spec": {
+      "value": "16dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Filter chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "ContentPadding",
+      "line": 2269,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2269"
+    }
+  },
+  "chips/leading-padding/suggestion": {
+    "reason": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+    "spec": {
+      "value": "16dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Suggestion chip measurements",
+      "read": "2026-12-01"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "Chip.kt",
+      "symbol": "ContentPadding",
+      "line": 2915,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
+    }
+  },
+  "chips/trailing-icon-size/input": {
+    "spec": {
+      "value": "18dp",
+      "url": "https://m3.material.io/components/chips/specs",
+      "section": "Input chip measurements",
+      "read": "2026-12-01"
     }
   },
   "datepicker/confirmation-footer/docked-day/rest": {

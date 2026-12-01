@@ -91,7 +91,11 @@
       "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected container color"
     ],
     "https://m3.material.io/components/chips/specs": [
+      "Assist chip measurements",
+      "Filter chip measurements",
+      "Input chip measurements",
       "Measurements",
+      "Suggestion chip measurements",
       "Tokens & specs \u00b7 Chip - Filter \u00b7 Filter chip (selected) outline color"
     ],
     "https://m3.material.io/components/date-pickers/specs": [

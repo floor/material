@@ -688,7 +688,6 @@
         "FocusedIndicatorColor",
         "Height",
         "LabelText",
-        "LeadingIconSize",
         "PressedShape",
         "SelectedContainerColor",
         "SelectedDisabledContainerColor",
@@ -698,7 +697,6 @@
         "SelectedOutlineWidth",
         "SelectedShape",
         "SelectedTrailingIconColor",
-        "TrailingIconSize",
         "UnselectedDisabledOutlineColor",
         "UnselectedDisabledOutlineOpacity",
         "UnselectedLabelTextColor",
@@ -779,8 +777,6 @@
     },
     "InputChipTokens.kt": {
       "unmeasured": [
-        "AvatarShape",
-        "AvatarSize",
         "ContainerElevation",
         "DisabledAvatarOpacity",
         "DisabledLabelTextColor",

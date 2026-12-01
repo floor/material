@@ -8,10 +8,10 @@
   },
   "totals": {
     "tokens": 2116,
-    "measured": 528,
-    "unmeasured": 1585,
+    "measured": 532,
+    "unmeasured": 1581,
     "notApplicable": 3,
-    "coveragePercent": 24.99
+    "coveragePercent": 25.18
   },
   "foundation": {
     "files": 16,
@@ -111,10 +111,10 @@
     {
       "component": "chips",
       "tokens": 220,
-      "measured": 10,
-      "unmeasured": 210,
+      "measured": 14,
+      "unmeasured": 206,
       "notApplicable": 0,
-      "coveragePercent": 4.55
+      "coveragePercent": 6.36
     },
     {
       "component": "datepicker",
@@ -920,7 +920,7 @@
     {"component":"chips","file":"ChipsTokens.kt","token":"FocusedIndicatorColor","kind":"colour-role","value":"Secondary","status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"Height","kind":"dp","value":32,"status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"LabelText","kind":"typography-role","value":"LabelLarge","status":"unmeasured"},
-    {"component":"chips","file":"ChipsTokens.kt","token":"LeadingIconSize","kind":"dp","value":18,"status":"unmeasured"},
+    {"component":"chips","file":"ChipsTokens.kt","token":"LeadingIconSize","kind":"dp","value":18,"status":"measured","rowId":"chips/icon-size/filter"},
     {"component":"chips","file":"ChipsTokens.kt","token":"PressedShape","kind":"shape","value":"CornerSmall","status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"SelectedContainerColor","kind":"colour-role","value":"SecondaryContainer","status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"SelectedDisabledContainerColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
@@ -930,7 +930,7 @@
     {"component":"chips","file":"ChipsTokens.kt","token":"SelectedOutlineWidth","kind":"dp","value":0,"status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"SelectedShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"SelectedTrailingIconColor","kind":"colour-role","value":"OnSecondaryContainer","status":"unmeasured"},
-    {"component":"chips","file":"ChipsTokens.kt","token":"TrailingIconSize","kind":"dp","value":18,"status":"unmeasured"},
+    {"component":"chips","file":"ChipsTokens.kt","token":"TrailingIconSize","kind":"dp","value":18,"status":"measured","rowId":"chips/trailing-icon-size/input"},
     {"component":"chips","file":"ChipsTokens.kt","token":"UnselectedDisabledOutlineColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"UnselectedDisabledOutlineOpacity","kind":"opacity","value":0.1,"status":"unmeasured"},
     {"component":"chips","file":"ChipsTokens.kt","token":"UnselectedLabelTextColor","kind":"colour-role","value":"OnSurfaceVariant","status":"unmeasured"},
@@ -1006,8 +1006,8 @@
     {"component":"chips","file":"FilterChipTokens.kt","token":"UnselectedPressedLeadingIconColor","kind":"colour-role","value":"Primary","status":"unmeasured"},
     {"component":"chips","file":"FilterChipTokens.kt","token":"UnselectedPressedTrailingIconColor","kind":"colour-role","value":"OnSurfaceVariant","status":"unmeasured"},
     {"component":"chips","file":"FilterChipTokens.kt","token":"UnselectedTrailingIconColor","kind":"colour-role","value":"OnSurfaceVariant","status":"unmeasured"},
-    {"component":"chips","file":"InputChipTokens.kt","token":"AvatarShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
-    {"component":"chips","file":"InputChipTokens.kt","token":"AvatarSize","kind":"dp","value":24,"status":"unmeasured"},
+    {"component":"chips","file":"InputChipTokens.kt","token":"AvatarShape","kind":"shape","value":"CornerFull","status":"measured","rowId":"chips/avatar-corner/input"},
+    {"component":"chips","file":"InputChipTokens.kt","token":"AvatarSize","kind":"dp","value":24,"status":"measured","rowId":"chips/avatar-size/input"},
     {"component":"chips","file":"InputChipTokens.kt","token":"ContainerElevation","kind":"elevation","value":"Level0","status":"unmeasured"},
     {"component":"chips","file":"InputChipTokens.kt","token":"ContainerHeight","kind":"dp","value":32,"status":"measured","rowId":"chips/container-height/input"},
     {"component":"chips","file":"InputChipTokens.kt","token":"ContainerShape","kind":"shape","value":"CornerSmall","status":"measured","rowId":"chips/container-corner/input"},
