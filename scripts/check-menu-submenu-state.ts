@@ -220,10 +220,10 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
   }
 }
 
-type ReplacementFocus = "open trigger" | "open leaf" | "other item" | "outside" | "forced colours";
+type ReplacementFocus = "open trigger" | "open leaf" | "no open branch" | "other item" | "outside" | "forced colours";
 
 async function checkReplacementFocus(page: Page, form: string, mode: ReplacementFocus) {
-  const replacing = mode === "open trigger" || mode === "open leaf" || mode === "forced colours";
+  const replacing = mode === "open leaf" || mode === "forced colours";
   const forcedColors = mode === "forced colours" ? "active" : "none";
   await page.emulateMedia({ forcedColors });
   assert.equal(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), forcedColors === "active");
@@ -234,9 +234,14 @@ async function checkReplacementFocus(page: Page, form: string, mode: Replacement
   const svg = parent.locator('[data-id="svg"]');
   const outside = page.locator("#outside");
   const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
-  await page.keyboard.press("ArrowRight");
-  await page.clock.runFor(450);
-  assert.ok(await leaf.evaluate(element => element.matches(":focus-visible")), "keyboard focus starts inside the branch");
+  if (mode === "no open branch") {
+    assert.equal(await leaf.count(), 0);
+    assert.ok(await pdf.evaluate(element => element.matches(":focus-visible")), "PDF has visible focus before its branch has opened");
+  } else {
+    await page.keyboard.press("ArrowRight");
+    await page.clock.runFor(450);
+    assert.ok(await leaf.evaluate(element => element.matches(":focus-visible")), "keyboard focus starts inside the branch");
+  }
   if (mode === "open trigger") await pdf.focus();
   if (mode === "other item") await svg.focus();
   if (mode === "outside") await outside.focus();
@@ -246,10 +251,10 @@ async function checkReplacementFocus(page: Page, form: string, mode: Replacement
     await page.clock.runFor(600);
     const vector = page.locator(`${childSelector}[data-level="2"] [data-id="vector"]`);
     await vector.waitFor({ timeout: 1600 });
-    assert.equal(await leaf.count(), 0, "hover replaces the open branch");
+    assert.equal(await leaf.count(), 0, "the previous submenu is absent after hover");
     assert.deepEqual(await trace.evaluate(result => result.ids), replacing ? ["png"] : [],
       "replacement transfers visible focus once from the branch it closes");
-    const focus = replacing ? png : mode === "other item" ? svg : outside;
+    const focus = mode === "outside" ? outside : mode === "other item" ? svg : replacing ? png : pdf;
     assert.ok(await focus.evaluate(element => element.matches(":focus")), "replacement leaves focus at the expected item");
     if (replacing) {
       assert.deepEqual(await png.evaluate(element => {
@@ -319,7 +324,7 @@ try {
         }
       }
       for (const form of ["factory", "element"]) for (const mode of [
-        "open trigger", "open leaf", "other item", "outside", "forced colours",
+        "open trigger", "open leaf", "no open branch", "other item", "outside", "forced colours",
       ] as const) {
         const label = `${name} ${form} replace submenu focus ${mode}`;
         try {

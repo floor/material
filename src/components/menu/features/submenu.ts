@@ -553,9 +553,9 @@ const withSubmenu =
       window.removeEventListener("scroll", handleWindowScrollForSubmenu);
     }
 
-    // Only the closing branch or its own trigger may hand off visible focus.
+    // Only visible focus within the closing branch transfers to its replacement.
     const transfer = hoverTrigger && hoverTrigger !== returnFocus &&
-      (focusInClosingMenu?.matches(":focus-visible") || returnFocus?.matches(":focus-visible"));
+      focusInClosingMenu?.matches(":focus-visible");
     const destination = transfer ? hoverTrigger : focusInClosingMenu ? returnFocus : undefined;
     destination?.focus({ preventScroll: true });
 
