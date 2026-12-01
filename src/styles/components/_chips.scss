@@ -150,6 +150,36 @@ $container: "#{base.$prefix}-chips";
                 m.spring(opacity, fast-effects), display m.spring-duration(fast-spatial) allow-discrete;
         }
     }
+    // When a leading icon and a checkmark trade places, the 26px slot stays open
+    // and both stay rendered, cross-fading on opacity and visibility without
+    // width, margin or padding motion.
+    &--swap {
+        .#{$component}__leading-icon, .#{$component}__checkmark {
+            &[hidden] {
+                display: inline-flex;
+                width: v.chip("icon-size");
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+        .#{$component}__leading-icon[hidden] {
+            margin-inline-end: calc(-1 * #{v.chip("icon-size")});
+        }
+        .#{$component}__checkmark[hidden] {
+            margin-inline-start: calc(-1 * (#{v.chip("icon-size")} + 8px));
+            margin-inline-end: 8px;
+        }
+    }
+    &--motion.#{$component}--swap {
+        .#{$component}__action { transition: none; }
+        .#{$component}__leading-icon, .#{$component}__checkmark {
+            transition: m.spring(opacity, slow-effects), visibility 0s;
+            @starting-style { width: v.chip("icon-size"); margin-inline-end: 8px; opacity: 1; }
+            &[hidden] {
+                transition: m.spring(opacity, fast-effects), visibility 0s m.spring-duration(fast-effects);
+            }
+        }
+    }
     &__leading-icon { color: var(--#{base.$prefix}-chip-leading-color); }
     &__trailing-icon { color: var(--#{base.$prefix}-chip-trailing-color); }
     &__checkmark { color: var(--#{base.$prefix}-chip-checkmark-color); }
