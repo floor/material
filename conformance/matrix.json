@@ -11739,17 +11739,17 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L24"
           },
           "material": {
-            "value": "24px",
+            "value": "CornerLarge",
             "engines": null,
             "resolved": {
-              "radius": "24px"
+              "radius": "16px"
             }
           },
           "status": {
-            "spec": "drift",
-            "compose": "match"
+            "spec": "match",
+            "compose": "drift"
           },
-          "note": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token. The measured value could not be assigned a unique role.",
+          "note": "The Material site specifies CornerLarge for the active container. The pinned Compose token still uses 24dp.",
           "issue": null
         },
         {
