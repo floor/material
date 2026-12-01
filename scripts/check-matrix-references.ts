@@ -53,6 +53,9 @@ const dialogDefaultDp = new RegExp(String.raw`^if \(shouldUsePrecisionPointerCom
 const dialogDpSymbols = new Set([
   "DialogMinWidth", "DialogMaxWidth", "dialogPaddingValue", "textPaddingValue", "TitlePadding", "ButtonsMainAxisSpacing",
 ]);
+const listDpSymbols = new Set([
+  "ListItemVerticalPadding", "ListItemStartPadding", "ListItemEndPadding", "TrailingContentStartPadding",
+]);
 const textFieldDpSymbols = new Map([
   ["TextFieldDefaults.kt", new Set(["MinHeight"])],
   ["TextField.kt", new Set(["TextFieldWithLabelVerticalPadding"])],
@@ -73,7 +76,7 @@ function normalise(value: string): string {
 
 /** Recognise a direct dp declaration or getter and the cited padding forms. */
 export function pinnedSourceDp(line: string, symbol: string, rowId: string, nextLine = ""): string | undefined {
-  const declaration = /^\s*(?:(?:public|private|internal|protected|const|inline)\s+)*val\s+(\w+)\s*(?::\s*[^=]+)?(?:\s*=\s*(.+?))?(?:\s+\/\/.*)?\s*$/.exec(line);
+  const declaration = /^\s*(?:@\w+\s+)*(?:(?:public|private|internal|protected|const|inline)\s+)*val\s+(\w+)\s*(?::\s*[^=]+)?(?:\s*=\s*(.+?))?(?:\s+\/\/.*)?\s*$/.exec(line);
   if (!declaration || declaration[1] !== symbol) return undefined;
   const expression = declaration[2] ?? /^\s+get\(\)\s*=\s*(.*?)\s*$/.exec(nextLine)?.[1];
   if (expression === undefined) return undefined;
@@ -192,7 +195,8 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
           const chipSpacing = file === "Chip.kt" && row.aspect === "spacing";
           const textFieldGeometry = row.id.startsWith("text-field/") && textFieldDpSymbols.get(file)?.has(symbol);
           const dialogGeometry = file === "AlertDialog.kt" && row.id.startsWith("dialog/") && dialogDpSymbols.has(symbol);
-          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry) ? normalise(value) : null;
+          const listSpacing = file === "ListItem.kt" && row.aspect === "spacing" && row.id.startsWith("list/") && listDpSymbols.has(symbol);
+          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing) ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;
           if (expected !== undefined) {

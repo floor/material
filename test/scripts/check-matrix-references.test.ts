@@ -35,3 +35,11 @@ test("reads the basic dialog bottom padding and default pointer-sizing branch", 
   expect(pinnedSourceDp(declaration, "dialogPaddingValue", "dialog/container-padding/basic", getter)).toBe("24dp");
   expect(pinnedSourceDp(declaration, "dialogPaddingValue", "dialog/title-body-spacing/basic", getter)).toBeUndefined();
 });
+
+test("reads a list padding literal on a declaration with a testing annotation", () => {
+  const row = "list/leading-space/standard/rest";
+  const declaration = "@VisibleForTesting internal val ListItemStartPadding = 16.dp";
+  expect(pinnedSourceDp(declaration, "ListItemStartPadding", row)).toBe("16dp");
+  expect(pinnedSourceDp(declaration, "ListItemEndPadding", row)).toBeUndefined();
+  expect(pinnedSourceDp("@VisibleForTesting internal val ListItemStartPadding = DefaultPadding", "ListItemStartPadding", row)).toBeUndefined();
+});
