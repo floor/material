@@ -1,9 +1,9 @@
 // src/components/menu/features/controller.ts
 
+import type { MenuInternalConfig } from "../on-demand";
 import type { MenuComponent } from "../types";
 import { createMenuTasks } from "./tasks";
 import {
-  MenuConfig,
   MenuItem,
   MenuDivider,
   MenuContent,
@@ -30,7 +30,7 @@ const SCROLL_LISTENER: AddEventListenerOptions = { capture: true, passive: true 
  * @returns Component enhancer with menu controller functionality
  */
 const withController =
-  (config: MenuConfig, getComponent: () => MenuComponent) =>
+  (config: MenuInternalConfig, getComponent: () => MenuComponent) =>
   // Generic, so the accumulated pipeline type survives (see #109).
   <C extends MenuFeatureHost>(
     component: C,
@@ -243,7 +243,7 @@ const withController =
       itemElement.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          handleItemClick(e, item, index);
+          if (!e.repeat) handleItemClick(e, item, index);
         }
       });
 
@@ -506,6 +506,7 @@ const withController =
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
+    if (config.takePendingKeys) component.element.inert = false;
     tasks.clearTimeout(hideTimer);
     tasks.clearTimeout(removeTimer);
 
@@ -553,16 +554,26 @@ const withController =
       // A listbox leaves focus on its combobox.
       if (!listbox && state.visible) {
         const timer = tasks.setTimeout(() => {
+          const keys = config.takePendingKeys?.();
           if (focusOrigin !== undefined) {
             const focused = deepActiveElement();
             if (focused !== focusOrigin && !focusWithin(config, component.element, focused)) return;
           }
           const retry = component.keyboard?.handleInitialFocus(component.element, interactionType, event);
+          const ownsFocus = () => focusTimer === timer &&
+            component.element.contains(deepActiveElement());
+          const replay = () => {
+            if (keys?.length && ownsFocus()) component.keyboard?.replayKeys(component.element, keys, ownsFocus);
+          };
           if (retry) tasks.requestAnimationFrame(() => {
             // Only this opening can retry. The keyboard handler checks that
             // focus and the destination still match the failed attempt.
-            if (focusTimer === timer) retry();
+            if (focusTimer === timer) {
+              retry();
+              replay();
+            }
           });
+          else replay();
         }, 100);
         focusTimer = timer;
       }
@@ -588,6 +599,10 @@ const withController =
     // Closed from here on. An open that had not shown the surface yet never
     // does.
     state.visible = false;
+    // Tab from the opener must skip the surface while its exit still paints.
+    if (config.takePendingKeys && !restoreFocus && event instanceof KeyboardEvent && event.key === "Tab") {
+      component.element.inert = true;
+    }
     stopInitialMount();
     tasks.clearTimeout(showTimer);
     tasks.clearTimeout(focusTimer);
