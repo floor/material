@@ -34,6 +34,7 @@ const COMMANDS = [
   "ripple-zoom:check",
   "menu-pending-keys:check",
   "timepicker-element-motion:check",
+  "chip-hit-target:check",
 ];
 
 interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
