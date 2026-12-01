@@ -622,6 +622,11 @@
       "status": "public"
     },
     {
+      "name": "CarouselEngineFactory",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "CarouselEvents",
       "kind": "type",
       "status": "public"
@@ -665,6 +670,23 @@
     },
     {
       "name": "CAROUSEL_VARIANTS",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "carousel/windowed-engine": [
+    {
+      "name": "CarouselEngineFactory",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "registerCarouselEngine",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "windowedEngine",
       "kind": "value",
       "status": "public"
     }

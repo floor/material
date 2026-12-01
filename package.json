@@ -127,6 +127,10 @@
       "types": "./dist/components/carousel/constants.d.ts",
       "import": "./dist/components/carousel/constants.js"
     },
+    "./components/carousel/windowed-engine": {
+      "types": "./dist/components/carousel/windowed-engine.d.ts",
+      "import": "./dist/components/carousel/windowed-engine.js"
+    },
     "./components/checkbox": {
       "types": "./dist/components/checkbox/index.d.ts",
       "import": "./dist/components/checkbox/index.js"
