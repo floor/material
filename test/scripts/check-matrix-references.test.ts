@@ -12,6 +12,16 @@ test("reads the 4dp branch for the pinned avatar start inset", () => {
   expect(pinnedSourceDp(declaration, "start", "chips/leading-padding/input")).toBeUndefined();
 });
 
+test("reads a literal getter immediately following its cited text field declaration", () => {
+  const row = "text-field/populated-top-padding/filled/rest";
+  const declaration = "internal val TextFieldWithLabelVerticalPadding";
+  expect(pinnedSourceDp(declaration, "TextFieldWithLabelVerticalPadding", row, "    get() = 8.dp")).toBe("8dp");
+  expect(pinnedSourceDp("internal val TextFieldPadding: Dp", "TextFieldPadding", row, "    get() = 16.0.dp")).toBe("16dp");
+  expect(pinnedSourceDp(declaration, "TextFieldWithLabelVerticalPadding", row, "    get() = DefaultPadding")).toBeUndefined();
+  expect(pinnedSourceDp(declaration, "SupportingTopPadding", row, "    get() = 4.dp")).toBeUndefined();
+  expect(pinnedSourceDp(declaration, "TextFieldWithLabelVerticalPadding", row, "internal val AnotherPadding = 4.dp")).toBeUndefined();
+});
+
 test("leaves unrelated literals and expressions to the source citation check", () => {
   expect(pinnedSourceDp("val OtherPadding = 9.dp // ContentPadding", "ContentPadding", "chips/leading-padding/assist")).toBeUndefined();
   expect(pinnedSourceDp("val ContentPadding = PaddingValues(start = 4.dp, end = 8.dp)", "ContentPadding", "chips/leading-padding/assist")).toBeUndefined();

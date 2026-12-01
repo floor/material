@@ -48,6 +48,12 @@ const kotlinDp = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)\.dp`;
 const directDp = new RegExp(`^(${kotlinDp})$`);
 const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(${kotlinDp})\s*\)$`);
 const avatarStartDp = new RegExp(String.raw`^if \(hasAvatar \|\| !hasLeadingIcon\) (${kotlinDp}) else ${kotlinDp}$`);
+const textFieldDpSymbols = new Map([
+  ["TextFieldDefaults.kt", new Set(["MinHeight"])],
+  ["TextField.kt", new Set(["TextFieldWithLabelVerticalPadding"])],
+  ["TextFieldImpl.kt", new Set(["TextFieldPadding", "SupportingTopPadding"])],
+  ["OutlinedTextField.kt", new Set(["OutlinedTextFieldInnerPadding"])],
+]);
 
 function normalise(value: string): string {
   const compact = value.replace(prefix, "").replace(/\s+/g, "");
@@ -60,11 +66,12 @@ function normalise(value: string): string {
     .toLowerCase();
 }
 
-/** Recognise a direct dp declaration, a horizontal PaddingValues literal, or the pinned avatar start branch. */
-export function pinnedSourceDp(line: string, symbol: string, rowId: string): string | undefined {
-  const declaration = /^\s*(?:(?:public|private|internal|protected|const|inline)\s+)*val\s+(\w+)\s*(?::\s*[^=]+)?\s*=\s*(.+?)(?:\s+\/\/.*)?\s*$/.exec(line);
+/** Recognise a direct dp declaration or getter and the cited chip padding forms. */
+export function pinnedSourceDp(line: string, symbol: string, rowId: string, nextLine = ""): string | undefined {
+  const declaration = /^\s*(?:(?:public|private|internal|protected|const|inline)\s+)*val\s+(\w+)\s*(?::\s*[^=]+)?(?:\s*=\s*(.+?))?(?:\s+\/\/.*)?\s*$/.exec(line);
   if (!declaration || declaration[1] !== symbol) return undefined;
-  const expression = declaration[2]!;
+  const expression = declaration[2] ?? /^\s+get\(\)\s*=\s*(.*?)\s*$/.exec(nextLine)?.[1];
+  if (expression === undefined) return undefined;
   const raw = directDp.exec(expression)?.[1] ?? horizontalDp.exec(expression)?.[1] ??
     (rowId === "chips/leading-padding-avatar/input" && symbol === "start" ? avatarStartDp.exec(expression)?.[1] : undefined);
   return raw === undefined ? undefined : normalise(raw);
@@ -167,16 +174,19 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
         sourceCache.set(path, source);
       }
       try {
-        const cited = (await source)[line - 1];
+        const lines = await source;
+        const cited = lines[line - 1];
         if (cited === undefined) problems.push({ row: row.id, problem: `${file} has no cited line ${line} for ${symbol}` });
         else if (!cited.includes(symbol)) problems.push({ row: row.id, problem: `${file}:${line} does not contain ${symbol}` });
         else {
           coverage.source += 1;
           // Other source citations can derive their values from a constant,
           // such as sheet clearance calculated from the maximum sheet width.
-          const actual = value !== null && file === "Chip.kt" && row.aspect === "spacing" ? normalise(value) : null;
+          const chipSpacing = file === "Chip.kt" && row.aspect === "spacing";
+          const textFieldGeometry = row.id.startsWith("text-field/") && textFieldDpSymbols.get(file)?.has(symbol);
+          const actual = value !== null && (chipSpacing || textFieldGeometry) ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
-          const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id) : undefined;
+          const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;
           if (expected !== undefined) {
             if (expected === actual) coverage.sourceValues += 1;
             else problems.push({ row: row.id, problem: `${file}:${line} gives ${symbol} as ${expected}, not ${value}` });
