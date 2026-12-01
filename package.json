@@ -637,6 +637,7 @@
     "menu-pending-keys:check": "bun run scripts/check-pending-menu-keys.ts",
     "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
     "forced-colors-buttons:check": "bun run scripts/check-forced-colors-buttons.ts",
+    "chip-hit-target:check": "bun run scripts/check-chip-hit-target.ts",
     "forced-colors-edges:check": "bun run scripts/check-forced-colors-edges.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",

@@ -34,6 +34,7 @@ const COMMANDS = [
   "ripple-zoom:check",
   "menu-pending-keys:check",
   "timepicker-element-motion:check",
+  "chip-hit-target:check",
   "carousel-keyboard:check",
 ];
 

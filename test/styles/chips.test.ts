@@ -1,4 +1,4 @@
-// The chip's 48dp targets, keyboard-only focus layer, remove icon geometry,
+// The chip's hit targets, keyboard-only focus layer, remove icon geometry,
 // disabled avatar and selection motion, in the compiled stylesheet.
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { compileString } from 'sass';
@@ -17,11 +17,14 @@ beforeAll(() => {
 });
 
 describe('chip targets and geometry', () => {
-  test('48px targets on every pointer, not only a coarse one', () => {
+  test('targets share the row gap on all pointer types, capped at 48px high by default geometry', () => {
     expect(css).not.toContain('pointer: coarse');
+    const overhang = 'min(0px, max(-8px, var(--mtrl-chips-row-gap, 8px) / -2) + 1px) max(-8px, var(--mtrl-chips-row-gap, 8px) / -2)';
     expect(value(`${root}__action::before`, 'inset-block')).toBe('-8px');
-    expect(value(`${root}__remove::before`, 'width')).toBe('48px');
-    expect(value(`${root}__remove::before`, 'height')).toBe('48px');
+    expect(value(`${root}__remove::before`, 'inset-block')).toBe('0');
+    expect(value(`.mtrl-chips__container ${root}__action::before`, 'inset-block')).toBe(overhang);
+    expect(value(`.mtrl-chips__container ${root}__remove::before`, 'inset-block')).toBe(overhang);
+    expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) 8px');
   });
 
   test('the remove icon sits 8px from the label and 8px from the edge', () => {
@@ -74,7 +77,7 @@ describe('chip focus and motion', () => {
 describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
     expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 8px)');
-    expect(value(`${root}__trailing-action::before`, 'width')).toBe('48px');
+    expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('-4px');
   });
 
   test('dragged: elevation level 4 and a 0.16 layer', () => {
@@ -84,12 +87,8 @@ describe('trailing action and dragged state', () => {
 });
 
 describe('the secondary action mirrors in every artefact', () => {
-  // The remove button's two start corners and the 48px target behind it: the
-  // adopted sheets keep the logical pair and the target's end inset, which
-  // mirror natively; the lowered artefacts write the physical pair with both
-  // mirrored forms in one aggregated arm at the root, and the target's end
-  // side with the end arm, so no bundler lowering can drag the box off the
-  // end edge (abstract/_direction.scss, scripts/build-styles.ts).
+  // Adopted sheets keep logical insets. The public stylesheets use physical
+  // sides and mirror them using the runtime direction markers.
   const compileArms = (): string =>
     compileString(
       `@use 'abstract/emit' as config with ($direction-arms: true);\n@use 'components/chips';`,
@@ -120,44 +119,18 @@ describe('the secondary action mirrors in every artefact', () => {
     expect(arms).not.toMatch(/border-(start|end)-(start|end)-radius/);
   });
 
-  test("the target runs its 48px back from the chip's end, mirrored by the end arm", () => {
-    // The block is main's, with the end inset through the direction switch:
-    // the adopted sheet keeps the logical end inset, which mirrors natively.
-    expect(css).toContain(
-      '.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {' +
-        '\n  content: "";' +
-        '\n  position: absolute;' +
-        '\n  top: 50%;' +
-        '\n  inset-inline-end: 0;' +
-        '\n  width: 48px;' +
-        '\n  height: 48px;' +
-        '\n  transform: translateY(-50%);' +
-        '\n}',
-    );
-    // The lowered artefacts write the physical side, and one end arm flips
-    // it: the marker forms the runtime reflects plus the attribute, the
-    // subject list per part, so no :lang() lowering can leave the box on
-    // the left-to-right side of a right-to-left chip.
+  test('the target starts 4px into the chip padding and mirrors with direction', () => {
+    expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('-4px');
+    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('0');
     const arms = compileArms();
-    expect(arms).toContain(
-      '.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {' +
-        '\n  content: "";' +
-        '\n  position: absolute;' +
-        '\n  top: 50%;' +
-        '\n  right: 0;' +
-        '\n  width: 48px;' +
-        '\n  height: 48px;' +
-        '\n  transform: translateY(-50%);' +
-        '\n}',
-    );
+    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: -4px;\n}');
     // WebKit requires the direction guard on the button, before ::before.
     const selectors = ["remove", "trailing-action"].flatMap(part =>
       [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
         `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
       )
     );
-    expect(arms).toContain(`${selectors.join(", ")} {\n  right: auto;\n  left: 0;\n}`);
-    // No logical end inset is left for a bundler to lower into :lang().
-    expect(arms).not.toContain('inset-inline-end');
+    expect(arms).toContain(`${selectors.join(", ")} {\n  left: 0;\n  right: -4px;\n}`);
+    expect(arms).not.toMatch(/inset-inline-(start|end)/);
   });
 });
