@@ -639,11 +639,12 @@ $component: "#{$prefix}-menu";
             background-color: var(--#{$prefix}-menu-container);
             padding: 4px; // GroupPadding
             @include m.elevation(2);
+            transition: border-radius v.motion("spring-fast-spatial-duration")
+                v.motion("spring-fast-spatial-easing");
 
             // A corner facing a gap is the group's own shape, 8dp
-            // (SegmentedMenuTokens.GroupShape). Only the outside of the menu
-            // keeps the 16dp container shape, so the run of groups reads as
-            // one menu that has been cut, rather than as loose cards.
+            // (SegmentedMenuTokens.GroupShape). The outside of the menu
+            // follows the container shape, including its inactive state.
             border-radius: v.shape("small");
 
             // Block edges again: the pairs mirror to themselves
@@ -667,13 +668,14 @@ $component: "#{$prefix}-menu";
                 gap: 2px;
             }
         }
+        &.#{$component}--inactive .#{$component}__group {
+            border-radius: v.shape("small");
+        }
     }
 
     // -------------------------------------------------------------------------
-    // Shape morph on the container: while a submenu is open, the menu that
-    // opened it steps back to an 8dp corner and the active one takes 24dp
-    // (SegmentedMenuTokens.ActiveContainerShape and InactiveContainerShape).
-    // This is the expressive active state the spec describes.
+    // The active submenu uses the M3 menus large corner (16dp). The parent
+    // steps back to the small corner (8dp) while that submenu is open.
     // -------------------------------------------------------------------------
     &--vertical {
         transition:
@@ -688,7 +690,7 @@ $component: "#{$prefix}-menu";
         }
 
         &.#{$component}--active {
-            border-radius: 24px;
+            border-radius: v.shape("large");
         }
 
         &.#{$component}--inactive {

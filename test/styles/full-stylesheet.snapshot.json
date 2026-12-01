@@ -1292,6 +1292,7 @@
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group:last-child",
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group>ul",
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__list",
+    ".mtrl-menu--vertical:has(.mtrl-menu__group).mtrl-menu--inactive .mtrl-menu__group",
     ".mtrl-menu--vertical:where(.mtrl-menu--visible)",
     ".mtrl-menu--visible",
     ".mtrl-menu.mtrl-select__menu--baseline-surface",
