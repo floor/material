@@ -234,6 +234,35 @@ scenario(edge, {
   },
 });
 
+const keyboard = section(main, "Keyboard focus");
+scenario(keyboard, {
+  title: "Home and End across 30 slides",
+  lookFor: "Press End from slide 9, then Home. For Tab, reset the scenario, focus the button before the carousel without activating it, and press Tab twice.",
+  expected: "Home and End scroll to the destination and report it once. After two Tabs the slide with focus comes into view.",
+  mount: (body) => {
+    const start = document.createElement("button");
+    start.textContent = "Focus slide 9";
+    const status = document.createElement("output");
+    const box = document.createElement("div");
+    box.style.cssText = "width:min(720px,100%);height:300px";
+    const carousel = createCarousel({
+      variant: "hero",
+      initialSlide: 8,
+      slides: Array.from({ length: 30 }, (_, i) => {
+        const content = document.createElement("a");
+        content.href = `#carousel-keyboard-slide-${i + 1}`;
+        content.textContent = `Slide ${i + 1}`;
+        return { title: content.textContent, content };
+      }),
+    });
+    status.textContent = "Slide 9";
+    carousel.on("change", ({ value }) => { status.textContent += ` → ${value + 1}`; });
+    start.onclick = () => carousel.slides.getElements()[8].focus();
+    box.append(carousel.element);
+    body.append(start, box, status);
+  },
+});
+
 // --------------------------------------------------------- Zoom fallback
 mountCarouselZoomFallback(section(main, "Zoom fallback"));
 </script>
