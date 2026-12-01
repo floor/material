@@ -18,13 +18,17 @@ import "/dist/elements/css/menu.js";
 defineMenu();
 const opener = document.getElementById("opener");
 const holder = document.querySelector("main");
-window.mountMenu = ({form, direction, color, grouped, dense, nested}) => {
+window.mountMenu = ({form, direction, color, grouped, dense, nested, children}) => {
   window.menu?.destroy();
   holder.replaceChildren();
   document.documentElement.dir = direction;
+  const childItems = children === "empty" ? [{type:"divider"}] : [
+    {id:"pdf",text:"PDF",disabled:children === "disabled",...(nested ? {hasSubmenu:true,submenu:[{id:"raster",text:"Raster"}]} : {})},
+    {id:"png",text:"PNG",disabled:children === "disabled"},
+  ];
   const items = [
     {id:"open",text:"Open"}, {id:"rename",text:"Rename"}, {type:"divider"},
-    {id:"export",text:"Export",hasSubmenu:true,submenu:[{id:"pdf",text:"PDF",...(nested ? {hasSubmenu:true,submenu:[{id:"raster",text:"Raster"}]} : {})},{id:"png",text:"PNG"}]},
+    {id:"export",text:"Export",hasSubmenu:true,submenu:childItems},
     ...(grouped ? [{type:"gap"}] : []), {id:"close",text:"Close"},
   ];
   if (form === "factory") {
@@ -43,6 +47,7 @@ window.mountMenu = ({form, direction, color, grouped, dense, nested}) => {
         else {
           node.setAttribute("value", item.id);
           node.setAttribute("label", item.text);
+          node.toggleAttribute("disabled", Boolean(item.disabled));
           if (item.submenu) add(item.submenu, node);
         }
         parent.append(node);
@@ -125,6 +130,47 @@ async function checkGroups(parent: Locator) {
   assert.deepEqual(motions.slice(1), [motions[0], motions[0]], "groups use the parent's corner spring");
 }
 
+async function checkHoverFocus(page: Page, form: string, direction: string, mode: string) {
+  await page.mouse.move(8, 8);
+  await page.evaluate(config =>
+    (window as unknown as {mountMenu(config: object): void}).mountMenu(config), {
+      form, direction, color: "standard", grouped: true, dense: false, children: mode,
+    });
+  const parent = page.locator(rootSelector).first();
+  const opener = page.locator("#opener");
+  await opener.click();
+  await parent.waitFor();
+  await page.clock.runFor(450);
+  if (mode !== "pointer") await page.keyboard.press(direction === "rtl" ? "ArrowLeft" : "ArrowRight");
+  const outline = (node: Locator) => node.evaluate(element => {
+    const css = getComputedStyle(element);
+    return css.outlineStyle === "none" ? 0 : parseFloat(css.outlineWidth);
+  });
+  const hasFocus = (node: Locator) => node.evaluate(element => element.matches(":focus"));
+  assert.ok(await hasFocus(parent), "the setup starts with focus on the parent surface");
+  const visibleFocus = await parent.evaluate(element => element.matches(":focus-visible"));
+  const ringBefore = await outline(parent);
+  assert.equal(ringBefore, visibleFocus ? 3 : 0, "visible surface focus has its own ring before hover");
+  const trigger = parent.locator('[data-id="export"]');
+  await trigger.hover();
+  const child = page.locator(childSelector);
+  await page.clock.runFor(650);
+  await child.waitFor({ timeout: 1600 });
+  if (mode === "mixed" && visibleFocus) {
+    assert.ok(await hasFocus(trigger), "hover transfers visible surface focus to the submenu trigger");
+    assert.equal(await outline(trigger), 3, "the trigger draws its existing keyboard ring");
+    assert.equal(await outline(parent), 0, "the parent has no second focus ring");
+    await page.mouse.move(8, 8);
+    await page.clock.runFor(450);
+    await child.waitFor({ state: "hidden", timeout: 1600 });
+    assert.ok(await hasFocus(trigger), "hover close keeps focus on its trigger");
+    assert.equal(await outline(trigger), 3);
+  } else {
+    assert.ok(await hasFocus(parent), "pointer hover and unavailable children keep the original focus");
+    assert.equal(await outline(parent), ringBefore, "the original focus indicator is retained");
+  }
+}
+
 const engines = { chromium, firefox, webkit };
 const args = process.argv.slice(2);
 const browserNames = args.length ? args : Object.keys(engines);
@@ -186,6 +232,21 @@ try {
           console.log(label + ": pass");
         } catch (error) {
           failures.push(label + ": " + String(error));
+        }
+      }
+      for (const forcedColors of ["none", "active"] as const) {
+        await page.emulateMedia({ forcedColors });
+        if (forcedColors === "active" && !await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) continue;
+        for (const form of ["factory", "element"]) for (const direction of ["ltr", "rtl"]) {
+          for (const mode of ["mixed", "pointer", "disabled", "empty"]) {
+            const label = `${name} ${form} ${direction} ${forcedColors} hover focus ${mode}`;
+            try {
+              await checkHoverFocus(page, form, direction, mode);
+              console.log(label + ": pass");
+            } catch (error) {
+              failures.push(label + ": " + String(error));
+            }
+          }
         }
       }
     } finally { await browser.close(); }

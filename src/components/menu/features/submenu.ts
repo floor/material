@@ -93,7 +93,7 @@ const withSubmenu =
       if (isCurrentlyHovered) {
         // Only close and reopen if this is a different submenu item
         if (state.activeSubmenuItem !== itemElement) {
-          openSubmenu(item, index, itemElement);
+          openSubmenu(item, index, itemElement, true);
         }
       }
       state.hoverIntent.timer = null;
@@ -272,7 +272,8 @@ const withSubmenu =
   const openSubmenu = (
     item: MenuItem,
     index: number,
-    itemElement: HTMLElement
+    itemElement: HTMLElement,
+    fromHover = false,
   ): void => {
     if (tasks.destroyed || !item.submenu || !item.hasSubmenu) return;
 
@@ -443,6 +444,14 @@ const withSubmenu =
     tasks.requestAnimationFrame(() => {
       submenuElement.classList.add(`${component.getClass("menu--visible")}`);
 
+      // A hover can open under the pointer while keyboard focus is still on
+      // the menu surface. Put its visible focus on the trigger before paint.
+      const parent = fromHover && itemElement.closest(`.${component.getClass("menu")}:focus-visible`);
+      const keepTrigger = parent && activeElementOf(itemElement) === parent &&
+        itemElement.getAttribute("aria-disabled") !== "true" &&
+        submenuItems.some(item => item.matches('[role^="menuitem"]'));
+      if (keepTrigger) itemElement.focus({ preventScroll: true });
+
       // Wait for transition to complete before marking as fully opened
       tasks.setTimeout(() => {
         // Find this submenu in the active submenus array and update its state
@@ -456,7 +465,7 @@ const withSubmenu =
         if (index === -1) return;
 
         // Focus the first item in the submenu if keyboard navigation is being used
-        if (submenuItems.length > 0) {
+        if (!keepTrigger && submenuItems.length > 0) {
           // If we're at level 2 or above, we should always focus the first item
           if (currentLevel >= 2 || activeElementOf(itemElement) === itemElement) {
             submenuItems[0].setAttribute("tabindex", "0");
