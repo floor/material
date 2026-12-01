@@ -50,6 +50,7 @@ const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(
 const bottomDp = new RegExp(String.raw`^PaddingValues\(\s*bottom\s*=\s*(${kotlinDp})\s*\)$`);
 const avatarStartDp = new RegExp(String.raw`^if \(hasAvatar \|\| !hasLeadingIcon\) (${kotlinDp}) else ${kotlinDp}$`);
 const dialogDefaultDp = new RegExp(String.raw`^if \(shouldUsePrecisionPointerComponentSizing\.value\) ${kotlinDp} else (${kotlinDp})$`);
+const interactiveSizeDp = new RegExp(String.raw`^\s*staticCompositionLocalOf\s*\{\s*(${kotlinDp})\s*\}\s*$`);
 const dialogDpSymbols = new Set([
   "DialogMinWidth", "DialogMaxWidth", "dialogPaddingValue", "textPaddingValue", "TitlePadding", "ButtonsMainAxisSpacing",
 ]);
@@ -196,6 +197,18 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
         else if (!cited.includes(symbol)) problems.push({ row: row.id, problem: `${file}:${line} does not contain ${symbol}` });
         else {
           coverage.source += 1;
+          if (file === "InteractiveComponentSize.kt" && symbol === "LocalMinimumInteractiveComponentSize" &&
+              row.id.startsWith("icon-button/hit-target-")) {
+            const raw = interactiveSizeDp.exec(lines.slice(line, line + 3).join("\n"))?.[1];
+            if (raw === undefined) {
+              problems.push({ row: row.id, problem: `${file}:${line} has no literal minimum for ${symbol}` });
+            } else {
+              const expected = `${normalise(raw)} minimum`;
+              if (value === expected) coverage.sourceValues += 1;
+              else problems.push({ row: row.id, problem: `${file}:${line} gives ${symbol} as ${expected}, not ${value}` });
+            }
+            continue;
+          }
           // Other source citations can derive their values from a constant,
           // such as sheet clearance calculated from the maximum sheet width.
           const chipSpacing = file === "Chip.kt" && row.aspect === "spacing";
