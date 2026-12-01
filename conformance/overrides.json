@@ -3140,6 +3140,16 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
     }
   },
+  "tooltip/container-height/plain": {
+    "reason": "The page gives the height of a plain tooltip. Compose sets a 24 dp minimum, and the fixture measures the rendered single-line container.",
+    "compose": {
+      "value": "24dp",
+      "file": "Tooltip.kt",
+      "symbol": "TooltipMinHeight",
+      "line": 1450,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1450-L1451"
+    }
+  },
   "tooltip/gap-trigger/plain/above": {
     "reason": "The measured gap is from the caret-free surface to a button with a visible boundary.",
     "spec": {
@@ -3180,6 +3190,36 @@
       "symbol": "plainTooltipMaxWidth",
       "line": 535,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L535"
+    }
+  },
+  "tooltip/padding-horizontal/plain": {
+    "reason": "The plain tooltip measurements give 8 dp padding. Compose applies 8 dp to both horizontal edges.",
+    "compose": {
+      "value": "8dp",
+      "file": "Tooltip.kt",
+      "symbol": "PlainTooltipHorizontalPadding",
+      "line": 1456,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1456-L1457"
+    }
+  },
+  "tooltip/padding-horizontal/rich": {
+    "reason": "The rich tooltip measurements give 16 dp left and right padding. Compose applies this padding to the content column.",
+    "compose": {
+      "value": "16dp",
+      "file": "Tooltip.kt",
+      "symbol": "RichTooltipHorizontalPadding",
+      "line": 1460,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1460-L1461"
+    }
+  },
+  "tooltip/padding-vertical/plain": {
+    "reason": "The plain tooltip measurements give 8 dp padding. Compose applies 4 dp to each vertical edge.",
+    "compose": {
+      "value": "4dp",
+      "file": "Tooltip.kt",
+      "symbol": "PlainTooltipVerticalPadding",
+      "line": 1454,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1454-L1455"
     }
   },
   "tooltip/persistent/rich/click-triggered": {

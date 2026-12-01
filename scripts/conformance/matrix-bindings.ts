@@ -453,6 +453,10 @@ export const bindings: FixtureBinding[] = [
     ["docked/height", "Docked container height", "size", "docked/standard/base/light", height("bar"), "DockedToolbarTokens.ContainerHeight"],
   ]),
   fixture("tooltip", "Tooltip", [
+    ["container-height/plain", "Container height", "size", "plain/short/light", height("surface"), undefined, "plain"],
+    ["padding-horizontal/plain", "Horizontal padding", "spacing", "plain/short/light", css("surface", "paddingLeft"), undefined, "plain"],
+    ["padding-vertical/plain", "Vertical padding", "spacing", "plain/short/light", css("surface", "paddingTop"), undefined, "plain"],
+    ["padding-horizontal/rich", "Horizontal padding", "spacing", "rich/short/light", css("surface", "paddingLeft"), undefined, "rich"],
     ["persistent/rich/click-triggered", "Persistent click-triggered tooltip", "other", "rich/persistent", present("surface")],
     ["caret-shape/rich/custom", "Custom caret shape", "shape", "rich/custom-caret", present("customCaret")],
     ["gap-trigger/plain/above", "Trigger gap above anchor", "spacing", "plain/top-layer/light", gap("surface", "target", "bottom")],

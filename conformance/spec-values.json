@@ -3665,6 +3665,12 @@
     "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container color",
     "read": "2026-11-26"
   },
+  "tooltip/container-height/plain": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/tooltips/specs",
+    "section": "Plain tooltip measurements",
+    "read": "2026-12-01"
+  },
   "tooltip/corner/plain": {
     "value": "CornerMedium",
     "url": "https://m3.material.io/components/tooltips/specs",
@@ -3688,5 +3694,23 @@
     "url": "https://m3.material.io/components/tooltips/specs",
     "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
     "read": "2026-11-26"
+  },
+  "tooltip/padding-horizontal/plain": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/tooltips/specs",
+    "section": "Plain tooltip measurements",
+    "read": "2026-12-01"
+  },
+  "tooltip/padding-horizontal/rich": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/tooltips/specs",
+    "section": "Rich tooltip measurements",
+    "read": "2026-12-01"
+  },
+  "tooltip/padding-vertical/plain": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/tooltips/specs",
+    "section": "Plain tooltip measurements",
+    "read": "2026-12-01"
   }
 }

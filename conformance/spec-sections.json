@@ -671,7 +671,9 @@
     ],
     "https://m3.material.io/components/tooltips/specs": [
       "Measurements",
+      "Plain tooltip measurements",
       "Rich tooltip",
+      "Rich tooltip measurements",
       "Tokens & specs \u00b7 Tooltip - Plain \u00b7 Plain tooltip container color",
       "Tokens & specs \u00b7 Tooltip - Plain \u00b7 Plain tooltip container shape",
       "Tokens & specs \u00b7 Tooltip - Plain \u00b7 Plain tooltip max width",
