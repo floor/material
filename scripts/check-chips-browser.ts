@@ -143,7 +143,13 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
     const dragged = { shadow: getComputedStyle(plain.element).boxShadow, layer: getComputedStyle(plain.element, "::after").opacity };
     plain.element.dispatchEvent(new Event("dragend", { bubbles: true }));
     selected.action.click();
-    const motion = { marked: selected.element.classList.contains("mtrl-chip--motion"), transition: getComputedStyle(selected.element.querySelector(".mtrl-chip__checkmark")!).transitionProperty };
+    plain.action.click();
+    const motion = {
+      marked: selected.element.classList.contains("mtrl-chip--motion"),
+      swap: selected.element.classList.contains("mtrl-chip--swap"),
+      swapTransition: getComputedStyle(selected.element.querySelector(".mtrl-chip__checkmark")!).transitionProperty,
+      growTransition: getComputedStyle(plain.element.querySelector(".mtrl-chip__checkmark")!).transitionProperty,
+    };
     const result = {
       labelStart: Math.round(box(plain.element.querySelector(".mtrl-chip__label")!).left - p.left),
       remove: around(input, ".mtrl-chip__remove"), trailing: around(menu, ".mtrl-chip__trailing-action"),
@@ -167,7 +173,10 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   assert.match(painted.hitInsideRemove, /mtrl-chip__remove/, "the remove target reaches the top of the chip");
   assert.equal(painted.firstFrame, 18, "a chip's first render does not animate its checkmark");
   assert.deepEqual(painted.motion.marked, true, "a change after creation animates");
-  assert.match(painted.motion.transition, /width/);
+  assert.deepEqual(painted.motion.swap, true, "a chip with a leading icon marks an icon-checkmark swap");
+  assert.match(painted.motion.swapTransition, /opacity/);
+  assert.doesNotMatch(painted.motion.swapTransition, /width/);
+  assert.match(painted.motion.growTransition, /width/);
   assert.notEqual(painted.dragged.shadow, "none", "dragged: elevation 4");
   assert.equal(painted.dragged.layer, "0.16", "dragged: 0.16 state layer");
   assert.equal(painted.removeRipples, 0, "pressing remove does not ripple the chip");
