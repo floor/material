@@ -534,6 +534,7 @@ const withSubmenu =
       state.activeSubmenu = null;
       state.activeSubmenuItem = null;
       state.submenuLevel = 0;
+      markActiveMenu(null);
       document.removeEventListener("click", handleDocumentClickForSubmenu);
       window.removeEventListener("resize", handleWindowResizeForSubmenu);
       window.removeEventListener("scroll", handleWindowScrollForSubmenu);

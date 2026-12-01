@@ -36,7 +36,6 @@ const LITERAL: Record<string, Record<string, string>> = {
   'split-button': {},
   tabs: { '3px': 'the indicator\'s top corners: 3dp in PrimaryNavigationTabTokens, not a scale step' },
   menu: {
-    '24px': 'SegmentedMenuTokens.ActiveContainerShape, 24dp: not a scale step',
     '4px': 'the scrollbar thumb, not a component shape',
   },
   chips: {
