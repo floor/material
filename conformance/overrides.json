@@ -1322,7 +1322,7 @@
     }
   },
   "menu/active-container-radius/segmented/active": {
-    "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+    "reason": "The Material site specifies CornerLarge for the active container. The pinned Compose token still uses 24dp."
   },
   "menu/group-padding/segmented/rest": {
     "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
