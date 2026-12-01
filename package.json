@@ -638,6 +638,7 @@
     "forced-colors-buttons:check": "bun run scripts/check-forced-colors-buttons.ts",
     "chip-hit-target:check": "bun run scripts/check-chip-hit-target.ts",
     "forced-colors-edges:check": "bun run scripts/check-forced-colors-edges.ts",
+    "forced-colors-state:check": "bun run scripts/check-forced-colors-state.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",
     "progress:check": "bun run scripts/check-progress-dpr.ts && bun run scripts/check-progress-buffer.ts",
