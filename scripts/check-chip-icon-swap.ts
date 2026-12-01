@@ -283,7 +283,6 @@ for (const engine of [chromium, firefox, webkit]) {
         stage.append(set.element);
         await new Promise(requestAnimationFrame);
         const chips = set.getChips();
-        const factoryChip = chips[0]!.element;
         const vueChip = chips[3]!.element;
         const svelteChip = chips[4]!.element;
 
