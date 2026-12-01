@@ -289,8 +289,11 @@ const withSubmenu =
         ) + 1
       : 1;
 
-    // Close any deeper level submenus first, preserving the current level
-    closeSubmenu(currentLevel);
+    // A hover may replace a branch that already owns visible keyboard focus.
+    const hoverTrigger = fromHover && itemElement.getAttribute("aria-disabled") !== "true" &&
+      item.submenu.some(child => !("type" in child) && !child.disabled) ? itemElement : undefined;
+    const keptReplacementTrigger = closeSubmenu(currentLevel, hoverTrigger);
+    if (tasks.destroyed || !itemElement.isConnected) return;
 
     // Check if this submenu is already in opening state - if so, do nothing
     const existingSubmenuIndex = state.activeSubmenus.findIndex(
@@ -465,7 +468,8 @@ const withSubmenu =
         if (index === -1) return;
 
         // A delayed entry belongs to the trigger only while it still has focus.
-        if (!keepTrigger && activeElementOf(itemElement) === itemElement && submenuItems.length > 0) {
+        if (!keptReplacementTrigger && !keepTrigger &&
+            activeElementOf(itemElement) === itemElement && submenuItems.length > 0) {
           submenuItems[0].setAttribute("tabindex", "0");
           submenuItems[0].focus();
         }
@@ -484,22 +488,25 @@ const withSubmenu =
   /**
    * Closes submenus at or deeper than the specified level
    * @param level - The level to start closing from
+   * @param hoverTrigger - The trigger of an eligible replacement branch
+   * @returns Whether focus was handed to the replacement trigger
    */
-  const closeSubmenu = (level: number): void => {
+  const closeSubmenu = (level: number, hoverTrigger?: HTMLElement): boolean => {
     // Clear any hover intent or submenu timers
     clearHoverIntent();
     clearSubmenuTimer();
 
     // Find submenus at or deeper than the specified level
     const submenuIndicesToRemove: number[] = [];
-    let focusInClosingMenu = false;
+    let focusInClosingMenu: Element | null = null;
     let returnFocus: HTMLElement | undefined;
 
     // Identify which submenus to remove, working from deepest level first
     for (let i = state.activeSubmenus.length - 1; i >= 0; i--) {
       if (state.activeSubmenus[i].level >= level) {
         const submenuToClose = state.activeSubmenus[i];
-        focusInClosingMenu ||= submenuToClose.element.contains(activeElementOf(submenuToClose.element));
+        const focus = activeElementOf(submenuToClose.element);
+        if (submenuToClose.element.contains(focus)) focusInClosingMenu = focus;
         returnFocus = submenuToClose.menuItem;
 
         // Set aria-expanded attribute to false on the parent menu item
@@ -546,11 +553,15 @@ const withSubmenu =
       window.removeEventListener("scroll", handleWindowScrollForSubmenu);
     }
 
-    // Only the closing branch can return focus. Its shallowest trigger survives.
-    if (focusInClosingMenu) returnFocus?.focus({ preventScroll: true });
+    // Only the closing branch or its own trigger may hand off visible focus.
+    const transfer = hoverTrigger && hoverTrigger !== returnFocus &&
+      (focusInClosingMenu?.matches(":focus-visible") || returnFocus?.matches(":focus-visible"));
+    const destination = transfer ? hoverTrigger : focusInClosingMenu ? returnFocus : undefined;
+    destination?.focus({ preventScroll: true });
 
     // Emit event for other features to react
     component.emit("submenu-closed", { level });
+    return Boolean(transfer);
   };
 
   /**

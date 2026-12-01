@@ -1,3 +1,3 @@
 Section: Fixed
 
-Nested submenus respect focus that has moved elsewhere. When hover opens a nested submenu from a keyboard-focused menu surface, focus moves directly to its trigger.
+Nested submenus respect focus that has moved elsewhere. Hover transfers visible keyboard focus directly to a trigger when opening from the menu surface or replacing the branch that held focus.

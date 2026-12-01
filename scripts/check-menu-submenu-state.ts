@@ -25,7 +25,8 @@ window.mountMenu = ({form, direction, color, grouped, dense, nested, children}) 
   document.documentElement.dir = direction;
   const childItems = children === "empty" ? [{type:"divider"}] : [
     {id:"pdf",text:"PDF",disabled:children === "disabled",...(nested ? {hasSubmenu:true,submenu:[{id:"raster",text:"Raster"}]} : {})},
-    {id:"png",text:"PNG",disabled:children === "disabled"},
+    {id:"png",text:"PNG",disabled:children === "disabled",...(nested ? {hasSubmenu:true,submenu:[{id:"vector",text:"Vector"}]} : {})},
+    ...(nested ? [{id:"svg",text:"SVG"}] : []),
   ];
   const items = [
     {id:"open",text:"Open"}, {id:"rename",text:"Rename"}, {type:"divider"},
@@ -175,15 +176,8 @@ async function checkHoverFocus(page: Page, form: string, direction: string, mode
   }
 }
 
-async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hover departure" | "key departure") {
-  const { child } = await open(page, form, "nested", true);
-  const trigger = child.locator('[data-id="pdf"]');
-  assert.ok(await trigger.evaluate(element => element.matches(":focus-visible")), "keyboard opens level one on its first item");
-  if (mode === "surface") {
-    await child.focus();
-    assert.ok(await child.evaluate(element => element.matches(":focus-visible")), "level-one surface starts with visible keyboard focus");
-  }
-  const trace = await child.evaluateHandle(element => {
+function traceMenuFocus(menu: Locator) {
+  return menu.evaluateHandle(element => {
     const ids: string[] = [];
     const scope = element.getRootNode();
     const collect = (event: Event) => {
@@ -193,6 +187,17 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
     scope.addEventListener("focusin", collect);
     return { ids, stop() { scope.removeEventListener("focusin", collect); } };
   });
+}
+
+async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hover departure" | "key departure") {
+  const { child } = await open(page, form, "nested", true);
+  const trigger = child.locator('[data-id="pdf"]');
+  assert.ok(await trigger.evaluate(element => element.matches(":focus-visible")), "keyboard opens level one on its first item");
+  if (mode === "surface") {
+    await child.focus();
+    assert.ok(await child.evaluate(element => element.matches(":focus-visible")), "level-one surface starts with visible keyboard focus");
+  }
+  const trace = await traceMenuFocus(child);
   try {
     if (mode === "key departure") await page.keyboard.press("ArrowRight");
     else await trigger.hover();
@@ -209,6 +214,76 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
       assert.ok(await page.locator("#outside").evaluate(element => element.matches(":focus")), "the delayed submenu entry must respect departure");
       assert.deepEqual(hops, [], "the handoff never briefly reclaims focus");
     }
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+  }
+}
+
+type ReplacementFocus = "open trigger" | "open leaf" | "other item" | "outside" | "forced colours";
+
+async function checkReplacementFocus(page: Page, form: string, mode: ReplacementFocus) {
+  const replacing = mode === "open trigger" || mode === "open leaf" || mode === "forced colours";
+  const forcedColors = mode === "forced colours" ? "active" : "none";
+  await page.emulateMedia({ forcedColors });
+  assert.equal(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), forcedColors === "active");
+  await open(page, form, "nested", true);
+  const parent = page.locator(`${childSelector}[data-level="1"]`);
+  const pdf = parent.locator('[data-id="pdf"]');
+  const png = parent.locator('[data-id="png"]');
+  const svg = parent.locator('[data-id="svg"]');
+  const outside = page.locator("#outside");
+  const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+  await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(450);
+  assert.ok(await leaf.evaluate(element => element.matches(":focus-visible")), "keyboard focus starts inside the branch");
+  if (mode === "open trigger") await pdf.focus();
+  if (mode === "other item") await svg.focus();
+  if (mode === "outside") await outside.focus();
+  const trace = await traceMenuFocus(parent);
+  try {
+    await png.hover();
+    await page.clock.runFor(600);
+    const vector = page.locator(`${childSelector}[data-level="2"] [data-id="vector"]`);
+    await vector.waitFor({ timeout: 1600 });
+    assert.equal(await leaf.count(), 0, "hover replaces the open branch");
+    assert.deepEqual(await trace.evaluate(result => result.ids), replacing ? ["png"] : [],
+      "replacement transfers visible focus once from the branch it closes");
+    const focus = replacing ? png : mode === "other item" ? svg : outside;
+    assert.ok(await focus.evaluate(element => element.matches(":focus")), "replacement leaves focus at the expected item");
+    if (replacing) {
+      assert.deepEqual(await png.evaluate(element => {
+        const style = getComputedStyle(element);
+        return [element.matches(":focus-visible"), style.outlineStyle, style.outlineWidth];
+      }), [true, "solid", "3px"], "the new trigger draws its keyboard ring");
+    }
+  } finally {
+    await trace.evaluate(result => result.stop());
+    await trace.dispose();
+    await page.emulateMedia({ forcedColors: "none" });
+  }
+}
+
+async function checkNestedHoverClose(page: Page, form: string, mode: "owned" | "outside" | "inert trigger") {
+  await open(page, form, "nested", true);
+  const parent = page.locator(`${childSelector}[data-level="1"]`);
+  const pdf = parent.locator('[data-id="pdf"]');
+  const outside = page.locator("#outside");
+  const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
+  await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(450);
+  assert.ok(await leaf.evaluate(element => element.matches(":focus-visible")));
+  if (mode === "outside") await outside.focus();
+  if (mode === "inert trigger") await pdf.evaluate(element => (element as HTMLElement).inert = true);
+  const trace = await traceMenuFocus(parent);
+  try {
+    await leaf.hover();
+    await page.mouse.move(8, 8);
+    await page.clock.runFor(600);
+    assert.equal(await leaf.count(), 0, "hover-away closes the nested branch");
+    assert.deepEqual(await trace.evaluate(result => result.ids), mode === "owned" ? ["pdf"] : []);
+    if (mode === "outside") assert.ok(await outside.evaluate(element => element.matches(":focus")));
+    if (mode === "owned") assert.ok(await pdf.evaluate(element => element.matches(":focus-visible")));
   } finally {
     await trace.evaluate(result => result.stop());
     await trace.dispose();
@@ -238,6 +313,26 @@ try {
         const label = `${name} ${form} nested focus ${mode}`;
         try {
           await checkNestedFocus(focusPage, form, mode);
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      for (const form of ["factory", "element"]) for (const mode of [
+        "open trigger", "open leaf", "other item", "outside", "forced colours",
+      ] as const) {
+        const label = `${name} ${form} replace submenu focus ${mode}`;
+        try {
+          await checkReplacementFocus(focusPage, form, mode);
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      for (const form of ["factory", "element"]) for (const mode of ["owned", "outside", "inert trigger"] as const) {
+        const label = `${name} ${form} hover closed submenu focus ${mode}`;
+        try {
+          await checkNestedHoverClose(focusPage, form, mode);
           console.log(label + ": pass");
         } catch (error) {
           failures.push(label + ": " + String(error));
@@ -279,6 +374,8 @@ try {
                 await pdf.focus();
               }
               await page.keyboard.press(method === "ArrowLeft" ? method : "Escape");
+              assert.ok(await parent.locator('[data-id="export"]').evaluate(element => element.matches(":focus")),
+                "closing level one by keyboard returns to its trigger");
             }
             await page.clock.runFor(450);
             await child.waitFor({state:"hidden"});
