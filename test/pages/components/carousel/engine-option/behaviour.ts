@@ -30,6 +30,7 @@ await Bun.write(resolve(scratch, "behaviour-entry.ts"), `
 //   mouselock   a mouse across is the page's         ONLY=flicks:
 //   nothrow     a release has no speed               ONLY=flicks: and ONLY="hard fling"
 //   manypages   a hero throw goes as far as it can   ONLY="hard fling"
+//   tapgoes     a catching tap's focus moves the strip ONLY="catch: a finger"
 const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   unclamped: [/carousel\/engine\/core\.ts$/, "position = clamp(at);", "position = at;"],
   nobuttons: [/carousel\/engine\/input\.ts$/, "(e.buttons & 1 ? follow : leave)(e);", "follow(e);"],
@@ -37,6 +38,7 @@ const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   mouselock: [/carousel\/engine\/input\.ts$/, "e.timeStamp, e.pointerType !== \"mouse\");", "e.timeStamp, true);"],
   nothrow: [/carousel\/engine\/core\.ts$/, "return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));", "return speed * 0;"],
   manypages: [/carousel\/windowed-engine\.ts$/, "single ? 0 : distance", "distance"],
+  tapgoes: [/carousel\/engine\/input\.ts$/, "if (moving) options.onCatch(e);", ""],
   eachdelta: [/carousel\/engine\/core\.ts$/, "        position = clamp(position + delta);\n        options.onFrame();\n        return null;", "        if (Math.abs(delta) < WHEEL_NOTCH) position = clamp(position + delta);\n        options.onFrame();\n        return null;"],
   noglide: [/carousel\/windowed-engine\.ts$/, "if (gap) throwTo(stop,", "if (gap > 1e9) throwTo(stop,"],
   silent: [/carousel\/engine\/input\.ts$/, "if (core.pressed || core.moving) return;", "if (core.pressed || core.moving || options.fine) return;"],
@@ -86,8 +88,19 @@ for (const type of ["pointerdown", "pointermove", "pointerup"]) addEventListener
   if (type === "pointerdown") stamps = [];
   stamps.push([type, event.timeStamp, event.clientX, event.clientY, event.buttons]);
 }, true);
+// What a finger's press finds, and what its lift leaves before the focus that comes after it.
+let finger = null;
+addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "touch") return;
+  const shown = Object.entries(bands()).map(([index, [from]]) => [Math.abs(from - 16), Number(index)]).sort((a, b) => a[0] - b[0]);
+  finger = { under: Number(event.target.closest(".mtrl-carousel__item")?.dataset.index ?? -1), lead: shown[0][1], going: carousel.getValue(), told: changes.length };
+}, true);
+// Refused: the strip was moving.
+addEventListener("click", (event) => { const tap = finger; if (tap) setTimeout(() => { tap.refused ??= event.defaultPrevented; }); }, true);
+addEventListener("mousedown", () => { if (finger && !finger.place) Object.assign(finger, { value: carousel.getValue(), place: place() }); }, true);
 window.fixture = {
   stamps() { return stamps; },
+  finger() { const out = finger; finger = null; return out; },
   unsee(...types) { types.forEach((type) => unseen.add(type)); },
   leftOver() { return [...unseen]; },
   async mount({ variant = "multi-browse", count = 40, width = 760, height = 240, rtl = false, zoom = 1, media = false, ...options } = {}) {
@@ -320,8 +333,9 @@ let failures = 0;
 const only = process.env.ONLY;
 
 const run = async (name: string, page: Page) => {
-  const fixture = <T = void>(method: string, ...args: unknown[]): Promise<T> =>
+  const on = (page: Page) => <T = void>(method: string, ...args: unknown[]): Promise<T> =>
     page.evaluate(([method, args]) => (window as never as { fixture: Record<string, (...args: unknown[]) => unknown> }).fixture[method as string]!(...(args as unknown[])), [method, args] as const) as Promise<T>;
+  const fixture = on(page);
   const mount = (options = {}) => fixture("mount", options);
   const state = () => fixture<State>("state");
   const rest = () => fixture("rest");
@@ -1702,6 +1716,48 @@ const run = async (name: string, page: Page) => {
     const { under, lead, rested } = rows.engine!;
     assert.ok(Math.abs(rested - lead) <= 1 && rested < 20, JSON.stringify(rows.engine));
     assert.ok(under < 0 || under === lead || rested !== under, JSON.stringify(rows.engine));
+  });
+  for (const variant of ["multi-browse", "uncontained"]) await check(`catch: a finger that stops a moving strip in place selects nothing more, ${variant}`, async () => {
+    const context = await page.context().browser()!.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: true });
+    try {
+      const touched = await context.newPage();
+      await touched.goto(page.url());
+      await touched.waitForFunction(() => (window as never as { ready?: boolean }).ready);
+      const there = on(touched);
+      const rows: string[] = [];
+      // Between two slides it is on none: again, a little later.
+      for (let wait = 60; rows.length < 3 && wait < 700; wait += 67) {
+        await there("mount", { count: 200, variant });
+        await there("hear");
+        // With no focus of a mouse's press: the slide the finger is on must not have it already.
+        const thrown = there("flick", { speed: 8000, angle: 0 });
+        await touched.waitForTimeout(80 + wait);
+        const { box } = await there<State>("state");
+        await touched.touchscreen.tap(box.x + 480, box.y + 20);
+        await thrown;
+        await there("rest");
+        const tap = await there<{ under: number; lead: number; going: number; told: number; value: number; place: string; refused: boolean }>("finger");
+        if (tap.under < 0) continue;
+        const now = await there<State>("state");
+        const told = now.changes.slice(tap.told);
+        const said = JSON.stringify({ ...tap, place: undefined, rested: now.value, told, focused: now.focused });
+        rows.push(said);
+        assert.ok(tap.refused, said);
+        assert.ok(tap.under !== tap.value && Math.abs(tap.value - tap.lead) <= 1, said);
+        const one = tap.value === tap.going ? [] : [tap.value];
+        assert.deepEqual([now.value, told, now.focused], [tap.value, one, tap.under], said);
+        if (variant === "uncontained") assert.equal(now.place, tap.place, said);
+        const name = `Slide ${now.value + 1}, ${now.value + 1} of 200`;
+        assert.deepEqual(await there<string[]>("heard"), [name], said);
+        // The next one, on a strip at rest, selects the slide, which has the focus already.
+        const [from, to] = now.bands[String(tap.under)]!;
+        await touched.touchscreen.tap(now.box.x + (from + Math.min(to, now.box.width)) / 2, now.box.y + 20);
+        await there("rest");
+        assert.deepEqual((await there<State>("state")).changes.slice(tap.told), [...one, tap.under], said);
+      }
+      assert.equal(rows.length, 3);
+      console.log(`${name}: a finger that stops a thrown strip in place, ${variant}: ${rows.join(" ")}`);
+    } finally { await context.close(); }
   });
   await check("ends: a pan across the page's axis and a press short of a drag take no pointer", async () => {
     await mount();
