@@ -441,6 +441,34 @@ for (const engine of [chromium, firefox, webkit]) {
         stage.replaceChildren();
       }
 
+      // Case 12: setLeadingIcon after creation (starts without icon, gains icon via setLeadingIcon, then swaps on select/deselect, then drops --swap on setLeadingIcon(""))
+      let setLeadingIconOk = false;
+      {
+        stage.dir = "ltr";
+        const row = document.createElement("div");
+        row.style.cssText = "display:inline-flex;gap:8px";
+        const chip = win.createFilterChip({ label: "Vue" });
+        const neighbor = win.createFilterChip({ label: "Svelte", leadingIcon: LOGOS.svelte });
+        row.append(chip.element, neighbor.element);
+        stage.append(row);
+        await new Promise(requestAnimationFrame);
+        const hadSwapBefore = chip.element.classList.contains("mtrl-chip--swap");
+        chip.setLeadingIcon(LOGOS.vue);
+        const hasSwapWithIcon = chip.element.classList.contains("mtrl-chip--swap");
+        await new Promise(requestAnimationFrame);
+        const sel = await sampleTransition(chip.element, neighbor.element, "ltr", () => chip.action.click());
+        const desel = await sampleTransition(chip.element, neighbor.element, "ltr", () => chip.action.click());
+        const summary = summarize("set-leading-icon-after-create-ltr", [sel, desel]);
+        chip.setLeadingIcon("");
+        const droppedSwapAfterClear = !chip.element.classList.contains("mtrl-chip--swap");
+        setLeadingIconOk = !hadSwapBefore && hasSwapWithIcon && droppedSwapAfterClear;
+        summary.pass = summary.pass && setLeadingIconOk;
+        out.push(summary);
+        chip.destroy();
+        neighbor.destroy();
+        stage.replaceChildren();
+      }
+
       // Extra checks:
       // A) A filter chip WITHOUT a leading icon still grows/collapses its checkmark on fast-spatial
       let noIconGrows = false;
@@ -481,9 +509,165 @@ for (const engine of [chromium, firefox, webkit]) {
 
       return {
         summaries: out,
-        extraChecks: { interruptedFinalOk, noIconGrows, firstRenderStatic },
+        extraChecks: { interruptedFinalOk, setLeadingIconOk, noIconGrows, firstRenderStatic },
       };
     }, { LOGOS, IMG_LOGO_36, engineName: engine.name() });
+
+    // Case 13: prefers-reduced-motion (no width or margin motion during swap)
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reducedSummary = await page.evaluate(async ({ LOGOS, engineName }) => {
+      const stage = document.getElementById("stage")!;
+      const win = window as unknown as {
+        createFilterChip: typeof import("../src/components/chips").createFilterChip;
+      };
+      const row = document.createElement("div");
+      row.style.cssText = "display:inline-flex;gap:8px";
+      const chip = win.createFilterChip({ label: "Vue", leadingIcon: LOGOS.vue });
+      const neighbor = win.createFilterChip({ label: "Svelte", leadingIcon: LOGOS.svelte });
+      row.append(chip.element, neighbor.element);
+      stage.append(row);
+      await new Promise(requestAnimationFrame);
+      const action = chip.element.querySelector<HTMLElement>(".mtrl-chip__action")!;
+      const label = chip.element.querySelector<HTMLElement>(".mtrl-chip__label")!;
+      const icon = chip.element.querySelector<HTMLElement>(".mtrl-chip__leading-icon")!;
+      const check = chip.element.querySelector<HTMLElement>(".mtrl-chip__checkmark")!;
+      const read = () => {
+        const cRect = chip.element.getBoundingClientRect();
+        const lRect = label.getBoundingClientRect();
+        const nRect = neighbor.element.getBoundingClientRect();
+        return {
+          chipW: cRect.width,
+          labelOffset: lRect.left - cRect.left,
+          nextEdge: nRect.left,
+          iconW: icon.getBoundingClientRect().width,
+          checkW: check.getBoundingClientRect().width,
+          padStart: getComputedStyle(action).paddingInlineStart,
+        };
+      };
+      const rest = read();
+      chip.action.click();
+      const frames = [read()];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 400) {
+        await new Promise(requestAnimationFrame);
+        frames.push(read());
+      }
+      chip.action.click();
+      const t1 = performance.now();
+      while (performance.now() - t1 < 400) {
+        await new Promise(requestAnimationFrame);
+        frames.push(read());
+      }
+      let maxDW = 0, worstW = rest.chipW, maxDL = 0, worstL = rest.labelOffset, maxDN = 0;
+      let minIW = Infinity, maxIW = 0, minKW = Infinity, maxKW = 0;
+      for (const f of frames) {
+        const dW = Math.abs(f.chipW - rest.chipW);
+        if (dW > maxDW) { maxDW = dW; worstW = f.chipW; }
+        const dL = Math.abs(f.labelOffset - rest.labelOffset);
+        if (dL > maxDL) { maxDL = dL; worstL = f.labelOffset; }
+        const dN = Math.abs(f.nextEdge - rest.nextEdge);
+        if (dN > maxDN) maxDN = dN;
+        minIW = Math.min(minIW, f.iconW); maxIW = Math.max(maxIW, f.iconW);
+        minKW = Math.min(minKW, f.checkW); maxKW = Math.max(maxKW, f.checkW);
+      }
+      const round2 = (n: number) => Math.round(n * 100) / 100;
+      chip.destroy();
+      neighbor.destroy();
+      stage.replaceChildren();
+      return {
+        engine: engineName,
+        caseName: "reduced-motion-swap-ltr",
+        restChipW: round2(rest.chipW),
+        worstChipW: round2(worstW),
+        maxDeltaChipW: round2(maxDW),
+        restLabelOffset: round2(rest.labelOffset),
+        worstLabelOffset: round2(worstL),
+        maxDeltaLabel: round2(maxDL),
+        maxDeltaNextLeft: round2(maxDN),
+        minMaxIconW: `${round2(minIW)}..${round2(maxIW)}`,
+        minMaxCheckW: `${round2(minKW)}..${round2(maxKW)}`,
+        paddingStart: rest.padStart,
+        pass: maxDW <= 0.5 && maxDL <= 0.5 && maxDN <= 0.5 && minIW >= 17.5 && maxIW <= 18.5 && minKW >= 17.5 && maxKW <= 18.5 && rest.padStart === "8px",
+      };
+    }, { LOGOS, engineName: engine.name() });
+    summaries.push(reducedSummary);
+
+    // Case 14: forced-colors: active (geometry 0 px drift and checkmark/icon inherit forced color)
+    await page.emulateMedia({ reducedMotion: "no-preference", forcedColors: "active" });
+    const forcedSummary = await page.evaluate(async ({ LOGOS, engineName }) => {
+      const stage = document.getElementById("stage")!;
+      const win = window as unknown as {
+        createFilterChip: typeof import("../src/components/chips").createFilterChip;
+      };
+      const row = document.createElement("div");
+      row.style.cssText = "display:inline-flex;gap:8px";
+      const chip = win.createFilterChip({ label: "Vue", leadingIcon: LOGOS.vue });
+      const neighbor = win.createFilterChip({ label: "Svelte", leadingIcon: LOGOS.svelte });
+      row.append(chip.element, neighbor.element);
+      stage.append(row);
+      await new Promise(requestAnimationFrame);
+      const action = chip.element.querySelector<HTMLElement>(".mtrl-chip__action")!;
+      const label = chip.element.querySelector<HTMLElement>(".mtrl-chip__label")!;
+      const icon = chip.element.querySelector<HTMLElement>(".mtrl-chip__leading-icon")!;
+      const check = chip.element.querySelector<HTMLElement>(".mtrl-chip__checkmark")!;
+      const read = () => {
+        const cRect = chip.element.getBoundingClientRect();
+        const lRect = label.getBoundingClientRect();
+        const nRect = neighbor.element.getBoundingClientRect();
+        return {
+          chipW: cRect.width,
+          labelOffset: lRect.left - cRect.left,
+          nextEdge: nRect.left,
+          iconW: icon.getBoundingClientRect().width,
+          checkW: check.getBoundingClientRect().width,
+          padStart: getComputedStyle(action).paddingInlineStart,
+        };
+      };
+      const rest = read();
+      chip.action.click();
+      const frames = [read()];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 400) {
+        await new Promise(requestAnimationFrame);
+        frames.push(read());
+      }
+      const selectedChipColor = getComputedStyle(chip.element).color;
+      const selectedCheckColor = getComputedStyle(check).color;
+      const colorOk = selectedChipColor.length > 0 && selectedCheckColor === selectedChipColor;
+      let maxDW = 0, worstW = rest.chipW, maxDL = 0, worstL = rest.labelOffset, maxDN = 0;
+      let minIW = Infinity, maxIW = 0, minKW = Infinity, maxKW = 0;
+      for (const f of frames) {
+        const dW = Math.abs(f.chipW - rest.chipW);
+        if (dW > maxDW) { maxDW = dW; worstW = f.chipW; }
+        const dL = Math.abs(f.labelOffset - rest.labelOffset);
+        if (dL > maxDL) { maxDL = dL; worstL = f.labelOffset; }
+        const dN = Math.abs(f.nextEdge - rest.nextEdge);
+        if (dN > maxDN) maxDN = dN;
+        minIW = Math.min(minIW, f.iconW); maxIW = Math.max(maxIW, f.iconW);
+        minKW = Math.min(minKW, f.checkW); maxKW = Math.max(maxKW, f.checkW);
+      }
+      const round2 = (n: number) => Math.round(n * 100) / 100;
+      chip.destroy();
+      neighbor.destroy();
+      stage.replaceChildren();
+      return {
+        engine: engineName,
+        caseName: "forced-colors-swap-ltr",
+        restChipW: round2(rest.chipW),
+        worstChipW: round2(worstW),
+        maxDeltaChipW: round2(maxDW),
+        restLabelOffset: round2(rest.labelOffset),
+        worstLabelOffset: round2(worstL),
+        maxDeltaLabel: round2(maxDL),
+        maxDeltaNextLeft: round2(maxDN),
+        minMaxIconW: `${round2(minIW)}..${round2(maxIW)}`,
+        minMaxCheckW: `${round2(minKW)}..${round2(maxKW)}`,
+        paddingStart: rest.padStart,
+        pass: colorOk && maxDW <= 0.5 && maxDL <= 0.5 && maxDN <= 0.5 && minIW >= 17.5 && maxIW <= 18.5 && minKW >= 17.5 && maxKW <= 18.5 && rest.padStart === "8px",
+      };
+    }, { LOGOS, engineName: engine.name() });
+    summaries.push(forcedSummary);
+    await page.emulateMedia({ forcedColors: "none" });
 
     for (const s of summaries) {
       allSummaries.push(s);
@@ -494,6 +678,7 @@ for (const engine of [chromium, firefox, webkit]) {
       }
     }
     if (!extraChecks.interruptedFinalOk) failures.push(`${engine.name()}: interrupted final state invalid`);
+    if (!extraChecks.setLeadingIconOk) failures.push(`${engine.name()}: setLeadingIcon after creation swap state invalid`);
     if (!extraChecks.noIconGrows) failures.push(`${engine.name()}: chip without leading icon did not animate checkmark width growth`);
     if (!extraChecks.firstRenderStatic) failures.push(`${engine.name()}: first render animated unexpectedly`);
     if (pageErrors.length > 0) failures.push(...pageErrors);
