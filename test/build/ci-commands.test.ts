@@ -35,6 +35,7 @@ const COMMANDS = [
   "menu-pending-keys:check",
   "timepicker-element-motion:check",
   "chip-hit-target:check",
+  "forced-colors-state:check",
   "menu-submenu-state:check",
 ];
 
