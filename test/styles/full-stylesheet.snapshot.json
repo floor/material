@@ -442,7 +442,7 @@
     ".mtrl-chip__checkmark",
     ".mtrl-chip__label",
     ".mtrl-chip__leading-icon",
-    ".mtrl-chip__leading-icon :is(svg,img),.mtrl-chip__trailing-icon :is(svg,img),.mtrl-chip__checkmark svg,.mtrl-chip__remove svg,.mtrl-chip__trailing-action svg",
+    ".mtrl-chip__leading-icon svg,.mtrl-chip__trailing-icon svg,.mtrl-chip__checkmark svg,.mtrl-chip__remove svg,.mtrl-chip__trailing-action svg",
     ".mtrl-chip__leading-icon,.mtrl-chip__checkmark",
     ".mtrl-chip__leading-icon,.mtrl-chip__trailing-icon,.mtrl-chip__checkmark",
     ".mtrl-chip__leading-icon[hidden],.mtrl-chip__trailing-icon[hidden],.mtrl-chip__checkmark[hidden]",

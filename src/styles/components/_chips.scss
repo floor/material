@@ -183,7 +183,7 @@ $container: "#{base.$prefix}-chips";
     &__leading-icon { color: var(--#{base.$prefix}-chip-leading-color); }
     &__trailing-icon { color: var(--#{base.$prefix}-chip-trailing-color); }
     &__checkmark { color: var(--#{base.$prefix}-chip-checkmark-color); }
-    &__leading-icon :is(svg, img), &__trailing-icon :is(svg, img), &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
+    &__leading-icon svg, &__trailing-icon svg, &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
     &--avatar &__leading-icon { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
     &--disabled.#{$component}--avatar &__leading-icon { opacity: 0.38; }
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
