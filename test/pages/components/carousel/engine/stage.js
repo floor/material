@@ -3,15 +3,15 @@ const choice = params.get("build");
 const product = choice === "engine-product";
 const build = product || choice === "next" ? choice : "throw";
 const root = document.querySelector("#host");
-const CSS = document.createElement("link");
-CSS.rel = "stylesheet";
+const sheet = document.createElement("link");
+sheet.rel = "stylesheet";
 const assets = new URL(build === "throw" ? "./builds/throw/" : "../../../../../dist/", location.href);
-CSS.href = new URL("styles.css", assets).href;
+sheet.href = new URL("styles.css", assets).href;
 const styled = new Promise((resolve, reject) => {
-  CSS.addEventListener("load", resolve, { once: true });
-  CSS.addEventListener("error", reject, { once: true });
+  sheet.addEventListener("load", resolve, { once: true });
+  sheet.addEventListener("error", reject, { once: true });
 });
-document.head.append(CSS);
+document.head.append(sheet);
 
 let carousel;
 let scroller;
