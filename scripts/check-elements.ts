@@ -7249,12 +7249,15 @@ try {
       const items = [...(r.shadowRoot?.querySelectorAll('[role="group"]') ?? [])] as HTMLElement[];
       return {
         same: r.component === before,
+        index: r.index,
         titles: items.map((el) => el.querySelector('[class*="carousel__title"]')?.textContent),
         labels: items.map((el) => el.getAttribute("aria-label")),
       };
     });
     assert.deepEqual(updated, {
       same: true,
+      // Beta was current: Gamma takes its place, and stays current as Epsilon goes before it.
+      index: 2,
       titles: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
       // A slide's name says its place and the total too.
       labels: ["Epsilon, 1 of 5", "Alpha, 2 of 5", "Gamma ray, 3 of 5", "Delta, 4 of 5", "Zeta, 5 of 5"],
@@ -7339,11 +7342,12 @@ try {
     const relaid = await page.evaluate(async () => {
       const r = document.getElementById("r") as Carousel;
       const before = r.component;
+      const kept = r.index;
       r.setAttribute("variant", "hero");
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), index: r.index };
+      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), kept: r.index === kept, index: r.index };
     });
-    assert.deepEqual(relaid, { rebuilt: true, hero: true, index: 1 });
+    assert.deepEqual(relaid, { rebuilt: true, hero: true, kept: true, index: 2 });
     check("carousel: variant recreates the carousel and keeps a dirty index");
 
     // Same layout as the factory in light DOM with the full stylesheet.
