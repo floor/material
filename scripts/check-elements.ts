@@ -34,7 +34,7 @@ import { checkButtonIconPosition } from "./check-button-icon-position";
 import { checkSheetVariant } from "./check-sheet-variant-browser";
 import { checkButtonToggle } from "./check-button-toggle";
 import { checkButtonGroupPress } from "./check-button-group-press-browser";
-import { checkButtonGroupFigure } from "./check-button-group-figure";
+import { checkButtonGroupFigure, checkNarrowButtonGroupPress } from "./check-button-group-figure";
 import { checkFormButtonNames } from "./check-form-button-browser";
 import { checkFocusVisibility } from "./check-focus-visibility";
 import { checkMenuConsumerFocus, checkStalledMenuFocus } from "./check-menu-opening-focus";
@@ -5625,6 +5625,7 @@ try {
   await checkButtonGroupPress(page, check);
 
   await checkButtonGroupFigure(page, check);
+  await checkNarrowButtonGroupPress(page, check);
 
   // The rows the roving rule must get right. Read in the same turn as
   // connect, before the browser's own slotchange microtask.
