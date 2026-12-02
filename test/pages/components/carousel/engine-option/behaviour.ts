@@ -967,16 +967,16 @@ const run = async (name: string, page: Page) => {
       assert.deepEqual(faults.slice(0, 3), []);
       assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0])) < 1, `${forth.bands[forth.value]}`);
     });
-    await check(`loop: every slide of ${count} rests as an interior slide of a long native strip, ${side}`, async () => {
-      await mount({ count: 200, rtl, engine: undefined });
+    await check(`loop: every slide of ${count} rests as an interior slide of a long strip with ends, ${side}`, async () => {
+      await mount({ count: 200, rtl });
       await fixture("call", "goTo", 100);
       await page.waitForTimeout(1500);
       await rest();
-      const native = await state();
+      const ends = await state();
       const relative = (now: State, at: number, count: number) => Object.fromEntries(Object.entries(now.bands)
         .filter(([, [from, to]]) => Math.min(to, now.box.width) - Math.max(from, 0) > 0.5)
         .map(([id, band]) => [((Number(id) - at + count + 20) % count) - 20, band]));
-      const wanted = relative(native, 100, 200);
+      const wanted = relative(ends, 100, 200);
       await mount({ count, rtl, loop: true });
       for (const at of [0, 1, 20, count - 2, count - 1]) {
         await fixture("call", "goTo", at);
@@ -984,7 +984,7 @@ const run = async (name: string, page: Page) => {
         const shown = relative(await state(), at, count);
         assert.deepEqual(Object.keys(shown).sort(), Object.keys(wanted).sort(), `slide ${at}`);
         for (const [id, band] of Object.entries(wanted)) for (const edge of [0, 1]) {
-          assert.ok(Math.abs(shown[id]![edge]! - band[edge]!) <= 1, `slide ${at}, ${id}: ${shown[id]} native ${band}`);
+          assert.ok(Math.abs(shown[id]![edge]! - band[edge]!) <= 1, `slide ${at}, ${id}: ${shown[id]} with ends ${band}`);
         }
       }
     });
@@ -1284,63 +1284,42 @@ const run = async (name: string, page: Page) => {
   });
 
   // ── What takes over a movement ────────────────────────────
-  await check("takes over: the first frame of a drag leaps by the pointer's travel since the press, as native's does", async () => {
-    const leaps: number[] = [];
-    for (const engine of [true, false]) {
-      await mount({ variant: "uncontained", ...(engine ? {} : { engine: undefined }) });
-      const { box, bands } = await state();
-      await page.mouse.move(box.x + 400, box.y + 20);
-      await page.mouse.down();
-      for (const at of [2, 7]) await page.mouse.move(box.x + 400 - at, box.y + 20);
-      await page.waitForTimeout(40);
-      leaps.push(bands["1"]![0] - (await state()).bands["1"]![0]);
-      await page.mouse.up();
-      await rest();
-    }
-    console.log(`${name}: the first frame of a drag leaps, engine ${leaps[0]} px, native ${leaps[1]} px, for 7 px of pointer`);
-    assert.ok(Math.abs(leaps[0]! - 7) < 0.6 && Math.abs(leaps[1]! - 7) < 0.6, `${leaps}`);
+  await check("takes over: the first frame of a drag leaps by the pointer's travel since the press", async () => {
+    await mount({ variant: "uncontained" });
+    const { box, bands } = await state();
+    await page.mouse.move(box.x + 400, box.y + 20);
+    await page.mouse.down();
+    for (const at of [2, 7]) await page.mouse.move(box.x + 400 - at, box.y + 20);
+    await page.waitForTimeout(40);
+    const leap = bands["1"]![0] - (await state()).bands["1"]![0];
+    await page.mouse.up();
+    await rest();
+    console.log(`${name}: the first frame of a drag leaps ${leap} px, for 7 px of pointer`);
+    assert.ok(Math.abs(leap - 7) < 0.6, `${leap}`);
   });
-  for (const variant of ["hero", "hero-center", "full-screen"]) await check(`a hard fling in ${variant}: where it lands, beside native's`, async () => {
-    const landed: Record<string, number[]> = { engine: [], native: [] };
+  for (const variant of ["hero", "hero-center", "full-screen"]) await check(`a hard fling in ${variant}: where it lands`, async () => {
+    const landed: Record<string, number[]> = { engine: [] };
     const hands: number[] = [], wanted: number[] = [];
     // A busy page delivers the samples late, and the hand can be under a throw's 400 px/s: again then, at most three times.
-    for (const which of ["engine", "native"]) for (const travel of [60, 160, 260]) for (let stroke = 1; stroke <= (which === "engine" ? 3 : 1); stroke++) {
+    for (const which of ["engine"]) for (const travel of [60, 160, 260]) for (let stroke = 1; stroke <= 3; stroke++) {
       const vertical = variant === "full-screen";
-      await mount({ variant, width: 560, height: 340, initialSlide: 5, ...(variant === "full-screen" ? {} : { itemWidth: 420 }), ...(which === "engine" ? {} : { engine: undefined }) });
+      await mount({ variant, width: 560, height: 340, initialSlide: 5, ...(variant === "full-screen" ? {} : { itemWidth: 420 }) });
       await page.waitForTimeout(150);
       const { box } = await state();
       const [x, y] = [box.x + box.width / 2 + (vertical ? 0 : 130), box.y + (vertical ? box.height - 30 : 20)];
       await strokes([x, y], vertical ? [x, y - travel] : [x - travel, y], 4, 4);
       const hand = await deliveredHand(vertical ? "y" : "x");
       await page.waitForTimeout(1200);
-      if (which === "engine") {
-        console.log(`${name}: ${variant}, ${travel} px, stroke ${stroke}: the hand delivered is ${hand.toFixed(0)} px/s`);
-        if (hand < 400 && stroke < 3) continue;
-        hands.push(hand);
-        // A throw goes one slide. Slower, it is the nearest stop: only 260 px is past half a slide.
-        wanted.push(hand >= 400 || travel === 260 ? 6 : 5);
-      }
+      console.log(`${name}: ${variant}, ${travel} px, stroke ${stroke}: the hand delivered is ${hand.toFixed(0)} px/s`);
+      if (hand < 400 && stroke < 3) continue;
+      hands.push(hand);
+      // A throw goes one slide. Slower, it is the nearest stop: only 260 px is past half a slide.
+      wanted.push(hand >= 400 || travel === 260 ? 6 : 5);
       landed[which]!.push((await state()).value);
       break;
     }
-    console.log(`${name}: ${variant} from slide 5, flung by 60, 160 and 260 px: engine ${landed.engine}, native ${landed.native}`);
+    console.log(`${name}: ${variant} from slide 5, flung by 60, 160 and 260 px: ${landed.engine}`);
     assert.deepEqual(landed.engine, wanted, `${landed.engine}, wanted ${wanted} for hands of ${hands.map((hand) => hand.toFixed(0))} px/s`);
-  });
-  await check("an uncontained release slower than a throw: where it goes, beside native's", async () => {
-    const moved: Record<string, number> = {};
-    for (const which of ["engine", "native"]) {
-      await mount({ variant: "uncontained", count: 60, ...(which === "engine" ? {} : { engine: undefined }) });
-      const [x, y] = await middle();
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      for (let i = 1; i <= 14; i++) { await page.mouse.move(x - i * 4, y); await page.waitForTimeout(8); }
-      const held = (await state()).bands["1"]![0];
-      await page.mouse.up();
-      await page.waitForTimeout(900);
-      moved[which] = held - (await state()).bands["1"]![0];
-    }
-    console.log(`${name}: uncontained after a slow mouse release: engine ${moved.engine!.toFixed(1)} px, native ${moved.native!.toFixed(1)} px`);
-    assert.ok(Math.abs(moved.native!) < 2, "native's mouse drag has no travel of its own");
   });
 
   // ── Every way a press ends ────────────────────────────────
@@ -1645,13 +1624,11 @@ const run = async (name: string, page: Page) => {
     await over(part, [x - 120, y], true);
     assert.equal((await state()).selection, "");
   });
-  await check("ends: a native drag is refused as with native scrolling", async () => {
+  await check("ends: the browser's own drag of a slide's picture or text is refused", async () => {
+    await mount({ media: true });
     const answers: boolean[] = [];
-    for (const engine of [true, false]) {
-      await mount({ media: true, ...(engine ? {} : { engine: undefined }) });
-      for (const part of ["img", "p[draggable]"]) answers.push(await fixture<boolean>("dragstart", part));
-    }
-    assert.deepEqual(answers, [true, true, true, true]);
+    for (const part of ["img", "p[draggable]"]) answers.push(await fixture<boolean>("dragstart", part));
+    assert.deepEqual(answers, [true, true]);
   });
   for (const count of [8, 40, 200]) for (const rtl of [false, true]) await check(`flicks: a mouse's at 45, 60 and 75 degrees throw as one along the strip, ${count} slides ${rtl ? "rtl" : "ltr"}`, async () => {
     for (const speed of [1000, 2500, 8000]) {
@@ -1693,10 +1670,10 @@ const run = async (name: string, page: Page) => {
     await mount({ initialSlide: 2 });
     for (const angle of [60, 75]) assert.deepEqual(await fixture("flick", { speed: 2500, angle, pointerType: "touch" }), [2, 2]);
   });
-  await check("catch: a mouse that stops a moving strip and lifts does not go to the slide under it, beside native's", async () => {
+  await check("catch: a mouse that stops a moving strip and lifts does not go to the slide under it", async () => {
     const rows: Record<string, { under: number; lead: number; rested: number }> = {};
-    for (const which of ["engine", "native"]) {
-      await mount({ count: 200, ...(which === "engine" ? {} : { engine: undefined }) });
+    for (const which of ["engine"]) {
+      await mount({ count: 200 });
       const { box } = await state();
       await page.mouse.move(box.x + 450, box.y + 20);
       await fixture("call", "goTo", 20);
@@ -1837,19 +1814,15 @@ const run = async (name: string, page: Page) => {
       }
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
-    await check("touch: an uncontained release slower than a throw, beside native's", async () => {
+    await check("touch: an uncontained release slower than a throw", async () => {
       const rows: string[] = [];
       for (const gap of [40, 26, 18, 13]) {
-        const moved: Record<string, number> = {};
-        for (const which of ["engine", "native"]) {
-          await mount({ variant: "uncontained", count: 60, ...(which === "engine" ? {} : { engine: undefined }) });
-          const [x, y] = await middle();
-          await touch([x, y], [x - 80, y], 16, gap);
-          const lifted = (await state()).bands["1"]![0];
-          await page.waitForTimeout(1200);
-          moved[which] = lifted - (await state()).bands["1"]![0];
-        }
-        rows.push(`~${Math.round(5000 / gap)} px/s engine ${moved.engine!.toFixed(0)} native ${moved.native!.toFixed(0)}`);
+        await mount({ variant: "uncontained", count: 60 });
+        const [x, y] = await middle();
+        await touch([x, y], [x - 80, y], 16, gap);
+        const lifted = (await state()).bands["1"]![0];
+        await page.waitForTimeout(1200);
+        rows.push(`~${Math.round(5000 / gap)} px/s, ${(lifted - (await state()).bands["1"]![0]).toFixed(0)} px`);
       }
       console.log(`${name}: uncontained after a touch release: ${rows.join("; ")}`);
     });
