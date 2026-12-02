@@ -1846,7 +1846,6 @@
     ".mtrl-slider--vertical .mtrl-slider__handle::before",
     ".mtrl-slider--vertical .mtrl-slider__inset-icon",
     ".mtrl-slider--vertical .mtrl-slider__segment",
-    ".mtrl-slider--vertical .mtrl-slider__ticks",
     ".mtrl-slider--vertical .mtrl-slider__track",
     ".mtrl-slider--vertical .mtrl-slider__value",
     ".mtrl-slider--vertical.mtrl-slider--dragging .mtrl-slider__handle::before,.mtrl-slider--vertical .mtrl-slider__handle:active::before,.mtrl-slider--vertical .mtrl-slider__handle:focus-visible::before,.mtrl-slider--vertical .mtrl-slider__handle--focused::before",
