@@ -2,6 +2,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { JSDOM } from "jsdom";
 import createButton from "../../../src/components/button";
 import createExtendedFab from "../../../src/components/extended-fab";
+import { withText } from "../../../src/core/compose/features/text";
+import { withRipple } from "../../../src/core/compose/features/ripple";
+import type { ElementComponent } from "../../../src/core/compose/component";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 const globals = {
@@ -127,5 +130,28 @@ describe("button mtrl-button--icon symmetry", () => {
     expect(button.element.classList.contains("mtrl-button--icon")).toBe(true);
     button.setIcon("");
     expect(button.element.classList.contains("mtrl-button--icon")).toBe(false);
+  });
+});
+
+describe("custom prefix with library ripple token", () => {
+  test("withText({ prefix: 'brand' }) inserts late text before .mtrl-ripple, matching eager order", () => {
+    const make = (eager: boolean) => {
+      const element = document.createElement("button");
+      const base = {
+        element,
+        componentName: "button",
+        getClass: (n: string) => `brand-${n}`,
+      } as unknown as ElementComponent;
+      const withT = withText({
+        prefix: "brand",
+        componentName: "button",
+        ...(eager ? { text: "Save" } : {}),
+      })(base);
+      const withR = withRipple({ ripple: true })(withT);
+      if (!eager) withR.text.setText("Save");
+      return Array.from(element.children).map((c) => c.className);
+    };
+    expect(make(false)).toEqual(make(true));
+    expect(make(false)).toEqual(["brand-button__text", "mtrl-ripple"]);
   });
 });

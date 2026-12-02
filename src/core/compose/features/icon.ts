@@ -1,6 +1,7 @@
 // src/core/compose/features/icon.ts
 
 import { BaseComponent, ElementComponent } from "../component";
+import { PREFIX as LIB_PREFIX } from "../../config";
 
 import { setHTML } from "../../dom/html";
 /**
@@ -148,7 +149,7 @@ const createIcon = (
         // Insert at the appropriate position
         if (config.iconPosition === "end") {
           const ripple = Array.from(element.children).find((child) =>
-            child.classList.contains(`${PREFIX}-ripple`),
+            child.classList.contains(`${LIB_PREFIX}-ripple`),
           );
           if (ripple) element.insertBefore(iconElement, ripple);
           else element.appendChild(iconElement);

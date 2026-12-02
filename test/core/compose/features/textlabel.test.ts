@@ -16,16 +16,48 @@ describe("withTextLabel", () => {
     };
   });
 
-  test("should not add label if label text is not provided", () => {
-    const config = {
-      prefix: PREFIX,
-      componentName: "checkbox",
-    };
-
-    const enhanced = withTextLabel(config)(component);
-
-    expect(enhanced.label).toBeUndefined();
+  test("keeps late label API without DOM node for checkbox/switch, and returns early for other components", () => {
+    const enhanced = withTextLabel({ prefix: PREFIX, componentName: "checkbox" })(component);
+    expect(enhanced.label).toBeDefined();
+    expect(enhanced.label.getElement()).toBeNull();
     expect(component.element.querySelector("label")).toBeNull();
+
+    enhanced.label.setText("Late Label");
+    const created = component.element.querySelector("label");
+    expect(created).not.toBeNull();
+    expect(created.textContent).toBe("Late Label");
+    expect(enhanced.label.getElement()).toBe(created);
+
+    const sliderComponent = {
+      element: document.createElement("div"),
+      componentName: "slider",
+      getClass: (name) => `${PREFIX}-${name}`,
+    };
+    const enhancedSlider = withTextLabel({ prefix: PREFIX, componentName: "slider" })(sliderComponent as any);
+    expect(enhancedSlider.label).toBeUndefined();
+    expect(sliderComponent.element.querySelector("label")).toBeNull();
+  });
+
+  test("handles prefixes with CSS syntax characters without throwing in content lookup", () => {
+    const prefix = "tenant:x";
+    const root = document.createElement("div");
+    const content = document.createElement("div");
+    content.className = `${prefix}-switch__content`;
+    const helper = document.createElement("div");
+    helper.className = `${prefix}-switch__helper`;
+    content.appendChild(helper);
+    root.appendChild(content);
+
+    const enhanced = withTextLabel({ prefix, componentName: "switch" })({
+      element: root,
+      componentName: "switch",
+      getClass: (name) => `${prefix}-${name}`,
+    } as any);
+
+    expect(() => enhanced.label.setText("Alerts")).not.toThrow();
+    expect(content.firstElementChild?.tagName).toBe("LABEL");
+    expect(content.firstElementChild?.textContent).toBe("Alerts");
+    expect(content.lastElementChild).toBe(helper);
   });
 
   test("should add label element with text if label is provided", () => {

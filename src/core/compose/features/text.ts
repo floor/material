@@ -1,6 +1,7 @@
 // src/core/compose/features/text.ts
 
 import { BaseComponent, ElementComponent } from '../component';
+import { PREFIX as LIB_PREFIX } from '../../config';
 
 /**
  * Text manager interface
@@ -103,7 +104,7 @@ const createText = (element: HTMLElement, config: TextConfig = {}): TextManager 
         // layer so late setText matches eager DOM order without throwing on a
         // detached beforeElement.
         const endIcon = `${PREFIX}-${config.componentName || 'component'}__icon--end`;
-        const ripple = `${PREFIX}-ripple`;
+        const ripple = `${LIB_PREFIX}-ripple`;
         let anchor: Element | null = null;
         for (const child of Array.from(element.children)) {
           if (

@@ -100,9 +100,11 @@ export const withTextLabel =
 
       // Into the component's content/field wrapper where it has one (switch
       // with supporting text, or text field's container), else the root.
-      const contentHost = component.element.querySelector<HTMLElement>(
-        `.${config.prefix}-${config.componentName}__content`,
-      );
+      // Match the literal class token so prefixes containing CSS syntax
+      // characters (e.g. colons) never throw in querySelector.
+      const contentHost = component.element.getElementsByClassName(
+        `${config.prefix}-${config.componentName}__content`,
+      )[0] as HTMLElement | undefined;
       const host = contentHost ?? (component as { field?: HTMLElement }).field ?? component.element;
       if (position === "start" || contentHost) {
         // Insert label as the first child

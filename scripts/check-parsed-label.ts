@@ -13,6 +13,8 @@ import { defineCheckbox } from ${JSON.stringify(resolve("src/elements/checkbox.t
 import { defineSwitch } from ${JSON.stringify(resolve("src/elements/switch.ts"))};
 import createButton from ${JSON.stringify(resolve("src/components/button/index.ts"))};
 import createExtendedFab from ${JSON.stringify(resolve("src/components/extended-fab/index.ts"))};
+import { BUTTON_VARIANTS, BUTTON_SIZES } from ${JSON.stringify(resolve("src/components/button/constants.ts"))};
+import { EXTENDED_FAB_VARIANTS, EXTENDED_FAB_SIZES } from ${JSON.stringify(resolve("src/components/extended-fab/constants.ts"))};
 
 const TAGS = new Set(["m-button", "m-extended-fab", "m-checkbox", "m-switch"]);
 const counts = new WeakMap();
@@ -107,14 +109,41 @@ const visibleText = (node) => {
   return Array.from(node.childNodes, visibleText).join("");
 };
 
-const snapshotEl = (el) => ({
-  tag: el.localName,
-  classes: Array.from(el.classList).sort(),
-  part: el.getAttribute("part"),
-  ariaHidden: el.getAttribute("aria-hidden"),
-  text: el.localName === "slot" ? el.textContent : null,
-  children: Array.from(el.children).map(snapshotEl),
-});
+const snapshotTree = (root) => {
+  const ids = new Map();
+  const normId = (val) => {
+    if (!val) return null;
+    if (!ids.has(val)) ids.set(val, "$id" + ids.size);
+    return ids.get(val);
+  };
+  const normIdList = (val) =>
+    val ? val.trim().split(/\\s+/).map(normId).join(" ") : null;
+  const walk = (el) => {
+    const directText = Array.from(el.childNodes)
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .map((n) => n.textContent ?? "")
+      .join("");
+    const assignedText =
+      el instanceof HTMLSlotElement
+        ? el.assignedNodes({ flatten: true }).map((n) => n.textContent ?? "").join("")
+        : null;
+    return {
+      tag: el.localName,
+      classes: Array.from(el.classList).sort(),
+      part: el.getAttribute("part"),
+      ariaHidden: el.getAttribute("aria-hidden"),
+      ariaLabel: el.getAttribute("aria-label"),
+      ariaLabelledBy: normIdList(el.getAttribute("aria-labelledby")),
+      ariaDescribedBy: normIdList(el.getAttribute("aria-describedby")),
+      id: normId(el.getAttribute("id")),
+      htmlFor: el.localName === "label" ? normId(el.getAttribute("for")) : null,
+      directText,
+      assignedText,
+      children: Array.from(el.children).map(walk),
+    };
+  };
+  return Array.from(root.children).map(walk);
+};
 
 const readHost = (host) => {
   const rec = counts.get(host);
@@ -169,14 +198,19 @@ window.runParsedLabelCase = async () => {
     const diffs = [];
     const syncPartFailures = [];
     const checkPair = (name, eager, late) => {
-      const a = JSON.stringify(Array.from(eager.shadowRoot.children).map(snapshotEl));
-      const b = JSON.stringify(Array.from(late.shadowRoot.children).map(snapshotEl));
+      const a = JSON.stringify(snapshotTree(eager.shadowRoot));
+      const b = JSON.stringify(snapshotTree(late.shadowRoot));
       if (a !== b) diffs.push({ name, eager: a, late: b });
     };
 
+    const buttonVariants = Object.values(BUTTON_VARIANTS);
+    const buttonSizes = Object.values(BUTTON_SIZES);
+    const fabVariants = Object.values(EXTENDED_FAB_VARIANTS);
+    const fabSizes = Object.values(EXTENDED_FAB_SIZES);
+
     for (const iconMode of ["none", "start", "end"]) {
-      for (const variant of ["filled", "tonal", "outlined", "text"]) {
-        for (const size of ["xs", "s", "m"]) {
+      for (const variant of buttonVariants) {
+        for (const size of buttonSizes) {
           const setup = (el) => {
             el.setAttribute("variant", variant);
             el.setAttribute("size", size);
@@ -222,55 +256,118 @@ window.runParsedLabelCase = async () => {
           const fEager = createButton({ ...baseCfg, text: "Save" });
           const fLate = createButton(baseCfg);
           fLate.setText("Save");
-          if (JSON.stringify(snapshotEl(fEager.element)) !== JSON.stringify(snapshotEl(fLate.element))) {
+          const w1 = document.createElement("div"); w1.append(fEager.element);
+          const w2 = document.createElement("div"); w2.append(fLate.element);
+          if (JSON.stringify(snapshotTree(w1)) !== JSON.stringify(snapshotTree(w2))) {
             diffs.push({ name: "factory button " + iconMode + "/" + variant + "/" + size });
           }
           fixture.replaceChildren();
         }
       }
 
-      for (const variant of ["primary", "secondary", "tertiary", "surface"]) {
-        const setup = (el) => {
-          el.setAttribute("variant", variant);
-          if (iconMode !== "none") {
-            el.setAttribute("icon", icon);
-            el.setAttribute("icon-position", iconMode);
+      for (const variant of fabVariants) {
+        for (const size of fabSizes) {
+          const setup = (el) => {
+            el.setAttribute("variant", variant);
+            el.setAttribute("size", size);
+            if (iconMode !== "none") {
+              el.setAttribute("icon", icon);
+              el.setAttribute("icon-position", iconMode);
+            }
+          };
+
+          const eagerText = document.createElement("m-extended-fab");
+          setup(eagerText);
+          eagerText.textContent = "Create";
+          const lateText = document.createElement("m-extended-fab");
+          setup(lateText);
+          fixture.append(eagerText, lateText);
+          lateText.append(document.createTextNode("Create"));
+          await Promise.resolve();
+          await Promise.resolve();
+          checkPair("fab text " + iconMode + "/" + variant + "/" + size, eagerText, lateText);
+
+          const eagerAttr = document.createElement("m-extended-fab");
+          setup(eagerAttr);
+          eagerAttr.setAttribute("label", "Create");
+          const lateAttr = document.createElement("m-extended-fab");
+          setup(lateAttr);
+          fixture.append(eagerAttr, lateAttr);
+          lateAttr.setAttribute("label", "Create");
+          if (!lateAttr.shadowRoot.querySelector("[part~=label]")) {
+            syncPartFailures.push("fab attr " + iconMode + "/" + variant + "/" + size);
           }
-        };
+          checkPair("fab attr " + iconMode + "/" + variant + "/" + size, eagerAttr, lateAttr);
 
-        const eagerText = document.createElement("m-extended-fab");
-        setup(eagerText);
-        eagerText.textContent = "Create";
-        const lateText = document.createElement("m-extended-fab");
-        setup(lateText);
-        fixture.append(eagerText, lateText);
-        lateText.append(document.createTextNode("Create"));
-        await Promise.resolve();
-        await Promise.resolve();
-        checkPair("fab text " + iconMode + "/" + variant, eagerText, lateText);
-
-        const eagerAttr = document.createElement("m-extended-fab");
-        setup(eagerAttr);
-        eagerAttr.setAttribute("label", "Create");
-        const lateAttr = document.createElement("m-extended-fab");
-        setup(lateAttr);
-        fixture.append(eagerAttr, lateAttr);
-        lateAttr.setAttribute("label", "Create");
-        if (!lateAttr.shadowRoot.querySelector("[part~=label]")) {
-          syncPartFailures.push("fab attr " + iconMode + "/" + variant);
+          const baseCfg = { variant, size, ...(iconMode === "none" ? {} : { icon, iconPosition: iconMode }) };
+          const fEager = createExtendedFab({ ...baseCfg, text: "Create" });
+          const fLate = createExtendedFab(baseCfg);
+          fLate.setText("Create");
+          const w1 = document.createElement("div"); w1.append(fEager.element);
+          const w2 = document.createElement("div"); w2.append(fLate.element);
+          if (JSON.stringify(snapshotTree(w1)) !== JSON.stringify(snapshotTree(w2))) {
+            diffs.push({ name: "factory fab " + iconMode + "/" + variant + "/" + size });
+          }
+          fixture.replaceChildren();
         }
-        checkPair("fab attr " + iconMode + "/" + variant, eagerAttr, lateAttr);
-
-        const baseCfg = { variant, ...(iconMode === "none" ? {} : { icon, iconPosition: iconMode }) };
-        const fEager = createExtendedFab({ ...baseCfg, text: "Create" });
-        const fLate = createExtendedFab(baseCfg);
-        fLate.setText("Create");
-        if (JSON.stringify(snapshotEl(fEager.element)) !== JSON.stringify(snapshotEl(fLate.element))) {
-          diffs.push({ name: "factory fab " + iconMode + "/" + variant });
-        }
-        fixture.replaceChildren();
       }
     }
+
+    // Checkbox: label-position start and end
+    for (const pos of ["start", "end"]) {
+      const eagerText = document.createElement("m-checkbox");
+      eagerText.setAttribute("label-position", pos);
+      eagerText.textContent = "Accept";
+      const lateText = document.createElement("m-checkbox");
+      lateText.setAttribute("label-position", pos);
+      fixture.append(eagerText, lateText);
+      lateText.append(document.createTextNode("Accept"));
+      await Promise.resolve();
+      await Promise.resolve();
+      checkPair("checkbox text " + pos, eagerText, lateText);
+
+      const eagerAttr = document.createElement("m-checkbox");
+      eagerAttr.setAttribute("label-position", pos);
+      eagerAttr.setAttribute("label", "Accept");
+      const lateAttr = document.createElement("m-checkbox");
+      lateAttr.setAttribute("label-position", pos);
+      fixture.append(eagerAttr, lateAttr);
+      lateAttr.setAttribute("label", "Accept");
+      if (!lateAttr.shadowRoot.querySelector("[part~=label]")) {
+        syncPartFailures.push("checkbox attr " + pos);
+      }
+      checkPair("checkbox attr " + pos, eagerAttr, lateAttr);
+      fixture.replaceChildren();
+    }
+
+    // Switch: plain and with supporting-text
+    for (const supporting of [false, true]) {
+      const setup = (el) => { if (supporting) el.setAttribute("supporting-text", "Helper"); };
+      const eagerText = document.createElement("m-switch");
+      setup(eagerText);
+      eagerText.textContent = "Notifications";
+      const lateText = document.createElement("m-switch");
+      setup(lateText);
+      fixture.append(eagerText, lateText);
+      lateText.append(document.createTextNode("Notifications"));
+      await Promise.resolve();
+      await Promise.resolve();
+      checkPair("switch text supporting=" + supporting, eagerText, lateText);
+
+      const eagerAttr = document.createElement("m-switch");
+      setup(eagerAttr);
+      eagerAttr.setAttribute("label", "Notifications");
+      const lateAttr = document.createElement("m-switch");
+      setup(lateAttr);
+      fixture.append(eagerAttr, lateAttr);
+      lateAttr.setAttribute("label", "Notifications");
+      if (!lateAttr.shadowRoot.querySelector("[part~=label]")) {
+        syncPartFailures.push("switch attr supporting=" + supporting);
+      }
+      checkPair("switch attr supporting=" + supporting, eagerAttr, lateAttr);
+      fixture.replaceChildren();
+    }
+
     return { diffs, syncPartFailures };
   }
 
@@ -483,7 +580,18 @@ try {
           console.log(
             `${engine} ${mode} ${tag}: n=${rows.length} builds=[${builds}] sameComp=${rows.every((r) => r.sameComponent)} hostStyleReads=[${hostReads}] rippleReads=[${rippleReads}]`,
           );
-          assert(rows.every((r) => r.builds === 1 && r.sameComponent && r.sameControl), `${engine} ${mode} ${tag}: expected 1 build`);
+          const expectedRipple = tag === "m-button" || tag === "m-extended-fab" ? 1 : 0;
+          assert(
+            rows.every(
+              (r) =>
+                r.builds === 1 &&
+                r.sameComponent &&
+                r.sameControl &&
+                r.hostStyleReads === 1 &&
+                r.innerRippleStyleReads === expectedRipple,
+            ),
+            `${engine} ${mode} ${tag}: expected 1 build, 1 host style read, ${expectedRipple} ripple read(s)`,
+          );
         }
       }
 
