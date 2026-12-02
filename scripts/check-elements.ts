@@ -7256,7 +7256,8 @@ try {
     assert.deepEqual(updated, {
       same: true,
       titles: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
-      labels: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
+      // A slide's name says its place and the total too.
+      labels: ["Epsilon, 1 of 5", "Alpha, 2 of 5", "Gamma ray, 3 of 5", "Delta, 4 of 5", "Zeta, 5 of 5"],
     });
     check("carousel: items added, removed, moved and changed update in place");
 
@@ -7384,20 +7385,18 @@ try {
   {
     const host = page.locator("#wheel-carousel");
     const scroller = host.locator('[part="scroller"]');
-    await page.waitForFunction(() => {
-      const el = document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="scroller"]');
-      return el && el.scrollWidth > el.clientWidth;
-    });
+    // The carousel moves its slides itself: once they are in the page, it can.
+    await page.waitForFunction(() => !!document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="item"]'));
     const wheel = () => scroller.evaluate(element => {
       const event = new WheelEvent("wheel", { deltaY: 160, cancelable: true, bubbles: true });
       element.dispatchEvent(event);
       return event.defaultPrevented;
     });
     assert.equal(await wheel(), true, "wheel attribute enables scrolling at creation");
-    // The wheel scroll runs on the carousel's own frames, which Web Animations
-    // cannot see: wait for it to reach its end, then for rest.
-    const scrollLeft = () => scroller.evaluate(el => el.scrollLeft);
-    const scrolled = await settle(page, { until: async () => (await scrollLeft()) > 0, read: scrollLeft });
+    // The wheel moves the strip on the carousel's own frames, which Web
+    // Animations cannot see: wait for the slide it goes to.
+    const current = () => host.evaluate(el => (el as HTMLElement & { index: number }).index);
+    const scrolled = await settle(page, { until: async () => (await current()) > 0, read: current });
     assert((scrolled ?? 0) > 0);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
@@ -7406,9 +7405,9 @@ try {
       return host.component === before;
     }), true, "removing wheel keeps the component");
     await settle(page);
-    const position = await scroller.evaluate(el => el.scrollLeft);
+    const position = await current();
     assert.equal(await wheel(), false, "removing wheel disables interception");
-    assert.equal(await scroller.evaluate(el => el.scrollLeft), position);
+    assert.equal(await current(), position);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
       const before = host.component;
@@ -7416,7 +7415,7 @@ try {
       return host.component === before;
     }), true, "adding wheel keeps the component");
     assert.equal(await wheel(), true, "adding wheel enables interception again");
-    const scrolledAgain = await settle(page, { until: async () => (await scrollLeft()) > position, read: scrollLeft });
+    const scrolledAgain = await settle(page, { until: async () => (await current()) > position, read: current });
     assert((scrolledAgain ?? 0) > position);
     check("carousel: wheel attribute scrolls horizontally and toggles in place");
   }
