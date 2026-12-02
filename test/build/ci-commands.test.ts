@@ -35,6 +35,7 @@ const COMMANDS = [
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-group-coupled:check",
   "forced-colors-edges:check", "forced-colors-state:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
+  "radio-pressed-state:check",
   "ripple-zoom:check",
   "datepicker-menu-buttons:check",
   // On the nightly run only.
