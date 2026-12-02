@@ -178,7 +178,7 @@ for (const size of ["xs", "s"] as const) {
     mount,
     config: { variant: "filled", size },
     parts: [
-      { name: "root", selector: ".mtrl-icon-button" },
+      { name: "root", selector: ".mtrl-icon-button", centredHitHeight: true, centredHitWidth: true },
       { name: "hit area", selector: ".mtrl-icon-button", pseudo: "::after" as const },
     ],
     properties: ["content", "height", "top", "bottom", "insetTop", "insetBottom", "transform"],

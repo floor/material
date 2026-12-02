@@ -12,6 +12,7 @@ type Fixture = {
   lines?: 1 | 2 | 3;
   context?: "block" | "flex";
   leading?: "icon" | "avatar" | "image" | "video";
+  withoutLeading?: boolean;
   trailing?: "icon" | "text" | "control";
   width?: number;
 };
@@ -36,7 +37,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     id: "a", headline: "First", lines, selected, disabled,
     overline: lines === 3 ? "Overline" : undefined,
     supportingText: lines >= 2 ? "Description" : undefined,
-    leading: selection === "listbox" ? undefined : { type: leadingType, content: { icon, avatar: "<span>A</span>", image: thumbnail, video }[leadingType] },
+    leading: selection === "listbox" || config.withoutLeading
+      ? undefined
+      : { type: leadingType, content: { icon, avatar: "<span>A</span>", image: thumbnail, video }[leadingType] },
     trailing: { type: trailingType, content: { icon, text: "3 min", control: checkbox }[trailingType] },
   };
   const create = mtrl.createList as unknown as (config: ListConfig<ListItem>) => ListComponent<ListItem>;
@@ -85,6 +88,7 @@ const allParts: Part[] = [
 ];
 
 const cases: Case[] = [];
+const noLeadingCase = "standard/no-leading";
 type PartSelection = { media?: boolean };
 const add = (id: string, config: Fixture, state: State = "rest", scheme: "light" | "dark" = "light", density = 0, {media}: PartSelection = {}) => {
   const action = config.selection === "listbox" ? firstRow : defaultAction;
@@ -130,6 +134,7 @@ for (const variant of ["standard","segmented"] as const) {
   add(`${variant}/video-tall`, {...base,leading:"video"}, "rest","light",0,{media:true});
   add(`${variant}/listbox/focus`, {...base,selection:"listbox"}, "focus");
 }
+add(noLeadingCase, { variant: "standard", direction: "ltr", selection: "single", lines: 1, withoutLeading: true });
 
 const engine = fixtureEngine();
 const selectedCases = selectFixtureCases(cases);
@@ -140,7 +145,10 @@ harness.page.on("pageerror", error => errors.push(error.message));
 try {
   const rows = await harness.measure(selectedCases);
   for (const row of rows) {
-    for (const name of ["list","row","action","headline",row.id.includes("/listbox/") ? "radio" : "leading","trailing"]) {
+    const required = ["list", "row", "action", "headline", "trailing"];
+    if (row.id === noLeadingCase) assert.ok(!row.parts.leading, `${row.id} unexpectedly has leading content`);
+    else required.push(row.id.includes("/listbox/") ? "radio" : "leading");
+    for (const name of required) {
       const part = row.parts[name];
       assert.ok(part && part.rect.width > 0 && part.rect.height > 0, `${row.id} missing ${name}`);
     }
