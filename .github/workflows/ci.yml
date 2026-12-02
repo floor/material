@@ -204,6 +204,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.2"
@@ -236,6 +238,8 @@ jobs:
           exit $failed
       - name: Package name
         run: bun run name:check
+      - name: Matrix provenance
+        run: bun run matrix:provenance
 
   tests:
     needs: changes
@@ -464,6 +468,9 @@ jobs:
       - name: Combined stylesheet pins on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run combined-stylesheet-pins:check
+      - name: Matrix provenance on a release candidate
+        if: steps.release.outputs.candidate == 'true'
+        run: bun run matrix:provenance
       - name: Check for a size report
         id: size-report
         if: always()

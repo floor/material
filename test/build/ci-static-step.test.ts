@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SCRIPTS = ["ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check"];
-interface Step { run?: string }
+interface Step { name?: string; run?: string; uses?: string; with?: { "fetch-depth"?: number } }
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as { jobs: { static: { steps: Step[] } } };
 const step = workflow.jobs.static.steps.find(candidate => candidate.run?.includes("for script in"));
@@ -38,6 +38,14 @@ source "${join(directory, "step.sh")}"
 };
 
 describe("CI's static step", () => {
+  test("requires matrix provenance on pull requests", () => {
+    const checkout = workflow.jobs.static.steps.find(candidate => candidate.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    expect(workflow.jobs.static.steps.find(candidate => candidate.name === "Matrix provenance")).toEqual({
+      name: "Matrix provenance", run: "bun run matrix:provenance",
+    });
+  });
+
   test("runs the six static checks", () => {
     expect(step).toBeDefined();
     expect(step!.run).toContain(`for script in ${SCRIPTS.join(" ")}; do`);

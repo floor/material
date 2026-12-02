@@ -8,14 +8,14 @@ import { GROUPS } from "../../scripts/ci-checks";
 // to this list in the same change.
 const COMMANDS = [
   // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check",
+  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
   "bun test",
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
   "adapters:size", "size:report",
   // on a release candidate only
-  "combined-stylesheet-pins:check",
+  "combined-stylesheet-pins:check", "matrix:provenance",
   // the catalogue identity gate builds the merge base beside this tree, so
   // `build` runs a second time there (the step no-ops before it reaches the
   // build when no catalogue input changed)
@@ -135,6 +135,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     };
     const stepFilters: Record<string, string> = {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
+      "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
@@ -303,6 +304,18 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const size = pack.steps.findIndex(step => step.run === "bun run size:report");
     expect(pins).toBeGreaterThan(size);
     expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
+    expect(pack.steps.find(step => step.name === "Matrix provenance on a release candidate")).toEqual({
+      name: "Matrix provenance on a release candidate", if: "steps.release.outputs.candidate == 'true'", run: "bun run matrix:provenance",
+    });
+  });
+
+  test("requires matrix provenance before packing the tarball to publish", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const steps = release.jobs.verify.steps;
+    const provenance = steps.findIndex(step => step.name === "Matrix provenance");
+    expect(provenance).toBeGreaterThanOrEqual(0);
+    expect(steps[provenance]).toEqual({ name: "Matrix provenance", run: "bun run matrix:provenance" });
+    expect(steps.findIndex(step => step.name === "Pack the tarball")).toBeGreaterThan(provenance);
   });
 
   // The full-ci label is read from the event of a run. Adding it starts no
