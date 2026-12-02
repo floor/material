@@ -1,6 +1,7 @@
 # Standalone heap budget check against the built package (`dist/`).
-# Runs nightly first for one week to observe CI runner noise before
-# gating pull requests that touch `src/`.
+# GitHub Actions `schedule` triggers only on the default branch (`main`), so
+# the nightly observation week starts once this workflow reaches `main`
+# (and `workflow_dispatch` can run it on `next` or any branch before then).
 name: Heap budgets
 
 on:
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
