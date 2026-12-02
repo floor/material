@@ -131,13 +131,6 @@ export const getApiConfig = (comp: ProgressApiHost) => {
               comp.state.max
             );
           }
-          // Trigger animation through canvas component
-          if (typeof comp.setValue === "function") {
-            comp.setValue(clampedValue);
-          } else if (comp.draw) {
-            // Fallback to immediate redraw if setValue is not available
-            comp.draw();
-          }
         }
       },
       getMax: () => comp.state.max,
