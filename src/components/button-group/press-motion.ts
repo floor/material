@@ -1,6 +1,7 @@
 import { effectiveZoom } from "../../core/dom/zoom";
 import { shadowHost } from "../../core/dom/shadow-host";
-import { BUTTON_GROUP_COMPRESSION_LIMIT } from "./constants";
+import { ICON_BUTTON_WIDTHS } from "../icon-button/constants";
+import { BUTTON_GROUP_CLASSES, BUTTON_GROUP_COMPRESSION_LIMIT } from "./constants";
 
 type Displacement = { width: number; left: number; right: number };
 type Neutral = Displacement & { iconRoom: number };
@@ -47,6 +48,10 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   const view = document.defaultView;
   const pointers = new Map<number, number>();
   const pressing = `${prefix}-button-group--pressing`;
+  const widthClasses = [
+    `${prefix}-${BUTTON_GROUP_CLASSES.WIDTH}`,
+    ...Object.values(ICON_BUTTON_WIDTHS).map(width => `${prefix}-icon-button--${width}`),
+  ];
   let neutral: Neutral[] = [];
   let motion: Motion | undefined;
   let resize: ResizeObserver | undefined;
@@ -157,20 +162,26 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
       for (const box of boxes.keys()) resize.observe(box);
     }
     const content = `.${prefix}-button__text, .${prefix}-button__icon, .${prefix}-icon-button__icon`;
-    const touchesContent = ({ target, type, attributeName, addedNodes, removedNodes }: MutationRecord) => {
+    const touchesGeometry = ({ target, type, attributeName, oldValue, addedNodes, removedNodes }: MutationRecord) => {
       if (target === group) return true;
-      if (attributeName === "class") return false;
-      if (type === "attributes" && buttons.includes(target as HTMLElement)) return true;
+      const button = target as HTMLElement;
+      if (attributeName === "class") {
+        if (!buttons.includes(button)) return false;
+        // Item width changes invalidate the measured boxes. Press and focus classes do not.
+        const previous = oldValue?.split(/\s+/);
+        return widthClasses.some(name => button.classList.contains(name) !== (previous?.includes(name) ?? false));
+      }
+      if (type === "attributes" && buttons.includes(button)) return true;
       const element = target.nodeType === 1 ? target as Element : target.parentElement;
       return !!element?.closest(content) || [...addedNodes, ...removedNodes].some(node =>
         node.nodeType === 1 && (node as Element).matches(content));
     };
     mutation = new view!.MutationObserver(records => {
-      if (records.some(touchesContent)) cancel();
+      if (records.some(touchesGeometry)) cancel();
     });
     mutation.observe(group, {
       subtree: true, childList: true, characterData: true,
-      attributes: true, attributeFilter: ["class", "style", "dir", "disabled", "data-density", "data-variant"],
+      attributes: true, attributeOldValue: true, attributeFilter: ["class", "style", "dir", "disabled", "data-density", "data-variant"],
     });
     document.fonts?.addEventListener("loading", cancel);
     document.fonts?.addEventListener("loadingdone", cancel);

@@ -75,6 +75,43 @@ scenario(states, {
   }).join(" / "),
 });
 
+const itemVariants = section(main, "Item variants and widths");
+itemVariants.id = "item-variants-and-widths";
+let narrowGroup;
+scenario(itemVariants, {
+  title: "Narrow icon buttons share the press",
+  lookFor: "Hold Get started, then hold either icon. Watch the widths below the group.",
+  expected: "The tonal icons rest at 104 × 136 px. A held button widens as its neighbors narrow, and the resting widths return on release.",
+  mount: (body) => {
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+    narrowGroup = document.createElement("m-button-group");
+    narrowGroup.setAttribute("kind", "standard");
+    narrowGroup.setAttribute("size", "xl");
+    narrowGroup.setAttribute("variant", "tonal");
+    narrowGroup.setAttribute("aria-label", "Welcome actions");
+    for (const name of ["Accessibility", "Get started", "Language"]) {
+      const item = document.createElement("m-button-group-item");
+      if (name === "Get started") {
+        item.textContent = name;
+        item.setAttribute("variant", "filled");
+      } else {
+        item.setAttribute("icon", icon);
+        item.setAttribute("aria-label", name);
+        item.setAttribute("width", "narrow");
+      }
+      narrowGroup.append(item);
+    }
+    body.append(narrowGroup);
+  },
+  measure: () => {
+    const buttons = narrowGroup.shadowRoot?.querySelectorAll("button");
+    return [...(buttons ?? [])].map(button => {
+      const { width, height } = button.getBoundingClientRect();
+      return `${button.getAttribute("aria-label") || button.textContent.trim()} ${width.toFixed(1)} × ${height.toFixed(1)} px`;
+    }).join(" · ");
+  },
+});
+
 const interaction = section(main, "Interaction");
 let rapidPress;
 scenario(interaction, {
