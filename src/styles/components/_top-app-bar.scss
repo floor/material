@@ -11,7 +11,7 @@ $component: '#{base.$prefix}-top-app-bar';
 $icon-button: '#{base.$prefix}-icon-button';
 $small-icon: '.#{$icon-button}:not(.#{$icon-button}--xs, .#{$icon-button}--m, .#{$icon-button}--l, .#{$icon-button}--xl, .#{$icon-button}--narrow, .#{$icon-button}--wide)';
 $slotted-small-icon: '[data-mtrl-icon-button]:is(:not([size]), [size="s"]):is(:not([width]), [width="default"])';
-$bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
+$bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
 
 .#{$component} {
@@ -278,8 +278,10 @@ $bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
       --#{base.$prefix}-app-bar-icon-button-size: 48px;
     }
 
-    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-icon},
-    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-icon}) {
+    // Chromium rejects :has() inside ::slotted(), which invalidates every
+    // selector in the list. The element marks its native SVG buttons instead.
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-button}:has(> svg),
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-button}[data-mtrl-app-bar-bare-icon]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
