@@ -35,6 +35,8 @@ interface Shape {
   lineWidth: number;
   /** for a line: [x0, x1]; for an arc: [from, sweep]; for a dot: [x, y] */
   at: [number, number];
+  /** for a line: the points it passes through */
+  points?: [number, number][];
 }
 const recordings = new WeakMap<HTMLCanvasElement, Shape[]>();
 
@@ -62,7 +64,7 @@ dom.window.HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasEl
       if (arc) shapes.push({ kind: 'arc', color: state.strokeStyle, lineWidth: state.lineWidth, at: arc });
       else if (points.length) {
         const xs = points.map((p) => p[0]);
-        shapes.push({ kind: 'line', color: state.strokeStyle, lineWidth: state.lineWidth, at: [Math.min(...xs), Math.max(...xs)] });
+        shapes.push({ kind: 'line', color: state.strokeStyle, lineWidth: state.lineWidth, at: [Math.min(...xs), Math.max(...xs)], points });
       }
     },
     fill() {
@@ -298,6 +300,44 @@ describe('progress', () => {
     const drawn = shapes(progress);
     expect(drawn.filter((s) => s.kind === 'arc').length).toBe(1); // the flat track
     expect(drawn.filter((s) => s.kind === 'line').length).toBe(1); // the waved arc
+  });
+
+  /** The M3 site's wave: a sine raised to the 0.8 power */
+  const shaped = (s: number, power = 0.8): number => Math.sign(s) * Math.abs(s) ** power;
+
+  test('linear: the wave is a sine raised to the 0.8 power, rounder at the crest', () => {
+    frames = [];
+    sized(null, 400);
+    const progress = createProgress({ shape: 'wavy', indeterminate: true });
+    document.body.append(progress.element);
+    flush(1000);
+    flush(1800);
+    // The track is two points; the waved bars are many
+    const bars = shapes(progress).filter((s) => (s.points?.length ?? 0) > 2);
+    progress.destroy();
+    frames = [];
+    const points = bars.reduce((m, s) => (s.at[1] - s.at[0] > m.at[1] - m.at[0] ? s : m)).points!;
+    expect(points.length).toBeGreaterThan(50);
+    // 800ms into the 20px indeterminate wave, its phase is 16px
+    for (const [x, y] of points) {
+      expect(y).toBeCloseTo(5 + 3 * shaped(Math.sin((2 * Math.PI * (x - 16)) / 20)), 6);
+    }
+  });
+
+  test('circular: the arc\'s wave is a sine raised to the 0.8 power too', () => {
+    // 100ms into the 18px wave of a 48px circle, the arc's start sits a tenth
+    // of a wavelength off the centre line: sin is 0.588 there, 0.653 shaped
+    frames = [];
+    const progress = createProgress({ variant: 'circular', shape: 'wavy', indeterminate: true });
+    flush(1000);
+    flush(1100);
+    const arc = shapes(progress).find((s) => s.kind === 'line')!;
+    progress.destroy();
+    frames = [];
+    const [x, y] = arc.points![0]!;
+    const amplitude = 1.92;
+    const radius = 24 - 2 - amplitude;
+    expect(Math.abs(Math.hypot(x - 24, y - 24) - radius)).toBeCloseTo(amplitude * Math.sin(0.2 * Math.PI) ** 0.8, 4);
   });
 
   test('values are clamped, reported and announced', () => {
