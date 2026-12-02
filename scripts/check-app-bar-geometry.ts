@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import * as sass from "sass";
 import type * as Material from "../src";
+import { settle } from "./browser-settle";
 
 const root = resolve(import.meta.dir, "..");
 const compile = (entry: string) => sass.compileString(`@use "${entry}";`, {
@@ -161,6 +163,76 @@ try {
     assert.deepEqual(row.result, row.wide ? wide : desired, JSON.stringify(row));
   }
   console.log(`${engine.name()}: app bar geometry matches in all ${rows.length} cases`);
+
+  const pictures = process.argv.find(arg => arg.startsWith("--pictures="))?.slice("--pictures=".length);
+  if (pictures) await mkdir(pictures, { recursive: true });
+  const failures: string[] = [];
+  for (const viewport of [880, 480]) {
+    await page.setViewportSize({ width: viewport, height: 600 });
+    for (const form of ["factory", "element"] as const) {
+      await page.evaluate(form => {
+        document.documentElement.dir = "ltr";
+        const leading = document.createElement("button");
+        leading.type = "button";
+        leading.setAttribute("aria-label", "Back");
+        // Give the fixture the same target in both engines so this measures the wrapper gap.
+        leading.style.cssText = "display:inline-grid;place-items:center;width:48px;height:48px;margin:0;padding:0;";
+        leading.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20z"/></svg>';
+        if (form === "factory") {
+          const { createAppBar } = (window as unknown as {
+            appBarGeometry: Pick<typeof Material, "createAppBar">;
+          }).appBarGeometry;
+          const bar = createAppBar({ title: "Trips", scrollable: false });
+          bar.addLeadingElement(leading);
+          document.body.replaceChildren(bar.element);
+        } else {
+          const host = document.createElement("m-app-bar");
+          host.setAttribute("headline", "Trips");
+          host.setAttribute("no-scroll", "");
+          leading.slot = "leading";
+          host.append(leading);
+          document.body.replaceChildren(host);
+        }
+      }, form);
+
+      for (const [phase, dir] of [["initial", "ltr"], ["switched", "rtl"], ["restored", "ltr"]] as const) {
+        await page.evaluate(dir => { document.documentElement.dir = dir; }, dir);
+        await settle(page);
+        const reading = await page.evaluate(() => {
+          const host = document.querySelector("m-app-bar");
+          const bar = (host?.shadowRoot ?? document).querySelector(".mtrl-top-app-bar")!;
+          const button = document.querySelector<HTMLButtonElement>('button[aria-label="Back"]')!;
+          const glyph = button.querySelector("svg")!;
+          const wrapper = getComputedStyle(bar.querySelector(".mtrl-top-app-bar__leading")!);
+          const outer = bar.getBoundingClientRect();
+          const target = button.getBoundingClientRect();
+          const glyphBox = glyph.getBoundingClientRect();
+          const rtl = getComputedStyle(bar).direction === "rtl";
+          const start = (box: DOMRect) => rtl ? outer.right - box.right : box.left - outer.left;
+          return {
+            dir: rtl ? "rtl" : "ltr",
+            target: start(target),
+            glyph: start(glyphBox),
+            size: [target.width, target.height],
+            margin: [wrapper.marginLeft, wrapper.marginRight],
+          };
+        });
+        if (pictures && form === "element") {
+          await page.locator("m-app-bar .mtrl-top-app-bar").screenshot({
+            path: resolve(pictures, `${engine.name()}-${viewport}-${phase}.png`),
+          });
+        }
+        const label = `${engine.name()} live direction ${viewport}px ${form} ${phase}`;
+        console.log(`${label}: ${JSON.stringify(reading)}`);
+        if (reading.dir !== dir || reading.target !== 4 || reading.glyph !== 16 || reading.size.some(size => size !== 48)) {
+          failures.push(`${label}: expected ${dir}, 4px target inset, 16px glyph inset and a 48 × 48px target`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, [], "Live direction switch geometry");
+  console.log(`${engine.name()}: bare leading buttons keep their insets through live direction switches.`);
+
 } finally {
   await browser.close();
 }

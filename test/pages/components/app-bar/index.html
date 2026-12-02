@@ -143,6 +143,39 @@ for (const [base, rich] of [["medium", false], ["large", true]]) {
     measure: () => `Baseline ${heightOf(original) ?? "…"} px · flexible ${heightOf(expressive) ?? "…"} px`,
   });
 }
+
+const interaction = section(main, "Interaction");
+let liveBar, liveButton;
+scenario(interaction, {
+  title: "Bare leading action when direction changes",
+  lookFor: "Use the RTL switch, then switch back. Compare the Back button and its icon with the leading edge each time.",
+  expected: "The 48 × 48 px target starts 4 px in, and the icon starts 16 px in.",
+  mount(body) {
+    const frame = document.createElement("div");
+    frame.style.cssText = "position:relative;height:64px;max-inline-size:360px;";
+    liveBar = document.createElement("m-app-bar");
+    liveBar.setAttribute("headline", "Trips");
+    liveBar.setAttribute("no-scroll", "");
+    liveButton = document.createElement("button");
+    liveButton.type = "button";
+    liveButton.slot = "leading";
+    liveButton.setAttribute("aria-label", "Back");
+    // A fixed-size fixture isolates the wrapper's spacing from button sizing.
+    liveButton.style.cssText = "display:inline-grid;place-items:center;width:48px;height:48px;margin:0;padding:0;";
+    liveButton.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20z"/></svg>';
+    liveBar.append(liveButton);
+    frame.append(liveBar);
+    body.append(frame);
+  },
+  measure() {
+    const bar = liveBar.shadowRoot?.querySelector(".mtrl-top-app-bar");
+    if (!bar) return "Waiting for the app bar";
+    const glyph = liveButton.querySelector("svg");
+    const { width, height } = liveButton.getBoundingClientRect();
+    const dir = getComputedStyle(bar).direction.toUpperCase();
+    return `${dir} · ${width} × ${height} px target · ${inset(bar, liveButton)} px target inset · ${inset(bar, glyph)} px icon inset`;
+  },
+});
 </script>
 </body>
 </html>
