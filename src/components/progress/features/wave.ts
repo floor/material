@@ -7,6 +7,8 @@
 // read, each keeps its default, and the wave is drawn as it would be without
 // them.
 
+import { PREFIX } from "../../../core/config";
+
 /** The wave as set by custom properties; null keeps the default */
 export interface WaveTokens {
   /** Determinate wavelength in px (`--mtrl-progress-wave-wavelength`) */
@@ -52,12 +54,11 @@ const nonNegative = (value: number | null): number | null =>
 /**
  * Reads the wave's custom properties on an element.
  * @param element - the indicator's element
- * @param name - the component's class name, `mtrl-progress` by default
  */
-export const readWaveTokens = (element: Element, name: string): WaveTokens => {
+export const readWaveTokens = (element: Element): WaveTokens => {
   const style = element.ownerDocument?.defaultView?.getComputedStyle?.(element);
   if (!style) return NO_WAVE_TOKENS;
-  const get = (token: string): string => style.getPropertyValue(`--${name}-wave-${token}`);
+  const get = (token: string): string => style.getPropertyValue(`--${PREFIX}-progress-wave-${token}`);
   return {
     wavelength: positive(length(get("wavelength"))),
     indeterminateWavelength: positive(length(get("indeterminate-wavelength"))),

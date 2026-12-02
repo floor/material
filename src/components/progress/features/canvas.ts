@@ -156,7 +156,6 @@ export const withCanvas =
 
     // The wave's custom properties, read with the colours: once the element
     // is in a document, then on a theme change or a move, never per frame
-    const tokenName = component.getClass(PROGRESS_CLASSES.CONTAINER);
     let waveTokens: WaveTokens = NO_WAVE_TOKENS;
     let waveTokensRead = false;
     /** Reads them again; true when they changed */
@@ -164,7 +163,7 @@ export const withCanvas =
       if (!component.element.isConnected) return false;
       let next: WaveTokens;
       try {
-        next = readWaveTokens(component.element, tokenName);
+        next = readWaveTokens(component.element);
       } catch {
         return false; // No document to read from: the defaults stand
       }
