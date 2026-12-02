@@ -52,6 +52,7 @@ const bottomDp = new RegExp(String.raw`^PaddingValues\(\s*bottom\s*=\s*(${kotlin
 const avatarStartDp = new RegExp(String.raw`^if \(hasAvatar \|\| !hasLeadingIcon\) (${kotlinDp}) else ${kotlinDp}$`);
 const dialogDefaultDp = new RegExp(String.raw`^if \(shouldUsePrecisionPointerComponentSizing\.value\) ${kotlinDp} else (${kotlinDp})$`);
 const interactiveSizeDp = new RegExp(String.raw`^\s*staticCompositionLocalOf\s*\{\s*(${kotlinDp})\s*\}\s*$`);
+const sliderCornerFormula = "if (trackCornerSize == Dp.Unspecified) { if (orientation == Vertical) { size.width / 2 } else { size.height / 2 } } else { trackCornerSize.toPx() }";
 const dialogDpSymbols = new Set([
   "DialogMinWidth", "DialogMaxWidth", "dialogPaddingValue", "textPaddingValue", "TitlePadding", "ButtonsMainAxisSpacing",
 ]);
@@ -200,6 +201,18 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
         else if (!cited.includes(symbol)) problems.push({ row: row.id, problem: `${file}:${line} does not contain ${symbol}` });
         else {
           coverage.source += 1;
+          if (file === "Slider.kt" && symbol === "cornerSize" && row.id === "slider/track-outer-radius/xs") {
+            const formula = lines.slice(line, line + 9).join(" ").trim().replace(/\s+/g, " ");
+            const height = directDp.exec(lookup.get("SliderTokens.InactiveTrackHeight")?.raw ?? "")?.[1];
+            if (formula !== sliderCornerFormula || height === undefined) {
+              problems.push({ row: row.id, problem: `${file}:${line} has no verified half-height radius from SliderTokens.InactiveTrackHeight` });
+            } else {
+              const expected = `${Number.parseFloat(height) / 2}dp`;
+              if (value !== null && normalise(value) === expected) coverage.sourceValues += 1;
+              else problems.push({ row: row.id, problem: `${file}:${line} gives ${symbol} as ${expected}, not ${value}` });
+            }
+            continue;
+          }
           if (file === "InteractiveComponentSize.kt" && symbol === "LocalMinimumInteractiveComponentSize" &&
               row.id.startsWith("icon-button/hit-target-")) {
             const raw = interactiveSizeDp.exec(lines.slice(line, line + 3).join("\n"))?.[1];
