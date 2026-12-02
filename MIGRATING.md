@@ -4,6 +4,16 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
+## Changes in 3.17.0
+
+### Carousel
+
+The carousel moves its slides itself, and native scrolling is removed.
+
+- `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is.
+- Find in page and printing reach the slides in the page alone.
+- Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+
 ## FAB placement in 3.3.0
 
 FAB and extended FAB now accept `placement` in their factory configuration and on `<m-fab>` / `<m-extended-fab>`. Their framework adapters accept the same prop. The FAB menu already uses this name and keeps its existing `none`, `bottom-start` and `bottom-end` values.
