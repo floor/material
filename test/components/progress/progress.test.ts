@@ -215,9 +215,10 @@ describe('progress', () => {
       expect(wavy.canvas.style.width).toBe('48px');
       expect(wavy.canvas.height).toBe(48);
 
+      // An 8px track keeps the 3px wave: 14px, as Compose's thick sample
       const thick = createProgress({ thickness: 'thick', shape: 'wavy' });
-      expect(thick.canvas.style.height).toBe('20px');
-      expect(thick.canvas.height).toBe(20);
+      expect(thick.canvas.style.height).toBe('14px');
+      expect(thick.canvas.height).toBe(14);
     } finally {
       dom.window.HTMLCanvasElement.prototype.getContext = original;
       sized(null, 200);
@@ -334,6 +335,24 @@ describe('progress', () => {
     expect(points.some(([, y]) => Math.abs(y - 5) < 1e-9)).toBe(true);
   });
 
+  test('linear: a thick bar keeps the 3px wave and its wavelength', () => {
+    // Compose's thick sample: an 8dp stroke in a 14dp container, (14 - 8) / 2 = 3dp
+    frames = [];
+    sized(null, 400);
+    const progress = createProgress({ shape: 'wavy', thickness: 'thick', indeterminate: true });
+    document.body.append(progress.element);
+    flush(1000);
+    flush(1800);
+    expect(progress.canvas.style.height).toBe('14px');
+    const bars = shapes(progress).filter((s) => (s.points?.length ?? 0) > 2);
+    progress.destroy();
+    frames = [];
+    const points = bars.reduce((m, s) => (s.at[1] - s.at[0] > m.at[1] - m.at[0] ? s : m)).points!;
+    for (const [x, y] of points) {
+      expect(y).toBeCloseTo(7 + 3 * shaped(Math.sin((2 * Math.PI * (x + 16)) / 20)), 6);
+    }
+  });
+
   test('linear: the wave travels toward the start, one wavelength a second', () => {
     // Where the lower crests are, modulo the 20px wavelength
     const crests = (time: number): number[] => [
@@ -440,7 +459,7 @@ describe('progress', () => {
     expect(progress.canvas.style.height).toBe('8px');
     progress.setShape('wavy');
     expect(progress.getShape()).toBe('wavy');
-    expect(progress.canvas.style.height).toBe('20px'); // 8 + 2 * 6
+    expect(progress.canvas.style.height).toBe('14px'); // 8 + 2 * 3
     progress.setShape('flat');
     expect(progress.canvas.style.height).toBe('8px');
   });
