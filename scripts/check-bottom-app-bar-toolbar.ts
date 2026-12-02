@@ -95,10 +95,11 @@ try {
   // not ride along in either root graph and must exist in its opt-in graph.
   // The legacy entry includes shared direction and location tracking and touch handling.
   // Keep its measured bundle size pinned separately from the opt-in entry.
+  // Updating the shared touch state in place measured 13,161 raw bytes.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 13_148, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_161, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
