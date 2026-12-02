@@ -118,12 +118,16 @@ export const PROGRESS_WAVE = {
     INDETERMINATE_WAVELENGTH: 20,
     /** ActiveWaveAmplitude */
     AMPLITUDE: 3,
+    /** Wave shape power (lower = rounder peaks, higher = sharper) */
+    POWER: 0.8,
   },
   CIRCULAR: {
     /** ActiveWaveWavelength */
     WAVELENGTH: 15,
     /** ActiveWaveAmplitude */
     AMPLITUDE: 1.6,
+    /** Wave shape power (lower = rounder peaks, higher = sharper) */
+    POWER: 0.8,
   },
   /** The wave travels one wavelength per second (WavyProgressIndicatorDefaults) */
   SPEED: 1,

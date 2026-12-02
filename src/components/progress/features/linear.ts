@@ -9,7 +9,7 @@
 
 import { CanvasContext } from "./canvas";
 import { ProgressColors } from "./colors";
-import { linearIndeterminateFrame } from "./motion";
+import { linearIndeterminateFrame, shapeWave } from "./motion";
 import { PROGRESS_MEASUREMENTS, PROGRESS_WAVE } from "../constants";
 
 /** What a frame of the linear indicator needs */
@@ -34,7 +34,8 @@ export interface LinearFrame {
 
 /**
  * A bar between two fractions of the width. Round caps are kept inside the
- * canvas, as Compose does, so the ends are not clipped.
+ * canvas, as Compose does, so the ends are not clipped. The wave is a sine
+ * raised to the shape power, the M3 site's wave.
  */
 const drawBar = (
   ctx: CanvasRenderingContext2D,
@@ -45,7 +46,7 @@ const drawBar = (
   to: number,
   color: string,
   rtl: boolean,
-  wave?: { amplitude: number; wavelength: number; phase: number }
+  wave?: { amplitude: number; wavelength: number; phase: number; power: number }
 ): void => {
   const start = Math.min(from, to);
   const end = Math.max(from, to);
@@ -75,15 +76,16 @@ const drawBar = (
 
   const left = Math.min(x0, x1);
   const right = Math.max(x0, x1);
+  const yAt = (x: number): number =>
+    centerY +
+    wave.amplitude *
+      shapeWave(Math.sin((2 * Math.PI * (x - wave.phase)) / wave.wavelength), wave.power);
   const step = Math.max(1, wave.wavelength / 24);
   for (let x = left; x <= right; x += step) {
-    const y = centerY + wave.amplitude * Math.sin((2 * Math.PI * (x - wave.phase)) / wave.wavelength);
-    if (x === left) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+    if (x === left) ctx.moveTo(x, yAt(x));
+    else ctx.lineTo(x, yAt(x));
   }
-  const endY =
-    centerY + wave.amplitude * Math.sin((2 * Math.PI * (right - wave.phase)) / wave.wavelength);
-  ctx.lineTo(right, endY);
+  ctx.lineTo(right, yAt(right));
   ctx.stroke();
 };
 
@@ -135,6 +137,7 @@ export const drawLinearProgress = (
           amplitude: waveAmplitude,
           wavelength,
           phase: ((frame.time / 1000) * PROGRESS_WAVE.SPEED * wavelength) % wavelength,
+          power: PROGRESS_WAVE.LINEAR.POWER,
         }
       : undefined;
 
