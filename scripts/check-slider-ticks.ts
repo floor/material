@@ -30,6 +30,7 @@ import { inflateSync } from "node:zlib";
 import { resolve } from "node:path";
 
 import * as sass from "sass";
+import { webkit } from "playwright";
 
 import { launchChromium } from "./browser-profile";
 import { settle } from "./browser-settle";
@@ -151,7 +152,7 @@ const tickCentres = (
     i >= 0 && i < length && distance(at(i), colours.track) < distance(at(i), page);
   return runs
     .filter(([start, end]) => end - start + 1 >= 2 && end - start + 1 <= widest && inTrack(start - 3) && inTrack(end + 3))
-    .map(([start, end]) => (start + end) / 2);
+    .map(([start, end]) => (start + end + 1) / 2);
 };
 
 const bundle = await Bun.build({
@@ -206,9 +207,13 @@ element.defineSlider();window.ready=true;`
   },
 });
 
-const browser = await launchChromium({ headless: true });
+const engine = process.argv.includes("--webkit") ? "webkit" : "chromium";
+const pictures = process.argv.find(arg => arg.startsWith("--pictures="))?.slice("--pictures=".length);
+if (pictures) await mkdir(pictures, { recursive: true });
+const context = engine === "chromium" ? await launchChromium({ headless: true }) : null;
+const browser = context?.browser() ?? await webkit.launch({ headless: true });
 try {
-  const page = await browser.browser()!.newPage({ viewport: { width: 500, height: 500 }, deviceScaleFactor: DPR });
+  const page = await browser.newPage({ viewport: { width: 500, height: 500 }, deviceScaleFactor: DPR });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.port}`);
@@ -233,13 +238,17 @@ try {
   }, HOST);
 
   /** Colours as painted: the active track, and the tick layer drawn on it. */
-  const colours = async (): Promise<{ tick: RGB; track: RGB }> => {
-    const values = await page.evaluate(() => {
+  const colours = async (activeLayer: boolean): Promise<{ tick: RGB; track: RGB }> => {
+    const values = await page.evaluate((activeLayer) => {
       const root = document.querySelector<HTMLElement>(".mtrl-slider")!;
-      const active = root.querySelector<HTMLElement>(".mtrl-slider__segment--active") ?? root.querySelector<HTMLElement>(".mtrl-slider__segment")!;
-      const ticks = root.querySelector<HTMLElement>(".mtrl-slider__ticks--active")!;
-      return { track: getComputedStyle(active).backgroundColor, tick: getComputedStyle(ticks).color };
-    });
+      const segment = root.querySelector<HTMLElement>(activeLayer
+        ? ".mtrl-slider__segment--active"
+        : ".mtrl-slider__segment:not(.mtrl-slider__segment--active)")!;
+      const ticks = root.querySelector<HTMLElement>(activeLayer
+        ? ".mtrl-slider__ticks--active"
+        : ".mtrl-slider__ticks:not(.mtrl-slider__ticks--active)")!;
+      return { track: getComputedStyle(segment).backgroundColor, tick: getComputedStyle(ticks).color };
+    }, activeLayer);
     return { track: rgbOf(values.track), tick: rgbOf(values.tick) };
   };
 
@@ -260,14 +269,14 @@ try {
     );
 
   /** The painted tick centres, as distances from the track's start end. */
-  const measure = async (vertical: boolean, rtl: boolean) => {
+  const measure = async (vertical: boolean, rtl: boolean, activeLayer = true, picture?: string) => {
     const handleVisibility = await page.evaluate(() => {
       const handle = document.querySelector<HTMLElement>('[role="slider"]')!;
       const before = handle.style.visibility;
       handle.style.visibility = "hidden";
       return before;
     });
-    const box = await page.locator("#host").screenshot();
+    const box = await page.locator("#host").screenshot(picture ? { path: picture } : undefined);
     await page.evaluate((before) => (document.querySelector<HTMLElement>('[role="slider"]')!.style.visibility = before), handleVisibility);
     const image = decodePNG(Buffer.from(box));
     const geometry = await page.evaluate(
@@ -284,7 +293,7 @@ try {
       },
       { vertical, rtl },
     );
-    const palette = await colours();
+    const palette = await colours(activeLayer);
     const centres = tickCentres(image, { axis: vertical ? "y" : "x", at: Math.round(geometry.line * DPR) }, palette);
     // Value grows up a vertical track and left along an RTL one; the centres
     // come back in image pixels and are compared in CSS pixels.
@@ -335,6 +344,93 @@ try {
     const residual = Math.max(...values.map((value, index) => Math.abs(value - (intercept + slope * index))));
     return { at: (step: number) => intercept + slope * step, slope, residual };
   };
+
+  const controls = [];
+  for (const width of [312, 320, 322]) {
+    const expected = [END_INSET, width - END_INSET];
+    await page.evaluate(width => {
+      const fixture = window as unknown as {
+        mount(config: Record<string, unknown>, vertical: boolean): void;
+      };
+      fixture.mount({ ticks: true, step: 10, value: 100, size: "XS" }, false);
+      document.querySelector<HTMLElement>("#host")!.style.width = `${width}px`;
+    }, width);
+    await settle(page);
+    const picture = (value: string) => pictures && resolve(pictures, `${engine}-xs-${width}-${value}.png`);
+    const atMax = await measure(false, false, true, picture("max"));
+    const handleMax = await handleAlong(false, false);
+    await page.evaluate(() => (window as unknown as {
+      slider: { setValue(value: number, emit: boolean): void };
+    }).slider.setValue(0, false));
+    await settle(page);
+    const atMin = await measure(false, false, false, picture("min"));
+    const handleMin = await handleAlong(false, false);
+    const scale = scaleFrom(atMax.centres, `${engine} XS ${width}: ${atMax.centres.length} painted ticks`);
+    const direct = [atMax.centres[0]!, atMin.centres.at(-1)!];
+    const fitted = [scale.at(0), scale.at(STEPS)];
+    const handles = [handleMin, handleMax];
+    const pass = [direct, fitted, handles].every(pair =>
+      pair.every((position, end) => Math.abs(position - expected[end]!) <= 0.5));
+    controls.push(pass);
+    console.log(`${engine} XS endpoints ${JSON.stringify({ width, expected, direct, fitted, handles, pass })}`);
+  }
+  assert(controls.every(Boolean), `${engine}: XS painted min/max and tick fit must meet the handle scale within 0.5px`);
+
+  const mountXs = (step: number) => page.evaluate(step => {
+    const fixture = window as unknown as {
+      mount(config: Record<string, unknown>, vertical: boolean): void;
+    };
+    fixture.mount({ ticks: true, step, value: 100, size: "XS" }, false);
+  }, step);
+  const resize = (width: number) => page.evaluate(width => {
+    document.querySelector<HTMLElement>("#host")!.style.width = `${width}px`;
+  }, width);
+  const setControlValue = (value: number) => page.evaluate(value => (window as unknown as {
+    slider: { setValue(value: number, emit: boolean): void };
+  }).slider.setValue(value, false), value);
+
+  await mountXs(10);
+  // Resize the same mounted slider so the tick paint must follow its new bounds.
+  for (const width of [96, 432]) {
+    await resize(width);
+    await setControlValue(100);
+    await settle(page);
+    const atMax = await measure(false, false);
+    const handleMax = await handleAlong(false, false);
+    await setControlValue(0);
+    await settle(page);
+    const atMin = await measure(false, false, false);
+    const handleMin = await handleAlong(false, false);
+    // On the narrow track, the handle gap can also mask the adjacent tick.
+    // Read each end from the opposite state and require every tick in at least
+    // one of the two states.
+    const positions = [...atMax.centres, ...atMin.centres];
+    const errors = Array.from({ length: STEPS + 1 }, (_, step) => {
+      const expected = handleMin + (handleMax - handleMin) * step / STEPS;
+      return Math.min(...positions.map(position => Math.abs(position - expected)));
+    });
+    const error = Math.max(...errors);
+    assert(error <= 0.5, `${engine} resize to ${width}px: worst tick drift ${error.toFixed(2)}px`);
+    assert.equal(handleMin, END_INSET);
+    assert.equal(handleMax, width - END_INSET);
+    console.log(`${engine} resize ${width}px: worst tick drift ${error.toFixed(2)}px, handles ${handleMin}/${handleMax}`);
+  }
+  await mountXs(0.0001);
+  for (const width of [96, 432]) {
+    await resize(width);
+    await settle(page);
+    const dense = await measure(false, false);
+    const { image, geometry, palette } = dense;
+    const painted = [0.2, 0.5, 0.8].map(fraction => {
+      const x = Math.floor((geometry.start + geometry.length * fraction) * DPR);
+      const index = (geometry.line * DPR * image.width + x) * image.channels;
+      const pixel: RGB = [image.data[index]!, image.data[index + 1]!, image.data[index + 2]!];
+      return distance(pixel, palette.tick) < distance(pixel, palette.track);
+    });
+    assert(painted.every(Boolean), `${engine} ${width}px: densely spaced dots still paint along the scale`);
+    assert.equal(await handleAlong(false, false), width - END_INSET);
+    console.log(`${engine} ${width}px: visible dense ticks (step 0.0001), max handle ${width - END_INSET}`);
+  }
 
   const report: string[] = [];
   for (const size of ["XS", "S", "M", "L", "XL"]) {
@@ -401,7 +497,7 @@ try {
   // The element route, the form the owner's page uses: the element upgrades
   // first and the ticks attribute arrives after it, over a range that does not
   // start at zero. The first tick is read from the painted track, as above.
-  const elementPage = await browser.browser()!.newPage({ viewport: { width: 500, height: 500 }, deviceScaleFactor: DPR });
+  const elementPage = await browser.newPage({ viewport: { width: 500, height: 500 }, deviceScaleFactor: DPR });
   elementPage.on("pageerror", (error) => errors.push(error.message));
   await elementPage.goto(`http://127.0.0.1:${server.port}/element`);
   await elementPage.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
@@ -528,6 +624,6 @@ try {
   console.log(report.join("\n"));
   console.log("Slider ticks and press check passed.");
 } finally {
-  await browser.close();
+  await (context ?? browser).close();
   server.stop(true);
 }
