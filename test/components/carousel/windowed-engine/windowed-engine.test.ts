@@ -202,9 +202,6 @@ describe("windowedEngine", () => {
     expect(carousel.slides.getElements().map((el) => el.getAttribute("aria-label"))).toEqual(["Alpha, 1 of 4", "Beta, 2 of 4", "3 of 4", "Delta, 4 of 4"]);
     carousel.removeSlide(3);
     carousel.slides.updateSlide(0, { title: "Alpha" });
-    // Native scrolling keeps its names.
-    const native = createCarousel({ slides: [{ title: "Alpha" }, { image: "a.jpg", alt: "Beta" }, { content: "<p>x</p>" }] });
-    expect(native.slides.getElements().map((el) => el.getAttribute("aria-label"))).toEqual(["Alpha", "Beta", "3 of 3"]);
     expect(items.every((el) => el.getAttribute("role") === "group" && el.tabIndex === 0)).toBe(true);
     expect(items[1]!.querySelector("img")!.getAttribute("loading")).toBe("lazy");
     expect([carousel.getValue(), carousel.getCurrentSlide(), carousel.getVariant()]).toEqual([1, 1, "multi-browse"]);
@@ -859,12 +856,5 @@ describe("windowedEngine", () => {
     carousel.destroy();
     settle();
     expect(carousel.slides.getElements().map((el) => el.style.transform)).toEqual(at);
-  });
-
-  test("without the option the carousel scrolls natively", () => {
-    const carousel = createCarousel({ slides: slides(40) });
-    expect(carousel.slides.getElements().length).toBe(40);
-    expect(carousel.element.querySelectorAll(".mtrl-carousel__snap").length).toBe(40);
-    expect((carousel.element.querySelector(".mtrl-carousel__scroller") as HTMLElement).style.overflow).toBe("");
   });
 });

@@ -1,25 +1,19 @@
 // src/components/carousel/carousel.ts
 import { pipe } from "../../core/compose";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
-import { withSlides, withScroll } from "./features";
+import { withEvents } from "../../core/compose/features";
 import { withAPI } from "./api";
-import { CarouselConfig, CarouselComponent, CarouselEngineFactory } from "./types";
+import { CarouselConfig, CarouselComponent } from "./types";
 import { createBaseConfig, getElementConfig } from "./config";
-
-/** The default engine: the browser scrolls the slides. */
-const withNative: CarouselEngineFactory = (config) => pipe(
-  withSlides(config),
-  withLifecycle(),
-  withScroll(config),
-);
+import { windowedEngine } from "./windowed-engine";
 
 /**
  * Creates a Material 3 carousel.
  *
  * Items are laid out by a keyline strategy per layout (multi-browse,
- * uncontained, hero, centred hero, full-screen) and scrolled natively;
- * they change size as they move through the layout and snap into place.
+ * uncontained, hero, centred hero, full-screen); they change size as they
+ * move through the layout and snap into place. The carousel moves them
+ * itself and keeps only those near its position in the page.
  *
  * @example
  * ```ts
@@ -42,7 +36,7 @@ export const createCarousel = (config: CarouselConfig = {}): CarouselComponent =
     createBase,
     withEvents(),
     withElement(getElementConfig(baseConfig)),
-    (baseConfig.engine ?? withNative)(baseConfig),
+    windowedEngine(baseConfig),
     withAPI(),
   )(baseConfig);
 };

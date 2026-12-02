@@ -90,8 +90,8 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
    * Normalized deltas accumulate per gesture and glide to directional snap points.
    * One notch advances at least one item; momentum can pass several whole items.
    * At either edge the page scrolls.
-   * Zoom stays the browser's. Native scrolling leaves it horizontal trackpad
-   * gestures and vertical layouts too; the windowed engine follows them itself.
+   * Zoom stays the browser's. Horizontal trackpad gestures and vertical
+   * layouts are followed with or without it.
    */
   wheel?: boolean;
   initialSlide?: number;
@@ -101,24 +101,25 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
   ariaLabel?: string;
   prefix?: string;
   /**
-   * What scrolls the carousel and draws its slides; native scrolling by
-   * default. `windowedEngine`, imported from `material/components/carousel/windowed-engine`,
-   * moves the slides itself and keeps only those near the position in the page:
-   * `slides.getElements()` then returns the mounted slides, in order, and an
-   * element in `content` keeps its identity while its slide leaves the page
-   * and comes back, for the last 24 slides that left. The text of a slide out
-   * of the page is not in the document: find in page, printing and a screen
-   * reader's browsing reach the mounted slides alone. A page that needs all of
-   * them keeps native scrolling, or has its own list. A slide's accessible name
-   * says its place and the total too ("Alpha, 3 of 40").
+   * Accepted and ignored. The carousel moves its slides itself and keeps only
+   * those near the position in the page: `slides.getElements()` returns the
+   * mounted slides, in order, and an element in `content` keeps its identity
+   * while its slide leaves the page and comes back, for the last 24 slides that
+   * left. The text of a slide out of the page is not in the document: find in
+   * page, printing and a screen reader's browsing reach the mounted slides
+   * alone, and a page that needs all of them has its own list. A slide's
+   * accessible name says its place and the total ("Alpha, 3 of 40"). The
+   * scroller has no scroll position and fires no scroll events: `change` tells
+   * where the carousel is.
+   *
+   * @deprecated The carousel always uses its own engine. Removal in 4.0.
    */
   engine?: CarouselEngineFactory;
   /**
-   * The windowed engine's strip has no ends: the first slide follows the last,
-   * in both directions. Off by default. No slide shows twice: with too few to
-   * fill the strip, it keeps its ends. With `wheel`, the vertical wheel stays
-   * with the carousel, which has no end to give it back at. Native scrolling
-   * ignores the option.
+   * The strip has no ends: the first slide follows the last, in both
+   * directions. Off by default. No slide shows twice: with too few to fill the
+   * strip, it keeps its ends. With `wheel`, the vertical wheel stays with the
+   * carousel, which has no end to give it back at.
    */
   loop?: boolean;
 }

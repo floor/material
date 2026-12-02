@@ -683,7 +683,7 @@
     {
       "name": "registerCarouselEngine",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "windowedEngine",
