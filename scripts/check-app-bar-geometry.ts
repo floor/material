@@ -42,6 +42,7 @@ type Result = {
   trailingGlyph: number;
   mediumTitle: number;
   largeTitle: number;
+  hitCorners?: boolean;
 };
 
 const engine = process.argv.includes("--webkit") ? webkit : chromium;
@@ -51,26 +52,33 @@ try {
   await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body></body></html>');
   await page.addStyleTag({ content: compile("main") });
   await page.addScriptTag({ content: await build.outputs[0]!.text() });
-  const rows: Array<{ viewport: number; form: string; dir: string; wide: boolean; result: Result }> = [];
+  const rows: Array<{ viewport: number; form: string; dir: string; wide: boolean; bare: boolean; result: Result }> = [];
 
   for (const viewport of [880, 480]) {
     await page.setViewportSize({ width: viewport, height: 600 });
     for (const form of ["factory", "element"] as const) {
       for (const dir of ["ltr", "rtl"] as const) {
-        for (const wide of [false, true]) {
-          const result = await page.evaluate(({ form, dir, wide }) => {
+        for (const [wide, bare] of [[false, false], [false, true], [true, false]] as const) {
+          const result = await page.evaluate(({ form, dir, wide, bare }) => {
             const { createAppBar, createIconButton } = (window as unknown as {
               appBarGeometry: Pick<typeof Material, "createAppBar" | "createIconButton">;
             }).appBarGeometry;
-            const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
+            const icon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
             document.documentElement.dir = dir;
             document.body.replaceChildren();
 
+            const nativeButton = (label: string) => {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.setAttribute("aria-label", label);
+              button.innerHTML = icon;
+              return button;
+            };
             const mount = (type: "small" | "medium" | "large", withIcons: boolean) => {
               if (form === "factory") {
                 const bar = createAppBar({ title: "Trips", type, scrollable: false, insetLayout: wide ? "wide" : undefined });
-                const leading = createIconButton({ ariaLabel: "Navigate", icon }).element;
-                const trailing = createIconButton({ ariaLabel: "More", icon }).element;
+                const leading = bare ? nativeButton("Navigate") : createIconButton({ ariaLabel: "Navigate", icon }).element;
+                const trailing = bare ? nativeButton("More") : createIconButton({ ariaLabel: "More", icon }).element;
                 if (withIcons) bar.addLeadingElement(leading).addTrailingElement(trailing);
                 document.body.replaceChildren(bar.element);
                 return { bar: bar.element, title: bar.getHeadlineElement(), leading, trailing };
@@ -82,7 +90,7 @@ try {
               host.setAttribute("no-scroll", "");
               if (wide) host.setAttribute("inset-layout", "wide");
               const button = (slot: string) => {
-                const edge = document.createElement("m-icon-button");
+                const edge = bare ? nativeButton(slot) : document.createElement("m-icon-button");
                 edge.slot = slot;
                 edge.setAttribute("aria-label", slot);
                 edge.setAttribute("icon", icon);
@@ -97,8 +105,8 @@ try {
               const title = shadow.querySelector<HTMLElement>(".mtrl-top-app-bar__headline")!;
               return {
                 bar, title,
-                leading: start.shadowRoot?.querySelector("button"),
-                trailing: end.shadowRoot?.querySelector("button"),
+                leading: bare ? start : start.shadowRoot?.querySelector("button"),
+                trailing: bare ? end : end.shadowRoot?.querySelector("button"),
               };
             };
 
@@ -124,6 +132,15 @@ try {
             const trailingSpace = endSpace(bar, trailing);
             const leadingGlyph = startSpace(bar, leading.querySelector("svg")!);
             const trailingGlyph = endSpace(bar, trailing.querySelector("svg")!);
+            const hitsCorners = (button: Element, left: number) => {
+              const y = bar.top + (bar.height - 48) / 2;
+              return [left + 1, left + 47].every(x =>
+                [y + 1, y + 47].every(top => button.contains(document.elementFromPoint(x, top))));
+            };
+            const hitCorners = bare
+              ? hitsCorners(dir === "rtl" ? trailing : leading, bar.left + 4)
+                && hitsCorners(dir === "rtl" ? leading : trailing, bar.right - 52)
+              : undefined;
             const titleInset = (type: "medium" | "large") => {
               const mounted = mount(type, false);
               return startSpace(mounted.bar.getBoundingClientRect(), mounted.title);
@@ -131,9 +148,10 @@ try {
             return {
               leadingSize, trailingSize, leadingSpace, trailingSpace, leadingGlyph, trailingGlyph,
               mediumTitle: titleInset("medium"), largeTitle: titleInset("large"),
+              ...(bare ? { hitCorners } : {}),
             };
-          }, { form, dir, wide });
-          rows.push({ viewport, form, dir, wide, result });
+          }, { form, dir, wide, bare });
+          rows.push({ viewport, form, dir, wide, bare, result });
         }
       }
     }
@@ -150,6 +168,25 @@ try {
   });
   assert.equal(changedInset, 16, "removing the live wide geometry attribute");
 
+  const iconChange = await page.evaluate(async () => {
+    const afterSlotUpdate = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const host = document.createElement("m-app-bar");
+    const button = document.createElement("button");
+    button.slot = "leading";
+    button.textContent = "Go";
+    host.append(button);
+    document.body.replaceChildren(host);
+    await afterSlotUpdate();
+    const width = () => button.getBoundingClientRect().width;
+    const textWidth = width();
+    button.innerHTML = '<svg width="24" height="24" aria-hidden="true"></svg>';
+    await afterSlotUpdate();
+    const iconWidth = width();
+    button.textContent = "Go";
+    await afterSlotUpdate();
+    return { textWidth, iconWidth, restoredWidth: width() };
+  });
+
   for (const row of rows) console.log(`${engine.name()} ${JSON.stringify(row)}`);
   const desired = { leadingSize: [48, 48], trailingSize: [48, 48], leadingSpace: 4, trailingSpace: 4,
     leadingGlyph: 16, trailingGlyph: 16, mediumTitle: 16, largeTitle: 16 };
@@ -158,8 +195,12 @@ try {
     const wide = { leadingSize: [40, 40], trailingSize: [40, 40], leadingSpace: desktop ? 16 : 12, trailingSpace: desktop ? 16 : 12,
       leadingGlyph: desktop ? 24 : 20, trailingGlyph: desktop ? 24 : 20,
       mediumTitle: desktop ? 32 : 44, largeTitle: desktop ? 32 : 44 };
-    assert.deepEqual(row.result, row.wide ? wide : desired, JSON.stringify(row));
+    const expected = row.wide ? wide : { ...desired, ...(row.bare ? { hitCorners: true } : {}) };
+    assert.deepEqual(row.result, expected, JSON.stringify(row));
   }
+  assert.ok(iconChange.textWidth < 48, "a slotted text button keeps its own width");
+  assert.equal(iconChange.iconWidth, 48, "inserting an SVG earns the full edge target");
+  assert.equal(iconChange.restoredWidth, iconChange.textWidth, "removing the SVG restores text-button sizing");
   console.log(`${engine.name()}: app bar geometry matches in all ${rows.length} cases`);
 } finally {
   await browser.close();

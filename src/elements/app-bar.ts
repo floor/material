@@ -26,6 +26,7 @@ import type { TopAppBarComponent } from "../components/top-app-bar/top-app-bar";
 import type { TopAppBarConfig, TopAppBarType } from "../components/top-app-bar/types";
 import { isFlexibleAppBar } from "../components/top-app-bar/config";
 import { TOP_APP_BAR_DEFAULTS } from "../components/top-app-bar/constants";
+import { PREFIX } from "../core/config";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const namedSlot = (name: string): HTMLSlotElement => {
@@ -65,6 +66,39 @@ const create = (config: TopAppBarConfig): TopAppBarComponent => {
 
 const headlineText = (component: TopAppBarComponent): HTMLElement | null =>
   component.getHeadlineElement().querySelector("span");
+
+// Chromium rejects :has() inside ::slotted(). Mark only assigned native
+// buttons with a direct SVG, including icons inserted after assignment.
+const bareIconAttribute = "data-mtrl-app-bar-bare-icon";
+const bareIconOwners = new WeakMap<HTMLButtonElement, HTMLElement>();
+
+const markBareIcons = (host: HTMLElement): (() => void) => {
+  let marked = new Set<HTMLButtonElement>();
+  const clear = (button: HTMLButtonElement): void => {
+    if (bareIconOwners.get(button) !== host) return;
+    button.removeAttribute(bareIconAttribute);
+    bareIconOwners.delete(button);
+  };
+  const sync = (): void => {
+    const icons = new Set(host.querySelectorAll<HTMLButtonElement>(
+      `:scope > button:is([slot="leading"], [slot="trailing"]):not([class*="${PREFIX}-"]):has(> svg)`,
+    ));
+    for (const button of marked) if (!icons.has(button)) clear(button);
+    for (const button of icons) {
+      if (bareIconOwners.get(button) === host) continue;
+      bareIconOwners.set(button, host);
+      button.setAttribute(bareIconAttribute, "");
+    }
+    marked = icons;
+  };
+  sync();
+  const observer = new MutationObserver(sync);
+  observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["slot", "class"] });
+  return () => {
+    observer.disconnect();
+    marked.forEach(clear);
+  };
+};
 
 /**
  * Marks the leading container while nothing is assigned to its slot. The
@@ -185,7 +219,7 @@ export const createBarSpec = (name: string) => ({
   setup: (host, component) => {
     const label = host.getAttribute("aria-label");
     if (label !== null) component.element.setAttribute("aria-label", label);
-    const cleanups = [headlineFallback(component), leadingEmptiness(component), followScrollTarget(host, component)];
+    const cleanups = [headlineFallback(component), leadingEmptiness(component), markBareIcons(host), followScrollTarget(host, component)];
     return () => cleanups.forEach((cleanup) => cleanup());
   },
 }) satisfies ElementSpec<TopAppBarComponent>;

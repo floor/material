@@ -418,6 +418,7 @@ try {
         padding: Number.parseFloat(getComputedStyle(leading).paddingInlineStart),
         width: button.width,
         height: button.height,
+        inset: button.left - start,
         glyph: leading.querySelector("svg")!.getBoundingClientRect().left - start,
         title: bar.getHeadlineElement().getBoundingClientRect().left - start,
       };
@@ -615,6 +616,14 @@ try {
   };
   assert.deepEqual(sectionAndBar.sections, Array.from({ length: 4 }, () => section),
     "drawer children match the published inset in both directions, and the app's token wins");
+  // The bare SVG edge-target fix aligns the standard layout with Material.
+  // Opting into 3.16 still selects the geometry of the published package.
+  const standardButton = { padding: 0, width: 48, height: 48, inset: 4, glyph: 16 };
+  assert.deepEqual(sectionAndBar.bars[0], [
+    { ...standardButton, title: 68 },
+    { ...standardButton, title: 16 },
+    { ...standardButton, title: 16 },
+  ], "standard bare buttons use 48 px targets at a 4 px inset");
   assert.deepEqual(sectionAndBar.bars[2], sectionAndBar.bars[0], "explicit standard app bar geometry wins inside the zone");
   if (includeCompat) {
     const stable = [
