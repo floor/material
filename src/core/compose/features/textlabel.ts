@@ -77,8 +77,9 @@ export const withTextLabel =
     }
 
     let labelElement: HTMLLabelElement | null = null;
+    let placed = false;
     const position = config.labelPosition || "start";
-    const ensureLabel = (content: string | Node): HTMLLabelElement => {
+    const createLabel = (): HTMLLabelElement => {
       if (labelElement) return labelElement;
       labelElement = document.createElement("label");
       // BEM, for the same reason as withIcon: this label belongs to whichever
@@ -91,11 +92,19 @@ export const withTextLabel =
       if (input instanceof HTMLElement) {
         if (!input.id) input.id = `${config.prefix}-${config.componentName}-${Math.random().toString(36).slice(2, 9)}`;
         labelElement.htmlFor = input.id;
+      }
+      return labelElement;
+    };
+
+    const insertLabel = (content: string | Node): HTMLLabelElement => {
+      const el = createLabel();
+      if (placed) return el;
+      placed = true;
+      const input = (component as { input?: HTMLElement }).input;
+      if (input instanceof HTMLElement && input.getAttribute("aria-label") === content) {
         // An aria-label copied from the same text would outrank the label and
         // go stale when the label changes; a different one was chosen, so it stays
-        if (input.getAttribute("aria-label") === content) {
-          input.removeAttribute("aria-label");
-        }
+        input.removeAttribute("aria-label");
       }
 
       // Into the component's content/field wrapper where it has one (switch
@@ -108,11 +117,11 @@ export const withTextLabel =
       const host = contentHost ?? (component as { field?: HTMLElement }).field ?? component.element;
       if (position === "start" || contentHost) {
         // Insert label as the first child
-        if (host.firstChild) host.insertBefore(labelElement, host.firstChild);
-        else host.appendChild(labelElement);
+        if (host.firstChild) host.insertBefore(el, host.firstChild);
+        else host.appendChild(el);
       } else {
         // Insert label at the end (default behavior)
-        host.appendChild(labelElement);
+        host.appendChild(el);
       }
 
       if (position && component.componentName !== "slider") {
@@ -120,12 +129,12 @@ export const withTextLabel =
           `${config.prefix}-${config.componentName}--label-${position}`
         );
       }
-      return labelElement;
+      return el;
     };
 
     const setContent = (content: string | Node): void => {
-      if (!labelElement && !content) return;
-      const el = ensureLabel(content);
+      if (!placed && !content) return;
+      const el = insertLabel(content);
       if (typeof content === "string") el.textContent = content;
       else el.replaceChildren(content);
     };
@@ -141,7 +150,7 @@ export const withTextLabel =
         return labelElement?.textContent || "";
       },
       getElement() {
-        return labelElement as HTMLElement;
+        return createLabel();
       },
     };
 

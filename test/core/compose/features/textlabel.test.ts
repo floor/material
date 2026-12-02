@@ -16,17 +16,35 @@ describe("withTextLabel", () => {
     };
   });
 
-  test("keeps late label API without DOM node for checkbox/switch, and returns early for other components", () => {
-    const enhanced = withTextLabel({ prefix: PREFIX, componentName: "checkbox" })(component);
-    expect(enhanced.label).toBeDefined();
-    expect(enhanced.label.getElement()).toBeNull();
-    expect(component.element.querySelector("label")).toBeNull();
+  test("keeps late label API with non-null detached getElement() for checkbox/switch, and returns early for other components", () => {
+    for (const name of ["checkbox", "switch"] as const) {
+      const root = document.createElement("div");
+      const input = document.createElement("input");
+      root.appendChild(input);
+      const enhanced = withTextLabel({ prefix: PREFIX, componentName: name })({
+        element: root,
+        componentName: name,
+        input,
+        getClass: (n: string) => `${PREFIX}-${n}`,
+      } as any);
 
-    enhanced.label.setText("Late Label");
-    const created = component.element.querySelector("label");
-    expect(created).not.toBeNull();
-    expect(created.textContent).toBe("Late Label");
-    expect(enhanced.label.getElement()).toBe(created);
+      expect(enhanced.label).toBeDefined();
+      expect(root.querySelector("label")).toBeNull();
+
+      // Guarded consumer contract: getElement() is always an HTMLElement, detached until content arrives.
+      const detached = enhanced.label.getElement();
+      expect(detached).toBeInstanceOf(HTMLElement);
+      expect(() => detached.focus()).not.toThrow();
+      expect(detached.parentNode).toBeNull();
+      expect(root.querySelector("label")).toBeNull();
+
+      // Subsequent setText places that exact element into the DOM.
+      enhanced.label.setText("Late Label");
+      const placed = root.querySelector("label");
+      expect(placed).toBe(detached);
+      expect(placed?.textContent).toBe("Late Label");
+      expect((placed as HTMLLabelElement).htmlFor).toBe(input.id);
+    }
 
     const sliderComponent = {
       element: document.createElement("div"),
