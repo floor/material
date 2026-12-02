@@ -18,6 +18,7 @@ import {
 } from "../constants";
 import { observeCanvasResize } from "../../../core/canvas/resize";
 import { createColors } from "./colors";
+import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./wave";
 import { drawCircularProgress } from "./circular";
 import { drawLinearProgress } from "./linear";
 import { waveAmplitudeAt, waveAmplitudeTarget } from "./motion";
@@ -78,19 +79,20 @@ export const getStrokeWidth = (thickness: ProgressThickness = "thin"): number =>
 };
 
 /**
- * How tall the wave is, in pixels. The linear wave keeps the token's
- * relationship to the track (3dp of wave to a 4dp track, which is the 10dp
- * container the tokens describe), so a thicker track waves proportionally;
- * the circular wave scales with the indicator's size, as the guidelines ask.
+ * How tall the wave is, in pixels. The linear wave is the token's 3dp at
+ * every thickness: Compose draws (container height - stroke) / 2, a 4dp
+ * stroke in the 10dp container and an 8dp one in the 14dp container of its
+ * thick sample. The circular wave scales with the indicator's size, as the
+ * guidelines ask.
  */
 export const getWaveAmplitude = (
   isCircular: boolean,
-  strokeWidth: number,
+  _strokeWidth: number,
   size: number
 ): number =>
   isCircular
     ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * (size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE)
-    : PROGRESS_WAVE.LINEAR.AMPLITUDE * (strokeWidth / PROGRESS_THICKNESS.THIN);
+    : PROGRESS_WAVE.LINEAR.AMPLITUDE;
 
 /** The container size of a circular indicator: 40dp flat, 48dp wavy */
 export const getCircularSize = (config: CanvasConfig, size = config.size): number => {
@@ -103,8 +105,11 @@ export const getCircularSize = (config: CanvasConfig, size = config.size): numbe
 };
 
 /** The height of a linear indicator: the track, plus the wave on both sides */
-export const getLinearHeight = (strokeWidth: number, isWavy: boolean): number =>
-  isWavy ? strokeWidth + 2 * getWaveAmplitude(false, strokeWidth, 0) : strokeWidth;
+export const getLinearHeight = (
+  strokeWidth: number,
+  isWavy: boolean,
+  amplitude: number = getWaveAmplitude(false, strokeWidth, 0)
+): number => (isWavy ? strokeWidth + 2 * amplitude : strokeWidth);
 
 /**
  * Adds the canvas, the drawing routine and the animation loop
@@ -149,7 +154,32 @@ export const withCanvas =
     const isIndeterminate = (): boolean =>
       (component.state?.indeterminate as boolean) ?? config.indeterminate ?? false;
 
-    const colors = createColors(component.element, () => draw(animationTime));
+    // The wave's custom properties, read with the colours: once the element
+    // is in a document, then on a theme change or a move, never per frame
+    let waveTokens: WaveTokens = NO_WAVE_TOKENS;
+    let waveTokensRead = false;
+    /** Reads them again; true when they changed */
+    const refreshWaveTokens = (): boolean => {
+      if (!component.element.isConnected) return false;
+      let next: WaveTokens;
+      try {
+        next = readWaveTokens(component.element);
+      } catch {
+        return false; // No document to read from: the defaults stand
+      }
+      waveTokensRead = true;
+      const changed = waveTokensDiffer(next, waveTokens);
+      waveTokens = next;
+      return changed;
+    };
+    /** The wave's full height in pixels: the token as set, or the default for this size */
+    const fullAmplitude = (): number =>
+      waveTokens.amplitude ?? getWaveAmplitude(isCircular, strokeWidth(), currentSize);
+
+    const colors = createColors(component.element, () => {
+      if (refreshWaveTokens()) measure();
+      draw(animationTime);
+    });
 
     // Linear bitmap width in CSS pixels. The layout width is the container's,
     // unknown until layout and on a server, so the bitmap stays fixed and
@@ -157,7 +187,7 @@ export const withCanvas =
     const LINEAR_BITMAP = 2048;
     const ratioOf = (): number => view?.devicePixelRatio || 1;
     const boxHeight = (): number =>
-      isCircular ? currentSize : getLinearHeight(strokeWidth(), isWavy());
+      isCircular ? currentSize : getLinearHeight(strokeWidth(), isWavy(), fullAmplitude());
 
     /** Token box, with no layout read: a server canvas has no context to size it. */
     const paintBox = (): void => {
@@ -174,6 +204,7 @@ export const withCanvas =
 
     /** Points the drawing at the element's box and the device's pixel ratio */
     const measure = (): void => {
+      if (!waveTokensRead) refreshWaveTokens();
       paintBox();
       if (!context) return;
       const height = boxHeight();
@@ -200,7 +231,7 @@ export const withCanvas =
     /** The wave's height right now, in pixels */
     const currentAmplitude = (): number => {
       if (!isWavy()) return 0;
-      const full = getWaveAmplitude(isCircular, strokeWidth(), currentSize);
+      const full = fullAmplitude();
       if (isIndeterminate()) return full;
       const fraction = waveAmplitudeAt(
         amplitudeFrom,
@@ -211,6 +242,8 @@ export const withCanvas =
     };
 
     const draw = (time: number = animationTime): void => {
+      // First drawn in a document: a set amplitude can change the height
+      if (!waveTokensRead && refreshWaveTokens()) measure();
       if (!context || context.width <= 0 || context.height <= 0) return;
       const indeterminate = isIndeterminate();
       const value = indeterminate ? 0 : animatedValue / max();
@@ -222,6 +255,7 @@ export const withCanvas =
           strokeWidth: strokeWidth(),
           time,
           waveAmplitude: currentAmplitude(),
+          waveTokens,
           colors: colors.get(),
         });
       } else {
@@ -234,6 +268,7 @@ export const withCanvas =
           strokeWidth: strokeWidth(),
           time,
           waveAmplitude: currentAmplitude(),
+          waveTokens,
           rtl,
           colors: colors.get(),
           showStopIndicator: !indeterminate && config.showStopIndicator !== false,

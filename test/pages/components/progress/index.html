@@ -28,6 +28,119 @@ scenario(variants, {
   },
 });
 
+// One block per direction, each labelled, for the wavy scenarios
+const directions = (body, mount) => {
+  for (const dir of ["ltr", "rtl"]) {
+    const block = document.createElement("div");
+    block.dir = dir;
+    block.style.margin = "8px 0 20px";
+    const label = document.createElement("p");
+    label.style.cssText = "margin:4px 0 8px;font-size:13px;font-weight:600";
+    label.textContent = dir === "ltr" ? "Left to right" : "Right to left";
+    block.append(label);
+    mount(block);
+    body.append(block);
+  }
+};
+const labelled = (parent, text, element) => {
+  const row = document.createElement("div");
+  row.style.margin = "6px 0 12px";
+  const caption = document.createElement("p");
+  caption.style.cssText = "margin:2px 0 6px;font-size:12px";
+  // Isolated, so "30 %" keeps its order in a right-to-left block
+  const words = document.createElement("bdi");
+  words.dir = "ltr";
+  words.textContent = text;
+  caption.append(words);
+  row.append(caption, element);
+  parent.append(row);
+};
+
+scenario(variants, {
+  title: "Wavy linear, determinate",
+  lookFor: "the wave at 30, 60 and 90 %, thin and thick, in both directions",
+  expected: "the M3 wave: round, full crests, rounder than a plain sine, no pointed tips; the wave travels toward the start of the bar (to the left in left to right, to the right in right to left) at about one wavelength a second; the right-to-left bar is the mirror image of the left-to-right one",
+  mount: (body) => directions(body, (block) => {
+    for (const thickness of ["thin", "thick"]) {
+      for (const value of [30, 60, 90]) {
+        const p = createProgress({ shape: "wavy", thickness, value });
+        labelled(block, `${thickness}, ${value} %`, p.element);
+      }
+    }
+  }),
+});
+
+scenario(variants, {
+  title: "Wavy linear, indeterminate",
+  lookFor: "the bars sweeping, thin and thick, in both directions",
+  expected: "the same round wave at half the wavelength; the wave inside each bar travels toward the start while the bars sweep toward the end",
+  mount: (body) => directions(body, (block) => {
+    for (const thickness of ["thin", "thick"]) {
+      const p = createProgress({ shape: "wavy", thickness, indeterminate: true });
+      labelled(block, thickness, p.element);
+    }
+  }),
+});
+
+scenario(variants, {
+  title: "Wavy circular",
+  lookFor: "the arc at 30, 60 and 90 %, and the indeterminate arc, thin and thick, in both directions",
+  expected: "the same round crests; the arc grows clockwise from 12 o'clock and its wave travels counter-clockwise, back toward the arc's start; the circle is the same in both directions",
+  mount: (body) => directions(body, (block) => {
+    for (const thickness of ["thin", "thick"]) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;flex-wrap:wrap;gap:16px;align-items:center";
+      for (const value of [30, 60, 90]) {
+        row.append(createProgress({ variant: "circular", shape: "wavy", thickness, value }).element);
+      }
+      row.append(createProgress({ variant: "circular", shape: "wavy", thickness, indeterminate: true }).element);
+      labelled(block, `${thickness}: 30 %, 60 %, 90 %, indeterminate`, row);
+    }
+  }),
+});
+
+// A wrapper carrying the custom properties, so the indicators inherit them
+const tokened = (parent, tokens, label, make) => {
+  const holder = document.createElement("div");
+  for (const [name, value] of Object.entries(tokens)) holder.style.setProperty(`--mtrl-progress-wave-${name}`, value);
+  make(holder);
+  const css = Object.entries(tokens).map(([name, value]) => `--mtrl-progress-wave-${name}: ${value}`).join("; ");
+  labelled(parent, css ? `${label} (${css})` : label, holder);
+};
+
+scenario(variants, {
+  title: "Wave custom properties: shape power",
+  lookFor: "the same 60 % bar and circle at the default power and at 0.5, 1 and 1.5",
+  expected: "0.8 (default) has round, full crests; 0.5 is rounder and squarer still; 1 is a plain sine; 1.5 has narrower, sharper crests; all travel toward the start at the same speed",
+  mount: (body) => {
+    for (const [label, tokens] of [["default, 0.8", {}], ["0.5", { power: "0.5" }], ["1, a plain sine", { power: "1" }], ["1.5", { power: "1.5" }]]) {
+      tokened(body, tokens, `power ${label}`, (holder) => {
+        holder.append(createProgress({ shape: "wavy", value: 60 }).element);
+        const circle = createProgress({ variant: "circular", shape: "wavy", value: 60 }).element;
+        circle.style.marginTop = "8px";
+        holder.append(circle);
+      });
+    }
+  },
+});
+
+scenario(variants, {
+  title: "Wave custom properties: wavelength, amplitude and speed",
+  lookFor: "the default bars, then the same bars with a 20 px wavelength, 4 px crests and half the speed",
+  expected: "the changed bars have twice as many waves, taller crests (the bar grows 2 px), and move at half a wavelength a second; the indeterminate bar keeps its own 20 px wavelength",
+  mount: (body) => {
+    const tokens = { wavelength: "20px", amplitude: "4px", speed: "0.5" };
+    for (const [label, set] of [["default", {}], ["changed", tokens]]) {
+      tokened(body, set, label, (holder) => {
+        holder.append(createProgress({ shape: "wavy", value: 60 }).element);
+        const indeterminate = createProgress({ shape: "wavy", indeterminate: true }).element;
+        indeterminate.style.marginTop = "12px";
+        holder.append(indeterminate);
+      });
+    }
+  },
+});
+
 const states = section(main, "States");
 scenario(states, {
   title: "Buffer candidates A–G",
