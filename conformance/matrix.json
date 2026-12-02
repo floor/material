@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "material": "3.17.0-next.8",
-  "commit": "0589e0d11a2470c121ce18136a98f846f65f8568",
-  "measured": "2026-11-30",
+  "commit": "42ddc5e3f649705e6c51f6c5861bf5b47cfb2ef0",
+  "measured": "2026-12-02",
   "references": {
     "spec": {
       "name": "Material 3 specification",
