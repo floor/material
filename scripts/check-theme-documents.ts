@@ -6,6 +6,7 @@ import { chromium, firefox, webkit, type Page } from "playwright";
 // original elements, with no copy of either module in the frame or window.
 const fixture = `<!doctype html><meta charset="utf-8"><title>Canvas themes across documents</title>
 <button id="open-window">Open same-origin window</button><iframe title="Same-origin frame"></iframe>
+<section id="source" data-theme="changed"></section><section id="destination" data-theme="moved"></section>
 <script type="module">
 import createProgress from '/dist/components/progress/index.js';
 import createLoadingIndicator from '/dist/components/loading-indicator/index.js';
@@ -42,8 +43,8 @@ window.themeProbe = {
       style.textContent = \`
         :root { --mtrl-sys-color-secondary-container: #ddeeff; }
         :root[data-theme="initial"] { --mtrl-sys-color-primary: #284567; }
-        :root[data-theme="changed"] { --mtrl-sys-color-primary: #801234; }
-        :root[data-theme="moved"] { --mtrl-sys-color-primary: #067152; }
+        [data-theme="changed"] { --mtrl-sys-color-primary: #801234; }
+        [data-theme="moved"] { --mtrl-sys-color-primary: #067152; }
         .indicator { color: var(--mtrl-sys-color-primary); display: block; }
         .progress { width: 240px; }
       \`;
@@ -60,6 +61,25 @@ window.themeProbe = {
     }
   },
   theme, move,
+  async moveBetweenSections(wrapped) {
+    const source = document.querySelector('#source');
+    const destination = document.querySelector('#destination');
+    const elements = indicators.main.map(({ element }) => element);
+    const sizes = () => elements.map(element => {
+      const { width, height } = element.getBoundingClientRect();
+      return [width, height];
+    });
+    const wrapper = document.createElement('div');
+    if (wrapped) source.append(wrapper);
+    (wrapped ? wrapper : source).append(...elements);
+    // Let the placement in the source settle before measuring the move.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const before = sizes();
+    const beforePaint = this.paint('main');
+    destination.append(...(wrapped ? [wrapper] : elements));
+    return { before, beforePaint, after: sizes(),
+      colors: elements.map(element => getComputedStyle(element).color) };
+  },
   paint(id) {
     return indicators[id].map(({ element }) => {
       const canvas = element.querySelector('canvas');
@@ -76,6 +96,9 @@ interface ThemeProbe {
   setup(): void;
   theme(id: string, value: string): void;
   move(id: string, to: string): void;
+  moveBetweenSections(wrapped: boolean): Promise<{
+    before: number[][]; beforePaint: (string | null)[]; after: number[][]; colors: string[];
+  }>;
   paint(id: string): (string | null)[];
   watched(): string[];
   destroy(): void;
@@ -153,6 +176,15 @@ try {
         await waitForPaint(page, "popup", "067152");
         assert.deepEqual(await paint(page, "main"), ["801234", "801234"]);
       });
+      for (const wrapped of [false, true]) {
+        await check(`same-size move between themed sections (${wrapped ? "wrapper" : "direct"})`, async () => {
+          const move = await page.evaluate(wrapped => window.themeProbe.moveBetweenSections(wrapped), wrapped);
+          assert.deepEqual(move.beforePaint, ["801234", "801234"]);
+          assert.deepEqual(move.after, move.before);
+          assert.deepEqual(move.colors, ["rgb(6, 113, 82)", "rgb(6, 113, 82)"]);
+          await waitForPaint(page, "main", "067152");
+        });
+      }
       await check("destroy releases all theme observers", async () => {
         await page.evaluate(() => window.themeProbe.destroy());
         assert.deepEqual(await page.evaluate(() => window.themeProbe.watched()), []);

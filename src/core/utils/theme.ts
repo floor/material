@@ -42,19 +42,21 @@ export const onThemeChange = (callback: ThemeChangeCallback, owner = document): 
   };
 };
 
-/** Follow an adopted factory root, including moves that keep the same size. */
+/** Follow a factory root’s theme when it moves, including moves that keep the same size. */
 export const trackElementTheme = (element: Element, callback: ThemeChangeCallback) => {
   let owner = element.ownerDocument;
   let unsubscribe = onThemeChange(callback, owner);
-  const sync = () => {
+  const sync = (): void => {
     const next = element.ownerDocument;
-    if (next === owner) return false;
+    if (next === owner) return;
     unsubscribe();
     owner = next;
     unsubscribe = onThemeChange(callback, owner);
-    return true;
   };
-  const untrack = onFactoryLocation(element, () => { if (sync()) callback(); });
+  const untrack = onFactoryLocation(element, () => {
+    sync();
+    callback();
+  });
   return {
     sync,
     destroy() {

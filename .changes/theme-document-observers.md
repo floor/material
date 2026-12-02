@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Progress and loading indicators.** Canvas colours update when a same-origin iframe or popup changes its theme, including after an indicator moves between documents.
+**Progress and loading indicators.** Canvas colours update when an indicator moves between themed sections or documents, and when its own document changes theme, including in a same-origin iframe or popup.
