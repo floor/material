@@ -17,10 +17,6 @@ export const TOP_APP_BAR_TYPES = {
   LARGE_FLEXIBLE: 'large-flexible',
 } as const;
 
-/** Whether to use the Expressive flexible layout. */
-export const isFlexibleAppBar = (type: unknown): boolean =>
-  type === TOP_APP_BAR_TYPES.MEDIUM_FLEXIBLE || type === TOP_APP_BAR_TYPES.LARGE_FLEXIBLE;
-
 /**
  * Top App Bar states
  * @category Components

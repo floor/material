@@ -12,9 +12,9 @@ import {
   withLifecycle,
 } from "../../core/compose";
 
-import { createConfig } from "./config";
+import { createConfig, isFlexibleAppBar } from "./config";
 import type { TopAppBarComponent, TopAppBarConfig, TopAppBarType } from "./types";
-import { TOP_APP_BAR_DEFAULTS, TOP_APP_BAR_TYPES, isFlexibleAppBar } from "./constants";
+import { TOP_APP_BAR_DEFAULTS, TOP_APP_BAR_TYPES } from "./constants";
 
 // The one TopAppBarComponent declaration is the public one in types.ts; this
 // module re-exports it for the element, which imports it from here.

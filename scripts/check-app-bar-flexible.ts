@@ -19,9 +19,9 @@ const serverMarkup = renderElement("m-app-bar", {
 }, '<img slot="image" alt="" width="40" height="24" src="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2724%27/%3E">');
 const entry = `
 import { createAppBar, createIconButton } from ${JSON.stringify(resolve(root, "src/index.ts"))};
-import { defineAppBar, defineIconButton, registerStyles } from ${JSON.stringify(resolve(root, "src/elements/index.ts"))};
+import { defineAppBar, defineTopAppBar, defineIconButton, registerStyles } from ${JSON.stringify(resolve(root, "src/elements/index.ts"))};
 registerStyles({"top-app-bar": ${JSON.stringify(sheet)}, "icon-button": ${JSON.stringify(iconSheet)}});
-defineAppBar(); defineIconButton();
+defineAppBar(); defineTopAppBar(); defineIconButton();
 window.appBarCheck = { createAppBar, createIconButton };`;
 const build = await Bun.build({ entrypoints: ["app-bar-flexible-entry.ts"], target: "browser", format: "iife",
   plugins: [{ name: "app-bar-flexible", setup(plugin) {
@@ -63,6 +63,33 @@ for (const engine of [chromium, firefox, webkit]) {
       host.removeAttribute("headline-align");
     });
     assert.deepEqual(await measureServer(), { height: 144, title: "Explore", align: "start", subtitle: "" });
+    for (const tag of ["m-app-bar", "m-top-app-bar"]) {
+      const layouts = await page.evaluate(tag => {
+        const host = document.createElement(tag);
+        const image = document.createElement("span");
+        image.slot = "image";
+        image.style.cssText = "display:block;height:24px";
+        host.append(image);
+        document.body.append(host);
+        const initialSlot = image.assignedSlot;
+        const read = () => ({
+          assigned: image.assignedSlot !== null && image.assignedSlot === initialSlot,
+          height: image.getBoundingClientRect().height,
+        });
+        const small = read();
+        host.setAttribute("type", "medium-flexible");
+        const flexible = read();
+        host.setAttribute("type", "large");
+        const large = read();
+        host.remove();
+        return [small, flexible, large];
+      }, tag);
+      assert.deepEqual(layouts, [
+        { assigned: true, height: 0 },
+        { assigned: true, height: 24 },
+        { assigned: true, height: 0 },
+      ], `${engine.name()} ${tag}: the image slot stays assigned across layout changes`);
+    }
     for (const form of forms) for (const type of types) {
       for (const mode of modes) {
         const label = `${engine.name()} ${form} ${type} ${mode}`;

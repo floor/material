@@ -95,7 +95,7 @@ describe('top app bar', () => {
     bar.setType('medium');
     expect(bar.element.contains(image)).toBe(false);
     bar.setType('large-flexible').setSubtitle('Today');
-    expect(bar.element.querySelector('h1')).toBe(heading);
+    expect(bar.element.querySelector<HTMLElement>('h1')).toBe(heading);
     expect(bar.element.contains(image)).toBe(true);
     expect(subtitle.hidden).toBe(false);
     expect(subtitle.textContent).toBe('Today');

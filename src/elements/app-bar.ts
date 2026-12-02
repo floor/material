@@ -24,7 +24,8 @@
 import createTopAppBar from "../components/top-app-bar";
 import type { TopAppBarComponent } from "../components/top-app-bar/top-app-bar";
 import type { TopAppBarConfig, TopAppBarType } from "../components/top-app-bar/types";
-import { TOP_APP_BAR_DEFAULTS, isFlexibleAppBar } from "../components/top-app-bar/constants";
+import { isFlexibleAppBar } from "../components/top-app-bar/config";
+import { TOP_APP_BAR_DEFAULTS } from "../components/top-app-bar/constants";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const namedSlot = (name: string): HTMLSlotElement => {
@@ -39,7 +40,20 @@ const namedSlot = (name: string): HTMLSlotElement => {
  * trailing containers the factory appends elements to.
  */
 const create = (config: TopAppBarConfig): TopAppBarComponent => {
-  const bar = createTopAppBar({ ...config, image: namedSlot("image") });
+  const image = namedSlot("image");
+  const bar = createTopAppBar({ ...config, image });
+  // Keep the declared slot assigned even in layouts that do not show imagery.
+  const syncImageSlot = (): void => {
+    image.hidden = !bar.element.contains(image);
+    if (image.hidden) bar.element.append(image);
+  };
+  syncImageSlot();
+  const setType = bar.setType;
+  bar.setType = function (type) {
+    setType.call(this, type);
+    syncImageSlot();
+    return this;
+  };
   const headline = bar.getHeadlineElement();
   const text = document.createElement("span");
   text.textContent = headline.textContent;
