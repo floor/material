@@ -35,7 +35,83 @@ const theme = (id, value) => docs[id].documentElement.setAttribute('data-theme',
 const move = (id, to) => {
   for (const { element } of indicators[id]) docs[to].body.append(docs[to].adoptNode(element));
 };
+async function measureValueReads() {
+  const progress = createProgress({ value: 60 });
+  const loading = createLoadingIndicator({ value: 0.6 });
+  const elements = [progress.element, loading.element];
+  progress.element.classList.add('progress');
+  for (const element of elements) {
+    element.classList.add('indicator');
+    document.body.append(element);
+  }
+
+  const contexts = elements.map(element => element.querySelector('canvas').getContext('2d'));
+  const painted = ctx => ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data
+    .some((value, index) => index % 4 === 3 && value > 0);
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const deadline = performance.now() + 2000;
+  while (!contexts.every(painted) && performance.now() < deadline) await frame();
+  if (!contexts.every(painted)) throw new Error('Value fixtures did not paint');
+  await frame();
+  await frame();
+
+  const nativeStyle = window.getComputedStyle;
+  const reads = [0, 0];
+  const draws = [0, 0];
+  const paintedUpdates = [0, 0];
+  const { port1, port2 } = new MessageChannel();
+  const nextTask = () => new Promise(resolve => {
+    port1.onmessage = resolve;
+    port2.postMessage(null);
+  });
+  const clear = contexts.map((ctx, i) => {
+    const nativeClear = ctx.clearRect;
+    ctx.clearRect = function (...args) { draws[i]++; return nativeClear.apply(this, args); };
+    return nativeClear;
+  });
+  window.getComputedStyle = function (...args) {
+    const style = nativeStyle.apply(this, args);
+    const i = elements.indexOf(args[0]);
+    if (i < 0) return style;
+    return new Proxy(style, {
+      get(target, key) {
+        if (key === 'color') reads[i]++;
+        if (key === 'getPropertyValue') return name => {
+          if (name.startsWith('--mtrl-sys-color-')) reads[i]++;
+          return target.getPropertyValue(name);
+        };
+        return Reflect.get(target, key, target);
+      },
+    });
+  };
+  try {
+    for (let i = 1; i <= 100; i++) {
+      const before = draws.slice();
+      progress.setValue(i * 0.9, false);
+      loading.setValue(i * 0.009);
+      // Deliver mutation records between calls so a read cannot be hidden
+      // by the browser coalescing a hundred sets in one task.
+      await nextTask();
+      draws.forEach((value, index) => { if (value > before[index]) paintedUpdates[index]++; });
+    }
+    await frame();
+    await frame();
+    const updateReads = reads.slice();
+    theme('main', 'moved');
+    await nextTask();
+    return { updateReads, paintedUpdates, themeReads: reads.map((value, index) => value - updateReads[index]) };
+  } finally {
+    window.getComputedStyle = nativeStyle;
+    contexts.forEach((ctx, index) => { ctx.clearRect = clear[index]; });
+    port1.close();
+    port2.close();
+    progress.destroy();
+    loading.destroy();
+  }
+}
+
 window.themeProbe = {
+  measureValueReads,
   setup() {
     for (const id of ids) {
       const doc = docs[id];
@@ -94,6 +170,7 @@ window.themeProbe = {
 
 interface ThemeProbe {
   setup(): void;
+  measureValueReads(): Promise<{ updateReads: number[]; paintedUpdates: number[]; themeReads: number[] }>;
   theme(id: string, value: string): void;
   move(id: string, to: string): void;
   moveBetweenSections(wrapped: boolean): Promise<{
@@ -188,6 +265,10 @@ try {
       await check("destroy releases all theme observers", async () => {
         await page.evaluate(() => window.themeProbe.destroy());
         assert.deepEqual(await page.evaluate(() => window.themeProbe.watched()), []);
+      });
+      await check("100 value updates paint both canvases without rereading theme colours", async () => {
+        const counts = await page.evaluate(() => window.themeProbe.measureValueReads());
+        assert.deepEqual(counts, { updateReads: [0, 0], paintedUpdates: [100, 100], themeReads: [4, 1] });
       });
     } finally { await browser.close(); }
   }

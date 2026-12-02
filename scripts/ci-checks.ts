@@ -181,7 +181,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "loading-indicator",
+  "badge",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
