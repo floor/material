@@ -107,8 +107,8 @@ export const PROGRESS_THICKNESS = {
 
 /**
  * Wave geometry (LinearProgressIndicatorTokens, CircularProgressIndicatorTokens).
- * Wavelengths and amplitudes are in dp at the default 4dp thickness and scale
- * with the indicator's size.
+ * Wavelengths and amplitudes are in dp. The linear ones hold at every
+ * thickness; the circular ones are for the 40dp size and scale with it.
  */
 export const PROGRESS_WAVE = {
   LINEAR: {
@@ -118,12 +118,16 @@ export const PROGRESS_WAVE = {
     INDETERMINATE_WAVELENGTH: 20,
     /** ActiveWaveAmplitude */
     AMPLITUDE: 3,
+    /** Wave shape power (lower = rounder peaks, higher = sharper) */
+    POWER: 0.8,
   },
   CIRCULAR: {
     /** ActiveWaveWavelength */
     WAVELENGTH: 15,
     /** ActiveWaveAmplitude */
     AMPLITUDE: 1.6,
+    /** Wave shape power (lower = rounder peaks, higher = sharper) */
+    POWER: 0.8,
   },
   /** The wave travels one wavelength per second (WavyProgressIndicatorDefaults) */
   SPEED: 1,
