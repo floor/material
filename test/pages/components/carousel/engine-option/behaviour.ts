@@ -2,6 +2,9 @@
 //
 // The windowed engine under the hand, the wheel, the keys and the API.
 //   ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/behaviour.ts
+// ROWS=keys runs the rows of the keys, the focus and right to left alone, which
+// CI runs in every browser; SHARD=k/n every n-th row from the k-th, so that one
+// browser's file splits across CI jobs.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
@@ -331,6 +334,11 @@ interface State {
 }
 let failures = 0;
 const only = process.env.ONLY;
+const sets: Record<string, RegExp> = { keys: /arrows|Tab goes|focused slide|key's focus|a field in a slide|Home and End|\brtl\b|direction flip/ };
+const rows = process.env.ROWS ? sets[process.env.ROWS] : undefined;
+if (process.env.ROWS && !rows) throw new Error(`no rows ${process.env.ROWS}; there are ${Object.keys(sets).join(", ")}`);
+const [shard, shards] = (process.env.SHARD ?? "1/1").split("/").map(Number) as [number, number];
+if (!(shards >= 1 && shard >= 1 && shard <= shards)) throw new Error(`SHARD is k/n, not ${process.env.SHARD}`);
 
 const run = async (name: string, page: Page) => {
   const on = (page: Page) => <T = void>(method: string, ...args: unknown[]): Promise<T> =>
@@ -365,8 +373,11 @@ const run = async (name: string, page: Page) => {
     return [box.x + box.width / 2, box.y + box.height / 10];
   };
   let passed = 0;
+  let ordinal = 0;
   const check = async (label: string, body: () => Promise<void>) => {
     if (only && !label.includes(only)) return;
+    if (rows && !rows.test(label)) return;
+    if (ordinal++ % shards !== shard - 1) return;
     try {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await body();
