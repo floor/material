@@ -364,12 +364,16 @@ export interface FabConfig {
  * @category Components
  */
 /**
- * The events a FAB reports, and what each hands its handler.
+ * The events a FAB reports, with separate `lifecycle.onMount` and
+ * `lifecycle.onUnmount` callbacks deprecated for removal in 4.0.
  *
- * Exactly the three its `forwardEvents` config forwards -- `click`, `focus`
- * and `blur`, see config.ts. `mount` and `unmount` are deliberately absent:
- * the lifecycle feature keeps its own emitter and exposes them as
- * `lifecycle.onMount` / `onUnmount`, so they never arrive through `on`.
+ * The `forwardEvents` config forwards `click`, `focus` and `blur` through `on`
+ * (see config.ts).
+ *
+ * The deprecated `lifecycle.onMount` and `lifecycle.onUnmount` use a separate emitter.
+ * An `onMount` handler runs only if you call `lifecycle.mount()` yourself.
+ * For these callbacks, use explicit setup after inserting the component's
+ * element and explicit cleanup when removing it. Removal in 4.0.
  *
  * `on` and `off` are generic over these keys, so a misspelled event name is a
  * compile error rather than a listener that never fires, and the handler's

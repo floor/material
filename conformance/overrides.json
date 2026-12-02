@@ -1803,7 +1803,7 @@
     }
   },
   "menu/active-container-radius/segmented/active": {
-    "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+    "reason": "The Material site specifies CornerLarge for the active container. The pinned Compose token still uses 24dp."
   },
   "menu/container-max-width/baseline/rest": {
     "reason": "The baseline table gives a 280 dp menu maximum. Compose applies the pinned item maximum during intrinsic menu measurement.",
@@ -3449,7 +3449,7 @@
     }
   },
   "top-app-bar/large-flexible/expressive/rest": {
-    "reason": "The probe requests the expressive configuration in the small-bar fixture.",
+    "reason": "The fixture mounts the large flexible variant directly.",
     "spec": {
       "value": "Present",
       "url": "https://m3.material.io/components/app-bars/specs",
@@ -3481,7 +3481,7 @@
     }
   },
   "top-app-bar/medium-flexible/expressive/rest": {
-    "reason": "The probe requests the expressive configuration in the small-bar fixture.",
+    "reason": "The fixture mounts the medium flexible variant directly.",
     "spec": {
       "value": "Present",
       "url": "https://m3.material.io/components/app-bars/specs",
@@ -3513,7 +3513,7 @@
     }
   },
   "top-app-bar/subtitle/expressive/rest": {
-    "reason": "The probe requests the expressive configuration in the small-bar fixture.",
+    "reason": "The fixture measures a visible subtitle on the medium flexible bar.",
     "spec": {
       "value": "Present",
       "url": "https://m3.material.io/components/app-bars/specs",

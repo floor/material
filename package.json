@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.17.0-next.7",
+  "version": "3.17.0-next.8",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -126,6 +126,10 @@
     "./components/carousel/constants": {
       "types": "./dist/components/carousel/constants.d.ts",
       "import": "./dist/components/carousel/constants.js"
+    },
+    "./components/carousel/windowed-engine": {
+      "types": "./dist/components/carousel/windowed-engine.d.ts",
+      "import": "./dist/components/carousel/windowed-engine.js"
     },
     "./components/checkbox": {
       "types": "./dist/components/checkbox/index.d.ts",
@@ -651,6 +655,7 @@
     "upgrade-text-state:check": "bun run scripts/check-upgrade-text-state.ts && bun run scripts/check-upgrade-checked-adapters.ts --text-field",
     "form-reconnect:check": "bun run scripts/check-form-reconnect.ts",
     "carousel:check": "bun run scripts/check-carousel.ts && bun run scripts/check-carousel-owned-styles.ts && bun run scripts/check-carousel-click-drag.ts && bun run scripts/check-carousel-zoom-drag.ts",
+    "carousel-keyboard:check": "bun run scripts/check-carousel-keyboard.ts",
     "carousel-reference:check": "bun run scripts/check-carousel-reference.ts",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
@@ -672,12 +677,14 @@
     "menu-drifts:check": "bun run scripts/check-menu-drifts.ts",
     "menu-visible-startup:check": "bun run scripts/check-menu-visible-startup.ts",
     "menu-opening-focus:check": "bun run scripts/check-elements.ts menu-opening-focus && bun run scripts/check-elements.ts menu-opening-focus --webkit",
+    "menu-submenu-state:check": "bun run scripts/check-menu-submenu-state.ts",
     "menu-dense-padding:check": "bun run scripts/check-elements.ts menu-dense-padding && bun run scripts/check-elements.ts menu-dense-padding --webkit",
     "fab-menu-ripple:check": "bun run scripts/check-fab-menu-ripple.ts",
     "fab-menu-position:check": "bun run scripts/check-fab-menu-position.ts",
     "fab-menu-items:check": "bun run scripts/check-fab-menu-items.ts",
     "material-compat:check": "bun run scripts/check-material-compat.ts && bun run scripts/check-material-compat.ts --webkit && bun run scripts/check-material-compat.ts --core && bun run scripts/check-material-compat.ts --core --webkit",
     "fab-list-escape:check": "bun run scripts/check-fab-list-escape.ts",
+    "app-bar-flexible:check": "bun run scripts/check-app-bar-flexible.ts",
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
@@ -687,8 +694,10 @@
     "select:check": "bun run scripts/check-select-on-demand.ts && bun run scripts/check-icon-registry-expand-more.ts && bun run scripts/check-select-popup-surface.ts && bun run scripts/check-select-conformance.ts",
     "menu-pending-keys:check": "bun run scripts/check-pending-menu-keys.ts",
     "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
+    "chip-hit-target:check": "bun run scripts/check-chip-hit-target.ts",
     "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "forced-colors-edges:check": "bun run scripts/check-forced-colors-edges.ts",
+    "forced-colors-state:check": "bun run scripts/check-forced-colors-state.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
     "scaffold:check": "bun run scripts/check-scaffold.ts",
     "scaffold-adapters:check": "bun run scripts/check-scaffold-adapters.ts",
@@ -757,6 +766,7 @@
     "search-zoom:check": "bun run scripts/check-search-zoom.ts",
     "shadow-host:check": "bun run scripts/check-shadow-host.ts",
     "ripple-zoom:check": "bun run scripts/check-ripple-zoom.ts",
+    "datepicker-menu-buttons:check": "bun run scripts/check-datepicker-menu-buttons.ts",
     "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts"
   },
   "repository": {

@@ -287,10 +287,12 @@ $component: '#{base.$prefix}-switch';
   &:not(.#{$component}--disabled) {
     .#{$component}__input:is(:hover, :focus-visible, :active) ~ .#{$component}__track .#{$component}__thumb {
       background-color: t.color('on-surface-variant');
+      @include m.high-contrast { background-color: CanvasText; }
     }
 
     &.#{$component}--checked .#{$component}__input:is(:hover, :focus-visible, :active) ~ .#{$component}__track .#{$component}__thumb {
       background-color: t.color('primary-container');
+      @include m.high-contrast { background-color: HighlightText; }
     }
 
     .#{$component}__input:hover ~ .#{$component}__track::after {
@@ -348,11 +350,35 @@ $component: '#{base.$prefix}-switch';
 
   @include m.high-contrast {
     .#{$component}__track {
-      border-width: 2px;
+      border: 2px solid CanvasText;
+      background-color: Canvas;
     }
 
-    &--checked .#{$component}__track {
-      border-color: currentColor;
+    .#{$component}__thumb { background-color: CanvasText; }
+    .#{$component}__thumb-icon--unselected { color: Canvas; }
+
+    &--checked {
+      .#{$component}__track {
+        border-color: CanvasText;
+        background-color: Highlight;
+      }
+
+      .#{$component}__thumb { background-color: HighlightText; }
+      .#{$component}__thumb-icon:not(.#{$component}__thumb-icon--unselected) { color: Highlight; }
+    }
+
+    &--disabled {
+      .#{$component}__label, .#{$component}__helper { color: GrayText; }
+    }
+
+    &--disabled, &--disabled.#{$component}--checked {
+      .#{$component}__track {
+        border-color: GrayText;
+        background-color: Canvas;
+      }
+
+      .#{$component}__thumb { background-color: GrayText; }
+      .#{$component}__thumb-icon { color: Canvas; }
     }
   }
 

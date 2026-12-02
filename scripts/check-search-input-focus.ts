@@ -33,7 +33,7 @@ const server = Bun.serve({
       default: return new Response(
         '<!doctype html><html data-theme="baseline"><link rel="stylesheet" href="/styles.css">' +
         '<body><button id="before">Before search</button><div id="stage" style="width: 420px; margin: 20px"></div>' +
-        '<script type="module" src="/demo.js"></script>',
+        '<button id="after">After search</button><script type="module" src="/demo.js"></script>',
         { headers: { "Content-Type": "text/html" } },
       );
     }
@@ -46,11 +46,11 @@ const outlineRule = ":focus-visible { outline: 5px solid rgb(255, 0, 128); outli
 
 type Mode = "open" | "mouse" | "touch" | "keyboard";
 type Search = { element: HTMLElement; expand(): void; destroy(): void };
-type Case = { form: string; variant: string; layout: string; mode: Mode; theme: string; pageRule: boolean; collapsed?: boolean };
+type Case = { form: string; variant: string; layout: string; mode: Mode; theme: string; pageRule: boolean; collapsed?: boolean; value?: string; withoutAvatar?: boolean; noCollapse?: boolean };
 type SearchWindow = Window & { createSearch: (config: object) => Search; search?: Search };
 
-async function mount(page: Page, sample: Case) {
-  await page.evaluate(({ sample, icon, avatar, outlineRule }) => {
+async function mount(page: Page, sample: Case, suggestionCount?: number) {
+  await page.evaluate(({ sample, icon, avatar, outlineRule, suggestionCount }) => {
     const w = window as unknown as SearchWindow;
     w.search?.destroy();
     w.search = undefined;
@@ -64,12 +64,15 @@ async function mount(page: Page, sample: Case) {
       style.textContent = outlineRule;
       document.head.append(style);
     }
-    const suggestions = [{ text: "Invoice from Lumen" }, { text: "Trip to Lisbon" }];
+    const suggestions = suggestionCount === undefined
+      ? [{ text: "Invoice from Lumen" }, { text: "Trip to Lisbon" }]
+      : Array.from({ length: suggestionCount }, (_, index) => ({ text: `Result ${index + 1}` }));
     if (sample.form === "factory") {
       const search = w.createSearch({
         variant: sample.variant, viewMode: sample.layout, leadingIcon: icon,
         placeholder: "Search mail", suggestions, expandOnFocus: !sample.collapsed,
-        trailingItems: [{ id: "account", type: "avatar", content: avatar, ariaLabel: "Account", onClick: () => {} }],
+        value: sample.value, collapseOnBlur: !sample.noCollapse,
+        trailingItems: sample.withoutAvatar ? [] : [{ id: "account", type: "avatar", content: avatar, ariaLabel: "Account", onClick: () => {} }],
       });
       stage.append(search.element);
       w.search = search;
@@ -79,8 +82,12 @@ async function mount(page: Page, sample: Case) {
       search.setAttribute("view-mode", sample.layout);
       search.setAttribute("leading-icon", icon);
       search.setAttribute("placeholder", "Search mail");
-      search.setAttribute("avatar", avatar);
-      search.setAttribute("avatar-label", "Account");
+      if (sample.value) search.setAttribute("value", sample.value);
+      if (!sample.withoutAvatar) {
+        search.setAttribute("avatar", avatar);
+        search.setAttribute("avatar-label", "Account");
+      }
+      search.toggleAttribute("no-collapse-on-blur", !!sample.noCollapse);
       search.toggleAttribute("no-expand-on-focus", !!sample.collapsed);
       for (const { text } of suggestions) {
         const option = document.createElement("m-search-suggestion");
@@ -89,12 +96,18 @@ async function mount(page: Page, sample: Case) {
       }
       stage.append(search);
     }
-  }, { sample, icon, avatar, outlineRule });
+  }, { sample, icon, avatar, outlineRule, suggestionCount });
   const input = page.locator(".mtrl-search__input");
   // Input handlers are installed on a zero-delay timer after mounting.
   await input.evaluate(() => new Promise(done => requestAnimationFrame(() => done(null))));
   return input;
 }
+
+const expandSearch = () => {
+  const w = window as unknown as SearchWindow;
+  if (w.search) w.search.expand();
+  else (document.querySelector("m-search") as HTMLElement & { show(): void }).show();
+};
 
 async function measure(page: Page, sample: Case, engine: string) {
   const input = await mount(page, sample);
@@ -102,11 +115,7 @@ async function measure(page: Page, sample: Case, engine: string) {
     case "mouse": await input.click(); break;
     case "touch": await input.tap(); break;
     case "open":
-      await page.evaluate(() => {
-        const w = window as unknown as SearchWindow;
-        if (w.search) w.search.expand();
-        else (document.querySelector("m-search") as HTMLElement & { show(): void }).show();
-      });
+      await page.evaluate(expandSearch);
       break;
     case "keyboard": {
       const key = engine === "webkit" ? "Alt+Tab" : "Tab";
@@ -185,6 +194,197 @@ async function checkCollapsedTyping(page: Page, form: string, engine: string) {
   assert.equal(await outline(), "solid", "keyboard entry shows the bar ring again");
 }
 
+async function checkDockedFocusExit(browser: Browser, engine: string) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 650 } });
+  try {
+    await page.goto("http://127.0.0.1:" + server.port);
+    await page.waitForFunction(() => !!customElements.get("m-search"));
+    await page.clock.install();
+    const tab = engine === "webkit" ? "Alt+Tab" : "Tab";
+    for (const form of ["factory", "element"]) {
+      for (const [control, selector, direction, destination, policy] of [
+        ["Clear", ".mtrl-search__clear-button", tab, "#after", "close"],
+        ["trailing", "button.mtrl-search__avatar", tab, "#after", "close"],
+        ["Back", ".mtrl-search__leading-icon", "Shift+" + tab, "#before", "close"],
+        ["Clear with auto-collapse off", ".mtrl-search__clear-button", tab, "#after", "off"],
+        ["Clear then focus returns", ".mtrl-search__clear-button", tab, "#after", "return"],
+      ] as const) {
+        const label = `${engine} ${form} ${control}`;
+        try {
+          const input = await mount(page, {
+            form, variant: "contained", layout: "docked", mode: "open", theme: "light", pageRule: false,
+            value: "Rail", withoutAvatar: control !== "trailing", noCollapse: policy === "off",
+          });
+          const expanded = () => input.getAttribute("aria-expanded");
+          await input.focus();
+          await page.clock.runFor(50);
+          assert.equal(await expanded(), "true", "view opens");
+          const start = page.locator(selector);
+          await start.focus();
+          await page.clock.runFor(200);
+          assert.ok(await start.evaluate(el => el.matches(":focus")), "focus stays on the control");
+          assert.equal(await expanded(), "true", "focus moving inside keeps the view open past the delay");
+          const outside = page.locator(destination);
+          await page.keyboard.press(direction);
+          if (control === "Back" && await page.locator(".mtrl-search__surface").evaluate(el => el.matches(":focus"))) {
+            await page.keyboard.press(direction);
+          }
+          assert.ok(await outside.evaluate(el => el.matches(":focus")), "Tab reaches the outside button");
+          if (policy === "return") await start.focus();
+          await page.clock.runFor(200);
+          assert.equal(await expanded(), policy === "close" ? "false" : "true", "expanded state after the focus exit");
+          const focused = policy === "return" ? start : outside;
+          assert.ok(await focused.evaluate(el => el.matches(":focus")), "the view leaves focus where Tab or the app placed it");
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+      await checkDockedCloseIntent(page, form, tab, engine);
+    }
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkDockedCloseIntent(page: Page, form: string, tab: string, engine: string) {
+  for (const selector of [".mtrl-search__input", ".mtrl-search__clear-button"]) {
+    for (const action of ["renew expand", "window focusout"] as const) {
+      const label = `${engine} ${form} ${selector} ${action}`;
+      try {
+        const input = await mount(page, {
+          form, variant: "contained", layout: "docked", mode: "open", theme: "light", pageRule: false,
+          value: "Rail", withoutAvatar: true,
+        });
+        await input.focus();
+        await page.clock.runFor(50);
+        const start = page.locator(selector);
+        await start.focus();
+        const expanded = () => input.getAttribute("aria-expanded");
+        assert.equal(await expanded(), "true");
+
+        if (action === "window focusout") {
+          // Model a window switch with a null relatedTarget while the
+          // document retains its active input.
+          await start.dispatchEvent("focusout", { bubbles: true, composed: true, relatedTarget: null });
+          await page.clock.runFor(200);
+          assert.ok(await start.evaluate(el => el.matches(":focus")), "the control remains active in its document");
+          assert.equal(await expanded(), "true", "the delayed focus recheck keeps the view open");
+        } else {
+          const after = page.locator("#after");
+          // Freeze wall time so the explicit open request arrives just before
+          // the previous focus exit would close the view.
+          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+          try {
+            for (let step = 0; step < 3 && !await after.evaluate(el => el.matches(":focus")); step++) {
+              await page.keyboard.press(tab);
+            }
+            assert.ok(await after.evaluate(el => el.matches(":focus")), "Tab reaches the next page button");
+            await page.clock.runFor(149);
+            assert.equal(await expanded(), "true", "the previous view is still open at 149 ms");
+            await page.evaluate(expandSearch);
+            await page.clock.runFor(51);
+            assert.equal(await expanded(), "true", "an explicit expand supersedes the pending close");
+            assert.ok(await after.evaluate(el => el.matches(":focus")), "the open view does not move focus");
+          } finally {
+            await page.clock.resume();
+          }
+        }
+        console.log(label + ": pass");
+      } catch (error) {
+        failures.push(label + ": " + String(error));
+      }
+    }
+  }
+}
+
+async function checkSuggestionScrolling(browser: Browser, engine: string) {
+  const page = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
+  const touch = engine === "chromium" ? await page.context().newCDPSession(page) : undefined;
+  try {
+    await page.goto("http://127.0.0.1:" + server.port);
+    await page.waitForFunction(() => !!customElements.get("m-search"));
+    const list = page.locator(".mtrl-search__suggestions");
+    const geometry = () => list.evaluate(el => {
+      const panel = el.parentElement!;
+      const bar = panel.parentElement!.querySelector(".mtrl-search__container")!;
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return {
+        x, y, width, height, listHeight: el.clientHeight, resultsHeight: el.scrollHeight,
+        panelHeight: panel.clientHeight, panelScroll: panel.scrollTop, listScroll: el.scrollTop,
+        headerHeight: bar.getBoundingClientRect().height, pageScroll: window.scrollY,
+      };
+    });
+    const scrolls = () => list.evaluate(el => el.scrollTop > 0 || new Promise<boolean>(done => {
+      const onScroll = () => { clearTimeout(timer); done(el.scrollTop > 0); };
+      const timer = setTimeout(() => { el.removeEventListener("scroll", onScroll); done(el.scrollTop > 0); }, 1000);
+      el.addEventListener("scroll", onScroll, { once: true });
+    }));
+    let passed = 0;
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 500 }]) {
+      await page.setViewportSize(viewport);
+      for (const layout of ["docked", "fullscreen"]) for (const variant of ["contained", "divided"]) for (const form of ["factory", "element"]) {
+        const label = `${engine} ${form} ${variant} ${layout} ${viewport.width}×${viewport.height}`;
+        await mount(page, { form, variant, layout, mode: "open", theme: "light", pageRule: false }, 30);
+        await page.evaluate(expandSearch);
+        await list.waitFor({ state: "visible" });
+        const before = await geometry();
+        const x = Math.round(before.x + before.width / 2);
+        const y = Math.round(before.y + 180);
+        await page.mouse.move(x, y);
+        await page.mouse.wheel(0, 340);
+        const wheel = await scrolls();
+        const afterWheel = await geometry();
+        let swipe: boolean | undefined;
+        if (touch) {
+          await list.evaluate(el => { el.scrollTop = 0; });
+          await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+          for (let distance = 24; distance <= 144; distance += 24) {
+            await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
+          }
+          await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          swipe = await scrolls();
+        }
+        const afterSwipe = await geometry();
+        const input = page.locator(".mtrl-search__input");
+        await input.focus();
+        for (let index = 0; index < 30; index++) await page.keyboard.press("ArrowDown");
+        const selected = await input.getAttribute("aria-activedescendant");
+        const afterKeys = await geometry();
+        const last = await page.locator(".mtrl-search__suggestion-item").last().evaluate(el => {
+          const box = el.getBoundingClientRect();
+          return { id: el.id, top: box.top, bottom: box.bottom };
+        });
+        if (record) console.log(JSON.stringify({ label, before, wheel, afterWheel, swipe, afterSwipe, afterKeys, selected, last }));
+        try {
+          assert.ok(wheel, `wheel scrolls the results (${before.resultsHeight}/${before.listHeight}, panel ${before.panelHeight})`);
+          if (touch) assert.ok(swipe, "a Chromium touch swipe scrolls the results");
+          assert.equal(before.listHeight, before.panelHeight, "results fit the panel below the header");
+          if (layout === "docked" && viewport.width >= 600) {
+            assert.equal(before.panelHeight, 544, "desktop docked results keep the viewport cap less the header");
+          } else {
+            const bottomInset = variant === "contained" ? 12 : 0;
+            assert.ok(Math.abs(before.y + before.height + bottomInset - viewport.height) < 1, "results fill the panel to its bottom inset");
+          }
+          for (const after of [afterWheel, afterSwipe, afterKeys]) {
+            assert.equal(after.panelScroll, 0, "the panel does not scroll");
+            assert.equal(after.pageScroll, before.pageScroll, "the page does not scroll");
+            assert.equal(after.headerHeight, before.headerHeight, "the header keeps its height");
+          }
+          assert.equal(selected, last.id, "ArrowDown reaches the last result");
+          assert.ok(last.top >= afterKeys.y && last.bottom <= afterKeys.y + afterKeys.height, "the active result is visible");
+          passed++;
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+    }
+    console.log(`${engine}: ${passed}/16 search results scrolling cases`);
+  } finally {
+    await page.close();
+  }
+}
+
 const engines = ["chromium", "firefox", "webkit"];
 const failures: string[] = [];
 const record = process.argv.includes("--record");
@@ -196,6 +396,8 @@ try {
     const before = total;
     let supportsForced = false;
     try {
+      await checkSuggestionScrolling(browser, engine);
+      await checkDockedFocusExit(browser, engine);
       for (const theme of ["light", "dark", "forced"]) {
         const page = await browser.newPage({ viewport: { width: 900, height: 650 }, hasTouch: true, colorScheme: theme === "dark" ? "dark" : "light" });
         try {

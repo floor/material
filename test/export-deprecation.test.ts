@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 import { deprecationOf } from "../scripts/export-deprecation";
+import { SUBPATHS } from "../scripts/root-exports";
 
 const DECLARATION = [
   "/** @deprecated The whole symbol is deprecated. */",
@@ -70,5 +71,69 @@ describe("an export's deprecation, resolved through its declaration", () => {
   test("a module that declares and exports the name in place still has the declaration's tag", async () => {
     // No alias hop: the exported symbol is the declaration, and the tag is still the declaration's
     expect((await exportsOf("direct.ts", { "direct.ts": DIRECT })).direct).toEqual({ note: "The module's own declaration.", where: "declaration" });
+  });
+});
+
+describe("notices on unused public core exports", () => {
+  const namesByArea = {
+    canvas: ["CleanupManager", "AnimationFrameManager"],
+    compose: ["withThrottle", "withDebounce", "withEnhancedEvents", "withPosition", "createComponent", "compose", "transform"],
+    dom: ["createEventManager", "createSVGElement", "batchAttributes", "removeAttributes"],
+    state: ["createStore", "loggingMiddleware", "deriveFiltered"],
+    utils: ["once", "getInheritedBackground", "colorToRGBA", "isObject", "byString"],
+  };
+  const entry = (area: string) => join(import.meta.dir, "../src/core", area, "index.ts");
+  const areas = ["", ...SUBPATHS];
+  const program = ts.createProgram(areas.map(entry), {
+    strict: true, skipLibCheck: true, noEmit: true,
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+  });
+  const checker = program.getTypeChecker();
+  const exportsAt = (area: string) => {
+    const source = program.getSourceFile(entry(area))!;
+    return new Map(checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).map(symbol => [symbol.name, symbol]));
+  };
+  const notice = (symbol: ts.Symbol | undefined) => symbol && deprecationOf(checker, symbol);
+  const houseWording = /^(?:use .+\. )?Removal in 4\.0\.$/;
+
+  for (const [area, names] of Object.entries(namesByArea)) {
+    test(`material/core/${area} has a 4.0 notice for each unused export`, () => {
+      const areaExports = exportsAt(area);
+      const core = exportsAt("");
+      for (const name of names) {
+        const note = notice(areaExports.get(name))?.note;
+        expect(note ?? "").toMatch(houseWording);
+        if (core.has(name)) expect(notice(core.get(name))?.note).toBe(note);
+      }
+    });
+  }
+
+  test("every compose overload carries the notice", () => {
+    const symbol = exportsAt("compose").get("compose")!;
+    const declarations = checker.getAliasedSymbol(symbol).declarations!;
+    expect(declarations.length).toBeGreaterThan(1);
+    for (const declaration of declarations) {
+      const tag = ts.getJSDocTags(declaration).find(tag => tag.tagName.text === "deprecated");
+      expect(ts.getTextOfJSDocComment(tag?.comment) ?? "").toMatch(houseWording);
+    }
+  });
+
+  test("the exports with active internal users are still supported", () => {
+    const core = exportsAt("");
+    for (const name of ["throttle", "debounce", "createStateEventManager", "hasLifecycle", "hasEmit"]) {
+      expect(core.has(name)).toBe(true);
+      expect(notice(core.get(name))).toBeUndefined();
+    }
+    const state = exportsAt("state");
+    expect(state.has("createEventManager")).toBe(true);
+    expect(notice(state.get("createEventManager"))).toBeUndefined();
+  });
+
+  test("private helpers stay outside the core public paths", () => {
+    for (const area of areas) {
+      const exports = exportsAt(area);
+      expect(exports.has("withBadge")).toBe(false);
+      expect(exports.has("isMobileDevice")).toBe(false);
+    }
   });
 });

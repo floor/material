@@ -65,10 +65,13 @@ describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
     const result = pick(["src/components/carousel/features/scroll.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
-    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+    expect(result.checks.sort()).toEqual(["carousel-keyboard:check", "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-keyboard", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
+    expect(result.matrix.find((group) => group.group === "carousel-keyboard")).toMatchObject({
+      browsers: "chromium firefox webkit", checks: ["carousel-keyboard:check"],
+    });
   });
 
   test("a component's stylesheet counts as the component", () => {
@@ -84,6 +87,16 @@ describe("the fast tier", () => {
     const result = pick(["src/components/dialog/dialog.ts", "src/components/list/list.ts"]);
     expect(result.full).toBe(false);
     for (const check of ["dialog-afteropen:check", "closed-surfaces:check", "list-conformance:check", "listbox:check"]) expect(result.checks).toContain(check);
+  });
+
+  test("runs sheet closed focus in the closed-surfaces group on all three engines", () => {
+    const result = pick(["scripts/check-sheet-closed-focus.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.matrix).toEqual([{
+      group: "closed-surfaces",
+      browsers: "chromium firefox webkit",
+      checks: ["sheet-closed-focus:check"],
+    }]);
   });
 
   test("a group keeps its engines and its arguments", () => {

@@ -172,6 +172,10 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
+### Flexible app bars
+
+Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
+
 ### App bar insets
 
 Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
@@ -224,6 +228,10 @@ earlier height-and-fade timing within the preview reveal. A section without a
 destination responds to pointer clicks and shows hover and press feedback in
 either mode. Its chevron is the only tab stop. Use the latest 3.16.x release
 for the full-row tab stop and earlier reveal structure.
+
+### Chip hit targets
+
+The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
 
 ### Factory control labels
 
@@ -572,6 +580,10 @@ Form controls are form-associated. As on native controls, these work:
 - reset and validation;
 - `<label for>`;
 - back-navigation restore.
+
+Enter and Shift+Enter in a single-line text field element can submit its form. Ctrl, Alt and Meta combinations leave the form alone.
+
+Call `preventDefault()` on the keydown to cancel submission, including after awaiting a resolved promise. A native Firefox input can submit before that awaited cancellation. Stopping propagation before the key reaches the inner input also stops submission.
 
 Declaration children describe a component's items, as native `<select>` and `<option>` do:
 
@@ -1062,6 +1074,9 @@ The zero-margin 560 px card leaves 320 px for the main pane. Set outer padding t
 `--mtrl-scaffold-margin-leading` and `--mtrl-scaffold-margin-trailing`. These properties cascade.
 The frame hooks are private. A pane that does not fit is hidden until selected or given room.
 
+After a plain append, `getSize()` and `getVisible()` resolve the factory's custom widths in the same task.
+A pane request does too. A DOM box read on its own can be stale until the first ResizeObserver callback.
+
 The factory, element properties and adapters use `twoPaneMinWidth` and `fixedPaneWidth`.
 Both accept whole pixels from 1 to 10,000. Clearing an option restores its default. The
 size class still describes the frame, and `panechange` reports changes in visible panes.
@@ -1172,11 +1187,11 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
 | `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 143.3 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 144.2 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.5 kB |
-| `material/styles`, the full stylesheet | 63.8 kB |
+| `material/styles`, the full stylesheet | 64.2 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
