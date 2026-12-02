@@ -5,7 +5,7 @@ import { withEvents } from "../../core/compose/features";
 import { withAPI } from "./api";
 import { CarouselConfig, CarouselComponent } from "./types";
 import { createBaseConfig, getElementConfig } from "./config";
-import { windowedEngine } from "./windowed-engine";
+import { windowed } from "./engine/windowed";
 
 /**
  * Creates a Material 3 carousel.
@@ -36,7 +36,7 @@ export const createCarousel = (config: CarouselConfig = {}): CarouselComponent =
     createBase,
     withEvents(),
     withElement(getElementConfig(baseConfig)),
-    windowedEngine(baseConfig),
+    windowed(baseConfig),
     withAPI(),
   )(baseConfig);
 };

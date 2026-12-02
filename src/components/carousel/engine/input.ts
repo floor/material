@@ -7,6 +7,21 @@
 import { effectiveZoom } from "../../../core/dom/zoom";
 import type { Core } from "./core";
 
+/**
+ * Whether a control that takes no text still uses the arrows, Home and End
+ * itself: a select, a range or a radio button changes its value with them,
+ * and a media player with controls seeks.
+ */
+export const keepsArrows = (element: Element | null): boolean => {
+  const name = element?.localName;
+  if (name === "select") return true;
+  if (name === "input") {
+    const type = (element as HTMLInputElement).type;
+    return type === "range" || type === "radio";
+  }
+  return (name === "video" || name === "audio") && (element as Element).hasAttribute("controls");
+};
+
 /** This long (ms) without a wheel event ends its gesture. */
 export const WHEEL_QUIET = 120;
 /** And this long one of notches, which have no momentum. Fingers are not silent for as long. */

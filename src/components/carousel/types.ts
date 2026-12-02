@@ -139,8 +139,15 @@ export interface CarouselEngineComponent extends LifecycleComponent {
   setWheel: (on: boolean) => void;
 }
 
-/** Builds the slides and their scrolling for `createCarousel`'s `engine` option. */
-export type CarouselEngineFactory = (config: CarouselConfig) => (component: CarouselEngineHost) => CarouselEngineHost & CarouselEngineComponent;
+/** Builds the slides and moves them: the carousel's engine. */
+export type CarouselEngine = (config: CarouselConfig) => (component: CarouselEngineHost) => CarouselEngineHost & CarouselEngineComponent;
+
+/**
+ * The type of next.8's `engine` option.
+ *
+ * @deprecated The carousel always uses its own engine. Removal in 4.0.
+ */
+export type CarouselEngineFactory = CarouselEngine;
 
 /**
  * Registers CarouselConfig with the global defaults map, so

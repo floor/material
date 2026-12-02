@@ -37,14 +37,14 @@ const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   nodragstart: [/carousel\/engine\/input\.ts$/, "(e: DragEvent): void => e.preventDefault()", "(_: DragEvent): void => {}"],
   mouselock: [/carousel\/engine\/input\.ts$/, "e.timeStamp, e.pointerType !== \"mouse\");", "e.timeStamp, true);"],
   nothrow: [/carousel\/engine\/core\.ts$/, "return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));", "return speed * 0;"],
-  manypages: [/carousel\/windowed-engine\.ts$/, "single ? 0 : distance", "distance"],
+  manypages: [/carousel\/engine\/windowed\.ts$/, "single ? 0 : distance", "distance"],
   tapgoes: [/carousel\/engine\/input\.ts$/, "if (moving) options.onCatch(e);", ""],
   eachdelta: [/carousel\/engine\/core\.ts$/, "        position = clamp(position + delta);\n        options.onFrame();\n        return null;", "        if (Math.abs(delta) < WHEEL_NOTCH) position = clamp(position + delta);\n        options.onFrame();\n        return null;"],
-  noglide: [/carousel\/windowed-engine\.ts$/, "if (gap) throwTo(stop,", "if (gap > 1e9) throwTo(stop,"],
+  noglide: [/carousel\/engine\/windowed\.ts$/, "if (gap) throwTo(stop,", "if (gap > 1e9) throwTo(stop,"],
   silent: [/carousel\/engine\/input\.ts$/, "if (core.pressed || core.moving) return;", "if (core.pressed || core.moving || options.fine) return;"],
-  snapalways: [/carousel\/windowed-engine\.ts$/, "if (!snap) {\n      pending = false;", "if (false as boolean) {\n      pending = false;"],
-  clicksoff: [/carousel\/windowed-engine\.ts$/, "fine: !snap,", "fine: false,"],
-  nosnap: [/carousel\/windowed-engine\.ts$/, "if (!snap) {\n      pending = false;", "if (true as boolean) {\n      pending = false;"],
+  snapalways: [/carousel\/engine\/windowed\.ts$/, "if (!snap) {\n      pending = false;", "if (false as boolean) {\n      pending = false;"],
+  clicksoff: [/carousel\/engine\/windowed\.ts$/, "fine: !snap,", "fine: false,"],
+  nosnap: [/carousel\/engine\/windowed\.ts$/, "if (!snap) {\n      pending = false;", "if (true as boolean) {\n      pending = false;"],
 };
 const fault = process.env.MUTATE ? faults[process.env.MUTATE]! : null;
 const output = await Bun.build({
