@@ -488,7 +488,20 @@ describe('progress', () => {
     }
   });
 
-  test('wave custom properties: read once, and again when the theme changes', async () => {
+  test('wave custom properties: read once, and again when the colours are read again', () => {
+    // The colours, and the wave with them, are read again when the theme
+    // changes or the element is laid out somewhere else: one hook, run here
+    // through the element's ResizeObserver. The theme's MutationObserver is
+    // shared by the whole run, and bound to the first test document that
+    // registers with it while that one's callbacks live, so a theme change in
+    // this file is not a signal the suite can wait for.
+    const OriginalResizeObserver = g.ResizeObserver;
+    const relaid: ((entries: unknown[]) => void)[] = [];
+    g.ResizeObserver = class {
+      constructor(callback: (entries: unknown[]) => void) { relaid.push(callback); }
+      observe() {}
+      disconnect() {}
+    };
     // Counts the wave reads on the computed styles the component asks for
     const original = dom.window.getComputedStyle;
     let reads = 0;
@@ -522,14 +535,16 @@ describe('progress', () => {
       progress.element.style.setProperty('--mtrl-progress-wave-amplitude', '2px');
       flush(2100);
       expect(reads).toBe(5);
-      // A theme change reads them again
-      document.documentElement.setAttribute('data-theme', 'wave-test');
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Read again with the colours, once
+      expect(relaid.length).toBeGreaterThan(0);
+      for (const callback of relaid) callback([]);
       expect(reads).toBe(10);
       expect(progress.canvas.style.height).toBe('8px');
+      flush(2200);
+      expect(reads).toBe(10);
     } finally {
       dom.window.getComputedStyle = original;
-      document.documentElement.removeAttribute('data-theme');
+      g.ResizeObserver = OriginalResizeObserver;
       progress.destroy();
       frames = [];
     }
