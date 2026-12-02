@@ -37,6 +37,7 @@ const COMMANDS = [
   "forced-colors-edges:check", "forced-colors-state:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
   "ripple-zoom:check", "progress-updates:check",
   "datepicker-menu-buttons:check",
+  "side-sheet-pressed-state:check",
   // On the nightly run only.
   "matrix:determinism",
 ];
