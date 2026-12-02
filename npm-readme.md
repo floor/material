@@ -155,12 +155,12 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
 | `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.6 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 139.2 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 140.5 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.5 kB |
-| `material/styles`, the full stylesheet | 62.0 kB |
+| `material/styles/base` and `material/styles/button` | 5.6 kB |
+| `material/styles`, the full stylesheet | 62.5 kB |
 <!-- /sizes -->
 
 `material` publishes ESM only, so bundlers drop what you do not import. Each component's page on [md3.io/components](https://md3.io/components/) gives its size.
