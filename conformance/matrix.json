@@ -4940,6 +4940,39 @@
       "name": "Checkbox",
       "properties": [
         {
+          "id": "checkbox/box-corner/default",
+          "property": "Box corner radius",
+          "aspect": "shape",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "2dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "2dp",
+            "file": "CheckboxTokens.kt",
+            "symbol": "ContainerShape",
+            "line": 26,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L26"
+          },
+          "material": {
+            "value": "2px",
+            "engines": null,
+            "resolved": {
+              "radius": "2px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The explicit rounded-corner token declares 2 dp. The pinned runtime also uses RadiusSize at Checkbox.kt:1003–1004. The measured value could not be assigned a unique role.",
+          "issue": null
+        },
+        {
           "id": "checkbox/box-height/default",
           "property": "Box height",
           "aspect": "size",
@@ -5108,6 +5141,126 @@
             "compose": "drift"
           },
           "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+          "issue": null
+        },
+        {
+          "id": "checkbox/hit-target-height/default",
+          "property": "Centred pointer target height",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+          "issue": null
+        },
+        {
+          "id": "checkbox/hit-target-width/default",
+          "property": "Centred pointer target width",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+          "issue": null
+        },
+        {
+          "id": "checkbox/icon-size/selected",
+          "property": "Checkmark glyph box width",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "CheckboxTokens.kt",
+            "symbol": "IconSize",
+            "line": 33,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L33"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "checkbox/state-layer-size/selected",
+          "property": "State layer diameter",
+          "aspect": "size",
+          "state": "hover",
+          "density": 0,
+          "spec": {
+            "value": "40dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "40.0dp",
+            "file": "CheckboxTokens.kt",
+            "symbol": "StateLayerSize",
+            "line": 109,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L109"
+          },
+          "material": {
+            "value": "40px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The painted state layer has the diameter named in the measurements table. Checkbox.kt:492 passes half the pinned diameter as the ripple radius.",
           "issue": null
         }
       ]

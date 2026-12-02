@@ -8,10 +8,10 @@
   },
   "totals": {
     "tokens": 2116,
-    "measured": 568,
-    "unmeasured": 1545,
+    "measured": 571,
+    "unmeasured": 1542,
     "notApplicable": 3,
-    "coveragePercent": 26.88
+    "coveragePercent": 27.02
   },
   "foundation": {
     "files": 16,
@@ -103,10 +103,10 @@
     {
       "component": "checkbox",
       "tokens": 45,
-      "measured": 2,
-      "unmeasured": 43,
+      "measured": 5,
+      "unmeasured": 40,
       "notApplicable": 0,
-      "coveragePercent": 4.44
+      "coveragePercent": 11.11
     },
     {
       "component": "chips",
@@ -844,10 +844,10 @@
     {"component":"card","file":"OutlinedCardTokens.kt","token":"OutlineWidth","kind":"dp","value":1,"status":"measured","rowId":"card/outline-width/outlined"},
     {"component":"card","file":"OutlinedCardTokens.kt","token":"PressedContainerElevation","kind":"elevation","value":"Level0","status":"unmeasured"},
     {"component":"card","file":"OutlinedCardTokens.kt","token":"PressedOutlineColor","kind":"colour-role","value":"OutlineVariant","status":"unmeasured"},
-    {"component":"checkbox","file":"CheckboxTokens.kt","token":"ContainerShape","kind":"shape","value":"RoundedCornerShape(2.0.dp)","status":"unmeasured"},
+    {"component":"checkbox","file":"CheckboxTokens.kt","token":"ContainerShape","kind":"shape","value":"RoundedCornerShape(2.0.dp)","status":"measured","rowId":"checkbox/box-corner/default"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"ContainerSize","kind":"dp","value":18,"status":"measured","rowId":"checkbox/box-height/default"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"FocusIndicatorColor","kind":"colour-role","value":"Secondary","status":"unmeasured"},
-    {"component":"checkbox","file":"CheckboxTokens.kt","token":"IconSize","kind":"dp","value":18,"status":"unmeasured"},
+    {"component":"checkbox","file":"CheckboxTokens.kt","token":"IconSize","kind":"dp","value":18,"status":"measured","rowId":"checkbox/icon-size/selected"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"SelectedContainerColor","kind":"colour-role","value":"Primary","status":"measured","rowId":"checkbox/checked-colour"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"SelectedDisabledContainerColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"SelectedDisabledContainerOpacity","kind":"opacity","value":0.38,"status":"unmeasured"},
@@ -873,7 +873,7 @@
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"SelectedPressedIconColor","kind":"colour-role","value":"OnPrimary","status":"unmeasured"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"SelectedPressedOutlineWidth","kind":"dp","value":0,"status":"unmeasured"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"StateLayerShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
-    {"component":"checkbox","file":"CheckboxTokens.kt","token":"StateLayerSize","kind":"dp","value":40,"status":"unmeasured"},
+    {"component":"checkbox","file":"CheckboxTokens.kt","token":"StateLayerSize","kind":"dp","value":40,"status":"measured","rowId":"checkbox/state-layer-size/selected"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"UnselectedDisabledContainerOpacity","kind":"opacity","value":0.38,"status":"unmeasured"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"UnselectedDisabledOutlineColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
     {"component":"checkbox","file":"CheckboxTokens.kt","token":"UnselectedDisabledOutlineWidth","kind":"dp","value":2,"status":"unmeasured"},

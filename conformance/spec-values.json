@@ -500,6 +500,12 @@
     "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
     "read": "2026-12-01"
   },
+  "checkbox/box-corner/default": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Measurements",
+    "read": "2026-12-02"
+  },
   "checkbox/box-height/default": {
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
@@ -517,6 +523,30 @@
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox selected container color",
     "read": "2026-11-26"
+  },
+  "checkbox/hit-target-height/default": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Measurements",
+    "read": "2026-12-02"
+  },
+  "checkbox/hit-target-width/default": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Measurements",
+    "read": "2026-12-02"
+  },
+  "checkbox/icon-size/selected": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Measurements",
+    "read": "2026-12-02"
+  },
+  "checkbox/state-layer-size/selected": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Measurements",
+    "read": "2026-12-02"
   },
   "chips/selected-colour/filter": {
     "value": "SecondaryContainer",

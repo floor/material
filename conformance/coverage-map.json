@@ -592,9 +592,7 @@
   "checkbox": {
     "CheckboxTokens.kt": {
       "unmeasured": [
-        "ContainerShape",
         "FocusIndicatorColor",
-        "IconSize",
         "SelectedDisabledContainerColor",
         "SelectedDisabledContainerOpacity",
         "SelectedDisabledContainerOutlineWidth",
@@ -619,7 +617,6 @@
         "SelectedPressedIconColor",
         "SelectedPressedOutlineWidth",
         "StateLayerShape",
-        "StateLayerSize",
         "UnselectedDisabledContainerOpacity",
         "UnselectedDisabledOutlineColor",
         "UnselectedDisabledOutlineWidth",

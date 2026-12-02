@@ -202,6 +202,11 @@ export const bindings: FixtureBinding[] = [
   fixture("checkbox", "Checkbox", [
     ["box-height/default", "Box height", "size", "unselected/rest", height("icon"), "CheckboxTokens.ContainerSize"],
     ["box-width/default", "Box width", "size", "unselected/rest", width("icon")],
+    ["box-corner/default", "Box corner radius", "shape", "unselected/rest", corner("icon"), "CheckboxTokens.ContainerShape"],
+    ["icon-size/selected", "Checkmark glyph box width", "size", "selected/rest", width("icon svg"), "CheckboxTokens.IconSize"],
+    ["state-layer-size/selected", "State layer diameter", "size", "selected/hover", css("state layer", "width"), "CheckboxTokens.StateLayerSize"],
+    ["hit-target-height/default", "Centred pointer target height", "size", "unselected/rest", css("root", "centredHitHeight")],
+    ["hit-target-width/default", "Centred pointer target width", "size", "unselected/rest", css("root", "centredHitWidth")],
     ["checked-colour", "Selected box tone", "colour", "selected/rest", colour("icon"), "CheckboxTokens.SelectedContainerColor"],
     ["focus-ring/default/focus", "Focus indicator", "focus", "unselected/focus", outline("state layer")],
     ["density/minus-one", "Box height", "density", "unselected/rest/density -1", height("icon")],

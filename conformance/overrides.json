@@ -882,6 +882,16 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Strategy.kt#L561"
     }
   },
+  "checkbox/box-corner/default": {
+    "reason": "The explicit rounded-corner token declares 2 dp. The pinned runtime also uses RadiusSize at Checkbox.kt:1003–1004.",
+    "compose": {
+      "value": "2dp",
+      "file": "CheckboxTokens.kt",
+      "symbol": "ContainerShape",
+      "line": 26,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L26"
+    }
+  },
   "checkbox/box-height/default": {
     "reason": "Compose defaults to a 20 dp box. The 18 dp adjustment is available through its styling flag.",
     "compose": {
@@ -926,6 +936,29 @@
       "section": "Keyboard focus indicator",
       "read": "2026-11-26"
     }
+  },
+  "checkbox/hit-target-height/default": {
+    "reason": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+    "compose": {
+      "value": "48dp minimum",
+      "file": "InteractiveComponentSize.kt",
+      "symbol": "LocalMinimumInteractiveComponentSize",
+      "line": 266,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+    }
+  },
+  "checkbox/hit-target-width/default": {
+    "reason": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+    "compose": {
+      "value": "48dp minimum",
+      "file": "InteractiveComponentSize.kt",
+      "symbol": "LocalMinimumInteractiveComponentSize",
+      "line": 266,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+    }
+  },
+  "checkbox/state-layer-size/selected": {
+    "reason": "The painted state layer has the diameter named in the measurements table. Checkbox.kt:492 passes half the pinned diameter as the ripple radius."
   },
   "chips/avatar-corner/input": {
     "spec": {

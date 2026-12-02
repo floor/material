@@ -20,6 +20,10 @@ const parts = [
   { name: "state layer", selector: ".mtrl-checkbox__icon", pseudo: "::before" as const },
 ];
 
+const targetParts = parts.map(part => part.name === "root"
+  ? { ...part, centredHitHeight: true, centredHitWidth: true }
+  : part);
+
 type MountOptions = { checked?: boolean; label?: string; error?: boolean; disabled?: boolean };
 
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
@@ -39,7 +43,7 @@ const cases: Case[] = [];
 // Geometry and colour, selected and unselected, every state.
 for (const checked of [false, true]) {
   const name = checked ? "selected" : "unselected";
-  cases.push({ id: `${name}/rest`, mount, config: { checked }, parts });
+  cases.push({ id: `${name}/rest`, mount, config: { checked }, parts: checked ? parts : targetParts });
   for (const state of ["hover", "focus", "pressed"] as const) {
     cases.push({ id: `${name}/${state}`, state, mount, config: { checked }, parts });
   }
