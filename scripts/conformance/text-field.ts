@@ -68,6 +68,14 @@ for (const variant of ["filled","outlined"] as const) {
     labelWidth:variant==="outlined"?"120.625px":undefined,
   });
   add("coverage/with-icons",{...base,withoutAffixes:true,populated:true});
+  if (variant === "filled") {
+    cases.push({
+      id: "filled/target/no-icons",
+      mount,
+      config: { ...base, withoutIcons: true, withoutAffixes: true },
+      parts: [{ ...part("input", input), centredHitHeight: true }, ...parts.slice(1)],
+    });
+  }
   for (const density of [-1,-2,-3]) add(`density/${density}`,base,"light",density);
   add("compact",{...base,compact:true});
   add("rtl",{...base,direction:"rtl"});

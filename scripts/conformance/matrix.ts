@@ -215,6 +215,13 @@ function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResult, prob
   }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
+  const radiusPercent = probe.resolveRadiusPercent ? /^([\d.]+)%$/.exec(value) : null;
+  if (radiusPercent) {
+    const fraction = Number(radiusPercent[1]) / 100;
+    const horizontal = px(fraction * rect.width);
+    const vertical = px(fraction * rect.height);
+    return horizontal === vertical ? horizontal : `${horizontal} / ${vertical}`;
+  }
   return colorValue(value) ? roleFor(value) : cssValue(value);
 }
 

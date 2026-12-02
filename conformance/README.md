@@ -32,6 +32,8 @@ The denominator excludes `ContainerSurfaceTintLayerColor` from datepicker’s `D
 
 Coverage follows the component token in the fixture's row binding when a Compose override supplies a different runtime reference. Rows without a component token binding use the token named in the published matrix. Where several rows measure the same token, the report links to the first published row unless [coverage-map.json](coverage-map.json) chooses another of those rows.
 
+A component that borrows individual tokens from another file can list them in that file's optional `include` array. The file still needs a full review in another component.
+
 Component summaries list shared files. Overall totals count each file and token pair once. A pair counts as measured overall when any of its components measures it, and as not applicable only when every mapped component excludes it. Reviewed exclusions carry a reason and are outside the denominator. Unimplemented web features stay in `unmeasured`. The optional `unmeasuredNotes` map preserves a one-line note for any entry in that list. Carousel and side sheet have a null percentage because this pin has no component token files for them. The inventory excludes runtime values that have no token declaration.
 
 The `foundation` summary reports foundation tokens separately from component totals, with zero measured rows so far.

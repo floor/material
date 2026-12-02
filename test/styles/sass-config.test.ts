@@ -23,7 +23,6 @@ describe("public configure-once Sass", () => {
 
   // The configured gateway is neutral for every public entry. The nightly
   // and release verifier owns the combined hash for main.
-  // The combined hash includes both the bottom app bar slot styles and slider ticks.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
