@@ -194,7 +194,7 @@ async function checkRadios(page: Page): Promise<number> {
   assert.equal(await style(page, `${item(2)} .mtrl-radios__circle`, "border-top-color"), await role(page, "on-surface"), "unselected hover ring on-surface");
   await page.mouse.down();
   await settle(page);
-  assert.equal(await layer(2), await mix("primary", 10), "unselected press: primary");
+  assert.equal(await layer(2), await mix("on-surface", 10), "unselected press: on-surface");
   await page.mouse.up();
   await page.mouse.move(0, 0);
   await settle(page);
