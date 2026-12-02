@@ -280,6 +280,7 @@ function locate(text: string, from: string): { start: number; end: number } | "a
 }
 
 export interface Ctx {
+  file: string;
   text: string;
   index: number;
   /** the line the occurrence sits on */
@@ -356,6 +357,14 @@ const CHANGES: Rule[] = [
   // `mtrl@${version}` in the release notes' footer.
   { id: "release-tag", test: (c) => prev(c) === "`" && next(c) === "@" },
 
+  // ESLint selectors escape the slash in package subpaths as a hex escape.
+  {
+    id: "eslint-core-subpath",
+    test: (c) =>
+      c.file === "package.json" && c.line.trimStart().startsWith('"selector": "') &&
+      prev(c) === "|" && c.text.startsWith(String.raw`\\x2f)core`, c.index + c.from.name.length),
+  },
+
   // A quoted subpath outside an import — tables, arrays, Sass `@use`, comments,
   // `declare module "mtrl/…"` — and then the bare `mtrl/…` of prose and paths.
   { id: "quoted-subpath", test: (c) => isQuote(prev(c)) && (next(c) === "/" || (next(c) === "\\" && after(c, 1) === "/")) },
@@ -413,7 +422,7 @@ export function scanText(text: string, file: string, from: NameSpec, to: NameSpe
     const lineNumber = lineAt(starts, index);
     const line = lineTextAt(text, starts, lineNumber);
     const at = index - starts[lineNumber - 1];
-    const ctx: Ctx = { text, index, line, lineNumber, from };
+    const ctx: Ctx = { file, text, index, line, lineNumber, from };
 
     // The allowlist strings that cover this occurrence (whole files were skipped above).
     const covered = pair.allowlist.filter((entry) => {

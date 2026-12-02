@@ -1,7 +1,7 @@
 // src/components/drawer/api.ts
 import type { DrawerComponent, DrawerItemConfig, DrawerEvents } from './types';
 import type { EventCallback } from '../../core/state/emitter';
-import { addClass } from '../../core';
+import { addClass } from '../../core/dom/classes';
 
 /**
  * API configuration options for drawer component

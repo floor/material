@@ -1,9 +1,9 @@
 // src/components/progress/features/state.ts - Canvas-compatible state management
 
-import { PREFIX } from "../../../core";
+import { PREFIX } from "../../../core/config";
 import { ProgressConfig, ProgressShape, ProgressThickness } from "../types";
 import { PROGRESS_CLASSES, PROGRESS_SHAPES } from "../constants";
-import { addClass } from "../../../core/dom";
+import { addClass } from "../../../core/dom/classes";
 
 /**
  * Progress component state

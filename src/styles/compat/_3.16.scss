@@ -67,7 +67,8 @@ m-tabs:not(:defined, [data-mtrl-ssr]) {
 $bar: '#{$p}-top-app-bar';
 $small-icon: '.#{$p}-icon-button:not(.#{$p}-icon-button--xs, .#{$p}-icon-button--m, .#{$p}-icon-button--l, .#{$p}-icon-button--xl, .#{$p}-icon-button--narrow, .#{$p}-icon-button--wide)';
 $slotted-small-icon: '[data-mtrl-icon-button]:is(:not([size]), [size="s"]):is(:not([width]), [width="default"])';
-$bare-icon: 'button:not([class*="#{$p}-"]):has(> svg)';
+$bare-button: 'button:not([class*="#{$p}-"])';
+$bare-icon: '#{$bare-button}:has(> svg)';
 
 .#{$bar}:not([data-inset-layout]) {
   $edges: ':is(.#{$bar}__leading, .#{$bar}__trailing)';
@@ -94,8 +95,10 @@ $bare-icon: 'button:not([class*="#{$p}-"]):has(> svg)';
     --#{$p}-app-bar-icon-button-size: #{size(48px, f.density(40px, 32px))};
   }
 
+  // Match the native SVG marker from the standard app bar fix. Chromium
+  // rejects :has() inside ::slotted(), which would also drop the factory rule.
   #{$edges} > #{$bare-icon},
-  slot:is([name="leading"], [name="trailing"])::slotted(#{$bare-icon}) {
+  slot:is([name="leading"], [name="trailing"])::slotted(#{$bare-button}[data-mtrl-app-bar-bare-icon]) {
     display: var(--#{$p}-compat-app-bar-button-display, inline-flex);
     margin-inline: size(0px, 16px);
     min-width: size(48px, 0px);

@@ -1,14 +1,12 @@
 // src/components/switch/switch.ts
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import {
-  withEvents,
-  withTextLabel,
-  withDisabled,
-  withLifecycle,
-  withInput,
-  withCheckable,
-} from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withTextLabel } from "../../core/compose/features/textlabel";
+import { withDisabled } from "../../core/compose/features/disabled";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { withInput } from "../../core/compose/features/input";
+import { withCheckable } from "../../core/compose/features/checkable";
 import { withAPI } from "./api";
 import { withSupportingText, withTrack } from "./features";
 import { SwitchConfig, SwitchComponent } from "./types";

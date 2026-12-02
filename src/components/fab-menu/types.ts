@@ -1,6 +1,6 @@
 // src/components/fab-menu/types.ts
 
-import type { ElementComponent } from "../../core/compose";
+import type { ElementComponent } from "../../core/compose/component";
 import type { BaseComponentConfig } from "../../core/config/component";
 import type {
   FabMenuColor,
