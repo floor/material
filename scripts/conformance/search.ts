@@ -2,23 +2,26 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean};
+type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
-  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic}=data as Data;
+  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent}=data as Data;
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
   host.style.width="420px";
   host.style.display="block";
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
+  const suggestions = dockedContent
+    ? Array.from({ length: dockedContent === "short" ? 1 : 20 }, (_, index) => ({ text: `Result ${index + 1}` }))
+    : [{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
   const create=mtrl.createSearch as unknown as (config:SearchConfig)=>SearchComponent;
   const search=create({
     variant,viewMode:view==="fullscreen"?"fullscreen":"docked",
     disabled:state==="disabled", expandOnFocus:false,collapseOnBlur:false, fullWidth:!intrinsic, placeholder:"Search records",
     value:empty?"":"Notes",showClearButton:!empty&&!noActions,
     leadingIcon:icon,trailingItems:noActions?[]:[{id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})}],
-    suggestions:[{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}],
+    suggestions,
   });
   page.conformanceSearch=search;
   host.append(search.element);
@@ -65,6 +68,12 @@ for(const variant of ["contained","divided"] as const) {
   add("bar/rtl",{...base,direction:"rtl"});
   add("docked/rtl",{...base,view:"docked",direction:"rtl",empty:false});
   add("docked/light/focus",{...base,view:"docked",empty:false,state:"focus"});
+  if (variant === "contained") {
+    for (const dockedContent of ["short", "tall"] as const) {
+      add(`docked/light/${dockedContent}-content`, {...base, view:"docked", dockedContent});
+      cases.at(-1)!.viewport = { width: 960, height: 600 };
+    }
+  }
   if (variant === "contained") cases.push({
     id: "contained/bar/light/avatar-focus", mount,
     config: {...base, avatar: true, clickable: true, state: "focus"},

@@ -738,6 +738,7 @@
     "solid-forms:check": "bun run scripts/check-solid-forms.ts",
     "conformance": "bun run scripts/conformance/run.ts",
     "matrix:determinism": "bun run scripts/conformance/determinism.ts",
+    "references:check": "bun run scripts/check-matrix-references.ts",
     "tooling:check": "tsc --project scripts/tsconfig.json --noEmit && tsc --project test/types/tsconfig.json --noEmit",
     "name:check": "bun scripts/package-name.ts material --check",
     "check:dist-tags": "bun run scripts/check-dist-tags.ts",
