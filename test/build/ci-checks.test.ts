@@ -62,6 +62,16 @@ describe("what each check covers", () => {
 });
 
 describe("the fast tier", () => {
+  test("checks canvas theme changes across documents in all three engines", () => {
+    const result = pick(["scripts/check-theme-documents.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.matrix).toEqual([{
+      group: "theme-documents",
+      browsers: "chromium firefox webkit",
+      checks: ["theme-documents:check"],
+    }]);
+  });
+
   test("a change to one component runs its checks and the smoke set", () => {
     const result = pick(["src/components/carousel/features/scroll.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);

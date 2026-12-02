@@ -28,7 +28,7 @@ g.getComputedStyle = (element: Element) => {
 };
 
 import { createBase, withElement } from "../../../src/core/compose/component";
-import { onDirectionChange, trackDirection, trackFactoryDirection } from "../../../src/core/dom/direction";
+import { onDirectionChange, onFactoryLocation, trackDirection, trackFactoryDirection } from "../../../src/core/dom/direction";
 
 // The roots that wait for a connection are one list for the module, and every
 // test file in the process shares the module: what other files left waiting
@@ -785,6 +785,35 @@ describe("onDirectionChange", () => {
     document.documentElement.dir = "rtl";
     await settled();
     expect(seen).toEqual([true, false]);
+  });
+
+  test("reports a throwing location callback and still delivers the new direction", async () => {
+    const target = el(`<section dir="rtl"></section>`);
+    document.body.append(target);
+    const component = create(document.body);
+    const seen: boolean[] = [];
+    const errors: unknown[] = [];
+    const failure = new Error("location callback");
+    const previousReporter = globalThis.reportError;
+    const suppress = (event: ErrorEvent) => {
+      if (event.error === failure) event.preventDefault();
+    };
+    dom.window.addEventListener("error", suppress);
+    globalThis.reportError = (error) => { errors.push(error); };
+    const stopLocation = onFactoryLocation(component.element, () => { throw failure; });
+    const stopDirection = onDirectionChange(component.element, (rtl) => seen.push(rtl));
+    try {
+      target.append(component.element);
+      await settled();
+      expect(seen).toEqual([true]);
+      expect(errors).toEqual([failure]);
+    } finally {
+      stopDirection();
+      stopLocation();
+      component.destroy();
+      globalThis.reportError = previousReporter;
+      dom.window.removeEventListener("error", suppress);
+    }
   });
 
   test("reports the direction a detached root finds when it is mounted", async () => {

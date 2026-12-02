@@ -6,7 +6,7 @@
 // 38/48 active indicator circle, so every shape fits while it rotates.
 
 import { createCanvasContext, updateCanvasDimensions, CanvasContext } from '../../../core/canvas/utils';
-import { onThemeChange } from '../../../core/utils/theme';
+import { trackElementTheme } from '../../../core/utils/theme';
 import {
   RadialProfile,
   MaterialShapeName,
@@ -107,7 +107,9 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     // no computed style, and the frame is drawn again once it is attached
     const refreshColor = (): void => {
       const view = component.element.ownerDocument.defaultView;
-      color = view && component.element.isConnected ? view.getComputedStyle(component.element).color : '';
+      color = component.element.isConnected && typeof view?.getComputedStyle === 'function'
+        ? view.getComputedStyle(component.element).color
+        : '';
     };
 
     const draw = (shapes: readonly RadialProfile[], frame: Frame): void => {
@@ -163,7 +165,7 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
 
     // Colours change with the theme; the canvas cannot follow a custom
     // property on its own
-    const offThemeChange = onThemeChange(() => {
+    const theme = trackElementTheme(component.element, () => {
       refreshColor();
       redraw();
     });
@@ -172,6 +174,7 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     // resized by the page: both redraw the last frame
     const observer = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => {
+          theme.sync();
           refreshColor();
           redraw();
         })
@@ -182,7 +185,7 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     if (component.lifecycle) {
       component.lifecycle.destroy = () => {
         observer?.disconnect();
-        offThemeChange();
+        theme.destroy();
         originalDestroy?.call(component.lifecycle);
       };
     }

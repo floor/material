@@ -168,7 +168,7 @@ const found = new Set<Seen>();
 /** Reads the element hosts a batch of records may have changed the direction of. */
 let readHosts: ((records: MutationRecord[], flipped: boolean) => void) | undefined;
 
-/** Tells a root's listeners the direction it resolved. */
+/** Tells a root’s listeners its location or resolved direction. */
 let report: ((element: Seen, rtl: boolean) => void) | undefined;
 
 const reflect = (element: Seen, rtl: boolean, ltr: boolean): void => {
@@ -197,6 +197,16 @@ const watch = (element: Seen): void => {
     }
     root = host.getRootNode();
   }
+};
+
+let locations: WeakMap<Element, () => void> | undefined;
+
+/** Let a factory consumer check its owner when the existing DOM walk finds it. */
+export const onFactoryLocation = (element: Element, callback: () => void): (() => void) => {
+  const listeners = locations ??= new WeakMap();
+  listeners.set(element, callback);
+  report = tell;
+  return () => { listeners.delete(element); };
 };
 
 const readFactory = (element: Seen): void => {
@@ -370,11 +380,23 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
   };
 };
 
-const tell = (element: Seen, rtl: boolean): void => {
-  if (element._c && rtl !== element._r) {
-    element._r = rtl;
-    element._c.forEach((callback) => callback(rtl));
+// Report a listener’s exception without interrupting the remaining listeners
+// or roots. Older documents without reportError report it from a microtask.
+const callListener = (callback: (rtl: boolean) => void, rtl: boolean): void => {
+  try {
+    callback(rtl);
+  } catch (error) {
+    if (typeof reportError === "function") reportError(error);
+    else queueMicrotask(() => { throw error; });
   }
+};
+
+const tell = (element: Seen, rtl: boolean): void => {
+  const location = locations?.get(element);
+  if (location) callListener(location, rtl);
+  if (!element._c || rtl === element._r) return;
+  element._r = rtl;
+  element._c.forEach((callback) => callListener(callback, rtl));
 };
 
 /**

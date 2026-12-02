@@ -49,6 +49,7 @@ export const GROUPS: readonly Group[] = [
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check"] },
   { group: "components-b", browsers: "chromium", checks: ["consumer:check", "tabs:check", "tooltip:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check"] },
+  { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check"] },
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "menu-pending-keys:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check"] },
@@ -135,6 +136,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "datepicker-deferred:check": ["datepicker"],
   "progress:check": ["progress"],
   "progress-updates:check": ["progress"],
+  "theme-documents:check": ["progress", "loading-indicator"],
   "dialog-afteropen:check": ["dialog"],
   "dialog-reduced-motion:check": ["dialog"],
   "dialog-small-viewport:check": ["dialog"],
@@ -181,7 +183,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "loading-indicator",
+  "badge",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
