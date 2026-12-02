@@ -2572,6 +2572,13 @@
       "string"
     ]
   },
+  "TopAppBarConfig.titleAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"start\""
+    ]
+  },
   "TopLayerKind": {
     "kind": "union",
     "members": [

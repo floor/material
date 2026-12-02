@@ -47,6 +47,25 @@
     @include m.typography('headline-medium');
   }
 
+  &:is([type='medium-flexible'], [type='large-flexible']) {
+    height: auto;
+    min-block-size: 112px;
+    align-items: flex-end;
+    padding-block-end: 12px;
+    white-space: normal;
+    @include m.typography('headline-medium');
+
+    &[subtitle]:not([subtitle='']) { min-block-size: 136px; }
+    &[headline-align='center'] { justify-content: center; }
+  }
+
+  &[type='large-flexible'] {
+    min-block-size: 120px;
+    @include m.typography('display-small');
+
+    &[subtitle]:not([subtitle='']) { min-block-size: 152px; }
+  }
+
   &:not([inset-layout="wide"]) {
     padding-inline: 16px 4px;
 

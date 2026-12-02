@@ -56,6 +56,7 @@ export interface PositionComponent extends BaseComponent {
  * @returns Function that enhances a component with position capabilities
  */
 // `& object` lets a component config that shares no key with PositionConfig through.
+/** @deprecated use CSS or `element.style` to position the component. Removal in 4.0. */
 export const withPosition = <T extends PositionConfig & object>(config: T) => 
   <C extends ElementComponent>(component: C): C & PositionComponent => {
     if (!config.position || !component.element) {

@@ -10,6 +10,7 @@
  * colorToRGBA('#ff0000', 0.5) // 'rgba(255, 0, 0, 0.5)'
  * colorToRGBA('rgb(255, 0, 0)', 0.5) // 'rgba(255, 0, 0, 0.5)'
  * colorToRGBA('red', 0.5) // 'rgba(255, 0, 0, 0.5)'
+ * @deprecated Removal in 4.0.
  */
 export const colorToRGBA = (color: string, opacity: number): string => {
   // Create a temporary canvas to get computed color
