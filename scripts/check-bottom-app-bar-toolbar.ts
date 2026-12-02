@@ -106,7 +106,10 @@ try {
     await symlink(installed, join(dir, "node_modules/material"), "dir");
     await writeFile(join(dir, "package.json"), '{"type":"module","sideEffects":true}');
     await writeFile(join(dir, "entry.js"), source);
-    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
+    // Fix the probe's inline margins alongside its button dimensions so the
+    // old-base comparison measures toolbar parity independently of the bare
+    // button target spacing covered by bottom-app-bar-slots:check.
+    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}:is(#subject,#legacy) button{margin-inline:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
     const result = await build({ root: dir, base: `/${name}/`, configFile: false, envFile: false, logLevel: "error", build: {
       write: false, minify: true, cssMinify: true, modulePreload: { polyfill: false },
     } });

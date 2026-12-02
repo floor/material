@@ -711,6 +711,7 @@
     "dialog-small-viewport:check": "bun run scripts/check-dialog-small-viewport.ts",
     "toolbar-collapse-label:check": "bun run scripts/check-toolbar-collapse-label.ts",
     "toolbar-card:check": "bun run scripts/check-toolbar-card.ts && bun run scripts/check-toolbar-disabled-tabstop.ts",
+    "bottom-app-bar-slots:check": "bun run scripts/check-bottom-app-bar-slots.ts",
     "bottom-app-bar-toolbar:check": "bun run scripts/check-bottom-app-bar-toolbar.ts",
     "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
     "timepicker-element-motion:check": "bun run scripts/check-timepicker-element-motion.ts",
