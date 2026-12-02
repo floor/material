@@ -160,6 +160,8 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
 
+At desktop widths, `small` is capped at 360 px. Both `medium` and `large` are capped at 560 px. The `large` size is deprecated. Use `fullscreen` for more room.
+
 Three names change, additively:
 
 - **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
