@@ -65,9 +65,9 @@ describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-engine:check",
+    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check",
       "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
-    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-engine",
+    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
       "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
