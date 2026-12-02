@@ -47,6 +47,7 @@ const numericForm = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\.?(dp|px|sp|ms|s|%)|f)?$
 const kotlinDp = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)\.dp`;
 const directDp = new RegExp(`^(${kotlinDp})$`);
 const roundedCornerDp = new RegExp(String.raw`^RoundedCornerShape\((${kotlinDp})\)$`);
+const dockedHeightRatio = /^\s*private const val DockedExpandedTableMaxHeightScreenRatio: Float = (\d+)f \/ ([1-9]\d*)f\s*$/;
 const roundedDp = new RegExp(String.raw`^(${kotlinDp})\.roundToPx\(\)$`);
 const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(${kotlinDp})\s*\)$`);
 const bottomDp = new RegExp(String.raw`^PaddingValues\(\s*bottom\s*=\s*(${kotlinDp})\s*\)$`);
@@ -67,6 +68,7 @@ const tooltipDpSymbols = new Set([
   "TooltipMinHeight", "PlainTooltipHorizontalPadding", "PlainTooltipVerticalPadding", "RichTooltipHorizontalPadding",
 ]);
 const timePickerDialogDpSymbols = new Set(["contentPadding", "portTitleTopPadding", "portActionsBottomPadding"]);
+const searchDpSymbols = new Set(["SearchBarMinWidth", "SearchBarMaxWidth", "DockedExpandedTableMinHeight"]);
 const textFieldDpSymbols = new Map([
   ["TextFieldDefaults.kt", new Set(["MinHeight"])],
   ["TextField.kt", new Set(["TextFieldWithLabelVerticalPadding"])],
@@ -202,6 +204,18 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
         else if (!cited.includes(symbol)) problems.push({ row: row.id, problem: `${file}:${line} does not contain ${symbol}` });
         else {
           coverage.source += 1;
+          if (file === "SearchBar.kt" && symbol === "DockedExpandedTableMaxHeightScreenRatio" &&
+              row.id === "search/docked-max-height/contained") {
+            const ratio = dockedHeightRatio.exec(cited);
+            if (ratio === null) {
+              problems.push({ row: row.id, problem: `${file}:${line} has no verified docked height ratio` });
+            } else {
+              const expected = `${600 * Number(ratio[1]) / Number(ratio[2])}dp`;
+              if (value !== null && normalise(value) === expected) coverage.sourceValues += 1;
+              else problems.push({ row: row.id, problem: `${file}:${line} gives ${symbol} as ${expected} at a 600px viewport, not ${value}` });
+            }
+            continue;
+          }
           if (file === "Slider.kt" && symbol === "cornerSize" && row.id === "slider/track-outer-radius/xs") {
             const formula = lines.slice(line, line + 9).join(" ").trim().replace(/\s+/g, " ");
             const height = directDp.exec(lookup.get("SliderTokens.InactiveTrackHeight")?.raw ?? "")?.[1];
@@ -237,8 +251,10 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
           const selectHeight = file === "TextFieldDefaults.kt" && row.id === "select/field-height/filled" && symbol === "MinHeight";
           const timePickerDialogPadding = file === "TimePickerDialog.kt" && row.id.startsWith("timepicker/dialog-") &&
             row.aspect === "spacing" && timePickerDialogDpSymbols.has(symbol);
+          const searchGeometry = file === "SearchBar.kt" && row.id.startsWith("search/") &&
+            row.aspect === "size" && searchDpSymbols.has(symbol);
           const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing ||
-            menuGeometry || tooltipGeometry || selectHeight || timePickerDialogPadding)
+            menuGeometry || tooltipGeometry || selectHeight || timePickerDialogPadding || searchGeometry)
             ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;
