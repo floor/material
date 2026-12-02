@@ -46,6 +46,7 @@ const prefix = /^(?:ColorSchemeKeyTokens|ShapeKeyTokens|ShapeTokens|TypographyKe
 const numericForm = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\.?(dp|px|sp|ms|s|%)|f)?$/i;
 const kotlinDp = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)\.dp`;
 const directDp = new RegExp(`^(${kotlinDp})$`);
+const roundedCornerDp = new RegExp(String.raw`^RoundedCornerShape\((${kotlinDp})\)$`);
 const roundedDp = new RegExp(String.raw`^(${kotlinDp})\.roundToPx\(\)$`);
 const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(${kotlinDp})\s*\)$`);
 const bottomDp = new RegExp(String.raw`^PaddingValues\(\s*bottom\s*=\s*(${kotlinDp})\s*\)$`);
@@ -214,7 +215,7 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
             continue;
           }
           if (file === "InteractiveComponentSize.kt" && symbol === "LocalMinimumInteractiveComponentSize" &&
-              row.id.startsWith("icon-button/hit-target-")) {
+              /^(?:icon-button|checkbox)\/hit-target-/.test(row.id)) {
             const raw = interactiveSizeDp.exec(lines.slice(line, line + 3).join("\n"))?.[1];
             if (raw === undefined) {
               problems.push({ row: row.id, problem: `${file}:${line} has no literal minimum for ${symbol}` });
@@ -269,6 +270,8 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
     if (canonicalPath && validAnchor) coverage.token += 1;
     if (value === null) continue;
     const forms = candidates(token.raw, token.resolved, token.token, file === "TypeScaleTokens.kt" && row.aspect === "typography");
+    const literalRadius = row.aspect === "shape" ? roundedCornerDp.exec(token.raw)?.[1] : undefined;
+    if (literalRadius !== undefined) forms.add(normalise(literalRadius));
     if (!forms.has(normalise(value))) {
       problems.push({ row: row.id, problem: `${file}:${symbol} is ${token.raw} (${token.resolved}), not ${value}` });
     } else coverage.tokenValues += 1;
