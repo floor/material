@@ -651,7 +651,7 @@
     "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts",
     "navigation-bar:check": "bun run scripts/check-navigation-bar.ts",
     "navigation-rail:check": "bun run scripts/check-navigation-rail.ts",
-    "navigation-rail-pressed-state:check": "bun run scripts/check-navigation-rail-pressed-state.ts",
+    "navigation-rail-pressed-state:check": "bun run scripts/check-navigation-rail-pressed-state.ts && bun run scripts/check-navigation-rail-pressed-state.ts --webkit",
     "upgrade-checked-state:check": "bun run scripts/check-upgrade-checked-state.ts && bun run scripts/check-upgrade-checked-adapters.ts",
     "upgrade-text-state:check": "bun run scripts/check-upgrade-text-state.ts && bun run scripts/check-upgrade-checked-adapters.ts --text-field",
     "form-reconnect:check": "bun run scripts/check-form-reconnect.ts",
