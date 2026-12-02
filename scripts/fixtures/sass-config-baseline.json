@@ -421,7 +421,7 @@
     "core/utils/mobile.js": "819fba14207b8f6bcd650a2fc4110a8007ba9e0f6a6e47947626d97b02de8fca",
     "core/utils/object.js": "f65e24ccabb49db6eb901006a6d03b25d8f99ea2bda6ccce6b72aecbb5206106",
     "core/utils/performance.js": "005693d0efa6e90169ac5fab84390debc8ff874a295b82e5b5277cc7872846e6",
-    "core/utils/theme.js": "cdfad503e702cbdf1b1c606ab3e15ab228e84c590abba1e76bb9faaa560ebbc6",
+    "core/utils/theme.js": "0300f454f1b4f9725ca12f05d1d14cdf73f07f396f7c831df6c44ed898218d4a",
     "core/utils/url.js": "8aeaaa74dfe47b4b6cfb7516a1facb0604899af3739ab918885dadc9a22d6dd9",
     "core/utils/warn.js": "2d0cf196d6b966e063e6a901946ebb6daf041a84b3d266c2923fb18189622762",
     "elements/adapter.js": "df17337a4011c98121ec9affc9d47ced744a0b0c8fe2d5ac85ebba21e6e53bb7",
