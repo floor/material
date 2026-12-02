@@ -643,13 +643,16 @@
       "Tokens & specs \u00b7 md.comp.outlined-text-field.trailing-icon.size"
     ],
     "https://m3.material.io/components/time-pickers/specs": [
+      "Horizontal dial time picker padding and size measurements",
       "Measurements",
+      "Time picker input padding and size measurements",
       "Tokens & specs \u00b7 Focused \u00b7 Time pickers focused indicator outline offset",
       "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker clock dial container size",
       "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker container color",
       "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker container shape",
       "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker period selector label text tracking",
-      "Tokens & specs \u00b7 Time picker - Input \u00b7 Time input container shape"
+      "Tokens & specs \u00b7 Time picker - Input \u00b7 Time input container shape",
+      "Vertical dial time picker padding and size measurements"
     ],
     "https://m3.material.io/components/toolbars/guidelines": [
       "Floating toolbars"

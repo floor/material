@@ -29050,6 +29050,37 @@
       "name": "Time picker",
       "properties": [
         {
+          "id": "timepicker/dial-centre-size",
+          "property": "Dial selector centre diameter",
+          "aspect": "size",
+          "variant": "dial",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "8.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "ClockDialSelectorCenterContainerSize",
+            "line": 42,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L42"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "timepicker/dial-diameter",
           "property": "Dial diameter",
           "aspect": "size",
@@ -29077,6 +29108,99 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dial-handle-size",
+          "property": "Dial selector handle diameter",
+          "aspect": "size",
+          "variant": "dial",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "48.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "ClockDialSelectorHandleContainerSize",
+            "line": 51,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L51"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dial-track-width",
+          "property": "Dial selector track width",
+          "aspect": "size",
+          "variant": "dial",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "2dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "2.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "ClockDialSelectorTrackContainerWidth",
+            "line": 57,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L57"
+          },
+          "material": {
+            "value": "2px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dialog-bottom-padding/dial-vertical",
+          "property": "Dialog actions bottom padding",
+          "aspect": "spacing",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "TimePickerDialog.kt",
+            "symbol": "portActionsBottomPadding",
+            "line": 253,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L253"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the actions bottom padding in the baseline vertical dial. The pinned Compose comparison is the space below the actions in its portrait layout.",
           "issue": null
         },
         {
@@ -29123,6 +29247,37 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dialog-content-side-padding/input",
+          "property": "Dialog content start padding",
+          "aspect": "spacing",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "TimePickerDialog.kt",
+            "symbol": "contentPadding",
+            "line": 246,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L246"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the input dialog content start padding. The baseline Compose layout reserves 24 dp on each side.",
           "issue": null
         },
         {
@@ -29206,6 +29361,37 @@
           "issue": null
         },
         {
+          "id": "timepicker/dialog-top-padding/dial-vertical",
+          "property": "Dialog title top padding",
+          "aspect": "spacing",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "TimePickerDialog.kt",
+            "symbol": "portTitleTopPadding",
+            "line": 252,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L252"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the title top padding in the baseline vertical dial. The pinned Compose comparison is the title position in its portrait layout.",
+          "issue": null
+        },
+        {
           "id": "timepicker/focus-indicator/input/period-focus",
           "property": "Period button focus indicator",
           "aspect": "focus",
@@ -29273,6 +29459,99 @@
           "issue": null
         },
         {
+          "id": "timepicker/period-height/dial-horizontal",
+          "property": "Period selector height",
+          "aspect": "size",
+          "variant": "dial, horizontal",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "38dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Horizontal dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "38.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorHorizontalContainerHeight",
+            "line": 84,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L84"
+          },
+          "material": {
+            "value": "38px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-height/dial-vertical",
+          "property": "Period selector height",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "80dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "80.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorVerticalContainerHeight",
+            "line": 126,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L126"
+          },
+          "material": {
+            "value": "80px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-height/input",
+          "property": "Period selector height",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "72dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "72.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "PeriodSelectorContainerHeight",
+            "line": 42,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L42"
+          },
+          "material": {
+            "value": "72px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "timepicker/period-tracking/dial",
           "property": "Period label letter spacing",
           "aspect": "typography",
@@ -29322,6 +29601,99 @@
           "issue": null
         },
         {
+          "id": "timepicker/period-width/dial-horizontal",
+          "property": "Period selector width",
+          "aspect": "size",
+          "variant": "dial, horizontal",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "216dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Horizontal dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "216.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorHorizontalContainerWidth",
+            "line": 87,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L87"
+          },
+          "material": {
+            "value": "216px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-width/dial-vertical",
+          "property": "Period selector width",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "52dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "52.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorVerticalContainerWidth",
+            "line": 129,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L129"
+          },
+          "material": {
+            "value": "52px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-width/input",
+          "property": "Period selector width",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "52dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "52.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "PeriodSelectorContainerWidth",
+            "line": 48,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L48"
+          },
+          "material": {
+            "value": "52px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "timepicker/scroll-variant/scroll/rest",
           "property": "Scroll variant",
           "aspect": "other",
@@ -29350,6 +29722,161 @@
             "compose": "drift"
           },
           "note": "The released expressive time picker exposes a scrolling time selector.",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-field-height/input",
+          "property": "Time input field height",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "72dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "72.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "TimeFieldContainerHeight",
+            "line": 90,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L90"
+          },
+          "material": {
+            "value": "72px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-field-width/input",
+          "property": "Time input field width",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "96dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "96.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "TimeFieldContainerWidth",
+            "line": 96,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L96"
+          },
+          "material": {
+            "value": "96px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-selector-height/dial-vertical",
+          "property": "Time selector height",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "80dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "80.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "TimeSelectorContainerHeight",
+            "line": 135,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L135"
+          },
+          "material": {
+            "value": "80px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-selector-width/dial-vertical",
+          "property": "Time selector width",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "96dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "96.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "TimeSelectorContainerWidth",
+            "line": 141,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L141"
+          },
+          "material": {
+            "value": "96px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-selector-width/dial-vertical-24h",
+          "property": "Time selector width",
+          "aspect": "size",
+          "variant": "dial, vertical, 24-hour",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "114dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "114.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "TimeSelector24HVerticalContainerWidth",
+            "line": 132,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L132"
+          },
+          "material": {
+            "value": "114px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
           "issue": null
         }
       ]

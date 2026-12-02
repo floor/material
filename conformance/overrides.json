@@ -3020,6 +3020,26 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
     }
   },
+  "timepicker/dialog-bottom-padding/dial-vertical": {
+    "reason": "Measure the actions bottom padding in the baseline vertical dial. The pinned Compose comparison is the space below the actions in its portrait layout.",
+    "compose": {
+      "value": "24dp",
+      "file": "TimePickerDialog.kt",
+      "symbol": "portActionsBottomPadding",
+      "line": 253,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L253"
+    }
+  },
+  "timepicker/dialog-content-side-padding/input": {
+    "reason": "Measure the input dialog content start padding. The baseline Compose layout reserves 24 dp on each side.",
+    "compose": {
+      "value": "24dp",
+      "file": "TimePickerDialog.kt",
+      "symbol": "contentPadding",
+      "line": 246,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L246"
+    }
+  },
   "timepicker/dialog-corner/dial": {
     "reason": "The released time picker dialog uses the shared dialog shape.",
     "compose": {
@@ -3044,6 +3064,16 @@
       "resolved": {
         "radius": "28dp"
       }
+    }
+  },
+  "timepicker/dialog-top-padding/dial-vertical": {
+    "reason": "Measure the title top padding in the baseline vertical dial. The pinned Compose comparison is the title position in its portrait layout.",
+    "compose": {
+      "value": "24dp",
+      "file": "TimePickerDialog.kt",
+      "symbol": "portTitleTopPadding",
+      "line": 252,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L252"
     }
   },
   "timepicker/focus-indicator/input/period-focus": {
