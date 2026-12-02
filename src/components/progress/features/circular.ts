@@ -35,9 +35,11 @@ const TWO_PI = Math.PI * 2;
 const START_ANGLE = -Math.PI / 2;
 
 /**
- * An arc, flat or waved. The wave, a sine raised to the shape power, runs
- * along the arc at one wavelength per second, displacing it towards and away
- * from the centre.
+ * An arc, flat or waved. The wave, a sine raised to the shape power,
+ * displaces the arc towards and away from the centre and travels back toward
+ * the arc's start, counter-clockwise, at one wavelength per second: Compose
+ * cuts the arc from its wavy path the wave offset further on and turns it
+ * back by that offset (CircularWavyProgressModifiers.kt, updateDrawPaths).
  */
 const drawArc = (
   ctx: CanvasRenderingContext2D,
@@ -73,7 +75,7 @@ const drawArc = (
     const r =
       radius +
       wave.amplitude *
-        shapeWave(Math.sin((TWO_PI * (along - wave.phase)) / wave.wavelength), wave.power);
+        shapeWave(Math.sin((TWO_PI * (along + wave.phase)) / wave.wavelength), wave.power);
     const x = centerX + Math.cos(angle) * r;
     const y = centerY + Math.sin(angle) * r;
     if (i === 0) ctx.moveTo(x, y);
