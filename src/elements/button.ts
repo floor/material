@@ -66,6 +66,7 @@ const buttonSpec = {
   slot: {
     attribute: "label" as const,
     config: "text",
+    place: (c, slot) => void c.setText(slot as unknown as string),
   },
   events: {
     // A toggle button's `change`, with the button's value, from the
