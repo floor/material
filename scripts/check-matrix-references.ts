@@ -46,6 +46,7 @@ const prefix = /^(?:ColorSchemeKeyTokens|ShapeKeyTokens|ShapeTokens|TypographyKe
 const numericForm = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\.?(dp|px|sp|ms|s|%)|f)?$/i;
 const kotlinDp = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)\.dp`;
 const directDp = new RegExp(`^(${kotlinDp})$`);
+const roundedDp = new RegExp(String.raw`^(${kotlinDp})\.roundToPx\(\)$`);
 const horizontalDp = new RegExp(String.raw`^PaddingValues\(\s*horizontal\s*=\s*(${kotlinDp})\s*\)$`);
 const bottomDp = new RegExp(String.raw`^PaddingValues\(\s*bottom\s*=\s*(${kotlinDp})\s*\)$`);
 const avatarStartDp = new RegExp(String.raw`^if \(hasAvatar \|\| !hasLeadingIcon\) (${kotlinDp}) else ${kotlinDp}$`);
@@ -63,6 +64,7 @@ const menuDpSymbols = new Set([
 const tooltipDpSymbols = new Set([
   "TooltipMinHeight", "PlainTooltipHorizontalPadding", "PlainTooltipVerticalPadding", "RichTooltipHorizontalPadding",
 ]);
+const timePickerDialogDpSymbols = new Set(["contentPadding", "portTitleTopPadding", "portActionsBottomPadding"]);
 const textFieldDpSymbols = new Map([
   ["TextFieldDefaults.kt", new Set(["MinHeight"])],
   ["TextField.kt", new Set(["TextFieldWithLabelVerticalPadding"])],
@@ -90,7 +92,8 @@ export function pinnedSourceDp(line: string, symbol: string, rowId: string, next
   const raw = directDp.exec(expression)?.[1] ?? horizontalDp.exec(expression)?.[1] ??
     (rowId.startsWith("dialog/") ? bottomDp.exec(expression)?.[1] : undefined) ??
     (rowId === "chips/leading-padding-avatar/input" && symbol === "start" ? avatarStartDp.exec(expression)?.[1] : undefined) ??
-    (/^dialog\/(?:container-padding|body-actions-spacing)\/basic$/.test(rowId) ? dialogDefaultDp.exec(expression)?.[1] : undefined);
+    (/^dialog\/(?:container-padding|body-actions-spacing)\/basic$/.test(rowId) ? dialogDefaultDp.exec(expression)?.[1] : undefined) ??
+    (rowId.startsWith("timepicker/dialog-") ? roundedDp.exec(expression)?.[1] : undefined);
   return raw === undefined ? undefined : normalise(raw);
 }
 
@@ -218,8 +221,10 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
           const menuGeometry = file === "Menu.kt" && row.id.startsWith("menu/") && menuDpSymbols.has(symbol);
           const tooltipGeometry = file === "Tooltip.kt" && row.id.startsWith("tooltip/") && tooltipDpSymbols.has(symbol);
           const selectHeight = file === "TextFieldDefaults.kt" && row.id === "select/field-height/filled" && symbol === "MinHeight";
+          const timePickerDialogPadding = file === "TimePickerDialog.kt" && row.id.startsWith("timepicker/dialog-") &&
+            row.aspect === "spacing" && timePickerDialogDpSymbols.has(symbol);
           const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing ||
-            menuGeometry || tooltipGeometry || selectHeight)
+            menuGeometry || tooltipGeometry || selectHeight || timePickerDialogPadding)
             ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;

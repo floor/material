@@ -43,3 +43,11 @@ test("reads a list padding literal on a declaration with a testing annotation", 
   expect(pinnedSourceDp(declaration, "ListItemEndPadding", row)).toBeUndefined();
   expect(pinnedSourceDp("@VisibleForTesting internal val ListItemStartPadding = DefaultPadding", "ListItemStartPadding", row)).toBeUndefined();
 });
+
+test("reads the dp literal before rounding in the portrait time picker layout", () => {
+  const row = "timepicker/dialog-top-padding/dial-vertical";
+  const declaration = "        val portTitleTopPadding = 24.dp.roundToPx()";
+  expect(pinnedSourceDp(declaration, "portTitleTopPadding", row)).toBe("24dp");
+  expect(pinnedSourceDp(declaration, "portActionsBottomPadding", row)).toBeUndefined();
+  expect(pinnedSourceDp(declaration, "portTitleTopPadding", "dialog/container-padding/basic")).toBeUndefined();
+});
