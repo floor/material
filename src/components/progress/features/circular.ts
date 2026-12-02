@@ -15,6 +15,7 @@ import { CanvasContext } from "./canvas";
 import { ProgressColors } from "./colors";
 import { circularIndeterminateFrame, shapeWave } from "./motion";
 import { PROGRESS_MEASUREMENTS, PROGRESS_WAVE } from "../constants";
+import { NO_WAVE_TOKENS, WaveTokens } from "./wave";
 
 /** What a frame of the circular indicator needs */
 export interface CircularFrame {
@@ -27,6 +28,8 @@ export interface CircularFrame {
   time: number;
   /** Wave height in pixels; 0 draws a flat arc */
   waveAmplitude: number;
+  /** The wave's custom properties, where set */
+  waveTokens?: WaveTokens;
   colors: ProgressColors;
 }
 
@@ -107,14 +110,16 @@ export const drawCircularProgress = (
   // so the waveform keeps its proportions (M3: "the waveform should scale
   // with the size")
   const scale = size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE;
-  const wavelength = PROGRESS_WAVE.CIRCULAR.WAVELENGTH * scale;
+  const tokens = frame.waveTokens ?? NO_WAVE_TOKENS;
+  const wavelength = tokens.wavelength ?? PROGRESS_WAVE.CIRCULAR.WAVELENGTH * scale;
+  const speed = tokens.speed ?? PROGRESS_WAVE.SPEED;
   const wave =
     waveAmplitude > 0
       ? {
           amplitude: waveAmplitude,
           wavelength,
-          phase: ((frame.time / 1000) * PROGRESS_WAVE.SPEED * wavelength) % wavelength,
-          power: PROGRESS_WAVE.CIRCULAR.POWER,
+          phase: ((frame.time / 1000) * speed * wavelength) % wavelength,
+          power: tokens.power ?? PROGRESS_WAVE.CIRCULAR.POWER,
         }
       : undefined;
 

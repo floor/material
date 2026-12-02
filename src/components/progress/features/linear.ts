@@ -11,6 +11,7 @@ import { CanvasContext } from "./canvas";
 import { ProgressColors } from "./colors";
 import { linearIndeterminateFrame, shapeWave } from "./motion";
 import { PROGRESS_MEASUREMENTS, PROGRESS_WAVE } from "../constants";
+import { NO_WAVE_TOKENS, WaveTokens } from "./wave";
 
 /** What a frame of the linear indicator needs */
 export interface LinearFrame {
@@ -25,6 +26,8 @@ export interface LinearFrame {
   time: number;
   /** Wave height in pixels; 0 draws a flat indicator */
   waveAmplitude: number;
+  /** The wave's custom properties, where set */
+  waveTokens?: WaveTokens;
   /** Right to left, in which case the indicator runs from the right */
   rtl: boolean;
   colors: ProgressColors;
@@ -142,16 +145,18 @@ export const drawLinearProgress = (
   const gapPx = PROGRESS_MEASUREMENTS.LINEAR.GAP + strokeWidth;
   const gap = width > 0 ? gapPx / width : 0;
 
+  const tokens = frame.waveTokens ?? NO_WAVE_TOKENS;
   const wavelength = indeterminate
-    ? PROGRESS_WAVE.LINEAR.INDETERMINATE_WAVELENGTH
-    : PROGRESS_WAVE.LINEAR.WAVELENGTH;
+    ? tokens.indeterminateWavelength ?? PROGRESS_WAVE.LINEAR.INDETERMINATE_WAVELENGTH
+    : tokens.wavelength ?? PROGRESS_WAVE.LINEAR.WAVELENGTH;
+  const speed = tokens.speed ?? PROGRESS_WAVE.SPEED;
   const wave: Wave | undefined =
     waveAmplitude > 0
       ? {
           amplitude: waveAmplitude,
           wavelength,
-          shift: ((frame.time / 1000) * PROGRESS_WAVE.SPEED * wavelength) % wavelength,
-          power: PROGRESS_WAVE.LINEAR.POWER,
+          shift: ((frame.time / 1000) * speed * wavelength) % wavelength,
+          power: tokens.power ?? PROGRESS_WAVE.LINEAR.POWER,
         }
       : undefined;
 

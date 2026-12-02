@@ -99,6 +99,48 @@ scenario(variants, {
   }),
 });
 
+// A wrapper carrying the custom properties, so the indicators inherit them
+const tokened = (parent, tokens, label, make) => {
+  const holder = document.createElement("div");
+  for (const [name, value] of Object.entries(tokens)) holder.style.setProperty(`--mtrl-progress-wave-${name}`, value);
+  make(holder);
+  const css = Object.entries(tokens).map(([name, value]) => `--mtrl-progress-wave-${name}: ${value}`).join("; ");
+  labelled(parent, css ? `${label} (${css})` : label, holder);
+};
+
+scenario(variants, {
+  title: "Wave custom properties: shape power",
+  lookFor: "the same 60 % bar and circle at the default power and at 0.5, 1 and 1.5",
+  expected: "0.8 (default) has round, full crests; 0.5 is rounder and squarer still; 1 is a plain sine; 1.5 has narrower, sharper crests; all travel toward the start at the same speed",
+  mount: (body) => {
+    for (const [label, tokens] of [["default, 0.8", {}], ["0.5", { power: "0.5" }], ["1, a plain sine", { power: "1" }], ["1.5", { power: "1.5" }]]) {
+      tokened(body, tokens, `power ${label}`, (holder) => {
+        holder.append(createProgress({ shape: "wavy", value: 60 }).element);
+        const circle = createProgress({ variant: "circular", shape: "wavy", value: 60 }).element;
+        circle.style.marginTop = "8px";
+        holder.append(circle);
+      });
+    }
+  },
+});
+
+scenario(variants, {
+  title: "Wave custom properties: wavelength, amplitude and speed",
+  lookFor: "the default bars, then the same bars with a 20 px wavelength, 4 px crests and half the speed",
+  expected: "the changed bars have twice as many waves, taller crests (the bar grows 2 px), and move at half a wavelength a second; the indeterminate bar keeps its own 20 px wavelength",
+  mount: (body) => {
+    const tokens = { wavelength: "20px", amplitude: "4px", speed: "0.5" };
+    for (const [label, set] of [["default", {}], ["changed", tokens]]) {
+      tokened(body, set, label, (holder) => {
+        holder.append(createProgress({ shape: "wavy", value: 60 }).element);
+        const indeterminate = createProgress({ shape: "wavy", indeterminate: true }).element;
+        indeterminate.style.marginTop = "12px";
+        holder.append(indeterminate);
+      });
+    }
+  },
+});
+
 const states = section(main, "States");
 scenario(states, {
   title: "Buffer candidates A–G",
