@@ -107,7 +107,9 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     // no computed style, and the frame is drawn again once it is attached
     const refreshColor = (): void => {
       const view = component.element.ownerDocument.defaultView;
-      color = view && component.element.isConnected ? view.getComputedStyle(component.element).color : '';
+      color = component.element.isConnected && typeof view?.getComputedStyle === 'function'
+        ? view.getComputedStyle(component.element).color
+        : '';
     };
 
     const draw = (shapes: readonly RadialProfile[], frame: Frame): void => {

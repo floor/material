@@ -174,7 +174,7 @@
     "components/loading-indicator/config.js": "34f5f445abffc83077011012fd5cd675b8787f0c4046df980ecbec5593021f1b",
     "components/loading-indicator/constants.js": "354bff19002ca30af3181867a5c3f1fa1b54b729746174166530a6a80a3f2947",
     "components/loading-indicator/features/motion.js": "02752e126778ca2740f91b0c78b0cf7b7bd7c623f352214ef35c20c8c9006370",
-    "components/loading-indicator/features/renderer.js": "9a0cfa096d8d557213f06c46c26e40f34adc0052672e471b66045dbb2ca5af5d",
+    "components/loading-indicator/features/renderer.js": "beb43bb9dfaabe477839fe08251ff06d95948e9e23ec6d586208601d08379286",
     "components/loading-indicator/index.js": "6b93faa05a8e69dddc259ee13062af491371f2b7f251232f011b848ce05e12f5",
     "components/loading-indicator/loading-indicator.js": "7112605357533652d96d4ba5019b91f43bdad3bacfa893ab59fb1a2888c3349a",
     "components/menu/api.js": "a9b9a4f6d5c925b3a49cc14144ef8f061bd4524028501043ec5df6df635c162f",
