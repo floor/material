@@ -13,7 +13,7 @@
 
 import { CanvasContext } from "./canvas";
 import { ProgressColors } from "./colors";
-import { circularIndeterminateFrame } from "./motion";
+import { circularIndeterminateFrame, shapeWave } from "./motion";
 import { PROGRESS_MEASUREMENTS, PROGRESS_WAVE } from "../constants";
 
 /** What a frame of the circular indicator needs */
@@ -35,8 +35,11 @@ const TWO_PI = Math.PI * 2;
 const START_ANGLE = -Math.PI / 2;
 
 /**
- * An arc, flat or waved. The wave runs along the arc at one wavelength per
- * second, displacing it towards and away from the centre.
+ * An arc, flat or waved. The wave, a sine raised to the shape power,
+ * displaces the arc towards and away from the centre and travels back toward
+ * the arc's start, counter-clockwise, at one wavelength per second: Compose
+ * cuts the arc from its wavy path the wave offset further on and turns it
+ * back by that offset (CircularWavyProgressModifiers.kt, updateDrawPaths).
  */
 const drawArc = (
   ctx: CanvasRenderingContext2D,
@@ -47,7 +50,7 @@ const drawArc = (
   sweep: number,
   color: string,
   strokeWidth: number,
-  wave?: { amplitude: number; wavelength: number; phase: number }
+  wave?: { amplitude: number; wavelength: number; phase: number; power: number }
 ): void => {
   if (sweep <= 0 || radius <= 0) return;
   ctx.strokeStyle = color;
@@ -70,7 +73,9 @@ const drawArc = (
     const angle = from + sweep * t;
     const along = t * arcLength;
     const r =
-      radius + wave.amplitude * Math.sin((TWO_PI * (along - wave.phase)) / wave.wavelength);
+      radius +
+      wave.amplitude *
+        shapeWave(Math.sin((TWO_PI * (along + wave.phase)) / wave.wavelength), wave.power);
     const x = centerX + Math.cos(angle) * r;
     const y = centerY + Math.sin(angle) * r;
     if (i === 0) ctx.moveTo(x, y);
@@ -109,6 +114,7 @@ export const drawCircularProgress = (
           amplitude: waveAmplitude,
           wavelength,
           phase: ((frame.time / 1000) * PROGRESS_WAVE.SPEED * wavelength) % wavelength,
+          power: PROGRESS_WAVE.CIRCULAR.POWER,
         }
       : undefined;
 
