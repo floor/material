@@ -72,57 +72,74 @@ export const withTextLabel =
   // `& object` lets a component config that shares no key with TextLabelConfig through.
   <T extends TextLabelConfig & object>(config: T = {} as T) =>
   <C extends ElementComponent>(component: C): C & LabelComponent => {
-    if (!config.label) return component as C & LabelComponent;
+    if (!config.label && component.componentName !== "checkbox" && component.componentName !== "switch") {
+      return component as C & LabelComponent;
+    }
 
-    const labelElement = document.createElement("label");
+    let labelElement: HTMLLabelElement | null = null;
     const position = config.labelPosition || "start";
-    // BEM, for the same reason as withIcon: this label belongs to whichever
-    // component applied the feature -- checkbox, slider, switch or
-    // text field.
-    labelElement.className = `${config.prefix}-${config.componentName}__label ${config.prefix}-${config.componentName}__label--${position}`;
-    if (typeof config.label === "string") labelElement.textContent = config.label;
-    else labelElement.append(config.label);
-    // the label names the input: without the link a screen reader has no
-    // name for the field and a click on the label focuses nothing
-    const input = (component as { input?: HTMLElement }).input;
-    if (input instanceof HTMLElement) {
-      if (!input.id) input.id = `${config.prefix}-${config.componentName}-${Math.random().toString(36).slice(2, 9)}`;
-      labelElement.htmlFor = input.id;
-      // An aria-label copied from the same text would outrank the label and
-      // go stale when the label changes; a different one was chosen, so it stays
-      if (input.getAttribute("aria-label") === config.label) {
-        input.removeAttribute("aria-label");
+    const ensureLabel = (content: string | Node): HTMLLabelElement => {
+      if (labelElement) return labelElement;
+      labelElement = document.createElement("label");
+      // BEM, for the same reason as withIcon: this label belongs to whichever
+      // component applied the feature -- checkbox, slider, switch or
+      // text field.
+      labelElement.className = `${config.prefix}-${config.componentName}__label ${config.prefix}-${config.componentName}__label--${position}`;
+      // the label names the input: without the link a screen reader has no
+      // name for the field and a click on the label focuses nothing
+      const input = (component as { input?: HTMLElement }).input;
+      if (input instanceof HTMLElement) {
+        if (!input.id) input.id = `${config.prefix}-${config.componentName}-${Math.random().toString(36).slice(2, 9)}`;
+        labelElement.htmlFor = input.id;
+        // An aria-label copied from the same text would outrank the label and
+        // go stale when the label changes; a different one was chosen, so it stays
+        if (input.getAttribute("aria-label") === content) {
+          input.removeAttribute("aria-label");
+        }
       }
-    }
 
-    // Into the component's field, where it has one (the text field's
-    // container), else the root
-    const host = (component as { field?: HTMLElement }).field ?? component.element;
-    if (position === "start") {
-      // Insert label as the first child
-      if (host.firstChild) host.insertBefore(labelElement, host.firstChild);
-      else host.appendChild(labelElement);
-    } else {
-      // Insert label at the end (default behavior)
-      host.appendChild(labelElement);
-    }
-
-    if (position && component.componentName !== "slider") {
-      component.element.classList.add(
-        `${config.prefix}-${config.componentName}--label-${position}`
+      // Into the component's content/field wrapper where it has one (switch
+      // with supporting text, or text field's container), else the root.
+      const contentHost = component.element.querySelector<HTMLElement>(
+        `.${config.prefix}-${config.componentName}__content`,
       );
-    }
+      const host = contentHost ?? (component as { field?: HTMLElement }).field ?? component.element;
+      if (position === "start" || contentHost) {
+        // Insert label as the first child
+        if (host.firstChild) host.insertBefore(labelElement, host.firstChild);
+        else host.appendChild(labelElement);
+      } else {
+        // Insert label at the end (default behavior)
+        host.appendChild(labelElement);
+      }
+
+      if (position && component.componentName !== "slider") {
+        component.element.classList.add(
+          `${config.prefix}-${config.componentName}--label-${position}`
+        );
+      }
+      return labelElement;
+    };
+
+    const setContent = (content: string | Node): void => {
+      if (!labelElement && !content) return;
+      const el = ensureLabel(content);
+      if (typeof content === "string") el.textContent = content;
+      else el.replaceChildren(content);
+    };
+
+    if (config.label) setContent(config.label);
 
     const label: LabelManager = {
       setText(text: string) {
-        labelElement.textContent = text;
+        setContent(text);
         return this;
       },
       getText() {
-        return labelElement.textContent || "";
+        return labelElement?.textContent || "";
       },
       getElement() {
-        return labelElement;
+        return labelElement as HTMLElement;
       },
     };
 

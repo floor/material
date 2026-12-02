@@ -328,8 +328,34 @@ describe("Zeus's four cases", () => {
   }
 
   for (const tag of ["pl-checkbox", "pl-switch"] as const) {
-    test(`${tag} (b2): whitespace text extended in place via characterData places label`, async () => {
+    test(`${tag}: late parsed text and late label attribute/property build once and expose part="label" synchronously`, async () => {
       const host = document.createElement(tag);
+      const counter = countBuilds(host);
+      document.body.append(host);
+      const firstComponent = (host as unknown as { component: unknown }).component;
+      const firstInput = host.shadowRoot!.querySelector("input")!;
+
+      host.append(document.createTextNode("Accept"));
+      await flush();
+
+      expect(counter.builds()).toBe(1);
+      expect((host as unknown as { component: unknown }).component).toBe(firstComponent);
+      expect(host.shadowRoot!.querySelector("input")).toBe(firstInput);
+      const labelEl = host.shadowRoot!.querySelector("label")!;
+      expect(labelEl.htmlFor).toBe(firstInput.id);
+      expect(labelEl.getAttribute("part")?.split(" ")).toContain("label");
+
+      const hostAttr = document.createElement(tag);
+      const attrCounter = countBuilds(hostAttr);
+      document.body.append(hostAttr);
+      hostAttr.setAttribute("label", "Accept");
+      expect(attrCounter.builds()).toBe(1);
+      expect(hostAttr.shadowRoot!.querySelector("[part~=label] slot")?.textContent).toBe("Accept");
+    });
+
+    test(`${tag} (b2): whitespace text extended in place via characterData places label in 1 build`, async () => {
+      const host = document.createElement(tag);
+      const counter = countBuilds(host);
       const ws = document.createTextNode("   ");
       host.append(ws);
       document.body.append(host);
@@ -337,9 +363,29 @@ describe("Zeus's four cases", () => {
 
       ws.appendData("Accept");
       await flush();
-      expect(host.shadowRoot!.querySelector("slot")).not.toBeNull();
+      expect(counter.builds()).toBe(1);
+      expect(host.shadowRoot!.querySelector("[part~=label] slot")).not.toBeNull();
     });
   }
+
+  test("pl-switch with supporting-text places late label inside __content before __helper", async () => {
+    const eager = document.createElement("pl-switch");
+    eager.setAttribute("supporting-text", "Helper");
+    eager.textContent = "Notifications";
+    document.body.append(eager);
+
+    const late = document.createElement("pl-switch");
+    late.setAttribute("supporting-text", "Helper");
+    const counter = countBuilds(late);
+    document.body.append(late);
+    late.append(document.createTextNode("Notifications"));
+    await flush();
+
+    expect(counter.builds()).toBe(1);
+    const content = late.shadowRoot!.querySelector(".mtrl-switch__content")!;
+    expect(content.firstElementChild?.localName).toBe("label");
+    expect(content.lastElementChild?.classList.contains("mtrl-switch__helper")).toBe(true);
+  });
 });
 
 describe("guardrails: empty host, unrelated rebuilds, and third-party specs without place", () => {
