@@ -8,7 +8,7 @@ import {
 
 import { setHTML } from "../../../core/dom/html";
 import { activeElementOf } from "../../../core/dom/focus";
-import { getIcon } from "../../../core/icons";
+import { getIcon } from "../../../core/icons/registry";
 import { safeUrl } from "../../../core/utils/url";
 
 let drawerCount = 0;

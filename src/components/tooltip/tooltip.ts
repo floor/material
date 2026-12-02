@@ -1,8 +1,8 @@
 // src/components/tooltip/tooltip.ts
 import { PREFIX } from '../../core/config';
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import { withLifecycle } from '../../core/compose/features';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withAPI } from './api';
 import { TooltipConfig, TooltipComponent } from './types';
 import { createBaseConfig, getElementConfig, getApiConfig } from './config';

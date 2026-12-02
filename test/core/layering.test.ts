@@ -36,17 +36,6 @@ describe("core does not import from components", () => {
     expect(files.length).toBeGreaterThan(20);
   });
 
-  // One file is knowingly excluded. `compose/features/badge.ts` imports
-  // `createBadge` as a *value*, so core depends on a component at runtime --
-  // a worse instance of the same inversion than the config map names,
-  // and one that finding did not mention. Fixing it means deciding where
-  // `withBadge` should live, which is a design decision rather than a
-  // cleanup, so it is recorded and named here.
-  //
-  // This list only shrinks. Adding to it means core reached into components
-  // again, which is a regression, not a chore.
-  const KNOWN = ["src/core/compose/features/badge.ts"];
-
   test("no file under src/core imports from src/components", () => {
     const offenders: string[] = [];
 
@@ -57,7 +46,7 @@ describe("core does not import from components", () => {
         // A relative hop out of core and into components, however deep.
         const reachesIntoComponents =
           /(^|\/)\.\.\/components\//.test(target) || target.includes("/components/");
-        if (reachesIntoComponents && !KNOWN.includes(file)) {
+        if (reachesIntoComponents) {
           offenders.push(`${file} -> ${target}`);
         }
       }

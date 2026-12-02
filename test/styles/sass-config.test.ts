@@ -23,8 +23,6 @@ describe("public configure-once Sass", () => {
 
   // The configured gateway is neutral for every public entry. The nightly
   // and release verifier owns the combined hash for main.
-  // components/_search.scss changes that hash by leaving the open results panel flex.
-  // components/_top-app-bar.scss changes it by targeting slotted SVG buttons.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

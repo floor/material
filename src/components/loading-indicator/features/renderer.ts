@@ -8,9 +8,8 @@
 import { createCanvasContext, updateCanvasDimensions, CanvasContext } from '../../../core/canvas/utils';
 import { onThemeChange } from '../../../core/utils/theme';
 import {
-  RadialProfile,
-  MaterialShapeName,
-  RoundedPolygon,
+  type RadialProfile,
+  type MaterialShapeName,
   shapeCircle,
   shapeCookie4Sided,
   shapeCookie9Sided,
@@ -19,10 +18,9 @@ import {
   shapePill,
   shapeSoftBurst,
   shapeSunny,
-} from '../../../core/shapes';
-// The indicator's shapes are star-shaped (test/core/material-shapes.test.ts):
-// it samples them without radialProfile's check
-import { sampleProfile } from '../../../core/shapes/material';
+  sampleProfile,
+} from '../../../core/shapes/material';
+import type { RoundedPolygon } from '../../../core/shapes/polygon';
 
 // The shapes the indicator draws, by name: only these, so the indicator does
 // not carry the other Material shapes
@@ -67,6 +65,7 @@ const profileCache = new Map<MaterialShapeName, RadialProfile>();
 const profileFor = (name: MaterialShapeName): RadialProfile => {
   let profile = profileCache.get(name);
   if (!profile) {
+    // These shapes are already star-shaped (test/core/material-shapes.test.ts).
     profile = sampleProfile((indicatorShapes[name] ?? shapeCircle)(), LOADING_INDICATOR_DEFAULTS.SAMPLES);
     profileCache.set(name, profile);
   }

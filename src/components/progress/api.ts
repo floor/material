@@ -1,6 +1,6 @@
 // src/components/progress/api.ts - Canvas-based API
 
-import { PREFIX } from "../../core";
+import { PREFIX } from "../../core/config";
 import { ProgressComponent, ProgressInternals, ProgressThickness, ProgressShape, ProgressEvents, ProgressEventPayload } from "./types";
 import type { EventCallback } from "../../core/state/emitter";
 import {
@@ -9,7 +9,7 @@ import {
   PROGRESS_THICKNESS,
   PROGRESS_SHAPES,
 } from "./constants";
-import { addClass, removeClass } from "../../core/dom";
+import { addClass, removeClass } from "../../core/dom/classes";
 
 /**
  * Canvas component interface for API

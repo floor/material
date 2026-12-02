@@ -4,7 +4,7 @@
  * @description Type definitions for Top App Bar component
  */
 
-import { ElementComponent } from '../../core/compose';
+import type { ElementComponent } from '../../core/compose/component';
 
 /**
  * Top App Bar types

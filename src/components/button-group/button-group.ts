@@ -3,7 +3,8 @@
 import { pipe } from '../../core/compose/pipe';
 import { warnUnknownValue } from '../../core/utils/warn';
 import { createBase, withElement } from '../../core/compose/component';
-import { withEvents, withLifecycle } from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { createEmitter } from '../../core/state/emitter';
 import { createPressMotion } from './press-motion';
 import createIconButton from '../icon-button/icon-button';

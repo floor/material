@@ -1,7 +1,7 @@
 // src/components/card/types.ts
 import type { TouchEvents } from "../../core/utils/mobile";
 import type { ButtonConfig as BaseButtonConfig } from "../button/types";
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 /**
  * Card variant types following Material Design 3 guidelines.

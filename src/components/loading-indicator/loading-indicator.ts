@@ -1,7 +1,7 @@
 // src/components/loading-indicator/loading-indicator.ts
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import { withLifecycle } from '../../core/compose/features';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withRenderer } from './features/renderer';
 import { withAPI } from './api';
 import { LoadingIndicatorConfig, LoadingIndicatorComponent } from './types';
