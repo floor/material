@@ -164,7 +164,7 @@ For an input chip that acts or removes an item without toggling selection, pass 
 
 Set `--mtrl-tabs-container-color: transparent` on the tab group to restore its transparent container. Set `--mtrl-tabs-label-line-height: 1.2` to restore the old label line height of 16.8 px at the default font size.
 
-Dialog size `large` is deprecated and is planned for removal in 4.0. Use `medium` for the same 560 px maximum, or `fullscreen` for a dialog that fills the viewport.
+At desktop widths, `small` is capped at 360 px. Both `medium` and `large` are capped at 560 px. The `large` size is deprecated. Use `fullscreen` for more room.
 
 Three names change, additively:
 

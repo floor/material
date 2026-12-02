@@ -2,7 +2,7 @@
 import type { ButtonComponent } from "../button/types";
 import type { EventCallback } from "../../core/state/emitter";
 
-/** @deprecated Use `medium` for a basic dialog. Removed in 4.0. */
+/** @deprecated Uses the same 560 px maximum desktop width as `medium`. Use `fullscreen` for more room. */
 type LargeDialogSize = 'large';
 
 /**
@@ -10,9 +10,9 @@ type LargeDialogSize = 'large';
  * 
  * @category Components
  * @remarks
- * - small: 360px maximum width, for simple messages or choices
- * - medium: 560px maximum width, for standard forms or content (default)
- * - large: deprecated. Its width is capped at 560px, like medium.
+ * - small: 360 px maximum desktop width, for simple messages or choices
+ * - medium: 560 px maximum desktop width, for standard forms or content (default)
+ * - large: deprecated. Uses the same 560 px desktop cap as medium. Use fullscreen for more room.
  * - fullwidth: Spans the full width of the viewport with margins
  * - fullscreen: Takes up the entire viewport (similar to a new page)
  */
