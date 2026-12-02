@@ -31,6 +31,7 @@ afterEach(() => {
 
 import { createCarousel, type CarouselConfig, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
 import { setComponentDefaults } from '../../../src/core/config/global';
+import { configureHTML } from '../../../src/core/dom/html';
 
 const slides = [
   { image: 'a.jpg', title: 'Alpha' },
@@ -354,6 +355,36 @@ describe('carousel', () => {
 
 
 // The real emitter behind the public event map.
+describe('carousel content is refused at the call that gives it', () => {
+  // Far from the window: the carousel puts no element in the page for it, and
+  // the page still learns of the refusal at the call.
+  const plain = Array.from({ length: 39 }, (_, i) => ({ title: `Slide ${i + 1}` }));
+  const shaped = { toString: () => '<b>not a node</b>' } as unknown as string;
+
+  test('a slide far from the window with content that is neither a string nor a node throws at createCarousel', () => {
+    expect(() => createCarousel({ slides: [...plain, { content: shaped }] })).toThrow(TypeError);
+  });
+
+  test('addSlide and updateSlide throw at the call, and leave the collection as it was', () => {
+    const carousel = createCarousel({ slides: plain });
+    expect(() => carousel.addSlide({ content: shaped })).toThrow(TypeError);
+    expect(carousel.slides.getCount()).toBe(39);
+    expect(() => carousel.slides.updateSlide(38, { content: shaped })).toThrow(TypeError);
+    expect(carousel.slides.getSlide(38)).toEqual({ title: 'Slide 39' });
+  });
+
+  test("the policy's own refusal of a slide's markup comes at createCarousel too", () => {
+    const refused: string[] = [];
+    configureHTML({ sanitize: (html) => { refused.push(html); throw new TypeError('refused by the policy'); } });
+    try {
+      expect(() => createCarousel({ slides: [...plain, { content: '<p>far</p>' }] })).toThrow('refused by the policy');
+      expect(refused).toEqual(['<p>far</p>']);
+    } finally {
+      configureHTML(null);
+    }
+  });
+});
+
 describe('carousel event contract', () => {
   test('navigation emits only index changes, as value alone (3.0.0 dropped the doubled index), clamps boundaries and supports off', () => {
     const carousel = createCarousel({ slides });
