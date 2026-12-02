@@ -1,6 +1,7 @@
 // src/core/compose/features/icon.ts
 
 import { BaseComponent, ElementComponent } from "../component";
+import { PREFIX as LIB_PREFIX } from "../../config";
 
 import { setHTML } from "../../dom/html";
 /**
@@ -147,7 +148,11 @@ const createIcon = (
 
         // Insert at the appropriate position
         if (config.iconPosition === "end") {
-          element.appendChild(iconElement);
+          const ripple = Array.from(element.children).find((child) =>
+            child.classList.contains(`${LIB_PREFIX}-ripple`),
+          );
+          if (ripple) element.insertBefore(iconElement, ripple);
+          else element.appendChild(iconElement);
         } else {
           // For 'start' position, insert after any existing label. The label
           // class is built from the configured componentName and prefix,

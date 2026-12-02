@@ -2,7 +2,9 @@
 
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle, withVariant } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { withVariant } from "../../core/compose/features/variant";
 import { withRenderer, withSelection } from "./features";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";

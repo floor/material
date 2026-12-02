@@ -1,6 +1,6 @@
 // src/components/toolbar/types.ts
 
-import type { ElementComponent } from "../../core/compose";
+import type { ElementComponent } from "../../core/compose/component";
 import type { BaseComponentConfig } from "../../core/config/component";
 import type { ButtonConfig } from "../button/types";
 import type { IconButtonConfig } from "../icon-button/types";

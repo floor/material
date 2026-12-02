@@ -1,7 +1,7 @@
 // src/components/button/api.ts
 import type { ButtonEvents } from "./types";
 import { ButtonComponent } from "./types";
-import { addClass } from "../../core";
+import { addClass } from "../../core/dom/classes";
 import { ProgressComponent } from "../progress/types";
 
 /**
@@ -94,10 +94,20 @@ const getButtonClass = (component: ComponentWithElements): string => {
 export const withAPI =
   ({ disabled, lifecycle }: ApiOptions) =>
   (component: ComponentWithElements): ButtonComponent => {
+    const syncIconModifier = (): void => {
+      const modifier = `${getButtonClass(component)}--icon`;
+      if (buttonComponent.hasIcon() && component.text.getElement()) {
+        component.element.classList.add(modifier);
+      } else {
+        component.element.classList.remove(modifier);
+      }
+    };
+
     // Create wrapper objects that match the expected API interfaces
     const textAPI = {
       setText: (content: string) => {
         component.text.setText(content);
+        syncIconModifier();
         return textAPI;
       },
       getText: () => component.text.getText(),
@@ -192,6 +202,7 @@ export const withAPI =
        */
       setText(content: string) {
         component.text.setText(content);
+        syncIconModifier();
         return buttonComponent;
       },
 
@@ -219,20 +230,17 @@ export const withAPI =
        * @returns Button component for method chaining
        */
       setIcon(icon: string) {
-        const modifier = `${getButtonClass(component)}--icon`;
         if (!icon) {
           // The icon manager owns the element: it removes it and forgets it,
           // so its getters and the next setIcon agree with the DOM.
           if (component.icon.removeIcon) component.icon.removeIcon();
           else component.icon.getElement()?.remove();
-          component.element.classList.remove(modifier);
         } else {
-          const added = !buttonComponent.hasIcon();
           // Created again where there was none: with the configured classes
           // (size, position) and at the configured position.
           component.icon.setIcon(icon);
-          if (added) component.element.classList.add(modifier);
         }
+        syncIconModifier();
 
         return buttonComponent;
       },

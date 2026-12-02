@@ -711,6 +711,7 @@
     "dialog-small-viewport:check": "bun run scripts/check-dialog-small-viewport.ts",
     "toolbar-collapse-label:check": "bun run scripts/check-toolbar-collapse-label.ts",
     "toolbar-card:check": "bun run scripts/check-toolbar-card.ts && bun run scripts/check-toolbar-disabled-tabstop.ts",
+    "bottom-app-bar-slots:check": "bun run scripts/check-bottom-app-bar-slots.ts",
     "bottom-app-bar-toolbar:check": "bun run scripts/check-bottom-app-bar-toolbar.ts",
     "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
     "timepicker-element-motion:check": "bun run scripts/check-timepicker-element-motion.ts",
@@ -864,6 +865,27 @@
         }
       ]
     },
+    "overrides": [
+      {
+        "files": [
+          "src/components/**/*.{ts,tsx}",
+          "src/elements/**/*.{ts,tsx}"
+        ],
+        "rules": {
+          "no-restricted-syntax": [
+            "error",
+            {
+              "selector": ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/^(?:(?:\\.\\x2f)?(?:\\.\\.\\x2f)+(?:src\\x2f)?|material\\x2f)core(?:\\x2f(?:compose(?:\\x2ffeatures)?|dom|state|theme|utils|canvas|shapes|icons))?(?:\\x2findex(?:\\.[cm]?[jt]s)?)?\\x2f?$/]",
+              "message": "Import from the defining core module instead of a core barrel."
+            },
+            {
+              "selector": "TSImportType[argument.literal.value=/^(?:(?:\\.\\x2f)?(?:\\.\\.\\x2f)+(?:src\\x2f)?|material\\x2f)core(?:\\x2f(?:compose(?:\\x2ffeatures)?|dom|state|theme|utils|canvas|shapes|icons))?(?:\\x2findex(?:\\.[cm]?[jt]s)?)?\\x2f?$/]",
+              "message": "Import from the defining core module instead of a core barrel."
+            }
+          ]
+        }
+      }
+    ],
     "ignorePatterns": [
       "node_modules/",
       "dist/",
