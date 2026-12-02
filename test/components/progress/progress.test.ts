@@ -302,26 +302,81 @@ describe('progress', () => {
     expect(drawn.filter((s) => s.kind === 'line').length).toBe(1); // the waved arc
   });
 
-  /** The M3 site's wave: a sine raised to the 0.8 power */
-  const shaped = (s: number, power = 0.8): number => Math.sign(s) * Math.abs(s) ** power;
-
-  test('linear: the wave is a sine raised to the 0.8 power, rounder at the crest', () => {
+  // The waved bar at `time` ms into the animation, 400px wide, 10px tall:
+  // the points of the longest indicator bar
+  const wavyBar = (direction: 'ltr' | 'rtl', time: number): [number, number][] => {
     frames = [];
     sized(null, 400);
     const progress = createProgress({ shape: 'wavy', indeterminate: true });
+    progress.element.style.direction = direction;
     document.body.append(progress.element);
     flush(1000);
-    flush(1800);
+    flush(1000 + time);
     // The track is two points; the waved bars are many
     const bars = shapes(progress).filter((s) => (s.points?.length ?? 0) > 2);
     progress.destroy();
     frames = [];
-    const points = bars.reduce((m, s) => (s.at[1] - s.at[0] > m.at[1] - m.at[0] ? s : m)).points!;
+    return bars.reduce((m, s) => (s.at[1] - s.at[0] > m.at[1] - m.at[0] ? s : m)).points!;
+  };
+  /** The M3 site's wave: a sine raised to the 0.8 power */
+  const shaped = (s: number, power = 0.8): number => Math.sign(s) * Math.abs(s) ** power;
+
+  test('linear: the wave is a sine raised to the 0.8 power, rounder at the crest', () => {
+    // 800ms in, the 20px indeterminate wave has travelled 16px toward the start
+    const points = wavyBar('ltr', 800);
     expect(points.length).toBeGreaterThan(50);
-    // 800ms into the 20px indeterminate wave, its phase is 16px
     for (const [x, y] of points) {
-      expect(y).toBeCloseTo(5 + 3 * shaped(Math.sin((2 * Math.PI * (x - 16)) / 20)), 6);
+      expect(y).toBeCloseTo(5 + 3 * shaped(Math.sin((2 * Math.PI * (x + 16)) / 20)), 6);
     }
+    // Crests and crossings are drawn, not skipped between two points
+    expect(points.some(([, y]) => Math.abs(y - 8) < 1e-9)).toBe(true);
+    expect(points.some(([, y]) => Math.abs(y - 2) < 1e-9)).toBe(true);
+    expect(points.some(([, y]) => Math.abs(y - 5) < 1e-9)).toBe(true);
+  });
+
+  test('linear: the wave travels toward the start, one wavelength a second', () => {
+    // Where the lower crests are, modulo the 20px wavelength
+    const crests = (time: number): number[] => [
+      ...new Set(
+        wavyBar('ltr', time)
+          .filter(([, y]) => Math.abs(y - 8) < 1e-9)
+          .map(([x]) => Number((((x % 20) + 20) % 20).toFixed(6)))
+      ),
+    ];
+    // 800ms in they sit 16px left of where they started (5px); 100ms on, 2px further left
+    expect(crests(800)).toEqual([9]);
+    expect(crests(900)).toEqual([7]);
+  });
+
+  test('linear: right to left, the bar is the left-to-right one mirrored', () => {
+    const ltr = wavyBar('ltr', 850);
+    const rtl = wavyBar('rtl', 850);
+    expect(rtl.length).toBe(ltr.length);
+    ltr.forEach(([x, y], i) => {
+      expect(rtl[i]![0]).toBeCloseTo(400 - x, 6);
+      expect(rtl[i]![1]).toBeCloseTo(y, 6);
+    });
+  });
+
+  test('circular: the wave travels back toward the arc\'s start', () => {
+    // A quarter of a second in, the crest a quarter wavelength along the arc
+    // has come back to its start; three quarters in, the trough has
+    const startRadius = (time: number): number => {
+      frames = [];
+      const progress = createProgress({ variant: 'circular', shape: 'wavy', indeterminate: true });
+      flush(1000);
+      flush(1000 + time);
+      const arc = shapes(progress).find((s) => s.kind === 'line')!;
+      progress.destroy();
+      frames = [];
+      const [x, y] = arc.points![0]!;
+      return Math.hypot(x - 24, y - 24);
+    };
+    // 48px: amplitude 1.6 * 48 / 40, radius 24 less half the 4px stroke less the amplitude
+    const amplitude = 1.92;
+    const radius = 24 - 2 - amplitude;
+    expect(startRadius(250)).toBeCloseTo(radius + amplitude, 4);
+    expect(startRadius(750)).toBeCloseTo(radius - amplitude, 4);
   });
 
   test('circular: the arc\'s wave is a sine raised to the 0.8 power too', () => {
