@@ -1,7 +1,7 @@
 // Four-element parsed-label gate, shadow-tree equality matrix, and Zeus's four cases.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { firefox, webkit, type Browser, type Page } from "playwright";
+import { firefox, webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 
 const ICON = '<svg data-test-icon width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/></svg>';
@@ -377,10 +377,21 @@ window.runParsedLabelCase = async () => {
 `;
 
 const built = await Bun.build({
-  entrypoints: ["virtual:parsed-label-entry.ts"],
-  files: { "virtual:parsed-label-entry.ts": entryCode },
+  entrypoints: ["parsed-label-entry.ts"],
   target: "browser",
   format: "iife",
+  plugins: [{
+    name: "virtual-entry",
+    setup(build) {
+      build.onResolve({ filter: /^parsed-label-entry\.ts$/ }, () => ({
+        path: resolve("parsed-label-entry.ts"),
+      }));
+      build.onLoad({ filter: /parsed-label-entry\.ts$/ }, () => ({
+        contents: entryCode,
+        loader: "ts",
+      }));
+    },
+  }],
 });
 assert(built.success, String(built.logs));
 const bundleJs = await built.outputs[0]!.text();
@@ -452,7 +463,7 @@ type HostRow = {
 
 try {
   for (const engine of ["chromium", "firefox", "webkit"] as const) {
-    const browser: Browser =
+    const browser: Browser | BrowserContext =
       engine === "chromium" ? await launchChromium() : await ({ firefox, webkit })[engine].launch({ headless: true });
     try {
       const page = await browser.newPage();
