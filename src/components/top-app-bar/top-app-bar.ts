@@ -9,9 +9,9 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 
-import { createConfig } from "./config";
+import { createConfig, isFlexibleAppBar } from "./config";
 import type { TopAppBarComponent, TopAppBarConfig, TopAppBarType } from "./types";
-import { TOP_APP_BAR_DEFAULTS } from "./constants";
+import { TOP_APP_BAR_DEFAULTS, TOP_APP_BAR_TYPES } from "./constants";
 
 // The one TopAppBarComponent declaration is the public one in types.ts; this
 // module re-exports it for the element, which imports it from here.
@@ -66,6 +66,39 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   const { leadingContainer, headlineElement, trailingContainer } =
     createContainers();
 
+  const barClass = component.getClass("top-app-bar");
+  const usesBaselineRows = (type: TopAppBarType | undefined): boolean => type === "medium" || type === "large";
+  const canCompress = (type: TopAppBarType | undefined): boolean =>
+    !!componentConfig.compressible && (usesBaselineRows(type) || isFlexibleAppBar(type));
+
+  let content: HTMLElement | undefined;
+  let subtitleElement: HTMLElement | undefined;
+  const updateSubtitle = (): void => {
+    if (!subtitleElement) return;
+    const text = componentConfig.subtitle ?? "";
+    subtitleElement.textContent = text;
+    subtitleElement.toggleAttribute("hidden", !text.trim());
+  };
+  const flexibleContent = (): HTMLElement => {
+    if (!content) {
+      content = document.createElement("div");
+      content.className = `${barClass}__content`;
+      if (componentConfig.image) {
+        const image = document.createElement("div");
+        image.className = `${barClass}__image`;
+        image.append(componentConfig.image);
+        content.append(image);
+      }
+      subtitleElement = document.createElement("div");
+      subtitleElement.className = `${barClass}__subtitle`;
+      subtitleElement.setAttribute("part", "subtitle");
+      content.append(subtitleElement);
+      updateSubtitle();
+    }
+    content.insertBefore(headlineElement, subtitleElement!);
+    return content;
+  };
+
   // Determine initial classes based on type
   const getInitialClasses = () => {
     const classes = [processClassNames((componentConfig as BaseComponentConfig).className || "")];
@@ -77,13 +110,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       );
     }
 
-    // Add compressible class if enabled and type is medium or large
-    if (
-      componentConfig.compressible &&
-      (componentConfig.type === "medium" || componentConfig.type === "large")
-    ) {
-      classes.push(`${component.getClass("top-app-bar")}--compressible`);
-    }
+    if (canCompress(componentConfig.type)) classes.push(`${barClass}--compressible`);
 
     return classes.filter((name): name is string => Boolean(name));
   };
@@ -107,30 +134,25 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // Apply lifecycle enhancer for cleanup
   const withLifecycleComponent = withLifecycle()(withEventsComponent);
 
-  // Create the DOM structure based on the type
-  const setupDomStructure = () => {
-    if (componentConfig.type === "medium" || componentConfig.type === "large") {
-      // For medium and large, create rows
-      const topRow = document.createElement("div");
-      topRow.className = `${component.getClass("top-app-bar")}__row`;
-      topRow.appendChild(leadingContainer);
-      topRow.appendChild(trailingContainer);
-
-      const bottomRow = document.createElement("div");
-      bottomRow.className = `${component.getClass("top-app-bar")}__row`;
-      bottomRow.appendChild(headlineElement);
-
-      withLifecycleComponent.element.appendChild(topRow);
-      withLifecycleComponent.element.appendChild(bottomRow);
-    } else {
-      // For small and center-aligned
-      withLifecycleComponent.element.appendChild(leadingContainer);
-      withLifecycleComponent.element.appendChild(headlineElement);
-      withLifecycleComponent.element.appendChild(trailingContainer);
-    }
+  const barElement = withLifecycleComponent.element;
+  const syncTitleAlign = (): void => {
+    barElement.toggleAttribute("data-title-center", isFlexibleAppBar(componentConfig.type) && componentConfig.titleAlign === "center");
   };
-
-  // Set up the initial DOM structure
+  const setupDomStructure = (): void => {
+    if (isFlexibleAppBar(componentConfig.type)) {
+      barElement.append(leadingContainer, flexibleContent(), trailingContainer);
+    } else if (usesBaselineRows(componentConfig.type)) {
+      const topRow = document.createElement("div");
+      const bottomRow = document.createElement("div");
+      topRow.className = bottomRow.className = `${barClass}__row`;
+      topRow.append(leadingContainer, trailingContainer);
+      bottomRow.append(headlineElement);
+      barElement.append(topRow, bottomRow);
+    } else {
+      barElement.append(leadingContainer, headlineElement, trailingContainer);
+    }
+    syncTitleAlign();
+  };
   setupDomStructure();
 
   // Track scrolled state
@@ -140,7 +162,8 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // once per change.
   const applyScroll = (position: number): void => {
     const shouldBeScrolled =
-      position > (componentConfig.scrollThreshold ?? TOP_APP_BAR_DEFAULTS.SCROLL_THRESHOLD);
+      position > (componentConfig.scrollThreshold ?? TOP_APP_BAR_DEFAULTS.SCROLL_THRESHOLD) ||
+      (position > 0 && isScrolled && isFlexibleAppBar(componentConfig.type) && canCompress(componentConfig.type));
     if (isScrolled === shouldBeScrolled) return;
     isScrolled = shouldBeScrolled;
     withLifecycleComponent.element.classList.toggle(
@@ -193,56 +216,6 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     };
   }
 
-  // Reorganize the DOM for the given type
-  const reorganizeDom = (type: TopAppBarType) => {
-    // Clear existing content
-    while (withLifecycleComponent.element.firstChild) {
-      withLifecycleComponent.element.removeChild(
-        withLifecycleComponent.element.firstChild
-      );
-    }
-
-    // Update component type class
-    ["small", "medium", "large", "center"].forEach((t) => {
-      withLifecycleComponent.element.classList.remove(
-        `${component.getClass("top-app-bar")}--${t}`
-      );
-    });
-
-    if (type !== "small") {
-      withLifecycleComponent.element.classList.add(
-        `${component.getClass("top-app-bar")}--${type}`
-      );
-    }
-
-    // Update compressible class
-    withLifecycleComponent.element.classList.toggle(
-      `${component.getClass("top-app-bar")}--compressible`,
-      componentConfig.compressible && (type === "medium" || type === "large")
-    );
-
-    // Rebuild the DOM structure
-    if (type === "medium" || type === "large") {
-      // For medium and large, create rows
-      const topRow = document.createElement("div");
-      topRow.className = `${component.getClass("top-app-bar")}__row`;
-      topRow.appendChild(leadingContainer);
-      topRow.appendChild(trailingContainer);
-
-      const bottomRow = document.createElement("div");
-      bottomRow.className = `${component.getClass("top-app-bar")}__row`;
-      bottomRow.appendChild(headlineElement);
-
-      withLifecycleComponent.element.appendChild(topRow);
-      withLifecycleComponent.element.appendChild(bottomRow);
-    } else {
-      // For small and center-aligned
-      withLifecycleComponent.element.appendChild(leadingContainer);
-      withLifecycleComponent.element.appendChild(headlineElement);
-      withLifecycleComponent.element.appendChild(trailingContainer);
-    }
-  };
-
   // Create the top app bar interface
   const topAppBar: TopAppBarComponent = {
     ...withLifecycleComponent,
@@ -268,6 +241,18 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       return this;
     },
 
+    setSubtitle(subtitle) {
+      componentConfig.subtitle = subtitle;
+      updateSubtitle();
+      return this;
+    },
+
+    setTitleAlign(alignment) {
+      componentConfig.titleAlign = alignment;
+      syncTitleAlign();
+      return this;
+    },
+
     getTitle() {
       return headlineElement.textContent || "";
     },
@@ -284,7 +269,11 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
 
     setType(type: TopAppBarType) {
       componentConfig.type = type;
-      reorganizeDom(type);
+      barElement.classList.remove(...Object.values(TOP_APP_BAR_TYPES).map(value => `${barClass}--${value}`));
+      if (type !== "small") barElement.classList.add(`${barClass}--${type}`);
+      barElement.classList.toggle(`${barClass}--compressible`, canCompress(type));
+      barElement.replaceChildren();
+      setupDomStructure();
       return this;
     },
 

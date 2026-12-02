@@ -12,7 +12,9 @@ export const TOP_APP_BAR_TYPES = {
   /** Large height app bar */
   LARGE: 'large',
   /** Center-aligned app bar */
-  CENTER: 'center'
+  CENTER: 'center',
+  MEDIUM_FLEXIBLE: 'medium-flexible',
+  LARGE_FLEXIBLE: 'large-flexible',
 } as const;
 
 /**
