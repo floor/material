@@ -493,6 +493,7 @@
       "Tokens & specs \u00b7 Tabs - Secondary navigation \u00b7 Secondary navigation tab label text line height"
     ],
     "https://m3.material.io/components/text-fields/specs": [
+      "Filled text field measurements \u00b7 Default container height",
       "Filled text field measurements \u00b7 Left/right padding with icons",
       "Filled text field measurements \u00b7 Left/right padding without icons",
       "Filled text field measurements \u00b7 Padding between icons and text",

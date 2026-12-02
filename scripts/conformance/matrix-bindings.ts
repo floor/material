@@ -361,6 +361,8 @@ export const bindings: FixtureBinding[] = [
     ["trailing-icon-colour/outlined/error-focus", "Error focus trailing icon tone", "colour", "outlined/light/error-focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
     ["menu-container-colour/filled/popup", "Popup tone", "colour", "filled/light/popup", colour("popup"), "FilledAutocompleteTokens.MenuContainerColor"],
     ["label-colour/outlined/hover", "Hovered outlined label tone", "colour", "outlined/light/hover", css("label", "color"), "OutlinedAutocompleteTokens.FieldHoverLabelTextColor"],
+    ["field-height/filled", "Field height", "size", "filled/light/rest", height("field"), undefined, "filled"],
+    ["trailing-icon/filled", "Trailing icon size", "size", "filled/light/rest", width("indicatorIcon"), "FilledAutocompleteTokens.TextFieldTrailingIconSize", "filled"],
     ["field-height/outlined", "Field height", "size", "outlined/light/rest", height("field"), undefined, "outlined"],
     ["field-colour/outlined", "Field tone", "colour", "outlined/light/rest", colour("field"), undefined, "outlined"],
     ["trailing-icon/outlined", "Trailing icon size", "size", "outlined/light/rest", width("indicatorIcon"), "OutlinedAutocompleteTokens.TextFieldTrailingIconSize", "outlined"],

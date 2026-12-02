@@ -1768,8 +1768,7 @@
         "TextFieldHoverTrailingIconColor",
         "TextFieldLeadingIconColor",
         "TextFieldLeadingIconSize",
-        "TextFieldTrailingIconColor",
-        "TextFieldTrailingIconSize"
+        "TextFieldTrailingIconColor"
       ]
     },
     "OutlinedAutocompleteTokens.kt": {

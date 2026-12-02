@@ -2221,6 +2221,16 @@
       "read": "2026-11-26"
     }
   },
+  "select/field-height/filled": {
+    "reason": "The filled field anchors the select popup. The page gives a 56 dp default container height and Compose sets that minimum on the filled TextField.",
+    "compose": {
+      "value": "56dp",
+      "file": "TextFieldDefaults.kt",
+      "symbol": "MinHeight",
+      "line": 83,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
+    }
+  },
   "select/field-height/outlined": {
     "reason": "The released field sets a 56dp minimum height.",
     "compose": {
@@ -2442,6 +2452,9 @@
       "line": 144,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L144"
     }
+  },
+  "select/trailing-icon/filled": {
+    "reason": "The fixture measures the trailing glyph. ExposedDropdownMenu.kt:462–463 uses the default Compose Icon, and the filled autocomplete token gives its 24 dp size."
   },
   "select/trailing-icon/outlined": {
     "reason": "The supplied dropdown icon uses the default icon size.",

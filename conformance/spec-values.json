@@ -2594,6 +2594,18 @@
     "section": "Tokens & specs · Search - Bar · Search bar container color",
     "read": "2026-11-26"
   },
+  "select/field-height/filled": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Filled text field measurements · Default container height",
+    "read": "2026-12-01"
+  },
+  "select/trailing-icon/filled": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Filled · md.comp.filled-text-field.trailing-icon.size",
+    "read": "2026-12-01"
+  },
   "slider/active-colour/xs": {
     "value": "Primary",
     "url": "https://m3.material.io/components/sliders/specs",

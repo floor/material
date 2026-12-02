@@ -217,7 +217,9 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
           const listSpacing = file === "ListItem.kt" && row.aspect === "spacing" && row.id.startsWith("list/") && listDpSymbols.has(symbol);
           const menuGeometry = file === "Menu.kt" && row.id.startsWith("menu/") && menuDpSymbols.has(symbol);
           const tooltipGeometry = file === "Tooltip.kt" && row.id.startsWith("tooltip/") && tooltipDpSymbols.has(symbol);
-          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing || menuGeometry || tooltipGeometry)
+          const selectHeight = file === "TextFieldDefaults.kt" && row.id === "select/field-height/filled" && symbol === "MinHeight";
+          const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing ||
+            menuGeometry || tooltipGeometry || selectHeight)
             ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;
