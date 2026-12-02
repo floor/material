@@ -79,19 +79,20 @@ export const getStrokeWidth = (thickness: ProgressThickness = "thin"): number =>
 };
 
 /**
- * How tall the wave is, in pixels. The linear wave keeps the token's
- * relationship to the track (3dp of wave to a 4dp track, which is the 10dp
- * container the tokens describe), so a thicker track waves proportionally;
- * the circular wave scales with the indicator's size, as the guidelines ask.
+ * How tall the wave is, in pixels. The linear wave is the token's 3dp at
+ * every thickness: Compose draws (container height - stroke) / 2, a 4dp
+ * stroke in the 10dp container and an 8dp one in the 14dp container of its
+ * thick sample. The circular wave scales with the indicator's size, as the
+ * guidelines ask.
  */
 export const getWaveAmplitude = (
   isCircular: boolean,
-  strokeWidth: number,
+  _strokeWidth: number,
   size: number
 ): number =>
   isCircular
     ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * (size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE)
-    : PROGRESS_WAVE.LINEAR.AMPLITUDE * (strokeWidth / PROGRESS_THICKNESS.THIN);
+    : PROGRESS_WAVE.LINEAR.AMPLITUDE;
 
 /** The container size of a circular indicator: 40dp flat, 48dp wavy */
 export const getCircularSize = (config: CanvasConfig, size = config.size): number => {

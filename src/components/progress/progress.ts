@@ -21,14 +21,13 @@ import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
  * 15px circular at 40px and growing with the size),
  * `--mtrl-progress-wave-indeterminate-wavelength` (20px, linear only; the
  * circular indicator keeps one wavelength), `--mtrl-progress-wave-amplitude`
- * (the crest height, 3px linear at the 4px thickness and growing with it,
- * 1.6px circular at 40px and growing with the size), `--mtrl-progress-wave-speed`
+ * (the crest height, 3px linear at every thickness, 1.6px circular at 40px
+ * and growing with the size), `--mtrl-progress-wave-speed`
  * (in wavelengths per second, 1) and `--mtrl-progress-wave-power` (the wave
  * shape, a sine raised to this power: 0.8; lower rounds the crests, 1 is a
  * plain sine, higher sharpens them). Lengths are in px as drawn: a set
- * length replaces the scaled default and no longer follows the thickness or
- * the size, and a linear indicator grows to the track plus twice the
- * amplitude. The stylesheet does not declare them, so unset they keep the
+ * length replaces the default and no longer follows the circle's size, and a
+ * linear indicator grows to the track plus twice the amplitude. The stylesheet does not declare them, so unset they keep the
  * defaults; set them on the indicator or any ancestor. They are read once the
  * indicator is in a document and again when the theme changes, not per frame.
  *
