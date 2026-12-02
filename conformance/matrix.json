@@ -178,14 +178,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L814"
           },
           "material": {
-            "value": "Absent",
+            "value": "Present",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The probe requests the expressive configuration in the small-bar fixture.",
+          "note": "The fixture mounts the large flexible variant directly.",
           "issue": null
         },
         {
@@ -240,14 +240,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L618"
           },
           "material": {
-            "value": "Absent",
+            "value": "Present",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The probe requests the expressive configuration in the small-bar fixture.",
+          "note": "The fixture mounts the medium flexible variant directly.",
           "issue": null
         },
         {
@@ -302,14 +302,14 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L618"
           },
           "material": {
-            "value": "Absent",
+            "value": "Present",
             "engines": null
           },
           "status": {
-            "spec": "drift",
-            "compose": "drift"
+            "spec": "match",
+            "compose": "match"
           },
-          "note": "The probe requests the expressive configuration in the small-bar fixture.",
+          "note": "The fixture measures a visible subtitle on the medium flexible bar.",
           "issue": null
         },
         {
