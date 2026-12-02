@@ -380,12 +380,23 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
   };
 };
 
-const tell = (element: Seen, rtl: boolean): void => {
-  locations?.get(element)?.();
-  if (element._c && rtl !== element._r) {
-    element._r = rtl;
-    element._c.forEach((callback) => callback(rtl));
+// Report a listener’s exception without interrupting the remaining listeners
+// or roots. Older documents without reportError report it from a microtask.
+const callListener = (callback: (rtl: boolean) => void, rtl: boolean): void => {
+  try {
+    callback(rtl);
+  } catch (error) {
+    if (typeof reportError === "function") reportError(error);
+    else queueMicrotask(() => { throw error; });
   }
+};
+
+const tell = (element: Seen, rtl: boolean): void => {
+  const location = locations?.get(element);
+  if (location) callListener(location, rtl);
+  if (!element._c || rtl === element._r) return;
+  element._r = rtl;
+  element._c.forEach((callback) => callListener(callback, rtl));
 };
 
 /**
