@@ -15,6 +15,7 @@ import {
   defineCheckbox,
   defineSwitch,
 } from "../../../../dist/elements/index.js";
+import createExtendedFab from "../../../../dist/components/extended-fab/index.js";
 import "../../../../dist/elements/css/button.js";
 import "../../../../dist/elements/css/extended-fab.js";
 import "../../../../dist/elements/css/checkbox.js";
@@ -29,6 +30,7 @@ defineSwitch();
 const main = document.getElementById("tp-main");
 const TAGS = ["m-button", "m-extended-fab", "m-checkbox", "m-switch"];
 const ICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+const NEXT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="currentColor"/></svg>';
 
 function watchBuilds(host) {
   const desc = Object.getOwnPropertyDescriptor(host, "component");
@@ -68,6 +70,7 @@ scenario(section(main, "In-place parsed and late labels"), {
   expected: "builds=1, sameComponent=true, sameControl=true for button, extended-fab, checkbox and switch",
   mount: (body) => {
     const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    body.append(row);
     for (const tag of TAGS) {
       const host = document.createElement(tag);
       const tracker = watchBuilds(host);
@@ -75,7 +78,6 @@ scenario(section(main, "In-place parsed and late labels"), {
       host.append(document.createTextNode(`Late ${tag.slice(2)}`));
       lateTextRecords.push({ tag, host, tracker });
     }
-    body.append(row);
   },
   measure: () =>
     lateTextRecords
@@ -94,6 +96,7 @@ scenario(section(main, "In-place parsed and late labels"), {
   expected: "builds=1 and syncPart=true immediately after setting the attribute or property",
   mount: (body) => {
     const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    body.append(row);
     for (const tag of TAGS) {
       const viaAttr = document.createElement(tag);
       const attrTracker = watchBuilds(viaAttr);
@@ -109,7 +112,6 @@ scenario(section(main, "In-place parsed and late labels"), {
       const propSyncPart = Boolean(viaProp.shadowRoot?.querySelector("[part~=label]"));
       syncPartRecords.push({ tag: `${tag}[prop]`, tracker: propTracker, syncPart: propSyncPart });
     }
-    body.append(row);
   },
   measure: () =>
     syncPartRecords
@@ -125,6 +127,7 @@ scenario(section(main, "In-place parsed and late labels"), {
   expected: "builds=1 and slot present after appendData on button, extended-fab, checkbox and switch",
   mount: (body) => {
     const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    body.append(row);
     for (const tag of TAGS) {
       const host = document.createElement(tag);
       const ws = document.createTextNode("   ");
@@ -134,7 +137,6 @@ scenario(section(main, "In-place parsed and late labels"), {
       ws.appendData(`Extended ${tag.slice(2)}`);
       charDataRecords.push({ tag, host, tracker });
     }
-    body.append(row);
   },
   measure: () =>
     charDataRecords
@@ -145,14 +147,15 @@ scenario(section(main, "In-place parsed and late labels"), {
       .join(" | "),
 });
 
-// 4. Eager vs late DOM order, mtrl-button--icon, and switch supporting-text structure
+// 4. Eager vs late DOM order, mtrl-button--icon, stale extended-fab end anchor, and switch supporting-text
 const parityRecords = [];
 scenario(section(main, "Eager vs late DOM parity"), {
-  title: "Icon modes (none, start, end) and switch supporting-text match eager structure",
-  lookFor: "eager and late pairs look and order identically, with text before end icon and ripple",
-  expected: "child tag/class order and mtrl-button--icon match between eager and late in every pair",
+  title: "Icon modes (none, start, end), stale extended-fab end anchor, and switch supporting-text",
+  lookFor: "eager and late pairs match order and classes, and replacing an extended-fab end icon before setText keeps text before icon and ripple",
+  expected: "every pair reports match and stale end-anchor extended-fab orders as text>icon:end>ripple",
   mount: (body) => {
     const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    body.append(row);
     const shape = (root) =>
       Array.from(root.firstElementChild?.children ?? []).map((el) =>
         `${el.localName}.${Array.from(el.classList).sort().join(".")}`,
@@ -181,6 +184,34 @@ scenario(section(main, "Eager vs late DOM parity"), {
       });
     }
 
+    // Extended FAB with stale end-icon anchor replaced before late setText
+    const staleFab = createExtendedFab({ icon: ICON, iconPosition: "end", ripple: true });
+    row.append(staleFab.element);
+    staleFab.icon.getElement()?.remove();
+    staleFab.setIcon(NEXT_ICON);
+    let staleThrew = false;
+    try {
+      staleFab.setText("Replaced end");
+    } catch {
+      staleThrew = true;
+    }
+    parityRecords.push({
+      name: "extended-fab:stale-end",
+      check: () => {
+        if (staleThrew) return false;
+        const roles = Array.from(staleFab.element.children).map((el) =>
+          el.classList.contains("mtrl-extended-fab__text")
+            ? "text"
+            : el.classList.contains("mtrl-extended-fab__icon--end")
+              ? "icon:end"
+              : el.classList.contains("mtrl-ripple")
+                ? "ripple"
+                : el.localName,
+        );
+        return roles.join(">") === "text>icon:end>ripple";
+      },
+    });
+
     const swEager = document.createElement("m-switch");
     swEager.setAttribute("supporting-text", "Helper");
     swEager.textContent = "Eager switch";
@@ -195,7 +226,6 @@ scenario(section(main, "Eager vs late DOM parity"), {
         return Boolean(c?.firstElementChild?.localName === "label" && c?.lastElementChild?.classList.contains("mtrl-switch__helper"));
       },
     });
-    body.append(row);
   },
   measure: () => parityRecords.map(({ name, check }) => `${name}=${check() ? "match" : "DIFF"}`).join(" | "),
 });
