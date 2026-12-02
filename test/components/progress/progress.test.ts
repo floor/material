@@ -429,12 +429,15 @@ describe('progress', () => {
     expect(progress.getValue()).toBe(0);
   });
 
-  test('reaching the maximum fires complete once the value is there', () => {
+  test('an immediate update announces the value before firing complete once', () => {
     const progress = createProgress({ value: 0 });
-    let completed = 0;
-    progress.on('complete', ({ value, max }) => { if (value === max) completed++; });
+    const events: string[] = [];
+    progress.on('change', ({ value }) => events.push(`change:${value}`));
+    progress.on('complete', ({ value, max }) => {
+      if (value === max) events.push(`complete:${progress.element.getAttribute('aria-valuenow')}`);
+    });
     progress.setValue(100, false);
-    expect(completed).toBe(1);
+    expect(events).toEqual(['change:100', 'complete:100']);
   });
 
   // The emitter, as every component's; not DOM CustomEvents.
