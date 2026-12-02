@@ -180,6 +180,13 @@ $component: '#{base.$prefix}-datepicker';
     &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); background: t.alpha('on-surface', v.state('focus-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
   }
+  // The Compose month navigation provides OnSurfaceVariant to its icon buttons.
+  &__prev:active:not(:disabled), &__next:active:not(:disabled) {
+    background: t.alpha('on-surface-variant', v.state('pressed-state-layer-opacity'));
+  }
+  &__mode-toggle:active:not(:disabled) {
+    background: t.alpha('on-surface', v.state('pressed-state-layer-opacity'));
+  }
   &__year-menu, &__month-selector, &__year-selector { min-width: 0; min-height: 40px; }
   &--docked &__prev, &--docked &__next { flex-shrink: 1; width: 48px; min-width: 24px; }
   &--animate[open] { animation: #{$component}-appear v.motion('duration-short3') v.motion('easing-standard'); }
@@ -231,17 +238,18 @@ $component: '#{base.$prefix}-datepicker';
     background: transparent; color: t.color('on-surface'); cursor: pointer;
     @include m.typography('body-large');
     // ::before is the 40dp selection (fill, today's ring); ::after is the state layer
-    // above it: on-surface-variant, on-primary on the selected day, at 0.08 hover and
-    // 0.10 focus and pressed, with md.comp.focus-ring 2dp outside it.
+    // above it. The press follows the Compose Surface content colour, with
+    // OnSurface on unselected days and OnPrimary on the selected day.
     &::before, &::after { content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; box-sizing: border-box; }
     --#{$component}-day-layer: #{t.color('on-surface-variant')};
     &:hover:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('hover-state-layer-opacity') * 100%}, transparent); }
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
-    &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
+    &:active:not(:disabled)::after { background: t.alpha('on-surface', v.state('pressed-state-layer-opacity')); }
     &--outside { color: t.alpha('on-surface', 0.38); }
     &--today { color: t.color('primary'); &::before { border: 1px solid t.color('primary'); } }
     &--highlight { text-decoration: underline; }
     &--selected, &--selected:hover:not(:disabled) { color: t.color('on-primary'); --#{$component}-day-layer: #{t.color('on-primary')}; &::before { background: t.color('primary'); } }
+    &--selected:active:not(:disabled)::after { background: t.alpha('on-primary', v.state('pressed-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
   }
   &__months, &__years {
@@ -264,6 +272,13 @@ $component: '#{base.$prefix}-datepicker';
     &[aria-pressed='true'] { color: t.color('on-primary'); &::before { background: t.color('primary'); } }
     &:focus-visible { outline: none; &::before { @include m.focus-ring($wrap: false); } }
     &:disabled { opacity: 0.38; cursor: default; }
+  }
+  &--modal &__year:active:not(:disabled)::before {
+    background: t.alpha('on-surface', v.state('pressed-state-layer-opacity'));
+  }
+  &--modal &__year[aria-pressed='true']:active:not(:disabled)::before {
+    // Composite the press over the selected pill, keeping ::after as its touch target.
+    background: color-mix(in srgb, t.color('on-primary') #{v.state('pressed-state-layer-opacity') * 100%}, t.color('primary'));
   }
   &--docked &__month, &--docked &__year {
     display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; min-height: 48px; padding: 0 16px;
