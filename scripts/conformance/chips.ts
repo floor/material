@@ -16,11 +16,13 @@ import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case 
 // The chip element is first: the harness aims hover/press at parts[0].
 const parts = [
   { name: "chip", selector: ".mtrl-chip" },
+  { name: "action", selector: ".mtrl-chip__action" },
   { name: "label", selector: ".mtrl-chip__label" },
   { name: "leading icon", selector: ".mtrl-chip__leading-icon" },
+  { name: "leading glyph", selector: ".mtrl-chip__leading-icon:not([hidden]) svg" },
   { name: "checkmark", selector: ".mtrl-chip__checkmark" },
   { name: "trailing icon", selector: ".mtrl-chip__remove svg, .mtrl-chip__trailing-icon:not([hidden]) svg" },
-  { name: "avatar", selector: ".mtrl-chip__avatar, [class*=avatar]" },
+  { name: "avatar", selector: ".mtrl-chip--avatar .mtrl-chip__leading-icon" },
   { name: "chip ::after", selector: ".mtrl-chip", pseudo: "::after" as const },
   { name: "action ::before", selector: ".mtrl-chip__action", pseudo: "::before" as const },
 ];
@@ -69,7 +71,10 @@ for (const kind of ["filter", "input"] as const) {
 // The icon rows: leading icon, trailing icon/remove (input), avatar (input).
 cases.push({ id: "assist/icon/rest", mount, config: { kind: "assist", icon: true }, parts });
 cases.push({ id: "filter/icon/selected/rest", mount, config: { kind: "filter", icon: true, selected: true }, parts });
+cases.push({ id: "filter/icon/rest", mount, config: { kind: "filter", icon: true }, parts });
+cases.push({ id: "filter/icons/rest", mount, config: { kind: "filter", icon: true, trailing: true }, parts });
 cases.push({ id: "input/avatar/rest", mount, config: { kind: "input", avatar: true }, parts });
+cases.push({ id: "input/icon/rest", mount, config: { kind: "input", icon: true }, parts });
 cases.push({ id: "input/trailing/rest", mount, config: { kind: "input", trailing: true }, parts });
 cases.push({ id: "suggestion/icon/rest", mount, config: { kind: "suggestion", icon: true }, parts });
 
