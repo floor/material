@@ -381,27 +381,23 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
   };
 };
 
+// Report a listener’s exception without interrupting the remaining listeners
+// or roots. Older documents without reportError report it from a microtask.
+const callListener = (callback: (rtl: boolean) => void, rtl: boolean): void => {
+  try {
+    callback(rtl);
+  } catch (error) {
+    if (typeof reportError === "function") reportError(error);
+    else queueMicrotask(() => { throw error; });
+  }
+};
+
 const tell = (element: Seen, rtl: boolean): void => {
-  locations?.get(element)?.();
+  const location = locations?.get(element);
+  if (location) callListener(location, rtl);
   if (!element._c || rtl === element._r) return;
   element._r = rtl;
-  // One listener's exception is reported, never unwound: the listeners after
-  // it still run, the roots beside it in the same callback still reflect, and
-  // the waiting pass's continuation chain is not left mid-step. `reportError`
-  // is the platform's "uncaught" report — the page's error event, exactly as
-  // an exception thrown from a task would be — so a test can count it.
-  element._c.forEach((callback) => {
-    try {
-      callback(rtl);
-    } catch (error) {
-      // The platform's uncaught report; an embedding with no reporter (an
-      // older document with a DOM, or a test that removed it) gets the same
-      // outcome without unwinding: the throw is deferred to a microtask,
-      // which the platform reports as an uncaught exception. No timer.
-      if (typeof reportError === "function") reportError(error);
-      else queueMicrotask(() => { throw error; });
-    }
-  });
+  element._c.forEach((callback) => callListener(callback, rtl));
   // A listener may have mounted a waiting root where no record reports it.
   // The pass starts even when the callback that delivered is not the
   // observer's own (the settle microtask, a host read), so the root is not
