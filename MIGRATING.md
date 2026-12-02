@@ -4,7 +4,7 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
-## Changes in 3.17.0
+## Upgrading to 3.17.0
 
 ### Carousel
 
@@ -13,6 +13,16 @@ The carousel moves its slides itself, and native scrolling is removed.
 - `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is.
 - Find in page and printing reach the slides in the page alone.
 - Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+
+### Tooltip
+
+Tooltips follow Material 3 with a 4 dp gap and no caret by default. Apps that relied on the 3.16 default lose the caret without a warning.
+
+Set `caret: true` in the factory options or add the `caret` attribute to `<m-tooltip>` to keep the 16 × 8 dp caret and 8 dp surface gap.
+
+### 3.16 appearance
+
+For the 3.16 appearance, import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on the page or section.
 
 ## FAB placement in 3.3.0
 
