@@ -50,9 +50,6 @@ export type { EventManagerState } from './state/events';
 // Canvas utilities
 export * from "./canvas";
 
-// Canvas utilities
-export * from "./canvas";
-
 // Config and constants
 export {
   PREFIX,
