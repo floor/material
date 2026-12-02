@@ -39,6 +39,8 @@ document.body.append(name.element, save.element);
 
 `material/styles` is a stylesheet, so this needs a bundler that handles CSS imports (Vite, webpack, Bun, …). Each factory returns a DOM element and a small API; call `destroy()` when the view goes away.
 
+`material/styles/base` and the per-component stylesheets use ordered `mtrl.*` cascade layers. Normal unlayered application rules take precedence over those layered rules. The all-in-one `material/styles` stylesheet is unlayered, so normal application rules compete with it by specificity and source order.
+
 For a factory page whose buttons stay filled, small and round, use the optional fixed-profile sheet:
 
 ```typescript
