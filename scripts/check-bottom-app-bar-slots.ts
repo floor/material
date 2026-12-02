@@ -70,10 +70,14 @@ async function check(page: Page, engine: string) {
       const button = page.locator(`#${kind} .${slot}`);
       const box = (await button.boundingBox())!;
       const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      const target = await button.evaluate((element, center) => ({
-        hit: document.elementFromPoint(center.x, center.y - 22) === element,
-        restOpacity: getComputedStyle(element, "::before").opacity,
-      }), point);
+      const rest = await button.evaluate((element, center) => {
+        const before = getComputedStyle(element, "::before");
+        return {
+          hit: document.elementFromPoint(center.x, center.y - 22) === element,
+          content: before.content,
+          opacity: before.opacity,
+        };
+      }, point);
 
       await page.mouse.move(point.x, point.y);
       await page.mouse.down();
@@ -99,15 +103,16 @@ async function check(page: Page, engine: string) {
           await page.locator("#element").screenshot({ path: resolve(pictures, `${engine}-${slot}.png`) });
         }
 
-        const layerPaints = pressed.content !== "none" && pressed.content !== "normal";
-        const pass = pressed.active && layerPaints && pressed.opacity === 0.1 && pressed.onSurface
-          && target.restOpacity === "0" && target.hit && pressed.width === "48px" && pressed.height === "48px";
+        const generated = (content: string) => content !== "none" && content !== "normal";
+        const pass = pressed.active && generated(pressed.content) && pressed.opacity === 0.1 && pressed.onSurface
+          && generated(rest.content) && rest.opacity === "0" && rest.hit
+          && pressed.width === "48px" && pressed.height === "48px";
         const opacity = pressed.opacity === 0.1 ? "0.10" : String(pressed.opacity);
         console.log(
           `${engine} ${kind} ${slot}: ${pass ? "PASS" : "FAIL"}`
           + ` | ::before content=${pressed.content}, opacity=${opacity}, on-surface=${pressed.onSurface}`
-          + ` | ::after box=${pressed.width} × ${pressed.height}, hit=${target.hit}`
-          + ` | :active=${pressed.active}, rest opacity=${target.restOpacity}`,
+          + ` | ::after box=${pressed.width} × ${pressed.height}, hit=${rest.hit}`
+          + ` | :active=${pressed.active}, rest ::before content=${rest.content}, opacity=${rest.opacity}`,
         );
         if (!pass) failures++;
       } finally {
@@ -117,7 +122,7 @@ async function check(page: Page, engine: string) {
   }
 }
 
-console.log("Expected while :active: generated ::before with opacity 0.10 and on-surface color, ::after box 48px × 48px with a hit outside the button border box. Expected at rest: ::before opacity 0.");
+console.log("Expected while :active: generated ::before with opacity 0.10 and on-surface color, ::after box 48px × 48px with a hit outside the button border box. Expected at rest: generated ::before with opacity 0.");
 const chromium = await launchChromium(options);
 try {
   await check(await chromium.newPage(), "chromium");
