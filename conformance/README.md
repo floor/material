@@ -20,6 +20,8 @@ Theme-dependent measurements name colour, type-scale, corner and elevation roles
 
 Before tagging a release, set the measurement date and Material input commit in `reference.json`, build that source and regenerate the matrix. The source commit identifies the measured implementation, so it precedes the commit recording the matrix. Keep published row IDs stable. Schema 1 changes are additive. The public repository and release tags carry the matrix outside the npm package.
 
+Matrix generation checks `dist/source-hash` against the current `src/` before measuring. `bun run matrix:provenance` checks that source hash, the digest of the ordered measurements and their source hash, and the reference record.
+
 ## Coverage
 
 The coverage report counts how many pinned Compose Material 3 component tokens the matrix measures. Coverage is measured ÷ (measured + unmeasured), rounded to two decimal places. The matrix's match, drift and no-value statuses describe comparisons with each reference. [Coverage report](coverage.json)

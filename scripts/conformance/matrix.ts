@@ -3,6 +3,7 @@ import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import pin from "../../conformance/reference.json";
+import { matrixMeasurementHash, sourceHash } from "../check-matrix-provenance";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
@@ -263,11 +264,22 @@ async function readFixture(entry: string, ids: string[], engine: Engine, themeCa
   return rows;
 }
 
-export async function generateMatrix(entries: ReadonlyMap<string, string>, check: boolean): Promise<void> {
-  const started = performance.now();
+async function measuredBuildHash(): Promise<string> {
   if (!await Bun.file(join(root, "dist", "index.js")).exists()) {
     throw new Error("Build the package with bun run build before generating the conformance matrix");
   }
+  const stamp = await Bun.file(join(root, "dist", "source-hash")).text().catch(() => "");
+  const hash = stamp.trim();
+  if (!hash) throw new Error("dist/source-hash is missing or empty. Run bun run build before generating the conformance matrix.");
+  if (hash !== await sourceHash(root)) {
+    throw new Error("dist/source-hash differs from src/ content. Run bun run build before generating the conformance matrix.");
+  }
+  return hash;
+}
+
+export async function generateMatrix(entries: ReadonlyMap<string, string>, check: boolean): Promise<void> {
+  const started = performance.now();
+  const builtSourceHash = await measuredBuildHash();
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const ids = new Set<string>();
@@ -529,8 +541,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     if (!found) throw new Error(`Playwright did not declare a version for ${name}`);
     return found;
   };
+  if (await measuredBuildHash() !== builtSourceHash) {
+    throw new Error("src/ and dist/ changed during measurement. Run bun run build and regenerate the conformance matrix.");
+  }
+  const measuredComponents = sorted.map(component => ({
+    ...component, properties: component.properties.sort((a, b) => a.id.localeCompare(b.id, "en")),
+  }));
   const matrix = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,
+    sourceHash: builtSourceHash,
+    measurementHash: matrixMeasurementHash(measuredComponents, builtSourceHash),
     references: {
       spec: { name: "Material 3 specification", ...pin.reference.m3Site },
       compose: {
@@ -543,9 +563,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       note: "Both engines measure every value. Separate engine values appear where they differ.",
 
     },
-    components: sorted.map(component => ({
-      ...component, properties: component.properties.sort((a, b) => a.id.localeCompare(b.id, "en")),
-    })),
+    components: measuredComponents,
   };
   const destination = join(root, "conformance", "matrix.json");
   const json = JSON.stringify(matrix, null, 2) + "\n";
