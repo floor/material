@@ -1,13 +1,15 @@
 # Manual dispatch shim for the standalone heap budget check until 3.17.0
-# reaches `main` with the full scheduled workflow.
+# reaches `main` with the full scheduled workflow (#742). When 3.17.0 merges
+# `next` into `main`, keep `next`'s scheduled workflow at this path.
 name: Heap budgets
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Git ref to check out and measure (defaults to the dispatched ref)"
+        description: "Git ref containing heap-budgets:check (defaults to next)"
         required: false
+        default: "next"
         type: string
 
 permissions:
@@ -20,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || 'next' }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
