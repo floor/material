@@ -3466,12 +3466,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
           },
           "material": {
-            "value": "Absent",
+            "value": "Present",
             "engines": null
           },
           "status": {
             "spec": "no-value",
-            "compose": "drift"
+            "compose": "match"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
           "issue": null
