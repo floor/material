@@ -1,13 +1,11 @@
 // src/components/card/card.ts
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import type { ElementComponent } from '../../core/compose/component';
-import {
-  withEvents,
-  withVariant,
-  withRipple,
-  withLifecycle
-} from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withVariant } from '../../core/compose/features/variant';
+import { withRipple } from '../../core/compose/features/ripple';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { getCleanup } from '../../core/compose/cleanup';
 import { compat } from '../../compat/hooks';
 import { PREFIX } from '../../core/config';

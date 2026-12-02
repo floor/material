@@ -1,7 +1,8 @@
 import { getCleanup } from "../../../core/compose/cleanup";
 import { pipe } from "../../../core/compose/pipe";
 import { createBase, withElement } from "../../../core/compose/component";
-import { withEvents, withLifecycle } from "../../../core/compose/features";
+import { withEvents } from "../../../core/compose/features/events";
+import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { createRipple } from "../../../core/compose/features/ripple";
 import { createComponentConfig, createElementConfig } from "../../../core/config/component";
 import { setHTML } from "../../../core/dom/html";

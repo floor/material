@@ -51,6 +51,7 @@ const checkboxSpec = {
   slot: {
     attribute: "label" as const,
     config: "label",
+    place: (c, slot) => void c.setLabel(slot as unknown as string),
   },
   keep: keepingChecked(checkboxEdit),
   form: {

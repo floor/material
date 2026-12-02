@@ -1,6 +1,6 @@
 // src/components/drawer/types.ts
 
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import { BaseComponentConfig } from "../../core/config/component";
 
 /**

@@ -1,8 +1,7 @@
-// test/core/compose/features/badge.test.ts
 import { describe, test, expect, beforeEach } from "bun:test";
-import { withBadge } from "../../../../src/core/compose/features/badge";
-import { PREFIX } from "../../../../src/core/config";
-import "../../../setup"; // Import the jsdom setup
+import { withBadge } from "../../../src/components/badge/with-badge";
+import { PREFIX } from "../../../src/core/config";
+import "../../setup"; // Import the jsdom setup
 
 describe("withBadge", () => {
   let component;

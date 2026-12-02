@@ -1,9 +1,7 @@
-// src/core/compose/features/badge.ts
-
-import { BaseComponent, ElementComponent } from '../component';
-import type { BadgeComponent as Badge } from '../../../components/badge/types';
-import createBadge from '../../../components/badge';
-import { PREFIX } from '../../config';
+import type { BaseComponent, ElementComponent } from '../../core/compose/component';
+import type { BadgeComponent as Badge } from './types';
+import createBadge from './badge';
+import { PREFIX } from '../../core/config';
 
 /**
  * Configuration for badge feature

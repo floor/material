@@ -11,7 +11,7 @@ import { resolveLayoutDefaults } from "./config";
 import { keepsArrows } from "./features/scroll";
 import { cornerToken } from "../../core/theme/shape";
 import { getCleanup } from "../../core/compose/cleanup";
-import { withLifecycle } from "../../core/compose/features";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../core/dom/roving";
 import { createAnnouncer } from "./engine/announce";
 import { WHEEL_NOTCH, createCore } from "./engine/core";

@@ -1,5 +1,7 @@
 // src/components/divider/divider.ts
-import { createBase, withElement, pipe, withVariant } from "../../core/compose";
+import { createBase, withElement } from "../../core/compose/component";
+import { pipe } from "../../core/compose/pipe";
+import { withVariant } from "../../core/compose/features/variant";
 import { DividerConfig, createBaseConfig } from "./config";
 import { withOrientation, withInset, withStyle } from "./features";
 import { DividerComponent } from "./types";
