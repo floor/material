@@ -20,6 +20,8 @@ Theme-dependent measurements name colour, type-scale, corner and elevation roles
 
 Before tagging a release, set the measurement date and Material input commit in `reference.json`, build that source and regenerate the matrix. The source commit identifies the measured implementation, so it precedes the commit recording the matrix. Keep published row IDs stable. Schema 1 changes are additive. The public repository and release tags carry the matrix outside the npm package.
 
+Matrix generation checks `dist/source-hash` against the current `src/` before measuring. `bun run matrix:provenance` checks that source hash, the digest of the ordered measurements and their source hash, and the reference record.
+
 ## Coverage
 
 The coverage report counts how many pinned Compose Material 3 component tokens the matrix measures. Coverage is measured ÷ (measured + unmeasured), rounded to two decimal places. The matrix's match, drift and no-value statuses describe comparisons with each reference. [Coverage report](coverage.json)
@@ -29,6 +31,8 @@ The matrix measures 528 of 2,113 applicable component tokens (24.99%). The compo
 The denominator excludes `ContainerSurfaceTintLayerColor` from datepicker’s `DateInputModalTokens.kt` because the date input has no separate legacy surface-tint overlay, and `ItemDisabledStateLayerOpacity` and `ItemSelectedDisabledStateLayerOpacity` from list’s `ListTokens.kt` because disabled list items omit the interaction state layer.
 
 Coverage follows the component token in the fixture's row binding when a Compose override supplies a different runtime reference. Rows without a component token binding use the token named in the published matrix. Where several rows measure the same token, the report links to the first published row unless [coverage-map.json](coverage-map.json) chooses another of those rows.
+
+A component that borrows individual tokens from another file can list them in that file's optional `include` array. The file still needs a full review in another component.
 
 Component summaries list shared files. Overall totals count each file and token pair once. A pair counts as measured overall when any of its components measures it, and as not applicable only when every mapped component excludes it. Reviewed exclusions carry a reason and are outside the denominator. Unimplemented web features stay in `unmeasured`. The optional `unmeasuredNotes` map preserves a one-line note for any entry in that list. Carousel and side sheet have a null percentage because this pin has no component token files for them. The inventory excludes runtime values that have no token declaration.
 

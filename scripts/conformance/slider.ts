@@ -43,6 +43,7 @@ const parts = [
   part("root", root), part("container", root+"__container"), part("track", track),
   part("active", active), part("rest", rest), part("inactive2", root+"__segment:first-child"),
   part("handle", handle), part("handleInk", handle, "::before"),
+  { ...part("paintedHandle", handle, "::before"), centeredPseudoBox: true },
   part("secondHandle", root+"__handle[data-handle-index='1']"),
   part("dot", root+"__dot:not([hidden])"), part("ticks", root+"__ticks:not([hidden],.mtrl-slider__ticks--active)"),
   part("activeTicks", root+"__ticks--active:not([hidden])"), part("insetIcon", root+"__inset-icon svg"),

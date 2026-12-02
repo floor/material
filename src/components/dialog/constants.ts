@@ -4,13 +4,12 @@
  * Dialog sizes
  */
 export const DIALOG_SIZES = {
-  /** 360px maximum width, for simple messages or choices */
+  /** 360 px maximum desktop width, for simple messages or choices */
   SMALL: 'small',
-  /** 560px maximum width, for standard forms or content (default) */
+  /** 560 px maximum desktop width, for standard forms or content (default) */
   MEDIUM: 'medium',
   /**
-   * 560px maximum width, the same cap as medium.
-   * @deprecated Use `MEDIUM` for a basic dialog. Removed in 4.0.
+   * @deprecated Uses the same 560 px maximum desktop width as `medium`. Use `fullscreen` for more room.
    */
   LARGE: 'large',
   /** Spans the full width of the viewport with margins */
