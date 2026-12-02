@@ -168,7 +168,7 @@ const found = new Set<Seen>();
 /** Reads the element hosts a batch of records may have changed the direction of. */
 let readHosts: ((records: MutationRecord[], flipped: boolean) => void) | undefined;
 
-/** Tells a root's listeners the direction it resolved. */
+/** Tells a root’s listeners its location or resolved direction. */
 let report: ((element: Seen, rtl: boolean) => void) | undefined;
 
 const reflect = (element: Seen, rtl: boolean, ltr: boolean): void => {
@@ -197,6 +197,16 @@ const watch = (element: Seen): void => {
     }
     root = host.getRootNode();
   }
+};
+
+let locations: WeakMap<Element, () => void> | undefined;
+
+/** Let a factory consumer check its owner when the existing DOM walk finds it. */
+export const onFactoryLocation = (element: Element, callback: () => void): (() => void) => {
+  const listeners = locations ??= new WeakMap();
+  listeners.set(element, callback);
+  report = tell;
+  return () => { listeners.delete(element); };
 };
 
 const readFactory = (element: Seen): void => {
@@ -371,6 +381,7 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
 };
 
 const tell = (element: Seen, rtl: boolean): void => {
+  locations?.get(element)?.();
   if (element._c && rtl !== element._r) {
     element._r = rtl;
     element._c.forEach((callback) => callback(rtl));

@@ -1,0 +1,163 @@
+// scripts/check-theme-documents.ts
+import assert from "node:assert/strict";
+import { chromium, firefox, webkit, type Page } from "playwright";
+
+// Both factories are loaded in the opener. The other documents receive the
+// original elements, with no copy of either module in the frame or window.
+const fixture = `<!doctype html><meta charset="utf-8"><title>Canvas themes across documents</title>
+<button id="open-window">Open same-origin window</button><iframe title="Same-origin frame"></iframe>
+<script type="module">
+import createProgress from '/dist/components/progress/index.js';
+import createLoadingIndicator from '/dist/components/loading-indicator/index.js';
+const ids = ['main', 'iframe', 'popup'];
+const docs = { main: document, iframe: document.querySelector('iframe').contentDocument };
+const indicators = {};
+const watched = new Map();
+const NativeObserver = MutationObserver;
+window.MutationObserver = class extends NativeObserver {
+  observe(target, options) {
+    if (options.attributeFilter?.includes('data-theme') && options.attributeFilter.includes('data-theme-mode')) {
+      watched.set(this, target.ownerDocument);
+    }
+    super.observe(target, options);
+  }
+  disconnect() {
+    watched.delete(this);
+    super.disconnect();
+  }
+};
+
+document.querySelector('#open-window').onclick = () => {
+  docs.popup = window.open('about:blank', 'theme-document-check', 'popup,width=560,height=360').document;
+};
+const theme = (id, value) => docs[id].documentElement.setAttribute('data-theme', value);
+const move = (id, to) => {
+  for (const { element } of indicators[id]) docs[to].body.append(docs[to].adoptNode(element));
+};
+window.themeProbe = {
+  setup() {
+    for (const id of ids) {
+      const doc = docs[id];
+      const style = doc.createElement('style');
+      style.textContent = \`
+        :root { --mtrl-sys-color-secondary-container: #ddeeff; }
+        :root[data-theme="initial"] { --mtrl-sys-color-primary: #284567; }
+        :root[data-theme="changed"] { --mtrl-sys-color-primary: #801234; }
+        :root[data-theme="moved"] { --mtrl-sys-color-primary: #067152; }
+        .indicator { color: var(--mtrl-sys-color-primary); display: block; }
+        .progress { width: 240px; }
+      \`;
+      doc.head.append(style);
+      theme(id, 'initial');
+      const progress = createProgress({ value: 60, showStopIndicator: false });
+      const loading = createLoadingIndicator();
+      progress.element.classList.add('progress');
+      indicators[id] = [progress, loading];
+      for (const { element } of indicators[id]) {
+        element.classList.add('indicator');
+        document.body.append(element);
+      }
+    }
+  },
+  theme, move,
+  paint(id) {
+    return indicators[id].map(({ element }) => {
+      const canvas = element.querySelector('canvas');
+      const [r, g, b, a] = canvas.getContext('2d').getImageData(20, canvas.height >> 1, 1, 1).data;
+      return a === 255 ? [r,g,b].map(n => n.toString(16).padStart(2, '0')).join('') : null;
+    });
+  },
+  watched: () => [...watched.values()].map(doc => ids.find(id => docs[id] === doc)).sort(),
+  destroy: () => Object.values(indicators).flat().forEach(indicator => indicator.destroy()),
+};
+</script>`;
+
+interface ThemeProbe {
+  setup(): void;
+  theme(id: string, value: string): void;
+  move(id: string, to: string): void;
+  paint(id: string): (string | null)[];
+  watched(): string[];
+  destroy(): void;
+}
+declare global { interface Window { themeProbe: ThemeProbe } }
+
+const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+  const path = new URL(request.url).pathname;
+  if (path === "/") return new Response(fixture, { headers: { "content-type": "text/html" } });
+  const file = Bun.file(new URL(`..${path}`, import.meta.url));
+  if (path.startsWith("/dist/") && await file.exists()) return new Response(file);
+  return new Response("Not found", { status: 404 });
+}});
+
+const paint = (page: Page, id: string) => page.evaluate(id => window.themeProbe.paint(id), id);
+async function waitForPaint(page: Page, id: string, color: string): Promise<void> {
+  try {
+    await page.waitForFunction(({ id, color }) => window.themeProbe.paint(id).every(pixel => pixel === color),
+      { id, color }, { timeout: 2000 });
+  } catch (error) {
+    throw new Error(`${id} should paint ${color}: progress, loading = ${(await paint(page, id)).join(", ")}`, { cause: error });
+  }
+}
+
+const failures: string[] = [];
+try {
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    const check = async (label: string, run: () => Promise<void>) => {
+      try { await run(); console.log(`${engine.name()} ${label} passed`); }
+      catch (error) { failures.push(`${engine.name()} ${label}: ${error}`); }
+    };
+    try {
+      const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: "reduce", deviceScaleFactor: 1 });
+      await page.goto(server.url.href);
+      await page.waitForFunction(() => !!window.themeProbe);
+      await Promise.all([page.waitForEvent("popup"), page.locator("#open-window").click()]);
+      await page.evaluate(() => window.themeProbe.setup());
+      const ids = ["main", "iframe", "popup"];
+      for (const id of ids) await waitForPaint(page, id, "284567");
+      await check("one observer for the initial document", async () => {
+        assert.deepEqual(await page.evaluate(() => window.themeProbe.watched()), ["main"]);
+      });
+      await page.evaluate(() => {
+        window.themeProbe.move("iframe", "iframe");
+        window.themeProbe.theme("iframe", "moved");
+        window.themeProbe.move("popup", "popup");
+        window.themeProbe.theme("popup", "moved");
+      });
+      await check("same-size adoption and theme change in one task", async () => {
+        for (const id of ids.slice(1)) await waitForPaint(page, id, "067152");
+      });
+      for (const id of ids) {
+        await check(`${id} theme repaints both canvases`, async () => {
+          const neighbors = ids.filter(other => other !== id);
+          const before = await Promise.all(neighbors.map(other => paint(page, other)));
+          await page.evaluate(id => window.themeProbe.theme(id, "changed"), id);
+          await waitForPaint(page, id, "801234");
+          assert.deepEqual(await Promise.all(neighbors.map(other => paint(page, other))), before);
+        });
+      }
+      await check("one observer per occupied document", async () => {
+        assert.deepEqual(await page.evaluate(() => window.themeProbe.watched()), ["iframe", "main", "popup"]);
+      });
+      await check("moving again releases the previous observer", async () => {
+        await page.evaluate(() => {
+          window.themeProbe.move("iframe", "popup");
+          window.themeProbe.theme("popup", "initial");
+        });
+        await waitForPaint(page, "iframe", "284567");
+        await waitForPaint(page, "popup", "284567");
+        assert.deepEqual(await page.evaluate(() => window.themeProbe.watched()), ["main", "popup"]);
+        await page.evaluate(() => window.themeProbe.theme("popup", "moved"));
+        await waitForPaint(page, "iframe", "067152");
+        await waitForPaint(page, "popup", "067152");
+        assert.deepEqual(await paint(page, "main"), ["801234", "801234"]);
+      });
+      await check("destroy releases all theme observers", async () => {
+        await page.evaluate(() => window.themeProbe.destroy());
+        assert.deepEqual(await page.evaluate(() => window.themeProbe.watched()), []);
+      });
+    } finally { await browser.close(); }
+  }
+} finally { await server.stop(true); }
+assert.deepEqual(failures, [], failures.join("\n"));

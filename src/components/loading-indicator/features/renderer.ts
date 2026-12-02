@@ -6,7 +6,7 @@
 // 38/48 active indicator circle, so every shape fits while it rotates.
 
 import { createCanvasContext, updateCanvasDimensions, CanvasContext } from '../../../core/canvas/utils';
-import { onThemeChange } from '../../../core/utils/theme';
+import { trackElementTheme } from '../../../core/utils/theme';
 import {
   RadialProfile,
   MaterialShapeName,
@@ -163,7 +163,7 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
 
     // Colours change with the theme; the canvas cannot follow a custom
     // property on its own
-    const offThemeChange = onThemeChange(() => {
+    const theme = trackElementTheme(component.element, () => {
       refreshColor();
       redraw();
     });
@@ -172,6 +172,7 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     // resized by the page: both redraw the last frame
     const observer = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => {
+          theme.sync();
           refreshColor();
           redraw();
         })
@@ -182,7 +183,7 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     if (component.lifecycle) {
       component.lifecycle.destroy = () => {
         observer?.disconnect();
-        offThemeChange();
+        theme.destroy();
         originalDestroy?.call(component.lifecycle);
       };
     }
