@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Touch swipe</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+.swipe-surface { border: 1px solid currentColor; padding: 2rem; touch-action: pan-y; }
+.swipe-actions { display: flex; align-items: center; gap: 1rem; margin-block-start: 1rem; }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createBase, withElement, withEvents } from "../../../../dist/core/compose/index.js";
+import { hasTouchSupport } from "../../../../dist/core/utils/mobile.js";
+
+await initPage({ name: "Touch swipe" });
+const main = document.getElementById("tp-main");
+const group = section(main, "Interactive root");
+scenario(group, {
+  title: "One swipe per touch",
+  lookFor: "Swipe horizontally in the bordered area or replay the two gestures.",
+  expected: "Replay sends three moves per touch and reports one 60 px swipe in each direction.",
+  mount(container) {
+    const component = withElement({ interactive: true, className: "swipe-surface" })(
+      withEvents()(createBase()),
+    );
+    component.element.textContent = "Swipe here";
+    const actions = document.createElement("div");
+    actions.className = "swipe-actions";
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.textContent = "Replay gestures";
+    replay.disabled = !hasTouchSupport();
+    const status = document.createElement("output");
+    status.id = "swipe-result";
+    status.setAttribute("aria-live", "polite");
+    status.textContent = replay.disabled ? "Use a touch-enabled browser to run this case." : "No swipes";
+    actions.append(replay, status);
+    container.append(component.element, actions);
+
+    const swipes = [];
+    component.on("swipe", ({ direction, deltaX }) => {
+      swipes.push(`${direction} ${Math.abs(deltaX)} px`);
+      status.textContent = `${swipes.length} ${swipes.length === 1 ? "swipe" : "swipes"} · ${swipes.join(" · ")}`;
+    });
+
+    function touch(type, x) {
+      const event = new Event(type, { bubbles: true });
+      const point = { clientX: x, clientY: 0, pageX: x, pageY: 0 };
+      Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [point] });
+      component.element.dispatchEvent(event);
+    }
+    replay.addEventListener("click", () => {
+      swipes.length = 0;
+      status.textContent = "No swipes";
+      for (const [start, ...moves] of [[100, 80, 40, 20], [0, 20, 60, 80]]) {
+        touch("touchstart", start);
+        for (const x of moves) touch("touchmove", x);
+        touch("touchend", moves.at(-1));
+      }
+    });
+  },
+});
+</script>
+</body>
+</html>
