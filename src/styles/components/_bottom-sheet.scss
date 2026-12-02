@@ -80,8 +80,21 @@ $component: "#{base.$prefix}-bottom-sheet";
         transform: translateY(100%);
         transition: m.spring(transform, fast-effects);
 
+        // Without the handle, inset the first visible headline or content.
+        &:where(:not(:has(> .#{$component}__handle))) {
+            padding-block-start: 24px;
+        }
+
         &:focus {
             outline: none;
+        }
+
+        // Keep the edge for pointer focus. The keyboard ring below wins
+        // at the same specificity.
+        @include m.high-contrast {
+            .#{$component}--modal & {
+                @include m.high-contrast-edge;
+            }
         }
 
         // Focus ring uses the secondary role (FocusIndicatorColor)

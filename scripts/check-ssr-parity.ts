@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 import { parseHTML } from "linkedom";
 import "./fixtures/ssr-css";
 import { renderElement } from "../src/ssr/index.ts";
@@ -71,10 +72,61 @@ try {
     await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
     await page.waitForFunction(() => !!window.ssrParity);
     const ssr = await page.evaluate(ids => window.ssrParity.snapshot(document.body.firstElementChild!, ids), authoredIds);
+    if (fixture.element === "tabs" || fixture.element === "list" || fixture.element === "button") {
+      const negatives = await page.evaluate(({ element, ids }) => {
+        const host = document.body.firstElementChild!;
+        const shadow = host.shadowRoot!;
+        const marker = "data-mtrl-focus-key";
+        const subject = shadow.querySelector(element === "tabs" ? 'button[role="tab"]'
+          : element === "list" ? ".mtrl-list__action" : "button")!;
+        const probe = (node: Element, value: string) => {
+          const before = node.getAttribute(marker);
+          node.setAttribute(marker, value);
+          const seen = Object.entries(window.ssrParity.snapshot(host, ids)).some(([path, found]) => path.endsWith(`/@${marker}`) && found === value);
+          if (before === null) node.removeAttribute(marker);
+          else node.setAttribute(marker, before);
+          return seen;
+        };
+        if (element === "button") {
+          // A matching tab shape and key still belong to the wrong owner.
+          const wrapper = document.createElement("div");
+          wrapper.className = "mtrl-tabs";
+          const tab = document.createElement("button");
+          tab.className = "mtrl-tab";
+          tab.setAttribute("role", "tab");
+          tab.setAttribute("data-value", "planted");
+          const declaration = document.createElement("m-tab");
+          declaration.setAttribute("value", "planted");
+          wrapper.append(tab);
+          shadow.append(wrapper);
+          host.append(declaration);
+          const visible = probe(tab, "planted");
+          wrapper.remove();
+          declaration.remove();
+          return [visible, probe(subject, "unexpected-focus-part")];
+        }
+        const otherPart = subject.parentElement!;
+        return [probe(subject, "unexpected-focus-value"), probe(otherPart, "unexpected-focus-part")];
+      }, { element: fixture.element, ids: authoredIds });
+      assert.deepEqual(negatives, [true, true], `${fixture.element}: an unrelated marker remains in the snapshot`);
+    }
     const upgrade = await page.evaluate(ids => {
       window.ssrParity.upgrade();
       return window.ssrParity.snapshot(document.body.firstElementChild!, ids);
     }, authoredIds);
+    if (fixture.element === "tabs" || fixture.element === "list") {
+      const unexpected = await page.evaluate(({ element, ids }) => {
+        const host = document.body.firstElementChild!;
+        const control = host.shadowRoot!.querySelector(element === "tabs" ? 'button[role="tab"]' : ".mtrl-list__action")!;
+        const key = element === "tabs" ? control.getAttribute("data-value") : control.parentElement!.getAttribute("data-id");
+        const marker = "data-mtrl-focus-key";
+        control.setAttribute(marker, key!);
+        const snapshot = window.ssrParity.snapshot(host, ids);
+        control.removeAttribute(marker);
+        return Object.entries(snapshot).some(([name, value]) => name.endsWith(`/@${marker}`) && value === key);
+      }, { element: fixture.element, ids: authoredIds });
+      assert(unexpected, `${fixture.element}: the marker must stay visible after definition`);
+    }
     if (!fallback) assert.equal(Object.keys(upgrade).filter(k => k.endsWith("/shadow/css")).length, Object.keys(ssr).filter(k => k.endsWith("/shadow/css")).length, "Upgrade lost roots");
     html = "";
     await page.goto(server.url.href);
@@ -89,8 +141,7 @@ try {
     assert.deepEqual(order.sources, order.adopted, `${fixture.element}: inline source/adoption order`);
     if (!fallback) assert.equal(ssr["host/shadow/css"], order.expected, `${fixture.element}: inline sheet is the pruned join`);
     await page.evaluate(async () => { for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame); });
-    await page.waitForTimeout(400);
-    const settled = await page.evaluate(ids => window.ssrParity.snapshot(document.querySelector("main")!.firstElementChild!, ids), authoredIds);
+    await settle(page);const settled = await page.evaluate(ids => window.ssrParity.snapshot(document.querySelector("main")!.firstElementChild!, ids), authoredIds);
     const row = { element: fixture.element, equal: 0, exceptions: 0, failures: [] as Array<Difference & { phase: string }> };
     for (const [phase, actual] of (fallback ? [] : [["immediate", immediate], ["settled", settled]]) as Array<[string, Snapshot]>) {
       const differences = compare(ssr, actual);

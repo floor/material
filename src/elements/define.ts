@@ -26,6 +26,7 @@ import { PREFIX } from "../core/config";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
 import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles } from "./styles";
+import type { Keeping, Upgrade } from "./keep";
 
 /** The part of a component the element relies on. */
 export interface ElementComponent {
@@ -39,12 +40,14 @@ interface Subscribable {
   off?: (event: string, handler: (payload: never) => void) => unknown;
 }
 
-export type AttributeType = "string" | "boolean" | "number";
+export type AttributeType = "string" | "boolean" | "boolean-value" | "number";
 export type AttributeValue = string | boolean | number | null;
 export type Config = Record<string, unknown>;
 
 export interface AttributeSpec<C> {
   type: AttributeType;
+  /** @internal Value the reflecting getter reports while the attribute is absent. */
+  default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
   /** Applies a change after creation. Omitted: the component is recreated. */
@@ -70,7 +73,7 @@ export interface EventSpec {
   listen?: (host: HTMLElement) => void;
 }
 
-export interface SlotSpec {
+export interface SlotSpec<C = unknown> {
   /** Attribute whose text is the slot's fallback content. */
   attribute: string;
   /**
@@ -78,6 +81,12 @@ export interface SlotSpec {
    * element passes its `<slot>` there and the factory places it.
    */
   config: string;
+  /**
+   * Places a slot into an already-built component without recreating it.
+   * Omitted: the element recreates the component when late content or a
+   * first fallback attribute arrives.
+   */
+  place?: (component: C, slot: HTMLSlotElement) => void;
 }
 
 export interface FormSpec<C> {
@@ -96,7 +105,9 @@ export interface FormSpec<C> {
    * The state the browser keeps for the control, to hand back through
    * `restore` when it restores the form (history navigation, autofill).
    */
-  state?: (component: C) => string;
+  state?: (component: C, host: HTMLElement) => string | null;
+  /** Whether a restoration state may be applied to this host. */
+  acceptsState?: (host: HTMLElement, component: C | null) => boolean;
   restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
 }
@@ -166,7 +177,7 @@ export interface ElementSpec<C extends ElementComponent> {
    */
   defaults?: readonly string[];
   events?: Record<string, EventSpec>;
-  slot?: SlotSpec;
+  slot?: SlotSpec<C>;
   /**
    * The named slots the element reads: a child with `slot="<name>"` goes
    * there. Declared `as const`, so the adapters type them (a Svelte snippet,
@@ -185,6 +196,12 @@ export interface ElementSpec<C extends ElementComponent> {
    * falls back to recreating.
    */
   observeChildren?: boolean | ((host: ElementHost<C>, component: C) => boolean);
+  /**
+   * What the element keeps when it is defined over server-rendered markup a
+   * person has already used: focus on a control the component can name by a
+   * stable key, offsets of its scrollers, or changes to its checked state.
+   */
+  keep?: Keeping;
 }
 
 export interface DefineOptions {
@@ -281,7 +298,7 @@ export const hostStyleText = (spec: { hostStyles?: string }): string => {
 // Types derived from a spec, for the elements and the framework adapters.
 
 type Camel<S extends string> = S extends `${infer H}-${infer T}` ? `${H}${Capitalize<Camel<T>>}` : S;
-type ValueOf<T> = T extends "boolean" ? boolean : T extends "number" ? number : string;
+type ValueOf<T> = T extends "boolean" | "boolean-value" ? boolean : T extends "number" ? number : string;
 type Get<S, K extends string> = S extends { [P in K]: infer V } ? V : Record<never, never>;
 
 /** Attributes as properties, camelCased: `supporting-text` is `supportingText`. */
@@ -354,6 +371,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
   const raw = host.getAttribute(name);
   if (type === "boolean") return raw !== null;
   if (raw === null) return null;
+  if (type === "boolean-value") return raw !== "false";
   if (type === "number") {
     const n = Number(raw);
     return Number.isNaN(n) ? null : n;
@@ -369,6 +387,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 const write = (host: HTMLElement, name: string, type: AttributeType, value: unknown): void => {
   if (type === "boolean") host.toggleAttribute(name, value !== false && value !== null && value !== undefined);
   else if (value === null || value === undefined) host.removeAttribute(name);
+  else if (type === "boolean-value") host.setAttribute(name, value === false || value === "false" ? "false" : "");
   else host.setAttribute(name, String(value));
 };
 
@@ -423,10 +442,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #pending = new Map<string, unknown>();
     #restoreState: string | null = null;
+    #kept: Upgrade | null = null;
     #silent = 0;
     /** The model was changed by the user or by script: its attributes no longer move it. */
     #dirty = false;
     #cleanup: Array<() => void> = [];
+    #unfollow: () => void = () => {};
     #observer: MutationObserver | null = null;
     #parts: MutationObserver | null = null;
     #slot: HTMLSlotElement | null = null;
@@ -437,6 +458,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     constructor() {
       super();
+      // A declarative root is emptied by attachShadow: note first what the
+      // person did in it. An element created by script has none.
+      const declared = spec.keep ? this.shadowRoot : null;
+      if (declared && spec.keep) this.#kept = spec.keep.capture(declared, () => { this.#kept = null; });
       this.attachShadow({ mode: "open", delegatesFocus: true });
       this.internals = spec.form && typeof this.attachInternals === "function" ? this.attachInternals() : null;
       if (backed.length) {
@@ -468,23 +493,31 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       removeDeclarativeTemplates(this);
       this.#upgradeProperties();
       if (!this.component) this.#build();
+      // A host that kept its component was moved, or was built before it was
+      // connected: its direction is the new place's.
+      else this.#followDirection();
     }
 
     disconnectedCallback(): void {
       // A move is a disconnect then a connect in the same task: keep the component.
       queueMicrotask(() => {
-        if (!this.isConnected) this.#teardown();
+        if (this.isConnected) return;
+        // Keep dirty form models on the host until its next build.
+        if (spec.form && this.#dirty && this.component) {
+          for (const name of backed) this.#pending.set(name, this.getProperty(name));
+        }
+        this.#teardown();
       });
     }
 
     attributeChangedCallback(name: string, previous: string | null, next: string | null): void {
       if (!this.component || previous === next) return;
       if (spec.slot && name === spec.slot.attribute) {
-        // The slot's fallback text; a component built without a slot is rebuilt to place one.
+        // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
           this.#slot.textContent = next ?? "";
           this.#syncIcon();
-        } else if (next) this.#rebuild(true);
+        } else if (next && !this.#placeSlot(next)) this.#rebuild(true);
         return;
       }
       const attribute = spec.attributes?.[name];
@@ -509,13 +542,14 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     }
 
     formStateRestoreCallback(state: unknown): void {
-      if (typeof state !== "string" || !spec.form?.restore) return;
-      this.#dirty = true; // a restored state is the user's, as natively
+      const form = spec.form;
+      if (typeof state !== "string" || !form?.restore || form.acceptsState?.(this, this.component) === false) return;
       if (!this.component) {
         this.#restoreState = state; // applied once the component is built
         return;
       }
-      this.#quietly(() => spec.form?.restore?.(this.component as C, state));
+      this.#dirty = true; // a restored state is the user's, as natively
+      this.#quietly(() => form.restore?.(this.component as C, state));
       this.#syncForm();
     }
 
@@ -586,18 +620,16 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
         if (!attribute.config) continue;
         const value = read(this, name, attribute.type);
-        if (value !== null && value !== false) config[attribute.config] = value;
+        if (value !== null && (value !== false || attribute.type === "boolean-value")) {
+          config[attribute.config] = value;
+        }
       }
       if (spec.slot) {
         // The factory places the slot where its text goes; the attribute is
         // the slot's fallback, shown when the element has no content.
         const text = this.getAttribute(spec.slot.attribute);
         if (text || hasContent(this)) {
-          const slot = document.createElement("slot");
-          slot.textContent = text ?? "";
-          // The factory reads the icon before this slot is in the shadow root.
-          // The host's light DOM is what the slot will show.
-          bindSlotHost(slot, this);
+          const slot = this.#createSlot(text ?? "");
           config[spec.slot.config] = slot;
           this.#slot = slot;
         }
@@ -612,15 +644,41 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       return config;
     }
 
+    #createSlot(fallback: string): HTMLSlotElement {
+      const slot = document.createElement("slot");
+      slot.textContent = fallback;
+      // The factory reads the icon before this slot is in the shadow root.
+      // The host's light DOM is what the slot will show.
+      bindSlotHost(slot, this);
+      return slot;
+    }
+
+    #placeSlot(fallback: string): boolean {
+      if (!spec.slot?.place || !this.component || this.#slot) return false;
+      const slot = this.#createSlot(fallback);
+      spec.slot.place(this.component, slot);
+      if (!this.component.element.contains(slot)) return false;
+      this.#slot = slot;
+      this.#syncIcon();
+      if (slot.parentElement) this.#namePart(slot.parentElement);
+      return true;
+    }
+
     /** The icon decoration, once a placed slot can see the host's light DOM. */
     #syncIcon(): void {
       if (this.component) syncSlottedIcon(this.component.element);
     }
 
+    /** Reads the host's direction where it stands, and follows it until teardown. */
+    #followDirection(): void {
+      this.#unfollow();
+      this.#unfollow = trackDirection(this);
+    }
+
     #build(): void {
       // On build, which is also the rebuild a live host does: direction is
       // read again after the component it is restyled for exists.
-      trackDirection(this);
+      this.#followDirection();
       const root = this.shadowRoot as ShadowRoot;
       applyStyles(root, [`host:${spec.name}`, ...SHADOW_BASE_STYLES, ...spec.styles]);
       const component = spec.create(this.#config());
@@ -663,7 +721,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
-        this.#quietly(() => spec.form?.restore?.(component, state));
+        if (spec.form?.acceptsState?.(this, component) !== false) {
+          this.#dirty = true;
+          this.#quietly(() => spec.form?.restore?.(component, state));
+        }
       }
 
       if (spec.form?.activate) {
@@ -698,20 +759,27 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
             this.#syncForm(); // an in-place update can change the form value (a removed selection)
             return;
           }
-          if (observe || (spec.slot && !this.#slot && hasContent(this))) this.#rebuild(true);
+          if (observe) this.#rebuild(true);
+          else if (spec.slot && !this.#slot && hasContent(this)) {
+            if (!this.#placeSlot(this.getAttribute(spec.slot.attribute) ?? "")) this.#rebuild(true);
+          }
           // A slot that already exists is not rebuilt. Light DOM added or
           // removed still changes whether the icon is the control's only name.
           else if (this.#slot) this.#syncIcon();
         });
         this.#observer.observe(this, {
           childList: true,
-          subtree: !!spec.observeChildren,
+          subtree: !!(spec.observeChildren || spec.slot),
           attributes: !!spec.observeChildren,
-          characterData: !!spec.observeChildren,
+          characterData: !!(spec.observeChildren || spec.slot),
         });
       }
 
-      this.#syncForm();
+      // The first build over server markup: back on the new nodes what was noted.
+      const kept = this.#kept;
+      this.#kept = null;
+      if (!kept?.(root)) this.#syncForm();
+      kept?.focus?.(root);
     }
 
     /**
@@ -722,20 +790,21 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
      * ripple, `--selected`) cost no callback; parts come from block and
      * element classes, which no component swaps on a node it has inserted.
      */
+    #namePart(node: Element): void {
+      const names = partNames(node);
+      if (spec.slot && this.#slot?.parentElement === node && !names.includes(spec.slot.attribute)) {
+        names.push(spec.slot.attribute);
+      }
+      const value = names.join(" ");
+      if ((node.getAttribute("part") ?? "") === value) return;
+      if (value) node.setAttribute("part", value);
+      else node.removeAttribute("part");
+    }
+
     #exposeParts(root: ShadowRoot): void {
-      const name = (node: Element): void => {
-        const names = partNames(node);
-        if (spec.slot && this.#slot?.parentElement === node && !names.includes(spec.slot.attribute)) {
-          names.push(spec.slot.attribute);
-        }
-        const value = names.join(" ");
-        if ((node.getAttribute("part") ?? "") === value) return;
-        if (value) node.setAttribute("part", value);
-        else node.removeAttribute("part");
-      };
       const nameAll = (node: Element): void => {
-        name(node);
-        for (const child of Array.from(node.querySelectorAll("*"))) name(child);
+        this.#namePart(node);
+        for (const child of Array.from(node.querySelectorAll("*"))) this.#namePart(child);
       };
       for (const child of Array.from(root.children)) nameAll(child);
       this.#parts ??= new MutationObserver((records) => {
@@ -759,6 +828,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       };
       attempt(() => observer?.disconnect());
       attempt(() => parts?.disconnect());
+      attempt(this.#unfollow);
       for (const cleanup of this.#cleanup.splice(0)) attempt(cleanup);
       if (component) {
         attempt(() => component.destroy());
@@ -789,7 +859,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
       const value = form.value(this.component, this);
-      if (form.state) internals.setFormValue(value, form.state(this.component));
+      if (form.state) internals.setFormValue(value, form.state(this.component, this));
       else internals.setFormValue(value);
       // Not again while it stays valid: setting the validity was most of a
       // property set's cost, and a toggled checkbox that is not required
@@ -797,10 +867,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // an invalid one is set every time, as its message or flags may change.
       const control = form.control?.(this.component);
       if (control) {
-        const validity = control.validity;
-        if (!(validity.valid && internals.validity.valid)) {
-          internals.setValidity(validity, control.validationMessage, control);
-        }
+        // A barred control can retain invalid flags with no validation message.
+        // Leave an explicit custom error set on the host in place while barred.
+        const validity = control.willValidate ? control.validity : null;
+        if (validity && !validity.valid) internals.setValidity(validity, control.validationMessage, control);
+        else if (!internals.validity.valid && (validity || !internals.validity.customError)) internals.setValidity({});
       }
     }
   }
@@ -821,7 +892,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     Object.defineProperty(proto, property, {
       configurable: true,
       get(this: HTMLElement) {
-        return read(this, name, attribute.type);
+        return read(this, name, attribute.type) ?? attribute.default ?? null;
       },
       set(this: HTMLElement, value: unknown) {
         write(this, name, attribute.type, value);

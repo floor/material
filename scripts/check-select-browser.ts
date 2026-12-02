@@ -33,6 +33,7 @@ type Row = {
   baseline: boolean;
   field: number;
   menu: { width: number; start: number; end: number };
+  surface: { background: string; expected: string; radius: string; expressive: boolean };
   mark: { end: number; overlap: number } | null;
   selected: { background: string; color: string; borderRadius: string };
   roles: { background: string; color: string };
@@ -40,7 +41,13 @@ type Row = {
 
 export async function checkSelectMenu(page: Page, api: "factory" | "factory-top" | "element"): Promise<void> {
   const rows = await page.evaluate(async (api) => {
-    const options = [{ id: "cat", text: "Cat" }, { id: "dog", text: "Dog" }];
+    // The selected option's label is long enough to reach the mark if the
+    // mark's room were not reserved: at zero reserve it truncates under the
+    // mark, which the clipped-text check catches (proven in the review).
+    const options = [
+      { id: "cat", text: "Cat, a selected option whose label is long enough to reach the trailing mark" },
+      { id: "dog", text: "Dog" },
+    ];
     const role = (name: string): string => {
       const probe = document.createElement("i");
       probe.style.color = `var(--mtrl-sys-color-${name})`;
@@ -56,6 +63,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       ...(["ltr", "rtl"] as const).map((dir) => ({ dir, width: 280, baseline: true })),
     ];
     for (const { dir, width, baseline } of cases) {
+      const expressive = !baseline && width === 280;
       const cell = document.createElement("div");
       cell.dir = dir;
       cell.style.cssText = "position:absolute;top:24px;left:24px;right:24px";
@@ -69,6 +77,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
           const host = document.createElement("m-select");
           host.setAttribute("label", "Pet");
           host.setAttribute("value", "cat");
+          if (expressive) host.setAttribute("popup-surface", "expressive");
           host.style.width = `${width}px`;
           for (const option of options) {
             const declared = document.createElement("m-select-option");
@@ -87,6 +96,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
             options,
             ...(api === "factory-top" ? { layer: "top" } : {}),
             ...(baseline ? { menu: { variant: "baseline" } } : {}),
+            ...(expressive ? { popupSurface: "expressive" } : {}),
           });
           made.element.style.width = `${width}px`;
           cell.append(made.element);
@@ -106,13 +116,22 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       // can leave the selected corner transition just short of its final 12px.
       await Promise.all(menuElement.getAnimations({ subtree: true }).map((animation) => animation.finished));
       const menu = menuElement.getBoundingClientRect();
+      const surface = getComputedStyle(menuElement);
       const item = scope.querySelector(".mtrl-menu__item--selected") as HTMLElement;
       const box = item.getBoundingClientRect();
       const style = getComputedStyle(item);
       const after = getComputedStyle(item, "::after");
+      // The mark's room is reserved on the content row, whose padding ends
+      // under the mark, while the label's own box stops 12px clear of it.
+      // Measure the option label's text and clip it to the label's box, the
+      // way the stylesheet clips it (overflow hidden, ellipsis): the item's
+      // padded content box is not text.
+      const label = item.querySelector(".mtrl-menu__item-label .mtrl-menu__item-text") ?? item.querySelector(".mtrl-menu__item-text") ?? item;
       const range = document.createRange();
-      range.selectNodeContents(item);
-      const text = range.getBoundingClientRect();
+      range.selectNodeContents(label);
+      const rawText = range.getBoundingClientRect();
+      const labelBox = label.getBoundingClientRect();
+      const text = { left: Math.max(rawText.left, labelBox.left), right: Math.min(rawText.right, labelBox.right) };
       // The mark's box, from its own used left, margin and width inside the item
       const left = box.left + parseFloat(after.left) + parseFloat(after.marginLeft);
       const right = left + parseFloat(after.width);
@@ -121,6 +140,12 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
         baseline,
         field: round(field.width),
         menu: { width: round(menu.width), start: round(rtl ? field.right - menu.right : menu.left - field.left), end: round(rtl ? menu.left - field.left : field.right - menu.right) },
+        surface: {
+          background: surface.backgroundColor,
+          expected: role(expressive ? "surface-container-low" : "surface-container"),
+          radius: surface.borderTopLeftRadius,
+          expressive,
+        },
         mark: after.content === "none" ? null : { end: round(rtl ? left - box.left : box.right - right), overlap: round(Math.max(0, Math.min(text.right, right) - Math.max(text.left, left))) },
         selected: { background: style.backgroundColor, color: style.color, borderRadius: style.borderRadius },
         roles: baseline
@@ -140,6 +165,9 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
   const failures: string[] = [];
   const expect = (ok: boolean, message: string): void => { if (!ok) failures.push(message); };
   for (const row of rows) {
+    const expectedRadius = row.surface.expressive ? "16px" : "4px";
+    expect(row.surface.background === row.surface.expected, `${row.name}: popup surface colour (${row.surface.background}) should be ${row.surface.expected}`);
+    expect(row.surface.radius === expectedRadius, `${row.name}: popup with ${row.surface.radius} corners should have ${expectedRadius}`);
     const width = Math.max(row.field, 112);
     expect(row.menu.width === width, `${row.name}: the menu is ${width}px wide, as its ${row.field}px field${row.field < 112 ? " but not under 112" : ""} (${row.menu.width})`);
     // A field under 112px has a menu wider than itself: which edge that menu
@@ -269,7 +297,7 @@ export async function checkSelectHiddenOptions(page: Page): Promise<void> {
       return !!state.select.element.querySelector(".mtrl-select__menu")?.classList.contains("mtrl-menu--visible");
     });
     // The active option is placed after the opening frame.
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(250); // stays: the active option is placed in the menu's opening task, a timer
     // A consumer hides an option with display: none.
     const hiddenDisplay = await page.evaluate((hidden) => {
       const state = window as unknown as { select: Combobox };
@@ -288,21 +316,21 @@ export async function checkSelectHiddenOptions(page: Page): Promise<void> {
     if (name === "selected") {
       // Close, and open again on the selected option, which is now hidden.
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(400); // stays: the active option is placed in the menu's opening task, a timer
       await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(250); // stays: the active option is placed in the menu's opening task, a timer
     }
     const opened = await read();
     assert.equal(opened, name === "selected" ? null : value,
       `select, ${name} option hidden: opening marks ${name === "selected" ? "no option" : `the shown selected option ${value}`} (${opened})`);
     for (const [key, expected] of keys) {
       await page.keyboard.press(key);
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(120); // stays: the active option is placed in the menu's opening task, a timer
       const active = await read();
       assert.equal(active, expected, `select, ${name} option hidden: after ${key === "f" || key === "d" ? `typing ${key}` : key} the active option is ${expected} (${active})`);
     }
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(180); // stays: the active option is placed in the menu's opening task, a timer
     const after = await page.evaluate(() => {
       const state = window as unknown as { select: Combobox; changes: string[] };
       return { changes: state.changes.splice(0), value: state.select.getValue() };

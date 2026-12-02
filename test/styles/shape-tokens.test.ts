@@ -26,6 +26,8 @@ const LITERAL: Record<string, Record<string, string>> = {
     '16px': 'round xs: half the height, so the press morph animates (a 9999px pill does not)',
     '20px': 'round s: half the height',
     '28px': 'round m: half the height',
+    '32px': 'round s: the density floor in the container size, divided by two',
+    '40px': 'round s: the default container size, divided by two',
     '48px': 'round l: half the height',
     '68px': 'round xl: half the height',
   },
@@ -36,7 +38,6 @@ const LITERAL: Record<string, Record<string, string>> = {
   'split-button': {},
   tabs: { '3px': 'the indicator\'s top corners: 3dp in PrimaryNavigationTabTokens, not a scale step' },
   menu: {
-    '24px': 'SegmentedMenuTokens.ActiveContainerShape, 24dp: not a scale step',
     '4px': 'the scrollbar thumb, not a component shape',
   },
   chips: {

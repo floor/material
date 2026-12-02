@@ -4,13 +4,13 @@
  * @description Type definitions for Top App Bar component
  */
 
-import { ElementComponent } from '../../core/compose';
+import type { ElementComponent } from '../../core/compose/component';
 
 /**
  * Top App Bar types
  * @category Components
  */
-export type TopAppBarType = 'small' | 'medium' | 'large' | 'center';
+export type TopAppBarType = 'small' | 'medium' | 'large' | 'center' | 'medium-flexible' | 'large-flexible';
 
 /**
  * Configuration options for Top App Bar component
@@ -35,6 +35,22 @@ export interface TopAppBarConfig {
    * Title text to display in the app bar
    */
   title?: string;
+
+  /** Supporting text below the title in a flexible app bar. */
+  subtitle?: string;
+
+  /** Alignment of the title and subtitle in a flexible app bar. Defaults to start. */
+  titleAlign?: "start" | "center";
+
+  /** Noninteractive image or logo above the expanded title in a flexible app bar. */
+  image?: HTMLElement;
+
+  /**
+   * Use wider edge and title insets with 40 dp edge controls, or the standard
+   * Material 3 insets with 48 dp edge controls.
+   * @default "standard"
+   */
+  insetLayout?: "standard" | "wide";
   
   /**
    * Whether to enable scrolling behavior
@@ -43,7 +59,32 @@ export interface TopAppBarConfig {
   scrollable?: boolean;
   
   /**
-   * Whether to compress medium/large variants to small on scroll
+   * The element whose scrolling the bar follows, in place of the window's, as
+   * `scroll-target` does on `<m-app-bar>`: the scrolled state, the compression
+   * of a medium or large bar and `scrollThreshold` then read that element's
+   * `scrollTop`.
+   *
+   * - An element is followed wherever it is, a shadow tree included, until the
+   *   bar is destroyed. An element that takes its place is not followed.
+   * - A string is a selector (`"#list"`, where the attribute takes the id
+   *   `list`). It names the first element that matches it in the bar's
+   *   document, read when the bar is created and again on every scroll: an
+   *   element rendered after the bar is found, and one that replaces the
+   *   first. A second element that matches is not followed. It does not
+   *   reach into a shadow tree: give the element there. A selector the page
+   *   cannot parse throws when the bar is created.
+   *
+   * With `scrollable: false` the bar follows nothing and this option is
+   * ignored: an element is not listened to, a selector is not read.
+   *
+   * The state changes when the target scrolls. A target that is removed, or
+   * replaced by one at its top, leaves the bar as it was until the next
+   * scroll: `setScrollState(false)` resets it.
+   */
+  scrollTarget?: HTMLElement | string;
+
+  /**
+   * Whether to compress medium, large and flexible variants to small on scroll
    * @default true
    */
   compressible?: boolean;
@@ -89,6 +130,12 @@ export interface TopAppBarComponent extends ElementComponent {
    * @returns {TopAppBarComponent} TopAppBarComponent instance for chaining
    */
   setTitle(title: string): this;
+
+  /** Updates the subtitle. Empty text hides the subtitle. */
+  setSubtitle(subtitle: string): this;
+
+  /** Aligns the title and subtitle in a flexible app bar. */
+  setTitleAlign(alignment: NonNullable<TopAppBarConfig["titleAlign"]>): this;
   
   /**
    * Gets the current title

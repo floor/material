@@ -3,6 +3,7 @@
     "kind": "union",
     "members": [
       "\"boolean\"",
+      "\"boolean-value\"",
       "\"number\"",
       "\"string\""
     ]
@@ -367,6 +368,12 @@
       "\"elevated\"",
       "\"filled\"",
       "\"outlined\""
+    ]
+  },
+  "CarouselConfig": {
+    "kind": "extends",
+    "bases": [
+      "Omit<BaseComponentConfig, \"class\">"
     ]
   },
   "CarouselSlide.content": {
@@ -1611,6 +1618,92 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.supportingPosition": {
+    "kind": "union",
+    "members": [
+      "\"leading\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldElement": {
+    "kind": "extends",
+    "bases": [
+      "HTMLElement"
+    ]
+  },
+  "ScaffoldElement.fixedPaneWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.twoPaneMinWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldLayout": {
+    "kind": "union",
+    "members": [
+      "\"feed\"",
+      "\"list-detail\"",
+      "\"single-pane\"",
+      "\"supporting-pane\""
+    ]
+  },
+  "ScaffoldPane": {
+    "kind": "union",
+    "members": [
+      "\"detail\"",
+      "\"feed\"",
+      "\"list\"",
+      "\"main\"",
+      "\"supporting\""
+    ]
+  },
+  "ScaffoldRegion": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"leading\"",
+      "\"top\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldSize": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
+    ]
+  },
+  "ScaffoldTreeOptions.layout": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.pane": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.supportingPosition": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
   "SchemeMode": {
     "kind": "union",
     "members": [
@@ -1711,6 +1804,13 @@
     "members": [
       "HTMLElement",
       "null"
+    ]
+  },
+  "SelectConfig.popupSurface": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "SelectConfig.variant": {
@@ -1901,6 +2001,13 @@
     "members": [
       "\"2021\"",
       "\"2025\""
+    ]
+  },
+  "SplitButtonConfig.chevronAlignment": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"optical\""
     ]
   },
   "SplitButtonElementComponent": {
@@ -2243,6 +2350,13 @@
       "string"
     ]
   },
+  "TimePickerConfig.dialSpring": {
+    "kind": "union",
+    "members": [
+      "\"default-spatial\"",
+      "\"fast-spatial\""
+    ]
+  },
   "TimePickerInputEvent": {
     "kind": "extends",
     "bases": [
@@ -2451,6 +2565,27 @@
     "kind": "extends",
     "bases": [
       "ElementComponent"
+    ]
+  },
+  "TopAppBarConfig.insetLayout": {
+    "kind": "union",
+    "members": [
+      "\"standard\"",
+      "\"wide\""
+    ]
+  },
+  "TopAppBarConfig.scrollTarget": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
+  "TopAppBarConfig.titleAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"start\""
     ]
   },
   "TopLayerKind": {

@@ -19,6 +19,7 @@ import { PREFIX } from "../../../core/config";
 import { paintNamedIcon } from "./structure";
 import { hideFromTopLayer, showInTopLayer, onModalEscape, type ModalEscape } from "../../../core/dom/layer";
 import { activeElementOf } from "../../../core/dom/focus";
+import { effectiveZoom } from "../../../core/dom/zoom";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 /**
  * Adds state management features to the search component
@@ -48,6 +49,7 @@ export const withStates =
     config.viewMode || SEARCH_VIEW_MODES.DOCKED;
   let currentVariant: SearchVariant = config.variant === "divided" ? "divided" : "contained";
   let isDisabled = config.disabled === true;
+  let dockedExpansion = 0;
   const resources = getCleanup(component);
   let focusFrame: number | null = null;
   const cancelPendingFocus = (): void => {
@@ -85,9 +87,13 @@ export const withStates =
     const surface = component.structure?.surface;
     if (!surface) return;
     const box = component.element.getBoundingClientRect();
-    surface.style.setProperty(property("top"), `${box.top}px`);
-    surface.style.setProperty(property("left"), `${box.left}px`);
-    surface.style.setProperty(property("width"), `${box.width}px`);
+    // The rect is in viewport pixels, while the fixed surface takes lengths
+    // in its own zoomed space. Its zoom can differ from the bar's, and the
+    // helper reads it across shadow boundaries on either path.
+    const zoom = effectiveZoom(surface);
+    surface.style.setProperty(property("top"), `${box.top / zoom}px`);
+    surface.style.setProperty(property("left"), `${box.left / zoom}px`);
+    surface.style.setProperty(property("width"), `${box.width / zoom}px`);
   };
   // A press on the scrim closes the docked view. A popover's backdrop is not
   // its own target, as a dialog's is: the press lands on whatever is under it,
@@ -156,9 +162,11 @@ export const withStates =
    * Transitions from bar state to view state
    */
   const expandToView = (): void => {
-    if (currentState === SEARCH_STATES.VIEW || isDisabled || refocusing) {
-      return;
-    }
+    if (isDisabled || refocusing) return;
+    // An explicit docked expand supersedes a pending focus-exit close, even
+    // when the view is still open and needs no transition or event.
+    if (currentViewMode === SEARCH_VIEW_MODES.DOCKED) dockedExpansion++;
+    if (currentState === SEARCH_STATES.VIEW) return;
 
     const element = component.element;
     const structure = component.structure;
@@ -389,6 +397,7 @@ export const withStates =
        * Checks if currently expanded (in view state)
        */
       isExpanded: (): boolean => currentState === SEARCH_STATES.VIEW,
+      getDockedExpansion: (): number => dockedExpansion,
 
       /**
        * Sets the view mode

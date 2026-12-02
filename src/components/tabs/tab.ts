@@ -1,11 +1,11 @@
 // src/components/tabs/tab.ts
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import { registerTab, syncTabControls, tabIdFor } from "./utils";
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase } from "../../core/compose/component";
 import type { BaseComponent, ElementComponent } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
-import type { EventComponent, LifecycleComponent } from "../../core/compose/features";
+import { withEvents, type EventComponent } from "../../core/compose/features/events";
+import { withLifecycle, type LifecycleComponent } from "../../core/compose/features/lifecycle";
 import type { BadgeComponent } from "../badge";
 import { isEmptyBadgeLabel } from "../badge/config";
 import { TabConfig, TabComponent, TabEvents } from "./types";

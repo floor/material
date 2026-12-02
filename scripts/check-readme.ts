@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // scripts/check-readme.ts
 /**
- * Build first, and run size:check first (it writes analysis/package-size.json).
+ * Build first. With --sizes, run size:check first for analysis/package-size.json.
  *
  * README.md is what GitHub shows and npm-readme.md is what npm shows (publish.yml
  * packs it as the package's README.md). This checks what both say against the
@@ -19,7 +19,7 @@
  * - every `<m-…>` tag is an element or a declaration child the package defines,
  *   and each attribute written on it is one its spec declares;
  * - the install line follows the version: `material@next` while package.json is a
- *   3.0.0 pre-release, `material` once it is not (the release pull request that
+ *   pre-release, `material` once it is not (the release pull request that
  *   sets 3.0.0 fails here until both files are changed);
  * - the numbers between the `sizes` markers are what size:check measured,
  *   rounded to the 0.1 kB the table prints (the release pull request refreshes
@@ -47,8 +47,10 @@ import { join, resolve } from "node:path";
 import * as sass from "sass";
 
 import { createPackageFixture, run } from "./package-fixture";
-import { FILES, headingSlugs, parse, type Block } from "./readme-blocks";
+import { FILES, headingSlugs, installSectionProblems, parse, readmeSentences, type Block } from "./readme-blocks";
 import { classifyLink } from "./readme-links";
+import { README_SIZE_ROWS, formatReadmeSize, readmeSizeTable } from "./readme-sizes";
+
 import { COMPONENTS } from "./size";
 
 const REPOSITORY = "https://github.com/floor/material";
@@ -73,18 +75,8 @@ const SUBPATH = new RegExp(`^${NAME}/[\\w./-]+$`);
 const IMPORTED = new RegExp(`(?:from|import)\\s*\\(?\\s*['"](${NAME}(?:/[\\w./-]+)?)['"]`, "g");
 /** The JSX entries have declarations and no module. */
 const TYPES_ONLY = new RegExp(`^${NAME}/(?:react|solid)/jsx$`);
-const install = manifest.version.startsWith("3.0.0-") ? "npm install material@next" : "npm install material";
 for (const doc of docs) {
-  const section = doc.text.split("<!-- install -->")[1]?.split("<!-- /install -->")[0];
-  if (!section) { fail(`${doc.file}: no <!-- install --> section`); continue; }
-  const lines = section.split("\n").filter(line => line.startsWith("npm install"));
-  if (lines.length !== 1 || lines[0] !== install) {
-    fail(`${doc.file}: the install line is ${JSON.stringify(lines)}; package.json is ${manifest.version}, so it is "${install}"`);
-  }
-  // The sentence about the `next` tag belongs to the pre-release only.
-  if (install === "npm install material" && /`next` tag|material@next/.test(section)) {
-    fail(`${doc.file}: the install section still speaks of the next tag; ${manifest.version} is not a pre-release`);
-  }
+  failures.push(...installSectionProblems(doc.file, doc.text, manifest.version));
 }
 
 // ── The sizes ─────────────────────────────────────────────────────
@@ -93,27 +85,26 @@ for (const doc of docs) {
 // rounded to the 0.1 kB the table prints — the function below, which the failure
 // message formats with too. The release pull request refreshes the table
 // (.github/CONTRIBUTING.md).
-/** What the table prints: kB of 1,000 bytes, one decimal. */
-const tableSize = (bytes: number): string => (bytes / 1000).toFixed(1);
-const SIZE_ROWS = ["button-initial", "button", "form", "all-js", "base-css", "base-lite-css", "button-css", "full-css"] as const;
-const measuredFile = Bun.file("analysis/package-size.json");
-assert(await measuredFile.exists(), "analysis/package-size.json is missing: run `bun run size:check` first");
-const measured = await measuredFile.json() as { sizes: Record<string, { gzip: number }> };
-for (const doc of docs) {
-  const table = doc.text.split("<!-- sizes -->")[1]?.split("<!-- /sizes -->")[0];
-  if (!table) { fail(`${doc.file}: no <!-- sizes --> table`); continue; }
-  const stated = [...table.matchAll(/\| ([\d.]+) kB \|$/gm)].map(match => Number(match[1]));
-  if (stated.length !== SIZE_ROWS.length) { fail(`${doc.file}: the sizes table has ${stated.length} rows, expected ${SIZE_ROWS.length}`); continue; }
-  SIZE_ROWS.forEach((key, index) => {
-    const bytes = measured.sizes[key].gzip;
-    const printed = tableSize(bytes);
-    if (stated[index] !== Number(printed)) {
-      fail(`${doc.file}: sizes row ${index + 1} (${key}) says ${stated[index]} kB; size:check measured ${bytes} bytes, ${printed} kB`);
-    }
-  });
-}
-if (docs[0].text.split("<!-- sizes -->")[1]?.split("<!-- /sizes -->")[0] !== docs[1].text.split("<!-- sizes -->")[1]?.split("<!-- /sizes -->")[0]) {
-  fail("README.md and npm-readme.md have different sizes tables");
+if (process.argv.includes("--sizes")) {
+  const measuredFile = Bun.file("analysis/package-size.json");
+  assert(await measuredFile.exists(), "analysis/package-size.json is missing: run `bun run size:check` first");
+  const measured = await measuredFile.json() as { sizes: Record<string, { gzip: number }> };
+  for (const doc of docs) {
+    const table = readmeSizeTable(doc.text);
+    if (!table) { fail(`${doc.file}: no <!-- sizes --> table`); continue; }
+    const stated = [...table.matchAll(/\| ([\d.]+) kB \|$/gm)].map(match => Number(match[1]));
+    if (stated.length !== README_SIZE_ROWS.length) { fail(`${doc.file}: the sizes table has ${stated.length} rows, expected ${README_SIZE_ROWS.length}`); continue; }
+    README_SIZE_ROWS.forEach((key, index) => {
+      const bytes = measured.sizes[key].gzip;
+      const printed = formatReadmeSize(bytes);
+      if (stated[index] !== Number(printed)) {
+        fail(`${doc.file}: sizes row ${index + 1} (${key}) says ${stated[index]} kB; size:check measured ${bytes} bytes, ${printed} kB`);
+      }
+    });
+  }
+  if (readmeSizeTable(docs[0].text) !== readmeSizeTable(docs[1].text)) {
+    fail("README.md and npm-readme.md have different sizes tables");
+  }
 }
 
 // ── Readability ───────────────────────────────────────────────────
@@ -138,9 +129,8 @@ for (const doc of docs) {
     const rendered = unit.replace(/\]\([^)]*\)/g, "]").replace(/[`*[\]]/g, "").replace(/\s+/g, " ");
     const start = `${doc.file}: "${rendered.slice(0, 50)}…"`;
     if (rendered.length > MAX_PARAGRAPH) fail(`${start} is ${rendered.length} characters as rendered: over ${MAX_PARAGRAPH}, about four lines`);
-    for (const sentence of unit.split(/(?<=[.:;?!])\s+/)) {
-      const spans = sentence.match(/`[^`\n]+`/g)?.length ?? 0;
-      if (spans > MAX_SPANS) fail(`${start} has a sentence with ${spans} code spans, more than ${MAX_SPANS}: "${sentence.slice(0, 70)}…"`);
+    for (const { text, codeSpans } of readmeSentences(unit)) {
+      if (codeSpans > MAX_SPANS) fail(`${start} has a sentence with ${codeSpans} code spans, more than ${MAX_SPANS}: "${text.slice(0, 70)}…"`);
     }
   }
 }

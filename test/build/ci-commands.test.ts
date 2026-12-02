@@ -1,7 +1,8 @@
 // test/build/ci-commands.test.ts
 import { describe, expect, test } from "bun:test";
+import { GROUPS } from "../../scripts/ci-checks";
 
-// What CI runs on every pull request. The jobs can be split, merged or reordered
+// What CI runs across its events. The jobs can be split, merged or reordered
 // to make a run faster, and this list must come out the same: a check that moves
 // stays in it, a check that is dropped fails here. Adding a check to CI adds it
 // to this list in the same change.
@@ -12,7 +13,9 @@ const COMMANDS = [
   "bun test",
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
-  "adapters:size",
+  "adapters:size", "size:report",
+  // on a release candidate only
+  "combined-stylesheet-pins:check",
   // the catalogue identity gate builds the merge base beside this tree, so
   // `build` runs a second time there (the step no-ops before it reaches the
   // build when no catalogue input changed)
@@ -20,28 +23,41 @@ const COMMANDS = [
   "comparators:check",
   "ssr-worker:check",
   // the browser checks
-  "elements:check:a", "elements:check:b", "shadow-styles:check",
-  "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check",
+  "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
+  "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
+  "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",
   // the same SSR checks on the lowest peer version package.json allows
   "solid-ssr:floor", "vue-ssr:floor",
   "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
   "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-  "consumer:check", "menu-deferred:check", "menu-item-checked:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "app-bar-conformance:check", "top-app-bar:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "tabs:check", "slider:check", "tooltip:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "toolbar-card:check", "split-button:check", "select:check", "datepicker-deferred:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check",
-  "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b",
+"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "conformance", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-keyboard:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "datepicker-deferred:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check",
+  "timepicker-element-motion:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check", "chip-hit-target:check",
+  "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
+  "button-group-coupled:check",
+  "forced-colors-edges:check", "forced-colors-state:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
+  "ripple-zoom:check",
+  "datepicker-menu-buttons:check",
+  // On the nightly run only.
+  "matrix:determinism",
 ];
 
-interface Step { name?: string; run?: string; if?: string; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
+interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
 interface Job {
   needs?: string | string[];
   if?: string;
   "continue-on-error"?: unknown;
+  outputs?: Record<string, string>;
   steps: Step[];
-  strategy?: { matrix?: { include?: Record<string, string>[] } };
+  strategy?: { matrix?: { include?: Record<string, string>[] | string } };
+}
+interface Workflow {
+  jobs: Record<string, Job>;
+  concurrency?: { group?: string; "cancel-in-progress"?: string };
 }
 
 // Bun parses YAML; the installed @types/bun does not declare it yet.
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
-const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as { jobs: Record<string, Job> };
+const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as Workflow;
 const manifest = await Bun.file("package.json").json() as { scripts: Record<string, string>; peerDependencies: Record<string, string> };
 const { scripts, peerDependencies: peers } = manifest;
 
@@ -64,7 +80,10 @@ const commandsOf = (job: Job, step: Step): string[] => {
     if (!key) for (const script of loop[1].split(/\s+/)) written.add(script);
     else if (!fromMatrix.has(key[1])) {
       fromMatrix.add(key[1]);
-      for (const entry of job.strategy?.matrix?.include ?? []) perGroup.push(...entry[key[1]].split(/\s+/));
+      // The browser job's matrix is computed from scripts/ci-checks.ts: the full matrix is every group there.
+      const include = job.strategy?.matrix?.include;
+      if (key[1] === "checks" && typeof include === "string") for (const group of GROUPS) perGroup.push(...group.checks);
+      else for (const entry of (include as Record<string, string>[] | undefined) ?? []) perGroup.push(...entry[key[1]].split(/\s+/));
     }
   }
   return [...written, ...perGroup];
@@ -100,18 +119,37 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(scripts["core:check"]).toContain("bun run scripts/check-keyboard-focus.ts");
   });
 
-  // A command that may be skipped, or may fail without failing its job, still
-  // appears in the list above and no longer checks anything.
-  test("runs them unconditionally, and their failure fails the job", () => {
+  // Browser groups and comparators can skip on a docs-only or tooling-only diff.
+  // The main tree proof gates the three entry points to full CI.
+  const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  test("uses only the declared job filters and fails on check errors", () => {
+    // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
+    const affected = "(needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
+    const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
+    // The browser job runs when the selection is not empty; the comparators with the full matrix only.
+    const filters: Record<string, string> = {
+      browser: `${ready} && needs.changes.outputs.browser == 'true' && ${affected}`,
+      comparators: `${ready} && needs.changes.outputs.full == 'true' && ${affected}`,
+      // Reads the changes job's outputs, and still runs when that job failed and the build did not.
+      package: "${{ !cancelled() && needs.build.result == 'success' }}",
+    };
+    const stepFilters: Record<string, string> = {
+      "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
+      "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
+    };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
       const steps = job.steps.filter(step => commandsOf(job, step).length);
       if (!steps.length) continue;
-      if (job.if !== undefined) loose.push(`${name}: if`);
+      const filtered = name in filters && job.if === filters[name] ||
+        ["static", "tests", "build"].includes(name) && job.if === fullCi;
+      if (job.if !== undefined && !filtered) loose.push(`${name}: if`);
       if (job["continue-on-error"] !== undefined) loose.push(`${name}: continue-on-error`);
       for (const step of steps) {
         const command = commandsOf(job, step).join(" ");
-        if (step.if !== undefined) loose.push(`${name} (${command}): if`);
+        const expected = stepFilters[`${name}:${step.name}`] ?? stepFilters[`${name}:${command}`];
+        if (step.if !== expected) loose.push(`${name} (${step.name ?? command}): if`);
         if (step["continue-on-error"] !== undefined) loose.push(`${name} (${command}): continue-on-error`);
       }
     }
@@ -139,10 +177,147 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(unbounded).toEqual([]);
   });
 
-  test("gates the required `check` status on every other job", () => {
-    const { check, ...jobs } = workflow.jobs;
-    expect([check.needs].flat().sort()).toEqual(Object.keys(jobs).sort());
-    const gate = check.steps.map(step => step.run ?? "").join("\n");
-    for (const job of Object.keys(jobs)) expect(gate).toContain(`[ '\${{ needs.${job}.result }}' = success ]`);
+  test("gates ci-ok on every other job, and a skipped job still passes", () => {
+    const gate = workflow.jobs["ci-ok"];
+    const check = workflow.jobs.check;
+    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check").sort();
+    expect([gate.needs].flat().sort()).toEqual(jobs);
+    expect(gate.if).toBe("always()");
+    const body = gate.steps.map(step => step.run ?? "").join("\n");
+    expect(body).toContain("success|skipped");
+    for (const job of jobs) expect(body).toContain(`needs.${job}.result`);
+    expect([check.needs].flat()).toEqual(["ci-ok"]);
+    expect(check.if).toBe("always()");
+    const mirror = check.steps.map(step => step.run ?? "").join("\n");
+    expect(mirror).toContain("[ '${{ needs.ci-ok.result }}' = success ]");
+  });
+
+  test("classifies a pull request before skipping browser jobs and comparators", () => {
+    const changes = workflow.jobs.changes;
+    expect(changes.outputs?.library).toBe("${{ steps.classify.outputs.library }}");
+    expect(changes.outputs?.checks).toBe("${{ steps.classify.outputs.checks }}");
+    expect(changes.outputs?.docs_only).toBe("${{ steps.classify.outputs.docs_only }}");
+    expect(changes.outputs?.run_all).toBe("${{ steps.classify.outputs.run_all }}");
+    const script = changes.steps.map(step => step.run ?? "").join("\n");
+    expect(script).toContain("README.md|npm-readme.md");
+    expect(script).toContain('git diff -M --name-status "$BASE_SHA...HEAD"');
+    expect(script).toContain("if ! git fetch --quiet --depth=1 origin");
+    expect(script).toContain("jq -r '.version // empty'");
+    expect(script).not.toContain("PR_TITLE");
+    expect(script).not.toContain("release:");
+    expect(workflow.jobs.browser.needs).toEqual(["build", "changes"]);
+    expect(workflow.jobs.comparators.needs).toEqual(["build", "changes"]);
+  });
+
+  test("skips full CI only after a successful main tree proof", () => {
+    const { changes, static: staticJob, tests, build, package: pack } = workflow.jobs;
+    expect(changes.if).toBeUndefined();
+    expect(changes.outputs?.covered).toBe("${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}");
+    const proof = changes.steps.find(step => step.run === "bun scripts/main-ci-proof.ts check");
+    expect(proof?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
+    expect(proof?.["continue-on-error"]).toBe(true);
+    for (const root of [staticJob, tests, build]) {
+      expect(root.needs).toBe("changes");
+      expect(root.if).toBe(fullCi);
+    }
+    const size = pack.steps.findIndex(step => step.run === "bun run size:report");
+    const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
+    expect(size).toBeGreaterThanOrEqual(0);
+    expect(record).toBeGreaterThan(size);
+    // Only a full run is evidence: a fast-tier run records nothing main could reuse.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'";
+    expect(pack.needs).toEqual(["build", "changes"]);
+    expect(pack.steps[record].if).toBe(sameRepoPr);
+    const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");
+    expect(upload).toBeGreaterThan(record);
+    expect(pack.steps[upload].if).toBe(sameRepoPr);
+    const gate = workflow.jobs["ci-ok"].steps.map(step => step.run ?? "").join("\n");
+    expect(gate).toContain("needs.changes.result }}:${{ needs.changes.outputs.covered }}' != success:true");
+    expect(gate).toContain("needs.package.result }}' != success:success:success:success");
+  });
+
+  test("computes the browser matrix in the changes job, and fails the run when it cannot", () => {
+    const changes = workflow.jobs.changes;
+    expect(changes.outputs?.full).toBe("${{ steps.select.outputs.full }}");
+    expect(changes.outputs?.browser_matrix).toBe("${{ steps.select.outputs.browser_matrix }}");
+    expect(changes.outputs?.browser).toBe("${{ steps.select.outputs.browser }}");
+    expect(changes.outputs?.forced).toBe("${{ steps.select.outputs.forced }}");
+    const select = changes.steps.find(step => step.run === "bun scripts/ci-checks.ts select") as (Step & { id?: string; env?: Record<string, string> }) | undefined;
+    expect(select?.id).toBe("select");
+    expect(select?.if).toBeUndefined();
+    expect(select?.["continue-on-error"]).toBeUndefined();
+    expect(select?.env?.CI_LABELS).toBe("${{ join(github.event.pull_request.labels.*.name, ' ') }}");
+    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.classify.outputs.run_all }}");
+    // The fast tier is a repository variable: unset, the selection is every check.
+    expect(select?.env?.CI_FAST_TIER).toBe("${{ vars.CI_FAST_TIER }}");
+    // And only for a pull request into the branch the merge queue protects.
+    expect(select?.env?.CI_BASE_REF).toBe("${{ github.base_ref }}");
+    const classify = changes.steps.map(step => step.run ?? "").join("\n");
+    expect(classify).toContain('> "$RUNNER_TEMP/changed-files.txt"');
+    expect(String(workflow.jobs.browser.strategy?.matrix?.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
+    // The step that runs the checks reads its list and its arguments from the matrix.
+    const checks = workflow.jobs.browser.steps.map(step => step.run ?? "").join("\n");
+    expect(checks).toContain("for script in ${{ matrix.checks }}; do");
+    expect(checks).toContain('read -r -a arguments <<< "${{ matrix.args }}"');
+  });
+
+  test("runs on the merge queue, with every job and the same required check", () => {
+    const raw = workflow as unknown as { on: Record<string, unknown> };
+    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule"]);
+    // No job is limited to an event that leaves the merge queue out of the gate.
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
+    const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
+    expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
+    // A merge queue run compares sizes and prototypes with the commit it is queued on.
+    const text = JSON.stringify(workflow);
+    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(3);
+    expect(text).toContain("github.event.merge_group.head_ref");
+  });
+
+  test("fails ci-ok when a job the run was meant to run was skipped", () => {
+    const gate = workflow.jobs["ci-ok"].steps.map(step => step.run ?? "").join("\n");
+    expect(gate).toContain('require "${{ needs.identity.result }}" identity');
+    expect(gate).toContain('require "${{ needs.ssr-worker.result }}" ssr-worker');
+    expect(gate).toContain("if [ '${{ needs.changes.outputs.browser }}' = true ]; then require \"${{ needs.browser.result }}\" browser; fi");
+    expect(gate).toContain("if [ '${{ needs.changes.outputs.full }}' = true ]; then require \"${{ needs.comparators.result }}\" comparators; fi");
+    expect(gate).toContain('[ "$1" = success ] || { echo "::error::$2 was meant to run and is $1"; exit 1; }');
+    // The requirement sits in the branch a covered push to main does not take.
+    const open = gate.indexOf("!= success:true ]; then");
+    expect(open).toBeGreaterThan(0);
+    expect(gate.indexOf("require() {")).toBeGreaterThan(open);
+    // What "meant to run" reads for the browser and the comparators is the changes job's own path filter.
+    // The full-ci label counts as affected: a labelled documents-only pull request must run them too.
+    expect(gate).toContain("affected='${{ needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'");
+  });
+
+  test("treats a release on the merge queue as it does on its pull request", () => {
+    const pack = workflow.jobs.package;
+    const release = pack.steps.find(step => step.name === "Find the previous release on the base history") as (Step & { env?: Record<string, string> }) | undefined;
+    const run = release?.run ?? "";
+    expect(run).toContain('if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then');
+    expect(run).toContain('if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then');
+    // On the queue the title is read from the queued pull request, found from the group's ref.
+    expect(release?.env?.MERGE_GROUP_REF).toBe("${{ github.event.merge_group.head_ref }}");
+    expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \'.title // ""\'');
+    const pins = pack.steps.findIndex(step => step.run === "bun run combined-stylesheet-pins:check");
+    const size = pack.steps.findIndex(step => step.run === "bun run size:report");
+    expect(pins).toBeGreaterThan(size);
+    expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
+  });
+
+  // The full-ci label is read from the event of a run. Adding it starts no
+  // run by itself (a `labeled` trigger would restart CI on any label): it
+  // takes effect at the next push, or at an edit of the title or description.
+  test("starts a run on a push and on an edit of the pull request, not on a label", () => {
+    const raw = workflow as unknown as { on: { pull_request: { types: string[] } } };
+    expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited"]);
+  });
+
+  test("cancels a superseded pull request run and never a run on main", () => {
+    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' }}");
+    const group = workflow.concurrency?.group ?? "";
+    expect(group).toContain("github.run_id");
+    expect(group).toContain("github.event.pull_request.number");
+    expect(group).not.toContain("github.ref");
   });
 });

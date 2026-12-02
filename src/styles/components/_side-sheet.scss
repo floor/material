@@ -71,6 +71,14 @@ $component: "#{base.$prefix}-side-sheet";
             outline: none;
         }
 
+        // Keep the edge for pointer focus. The keyboard ring below wins
+        // at the same specificity.
+        @include m.high-contrast {
+            .#{$component}--modal & {
+                @include m.high-contrast-edge;
+            }
+        }
+
         &:focus-visible {
             outline: 3px solid t.color("secondary");
             outline-offset: -3px;
@@ -92,7 +100,7 @@ $component: "#{base.$prefix}-side-sheet";
         margin: 0;
         flex: 1 1 auto;
         min-width: 0;
-        color: t.color("on-surface");
+        color: t.color("on-surface-variant");
         @include m.typography("title-large");
     }
 

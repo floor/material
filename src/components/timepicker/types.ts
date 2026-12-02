@@ -1,5 +1,5 @@
 // src/components/timepicker/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { NormalizedEvent } from "../../core/utils/mobile";
 
 /** Normalized touch-end event emitted by the interactive root on touch devices. */
@@ -136,6 +136,9 @@ export interface TimePickerConfig {
    * @default TIME_PICKER_ORIENTATION.VERTICAL
    */
   orientation?: TimePickerOrientation;
+
+  /** Dial hand spring. Use `default-spatial` to keep the previous motion. */
+  dialSpring?: "fast-spatial" | "default-spatial";
 
   /**
    * Title text for the time picker

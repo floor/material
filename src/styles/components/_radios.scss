@@ -203,6 +203,19 @@ $component: '#{base.$prefix}-radios';
     }
   }
 
+  @include m.high-contrast {
+    &__circle::after { background-color: CanvasText; }
+
+    &__input:disabled ~ .#{$component}__label {
+      .#{$component}__text { color: GrayText; }
+
+      .#{$component}__circle {
+        border-color: GrayText;
+        &::after { background-color: GrayText; }
+      }
+    }
+  }
+
   // Radio text: the gap follows the reading direction (it was a physical
   // margin-left, 0px in right-to-left layouts).
   &__text {

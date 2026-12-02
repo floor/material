@@ -18,7 +18,7 @@ Material Design 3 components for the web: as web components, as React, Vue, Svel
 
 <!-- install -->
 ```bash
-npm install material
+npm install material@next
 ```
 <!-- /install -->
 
@@ -108,6 +108,8 @@ Form controls are form-associated: the form value, reset and validation work as 
 
 The framework components render the elements, load their CSS and register each one the first time it mounts. An app imports `material/styles/base` once for the theme. Each framework is an optional peer dependency: `material` uses the one your app has.
 
+On an already closed factory sheet, assigning `inert = true` repeats the sheet’s empty attribute. Set a nonempty value such as `inert="inert"` to keep app-managed inert through the next opening. A wrapper or the custom-element host can also carry app-managed inert.
+
 ## Server rendering
 
 `renderElement` from `material/ssr` renders an element to declarative shadow DOM. Each framework has a bridge, such as `material/ssr/react`, that makes its components emit the same roots and hydrate.
@@ -115,6 +117,30 @@ The framework components render the elements, load their CSS and register each o
 Node and Bun use the server entries. Under the `workerd` and `worker` export conditions, the SSR entry and its four bridges select those same server entries ahead of browser; enabling `worker` selects server code even for a client worker. Browser-only builds keep the safe-to-import stub, whose retained `renderElement` call throws "material/ssr is server-only".
 
 Wrangler selects `workerd`. For Vite webworker SSR, set `ssr.target: "webworker"` and `ssr.noExternal: ["material"]`; also set `ssr.resolve.conditions: ["workerd", "worker", "browser"]` so default webworker browser conditions do not select the stub. CI checks the packed package and four framework renders in pinned workerd without Node compatibility. Guide: [md3.io/docs/server-rendering](https://md3.io/docs/server-rendering/).
+
+With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll. A native input slotted by the app keeps its node, focus and text.
+
+A text field that keeps an edit still submits its live value. Its browser form-restoration state stays empty for the life of that element, through later edits, rebuilds and resets. The handoff skips password fields and markup from older releases.
+
+Text handoff can end a composition in progress. The rebuilt field loses the browser’s autofill marker and recalculates validity from a script-assigned value, which omits the native user-only length flag.
+
+The upgrade checks cover Chromium, Firefox and WebKit with plain markup and the four framework bridges. An app’s controlled value takes precedence after upgrade. An edit that returns to the server default behaves like an untouched control. Sliders start responding after upgrade.
+
+A navigation bar or rail now restores focus to the same enabled destination when focus hasn't moved elsewhere. A scrolled rail also keeps its place.
+
+A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
+
+Load the element code as early as possible; for a form that must work without script, use native controls until then.
+
+## Scaffold
+
+The opt-in scaffold also fits small sections. Use `twoPaneMinWidth` and `fixedPaneWidth` to
+set the two-pane threshold and the fixed width in whole pixels. The flexible pane keeps
+320 CSS px when both panes show. For one unnamed pane, use the `single-pane` layout with
+the `main` slot or factory pane.
+
+The [scaffold guide](https://github.com/floor/material/blob/next/README.md#scaffold-in-a-small-frame)
+has the imports, element attributes and server behavior.
 
 ## Themes
 
@@ -130,19 +156,19 @@ Each built-in theme's origin is data on `material/core/theme`: `THEME_ORIGINS` r
 
 ## Sizes
 
-What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from the packed package. The table is refreshed at each release, and CI keeps every figure within 2% of the current build:
+What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from the packed package. The table records measurements from the latest release.
 
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 7.6 kB |
-| `createButton`, without code splitting (the progress indicator included) | 14.0 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 20.5 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 135.6 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
+| `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 144.2 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.4 kB |
-| `material/styles`, the full stylesheet | 60.6 kB |
+| `material/styles/base` and `material/styles/button` | 5.5 kB |
+| `material/styles`, the full stylesheet | 64.2 kB |
 <!-- /sizes -->
 
 `material` publishes ESM only, so bundlers drop what you do not import. Each component's page on [md3.io/components](https://md3.io/components/) gives its size.

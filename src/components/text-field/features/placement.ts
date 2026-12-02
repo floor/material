@@ -3,6 +3,7 @@ import {
   BaseComponent,
   ElementComponent,
 } from "../../../core/compose/component";
+import { shadowHost } from "../../../core/dom/shadow-host";
 
 /**
  * The floated label is Body Small (12sp) drawn from Body Large (16sp)
@@ -15,6 +16,18 @@ const FLOATED_LABEL_SCALE = 0.75;
  * `mtrl_textinput_box_label_cutout_padding`, 4dp).
  */
 const NOTCH_PADDING = 4;
+
+// The resolved width keeps subpixels and stays in layout coordinates while
+// the label's transform animates. Include padding and borders for content-box
+// labels, since the notch surrounds the whole label.
+const untransformedWidth = (label: HTMLElement): number => {
+  const style = globalThis.getComputedStyle?.(label);
+  if (!style?.width.endsWith("px")) return label.offsetWidth;
+  const width = parseFloat(style.width);
+  if (style.boxSizing === "border-box") return width;
+  return width + [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
+    .reduce((total, length) => total + (parseFloat(length) || 0), 0);
+};
 
 /**
  * The fields waiting for a placement pass, each a read that returns its
@@ -145,10 +158,9 @@ export const withPlacement =
 
       // Reads. The direction as computed, which reaches into a shadow root
       // where the stylesheet's [dir] selectors do not (a server's DOM has no
-      // computed style: left to right there); offsetWidth is the label's
-      // untransformed width, so it holds mid-transition too.
+      // computed style: left to right there).
       const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
-      const labelWidth = isOutlined && labelEl ? labelEl.offsetWidth : 0;
+      const labelWidth = isOutlined && labelEl ? untransformedWidth(labelEl) : 0;
       const affixes = [prefixEl, suffixEl].map((affix) => affix?.getBoundingClientRect().width);
 
       return () => {
@@ -160,6 +172,12 @@ export const withPlacement =
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
         if (outline && notch) {
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
+          // WebKit rounds a right-edge transform origin before scaling. Use
+          // the same fractional width for the label's pivot and its notch.
+          labelEl?.style.setProperty(
+            `--${PREFIX}-${COMPONENT}-label-origin-x`,
+            labelWidth > 0 ? `${labelWidth}px` : "",
+          );
           outline.classList.toggle(`${outlineClass}--notched`, isOutlined && !!labelEl && (isFocused || !isEmpty));
         }
 
@@ -231,8 +249,8 @@ export const withPlacement =
       component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
     // Unless it is in a shadow root, where an ancestor's `dir` does not reach
     // the stylesheet: there one measure sets --rtl. Asked in the
-    // batch, as the field has no root yet; a root with a host is a shadow root.
-    const inShadowRoot = (): (() => void) => ((component.element.getRootNode() as ShadowRoot).host ? measure() : () => {});
+    // batch, as the field has no root yet.
+    const inShadowRoot = (): (() => void) => (shadowHost(component.element.getRootNode()) ? measure() : () => {});
     if (needsPlacement) schedulePositionUpdate();
     else schedule(inShadowRoot);
 

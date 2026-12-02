@@ -1,0 +1,301 @@
+// test/build/ci-checks.test.ts
+//
+// The browser matrix and the fast tier (scripts/ci-checks.ts). A pull request
+// runs the checks of the components it touches; anything shared, unknown or
+// without a check of its own runs everything. These tests keep the manifest
+// whole, so a new check or a new component cannot fall outside it unnoticed.
+import { describe, expect, test } from "bun:test";
+import { COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
+
+const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+const components = await componentFolders();
+const every = GROUPS.flatMap((group) => [...group.checks]);
+const imports = await componentImports(components);
+// The fast tier switched on, as the repository variable does, with the imports the source really has.
+const pick = (files: string[], extra: { labels?: string[]; runAll?: boolean; fastTier?: boolean; base?: string } = {}) =>
+  select({ files, components, scripts, imports, fastTier: true, base: "main", ...extra });
+
+describe("the browser matrix", () => {
+  test("names each group once, and each check in exactly one group", () => {
+    expect(new Set(GROUPS.map((group) => group.group)).size).toBe(GROUPS.length);
+    expect(new Set(every).size).toBe(every.length);
+  });
+
+  test("runs only scripts package.json defines", () => {
+    expect(every.filter((check) => !(check in scripts))).toEqual([]);
+  });
+
+  test("gives every group at least one engine and one check", () => {
+    for (const group of GROUPS) {
+      expect(group.checks.length).toBeGreaterThan(0);
+      expect(group.browsers.split(" ").every((engine) => ["chromium", "firefox", "webkit"].includes(engine))).toBe(true);
+    }
+  });
+});
+
+describe("what each check covers", () => {
+  test("tags only checks the matrix runs, with folders of src/components", () => {
+    expect(Object.keys(COVERS).filter((check) => !every.includes(check))).toEqual([]);
+    const unknown = Object.values(COVERS).flat().filter((name) => !components.has(name));
+    expect(unknown).toEqual([]);
+  });
+
+  // The rule a new component meets: it is covered by a tagged check, or it is
+  // listed as having none (and then runs the full matrix). A folder in
+  // neither list fails here.
+  test("places every folder of src/components: covered by a tagged check, or listed as having none", () => {
+    const covered = new Set(Object.values(COVERS).flat());
+    const unplaced = [...components].filter((name) => !covered.has(name) && !NO_CHECK_OF_ITS_OWN.includes(name));
+    expect(unplaced).toEqual([]);
+    expect(NO_CHECK_OF_ITS_OWN.filter((name) => covered.has(name) || !components.has(name))).toEqual([]);
+  });
+
+  test("a folder that is in neither list is reported", () => {
+    const withNew = new Set([...components, "brand-new"]);
+    const covered = new Set(Object.values(COVERS).flat());
+    expect([...withNew].filter((name) => !covered.has(name) && !NO_CHECK_OF_ITS_OWN.includes(name))).toEqual(["brand-new"]);
+  });
+
+  test("the smoke set is made of checks the matrix runs, none of them a component's", () => {
+    expect(SMOKE.filter((check) => !every.includes(check) || check in COVERS)).toEqual([]);
+  });
+});
+
+describe("the fast tier", () => {
+  test("a change to one component runs its checks and the smoke set", () => {
+    const result = pick(["src/components/carousel/features/scroll.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks.sort()).toEqual(["carousel-keyboard:check", "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-keyboard", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+    // A group keeps only its selected checks, in their order.
+    expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
+    expect(result.matrix.find((group) => group.group === "carousel-keyboard")).toMatchObject({
+      browsers: "chromium firefox webkit", checks: ["carousel-keyboard:check"],
+    });
+  });
+
+  test("a component's stylesheet counts as the component", () => {
+    const result = pick(["src/styles/components/_tooltip.scss"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toContain("tooltip:check");
+    expect(result.checks).toContain("tooltip-menu:check");
+    expect(result.checks).toContain("tooltip-hide-delay:check");
+    expect(result.checks).not.toContain("menu-drifts:check");
+  });
+
+  test("two components run both sets", () => {
+    const result = pick(["src/components/dialog/dialog.ts", "src/components/list/list.ts"]);
+    expect(result.full).toBe(false);
+    for (const check of ["dialog-afteropen:check", "closed-surfaces:check", "list-conformance:check", "listbox:check"]) expect(result.checks).toContain(check);
+  });
+
+  test("runs sheet closed focus in the closed-surfaces group on all three engines", () => {
+    const result = pick(["scripts/check-sheet-closed-focus.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.matrix).toEqual([{
+      group: "closed-surfaces",
+      browsers: "chromium firefox webkit",
+      checks: ["sheet-closed-focus:check"],
+    }]);
+  });
+
+  test("a group keeps its engines and its arguments", () => {
+    const result = pick(["src/components/menu/menu.ts"]);
+    expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
+    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBe("--matrix --check");
+  });
+
+  test("documents and unit tests run no browser check", () => {
+    for (const files of [["docs/guide.md"], ["CONTRIBUTING.md", ".changes/note.md"], ["test/core/utils.test.ts"], ["scripts/fixtures/type-shapes.json"]]) {
+      const result = pick(files);
+      expect(result.full).toBe(false);
+      expect(result.matrix).toEqual([]);
+    }
+  });
+
+  test("the readme runs the check that runs its examples", () => {
+    expect(pick(["README.md"]).checks).toEqual(["readme-browser:check"]);
+  });
+
+  test("a changed check script runs the checks that use it", () => {
+    const result = pick(["scripts/check-carousel.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toEqual(["carousel:check"]);
+  });
+});
+
+describe("what runs the full matrix", () => {
+  const full: Record<string, string[]> = {
+    "the core": ["src/core/dom/direction.ts"],
+    "a custom element": ["src/elements/button.ts"],
+    "the element base": ["src/elements/define.ts"],
+    "shared styles": ["src/styles/abstract/_theme.scss"],
+    "server rendering": ["src/ssr/index.ts"],
+    "the package file": ["package.json"],
+    "the lockfile": ["bun.lock"],
+    "the workflow": [".github/workflows/ci.yml"],
+    "this manifest": ["scripts/ci-checks.ts"],
+    "the build": ["scripts/build.ts"],
+    "a fixture that is not a pin": ["scripts/fixtures/elements.ts"],
+    "a file nothing knows": ["tools/new-thing.sh"],
+    "a component with no check of its own": ["src/components/badge/badge.ts"],
+    "a component together with the core": ["src/components/carousel/carousel.ts", "src/core/compose/pipe.ts"],
+  };
+  for (const [name, files] of Object.entries(full)) {
+    test(`${name}`, () => {
+      const result = pick(files);
+      expect(result.full).toBe(true);
+      expect(result.checks.length).toBe(every.length);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    });
+  }
+
+  test("every component listed as having no check of its own", () => {
+    for (const name of NO_CHECK_OF_ITS_OWN) expect(pick([`src/components/${name}/index.ts`]).full).toBe(true);
+  });
+
+  test("a run that is not a pull request's, and an empty diff", () => {
+    expect(select({ components, scripts, imports, fastTier: true }).full).toBe(true);
+    expect(pick([]).full).toBe(true);
+  });
+
+  test("the full-ci label, and a workflow that asks for everything", () => {
+    expect(pick(["src/components/carousel/carousel.ts"], { labels: ["bug", FULL_LABEL] }).full).toBe(true);
+    expect(pick(["src/components/carousel/carousel.ts"], { runAll: true }).full).toBe(true);
+    expect(pick(["src/components/carousel/carousel.ts"], { labels: ["bug"] }).full).toBe(false);
+  });
+
+  test("a check script no check uses is unknown", () => {
+    expect(classify("scripts/check-nothing-uses-this.ts", components, scripts)).toEqual({ kind: "full", why: "scripts/check-nothing-uses-this.ts" });
+  });
+});
+
+describe("the conformance data", () => {
+  test("the conformance data and its modules run the conformance check, with its arguments", () => {
+    const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toEqual(["conformance"]);
+    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" }]);
+  });
+});
+
+describe("the switch", () => {
+  test("off, every pull request runs the full matrix, whatever it touches", () => {
+    for (const files of [["src/components/carousel/carousel.ts"], ["docs/guide.md"], ["test/core/utils.test.ts"]]) {
+      const result = select({ files, components, scripts, imports });
+      expect(result.full).toBe(true);
+      expect(result.reason).toContain(FAST_TIER_VARIABLE);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    }
+    expect(pick(["src/components/carousel/carousel.ts"], { fastTier: false }).full).toBe(true);
+  });
+
+  test("on, the same change runs the fast tier", () => {
+    expect(pick(["src/components/carousel/carousel.ts"]).full).toBe(false);
+  });
+});
+
+describe("imports between components", () => {
+  // The case a reviewer proved: breaking menu/on-demand.ts fails select:check
+  // (the select loads its menu through it), and a selection by folder name
+  // ran the menu's checks only.
+  test("a change to menu/on-demand.ts also runs the checks of the select and the split button", () => {
+    expect(imports.get("select")?.has("menu")).toBe(true);
+    expect(imports.get("split-button")?.has("menu")).toBe(true);
+    const result = pick(["src/components/menu/on-demand.ts"]);
+    if (result.full) {
+      // Something built on the menu has no check of its own: everything runs, which covers both.
+      expect(result.checks).toContain("select:check");
+      expect(result.checks).toContain("split-button:check");
+      return;
+    }
+    expect(result.checks).toContain("select:check");
+    expect(result.checks).toContain("split-button:check");
+    expect(result.checks).toContain("menu-deferred:check");
+    expect(result.reason).toContain("built on it");
+  });
+
+  test("reads an import from a file anywhere in a component's folder", () => {
+    for (const [component, imported] of imports) {
+      expect(components.has(component)).toBe(true);
+      for (const name of imported) expect(name === "*" || components.has(name)).toBe(true);
+      expect(imported.has(component)).toBe(false);
+    }
+    expect(imports.size).toBeGreaterThan(5);
+  });
+
+  const graph = new Map<string, Set<string>>([
+    ["select", new Set(["menu"])],
+    ["split-button", new Set(["menu", "button"])],
+    ["datepicker", new Set(["select"])],
+    ["badge", new Set(["slider"])],
+    ["tabs", new Set(["*"])],
+  ]);
+  const withGraph = (files: string[]) => select({ files, components, scripts, imports: graph, fastTier: true, base: "main" });
+
+  test("follows imports through other components", () => {
+    expect([...dependentsOf(new Set(["menu"]), graph)].sort()).toEqual(["datepicker", "select", "split-button", "tabs"]);
+    const result = withGraph(["src/components/menu/menu.ts"]);
+    expect(result.full).toBe(false);
+    for (const check of ["menu-deferred:check", "select:check", "split-button:check", "datepicker-deferred:check", "tabs:check"]) expect(result.checks).toContain(check);
+    expect(result.checks).not.toContain("slider:check");
+  });
+
+  test("a component that imports the components' barrel is built on every component", () => {
+    expect(withGraph(["src/components/carousel/carousel.ts"]).checks).toContain("tabs:check");
+  });
+
+  test("a dependent with no check of its own runs the full matrix", () => {
+    const result = withGraph(["src/components/slider/slider.ts"]);
+    expect(result.full).toBe(true);
+    expect(result.reason).toContain("badge");
+  });
+
+  test("the form reconnect check follows each form-model component", () => {
+    for (const name of COVERS["form-reconnect:check"]!) {
+      expect(withGraph([`src/components/${name}/index.ts`]).checks).toContain("form-reconnect:check");
+    }
+  });
+
+  test("a stylesheet change follows the same imports", () => {
+    expect(withGraph(["src/styles/components/_menu.scss"]).checks).toContain("select:check");
+  });
+});
+
+describe("the branch a pull request targets", () => {
+  test("only a pull request into main takes the fast tier", () => {
+    const files = ["src/components/carousel/carousel.ts"];
+    expect(pick(files, { base: "main" }).full).toBe(false);
+    for (const base of ["next", "release/3.17", "", undefined]) {
+      const result = select({ files, components, scripts, imports, fastTier: true, base });
+      expect(result.full).toBe(true);
+      expect(result.forced).toBe(false);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    }
+    expect(pick(files, { base: "next" }).reason).toContain("next");
+  });
+});
+
+describe("the full-ci label", () => {
+  // A labelled pull request runs every job whatever it touches: the selection
+  // says so with `forced`, which the workflow puts ahead of its path filter
+  // and which ci-ok then requires.
+  test("forces every job, for a documents-only change too, with the fast tier on or off", () => {
+    for (const files of [["docs/guide.md"], ["src/components/carousel/carousel.ts"], ["test/core/utils.test.ts"]]) {
+      for (const fastTier of [true, false]) {
+        const result = pick(files, { labels: [FULL_LABEL], fastTier });
+        expect(result.full).toBe(true);
+        expect(result.forced).toBe(true);
+        expect(result.matrix.length).toBe(GROUPS.length);
+      }
+    }
+    expect(pick(["docs/guide.md"], { labels: [FULL_LABEL], base: "next" }).forced).toBe(true);
+  });
+
+  test("nothing else forces: the switch off, a shared path, a run that is not a pull request's", () => {
+    expect(pick(["docs/guide.md"], { fastTier: false }).forced).toBe(false);
+    expect(pick(["src/core/dom/direction.ts"]).forced).toBe(false);
+    expect(pick(["docs/guide.md"]).forced).toBe(false);
+    expect(select({ components, scripts, imports, fastTier: true, base: "main", labels: [FULL_LABEL] }).forced).toBe(false);
+  });
+});

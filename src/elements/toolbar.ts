@@ -123,10 +123,8 @@ const toolbarSpec = {
     // (src/components/toolbar/toolbar.ts). The browser queues that event as a
     // microtask; dispatching it here sets the one tab stop before connect returns.
     component.bar.dispatchEvent(new Event("slotchange"));
-    // The collapsed state reaches slotted items through the host: their own
-    // shadow sheets match it with :host-context, which no selector of the
-    // toolbar's shadow sheet can do across the boundary
-    // (styles/components/_button.scss).
+    // Mirror the state on the host for callers. Items inherit their styles
+    // from the internal toolbar so rewriting the host class leaves them alone.
     const collapsedClass = `${component.getClass("toolbar")}--collapsed`;
     host.classList.remove(collapsedClass);
     const onCollapse = (): void => host.classList.add(collapsedClass);

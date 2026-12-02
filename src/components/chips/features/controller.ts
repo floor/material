@@ -282,14 +282,13 @@ export const withController =
 
     // This click handler is the ONLY path to handleSelection
     chipInstance.on("click", () => {
-      if (!chipInstance.isDisabled() && ["filter", "input"].includes(chipInstance.getType())) {
-        chipInstance.toggleSelected();
+      if (chipInstance.isDisabled()) return;
+      const wasSelected = chipInstance.isSelected();
+      chipInstance.toggleSelected();
+      if (chipInstance.isSelected() === wasSelected) return;
 
-        if (!handleSelection(chipInstance)) chipConfig.onSelect?.(chipInstance);
-
-        // Update focus tracking
-        focusedChipIndex = component.chipInstances.indexOf(chipInstance);
-      }
+      if (!handleSelection(chipInstance)) chipConfig.onSelect?.(chipInstance);
+      focusedChipIndex = component.chipInstances.indexOf(chipInstance);
     });
 
     chipInstance.on("focus", () => {

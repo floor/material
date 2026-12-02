@@ -134,6 +134,14 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     }
   }
 
+  @include m.high-contrast {
+    &__item { @include m.high-contrast-edge; }
+
+    &--list.#{$component}--open .#{$component}__fab {
+      @include m.high-contrast-edge($overlay: true);
+    }
+  }
+
   // Open as a list: the close button
   &--list.#{$component}--open .#{$component}__fab {
     width: 56px;

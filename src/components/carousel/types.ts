@@ -1,5 +1,9 @@
 // src/components/carousel/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
+import type { BaseComponentConfig } from "../../core/config/component";
+import type { ElementComponent } from "../../core/compose/component";
+import type { EventComponent } from "../../core/compose/features/events";
+import type { LifecycleComponent } from "../../core/compose/features/lifecycle";
 
 /** Current item reported by programmatic navigation or native scrolling. */
 export interface CarouselChangePayload {
@@ -56,7 +60,16 @@ export interface CarouselSlide {
   content?: HTMLElement | string;
 }
 
-export interface CarouselConfig {
+/**
+ * The base options every component takes (`parent`, `id`, `style`, `data`,
+ * `tabIndex`, the ARIA options) reach the carousel's root at runtime; the
+ * type says so. `class` stays what it was here, a string: the base config's
+ * list form would change the type a consumer reads, which waits for the next
+ * major version.
+ */
+export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
+  /** Additional CSS classes for the carousel's root. */
+  class?: string;
   /** Layout, "multi-browse" by default */
   variant?: CarouselVariant;
   slides?: CarouselSlide[];
@@ -79,17 +92,66 @@ export interface CarouselConfig {
    * Normalized deltas accumulate per gesture and glide to directional snap points.
    * One notch advances at least one item; momentum can pass several whole items.
    * At either edge the page scrolls.
-   * Horizontal trackpad gestures, zoom and vertical layouts stay native.
+   * Zoom stays the browser's. Native scrolling leaves it horizontal trackpad
+   * gestures and vertical layouts too; the windowed engine follows them itself.
    */
   wheel?: boolean;
   initialSlide?: number;
   minSmallItemWidth?: number;
   maxSmallItemWidth?: number;
-  /** Accessible name of the carousel */
+  /** Accessible name of the carousel, "Carousel" by default */
   ariaLabel?: string;
   prefix?: string;
-  componentName?: string;
-  class?: string;
+  /**
+   * What scrolls the carousel and draws its slides; native scrolling by
+   * default. `windowedEngine`, imported from `material/components/carousel/windowed-engine`,
+   * moves the slides itself and keeps only those near the position in the page:
+   * `slides.getElements()` then returns the mounted slides, in order, and an
+   * element in `content` keeps its identity while its slide leaves the page
+   * and comes back, for the last 24 slides that left. The text of a slide out
+   * of the page is not in the document: find in page, printing and a screen
+   * reader's browsing reach the mounted slides alone. A page that needs all of
+   * them keeps native scrolling, or has its own list. A slide's accessible name
+   * says its place and the total too ("Alpha, 3 of 40").
+   */
+  engine?: CarouselEngineFactory;
+  /**
+   * The windowed engine's strip has no ends: the first slide follows the last,
+   * in both directions. Off by default. No slide shows twice: with too few to
+   * fill the strip, it keeps its ends. With `wheel`, the vertical wheel stays
+   * with the carousel, which has no end to give it back at. Native scrolling
+   * ignores the option.
+   */
+  loop?: boolean;
+}
+
+/** The component an engine is given: its root, its class names and its events. */
+export type CarouselEngineHost = ElementComponent & EventComponent;
+
+/** What an engine adds to the component. */
+export interface CarouselEngineComponent extends LifecycleComponent {
+  element: HTMLElement;
+  slides: SlidesAPI;
+  getCurrentSlide: () => number;
+  getVariant: () => CarouselVariant;
+  next: () => void;
+  prev: () => void;
+  goTo: (index: number) => void;
+  setWheel: (on: boolean) => void;
+}
+
+/** Builds the slides and their scrolling for `createCarousel`'s `engine` option. */
+export type CarouselEngineFactory = (config: CarouselConfig) => (component: CarouselEngineHost) => CarouselEngineHost & CarouselEngineComponent;
+
+/**
+ * Registers CarouselConfig with the global defaults map, so
+ * `setComponentDefaults("carousel", ...)` is typed without core importing
+ * anything from this component.
+ */
+declare module "../../core/config/global" {
+  interface ComponentConfigMap {
+    carousel?: Partial<CarouselConfig>;
+  }
 }
 
 export interface CarouselComponent {
@@ -109,6 +171,11 @@ export interface CarouselComponent {
   setWheel: (on: boolean) => CarouselComponent;
 
   addSlide: (slide: CarouselSlide, index?: number) => CarouselComponent;
+  /**
+   * Adds several slides at once, at `index` or at the end: the collection is
+   * relabelled and laid out once, where `addSlide` does both for each slide.
+   */
+  addSlides: (slides: CarouselSlide[], index?: number) => CarouselComponent;
   removeSlide: (index: number) => CarouselComponent;
 
   destroy: () => void;
@@ -119,6 +186,7 @@ export interface CarouselComponent {
 
 export interface SlidesAPI {
   addSlide: (slide: CarouselSlide, index?: number) => SlidesAPI;
+  addSlides: (slides: CarouselSlide[], index?: number) => SlidesAPI;
   removeSlide: (index: number) => SlidesAPI;
   updateSlide: (index: number, slide: CarouselSlide) => SlidesAPI;
   getSlide: (index: number) => CarouselSlide | null;

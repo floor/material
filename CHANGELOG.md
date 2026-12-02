@@ -17,6 +17,412 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.8] - 2026-12-01
+
+### Added
+
+- **Carousel, an optional windowed engine.** `createCarousel({ engine: windowedEngine })`, with `windowedEngine` from `material/components/carousel/windowed-engine`, moves the slides itself and keeps only those near the position in the page, in all five layouts. `loop: true` takes the ends away. `<m-carousel engine="windowed" loop>` uses an engine registered with `registerCarouselEngine` before the markup upgrades. Native scrolling stays the default and behaves as before. With the engine, `slides.getElements()` returns the slides in the page, a slide's accessible name says its place and the total ("Alpha, 3 of 40"), and there is no `scrollLeft`, scroll event or scroll snapping of the browser's to read. Find in page and printing reach the slides in the page alone, so a page that needs all of them keeps native scrolling or gives its own list. A trackpad's swipe is followed pixel by pixel, and then rests on a slide, or where it ends with `snap: false`. A mouse wheel's notches move the strip by their own distance at once, and then it goes on to the next stop; one alone, from rest on a stop, lands on a stop it has passed by less than 30 px. One isolated notch reaches the next stop; several add up their distance. A loop with too few slides to fill the strip keeps its ends, and one with `wheel` keeps the vertical wheel. The sizes are those of the native carousel, and as the guidelines ask multi-browse, hero and full-screen snap and a throw in hero goes one item. The carousel specs and guidelines give no curve, speed or distance for a throw.
+
+### Fixed
+
+- Carousel Home and End keep focus on the destination while it scrolls into view. A long keyboard or programmatic scroll reports its destination once. Tabbing into the carousel brings the focused slide into view. When slides share a scroll stop, an explicit choice stays selected. Scrolling in from another stop selects the last slide at that stop.
+- **Chips.** Keep the 26 px leading slot steady and cross-fade the leading icon and check mark in place when selecting or deselecting a chip that already has a leading icon, instead of animating both widths on the overshooting spatial spring and shifting the chip and its neighbours. Chips without a leading icon keep the spatial width growth when gaining or losing a check mark.
+- **Chip removal.** Pressing the label of an input chip or a removable filter chip no longer removes it. The separate remove target stays clear of the label, and touch targets on wrapped rows no longer overlap.
+- **Radio buttons and checkboxes.** Keep radio dots, checkbox ticks and mixed-state dashes visible in forced colours, including on disabled controls.
+- Nested submenus respect focus that has moved elsewhere. Hover transfers visible keyboard focus directly to a trigger when opening from the menu surface or replacing the branch that held focus.
+- When hovering opens a submenu while its parent surface has visible keyboard focus, the focus outline moves to the trigger and stays there when the pointer leaves.
+- Active submenus in vertical menus use the Material large corner shape, 16 px with the default theme. The corners follow the large shape token in custom themes. The outer corners of a grouped parent menu follow the small corner shape while a submenu is open. The parent returns to its resting shape when the last submenu closes.
+- **Scaffold docs.** After a plain append, factory size and visibility reads and pane requests resolve custom widths in the same task. A DOM box read on its own can be stale until the first ResizeObserver callback.
+- Tabbing out of docked search from Clear, a trailing action, or Back closes the view after its existing delay. Moving focus between controls inside the search keeps the view open, and closing leaves focus on the destination. An explicit request to expand the docked view cancels a pending close.
+- Long search results can be scrolled with a wheel or touch in docked and full-screen views, including on narrow screens. Arrow keys keep the selected result visible in the same list.
+- **Switch.** Keep the handle distinct from the track in forced colours, including when pressed, focused or disabled.
+- **Text field.** Submit the associated form with Enter in a single-line text field element, respecting the default submit button and cancelled key presses. Readonly and disabled fields no longer throw while mirroring an invalid value.
+
+## [3.17.0-next.7] - 2026-11-30
+
+### Added
+
+- **Scaffold.** A factory scaffold with custom pane widths resolves its layout in the same task as attachment or a move, including before a pane request.
+- **Scaffold.** Set `two-pane-min-width` and `fixed-pane-width` for a small frame, or use the single-pane layout with an optional accessible name.
+
+### Changed
+
+- **Split button.** Resting inner corners now follow Material 3 at 4, 4, 4, 8 and 12 px from XS to XL. To keep the previous corners, set `--mtrl-split-button-inner-shape` to 8, 12 or 16 px on the M, L or XL split button respectively. The open trailing half adds the 10% selected layer beneath hover, focus and press.
+
+### Fixed
+
+- **Button group.** A standard button group keeps its width and label padding when you release a button and immediately press its neighbour.
+- **Cards.** Clickable cards keep the last region's bottom padding and margin when a ripple follows it.
+- **Sheet keyboard focus.** Closed bottom and side sheets stay out of the Tab order, including while they animate out and before server-rendered sheets upgrade. Closing a modal sheet returns focus to its opener, and the next Tab stays on the page.
+- **Direction listeners never unwind the pass.** A direction listener that threw used to abort the delivery: the listeners after it were skipped, the root beside it in the same mutation batch kept a stale class, and an exception inside the waiting pass latched its continuation chain for the rest of the page. Each listener now runs isolated — its exception is reported through the platform's uncaught report (`reportError`, or a deferred throw where that reporter is absent) and the delivery continues — and a listener that mounts a waiting root where no mutation record reaches it starts the pass itself. A root is watched before it is read, so a listener that moves it to another unwatched shadow tree is read where it lands.
+- **Overlays.** Releasing the same inert hold again leaves other holds in place.
+- **Navigation bar and rail.** An `<m-navigation-bar-item>` or `<m-navigation-rail-item>` without an `icon` attribute now warns once per connected browser host in development builds where `process.env.NODE_ENV` is defined and not `"production"`, naming the omitted item by its value or position. `material/ssr` and native browser ESM without a `process` global stay silent, and production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic with zero added bytes.
+- **Split button and FAB menu.** Navigation, typeahead, Enter and Space work while the menu loads and before it first takes focus. A held key does not choose an item. Escape, Tab, moving focus away or pressing outside discards pending keys.
+- **Ripple.** Pressing a rippled control or a navigation bar or rail destination under CSS zoom or a uniform scale transform starts the wave under the pointer.
+- **Scaffold.** The element's `panerequest`, `panechange` and `sizechange` events carry typed details in the element and every adapter, instead of `unknown`.
+- **Scaffold.** Pane visibility changes report `panechange` at fractional CSS zoom.
+- **Select.** Navigation and typeahead entered while the listbox loads take effect in order, with pauses still starting a new search. Enter selects once. Escape or moving focus away cancels the pending selection.
+- **Time picker.** Animate the dial hand as it changes angle or ring in the custom element, including after a server-rendered upgrade.
+- **Form control focus during upgrade.** A focused server-rendered checkbox, switch, radio or text field keeps focus and its focus indicator when the element is defined. Moving focus elsewhere takes precedence.
+- **Elements.** Restore focus when tabs, lists, sliders, selects, buttons, and clickable cards upgrade from declarative shadow DOM. Tabs and lists match the same enabled item by its explicit value.
+
+## [3.17.0-next.6] - 2026-11-30
+
+**Theme.** Keeps named form buttons working and aligns floating surfaces and carousel drags in zoomed containers.
+
+### Fixed
+
+- **Form buttons with method names.** Submit and reset buttons still act on their form when a control's name or ID is `requestSubmit` or `reset`.
+- **Shadow root traversal.** Components consistently follow shadow hosts across DOM realms.
+- **Menus, tooltips and carousels.** Use the effective CSS zoom across shadow roots and slots in the computed-style fallback. Menus and tooltips follow their anchors, and carousel drags track the pointer.
+
+## [3.17.0-next.5] - 2026-11-30
+
+**Theme.** Carries every fix of 3.16.16 (listed under that version) and the button group fix for zoomed containers.
+
+### Fixed
+
+- **Button group press widths under CSS zoom.** Standard groups now size pressed buttons in local CSS pixels, keeping labels readable inside zoomed containers.
+- **Markup options and the HTML policy.** With a policy configured through `configureHTML`, a value given where markup is expected that is not a string — an array, an object, a node — is converted to text once and passed through the policy. `null`, `undefined` and the empty string clear the element and do not reach the policy. A `TrustedHTML` recognised by `trustedTypes.isHTML`, and whatever the policy returns, are written as they are. With no policy set, values are written as before.
+
+### Size
+
+The release base measured **968,688 B** packed (**+4,263 B** since v3.17.0-next.4), **5,505,685 B** unpacked, and **1,340 files**.
+
+## [3.17.0-next.4] - 2026-11-29
+
+This preview adds the opt-in scaffold layout, server rendering, and framework adapters.
+
+### Added
+
+- **Scaffold preview.** Use `createScaffold` from `material/components/scaffold` with `material/styles/scaffold`, or use `<m-scaffold>` with its element and stylesheet entries. It arranges bars, rails, and panes in `list-detail`, `supporting-pane`, and `feed` layouts. The frame’s width controls the layout in CSS. Two panes appear from 840 px when there is room for the flexible pane to keep 320 px. The fixed pane is 360 px, or 412 px from 1,200 px. `show(pane)` offers a cancelable pane request, and the scaffold reports pane and size changes. The element builds and changes layouts under `require-trusted-types-for 'script'`. Set the supporting side with `supporting-position` on the element or `supportingPosition` in the factory.
+- **Scaffold server rendering.** Use `renderScaffold` from `material/components/scaffold/server` to serve an inline stylesheet and a declarative shadow root. The element wires the existing tree during upgrade, preserving pane scroll, focused nodes, and typed text.
+- **Fixed tabs on the element.** Set `scrollable="false"` on `<m-tabs>` for a single row of evenly sized tabs. The framework adapters accept `scrollable={false}`. Changing the option preserves the selection. The fixed row has no scroll container.
+
+### Changed
+
+- **Scaffold adapters.** Opt-in entries are available for React, Vue, Solid, and Svelte. Import the scaffold server entry in the server process to render its declarative root. `defaultPane` sets the initial pane. Use the live pane prop for later changes.
+- **Scaffold frame layout.** Add private hooks for a navigation frame to supply the size class, leading padding, and leading region visibility. Pane fit is based on the space inside the scaffold.
+- **Navigation drawer.** Click or tap a section header without a destination to open or close it. The chevron remains the keyboard control. Headers with destinations still navigate or select.
+- **Documentation.** Use “Solid” in the README framework table.
+
+### Fixed
+
+- **Solid forms.** Client-mounted controls now reflect their name and external form target as DOM attributes so the browser includes them in form submission.
+- **Boolean option defaults.** Card ripple, snackbar compact close, tooltip caret, and tab scrollability return their built-in values when the attribute is absent. Clearing the corresponding Vue prop removes the attribute and restores the default.
+- **Search focus.** The expanded search input shows its caret without a rectangular outline. The collapsed bar keeps its keyboard focus ring. In forced colours, an underline marks the focused input in the expanded view.
+- **Search.** Keep the docked view aligned with its bar inside a CSS-zoomed container.
+
+### Scaffold preview limits
+
+The navigation part that switches between a bar and a rail, and the scaffold’s final appearance, are planned for later previews. Scaffold names and options may change before 3.17.0. The scaffold is opt-in. For declarative rendering, use its own server entry. A server-rendered app bar inside an app-owned shadow root also needs the element pre-upgrade stylesheet in that root. When a side region leaves too little room for two panes, the scaffold shows the selected pane.
+
+### Size
+
+The normalized package is 964,426 B packed (+17,246 B since v3.17.0-next.3), 5,478,424 B unpacked, and 1,338 files.
+
+## [3.17.0-next.3] - 2026-11-29
+
+This preview carries the 3.16.14 fixes for card action spacing, connected button-group pressed corners, and dense menu padding.
+
+### Fixed
+
+- **FAB menu.** Opening the list with a pointer focuses the FAB in WebKit. Escape then closes the list and keeps focus on the FAB.
+- **Text field form restoration.** The text field element passed a password’s value to the browser as form-restoration state. In Chromium, navigating Back could refill the field from that state. This affected 3.0.0 through 3.16.14 and previews 3.0.0-next.0, 3.0.0-next.1, 3.17.0-next.1 and 3.17.0-next.2. Version 1.0.4 was unaffected. Firefox and WebKit did not restore the native text control in the same test, so their results were inconclusive. A field that is or was a password now supplies no form-restoration state. Chromium Back no longer refills it from that state. Upgrade to 3.17.0-next.3, or 3.16.15 for stable.
+- **Menu.** A factory menu created with `visible: true` appears beside its opener without moving focus. If the opener is detached, the menu waits for it to connect. Once visible, it participates in the normal menu dismissal and replacement behavior.
+- **Navigation rail.** A modal rail declared with `expanded` opens in the top layer when the element first connects, with native modal focus and Escape dismissal.
+- **Server rendering.** A destination of a server-rendered navigation bar or navigation rail that has focus when the elements are defined keeps it, with its focus ring, and a scrolled rail stays where it was. Defining an element builds its component again, so the focused control used to be replaced and focus fell to the page. The destination is found again by its own value, never by position; when anything else has taken focus in between, focus is left alone. Other elements, and text typed or boxes checked before the script arrives, are not covered by this change. A menu that is already open and anchored to a control inside an element that is then defined still closes.
+
+## [3.17.0-next.2] - 2026-11-29
+
+This preview lowers carousel scroll allocations, adds element-targeted app bar scrolling, and offers an opt-in switch for the 3.16 appearance.
+
+### Added
+
+- **`ripple` on a card, and `no-ripple` on `<m-card>`.** `createCard({ clickable: true, ripple: false })` and `<m-card clickable no-ripple>` keep a clickable card's static pressed state layer, with no wave. The option has no effect on a card that is not clickable.
+- **`carousel.addSlides(slides, index?)`.** Adds several slides to a carousel with one relabelling and one layout, where `addSlide` does both for each slide. Without an index the slides go at the end; with one, they are inserted there in order.
+- **`removeIcon()` on the icon manager `withIcon` builds.** The manager a component gets from `withIcon` can remove its icon element. The next `setIcon` builds it again with the configured size and position classes, at the configured position. The type is `RemovableIconManager`. `IconManager` keeps its three methods, so a manager written against it still compiles.
+- **Compatibility.** Import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on a page or section. The switch restores wider app bar insets and 40 dp controls, static presses on clickable cards, bold selected drawer labels, 12 dp drawer section indents and height-and-fade motion, segmented list row spacing and surface tone, expressive select popups, compact snackbar close targets, centered split-button chevrons, transparent tabs and their earlier label line height, the time picker’s default spatial spring, and tooltip carets with the previous gap. Explicit component options take precedence. **Limit.** A drawer section header stays a label with a separate chevron button: the former header click, hover and tab stop are not restored. An app that needs the original section interaction keeps `material@3.16.13`.
+- **`scrollTarget` on `createAppBar()`.** The bar follows the scrolling of an element in place of the window's, as `<m-app-bar scroll-target>` does: its scrolled state, the compression of a medium or large bar and `scrollThreshold` read that element's `scrollTop`. The option takes the element, which is followed wherever it is, a shadow tree included; or a selector (`"#list"`), which names the first element that matches it in the bar's document, read when the bar is created and on every scroll: it finds an element rendered after the bar and one that replaces the first. With `scrollable: false` the option is ignored. `createTopAppBar()`, the deprecated name of the same factory, takes it too.
+
+### Changed
+
+- **App bar.** Small edge icon buttons are 48 dp with a 4 dp edge inset. Medium and large titles start 16 dp from the leading edge. Migration: Set `insetLayout: "wide"` on the app bar factory or `inset-layout="wide"` on the element to keep the 3.16 insets and 40 dp controls.
+- **A clickable card ripples.** A card created with `clickable: true` (or `<m-card clickable>`) now shows its press as a ripple: a wave from the pointer in the card's content colour at 0.10, the pressed state Material describes and Compose draws for a clickable card. The card was documented as "a button … with the ripple" and composed one, but never switched it on, so a press showed the static 0.10 state layer instead. To keep that look, pass `ripple: false` (or `no-ripple` on the element). A press on a child action of a card with `promoteChildActions`, and any press on a disabled card, starts no card wave.
+- **Carousel scrolling allocates far less.** Each scroll event built a placement object and a keyline for every slide, a text key for every slide, and rewrote four styles of a slide when any of them changed. A scroll now places slides into one reused object, compares what a slide was told as numbers, and writes only the style whose value changed. On a carousel of 30 slides a scroll event allocates about 3.8 KB where it allocated about 14.4 KB. What remains is the style text of the slides that move. The layout is unchanged: the same positions, sizes and fades, in every variant and both directions. One thing differs for a page that writes its own values over the styles the carousel sets on a slide: they are put right when the slide comes back into view, and a write stays until the slide returns to view or the carousel is laid out again, for example on a resize, where each scroll event that moved the slide used to correct it.
+- **Dialog.** The `large` size is deprecated and is planned for removal in 4.0. Migration: Use `medium` for a basic dialog with the same 560 px width cap.
+- **Navigation drawer.** Set `--mtrl-drawer-section-child-indent` to indent children under a section title without an icon. A 12 px indent matches the Material 3 website, and the default keeps children aligned with top-level rows.
+- **Input chips.** Use `selectable: false` or `selectable="false"` to keep the chip’s action and removal button without toggling a selection.
+- **Lists.** A segmented list's rows have 10 dp of their own top and bottom space whatever their lines, where a one- and two-line row took 8 dp and a three-line row 12 dp. A list that keeps the earlier space sets `rowSpacing: 'lines'` on the factory or `row-spacing="lines"` on `<m-list>`.
+- **Lists.** A segmented list's unselected rows paint surface, as `md.comp.list.list-item.segmented.container.color` and `ItemSegmentedContainerColor` name, where they painted surface-container. A list that keeps the earlier tone sets `tone: 'surface-container'` on the factory or `tone="surface-container"` on `<m-list>`. The rows' custom property still overrides both.
+- **Navigation drawer.** Selected destination labels use the LabelLarge weight of 500. Migration: Set `--mtrl-drawer-selected-label-weight: 700` to restore bold selected labels.
+- **Select popup surface.** Filled and outlined selects now use SurfaceContainer with 4 dp corners. Set `popupSurface: "expressive"` or `popup-surface="expressive"` to keep the previous SurfaceContainerLow surface with 16 dp corners.
+- **Snackbar close target and insets.** The default close target is 48 dp with 12 dp on either side of its 24 dp glyph. Use `compactClose: true` or the `compact-close` attribute for the previous 40 dp target.
+- **Split button.** The closed chevron uses the Material 3 optical offset at each size and mirrors it in RTL. Migration: Set `chevronAlignment: "center"` on the split button factory or `chevron-alignment="center"` on the element to keep the 3.16 alignment.
+- **Tabs.** Primary and secondary tabs use Surface for the container and the TitleSmall label line height. Migration: Set `--mtrl-tabs-container-color: transparent` and `--mtrl-tabs-label-line-height: 1.2` on the tab group to keep the previous appearance.
+- Use the fast spatial spring for the time picker dial. Set `dialSpring: "default-spatial"` or `dial-spring="default-spatial"` to keep the previous motion.
+- **Align tooltip caret and spacing defaults.** Tooltips default to a 4 dp gap without a caret. Set `caret: true` or add the `caret` attribute to use the 16 × 8 dp caret with an 8 dp surface gap.
+
+### Fixed
+
+- **Button icon after a removal.** `button.setIcon('')` followed by `setIcon(svg)` brings the icon back as it was created: it lost its base class, its size class and its position class and was put back first whatever its position, and on a button created without an icon `getIcon()` kept returning the first icon after a replacement. `button.icon.setIcon()` after a removal wrote to an element that was no longer in the button; both entry points now act on the same element, and an empty string removes the icon through either. The core icon manager gains `removeIcon()`; its `setIcon('')` still changes nothing, so the FAB, the extended FAB and the icon button behave as before.
+- **Carousel configuration.** `CarouselConfig` now carries the base options every component takes (`parent`, `id`, `style`, `data`, `tabIndex`, the ARIA options; `class` stays a string): they already reached the root at runtime and were hidden from TypeScript. `setComponentDefaults("carousel", …)` is typed. `carousel.addClass("")` and `carousel.addClass("a b")` no longer throw. The accessible name is written once, and the example in the documentation reads the `change` payload's `value`.
+- **Carousel slides added and removed.** Adding a slide to a mounted carousel no longer removes and recreates the snap point of every slide: the carousel keeps the ones it has and adds one. Removing the last slide no longer leaves a snap point and the track's length behind. `addSlides(slides, index?)` adds several slides with one relabelling and one layout, where `addSlide` does both for each slide.
+
+### Size
+The normalized preview measurement was **944,252 B** packed (**+14,620 B** since v3.17.0-next.1),
+**5,388,836 B** unpacked and **1,313 files**.
+The root JavaScript bundle was **140,234 B** gzip.
+
+## [3.17.0-next.1] - 2026-11-28
+
+The navigation drawer preview adds selectable sections and a dedicated chevron control for expanding and collapsing them.
+
+### Changed
+
+- **Navigation drawer.** A section header is now a label, and its chevron is a round icon button as tall as the row, ending on the active indicator's end, with its own state layer, focus ring, ripple, a touch target at least 48 dp wide and its own tab stop. Only the chevron opens and closes the section: the header takes no hover layer or tab stop. A collapsed section that holds the active destination carries the active indicator on its header. A section with `selectable: true` or an `href` (the `selectable` or `href` attribute on a parent item) is a destination of its own, with its chevron beside it. Sections open and close with the menu's scale reveal, retuned with `--mtrl-drawer-section-motion-duration`, `--mtrl-drawer-section-motion-easing` and `--mtrl-drawer-section-reveal-scale`, and rows under a header without an icon line up with the top-level rows.
+
+### Size
+
+The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
+**5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
+
+## [3.16.17] - 2026-11-30
+
+**Theme.** Keeps search, button groups and named form buttons working, and aligns zoomed search views.
+
+### Fixed
+
+- **Button group press widths under CSS zoom.** Standard groups now size pressed buttons in local CSS pixels, keeping labels readable inside zoomed containers.
+- **Form buttons with method names.** Submit and reset buttons still act on their form when a control's name or ID is `requestSubmit` or `reset`.
+- **Search focus.** The expanded search input shows its caret without a rectangular outline. The collapsed bar keeps its keyboard focus ring. In forced colours, an underline marks the focused input in the expanded view.
+- **Search.** Keep the docked view aligned with its bar inside a CSS-zoomed container.
+- **Shadow root traversal.** Components consistently follow shadow hosts across DOM realms.
+- **Menus, tooltips and carousels.** Use the effective CSS zoom across shadow roots and slots in the computed-style fallback. Menus and tooltips follow their anchors, and carousel drags track the pointer.
+
+## [3.16.16] - 2026-11-30
+
+**Theme.** Preserves form edits and submissions, restores visible edges in forced colours, and corrects component layout.
+
+### Fixed
+
+- **Solid forms.** Since material 3.0.0, named controls mounted by the Solid adapter could be left out of `FormData`. Controls outside their form could also lose their form association. The adapter now reflects both values as DOM attributes. On older versions, use a spread such as `<Switch {...{ "attr:name": "notifications" }} label="Notifications" />`. Pass `"attr:form": "preferences"` the same way for an external form target.
+- **HTML policy for markup values.** Factories now convert arrays, objects, and nodes used as markup to text once and pass that text through the policy set with `configureHTML`. `null`, `undefined`, and the empty string clear the markup. In 3.0.0 to 3.16.15 such a value was written without the policy. Apps that set configureHTML and pass values they have not checked to the factories from plain JavaScript should update; until then, check that the value is a string. Elements, adapter attributes and renderElement were not affected.
+- **Checked state at upgrade.** Server-rendered checkboxes, switches and radio groups keep changes made before their element code loads.
+- **Text at upgrade.** Server-rendered text fields keep eligible pre-upgrade edits, selection ranges and textarea scroll. A field that keeps an edit still submits its live value and supplies no browser form-restoration state for the rest of that element's life.
+- **Toolbar.** Collapsed docked toolbars hide button labels in Firefox and Safari, including in a slotted shadow root. The buttons keep their accessible names and 48 px minimum targets. In Chromium, an expanded inner toolbar keeps its labels when the outer toolbar collapses.
+- **Forced colours.** Modal sheets, floating pickers, search bars and docked results, tooltips, FAB list controls, and elevated and filled cards keep a visible edge when the system suppresses shadows.
+- **Navigation drawer.** The headline and section label keep their height when destinations overflow. The drawer scrolls to reach the destinations.
+- **Card actions.** Stacked factory actions keep 16 px inline insets and 8 px gaps. Wrapped rows keep that inset on each line and an 8 px gap between lines. A single RTL action now has the same 16 px start inset, or the same centered insets, as in LTR.
+- **Fixed tabs.** A fixed row divides the available width evenly, so five tabs in 320 px are each 64 px and all remain reachable. Scrollable rows retain the 90 dp minimum.
+- **Autocomplete preference.** A text field with `autocomplete="off"` supplies no browser form-restoration state. It keeps eligible pre-upgrade edits and continues to submit its live value.
+- **Form controls on reconnect.** Edited values and checked states survive detaching and reconnecting after a microtask, including values set through properties. Password fields keep their live values with empty browser form-restoration state.
+
+### Size
+
+The release base measured **936,797 B** packed (**+4,059 B** since v3.16.15), **5,341,227 B** unpacked, and **1,308 files**.
+
+## [3.16.15] - 2026-11-29
+
+### Fixed
+
+- **FAB menu.** Opening the list with a pointer focuses the FAB in WebKit. Escape then closes the list and keeps focus on the FAB.
+- **Text field form restoration.** The text field element passed a password’s value to the browser as form-restoration state. In Chromium, navigating Back could refill the field from that state. This affected 3.0.0 through 3.16.14 and previews 3.0.0-next.0, 3.0.0-next.1, 3.17.0-next.1 and 3.17.0-next.2. Version 1.0.4 was unaffected. Firefox and WebKit did not restore the native text control in the same test, so their results were inconclusive. A field that is or was a password now supplies no form-restoration state. Chromium Back no longer refills it from that state. Upgrade to 3.16.15.
+- **Menu.** A factory menu created with `visible: true` appears beside its opener without moving focus. If the opener is detached, the menu waits for it to connect. Once visible, it participates in the normal menu dismissal and replacement behavior.
+- **Navigation rail.** A modal rail declared with `expanded` opens in the top layer when the element first connects, with native modal focus and Escape dismissal.
+- **Server rendering.** A destination of a server-rendered navigation bar or navigation rail that has focus when the elements are defined keeps it, with its focus ring, and a scrolled rail stays where it was. Defining an element builds its component again, so the focused control used to be replaced and focus fell to the page. The destination is found again by its own value, never by position; when anything else has taken focus in between, focus is left alone. Other elements, and text typed or boxes checked before the script arrives, are not covered by this change. A menu that is already open and anchored to a control inside an element that is then defined still closes.
+
+## [3.16.14] - 2026-11-29
+
+Restores spacing between card actions, corrects pressed corners in connected button groups, and preserves inline padding in dense menus.
+
+### Fixed
+
+- **Card actions spacing.** Two actions in `<m-card>`'s actions slot had no gap: the row spaced its children with margins, and the slot, `display: contents`, took the margins and passed nothing on. A row whose only child is a slot now carries the spacing itself — an 8 dp column gap and 16 dp inline padding, the card's own left/right padding (m3.material.io/components/cards/specs, "Measurements") — so the element and the framework wrappers' `display: contents` span match the factory's 8 dp between actions and 16 dp to the edge. The factory's own rules and geometry are unchanged. An app that added its own margin to slotted actions now gets that margin in addition to the row's 8 dp gap.
+- **Button groups.** A connected group's pressed inner corner follows its size: 4dp at extra-small, small and medium, 12dp at large and 16dp at extra-large (https://m3.material.io/components/button-groups/specs, read 2026-11-29).
+- **Dense menu padding.** A dense vertical menu keeps the 4 dp inline container padding it shares with the vertical menu, so its items and labels sit 4 dp further in (label 12 to 16 dp), and the dense menu's ending padding is logical: in RTL the item leads with 12 dp instead of 32 dp and the trailing 32 dp (36 dp on a submenu item) moves to the ending side, so the label stays clear of the submenu arrow. Dense grouped and baseline dense do not move in LTR; in RTL their labels go from 36 dp to 16 dp and from 32 dp to 12 dp. The default vertical menu does not move. Density on the web reduces the top and bottom padding only (m3.material.io/components/menus/guidelines, "Density").
+
+### Size
+
+The normalized release measurement was **930,357 B** packed (**+442 B** since v3.16.13),
+**5,306,038 B** unpacked and **1,304 files**.
+The root JavaScript bundle was **138,515 B** gzip.
+
+## [3.16.13] - 2026-11-29
+
+Fixes the 3.16.12 component-mounting regression, improves carousel and ripple performance, and corrects component layout and interaction.
+
+### Changed
+
+- **Carousel scrolling and dragging.** A scroll event reads the carousel's computed direction once, before it writes anything: it read it again after writing each slide's styles, which forced a style recalculation on every scroll event. A drag reads the page zoom where it starts, not on every move.
+- **Ripple at creation.** Creating many components with a ripple (buttons, icon buttons, FABs, chips and the others) under a connected parent no longer forces a style recalculation for each one. The ripple checks whether its element is `static`, to make it `relative`; that read happened inside each creation, between two writes. The elements created in one task are now checked together at its end, before the first paint, every read before any write. The layout is unchanged, and an element moved to another parent in the task that created it is now checked where it ends up. The ripple's look, its options and `withRipple()` are unchanged.
+
+### Fixed
+
+- **Bottom sheet.** Sheets without a drag handle give the headline or first content 24 px of space below the top edge.
+- **Button, after `destroy()` and between overlapping calls.** A destroyed toggle button no longer toggles when its retained element is clicked. `setLoading(true, text)` followed at once by `setLoading(false)` leaves the button enabled, without the indicator and with its original text: the first call used to finish after the second and leave the indicator and the loading text on an enabled button. `showProgress()` followed at once by `hideProgress()` shows nothing, and an indicator that finishes loading after `destroy()` is disposed of and no longer attaches to the destroyed button. `setLoading` and `hideProgress` called after `destroy()` change nothing on the retained element, and `destroy()` takes the progress class off it. The loading text now appears when `setLoading` is called, not once the indicator has loaded.
+- **Buttons.** Small buttons and their groups reach a visible height of 28 px at density −3 and keep a 48 px hit target. A small square toggle uses the 12 dp CornerMedium token when selected.
+- **Card.** A static card exposes an article role when its headline or ARIA label gives it a name.
+- **Carousel keys inside a control.** A text input, a textarea, editable content, a select, a range input, a radio button or a media player with controls inside a slide keeps the arrow keys, Home and End: the carousel took them for navigation, cancelled the event and selected another slide, so the caret or the value did not move. A key that a control in the slide has already handled and cancelled is left alone too. A control inside another element's open shadow tree is recognised; one inside a closed shadow tree is not, because the carousel sees its host only. Navigation from the slide itself, and from a button or a checkbox inside it, is unchanged.
+- **Chips.** The full 48 px remove and trailing-action targets work in right-to-left layouts in Safari.
+- **`debounce` and `throttle` (`material/core/utils`).** `debounce` now waits for a quiet interval after the last call of a burst: it fired one `wait` after the first call, so two calls 80 ms apart with a 100 ms wait ran the callback at 100 ms where the documented behaviour is 180 ms, and a steady burst fired again and again. `maxWait` now bounds a burst as documented. The trailing call of `throttle` carries the arguments of the last call in its window, not of the call that started the timer. `leading`, `cancel` and the signatures are unchanged.
+- **Dialog.** Full-screen dialogs fill compact windows and use OnSurface for the close icon.
+- **Dialog.** The size documentation gives the 360 px cap for `small` and the 560 px cap for `medium` and `large`.
+- **Direction tracking.** Fixes a regression introduced in 3.16.12. A page with certain named forms, images or embeds could throw when creating a component before attaching it or mounting it in a shadow tree. Direction tracking keeps its state separate from the page’s named elements, which also fixes an older bug where such an element could prevent components from following changes to `dir`.
+- **Lists.** A list fills the width it is given: inside a flex row it used to lay out at its content width (135 px of a 360 px host), and it now takes the row's width, standard and segmented alike. Block hosts are unchanged.
+- **Navigation bar.** The selected horizontal label uses OnSecondaryContainer, matching its icon inside the active indicator.
+- **Navigation drawer.** The standard drawer’s selected pill has its full 336 px width and keeps the sheet’s edge border.
+- **Navigation rail.** The expanded modal rail uses CornerLarge on all four corners.
+- **`withPosition` (`material/core/compose`).** `setPosition()` now replaces the position: it removed the class of the first position on every call and `getPosition()` always returned that first position, so setting top, then left, then right left both `--left` and `--right` on the element. A position given as an enum key (`"END"`) is read by `setPosition()` as it is at creation.
+- **Linear progress buffer.** The buffer was painted in the primary-container role over a secondary-container track, and the two roles sit at the same lightness: the band measured 1.00:1 in light and dark and could not be seen. It now reads as the on-surface role at 17% over the track, and holds the 3:1 floor from the active indicator in all six theme/scheme combinations — 3.56:1 baseline light, 3.59:1 baseline dark, 3.04:1 sunset light (the floor), 3.68:1 sunset dark, 10.24:1 monochrome light, 6.19:1 monochrome dark — and at least 1.38:1 from the track. The 4 dp gap, the stop indicator, the flat and the wavy shapes keep their geometry, and the buffer stays a straight bar in the wavy shape.
+- **Select option sizing and field colours.** Inline and top-layer options share the 48 dp minimum. The focused arrow uses OnSurfaceVariant, or Error for an invalid field, and the outlined label keeps OnSurfaceVariant on hover.
+- **Side sheet headline colour.** Standard and modal side sheet headlines use OnSurfaceVariant in light and dark.
+- **Split button.** An explicitly denser layout reduces the visible height while keeping the 48 dp hit target. The extra-small and small controls now accept hits equally far above and below their centre.
+- **Disabled switch track colour.** The disabled unselected track uses SurfaceContainerHighest at 0.12 opacity.
+- **Theme changes after a back/forward restore.** `onThemeChange` keeps working on a page restored from the back/forward cache: a `pagehide` listener disconnected the theme observer and dropped every callback, so a restored page no longer repainted its canvases (progress, loading indicator) on a theme change. That listener was registered when `material/core/utils` was imported; importing the module now does nothing. The `onThemeChange` option of `getThemeColor` is deprecated, because the subscription it makes cannot be removed: call `onThemeChange(callback)` and keep the function it returns. The option still works.
+- **Time picker.** Dial options announce the hour or minute using Material Design’s names. The AM/PM focus ring draws outside the focused option.
+- **Show one tooltip at a time.** A newly shown tooltip replaces the previous tooltip immediately, including when focus stays on one trigger while the pointer enters another.
+- **Tooltip placement under CSS zoom.** Tooltips follow the zoom of their anchor and keep the documented gap above and below it.
+
+### Documentation, build and checks
+
+- **Release verification.** Recompute published stylesheet payload pins from a local build. [#568](https://github.com/floor/material/pull/568)
+- **CI.** Run a fast tier for pull requests and retain full checks for merges. [#601](https://github.com/floor/material/pull/601)
+- **Contributor documentation.** Explain how to contribute and where to find project rules. [#494](https://github.com/floor/material/pull/494)
+- **Bottom sheet check.** Wait for the sheet to reach its settled position before dragging. [#579](https://github.com/floor/material/pull/579)
+- **Compact dialog check.** Wait for placement to settle before checking its geometry. [#595](https://github.com/floor/material/pull/595)
+- **Local checks.** Improve WebKit test compatibility and handle inline code in README sentence checks. [#594](https://github.com/floor/material/pull/594)
+
+### Size
+
+The normalized release measurement was **929,915 B** packed (**+2,991 B** since v3.16.12),
+**5,303,982 B** unpacked and **1,304 files**.
+The root JavaScript bundle was **138,470 B** gzip.
+
+## [3.16.12] - 2026-11-28
+
+Direction tracking now limits DOM reads to affected component trees and releases destroyed component roots.
+
+### Fixed
+
+- **Direction tracking.** A DOM change anywhere in the page no longer makes every mounted component read its direction again: the library reads the components in what was inserted or moved, and those under a `dir` attribute that changed. A component that was created and destroyed without being mounted, or mounted and destroyed within one task, stayed tracked for the life of the page, which was a leak; destroying a component now stops following its element, and that element no longer receives `mtrl-rtl` afterwards. The `mtrl-rtl` and `mtrl-ltr` classes are set as before.
+
+### Size
+
+The normalized release measurement was **926,924 B** packed (**+1,000 B** since v3.16.11),
+**5,284,448 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,567 B** gzip.
+
+## [3.16.11] - 2026-11-28
+
+Carousel layout and snap fixes, reliable menu keyboard focus, and corrected list and navigation geometry.
+
+### Fixed
+
+- **Carousels.** The container has 8dp of padding at the top and bottom on every layout except full-screen, and the small item beside an opening hero stays at least 40dp (m3.material.io/components/carousel/specs, read 2026-11-27).
+- **Carousels.** Advancing through a wide multi-browse carousel keeps the final group in view and reports each selected slide in order.
+- **List inset dividers** leave 16 px at both ends, matching the Compose list tokens.
+- **Lists.** A selected or disabled row paints only its own content: a standard list, a listbox or a segmented list nested in the row keeps its own unselected icon, text, radio and action-layer colours, and a disabled parent does not fade it (m3.material.io/components/lists/specs, read 2026-11-27).
+- **Menu keyboard focus** reaches the first item even when a delayed render interrupts opening.
+- **Navigation drawer.** The section divider has 16 dp above it and 28 dp side insets in both the standard and the modal drawer; the standard sheet's edge border no longer counts into the inset (m3.material.io/components/navigation-drawer/specs, read 2026-11-27).
+- **Expanded modal navigation rail.** Destinations respond to clicks across the full width of the rail and keep their inset indicators.
+
+### Size
+
+The normalized release measurement was **925,924 B** packed (**+1,303 B** since v3.16.10),
+**5,280,537 B** unpacked and **1,304 files**. The root JavaScript bundle was **136,972 B** gzip.
+
+## [3.16.10] - 2026-11-27
+
+Faster slider bubble exit, tooltip hide delay, and menu and list values matched to the spec
+
+### Fixed
+
+- **Lists.** The space between a list item's slots is 12 dp, segmented icons are 20 dp, a segmented trailing icon is on-surface, and a selected icon turns on-surface while hovered, focused, or pressed.
+- **Menu drifts against the M3 specs.** A vibrant menu's leading icon is Tertiary as the item is hovered, focused or pressed, while the rest state keeps the vibrant mapping's on-tertiary-container; a disabled item takes no hover colour, and a selected item keeps its selection colours. A baseline menu item's end padding is 12dp on every item, in both directions: the selected check and the submenu arrow sit in that padding and the content row reserves their room once (18dp check + 10dp, 24dp arrow + 12dp), so a label, a supporting line or a shortcut beside it stays clear and keeps main's width. The vertical menu keeps its own padding and marks (m3.material.io/components/menus/specs, read 2026-11-27: left/right padding 12dp, with-icon too, padding between elements 12dp, icons 24dp).
+- **Slider value indicator.** The pill stays visible while it shrinks and drops in 200 ms after release. It takes 250 ms to appear.
+- **A plain tooltip stays up for 1.5 seconds after the pointer leaves its trigger.**
+
+### Size
+
+Release CI measured **924,649 B** packed (**+466 B** since 3.16.9), **5,271,995 B**
+unpacked and **1,304 files**. The root JavaScript bundle measured **136,598 B** gzip,
+and the every-component scenario measured **133,580 B** gzip.
+[Release CI run 46038719613](https://github.com/floor/material/actions/runs/46038719613/job/140641176204)
+
+## [3.16.9] - 2026-11-27
+
+Slider value indicator, text field label and notch geometry, and coverage of the Compose tokens.
+
+### Fixed
+
+- **A radio with the press ripple turned off keeps its keyboard focus ring and its focus layer.**
+- **The select's trailing arrow inherits its colour from the icon span, so WebKit no longer eases that colour a second time, and the open rotation still animates.**
+- **Slider value indicator.** The whole pill grows and rises from above the handle, then shrinks and returns along the same path when dismissed.
+- **Slider value indicator.** The pill stays visible as it shrinks and drops back toward the handle after release.
+- **Slider value indicator.** The value appears directly above its handle without sliding into place, and stays visible over an adjacent slider's handle when they overlap.
+- **Filled text field labels float to an 8 dp top inset. Outlined text field notches leave 4 dp on each side, including when the label has a fractional width.**
+- **Extended FAB and tooltip defaults.** Options set to `undefined` now use a defined component-wide default or fall back to the built-in value. This keeps the extended FAB's default variant and width classes and gives tooltips the same variant as when the option is omitted.
+
+### Size
+
+Release CI measured **924,184 B** packed (**+665 B** since 3.16.8), **5,265,261 B**
+unpacked and **1,304 files**. The root JavaScript bundle measured **136,601 B** gzip,
+and the every-component scenario measured **133,579 B** gzip.
+[Release CI run 46015808859](https://github.com/floor/material/actions/runs/46015808859/job/140563277407)
+
+## [3.16.8] - 2026-11-27
+
+Search bars leave 16 px at the end when they have no trailing action, and cards use the correct focus elevation and state-layer opacities.
+
+### Fixed
+
+- **Search bar spacing.** With no trailing action, the browser measured 8 px between the text area and the bar’s end when the clear button was disabled, and 56 px when the default clear button was hidden. Both cases now leave 16 px in contained and divided bars, in left-to-right and right-to-left layouts ([#495](https://github.com/floor/material/pull/495)).
+- **Card focus, hover and drag.** In Chromium and WebKit, focused filled and outlined cards measured elevation Level 1 and now stay at Level 0. Elevated cards still focus at Level 1. The elevated card’s hover layer went from 0% to 8% opacity, and all three variants’ drag layers went from 0% to 16% ([#497](https://github.com/floor/material/pull/497)).
+
+The conformance matrix in the repository compares [Material Design 3](https://m3.material.io/) with Compose Material 3 1.5.0 and verifies colour, type, shape and elevation roles across three themes ([#496](https://github.com/floor/material/pull/496), [#501](https://github.com/floor/material/pull/501), [#502](https://github.com/floor/material/pull/502)). CI skips browser jobs for changes outside their scope ([#499](https://github.com/floor/material/pull/499)), and browser checks use a shared, tested helper to wait for animations and scrolling to settle ([#503](https://github.com/floor/material/pull/503), [#505](https://github.com/floor/material/pull/505), [#506](https://github.com/floor/material/pull/506)).
+
+The release PR’s package job measured **923,516 B** compressed,
+**5,264,682 B** unpacked and **1,303 files**, with **136,267 B** of
+gzip-compressed root JavaScript and **133,251 B** for the every-component
+scenario. The compressed package grew by **339 B** from 3.16.7
+([run 45938273038](https://github.com/floor/material/actions/runs/45938273038/job/140306764571)).
+
+## [3.16.7] - 2026-11-26
+
+Menus and selects keep their items in view, hidden bottom app bars stay out of the Tab order, and keyboard focus is clearer across the library.
+
+### Fixed
+
+- **Select when the popup flips above the field.** The selected option was scrolled before the menu settled. In Chromium and WebKit, the second option landed at y −197–−153, above a popup spanning y 215–495. The select now scrolls using the option’s layout position, putting it at y 265–309 inside the same popup for both filled and outlined fields ([#485](https://github.com/floor/material/pull/485)).
+- **Hidden bottom app bar.** At 300 px of page scroll, Tab from the preceding control used to focus the first off-screen action. The bar now makes its actions inert while hidden, so Tab reaches the following control. At scroll 0, the actions are reachable again ([#489](https://github.com/floor/material/pull/489)).
+- **Hidden toolbar-based bottom app bar.** At 41 px of scroll, Tab used to enter the hidden opt-in bar. With the fix, scrolling from 30 to 41 to 20 px sends Tab to the bar action, then the following control, then back to the bar action from the same starting control ([#491](https://github.com/floor/material/pull/491)).
+- **Keyboard focus rings.** The browser inventory found 41 rows with differing ring styles across light and dark themes. All 41 now draw a 3 dp Secondary ring at the control’s prescribed offset. The expanded Search input and the trailing avatar also gain a ring ([#490](https://github.com/floor/material/pull/490)).
+- **Menus in scrolling or positioned containers.** A scrolling container could clip 125 px of the menu, and opening it could move an ancestor’s scroll position from 120 to 40 px. In a positioned host, the menu could land 371 px off at 0.5 zoom. The menu now uses the space visible through the container and aligns with its opener even under zoom. The ancestor stays at 120 px in the same check, and End reveals the whole last item by scrolling the menu’s own list, including at 0.7 zoom ([#487](https://github.com/floor/material/pull/487), including [#472](https://github.com/floor/material/pull/472)).
+- **Search avatar button.** Inside `<m-search>`, a clickable avatar had a 2 px outset border, a grey fill and browser padding. It now rests transparent with zero border and padding. In both render paths it uses the trailing buttons’ 8% hover and 10% focus and press layers, plus a 3 px Secondary keyboard focus ring set 2 px outside the button ([#492](https://github.com/floor/material/pull/492)).
+
+The push-to-main package job measured **923,177 B** compressed,
+**5,258,247 B** unpacked and **1,303 files**, with **136,267 B** of
+gzip-compressed root JavaScript and **133,251 B** for the every-component
+scenario. The compressed package grew by **1,346 B** (about 1.3 KB) from
+3.16.6 ([run 45866092028](https://github.com/floor/material/actions/runs/45866092028/job/140069674394)).
+
+## [3.16.6] - 2026-11-26
+
+Menus, selects and carousel drags follow the page zoom, time pickers with seconds fit their fields, icon buttons keep their round shape, and tall dialogs scroll within small windows.
+
+### Fixed
+
+- **Carousel drag in a zoomed document.** A pointer delta is in zoomed viewport pixels while the scroller's position is in the element's own, so under a CSS `zoom` the strip moved the drag times the zoom — a 120 px drag moved 92 px at 0.7 and 66 at 0.5 (md3.io, 2026-11-25). The drag now divides its delta by the effective zoom (`currentCSSZoom`, or the computed zoom product where the engine lacks it), so a drag follows the pointer at any zoom.
+- **Menu and select in a zoomed document.** `zoom` scales the used values, so `getBoundingClientRect()` reports zoomed viewport pixels while `style.left/top/width` inside the zoomed subtree are local pixels. A menu copied its opener's rect straight into those styles, so under `zoom` it landed at the zoom times its offset — at 0.5 it opened at half its anchor's coordinates, over the field, and a select's listbox was half its field's width (md3.io, 2026-11-25). Both are placed and sized through the element's effective zoom now (`rect.width / offsetWidth`), so a menu keeps its opener's edge and its gap at 1, 0.7 and 0.5 and a listbox is always its field's width.
+- **Time picker with seconds.** M3's dialog width, 328 px, is what an hh:mm row needs; the seconds field is our extension and its row is wider — 388 px at 12h and 356 at 24h — so the content overflowed and the hour, or the AM/PM column, was clipped. A dialog holding seconds now takes the row's width (440 px, capped by the viewport), while the hours-and-minutes dialog keeps its M3 width exactly: 280 px for the 24h input, 304 px for the 24h dial, 328 px for 12h.
+- **Icon button resting shape.** An options object with `shape: undefined` dropped the default round shape and left every size with a 20 px radius. The button now resolves the shape after merging its options, so each size keeps its round radius and its selected and pressed shape changes ([#476](https://github.com/floor/material/pull/476)).
+- **A dialog taller than a small window.** Bottom alignment could push a tall dialog's headline and the start of its content above the window, where scrolling could never reach them. The dialog now fits within the window, with its content scrolling between the header and actions. A dialog that fits still sits at the bottom ([#478](https://github.com/floor/material/pull/478)).
+
+The push-to-main package job measured **921,831 B** compressed,
+**5,251,059 B** unpacked and **1,303 files**, with **135,579 B** of
+gzip-compressed root JavaScript and **132,494 B** for the every-component
+scenario ([run 45820063921](https://github.com/floor/material/actions/runs/45820063921/job/139910426458)).
+
 ## [3.16.5] - 2026-11-25
 
 A carousel drag after a click settles at the release position, and uncontained carousels stop at the end of their content.
@@ -7443,7 +7849,27 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.16.5...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.8...HEAD
+[3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8
+[3.17.0-next.7]: https://github.com/floor/material/compare/v3.17.0-next.6...v3.17.0-next.7
+[3.17.0-next.6]: https://github.com/floor/material/compare/v3.17.0-next.5...v3.17.0-next.6
+[3.17.0-next.5]: https://github.com/floor/material/compare/v3.17.0-next.4...v3.17.0-next.5
+[3.17.0-next.4]: https://github.com/floor/material/compare/v3.17.0-next.3...v3.17.0-next.4
+[3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
+[3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
+[3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
+[3.16.17]: https://github.com/floor/material/compare/v3.16.16...v3.16.17
+[3.16.16]: https://github.com/floor/material/compare/v3.16.15...v3.16.16
+[3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
+[3.16.14]: https://github.com/floor/material/compare/v3.16.13...v3.16.14
+[3.16.13]: https://github.com/floor/material/compare/v3.16.12...v3.16.13
+[3.16.12]: https://github.com/floor/material/compare/v3.16.11...v3.16.12
+[3.16.11]: https://github.com/floor/material/compare/v3.16.10...v3.16.11
+[3.16.10]: https://github.com/floor/material/compare/v3.16.9...v3.16.10
+[3.16.9]: https://github.com/floor/material/compare/v3.16.8...v3.16.9
+[3.16.8]: https://github.com/floor/material/compare/v3.16.7...v3.16.8
+[3.16.7]: https://github.com/floor/material/compare/v3.16.6...v3.16.7
+[3.16.6]: https://github.com/floor/material/compare/v3.16.5...v3.16.6
 [3.16.5]: https://github.com/floor/material/compare/v3.16.4...v3.16.5
 [3.16.4]: https://github.com/floor/material/compare/v3.16.3...v3.16.4
 [3.16.3]: https://github.com/floor/material/compare/v3.16.2...v3.16.3

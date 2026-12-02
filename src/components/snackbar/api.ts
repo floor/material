@@ -1,4 +1,5 @@
 // src/components/snackbar/api.ts
+import { compat } from "../../compat/hooks";
 import {
   BaseComponent,
   SnackbarComponent,
@@ -57,6 +58,7 @@ export const withAPI =
     /** Takes the element off the page, or out of the top layer back to its place */
     const takeOff = (): void => {
       if (!topLayer) {
+        compat?.clear(element);
         element.remove();
         return;
       }
@@ -183,6 +185,7 @@ export const withAPI =
         restore ??= placeInLayer(element, showOnTop);
         showOnTop();
       } else {
+        compat?.carry(element);
         element.ownerDocument.body.appendChild(element);
       }
       layout();

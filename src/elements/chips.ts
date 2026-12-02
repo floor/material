@@ -3,12 +3,14 @@
  * `<m-chips>` with `<m-chip>` children: the chip set.
  *
  * Each `<m-chip>` declares one chip (`variant`, `value`, `icon`,
- * `trailing-icon`, `avatar`, `remove-label`, `selected`, `disabled`,
+ * `trailing-icon`, `avatar`, `remove-label`, `selected`, `selectable`, `disabled`,
  * `elevated`, and its text as the label). The set reads them into the
  * factory's config and updates in place when they change; the children stay
  * where the framework put them.
  *
- * Filter and input chips select. `value` on the set is the default selection
+ * Filter and input chips select by default. An input declaration with
+ * `selectable="false"` keeps its actions and opts out of selection.
+ * `value` on the set is the default selection
  * (comma-separated in a multi-select set), which moves the live one until the
  * user or script changes it; without it, the chips' `selected` is the default.
  * The `value` property is the live selection: an array in a multi-select set
@@ -62,15 +64,18 @@ const declaredChips = (host: HTMLElement): Chip[] => {
     const value = child.getAttribute("value") ?? label;
     if (gone?.has(value)) continue;
     const variant = child.getAttribute("variant") as ChipType | null;
+    const type = variant && TYPES.includes(variant) ? variant : "filter";
+    const selectable = type === "input" ? child.getAttribute("selectable") : null;
     chips.push({
       label,
       value,
-      type: variant && TYPES.includes(variant) ? variant : "filter",
+      type,
+      ...(selectable === null ? {} : { selectable: selectable !== "false" }),
       leadingIcon: child.getAttribute("icon") ?? undefined,
       trailingIcon: child.getAttribute("trailing-icon") ?? undefined,
       avatar: child.getAttribute("avatar") ?? undefined,
       removeLabel: child.getAttribute("remove-label") ?? undefined,
-      selected: child.hasAttribute("selected"),
+      selected: selectable !== "false" && child.hasAttribute("selected"),
       disabled: child.hasAttribute("disabled"),
       elevated: child.hasAttribute("elevated"),
     });
@@ -138,7 +143,7 @@ const byValue = (component: ChipsComponent): Map<string, ChipComponent> =>
  * and disabled changes, removals, and chips added at the end. Keeps the
  * component, its selection and focus. Returns false for what the set's API
  * cannot do in place (a reorder, an insertion before existing chips, a
- * repeated value, a changed variant, avatar, elevation or remove label), and
+ * repeated value, a changed variant, avatar, elevation, selectability or remove label), and
  * for a changed `selected`, whose default a clean set reads again: the
  * element rebuilds instead.
  */
@@ -175,7 +180,8 @@ const updateChips = (host: ElementHost<ChipsComponent>, component: ChipsComponen
       continue;
     }
     if (chip.type !== before.type || chip.avatar !== before.avatar || chip.elevated !== before.elevated) return false;
-    if (chip.removeLabel !== before.removeLabel || (chip.selected !== before.selected && bySelected)) return false;
+    if (chip.selectable !== before.selectable || chip.removeLabel !== before.removeLabel) return false;
+    if (chip.selected !== before.selected && bySelected) return false;
   }
 
   for (const [value, chip] of chips) if (!values.includes(value)) component.removeChip(chip);
@@ -277,6 +283,8 @@ export const chipDeclaration = {
     avatar: { type: "string" },
     "remove-label": { type: "string" },
     selected: { type: "boolean" },
+    /** Use "false" to opt an input chip out of selection. */
+    selectable: { type: "string" },
     disabled: { type: "boolean" },
     elevated: { type: "boolean" },
   },

@@ -32,7 +32,7 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 
 <!-- install -->
 ```bash
-npm install material
+npm install material@next
 ```
 <!-- /install -->
 
@@ -46,7 +46,7 @@ React, Vue, Svelte and Solid are optional peer dependencies: material uses the o
 | React | `material/react` | React 18 and 19, Next.js |
 | Vue | `material/vue` | Vue 3, Nuxt |
 | Svelte | `material/svelte` | Svelte 5, SvelteKit |
-| Solid | `material/solid` | SolidJS, SolidStart |
+| Solid | `material/solid` | Solid, SolidStart |
 | Vanilla factories | `material` | The smallest bundles and full control |
 
 Every app imports the base stylesheet once: the theme, the tokens a component reads, and the ripple. Type classes and the type scale are `material/styles/typography` (see [Styles](#styles)).
@@ -160,11 +160,78 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
 
+For an input chip that acts or removes an item without toggling selection, pass `selectable: false` to `createInputChip`. For an input `<m-chip>`, set `selectable="false"`. The main action is a button and the remove button stays available.
+
+Set `--mtrl-tabs-container-color: transparent` on the tab group to restore its transparent container. Set `--mtrl-tabs-label-line-height: 1.2` to restore the old label line height of 16.8 px at the default font size.
+
+Dialog size `large` is deprecated and is planned for removal in 4.0. Use `medium` for the same 560 px maximum, or `fullscreen` for a dialog that fills the viewport.
+
 Three names change, additively:
 
 - **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
+
+### Flexible app bars
+
+Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
+
+### App bar insets
+
+Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
+Without a leading control, the title starts 16 dp from the edge. Medium and large
+titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
+`inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
+
+### App bar scroll target
+
+The bar follows the window's scrolling by default. To follow a scrolling element, give the factory `scrollTarget`. It takes the element itself, or a selector such as `"#list"`. On the element, the `scroll-target` attribute takes the id alone, `list`.
+
+A selector names the first element that matches it in the bar's document. It is read when the bar is created and again on every scroll, so an element rendered later is found. It does not reach into a shadow tree: pass the element there. With `scrollable: false` the bar follows nothing and the target is ignored.
+
+### Split-button chevron alignment
+
+A closed split button offsets its chevron toward the leading edge for optical
+alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
+placement. On `<m-split-button>`, use `chevron-alignment="center"`.
+The chevron is centered while the menu is open.
+
+### Keep the 3.16 appearance
+
+Load the migration CSS after the component styles and import its runtime.
+
+```ts
+import "material/compat/3.16.css";
+import "material/compat/3.16";
+```
+
+For custom elements, use `material/compat/3.16-elements` as the runtime import.
+Import it before defining elements or rendering their shadow roots on the server.
+For linked SSR, preserve the distribution layout so the optional sheet resolves
+at `../../compat/3.16.css` relative to `cssBase`.
+
+Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
+appearance for app bars, clickable cards, drawer labels, segmented lists,
+select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
+
+The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
+
+Explicit component settings and the tabs' CSS overrides still win. On custom
+elements, use `caret="false"` or `compact-close="false"` to select the 3.17
+style. A clickable card selects it with `ripple`.
+
+For a wrapper inside an app's shadow root, load the migration CSS in that root
+as well so its compatibility attribute applies.
+
+**Drawer section limits.** Compatibility restores the 12 px child indent and
+earlier height-and-fade timing within the preview reveal. A section without a
+destination responds to pointer clicks and shows hover and press feedback in
+either mode. Its chevron is the only tab stop. Use the latest 3.16.x release
+for the full-row tab stop and earlier reveal structure.
+
+### Chip hit targets
+
+The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
 
 ### Factory control labels
 
@@ -514,6 +581,10 @@ Form controls are form-associated. As on native controls, these work:
 - `<label for>`;
 - back-navigation restore.
 
+Enter and Shift+Enter in a single-line text field element can submit its form. Ctrl, Alt and Meta combinations leave the form alone.
+
+Call `preventDefault()` on the keydown to cancel submission, including after awaiting a resolved promise. A native Firefox input can submit before that awaited cancellation. Stopping propagation before the key reaches the inner input also stops submission.
+
 Declaration children describe a component's items, as native `<select>` and `<option>` do:
 
 ```html
@@ -523,6 +594,8 @@ Declaration children describe a component's items, as native `<select>` and `<op
 </m-tabs>
 ```
 
+Each `<m-navigation-bar-item>` and `<m-navigation-rail-item>` requires an icon. An item without `icon` is omitted and warns once per upgrading browser host in bundled development builds. Server rendering and native browser ESM without a `process` global stay silent. Production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic.
+
 Attributes are defaults and properties the live state, as on native controls. A `checked` attribute sets the state until the user or a script changes it, and `form.reset()` goes back to it.
 
 | Element | Attribute | Values |
@@ -531,6 +604,13 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-button>` | `toggle` | boolean: a toggle button, dispatching `change` with `{ selected, value }` |
 | `<m-button>` | `selected` | boolean: the default state, while the `selected` property is the live one |
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
+| `<m-list>` | `row-spacing` | `uniform` (default), `lines` — a segmented list's row space: 10 dp on every row, or 8 dp and 12 dp on a three-line row |
+| `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
+| `<m-tabs>` | `scrollable` | `true` (default) or `false` — `false` builds the fixed row: the tabs divide the width evenly, with no scroll container |
+
+A segmented list's rows have 10 dp of their own top and bottom space whatever their lines. `row-spacing="lines"` on `<m-list>` keeps the earlier space: `8 dp`, and 12 dp on a three-line row. The factory takes `rowSpacing: 'lines'` to the same end.
+
+A segmented list's unselected rows paint `surface`, as the token names. On the element, set `tone="surface-container"` to keep the earlier tone. The factory takes `tone: 'surface-container'` to the same end. `--mtrl-list-item-container-color` still overrides both.
 
 **Button accessibility.** The host forwards `aria-expanded` and `aria-haspopup`
 to the native button. It also forwards `aria-pressed`. This applies to buttons,
@@ -548,6 +628,10 @@ A card can act as the primary control (`clickable`) or contain child buttons and
 Opt in with `promoteChildActions` or `promote-child-actions` when that clickable card should keep its child actions. The card becomes an article, Tab reaches those children, and the development warning stays off.
 
 Without that opt-in, adding actions through the card APIs or named custom-element action slots warns in development when the card is clickable and keeps the configured role, tab stop and activation behavior. Production bundles strip this diagnostic when `process.env.NODE_ENV` is replaced with `"production"`.
+
+A clickable card shows its press as a ripple: a wave from the pointer, at the pressed opacity, over the card. To keep the static pressed state layer instead, with no wave, pass `ripple: false` to the factory. On the element, set `no-ripple`. The wave is the card's own press: a press on a child action of a card that promotes its child actions starts none, and neither does any press on a disabled card.
+
+Ripple waves scale with CSS zoom and uniform scale transforms; non-uniform X/Y scale transforms are not compensated.
 
 `actions-align` aligns the card's slotted actions, using the factory's `actionsConfig.align` values. Start and end follow text direction. Changes after upgrade update the row; removing the attribute restores `end`. Framework adapters expose `actionsAlign`.
 
@@ -608,6 +692,8 @@ A component owns the `on…` props of its element's events and its `default…` 
 
 Each guide covers props and events, controlled and uncontrolled state, named slots, refs and server rendering.
 
+On an already closed factory sheet, assigning `inert = true` repeats the sheet’s empty attribute. Set a nonempty value such as `inert="inert"` to keep app-managed inert through the next opening. A wrapper or the custom-element host can also carry app-managed inert.
+
 ## Server rendering
 
 `renderElement` from `material/ssr` renders an element to declarative shadow DOM, so the first paint is the component. Each framework has a bridge that makes its components emit the same roots; import it in the server bootstrap:
@@ -634,6 +720,28 @@ The same HTML policy as [Markup and sanitizing](#markup-and-sanitizing) applies 
 
 The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest: measured page sizes for each mode, the limits of the React and Svelte bridges (`Suspense`, context), and how a server-rendered host meets the pre-upgrade stylesheet.
 
+With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll.
+
+A native input provided by the app keeps its node, focus and text across upgrade in a card, the app bar's trailing slot, a standard bottom sheet or a toolbar. A server-rendered dialog projects its app content after its script loads.
+
+A text field that keeps an edit still submits its live value. Its browser form-restoration state stays empty for the life of that element, through later edits, rebuilds and resets. The handoff skips password fields and markup from older releases.
+
+Text handoff can end a composition in progress. The rebuilt field loses the browser’s autofill marker and recalculates validity from a script-assigned value, which omits the native user-only length flag.
+
+The upgrade checks cover Chromium, Firefox and WebKit with plain markup and the four framework bridges. An app’s controlled value takes precedence after upgrade. An edit that returns to the server default behaves like an untouched control. Sliders start responding after upgrade.
+
+A navigation bar or rail now restores focus to the same enabled destination when focus hasn't moved elsewhere. A scrolled rail also keeps its place.
+
+Checkboxes, switches, radio groups and text fields also restore focus to the same enabled control, including its visible focus indicator. Focus stays with another control when it takes focus before the handoff. If an earlier event handler blocks the browser's focus events and removes the temporary target before the upgrade checks focus, the rebuilt control may receive focus. Password fields keep only focus and its indicator.
+
+Tabs and lists restore focus to an enabled item with the same unique explicit value. Upgrading a slider, select, button or clickable card restores focus to its matching enabled control. A different focus choice during upgrade takes precedence. Popups and in-progress interactions follow the component’s normal upgrade behavior. Svelte hydration can still clear focus before or after the element upgrades.
+
+Upgrade replaces the server-rendered control. App listeners can still observe browser focus events as the original control is removed and the replacement receives focus.
+
+A form that contains material controls, submitted before the script arrives, carries no value from them, not even a field's default. A password typed into a server-rendered Material text field is cleared on upgrade, so the person types it again.
+
+Load the element code as early as possible; for a form that must work without script, use native controls until then.
+
 ## Events and overlays
 
 Two rules hold for every factory:
@@ -642,6 +750,14 @@ Two rules hold for every factory:
 - **When `open()` or `close()` returns, the state has changed and the event has been emitted.** Opening an open component, or closing a closed one, does nothing and emits nothing.
 
 The full contract is on [md3.io](https://md3.io/docs/events-and-overlays/): cancellable events, Escape and stacked modals, the elements' `open` attribute, the tooltip's exception, and each component's state getter.
+
+### Tooltip caret
+
+A tooltip leaves a 4 dp gap to its anchor and has no caret by default. Pass
+`caret: true` to a tooltip factory or add the `caret` attribute to the tooltip
+element to draw a 16 × 8 dp caret with an 8 dp gap. To enable it for every
+tooltip in the app, call `setComponentDefaults("tooltip", { caret: true })`
+before creating the tooltips.
 
 ## Imports and tree-shaking
 
@@ -829,9 +945,23 @@ const policy = window.trustedTypes.createPolicy('app', {
 configureHTML({ sanitize: (html) => policy.createHTML(html) });
 ```
 
-The policy sees every string, the library's own icons included; a `TrustedHTML` value passed as an icon or content skips it. With no policy set, markup is written as it is. Text options, such as a button's `text`, never go through `innerHTML`.
+The policy sees every non-empty string, the library's own icons included. With a policy set, any other value except `null` and `undefined` is converted to text once and passed through it. `null`, `undefined` and the empty string clear the element and do not reach the policy.
+
+A `TrustedHTML` recognised by `trustedTypes.isHTML`, and whatever the policy returns, are written as they are. Without one, markup is written as it is. Text options, such as a button's `text`, never go through `innerHTML`.
+
+Trust is the page's `trustedTypes.isHTML` check, read at each call: a `TrustedHTML` that check recognises, a polyfill's included, is written as it is; a lookalike gains no trust. A same-origin frame's `TrustedHTML` is recognised and written as it is under `require-trusted-types-for 'script'` (measured: it assigns; a plain string throws). The policy covers markup that arrives as data, not script already running in the page or its frames.
 
 These attributes are markup. With no policy set they are written as HTML, in the browser and when the server entry or one of the four bridges renders the element. An avatar attribute is not a person's name or an image URL.
+
+Use `renderScaffold` from `material/components/scaffold/server` to render a scaffold. The `children` string goes through the same policy. The renderer reads only the options object's own keys.
+
+The scaffold adapters have their own entry points. React uses `material/react/scaffold` and Vue uses `material/vue/scaffold`. Solid uses `material/solid/scaffold` and Svelte uses `material/svelte/scaffold`.
+
+Scaffold pane labels are text. Its `two-pane-min-width` and `fixed-pane-width` attributes are whole pixel values. They do not join the markup attributes below.
+
+Import `material/components/scaffold/server` in the server process to enable declarative roots for scaffold adapters. The adapters read `defaultPane` on mount. Use the live pane prop to change the pane afterwards.
+
+The `trustedChildren` option is markup the app composed and trusts: it is written as given, never through the policy, and user content never goes there. The scaffold's template, its page rule and its host attributes are the library's own text and do not go through it.
 
 <!-- markup-attributes -->
 
@@ -910,6 +1040,54 @@ The FAB menu's `closeIcon` and the chip's `trailingIcon` also win over the regis
 
 A chip's explicit trailing-icon setter wins too. Clearing it restores the registry or built-in glyph captured when that chip was created. The split button's chevron, selection checks and other icon slots keep their existing behavior.
 
+## Scaffold in a small frame
+
+Use the scaffold for a page or a bounded section. The default layouts keep their usual breakpoints.
+For a small supporting-pane card, set the frame threshold and fixed pane width. The flexible pane
+keeps at least 320 CSS px, with 24 px between the two panes.
+
+```ts
+import { createScaffold } from 'material/components/scaffold';
+import 'material/styles/scaffold';
+
+const main = document.createElement('div');
+const supporting = document.createElement('div');
+main.textContent = 'Messages';
+supporting.textContent = 'Message details';
+const scaffold = createScaffold({
+  layout: 'supporting-pane',
+  twoPaneMinWidth: 560,
+  fixedPaneWidth: 216,
+  panes: { main, supporting },
+});
+scaffold.element.style.width = '560px';
+scaffold.element.style.setProperty('--mtrl-scaffold-margin-leading', '0px');
+scaffold.element.style.setProperty('--mtrl-scaffold-margin-trailing', '0px');
+document.body.append(scaffold.element);
+```
+
+Register the optional element with `defineScaffold` from `material/components/scaffold/element`.
+Import its stylesheet registration from `material/elements/css/scaffold`.
+Set the `two-pane-min-width` and `fixed-pane-width` attributes. Use the `main` and `supporting` slots.
+
+The zero-margin 560 px card leaves 320 px for the main pane. Set outer padding through
+`--mtrl-scaffold-margin-leading` and `--mtrl-scaffold-margin-trailing`. These properties cascade.
+The frame hooks are private. A pane that does not fit is hidden until selected or given room.
+
+After a plain append, `getSize()` and `getVisible()` resolve the factory's custom widths in the same task.
+A pane request does too. A DOM box read on its own can be stale until the first ResizeObserver callback.
+
+The factory, element properties and adapters use `twoPaneMinWidth` and `fixedPaneWidth`.
+Both accept whole pixels from 1 to 10,000. Clearing an option restores its default. The
+size class still describes the frame, and `panechange` reports changes in visible panes.
+
+For one plain pane, use `single-pane` and put content in the `main` pane or slot. Use
+`main-label` to give the pane an accessible group name. Without a name it has no landmark role.
+
+The server entry includes any custom width rules in its existing inline shadow stylesheet.
+A page’s style policy must allow that stylesheet for the intended server paint. The client
+uses constructed sheets when it needs to apply custom widths.
+
 ## Navigation drawer links and sections
 
 Set `href` on a navigation drawer destination to render a native link. The active destination has `aria-current="page"`. The browser handles modified clicks and navigation. In a factory `onSelect` handler, a router can cancel navigation through `originalEvent.preventDefault()`.
@@ -928,9 +1106,21 @@ Register the element with `defineNavigationDrawer()` from `material/elements`. T
 
 In a factory, give a section an `items` array and its destinations an `href`. Sections support one level of children. A section with no children can still be a static heading with `type: "section"`.
 
-A section opens initially when marked `expanded` or when it contains the active destination. Factory `expanded: false` allows an initially collapsed section. Selecting one of its children later opens it automatically. The inline-start arrow returns focus to the header, and the inline-end arrow opens a section or enters its first enabled child.
+Click or tap the header of a section without its own destination to open or close it. Its round chevron is as tall as the row and is the header’s only tab stop. The chevron is named by the section and works with Enter and Space. While a collapsed section holds the active destination, its header shows the active indicator. Rows under a header without an icon line up with the top-level rows.
 
-Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection. Set `--mtrl-drawer-child-indent` to change the child padding from its 28 px default.
+To make a section a destination of its own, set `selectable: true` or an `href` on its factory item. On an element, put the `selectable` attribute on the parent item, or its `href`. Its header then selects like any destination, and the chevron sits beside it.
+
+A section opens initially when marked `expanded` or when it contains the active destination. Factory `expanded: false` allows an initially collapsed section. Selecting one of its children later opens it automatically.
+
+Sections open and close with the menu's reveal. Two CSS properties retune its timing: `--mtrl-drawer-section-motion-duration` and `--mtrl-drawer-section-motion-easing`. Setting `--mtrl-drawer-section-reveal-scale: 1` keeps the rows at full size, so only the height and the fade move.
+
+The inline-start arrow returns focus to the section's chevron, or to a selectable header, and the inline-end arrow opens a section or enters its first enabled child.
+
+Use `expandSection(id)` and `collapseSection(id)` to change visibility. Call `toggleSection(id)` to switch between the two states. Read it with `isSectionExpanded(id)` or `getExpandedSections()`. The `expand` and `collapse` events report section state separately from destination selection.
+
+The child indent under a header with an icon defaults to 12 px. Set `--mtrl-drawer-child-indent` to change it. Under a section title without an icon, `--mtrl-drawer-section-child-indent` defaults to 0 px. Set it to 12 px for the Material 3 website’s indent.
+
+Selected destination labels use LabelLarge (500). Set `--mtrl-drawer-selected-label-weight: 700` on the drawer to restore the previous bold weight.
 
 ## Bottom app bar compatibility entry
 
@@ -989,22 +1179,22 @@ The root remained 131,091 B gzip; the opt-in entry provides no root or default-b
 
 ## Sizes
 
-What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from the packed package by `bun run size:check`. The table is refreshed at each release, and CI keeps every figure within 2% of the current build:
+What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from the packed package by `bun run size:check`. The table records measurements from the latest release.
 
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 7.6 kB |
-| `createButton`, without code splitting (the progress indicator included) | 14.0 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 20.5 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 135.6 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
+| `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 144.2 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.4 kB |
-| `material/styles`, the full stylesheet | 60.6 kB |
+| `material/styles/base` and `material/styles/button` | 5.5 kB |
+| `material/styles`, the full stylesheet | 64.2 kB |
 <!-- /sizes -->
 
-`bun run size` measures the initial JavaScript of each of the 37 components and fails when one goes over its budget; CI runs both on every pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
+`bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
 
 ## Browser support
 
@@ -1031,6 +1221,19 @@ What a page meets keeps the name:
 - the `--mtrl-` custom properties;
 - the `m-` tags;
 - the `mtrl.*` cascade layers.
+
+## Maintenance
+
+material is maintained by AI coding agents under the project owner's review. Every change
+goes through review and testing by agents from a different lab than its author, and by CI.
+
+- A reported defect is reproduced in a browser outside any website.
+- A confirmed defect is fixed in a patch release with the check that reproduces it, or in the next
+  minor when the fix changes a component's look, with an option that keeps the old look.
+- There is no response-time commitment.
+
+The commitments behind that are in [CHARTER.md](CHARTER.md). To contribute, see
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Contributing
 

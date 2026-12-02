@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { webkit } from "playwright";
 
 import { launchChromium } from "./browser-profile";
-import { gzipSync } from "node:zlib";
-import { SLIDER_INLINE_GZIP } from "./budgets";
+import { measureSlider } from "./size-fixtures";
 import type { SliderConfig, SliderComponent } from "../src/components/slider/types";
 import { checkSliderNames } from "./fixtures/slider-names";
+import { settle } from "./browser-settle";
 
 declare global {
   interface Window {
@@ -20,25 +21,11 @@ declare global {
 }
 
 const reference = process.argv.find(arg => arg.startsWith("--reference="))?.slice(12);
-const artifacts = resolve("analysis/slider-dom");
+const engine = process.argv.includes("--webkit") ? "webkit" : "chromium";
+const dpr = 2;
+const artifacts = resolve(engine === "chromium" ? "analysis/slider-dom" : "analysis/slider-dom-webkit");
 await mkdir(artifacts, { recursive: true });
-const bundle = await Bun.build({ entrypoints: [resolve("src/components/slider/index.ts")], minify: true, target: "browser" });
-assert(bundle.success, String(bundle.logs));
-const js = await bundle.outputs[0].text();
-const size = { raw: Buffer.byteLength(js), gzip: gzipSync(js, { level: 9 }).length };
-// The package budget for the slider (check-package-size.ts) moved to 11,500 when the URL
-// allowlist reached every bundle; this copy stayed at 11,000, 17 bytes above the slider
-// (10,983), until linking a label to its input (#67) added 19 and crossed it at 11,002.
-// It follows check-package-size.ts again at 12,600 for M3 conformance,
-// which took this build from 11,410 to 12,308; the breakdown is in that fixture.
-// Range limits, keys and RTL took it to 12,604; both copies move to 12,900.
-// Track, stops and the inset icon as a percentage of the value took it
-// to 13,151. The ceiling keeps about 150 bytes of room.
-// The nearest-boundary direction module took this build to 13,233; measured
-// +1% (13,365.33) rounded to the next 50 is 13,400, the same rule as the
-// package fixture's slider row.
-// 13,040 tightened before 3.0.0 against 3d942098, Node 22.23.3 / npm 10.9.9.
-assert(size.gzip < SLIDER_INLINE_GZIP, `Slider JS exceeds ${SLIDER_INLINE_GZIP.toLocaleString("en-US")} gzip bytes: ${size.gzip}`);
+const { js, size } = await measureSlider();
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
   const url = new URL(request.url);
   if (url.pathname === "/slider.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
@@ -66,15 +53,17 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) 
     window.slider=createSlider(config);host.append(window.slider.element);
   };window.ready=true;</script></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
-const browser = await launchChromium({ headless: true });
+const context = engine === "chromium" ? await launchChromium({ headless: true }) : null;
+const browser = context?.browser() ?? await webkit.launch({ headless: true });
 try {
-  const page = await browser.browser()!.newPage({ viewport: { width: 600, height: 250 }, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width: 600, height: 250 }, reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.port}`);
   await page.waitForFunction(() => window.ready);
-  await checkSliderNames(page, artifacts);
-  const old = reference ? await browser.browser()!.newPage({ viewport: { width: 600, height: 250 }, reducedMotion: "reduce" }) : null;
+  // The computed accessibility names fixture uses CDP and is run in Chromium.
+  if (engine === "chromium") await checkSliderNames(page, artifacts);
+  const old = reference ? await browser.newPage({ viewport: { width: 600, height: 250 }, reducedMotion: "reduce" }) : null;
   if (old) { await old.goto(`http://127.0.0.1:${server.port}/?reference`); await old.waitForFunction(() => window.ready); }
   const scenarios: (SliderConfig & { name: string })[] = [
     { name: "single", value: 35 }, { name: "minimum", value: 0 }, { name: "maximum", value: 100 },
@@ -92,7 +81,7 @@ try {
     const theme = width === 96 ? "ocean" : "baseline", mode = width === 96 ? "dark" : "light";
     for (const target of [page, ...(old ? [old] : [])]) {
       await target.evaluate(({ config, width, theme, mode }) => window.mount(JSON.parse(config), width, theme, mode), { config: JSON.stringify({ ...scenario, size, label: "Volume" }), width, theme, mode });
-      await target.waitForTimeout(35);
+      await settle(target);
     }
     assert.equal(await page.locator("canvas").count(), 0);
     const handles = page.getByRole("slider");
@@ -126,7 +115,7 @@ try {
   }
   // Real API, keyboard, pointer, resizing and lifecycle checks.
   await page.evaluate(() => window.mount({ value: 20, step: 10, label: "Volume" }, 320, "baseline", "light"));
-  await page.waitForTimeout(30);
+  await settle(page);
   const handle = page.getByRole("slider");
   await handle.focus(); await page.keyboard.press("ArrowRight");
   assert.equal(await handle.getAttribute("aria-valuenow"), "30");
@@ -138,7 +127,7 @@ try {
   await page.evaluate(() => { const s = window.slider; s.setColor("secondary"); s.setSize("XL"); s.showTicks(true); s.setStep(5); });
   assert(await page.locator(".mtrl-slider__ticks").first().isVisible());
   await page.evaluate(() => { (document.querySelector("#host") as HTMLElement).style.width = "96px"; });
-  await page.waitForTimeout(50);
+  await settle(page);
   const resized = await handle.boundingBox(); assert(resized);
   assert(Math.abs(resized.x + resized.width / 2 - (24 + 48)) < 1, "Handle lost alignment after resize");
   await page.evaluate(() => { const s = window.slider; s.disable(); });
@@ -155,7 +144,7 @@ try {
       window.mount(JSON.parse(config), 320, "baseline", "light");
       (document.querySelector("#host") as HTMLElement).style.height = height ? `${height}px` : "";
     }, { config: JSON.stringify(config), height });
-    await page.waitForTimeout(40);
+    await settle(page);
     return page.evaluate(() => {
       const trackElement = document.querySelector<HTMLElement>(".mtrl-slider__track")!;
       const track = trackElement.getBoundingClientRect();
@@ -295,15 +284,15 @@ try {
     near(placed.labelLeft, placed.trackLeft, `${labelPosition} label aligned with the track`);
   }
 
-  // Motion, with the slider's own transitions: a tap settles on the default spatial
+  // Motion without an indicator: a tap settles on the default spatial
   // spring (peaks about 270ms in, about 1.5% over, settled by 450ms), which the M3 sliders
   // video approaches (about 300ms, 3-5%); nothing moves on the first render or in a drag.
-  const moving = await browser.browser()!.newPage({ viewport: { width: 600, height: 250 } });
+  const moving = await browser.newPage({ viewport: { width: 600, height: 250 } });
   moving.on("pageerror", error => errors.push(error.message));
   await moving.goto(`http://127.0.0.1:${server.port}/?motion`);
   await moving.waitForFunction(() => window.ready);
-  await moving.evaluate(() => window.mount({ value: 50, label: "Volume" }, 320, "baseline", "light"));
-  await moving.waitForTimeout(60);
+  await moving.evaluate(() => window.mount({ value: 50, label: "Volume", showValue: false }, 320, "baseline", "light"));
+  await moving.waitForTimeout(60); // stays: the first render and the spring are under test
   assert(!(await moving.locator(".mtrl-slider--settling").count()), "the first render settles");
   const track = (await moving.locator(".mtrl-slider__container").boundingBox())!;
   await moving.evaluate(() => {
@@ -319,7 +308,7 @@ try {
     requestAnimationFrame(frame);
   });
   await moving.mouse.click(track.x + track.width * 0.8, track.y + track.height / 2);
-  await moving.waitForTimeout(1000);
+  await moving.waitForTimeout(1000); // stays: the first render and the spring are under test
   const samples = await moving.evaluate(() => (window as unknown as { samples: [number, number][] }).samples);
   const from = samples[0]![1], to = samples[samples.length - 1]![1];
   const began = samples.find(([, x]) => Math.abs(x - from) > 0.5)![0];
@@ -339,25 +328,19 @@ try {
   await moving.close();
   assert.deepEqual(errors, []);
 
-  // Discrete end stops. The ticks are a background image, so the centre row of
-  // the host screenshot is classified the way the end-tick measurement was: a
-  // column that differs from the row's dominant colour and from the page
-  // background is a mark. The end tick's centre is read while the handle is at
-  // the other end, where that tick is fully painted. At min and at max the
-  // handle centre has to meet it (half a pixel), the tick's own pixels stay
-  // painted, and no track segment runs out past it.
-  type Mark = { from: number; to: number; centre: number };
-  type Shot = {
-    handle: number;
-    hostWidth: number;
-    imageWidth: number;
-    marks: Mark[];
-    segments: { from: number; to: number }[];
-    background: number[];
-  };
-  const classify = async (file?: string): Promise<Shot> => {
-    const png = await page.locator("#host").screenshot(file ? { path: file } : undefined);
-    return page.evaluate(async (data: string) => {
+  // At each extreme, the opposite end tick is fully visible. Use the DOM
+  // handle positions to identify it, and sample the local track/tick colours.
+  const endpoints = await browser.newPage({
+    viewport: { width: 600, height: 250 }, reducedMotion: "reduce", deviceScaleFactor: dpr,
+  });
+  await endpoints.goto(`http://127.0.0.1:${server.port}`);
+  await endpoints.waitForFunction(() => window.ready);
+
+  type RGB = [number, number, number];
+  const distance = (a: RGB, b: RGB) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  const classify = async (active: boolean, file?: string) => {
+    const png = await endpoints.locator("#host").screenshot(file ? { path: file } : undefined);
+    return endpoints.evaluate(async ({ data, active }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();
@@ -365,63 +348,42 @@ try {
       canvas.width = image.width;
       canvas.height = image.height;
       const ctx = canvas.getContext("2d")!;
+      const pixel = (data: Uint8ClampedArray, x: number): RGB => [data[x * 4]!, data[x * 4 + 1]!, data[x * 4 + 2]!];
       ctx.drawImage(image, 0, 0);
-      const px = ctx.getImageData(0, 0, image.width, image.height).data;
-      const at = (x: number, y: number) => [
-        px[(y * image.width + x) * 4]!,
-        px[(y * image.width + x) * 4 + 1]!,
-        px[(y * image.width + x) * 4 + 2]!,
-      ];
       const host = document.querySelector("#host")!.getBoundingClientRect();
-      const container = document.querySelector(".mtrl-slider__container")!.getBoundingClientRect();
-      const y = Math.round((container.top - host.top + container.height / 2) * (image.width / host.width));
-      const handleBox = document.querySelector('[role="slider"]')!.getBoundingClientRect();
-      const scale = image.width / host.width;
-      const toCss = (x: number) => x / scale;
-      const bg = at(2, 2);
-      const channel = (c: number[], d: number[]) => Math.abs(c[0]! - d[0]!) + Math.abs(c[1]! - d[1]!) + Math.abs(c[2]! - d[2]!);
-      const counts = new Map<string, number>();
-      for (let x = 0; x < image.width; x++) {
-        const key = at(x, y).join(",");
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
-      let dominant = [255, 255, 255];
-      let best = 0;
-      for (const [key, n] of counts) if (n > best) { best = n; dominant = key.split(",").map(Number); }
-      const differs = (c: number[]) => channel(c, dominant) > 30 && channel(c, bg) > 30;
-      const marks: { from: number; to: number; centre: number }[] = [];
-      const background: number[] = [];
-      let run: { from: number; to: number } | null = null;
-      for (let x = 0; x < image.width; x++) {
-        const colour = at(x, y);
-        if (channel(colour, bg) <= 30) background.push(toCss(x));
-        if (!differs(colour)) continue;
-        if (!run) run = { from: x, to: x };
-        else if (x - run.to <= 1) run.to = x;
-        else {
-          marks.push({ from: toCss(run.from), to: toCss(run.to), centre: toCss(run.from + run.to + 1) / 2 });
-          run = { from: x, to: x };
-        }
-      }
-      if (run) marks.push({ from: toCss(run.from), to: toCss(run.to), centre: toCss(run.from + run.to + 1) / 2 });
       const track = document.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
-      const edgeFrom = track.left - host.left - 1;
-      const edgeTo = track.right - host.left + 1;
-      const segments = [...document.querySelectorAll(".mtrl-slider__segment")].flatMap(segment => {
-        const rect = segment.getBoundingClientRect();
-        if (rect.width <= 0.5) return [];
-        return [{ from: rect.left - host.left, to: rect.right - host.left }];
-      });
-      return {
-        handle: handleBox.x - host.x + handleBox.width / 2,
-        hostWidth: host.width,
-        imageWidth: image.width,
-        marks: marks.filter(mark => mark.from >= edgeFrom && mark.to <= edgeTo),
-        segments,
-        background,
+      const scale = image.width / host.width;
+      const y = Math.floor((track.top - host.top + track.height / 2) * scale);
+      const row = ctx.getImageData(0, y, image.width, 1).data;
+      const handle = document.querySelector('[role="slider"]')!.getBoundingClientRect();
+      const tick = document.querySelector(active
+        ? ".mtrl-slider__ticks--active"
+        : ".mtrl-slider__ticks:not(.mtrl-slider__ticks--active)")!;
+      const trackPiece = document.querySelector(active
+        ? ".mtrl-slider__segment--active"
+        : ".mtrl-slider__segment:not(.mtrl-slider__segment--active)")!;
+      // Resolve the CSS colours through the same color space as the screenshot.
+      const color = (css: string) => {
+        ctx.fillStyle = css;
+        ctx.fillRect(0, 0, 1, 1);
+        return pixel(ctx.getImageData(0, 0, 1, 1).data, 0);
       };
-    }, png.toString("base64"));
+      return {
+        scale,
+        hostWidth: host.width,
+        handle: handle.x - host.x + handle.width / 2,
+        pixels: Array.from({ length: image.width }, (_, x) => pixel(row, x)),
+        background: pixel(ctx.getImageData(2, 2, 1, 1).data, 0),
+        tickColor: color(getComputedStyle(tick).color),
+        trackColor: color(getComputedStyle(trackPiece).backgroundColor),
+        segments: [...document.querySelectorAll(".mtrl-slider__segment")].flatMap(segment => {
+          const rect = segment.getBoundingClientRect();
+          return rect.width <= 0.5 ? [] : [{ from: rect.left - host.left, to: rect.right - host.left }];
+        }),
+      };
+    }, { data: png.toString("base64"), active });
   };
+  type Shot = Awaited<ReturnType<typeof classify>>;
   const endRows: { name: string; handle: number; tick: number; delta: number; bare: number; span: number; overshoot: boolean }[] = [];
   const endFailures: string[] = [];
   for (const size of ["XS", "S", "M", "L", "XL"] as const) {
@@ -429,7 +391,7 @@ try {
       for (const mode of ["light", "dark"] as const) {
         const shots = {} as Record<"min" | "max", Shot>;
         for (const end of ["min", "max"] as const) {
-          await page.evaluate(({ config, dir, mode }) => {
+          await endpoints.evaluate(({ config, dir, mode }) => {
             document.documentElement.dir = dir;
             window.mount(JSON.parse(config), 320, "baseline", mode);
           }, {
@@ -437,56 +399,46 @@ try {
             dir,
             mode,
           });
-          await page.waitForTimeout(35);
+          await settle(endpoints);
           const preview = (size === "XS" || size === "L") && dir === "ltr"
             ? `${artifacts}/end-${size.toLowerCase()}-${mode}-${end}.png`
             : undefined;
-          shots[end] = await classify(preview);
-          assert.equal(shots[end].imageWidth, shots[end].hostWidth, `${size} ${dir} ${mode} ${end}: screenshot scale`);
+          shots[end] = await classify(end === "max", preview);
+          assert.equal(shots[end].scale, dpr, `${size} ${dir} ${mode} ${end}: screenshot scale`);
         }
         for (const end of ["min", "max"] as const) {
           const near = shots[end];
           const other = shots[end === "min" ? "max" : "min"];
-          const farSide = other.handle < other.hostWidth / 2 ? "right" : "left";
-          const band = 36;
-          // A stop is 4px. The rounded cap of an XL track leaves a narrower
-          // fringe at the edge; that is not the tick.
-          const candidates = other.marks.filter(mark => {
-            if (mark.to - mark.from + 1 < 3.5) return false;
-            return farSide === "right" ? mark.centre > other.hostWidth - band : mark.centre < band;
-          });
           const name = `${size} ${dir} ${mode} ${end}`;
-          if (candidates.length === 0) {
-            endFailures.push(`${name}: no end tick while the handle is at the other end`);
+          // The search includes an off-centre dot, while excluding adjacent
+          // ticks. Pixel centres are expressed in CSS px, including at 2×.
+          const columns = other.pixels.flatMap((pixel, x) => {
+            const position = (x + 0.5) / other.scale;
+            if (Math.abs(position - near.handle) > 5) return [];
+            const difference = distance(pixel, other.tickColor);
+            return difference < distance(pixel, other.trackColor) && difference < distance(pixel, other.background) ? [x] : [];
+          });
+          if (columns.length === 0) {
+            endFailures.push(`${name}: no painted tick near handle position ${near.handle}`);
             continue;
           }
-          const tick = candidates.reduce((a, b) =>
-            (farSide === "right" ? b.centre > a.centre : b.centre < a.centre) ? b : a);
-          const delta = Math.abs(near.handle - tick.centre);
-          let bare = 0;
-          for (let x = Math.round(tick.from); x <= Math.round(tick.to); x++) if (near.background.includes(x)) bare++;
-          const span = Math.round(tick.to) - Math.round(tick.from) + 1;
-          const outward = tick.centre < near.hostWidth / 2 ? "left" : "right";
-          const overshoot = near.segments.some(segment =>
-            outward === "left" ? segment.from < tick.centre - 0.5 : segment.to > tick.centre + 0.5);
-          endRows.push({
-            name,
-            handle: +near.handle.toFixed(2),
-            tick: +tick.centre.toFixed(2),
-            delta: +delta.toFixed(2),
-            bare,
-            span,
-            overshoot,
-          });
-          if (delta > 0.5) endFailures.push(`${name}: handle ${near.handle.toFixed(1)} is ${delta.toFixed(1)}px from the end tick at ${tick.centre.toFixed(1)}`);
-          if (bare > 1) endFailures.push(`${name}: end tick leaves ${bare}px of ${span}px unpainted`);
-          if (overshoot) endFailures.push(`${name}: a track segment runs past the end tick at ${tick.centre.toFixed(1)}`);
+          const tick = (columns[0]! + columns.at(-1)! + 1) / (2 * other.scale);
+          const delta = Math.abs(near.handle - tick);
+          const span = columns.length / other.scale;
+          const bare = columns.filter(x => distance(near.pixels[x]!, near.background) <= 30).length / near.scale;
+          const left = near.handle < near.hostWidth / 2;
+          const overshoot = near.segments.some(segment => left ? segment.from < tick - 0.5 : segment.to > tick + 0.5);
+          endRows.push({ name, handle: near.handle, tick, delta, bare, span, overshoot });
+          if (delta > 0.5) endFailures.push(`${name}: handle ${near.handle}px is ${delta}px from the end tick at ${tick}px`);
+          if (span < 3 || span > 5) endFailures.push(`${name}: end tick paints ${span}px of a 4px dot`);
+          if (bare > 1) endFailures.push(`${name}: ${bare}px of the end tick span is unpainted at the handle`);
+          if (overshoot) endFailures.push(`${name}: a track segment runs past the end tick at ${tick}px`);
         }
       }
     }
   }
-  await page.evaluate(() => { document.documentElement.dir = "ltr"; });
-  console.log(JSON.stringify({ gzip: size.gzip, endTicks: endRows, endFailures }, null, 2));
+  await endpoints.close();
+  console.log(JSON.stringify({ engine, gzip: size.gzip, endTicks: endRows, endFailures }, null, 2));
   assert.deepEqual(endFailures, []);
 
   // The element path: the page's dir is outside the shadow root, where the slider
@@ -495,11 +447,11 @@ try {
   // not cross the boundary and the RTL element kept every LTR position.
   const elementErrors: string[] = [];
   const elementBoxes = async (dir: "ltr" | "rtl") => {
-    const elementPage = await browser.browser()!.newPage({ viewport: { width: 600, height: 250 }, reducedMotion: "reduce" });
+    const elementPage = await browser.newPage({ viewport: { width: 600, height: 250 }, reducedMotion: "reduce" });
     elementPage.on("pageerror", error => elementErrors.push(error.message));
     await elementPage.goto(`http://127.0.0.1:${server.port}/element?dir=${dir}`);
     await elementPage.waitForFunction(() => window.elementReady);
-    await elementPage.waitForTimeout(200);
+    await settle(elementPage);
     const boxes = await elementPage.evaluate(() => {
       const host = document.querySelector("m-slider") as HTMLElement;
       const root = host.shadowRoot!;
@@ -547,4 +499,4 @@ try {
   const report = { size, comparisons, updateMedianMs: timings, errors, elementRtl: { ltr: ltrElement, rtl: rtlElement }, motion: { overshoot, peakAfter, settledAfter } };
   await writeFile(`${artifacts}/report.json`, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ size, updateMedianMs: timings, elementRtl: { ltr: ltrElement, rtl: rtlElement }, motion: { overshootPct: +overshoot.toFixed(2), peakAfterMs: Math.round(peakAfter), settledAfterMs: Math.round(settledAfter) }, comparisons: comparisons.length, worst: [...comparisons].sort((a,b) => b.percent-a.percent).slice(0,8) }, null, 2));
-} finally { await browser.close(); server.stop(true); }
+} finally { await (context ?? browser).close(); server.stop(true); }

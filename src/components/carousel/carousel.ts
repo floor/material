@@ -1,11 +1,19 @@
 // src/components/carousel/carousel.ts
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { withSlides, withScroll } from "./features";
 import { withAPI } from "./api";
-import { CarouselConfig, CarouselComponent } from "./types";
+import { CarouselConfig, CarouselComponent, CarouselEngineFactory } from "./types";
 import { createBaseConfig, getElementConfig } from "./config";
+
+/** The default engine: the browser scrolls the slides. */
+const withNative: CarouselEngineFactory = (config) => pipe(
+  withSlides(config),
+  withLifecycle(),
+  withScroll(config),
+);
 
 /**
  * Creates a Material 3 carousel.
@@ -24,7 +32,7 @@ import { createBaseConfig, getElementConfig } from "./config";
  *     { image: 'b.jpg', title: 'Beta' },
  *   ],
  * });
- * carousel.on('change', ({ index }) => console.log(index));
+ * carousel.on('change', ({ value }) => console.log(value));
  * ```
  *
  * @category Components
@@ -35,9 +43,7 @@ export const createCarousel = (config: CarouselConfig = {}): CarouselComponent =
     createBase,
     withEvents(),
     withElement(getElementConfig(baseConfig)),
-    withSlides(baseConfig),
-    withLifecycle(),
-    withScroll(baseConfig),
+    (baseConfig.engine ?? withNative)(baseConfig),
     withAPI(),
   )(baseConfig);
 };

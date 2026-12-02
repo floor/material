@@ -1,14 +1,12 @@
 // src/components/snackbar/layer.ts
+import { compat } from "../../compat/hooks";
 import { deepActiveElement } from '../../core/dom/focus';
-
-// Checked by shape, not instanceof: the nodes may come from another realm
-// (a frame, a test DOM)
-const hostOf = (node: Node): Element | null => (node as Partial<ShadowRoot>).host ?? null;
+import { shadowHost } from '../../core/dom/shadow-host';
 
 /** The node above this one across shadow roots: its parent, or a root's host */
 const up = (node: Node): Node | null => {
   const parent = node.parentNode;
-  return parent && parent.nodeType === 11 ? hostOf(parent) : parent;
+  return parent && parent.nodeType === 11 ? shadowHost(parent) : parent;
 };
 
 const isModal = (node: Node): node is HTMLDialogElement =>
@@ -90,8 +88,9 @@ export const placeInLayer = (element: HTMLElement, moved: () => void): (() => vo
     if (target === dialog && element.isConnected) return;
     leave();
     if (target) {
+      compat?.carry(element);
       const root = home.getRootNode() as ShadowRoot;
-      if (hostOf(root) && root !== target.getRootNode()) {
+      if (shadowHost(root) && root !== target.getRootNode()) {
         carrier = doc.createElement('div');
         carrier.style.display = 'contents';
         const shadow = carrier.attachShadow({ mode: 'open' });
@@ -104,6 +103,7 @@ export const placeInLayer = (element: HTMLElement, moved: () => void): (() => vo
       dialog = target;
       target.addEventListener('close', place);
     } else {
+      compat?.clear(element);
       home.insertBefore(element, next && next.parentNode === home ? next : null);
     }
     moved();
@@ -114,6 +114,7 @@ export const placeInLayer = (element: HTMLElement, moved: () => void): (() => vo
 
   return (): void => {
     doc.removeEventListener('focusin', place, true);
+    compat?.clear(element);
     leave();
     if (parent) parent.insertBefore(element, next && next.parentNode === parent ? next : null);
     else element.remove();

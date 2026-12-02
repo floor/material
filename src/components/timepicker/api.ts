@@ -15,6 +15,7 @@ import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
 import type { ElementComponent } from '../../core/compose/component';
+import { compat } from '../../compat/hooks';
 import { setFormValue } from '../../core/dom/form-value';
 import { deepActiveElement } from '../../core/dom/focus';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';
@@ -69,6 +70,7 @@ export const createTimePickerAPI = (
     const event = { value: getValue(), draftValue: format(timeValue) };
     options.events.emit(EVENTS.INPUT, event);
   };
+  compat?.dialAnchor(dialogElement, baseComponent.element);
   const render = () => {
     renderTimePicker(dialogElement, timeValue, config, notifyInput);
     setFormValue(formValue, getValue());
@@ -125,6 +127,7 @@ export const createTimePickerAPI = (
     // The dialog is in the component's own element; an app that
     // only calls open() never put that element in the page.
     if (!baseComponent.element.isConnected && !dialog.isConnected) document.body.append(baseComponent.element);
+    compat?.dial(dialogElement, config.dialSpring, true);
     // Whatever really had focus, through any shadow roots.
     const active = deepActiveElement();
     returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;

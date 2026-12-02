@@ -33,13 +33,6 @@
    "Roboto, sans-serif",
    true,
    true
-  ],
-  [
-   "1:div.mtrl-tooltip__arrow",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
-   true
   ]
  ],
  "switch-off": [
@@ -1229,7 +1222,7 @@
   ],
   [
    "1:button.mtrl-button.mtrl-split-button__leading",
-   "48px 12px 12px 48px",
+   "48px 8px 8px 48px",
    "Roboto, sans-serif",
    true,
    true
@@ -1243,14 +1236,14 @@
   ],
   [
    "3:div.mtrl-ripple",
-   "48px 12px 12px 48px",
+   "48px 8px 8px 48px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
    "4:button.mtrl-button.mtrl-split-button__trailing",
-   "12px 48px 48px 12px",
+   "8px 48px 48px 8px",
    "Roboto, sans-serif",
    true,
    true
@@ -1264,7 +1257,7 @@
   ],
   [
    "6:div.mtrl-ripple",
-   "12px 48px 48px 12px",
+   "8px 48px 48px 8px",
    "Roboto, sans-serif",
    true,
    true

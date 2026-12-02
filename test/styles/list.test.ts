@@ -68,10 +68,10 @@ describe('list stylesheet: standard', () => {
     expect(declared('.mtrl-list:not(.mtrl-list--segmented) .mtrl-list__leading--image', 'border-radius')).toBe('0');
     expect(declared('.mtrl-list:not(.mtrl-list--segmented) .mtrl-list__leading--video', 'border-radius')).toBe('0');
   });
-  test('an inset divider is 16px from the start and 24px from the end', () => {
+  test('an inset divider is 16px from both sides', () => {
     expect(declared('.mtrl-list__divider', 'margin-block')).toBe('0');
     expect(declared('.mtrl-list__divider--inset', 'margin-inline-start')).toBe('16px');
-    expect(declared('.mtrl-list__divider--inset', 'margin-inline-end')).toBe('24px');
+    expect(declared('.mtrl-list__divider--inset', 'margin-inline-end')).toBe('16px');
   });
   test('a row paints surface, or --mtrl-list-item-container-color', () => {
     expect(declared('.mtrl-list__item', 'background'))
@@ -88,8 +88,20 @@ describe('list stylesheet: segmented', () => {
   });
   test('a row paints its own container colour: --mtrl-list-item-container-color', () => {
     expect(declared(`${SEG} > ${ITEM}:not(.mtrl-list__item--selected)`, 'background'))
-      .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface-container))');
+      .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface))');
     expect(declared('.mtrl-list__item--selected', 'background')).toBe('var(--mtrl-sys-color-secondary-container)');
+  });
+  test('every row has 10dp of its own top and bottom space; row-spacing lines keeps 8 and 12', () => {
+    expect(declared('.mtrl-list--segmented > .mtrl-list__content > .mtrl-list__item', 'padding-block'))
+      .toBe('max(0px, 10px + 2px * var(--mtrl-density, 0))');
+    expect(declared('.mtrl-list--segmented.mtrl-list--row-spacing-lines > .mtrl-list__content > .mtrl-list__item', 'padding-block'))
+      .toBe('max(0px, 8px + 2px * var(--mtrl-density, 0))');
+    expect(declared('.mtrl-list--segmented.mtrl-list--row-spacing-lines > .mtrl-list__content > .mtrl-list__item--three-line', 'padding-block'))
+      .toBe('max(0px, 12px + 2px * var(--mtrl-density, 0))');
+  });
+  test("tone surface-container keeps the earlier row colour", () => {
+    expect(declared('.mtrl-list--segmented.mtrl-list--tone-surface-container > .mtrl-list__content > .mtrl-list__item:not(.mtrl-list__item--selected)', 'background'))
+      .toBe('var(--mtrl-list-item-container-color, var(--mtrl-sys-color-surface-container))');
   });
   test('rest 4px, outer 16px, hovered 12px, focused, pressed and selected 16px', () => {
     const large = 'var(--mtrl-sys-shape-corner-large, 16px)';
@@ -136,7 +148,7 @@ describe('listbox option radio', () => {
     expect(declared('.mtrl-list__radio', 'width')).toBe('20px');
     expect(declared('.mtrl-list__radio', 'border-radius')).toBe('50%');
     expect(declared('.mtrl-list__radio::after', 'border-radius')).toBe('50%');
-    expect(declared('.mtrl-list__item--selected .mtrl-list__radio::after', 'transform')).toContain('scale(1)');
+    expect(declared('.mtrl-list__item--selected > .mtrl-list__radio::after', 'transform')).toContain('scale(1)');
     expect(declared('.mtrl-list__item[role=option]', 'cursor')).toBe('pointer');
   });
 });

@@ -5,8 +5,10 @@
 @use '../../styles/abstract/functions' as f;
 @use '../../styles/abstract/mixins' as m;
 @use '../../styles/abstract/theme' as t;
+@use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+$period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 
 .#{$component} {
   // A picker is a task context: the density scale stops at its surface.
@@ -15,6 +17,10 @@ $component: '#{base.$prefix}-time-picker';
   position: relative;
   display: inline-block;
   
+  @include m.high-contrast {
+    &__dialog { @include m.high-contrast-edge; }
+  }
+
   // A native modal <dialog>: the browser centres it in the top layer and
   // draws ::backdrop; the scrim is scrim at 0.32, as for every M3 dialog.
   &__dialog {
@@ -93,7 +99,12 @@ $component: '#{base.$prefix}-time-picker';
         margin: 12px 0 0;
       }
 
+      .#{$component}__period-am {
+        @include d.corners($start-start: $period-inner-radius, $start-end: 0, $end-start: $period-inner-radius, $end-end: 0);
+      }
+
       .#{$component}__period-pm {
+        @include d.corners($start-start: 0, $start-end: $period-inner-radius, $end-start: 0, $end-end: $period-inner-radius);
         border-block-start: 0;
         border-inline-start: 1px solid t.color('outline');
       }
@@ -168,9 +179,9 @@ $component: '#{base.$prefix}-time-picker';
     @include m.typography('display-large');
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
-    // on-surface label; focused, primary-container and on-primary-container
-    // inside a 2dp primary outline. The selected colours never showed before:
-    // this rule overrode them.
+    // on-surface label; focused, primary-container and on-primary-container.
+    // The ring is the shared 3px Secondary stroke, inside the edge. The
+    // selected colours never showed before: this rule overrode them.
     &[type="number"] {
       height: 72px;
       @include m.typography('display-medium');
@@ -179,8 +190,7 @@ $component: '#{base.$prefix}-time-picker';
       cursor: text;
 
       &:focus {
-        outline: 2px solid t.color('primary');
-        outline-offset: -2px;
+        @include m.focus-ring($offset: -3px, $wrap: false);
         background-color: t.color('primary-container');
         color: t.color('on-primary-container');
       }
@@ -246,7 +256,6 @@ $component: '#{base.$prefix}-time-picker';
     height: 80px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
-    overflow: hidden;
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
     border: 1px solid t.color('outline');
 
@@ -262,10 +271,9 @@ $component: '#{base.$prefix}-time-picker';
       // unselected period took the dialog's on-surface.
       color: t.color('on-surface-variant');
 
-      // Improve focus styles for keyboard navigation
       &:focus-visible {
-        outline: 2px solid t.color('primary');
-        outline-offset: -2px;
+        @include m.focus-ring($wrap: false);
+        z-index: 1;
       }
 
       &:hover {
@@ -284,7 +292,11 @@ $component: '#{base.$prefix}-time-picker';
       }
     }
 
+    // Round the fills inside the group border and let the focus ring extend outside it.
+    &-am { border-radius: $period-inner-radius $period-inner-radius 0 0; }
+
     &-pm {
+      border-radius: 0 0 $period-inner-radius $period-inner-radius;
       border-block-start: 1px solid t.color('outline');
     }
 
@@ -313,11 +325,15 @@ $component: '#{base.$prefix}-time-picker';
     
   }
 
+  &__dialog[data-default-dial-spring] {
+    --#{$component}-dial-transition: #{m.spring(--#{$component}-angle, default-spatial)};
+  }
+
   // The DOM dial, m3.material.io's clock dial: a 256dp surface-container-
   // highest face with Body Large numbers, a 2dp primary track, an 8dp centre dot and
   // a 48dp primary handle; under the handle the numbers read on-primary. One
   // animated angle and radius place the track, the handle and that clipped copy, so
-  // they move together on the default spatial spring. A drag moves them directly.
+  // they move together on a spatial spring. A drag moves them directly.
   &__dial-face {
     position: relative;
     width: 256px;
@@ -329,7 +345,7 @@ $component: '#{base.$prefix}-time-picker';
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: m.spring(--#{$component}-angle, default-spatial);
+    transition: var(--#{$component}-dial-transition, m.spring(--#{$component}-angle, fast-spatial));
     transition-property: --#{$component}-angle, --#{$component}-radius;
 
     &--dragging { transition: none; }
@@ -450,8 +466,7 @@ $component: '#{base.$prefix}-time-picker';
     
     // Improve focus styles for keyboard navigation
     &:focus-visible {
-      outline: 2px solid t.color('primary');
-      outline-offset: 2px;
+      @include m.focus-ring($wrap: false);
     }
     
     &:hover {
@@ -494,8 +509,7 @@ $component: '#{base.$prefix}-time-picker';
     
     // Improve focus styles for keyboard navigation
     &:focus-visible {
-      outline: 2px solid t.color('primary');
-      outline-offset: 2px;
+      @include m.focus-ring($wrap: false);
     }
     
     &:hover {

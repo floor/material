@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>bottom-sheet</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+/* The harness gives its section headings a margin. */
+.tp-scenario .mtrl-bottom-sheet__title { margin: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { addSheetDoubleClose, mountSheetFocus } from "../../shared/sheet-focus.js";
+import { readOutline } from "../../shared/forced-colors.js";
+import { createBottomSheet } from "../../../../dist/components/bottom-sheet/index.js";
+import "../../../../dist/elements/css/bottom-sheet.js";
+import { defineBottomSheet } from "../../../../dist/elements/bottom-sheet.js";
+await initPage({ name: "bottom-sheet", toolbar: { density: true } });
+const main = document.getElementById("tp-main");
+
+const mounts = [];
+const mount = (body, variant) => {
+  const box = document.createElement("div");
+  box.style.cssText = "position:relative;height:420px;overflow:hidden";
+  const opener = document.createElement("button");
+  opener.textContent = variant === "modal" ? "Open modal sheet" : "Open standard sheet";
+  box.append(opener);
+  body.append(box);
+  const sheet = createBottomSheet({ variant, content: "Drag the handle — the sheet settles on the nearest anchor from the release speed." });
+  sheet.element.style.position = "absolute";
+  box.append(sheet.element);
+  opener.addEventListener("click", () => sheet.open());
+  mounts.push(sheet);
+  return sheet;
+};
+
+const variants = section(main, "Variants & sizes");
+let interactionSheet = null;
+scenario(variants, {
+  title: "Standard and modal",
+  lookFor: "the peek height; the modal's scrim",
+  expected: "both open to the peek and drag to full",
+  mount: (body) => {
+    interactionSheet = mount(body, "standard");
+    mount(body, "modal");
+  },
+});
+
+const states = section(main, "States");
+scenario(states, {
+  title: "Peek, full, hidden",
+  lookFor: "the label under each sheet tracks its state",
+  expected: "state names match the geometry",
+  measure: () => {
+    return mounts.map((sheet, i) => `#${i} ${sheet.getState()}`).join(" · ") || "no sheets";
+  },
+  mount: () => {},
+});
+
+let contrastSheet;
+let contrastLayer;
+scenario(states, {
+  title: "Modal edge in forced colours",
+  lookFor: "Enable forced colours, open a modal sheet, and Tab through its controls.",
+  expected: "The panel retains a 1 px system-colour edge. The panel's own keyboard focus ring is 3 px.",
+  mount: (body) => {
+    for (const layer of ["page", "top"]) {
+      const opener = document.createElement("button");
+      opener.type = "button";
+      opener.textContent = `Open modal sheet (${layer} layer)`;
+      opener.addEventListener("click", () => {
+        contrastSheet?.destroy();
+        contrastLayer = layer;
+        contrastSheet = createBottomSheet({ variant: "modal", layer, title: "Actions",
+          content: "<button type='button'>Example control</button>" });
+        body.append(contrastSheet.element);
+        contrastSheet.expand();
+      });
+      body.append(opener);
+    }
+  },
+  measure: () => {
+    if (!contrastSheet) return "closed";
+    return `${contrastLayer}: ${readOutline(contrastSheet.element.querySelector(".mtrl-bottom-sheet__container"))}`;
+  },
+});
+
+const interaction = section(main, "Interaction");
+scenario(interaction, {
+  title: "Drag and settle",
+  lookFor: "the sheet follows the pointer and settles from the release speed",
+  expected: "settles on the nearest anchor; a release between anchors never sticks",
+  measure: () => {
+    if (!interactionSheet) return "no sheet mounted";
+    const r = interactionSheet.element.getBoundingClientRect();
+    return `state ${interactionSheet.getState()} · offset ${r.top.toFixed(1)}px · height ${r.height.toFixed(0)}px`;
+  },
+  mount: (body) => { interactionSheet = mount(body, "standard"); },
+});
+
+const edge = section(main, "Edge cases");
+const insetSamples = [];
+scenario(edge, {
+  title: "Sheets without a drag handle",
+  lookFor: "the first headline or content block has room below the top edge",
+  expected: "24 px top inset for both factory and custom element sheets",
+  measure: () => insetSamples.map(({ label, first, container }) => {
+    const inset = first.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    return `${label} ${inset.toFixed(0)} px`;
+  }).join(" · "),
+  mount: (body) => {
+    defineBottomSheet();
+    for (const api of ["Factory", "Element"]) {
+      for (const headline of [true, false]) {
+        const label = `${api} ${headline ? "headline" : "content"}`;
+        const box = document.createElement("div");
+        box.style.cssText = "position:relative;min-height:140px;overflow:hidden";
+        box.textContent = label;
+        body.append(box);
+        const content = document.createElement("div");
+        content.textContent = "Content";
+        let root;
+        if (api === "Factory") {
+          const sheet = createBottomSheet({
+            variant: "standard",
+            dragHandle: false,
+            title: headline ? "Headline" : undefined,
+            content: headline ? undefined : content,
+            ariaLabel: label,
+          });
+          box.append(sheet.element);
+          sheet.expand();
+          root = sheet.element;
+        } else {
+          const host = document.createElement("m-bottom-sheet");
+          host.setAttribute("no-drag-handle", "");
+          host.setAttribute("aria-label", label);
+          if (headline) host.setAttribute("headline", "Headline");
+          else host.append(content);
+          box.append(host);
+          host.setAttribute("expanded", "");
+          host.setAttribute("open", "");
+          root = host.shadowRoot;
+        }
+        const container = root.querySelector(".mtrl-bottom-sheet__container");
+        container.parentElement.style.position = "absolute";
+        const first = headline ? root.querySelector(".mtrl-bottom-sheet__title") : content;
+        insetSamples.push({ label, first, container });
+      }
+    }
+  },
+});
+scenario(edge, {
+  title: "RTL, dark, sparse events",
+  lookFor: "the drag mirrors; sparse pointer events still settle",
+  expected: "no stuck sheet in either direction",
+  mount: (body) => { mount(body, "modal"); },
+});
+const keyboard = section(main, "Keyboard focus");
+scenario(keyboard, {
+  title: "Tab past a closed sheet",
+  lookFor: "Tab from Open to After. Press Enter on Open, then Tab to Close sheet. Escape also closes a modal.",
+  expected: "Closed sheets are skipped. A modal returns focus to Open, and the next Tab goes to After even during the exit.",
+  mount: (body) => mountSheetFocus(body, "m-bottom-sheet", createBottomSheet),
+});
+addSheetDoubleClose(keyboard, createBottomSheet);
+
+</script>
+</body>
+</html>

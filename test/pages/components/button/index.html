@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>button</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { defineExtendedFab, defineFab, defineIconButton } from "../../../../dist/elements/index.js";
+import "../../../../dist/elements/css/extended-fab.js";
+import "../../../../dist/elements/css/fab.js";
+import "../../../../dist/elements/css/icon-button.js";
+import { createButton } from "../../../../dist/components/button/index.js";
+import { configureHTML } from "../../../../dist/core/index.js";
+await initPage({ name: "button" });
+defineIconButton();
+defineFab();
+defineExtendedFab();
+const main = document.getElementById("tp-main");
+
+const samples = [];
+scenario(section(main, "Variants & sizes"), {
+  title: "Small buttons at four densities",
+  lookFor: "the visible button gets shorter with each step",
+  expected: "40, 36, 32 and 28 px tall, with a 48 px hit area",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const density of [0, -1, -2, -3]) {
+      const { element } = createButton({ size: "s", text: `Density ${density}` });
+      element.style.setProperty("--mtrl-density", String(density));
+      samples.push(element);
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => samples.map(button =>
+    `${button.textContent.trim()} · ${button.getBoundingClientRect().height} px tall · ${getComputedStyle(button, "::after").height} hit area`,
+  ).join(" / "),
+});
+
+const policy = { seen: [], buttons: [] };
+scenario(section(main, "States"), {
+  title: "Icon markup and the HTML policy",
+  lookFor: "Compare the three buttons: an object and an array icon with a policy set, then the no-policy control. The policy replaces the inert marker it receives.",
+  expected: "With a policy configured, both values are converted to text and passed through it (POLICY), the array as its text; the control, mounted with no policy, writes its icon as markup (MARKER).",
+  mount: (body) => {
+    const marker = '<span data-probe="inert">MARKER</span>';
+    configureHTML({ sanitize: (html) => { policy.seen.push(html); return html.replaceAll("MARKER", "POLICY"); } });
+    const object = createButton({ icon: { toString: () => marker } }).element;
+    const array = createButton({ icon: [marker] }).element;
+    configureHTML(null);
+    const control = createButton({ icon: { toString: () => marker } }).element;
+    for (const button of [object, array, control]) button.className += " tp-policy";
+    policy.buttons = [object, array, control];
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    row.append(...policy.buttons);
+    body.append(row);
+  },
+  measure: () => policy.buttons.map((button, index) =>
+    `${["object", "array", "control"][index]}: ${button.innerHTML.includes("POLICY") ? "POLICY" : button.innerHTML.includes("MARKER") ? "MARKER" : "nothing"}`,
+  ).join(" · ") + ` · the policy saw ${policy.seen.length} value(s)`,
+});
+
+let toggle;
+scenario(section(main, "States"), {
+  title: "Selected small square toggle",
+  lookFor: "select the button, then move the pointer away",
+  expected: "the resting selected corner is 12 px",
+  mount: (body) => {
+    toggle = createButton({ size: "s", shape: "square", toggle: true, selected: true, text: "Save" });
+    body.append(toggle.element);
+  },
+  measure: () => `${toggle.element.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected"} · ${getComputedStyle(toggle.element).borderTopLeftRadius} corner`,
+});
+
+let zoomBox;
+let zoomSelect;
+let lastRipple = "press a button";
+scenario(section(main, "Interaction"), {
+  title: "Ripple under CSS zoom",
+  lookFor: "press near the ends of the small, medium and large buttons inside the zoomed box",
+  expected: "the wave starts under the pointer, with its centre within 2 px of the press",
+  mount: (body) => {
+    const label = document.createElement("label");
+    label.textContent = "CSS zoom ";
+    zoomSelect = document.createElement("select");
+    for (const zoom of [0.55, 0.8, 1, 1.5, 2]) {
+      zoomSelect.add(new Option(`${zoom}×`, String(zoom), false, zoom === 0.55));
+    }
+    label.append(zoomSelect);
+    zoomBox = Object.assign(document.createElement("div"), { className: "tp-row" });
+    zoomBox.style.cssText = "margin-block-start:12px;padding:16px;border:1px dashed var(--mtrl-sys-color-outline-variant, #ccc);border-radius:12px";
+    zoomBox.style.zoom = zoomSelect.value;
+    zoomSelect.addEventListener("change", () => { zoomBox.style.zoom = zoomSelect.value; });
+    for (const [size, text] of [["s", "Small"], ["m", "Medium"], ["l", "Large"]]) {
+      const { element } = createButton({ size, text });
+      element.dataset.size = size;
+      element.addEventListener("pointerdown", (event) => {
+        const waves = element.querySelectorAll(".mtrl-ripple-wave");
+        const wave = waves[waves.length - 1];
+        if (!wave) return;
+        const rect = wave.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - event.clientX;
+        const dy = rect.top + rect.height / 2 - event.clientY;
+        lastRipple = `${text} (${size}) · wave centre Δ (${dx.toFixed(2)}, ${dy.toFixed(2)}) px`;
+      });
+      zoomBox.append(element);
+    }
+    body.append(label, zoomBox);
+  },
+  measure: () => `${zoomSelect.value}× · ${lastRipple}`,
+});
+
+const formReadouts = [];
+scenario(section(main, "Edge cases"), {
+  title: "Form buttons named after form methods",
+  lookFor: "edit a field, submit it, then reset it in the same row",
+  expected: "Submit records the edited value. Reset returns the field to Initial.",
+  mount: (body) => {
+    for (const [tag, label] of [
+      ["m-button", "Button"],
+      ["m-icon-button", "Icon button"],
+      ["m-fab", "FAB"],
+      ["m-extended-fab", "Extended FAB"],
+    ]) {
+      const form = document.createElement("form");
+      form.className = "tp-row";
+      form.setAttribute("aria-label", label);
+      const input = Object.assign(document.createElement("input"), { name: "sample", defaultValue: "Initial" });
+      const inputLabel = document.createElement("label");
+      inputLabel.append(`${label} `, input);
+      form.append(inputLabel);
+      const entry = { label, submits: 0, resets: 0, submitted: "—", input };
+      formReadouts.push(entry);
+      for (const [type, name, action, path] of [
+        ["submit", "requestSubmit", "Submit", "M3 12l5 5L21 4"],
+        ["reset", "reset", "Reset", "M3 11h5m-5 0V6m0 5a9 9 0 1 1 2 7"],
+      ]) {
+        const button = document.createElement(tag);
+        button.setAttribute("type", type);
+        button.setAttribute("name", name);
+        button.setAttribute("aria-label", action);
+        if (tag === "m-icon-button" || tag === "m-fab") {
+          button.setAttribute("icon", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${path}"/></svg>`);
+        } else {
+          button.textContent = action;
+        }
+        form.append(button);
+      }
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        entry.submits++;
+        entry.submitted = new FormData(form).get("sample");
+      });
+      form.addEventListener("reset", () => { entry.resets++; });
+      body.append(form);
+    }
+  },
+  measure: () => formReadouts.map(({ label, submits, resets, submitted, input }) =>
+    `${label} · field ${input.value} · submits ${submits} (last ${submitted}) · resets ${resets}`,
+  ).join(" / "),
+});
+upgradeControlScenario(main, "button");
+</script>
+</body>
+</html>

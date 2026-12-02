@@ -1,9 +1,9 @@
 // src/components/menu/features/controller.ts
 
+import type { MenuInternalConfig } from "../on-demand";
 import type { MenuComponent } from "../types";
 import { createMenuTasks } from "./tasks";
 import {
-  MenuConfig,
   MenuItem,
   MenuDivider,
   MenuContent,
@@ -12,7 +12,8 @@ import {
   MenuPosition,
 } from "../types";
 import { menuOpened, menuClosed } from "./registry";
-import { eventWithin } from "./layer";
+import { eventWithin, focusWithin } from "./layer";
+import { deepActiveElement } from "../../../core/dom/focus";
 import { createSubmenuLoader, hasNestedItems, MenuSubmenuApi } from "./loader";
 import { eventsFrom, onTopLayerClose, showInTopLayer, type EventsFrom } from "../../../core/dom/layer";
 
@@ -29,7 +30,7 @@ const SCROLL_LISTENER: AddEventListenerOptions = { capture: true, passive: true 
  * @returns Component enhancer with menu controller functionality
  */
 const withController =
-  (config: MenuConfig, getComponent: () => MenuComponent) =>
+  (config: MenuInternalConfig, getComponent: () => MenuComponent) =>
   // Generic, so the accumulated pipeline type survives (see #109).
   <C extends MenuFeatureHost>(
     component: C,
@@ -62,6 +63,8 @@ const withController =
   let focusTimer: Timer = null;
   let hideTimer: Timer = null;
   let removeTimer: Timer = null;
+  let initialTimer: Timer = null;
+  let initialObserver: MutationObserver | undefined;
   // Which events came after open(). The click or the key press that opened
   // the menu is still on its way up to the document when the dismiss
   // listeners are added: it is not a request to dismiss the menu, nor a key
@@ -240,7 +243,7 @@ const withController =
       itemElement.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          handleItemClick(e, item, index);
+          if (!e.repeat) handleItemClick(e, item, index);
         }
       });
 
@@ -448,6 +451,33 @@ const withController =
     close: (event?: Event) => closeMenu(event, false),
   };
 
+  const mountMenu = (): void => {
+    if (component.element.parentNode) return;
+    // A top-layer menu belongs to its opener's tree. Other menus use the
+    // caller's container, or the body when no container was supplied.
+    const opener = topLayer ? getOpenerElement() : null;
+    if (opener?.parentNode) opener.after(component.element);
+    else (config.container || document.body).appendChild(component.element);
+  };
+
+  const listenForDismissal = (): void => {
+    from?.stop();
+    from = eventsFrom(component.element);
+    if (config.closeOnClickOutside) document.addEventListener("click", handleDocumentClick);
+    if (config.closeOnEscape && !listbox) document.addEventListener("keydown", handleDocumentKeydown);
+  };
+
+  const followOpener = (): void => {
+    window.addEventListener("resize", handleWindowResize, { passive: true });
+    window.addEventListener("scroll", handleWindowScroll, SCROLL_LISTENER);
+  };
+
+  const stopInitialMount = (): void => {
+    tasks.clearTimeout(initialTimer);
+    initialObserver?.disconnect();
+    initialObserver = undefined;
+  };
+
   /**
    * Opens the menu
    * @param {Event} [event] - Optional event that triggered the open
@@ -472,22 +502,17 @@ const withController =
     // was opened by pointer, by key or by code.
     menuOpened(registryEntry, event);
 
+    const focusOrigin = !listbox && interactionType === "keyboard" ? deepActiveElement() : undefined;
+
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
+    if (config.takePendingKeys) component.element.inert = false;
     tasks.clearTimeout(hideTimer);
     tasks.clearTimeout(removeTimer);
 
-    // An open menu can be dismissed: a click outside and Escape, from now. A
-    // listbox's combobox handles every key, Escape included.
-    from?.stop();
-    from = eventsFrom(component.element);
-    if (config.closeOnClickOutside) {
-      document.addEventListener("click", handleDocumentClick);
-    }
-    if (config.closeOnEscape && !listbox) {
-      document.addEventListener("keydown", handleDocumentKeydown);
-    }
+    listenForDismissal();
 
+    config.prepareSurface?.(component.element);
     // Step 1: Add the menu to the DOM if it's not already there with initial hidden state
     if (!component.element.parentNode) {
       // Apply explicit initial styling to ensure it doesn't flash
@@ -498,11 +523,7 @@ const withController =
       component.element.style.transform = "scaleY(0)";
       component.element.style.opacity = "0";
 
-      // Add to DOM - use container if provided, otherwise use document.body.
-      // A top-layer menu goes next to its opener, in the opener's tree.
-      const opener = topLayer ? getOpenerElement() : null;
-      if (opener?.parentNode) opener.after(component.element);
-      else (config.container || document.body).appendChild(component.element);
+      mountMenu();
     }
     if (topLayer) showInTopLayer(component.element, { kind: "popover-manual" });
 
@@ -524,21 +545,41 @@ const withController =
       // Add visible class to start the CSS transition
       component.element.classList.add(`${component.getClass("menu--visible")}`);
 
-      // Step 4: Set up initial focus based on interaction type. A listbox
-      // leaves focus on its combobox.
-      if (!listbox) focusTimer = tasks.setTimeout(() => {
-        component.keyboard?.handleInitialFocus(
-          component.element,
-          interactionType,
-          event,
-        );
-      }, 100);
+      // The side and the cap are applied. `open` already fired, before this
+      // delay, and stays there. The select scrolls its active option now,
+      // against the menu that was just placed.
+      // @internal Not a MenuEvents member, same as "submenu-opened": a name
+      // the string listener accepts, and not part of the public event type.
+      component.emit("positioned", { menu: getComponent(), originalEvent: event });
 
-      // The menu follows its opener from the moment it is placed
-      window.addEventListener("resize", handleWindowResize, {
-        passive: true,
-      });
-      window.addEventListener("scroll", handleWindowScroll, SCROLL_LISTENER);
+      // A listbox leaves focus on its combobox.
+      if (!listbox && state.visible) {
+        const timer = tasks.setTimeout(() => {
+          const keys = config.takePendingKeys?.();
+          if (focusOrigin !== undefined) {
+            const focused = deepActiveElement();
+            if (focused !== focusOrigin && !focusWithin(config, component.element, focused)) return;
+          }
+          const retry = component.keyboard?.handleInitialFocus(component.element, interactionType, event);
+          const ownsFocus = () => focusTimer === timer &&
+            component.element.contains(deepActiveElement());
+          const replay = () => {
+            if (keys?.length && ownsFocus()) component.keyboard?.replayKeys(component.element, keys, ownsFocus);
+          };
+          if (retry) tasks.requestAnimationFrame(() => {
+            // Only this opening can retry. The keyboard handler checks that
+            // focus and the destination still match the failed attempt.
+            if (focusTimer === timer) {
+              retry();
+              replay();
+            }
+          });
+          else replay();
+        }, 100);
+        focusTimer = timer;
+      }
+
+      followOpener();
     }, 20); // Short delay for browser to process
 
     // Trigger event. It cannot be cancelled: the menu is open.
@@ -559,8 +600,14 @@ const withController =
     // Closed from here on. An open that had not shown the surface yet never
     // does.
     state.visible = false;
+    // Tab from the opener must skip the surface while its exit still paints.
+    if (config.takePendingKeys && !restoreFocus && event instanceof KeyboardEvent && event.key === "Tab") {
+      component.element.inert = true;
+    }
+    stopInitialMount();
     tasks.clearTimeout(showTimer);
     tasks.clearTimeout(focusTimer);
+    focusTimer = null;
 
     menuClosed(registryEntry);
 
@@ -733,25 +780,38 @@ const withController =
     }
   };
 
-  /** Positions an initially visible menu after the caller can attach it. */
-  const initMenu = () => {
-    // Position if visible
-    if (state.visible) {
-      reposition();
-
-      // Show immediately
-      component.element.classList.add(`${component.getClass("menu--visible")}`);
-
-      // Set up document events
-      if (config.closeOnClickOutside) {
-        document.addEventListener("click", handleDocumentClick);
+  /** A startup open uses the normal mount and registry without an entrance or focus move. */
+  const initMenu = (): void => {
+    if (!state.visible) return;
+    const opener = getOpenerElement();
+    if (!opener) return;
+    const parent = component.element.parentNode ?? (topLayer ? opener.parentNode : config.container);
+    if (!opener.isConnected || (parent && !parent.isConnected)) {
+      if (!initialObserver && typeof MutationObserver !== "undefined") {
+        // No layout reads while the opener or its mount is detached. Stop
+        // watching as soon as it connects, or the caller closes the menu.
+        initialObserver = new MutationObserver(initMenu);
+        initialObserver.observe(document, { childList: true, subtree: true });
+        for (const node of [opener, parent]) {
+          const root = node?.getRootNode();
+          if (root && root !== document) initialObserver.observe(root, { childList: true, subtree: true });
+        }
       }
-      if (config.closeOnEscape && !listbox) {
-        document.addEventListener("keydown", handleDocumentKeydown);
-      }
-      window.addEventListener("resize", handleWindowResize);
-      window.addEventListener("scroll", handleWindowScroll, SCROLL_LISTENER);
+      return;
     }
+    stopInitialMount();
+
+    menuOpened(registryEntry);
+    // Closing the previous menu can run a caller's close listener.
+    if (tasks.destroyed || !state.visible) return;
+
+    component.element.classList.add(component.getClass("menu--visible"));
+    mountMenu();
+    if (topLayer) showInTopLayer(component.element, { kind: "popover-manual" });
+    reposition();
+    if (!listbox) opener.setAttribute("aria-expanded", "true");
+    listenForDismissal();
+    followOpener();
   };
 
   // Handle create-menu-items events for submenu feature
@@ -800,9 +860,8 @@ const withController =
     });
   }
 
-  // Keep the original attachment boundary for positioning an initially visible
-  // menu. Opening animation and focus retain their own deferred work in openMenu.
-  tasks.setTimeout(initMenu, 0);
+  // Let the caller attach the opener or place the menu before the layout read.
+  if (state.visible) initialTimer = tasks.setTimeout(initMenu, 0);
 
   // Something other than the menu took it out of the top layer: close, so
   // the state and the `close` event follow
@@ -815,6 +874,7 @@ const withController =
     const originalDestroy = component.lifecycle.destroy || (() => {});
     component.lifecycle.destroy = () => {
       if (tasks.destroyed) return;
+      stopInitialMount();
       tasks.destroy();
       stopLayerClose?.();
       state.visible = false;

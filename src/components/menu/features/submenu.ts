@@ -93,7 +93,7 @@ const withSubmenu =
       if (isCurrentlyHovered) {
         // Only close and reopen if this is a different submenu item
         if (state.activeSubmenuItem !== itemElement) {
-          openSubmenu(item, index, itemElement);
+          openSubmenu(item, index, itemElement, true);
         }
       }
       state.hoverIntent.timer = null;
@@ -272,7 +272,8 @@ const withSubmenu =
   const openSubmenu = (
     item: MenuItem,
     index: number,
-    itemElement: HTMLElement
+    itemElement: HTMLElement,
+    fromHover = false,
   ): void => {
     if (tasks.destroyed || !item.submenu || !item.hasSubmenu) return;
 
@@ -288,8 +289,11 @@ const withSubmenu =
         ) + 1
       : 1;
 
-    // Close any deeper level submenus first, preserving the current level
-    closeSubmenu(currentLevel);
+    // A hover may replace a branch that already owns visible keyboard focus.
+    const hoverTrigger = fromHover && itemElement.getAttribute("aria-disabled") !== "true" &&
+      item.submenu.some(child => !("type" in child) && !child.disabled) ? itemElement : undefined;
+    const keptReplacementTrigger = closeSubmenu(currentLevel, hoverTrigger);
+    if (tasks.destroyed || !itemElement.isConnected) return;
 
     // Check if this submenu is already in opening state - if so, do nothing
     const existingSubmenuIndex = state.activeSubmenus.findIndex(
@@ -443,6 +447,14 @@ const withSubmenu =
     tasks.requestAnimationFrame(() => {
       submenuElement.classList.add(`${component.getClass("menu--visible")}`);
 
+      // A hover can open under the pointer while keyboard focus is still on
+      // the menu surface. Put its visible focus on the trigger before paint.
+      const parent = fromHover && itemElement.closest(`.${component.getClass("menu")}:focus-visible`);
+      const keepTrigger = parent && activeElementOf(itemElement) === parent &&
+        itemElement.getAttribute("aria-disabled") !== "true" &&
+        submenuItems.some(item => item.matches('[role^="menuitem"]'));
+      if (keepTrigger) itemElement.focus({ preventScroll: true });
+
       // Wait for transition to complete before marking as fully opened
       tasks.setTimeout(() => {
         // Find this submenu in the active submenus array and update its state
@@ -455,13 +467,11 @@ const withSubmenu =
 
         if (index === -1) return;
 
-        // Focus the first item in the submenu if keyboard navigation is being used
-        if (submenuItems.length > 0) {
-          // If we're at level 2 or above, we should always focus the first item
-          if (currentLevel >= 2 || activeElementOf(itemElement) === itemElement) {
-            submenuItems[0].setAttribute("tabindex", "0");
-            submenuItems[0].focus();
-          }
+        // A delayed entry belongs to the trigger only while it still has focus.
+        if (!keptReplacementTrigger && !keepTrigger &&
+            activeElementOf(itemElement) === itemElement && submenuItems.length > 0) {
+          submenuItems[0].setAttribute("tabindex", "0");
+          submenuItems[0].focus();
         }
       }, 300); // Adjust to match your transition duration
     });
@@ -475,22 +485,50 @@ const withSubmenu =
     });
   };
 
+  const returnBranchFocus = (previous: Element, trigger?: HTMLElement, replacement?: HTMLElement): boolean => {
+    const doc = previous.ownerDocument;
+    const moveFocus = (target: HTMLElement | undefined): boolean => {
+      if (!target?.isConnected || target.ownerDocument !== doc) return false;
+      target.focus({ preventScroll: true });
+      // A hidden or inert control can reject focus. If a focus listener sent
+      // it to another control instead, leave that focus in place.
+      const active = activeElementOf(target) ?? doc.activeElement;
+      return active !== null && active !== previous && active !== doc.body && active !== doc.documentElement;
+    };
+
+    if (replacement && moveFocus(replacement)) return activeElementOf(replacement) === replacement;
+    if (moveFocus(trigger)) return false;
+    // The remaining submenus are ordered outermost first.
+    for (let index = state.activeSubmenus.length - 1; index >= 0; index--) {
+      if (moveFocus(state.activeSubmenus[index].menuItem)) return false;
+    }
+    (state.activeSubmenu ?? component.element).focus({ preventScroll: true });
+    return false;
+  };
+
   /**
    * Closes submenus at or deeper than the specified level
    * @param level - The level to start closing from
+   * @param hoverTrigger - The trigger of an eligible replacement branch
+   * @returns Whether focus was handed to the replacement trigger
    */
-  const closeSubmenu = (level: number): void => {
+  const closeSubmenu = (level: number, hoverTrigger?: HTMLElement): boolean => {
     // Clear any hover intent or submenu timers
     clearHoverIntent();
     clearSubmenuTimer();
 
     // Find submenus at or deeper than the specified level
     const submenuIndicesToRemove: number[] = [];
+    let focusInClosingMenu: Element | null = null;
+    let returnFocus: HTMLElement | undefined;
 
     // Identify which submenus to remove, working from deepest level first
     for (let i = state.activeSubmenus.length - 1; i >= 0; i--) {
       if (state.activeSubmenus[i].level >= level) {
         const submenuToClose = state.activeSubmenus[i];
+        const focus = activeElementOf(submenuToClose.element);
+        if (submenuToClose.element.contains(focus)) focusInClosingMenu = focus;
+        returnFocus = submenuToClose.menuItem;
 
         // Set aria-expanded attribute to false on the parent menu item
         if (submenuToClose.menuItem) {
@@ -525,22 +563,26 @@ const withSubmenu =
       state.activeSubmenuItem = deepestRemaining.menuItem;
       state.submenuLevel = deepestRemaining.level;
 
-      // If the parent menu item still has focus, keep it focused
-      if (deepestRemaining.menuItem) {
-        deepestRemaining.menuItem.focus();
-      }
       markActiveMenu(deepestRemaining.element);
     } else {
       state.activeSubmenu = null;
       state.activeSubmenuItem = null;
       state.submenuLevel = 0;
+      markActiveMenu(null);
       document.removeEventListener("click", handleDocumentClickForSubmenu);
       window.removeEventListener("resize", handleWindowResizeForSubmenu);
       window.removeEventListener("scroll", handleWindowScrollForSubmenu);
     }
 
+    // Only visible focus within the closing branch transfers to its replacement.
+    const transfer = hoverTrigger && hoverTrigger !== returnFocus &&
+      focusInClosingMenu?.matches(":focus-visible");
+    const transferred = focusInClosingMenu ?
+      returnBranchFocus(focusInClosingMenu, returnFocus, transfer ? hoverTrigger : undefined) : false;
+
     // Emit event for other features to react
     component.emit("submenu-closed", { level });
+    return transferred;
   };
 
   /**

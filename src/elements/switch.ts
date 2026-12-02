@@ -15,6 +15,7 @@
 import createSwitch from "../components/switch";
 import type { SwitchComponent, SwitchConfig, SwitchChangePayload } from "../components/switch/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { checkboxEdit, keepingChecked } from "./keep-checked";
 
 const switchSpec = {
   name: "switch",
@@ -57,7 +58,9 @@ const switchSpec = {
   slot: {
     attribute: "label" as const,
     config: "label",
+    place: (c, slot) => void c.setLabel(slot as unknown as string),
   },
+  keep: keepingChecked(checkboxEdit),
   form: {
     value: (c) => (c.isChecked() ? c.getValueAttribute() || "on" : null),
     control: (c) => c.input,

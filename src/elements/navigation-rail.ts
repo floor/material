@@ -30,6 +30,9 @@
  */
 
 import createNavigationRail from "../components/navigation-rail";
+import { destinationKey } from "../core/navigation/destinations";
+import { keeping } from "./keep";
+import { PREFIX } from "../core/config";
 import type {
   NavigationRailComponent, NavigationRailConfig, NavigationRailItemConfig,
 } from "../components/navigation-rail/types";
@@ -38,12 +41,19 @@ import {
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
+const warnedMissingIcon = /*#__PURE__*/ new WeakMap<HTMLElement, 1 | 2>();
+
 /**
  * The declared destinations, `active` as given; the navigation bar reads its
  * items the same way. The factory throws on an item
  * without a label or an icon and on a repeated id, which a framework can
  * render on the way to a complete item: such an item is left out until it is
- * complete.
+ * complete. In development builds where `process.env.NODE_ENV` is defined and
+ * not `"production"`, the first icon-less item schedules one animation frame
+ * per host and warns once if the host is still connected and an item still has
+ * no icon; `material/ssr` drops its scheduled frames when the render ends,
+ * native ESM with no `process` global stays silent, and production application
+ * bundles strip the branch.
  */
 export const declaredItems = (host: HTMLElement, active: string | null): NavigationRailItemConfig[] => {
   const itemTag = `${host.localName}-item`;
@@ -54,7 +64,28 @@ export const declaredItems = (host: HTMLElement, active: string | null): Navigat
     const label = child.getAttribute("label") ?? (child.textContent ?? "").trim();
     const id = child.getAttribute("value") ?? label;
     const icon = child.getAttribute("icon") ?? "";
-    if (!label || !icon || !id || ids.has(id)) continue;
+    if (!label || !icon || !id || ids.has(id)) {
+      if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && !icon && !warnedMissingIcon.has(host)) {
+        warnedMissingIcon.set(host, 1);
+        requestAnimationFrame(() => {
+          if (!host.isConnected || warnedMissingIcon.get(host) === 2) {
+            if (!host.isConnected) warnedMissingIcon.delete(host);
+            return;
+          }
+          const current = Array.from(host.children).filter((node) => node.localName === itemTag);
+          const index = current.findIndex((node) => !(node.getAttribute("icon") ?? ""));
+          if (index < 0) {
+            warnedMissingIcon.delete(host);
+            return;
+          }
+          warnedMissingIcon.set(host, 2);
+          const missing = current[index]!;
+          const value = (missing.getAttribute("value") ?? "").trim();
+          console.warn(`[mtrl] ${host.localName}: <${itemTag}> ${value ? `"${value}"` : `at position ${index + 1}`} has no icon attribute and was omitted.`);
+        });
+      }
+      continue;
+    }
     ids.add(id);
     const badge = child.getAttribute("badge");
     items.push({
@@ -130,6 +161,12 @@ const navigationRailSpec = {
   },
   styles: ["navigation-rail"],
   hostStyles: ":host{display:block;flex-shrink:0}",
+  // A destination focused in server markup is still focused after the upgrade,
+  // and the rail, which scrolls its own destinations, stays where it was.
+  keep: keeping({
+    focus: destinationKey((part) => `${PREFIX}-navigation-rail${part}`),
+    scroll: (root: ShadowRoot): Record<string, Element | null> => ({ rail: root.querySelector(`.${PREFIX}-navigation-rail`) }),
+  }),
   attributes: {
     value: { type: "string", update: (c, v) => void c.setActive(v === null ? null : String(v)) },
     expanded: { type: "boolean", config: "expanded", update: (c, v) => void (v ? c.expand() : c.collapse()) },

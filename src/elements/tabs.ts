@@ -9,11 +9,16 @@
  * until the user or script changes it; the `value` property is the live
  * selection.
  *
+ * `scrollable="false"` builds the fixed row: no scroll container, the tabs
+ * dividing the row evenly. Absent (or `"true"`) is the scrollable row, as
+ * before.
+ *
  * Parts: `tabs`, `scroll`, `tab`, `button`, `icon`, `text`, `ripple`, `indicator`, `divider`.
  *
  * @module elements
  */
 
+import { keepingDeclaredControl } from "./keep-declarations";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
 import {
@@ -89,6 +94,7 @@ const updateTabs = (host: HTMLElement, component: TabsComponent): boolean => {
 
 const tabsSpec = {
   name: "tabs",
+  keep: keepingDeclaredControl("tabs"),
   create: (config) => createTabs(config as TabsConfig),
   styles: ["badge", "progress", "button", "tabs"],
   // A `dir` on the page does not reach the [dir='rtl'] mirror of the tab badges
@@ -108,6 +114,10 @@ const tabsSpec = {
     },
     variant: { type: "string", config: "variant" },
     value: { type: "string" },
+    // The factory's `scrollable`, true by default: `scrollable="false"` builds the
+    // fixed row (no scroll container, the tabs dividing the row evenly). No
+    // update, so a change rebuilds, as the two forms differ in structure.
+    scrollable: { type: "boolean-value", config: "scrollable", default: true },
   },
   properties: {
     value: {

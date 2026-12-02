@@ -17,6 +17,16 @@
  * `index` property is the live one, and `change` reports the item the user
  * scrolls, swipes or arrows to.
  *
+ * `engine` names an engine registered with `registerCarouselEngine`
+ * (`material/components/carousel/windowed-engine`) and is read once, when the
+ * carousel is built: call it before the markup upgrades, which is before
+ * `defineCarousel` or the import that defines the elements. A name that is not
+ * registered by then scrolls natively. A server writes no more than the host
+ * and its items, with an engine or without, and runs none.
+ *
+ * `loop` is the factory's option of that name, for such an engine. Native
+ * scrolling ignores it.
+ *
  * The carousel fills the host's height, as the factory fills its
  * container's: give `<m-carousel>` a height.
  *
@@ -26,6 +36,7 @@
  */
 
 import createCarousel from "../components/carousel";
+import { carouselEngine, warnEngineChange } from "../components/carousel/engines";
 import type { CarouselChangePayload, CarouselComponent, CarouselConfig, CarouselSlide } from "../components/carousel/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -37,8 +48,8 @@ interface DeclaredItem {
   slide: CarouselSlide;
 }
 
-/** The factory's config, with the slides as the element declares them. */
-type CarouselElementConfig = Omit<CarouselConfig, "slides"> & { slides?: DeclaredItem[] };
+/** The factory's config, with the slides and the engine's name as the element declares them. */
+type CarouselElementConfig = Omit<CarouselConfig, "slides" | "engine"> & { slides?: DeclaredItem[]; engine?: string };
 
 /** The value of each item, in order: the slides API knows items by index only. */
 const itemValues = new WeakMap<CarouselComponent, string[]>();
@@ -90,8 +101,9 @@ const declaredItems = (host: HTMLElement): DeclaredItem[] => {
 const readCarousel = (host: HTMLElement): Config => ({ slides: declaredItems(host) }) satisfies CarouselElementConfig;
 
 const create = (config: CarouselElementConfig): CarouselComponent => {
-  const items = config.slides ?? [];
-  const component = createCarousel({ ...config, slides: items.map((item) => item.slide) });
+  const { engine: name, slides: items = [], ...options } = config;
+  const engine = name ? carouselEngine(name) : undefined;
+  const component = createCarousel({ ...options, ...(engine ? { engine } : {}), slides: items.map((item) => item.slide) });
   itemValues.set(component, items.map((item) => item.value));
   return component;
 };
@@ -145,6 +157,10 @@ const carouselSpec = {
   attributes: {
     wheel: { type: "boolean", config: "wheel", update: (c, v) => void c.setWheel(!!v) },
     variant: { type: "string", config: "variant" },
+    // The name of a registered engine, read when the carousel is built: a
+    // change after that is for the next one.
+    engine: { type: "string", config: "engine", update: warnEngineChange },
+    loop: { type: "boolean", config: "loop" },
     index: { type: "number", config: "initialSlide", update: (c, v) => void c.goTo(Number(v ?? 0)) },
     "item-width": { type: "number", config: "itemWidth" },
     gap: { type: "number", config: "gap" },

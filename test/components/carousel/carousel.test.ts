@@ -26,7 +26,8 @@ afterEach(() => {
   dom.window.close();
 });
 
-import { createCarousel, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
+import { createCarousel, type CarouselConfig, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
+import { setComponentDefaults } from '../../../src/core/config/global';
 
 const slides = [
   { image: 'a.jpg', title: 'Alpha' },
@@ -180,6 +181,313 @@ describe('carousel', () => {
     items[1]!.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     expect(document.activeElement).toBe(items[4]);
     expect(scroller.contains(document.activeElement)).toBe(true);
+  });
+
+  // One snap node per slide, kept from one layout to the next.
+  describe('snap nodes', () => {
+    const snaps = (carousel: ReturnType<typeof createCarousel>): HTMLElement[] =>
+      [...carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__snap')];
+    const place = (node: HTMLElement): string => `${node.style.left}|${node.style.right}|${node.style.top}`;
+    const labels = (carousel: ReturnType<typeof createCarousel>): (string | null)[] =>
+      [...carousel.element.querySelectorAll('.mtrl-carousel__item')].map((item) => item.getAttribute('aria-label'));
+    const many = Array.from({ length: 100 }, (_, i) => ({ image: `${i}.jpg`, title: `Slide ${i}` }));
+
+    test('adding slides one at a time keeps the nodes it has and adds one each', () => {
+      const carousel = createCarousel({ slides: [many[0]!] });
+      document.body.appendChild(carousel.element);
+      sized(carousel, 600);
+      carousel.addSlide(many[1]!);
+      const kept = snaps(carousel);
+      expect(kept.length).toBe(2);
+
+      // Every node ever put in the track, by the insertions the track sees.
+      const track = carousel.element.querySelector('.mtrl-carousel__track') as HTMLElement;
+      const created = new Set<Node>(kept);
+      const append = track.appendChild.bind(track);
+      track.appendChild = (<T extends Node>(node: T): T => {
+        for (const child of node.nodeType === 11 ? [...node.childNodes] : [node]) {
+          if ((child as HTMLElement).classList?.contains('mtrl-carousel__snap')) created.add(child);
+        }
+        return append(node);
+      }) as typeof track.appendChild;
+
+      for (const slide of many.slice(2)) carousel.addSlide(slide);
+      const all = snaps(carousel);
+      expect(all.length).toBe(100);
+      expect(created.size).toBe(100);
+      expect(all.slice(0, 2)).toEqual(kept);
+      carousel.destroy();
+    });
+
+    test('removing slides removes their nodes, and the last one leaves none and no track size', () => {
+      const carousel = createCarousel({ slides: many.slice(0, 3) });
+      document.body.appendChild(carousel.element);
+      sized(carousel, 600);
+      carousel.addSlide(many[3]!);
+      const track = carousel.element.querySelector('.mtrl-carousel__track') as HTMLElement;
+      expect(snaps(carousel).length).toBe(4);
+      expect(track.style.width).not.toBe('');
+
+      carousel.removeSlide(0);
+      expect(snaps(carousel).length).toBe(3);
+      for (let left = 3; left > 0; left--) carousel.removeSlide(0);
+      expect(snaps(carousel).length).toBe(0);
+      expect(track.style.width).toBe('');
+      expect(track.style.height).toBe('');
+
+      // And it fills again from empty.
+      carousel.addSlide(many[0]!);
+      expect(snaps(carousel).length).toBe(1);
+      expect(track.style.width).not.toBe('');
+      carousel.destroy();
+    });
+
+    test('addSlides gives the labels, the selection and the snap positions that one at a time gives', () => {
+      const build = (fill: (carousel: ReturnType<typeof createCarousel>) => void) => {
+        const carousel = createCarousel({ slides: many.slice(0, 2) });
+        document.body.appendChild(carousel.element);
+        sized(carousel, 600);
+        fill(carousel);
+        return carousel;
+      };
+      const added = [{ image: 'x.jpg' }, ...many.slice(2, 12), { image: 'y.jpg', alt: 'Why' }];
+      const oneByOne = build((carousel) => { for (const slide of added) carousel.addSlide(slide); });
+      const bulk = build((carousel) => { expect(carousel.addSlides(added)).toBe(carousel); });
+
+      expect(labels(bulk)).toEqual(labels(oneByOne));
+      expect(labels(bulk).length).toBe(14);
+      expect(bulk.getCurrentSlide()).toBe(oneByOne.getCurrentSlide());
+      expect(snaps(bulk).map(place)).toEqual(snaps(oneByOne).map(place));
+
+      // In the middle, and nothing at all.
+      const middle = build((carousel) => { carousel.addSlides([{ image: 'm.jpg', title: 'Middle' }], 1).addSlides([]); });
+      expect(labels(middle)).toEqual(['Slide 0', 'Middle', 'Slide 1']);
+      expect(snaps(middle).length).toBe(3);
+      for (const carousel of [oneByOne, bulk, middle]) carousel.destroy();
+    });
+  });
+
+  // The base options every component takes reach the root at runtime. They
+  // are in the config's type now: this test would not compile without it.
+  test('takes the base component options, typed', () => {
+    const parent = document.createElement('section');
+    document.body.appendChild(parent);
+    const carousel = createCarousel({
+      slides,
+      parent,
+      id: 'featured',
+      tabIndex: -1,
+      data: { section: 'home' },
+      class: 'wide',
+      ariaLabel: 'Featured',
+    });
+    expect(carousel.element.parentElement).toBe(parent);
+    expect(carousel.element.id).toBe('featured');
+    expect(carousel.element.tabIndex).toBe(-1);
+    expect(carousel.element.dataset.section).toBe('home');
+    expect(carousel.element.classList.contains('wide')).toBe(true);
+    carousel.destroy();
+  });
+
+  // `class` keeps the type it had: code that reads it from a carousel config
+  // as a string still compiles. The base config's list form is not taken
+  // here; it would change what a consumer reads.
+  test('class is a string in the config type, as before', () => {
+    const config: CarouselConfig = { slides, class: 'wide' };
+    const read: string | undefined = config.class;
+    expect(read).toBe('wide');
+    // @ts-expect-error a list of classes is not part of the carousel's config type
+    const list: CarouselConfig = { slides, class: ['wide'] };
+    expect(list.slides).toBe(slides);
+  });
+
+  test('is named once: the given label, or "Carousel"', () => {
+    const named = createCarousel({ slides, ariaLabel: 'Featured' });
+    expect(named.element.getAttribute('aria-label')).toBe('Featured');
+    const plain = createCarousel({ slides });
+    expect(plain.element.getAttribute('aria-label')).toBe('Carousel');
+    expect(plain.element.getAttribute('role')).toBe('region');
+    expect(plain.element.getAttribute('aria-roledescription')).toBe('carousel');
+  });
+
+  test('its defaults are typed in the global defaults map', () => {
+    setComponentDefaults('carousel', { gap: 4, ariaLabel: 'Gallery' });
+    try {
+      const carousel = createCarousel({ slides });
+      expect(carousel.element.getAttribute('aria-label')).toBe('Gallery');
+    } finally {
+      setComponentDefaults('carousel', {});
+    }
+  });
+
+  test('addClass takes an empty name and several names in one string', () => {
+    const carousel = createCarousel({ slides });
+    expect(carousel.addClass('')).toBe(carousel);
+    expect(carousel.addClass('one two', 'three')).toBe(carousel);
+    for (const name of ['one', 'two', 'three']) expect(carousel.element.classList.contains(name)).toBe(true);
+  });
+
+  // The scroll listener and the drag's moves run many times a second: what
+  // each reads from computed style is what they cost.
+  describe('style reads on scroll and drag', () => {
+    const counted = (run: () => void): number => {
+      const real = dom.window.getComputedStyle;
+      let reads = 0;
+      dom.window.getComputedStyle = ((...args: Parameters<typeof real>) => {
+        reads++;
+        return real.apply(dom.window, args);
+      }) as typeof real;
+      try { run(); } finally { dom.window.getComputedStyle = real; }
+      return reads;
+    };
+    const mounted = () => {
+      const carousel = createCarousel({ slides: [...slides, { image: 'e.jpg' }, { image: 'f.jpg' }] });
+      document.body.appendChild(carousel.element);
+      const scroller = sized(carousel, 600);
+      carousel.addSlide({ image: 'g.jpg' });
+      return { carousel, scroller };
+    };
+
+    test('a scroll event reads the computed direction once', () => {
+      const { carousel, scroller } = mounted();
+      const perEvent = [1, 2, 3].map((step) => counted(() => {
+        scroller.scrollLeft = step * 40;
+        scroller.dispatchEvent(new dom.window.Event('scroll'));
+      }));
+      expect(perEvent).toEqual([1, 1, 1]);
+      carousel.destroy();
+    });
+
+    test('a drag reads the zoom where it starts, and nothing on its moves', () => {
+      const { carousel, scroller } = mounted();
+      scroller.setPointerCapture = () => {};
+      scroller.hasPointerCapture = () => false;
+      const pointer = (type: string, clientX: number) => {
+        const event = new dom.window.MouseEvent(type, { button: 0, buttons: 1, clientX, bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+        Object.defineProperty(event, 'pointerId', { value: 1 });
+        return event;
+      };
+      // JSDOM has no currentCSSZoom: the zoom is the computed zoom of every
+      // ancestor, which is the costly path.
+      const atStart = counted(() => scroller.dispatchEvent(pointer('pointerdown', 300)));
+      expect(atStart).toBeGreaterThan(0);
+
+      const moves = counted(() => {
+        for (const x of [280, 250, 200, 150]) scroller.dispatchEvent(pointer('pointermove', x));
+      });
+      expect(moves).toBe(0);
+      expect(carousel.element.dataset.dragging).toBe('true');
+      expect(scroller.scrollLeft).toBe(150);
+
+      scroller.dispatchEvent(pointer('pointerup', 150));
+      carousel.destroy();
+    });
+  });
+
+  // A slide holds any content: the keys a control inside it uses are that
+  // control's, and the carousel must leave them alone.
+  describe('keys inside a control in a slide', () => {
+    const withControl = (html: string) => {
+      const carousel = createCarousel({ slides: [{ content: html }, { image: 'b.jpg' }, { image: 'c.jpg' }] });
+      document.body.appendChild(carousel.element);
+      sized(carousel, 600);
+      const items = [...carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item')];
+      return { carousel, items, control: items[0]!.querySelector<HTMLElement>('[data-control]')! };
+    };
+    const press = (target: HTMLElement, key: string): KeyboardEvent => {
+      const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const controls: Record<string, string> = {
+      'a text input': '<input data-control type="text" value="abc">',
+      'an input with no type': '<input data-control value="abc">',
+      'a textarea': '<textarea data-control>abc</textarea>',
+      'a select': '<select data-control><option>a</option><option>b</option></select>',
+      'a range input': '<input data-control type="range" min="0" max="100" value="50">',
+      'a radio button in a group': '<input data-control type="radio" name="size" checked><input type="radio" name="size">',
+      'a video with controls': '<video data-control controls tabindex="0"></video>',
+      'an audio player with controls': '<audio data-control controls tabindex="0"></audio>',
+    };
+
+    for (const [name, html] of Object.entries(controls)) {
+      test(`${name} keeps the arrows, Home and End`, () => {
+        const { carousel, control } = withControl(html);
+        control.focus();
+        for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+          const event = press(control, key);
+          expect(event.defaultPrevented).toBe(false);
+          expect(carousel.getCurrentSlide()).toBe(0);
+          expect(document.activeElement).toBe(control);
+        }
+        carousel.destroy();
+      });
+    }
+
+    test('editable content keeps the arrows, Home and End', () => {
+      const { carousel, control } = withControl('<div data-control contenteditable="true">abc</div>');
+      // JSDOM does not compute isContentEditable.
+      Object.defineProperty(control, 'isContentEditable', { value: true });
+      for (const key of ['ArrowRight', 'End']) {
+        expect(press(control, key).defaultPrevented).toBe(false);
+        expect(carousel.getCurrentSlide()).toBe(0);
+      }
+      carousel.destroy();
+    });
+
+    test('a control inside another element\'s shadow tree is found through the composed path', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'open' }).append(input);
+      const event = press(input, 'ArrowRight');
+      expect(event.defaultPrevented).toBe(false);
+      expect(carousel.getCurrentSlide()).toBe(0);
+      carousel.destroy();
+    });
+
+    // A custom slider, tab list or menu in a slide handles its own arrows and
+    // cancels them: the carousel must not act on a key that was already used.
+    test('a key a control in the slide already handled is left alone', () => {
+      const { carousel, control } = withControl('<div data-control role="slider" tabindex="0"></div>');
+      control.addEventListener('keydown', (event) => event.preventDefault());
+      for (const key of ['ArrowRight', 'End']) {
+        press(control, key);
+        expect(carousel.getCurrentSlide()).toBe(0);
+        expect(document.activeElement === carousel.element.querySelectorAll('.mtrl-carousel__item')[1]).toBe(false);
+      }
+      carousel.destroy();
+    });
+
+    // The limit: a closed shadow root hides the control. The carousel sees its
+    // host only, and navigates as it does from any other element in a slide.
+    test('a control inside a closed shadow root is not seen: its host navigates', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'closed' }).append(input);
+      expect(press(input, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a video without controls does not keep the keys', () => {
+      const { carousel, control } = withControl('<video data-control tabindex="0"></video>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a button or a checkbox in a slide does not keep them, and the slide itself still navigates', () => {
+      const { carousel, items, control } = withControl('<input data-control type="checkbox"><button>Open</button>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+
+      expect(press(items[1]!, 'ArrowLeft').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(0);
+      expect(press(items[0]!.querySelector('button')!, 'End').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(2);
+      carousel.destroy();
+    });
   });
 
   test('removing and updating slides relabels them', () => {
@@ -706,3 +1014,202 @@ describe('carousel uncontained accessibility and keyboard navigation', () => {
   });
 });
 
+
+// What a scroll event tells each slide. The layout keeps what a slide was last
+// told as numbers and writes a style only when its own number changes, so
+// these hold it to two things: a carousel scrolled step by step ends where a
+// fresh one scrolled straight there does, and a style whose value did not
+// change is not written again.
+describe('carousel scroll layout: what a slide is told', () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ title: `Slide ${i}` }));
+  const mount = (config: Parameters<typeof createCarousel>[0] = {}) => {
+    const carousel = createCarousel({ slides: many.slice(0, 11), ...config });
+    const scroller = sized(carousel, 800, 500);
+    document.body.append(carousel.element);
+    // A change to the slides is what lays a sized carousel out in JSDOM.
+    carousel.addSlide(many[11]!);
+    const items = [...carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item')];
+    return { carousel, scroller, items };
+  };
+  const scrollTo = (scroller: HTMLElement, position: number, vertical = false) => {
+    if (vertical) scroller.scrollTop = position;
+    else scroller.scrollLeft = position;
+    scroller.dispatchEvent(new dom.window.Event('scroll'));
+  };
+  const told = (item: HTMLElement, vertical = false) => {
+    const numbers = (item.style.transform.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+    return {
+      hidden: item.style.visibility === 'hidden',
+      start: (vertical ? numbers[2] : numbers[1]) ?? 0,
+      inset: Number.parseFloat((item.style.getPropertyValue('--mtrl-carousel-inset').match(/-?\d+(\.\d+)?(e-?\d+)?(?=px)/) ?? ['0'])[0]!),
+      fade: Number.parseFloat(item.style.getPropertyValue('--mtrl-carousel-fade') || '1'),
+    };
+  };
+  const positions = [0, 40, 163, 700, 1500, 2400, 1500, 700, 163, 41, 40, 0, 333, 333, 1200];
+
+  for (const variant of ['multi-browse', 'hero', 'hero-center', 'uncontained', 'full-screen'] as const) {
+    test(`${variant}: scrolled step by step, every slide is where a fresh carousel scrolled straight there puts it`, () => {
+      const vertical = variant === 'full-screen';
+      const stepped = mount({ variant });
+      let shown = 0;
+      for (const position of positions) {
+        scrollTo(stepped.scroller, position, vertical);
+        const fresh = mount({ variant });
+        scrollTo(fresh.scroller, position, vertical);
+        stepped.items.forEach((item, index) => {
+          const a = told(item, vertical);
+          const b = told(fresh.items[index]!, vertical);
+          expect(a.hidden).toBe(b.hidden);
+          if (a.hidden) return;
+          shown++;
+          // A style is rewritten when its value moves by a hundredth of a pixel
+          // (a thousandth, for the fade): no further apart than that step.
+          expect(Math.abs(a.start - b.start)).toBeLessThanOrEqual(0.0101);
+          expect(Math.abs(a.inset - b.inset)).toBeLessThanOrEqual(0.0101);
+          expect(Math.abs(a.fade - b.fade)).toBeLessThanOrEqual(0.0011);
+        });
+        fresh.carousel.destroy();
+        fresh.carousel.element.remove();
+      }
+      expect(shown).toBeGreaterThan(positions.length);
+      stepped.carousel.destroy();
+      stepped.carousel.element.remove();
+    });
+  }
+
+  test('a scroll event that moves nothing writes no style', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 163);
+    const observer = new dom.window.MutationObserver(() => {});
+    for (const item of items) observer.observe(item, { attributes: true, attributeFilter: ['style'] });
+    scrollTo(scroller, 163);
+    scrollTo(scroller, 163);
+    expect(observer.takeRecords().length).toBe(0);
+    observer.disconnect();
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  // getElements() hands the slides out, so a page can write on them. The
+  // styles the layout owns are put right the next time the slide moves, and
+  // when it comes back into view.
+  const spoil = (item: HTMLElement) => {
+    item.style.visibility = 'hidden';
+    item.style.clipPath = 'inset(50%)';
+    item.style.setProperty('--mtrl-carousel-inset', '0 99px');
+    item.style.setProperty('--mtrl-carousel-fade', '0.123');
+  };
+  const owned = (item: HTMLElement) => ({
+    visibility: item.style.visibility,
+    clipPath: item.style.clipPath,
+    inset: item.style.getPropertyValue('--mtrl-carousel-inset'),
+    fade: item.style.getPropertyValue('--mtrl-carousel-fade'),
+  });
+
+  test('a slide that only moves is told its transform, and not its inset or its fade again', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 400);
+    // The slides that are whole: no inset, full fade, and still so 3px further.
+    const whole = items.filter((item) => !told(item).hidden && told(item).inset === 0 && told(item).fade === 1);
+    expect(whole.length).toBeGreaterThan(0);
+    const before = whole.map((item) => item.style.transform);
+    const writes: string[] = [];
+    for (const item of whole) {
+      const setProperty = item.style.setProperty.bind(item.style);
+      item.style.setProperty = (name: string, value: string | null, priority?: string) => {
+        writes.push(name);
+        setProperty(name, value, priority);
+      };
+    }
+    scrollTo(scroller, 403);
+    const moved = whole.filter((item, index) => item.style.transform !== before[index] && told(item).inset === 0 && told(item).fade === 1);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(writes).toEqual([]);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  test('styles written on a slide from outside are put right when the slide comes back into view', () => {
+    const { carousel, scroller, items } = mount();
+    const last = items[items.length - 1]!;
+    scrollTo(scroller, 1500);
+    const atEnd = owned(last);
+    expect(atEnd.visibility).toBe('');
+    spoil(last);
+    scrollTo(scroller, 0);
+    expect(last.style.visibility).toBe('hidden');
+    last.style.clipPath = 'inset(50%)';
+    scrollTo(scroller, 1500);
+    expect(owned(last)).toEqual(atEnd);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  // What a slide is told, written out by hand: the figures are the same with
+  // the layout as it was before numbers replaced the string key, read once
+  // from both. Each write the layout makes has a value here that no code in
+  // the library computed for this test.
+  const expected: Array<[variant: 'multi-browse' | 'hero' | 'full-screen', position: number, slides: Array<[start: number, inset: number, fade: string]>]> = [
+    ['multi-browse', 400, [[-164.2, 135, '0.015'], [-59.5, 52.5, '0.617'], [176, 0, '1.000'], [429.78, 34.22, '0.750'], [590.89, 92.67, '0.324'], [658.61, 127.61, '0.069']]],
+    ['hero', 300, [[-153.55, 146.45, '0.609'], [244.53, 215.47, '0.425'], [423.97, 365.08, '0.026'], [483, 371, '0.011']]],
+    ['full-screen', 250, [[-131.3, 118.7, '0.516'], [139.7, 126.3, '0.484'], [297.6, 245, '0.000']]],
+  ];
+  for (const [variant, position, slides] of expected) {
+    test(`${variant} at ${position}: each slide's transform, clip, inset and fade are the expected ones`, () => {
+      const vertical = variant === 'full-screen';
+      const { carousel, scroller, items } = mount({ variant });
+      scrollTo(scroller, position, vertical);
+      const numbers = (text: string): number[] => (text.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+      slides.forEach(([start, inset, fade], index) => {
+        const item = items[index]!;
+        expect(item.style.visibility).toBe('');
+        // translate3d(x, y, 0): the axis that moves, and nothing on the other.
+        expect(item.style.transform.startsWith('translate3d(')).toBe(true);
+        const [, x, y] = numbers(item.style.transform) as [number, number, number];
+        expect(vertical ? y : x).toBeCloseTo(start, 2);
+        expect(vertical ? x : y).toBe(0);
+        // The custom property: `0 <inset>px`, or `<inset>px 0` when vertical.
+        const property = item.style.getPropertyValue('--mtrl-carousel-inset');
+        expect(property.endsWith(vertical ? 'px 0' : 'px')).toBe(true);
+        expect(property.startsWith('0 ')).toBe(!vertical);
+        expect(numbers(vertical ? property.replace(/ 0$/, '') : property.replace(/^0 /, ''))[0]).toBeCloseTo(inset, 2);
+        // The clip: none for a whole slide, else the same inset on the scroll axis.
+        if (inset === 0) {
+          expect(item.style.clipPath).toBe('');
+        } else {
+          expect(item.style.clipPath.startsWith(vertical ? 'inset(' : 'inset(0 ')).toBe(true);
+          expect(item.style.clipPath).toContain(vertical ? 'px 0 round ' : 'px round ');
+          expect(numbers(item.style.clipPath.slice(vertical ? 6 : 8).split('px')[0]!)[0]).toBeCloseTo(inset, 2);
+        }
+        expect(item.style.getPropertyValue('--mtrl-carousel-fade')).toBe(fade);
+      });
+      carousel.destroy();
+      carousel.element.remove();
+    });
+  }
+
+  test('a slide out of view is hidden, and one in view is not', () => {
+    const { carousel, scroller, items } = mount();
+    scrollTo(scroller, 0);
+    expect(items[0]!.style.visibility).toBe('');
+    expect(items[items.length - 1]!.style.visibility).toBe('hidden');
+    carousel.destroy();
+    carousel.element.remove();
+  });
+
+  test('a slide that leaves the view and comes back is shown again where it was', () => {
+    const { carousel, scroller, items } = mount();
+    // The last slide: out of view at the start, in view at the end.
+    const last = items[items.length - 1]!;
+    expect(told(last).hidden).toBe(true);
+    scrollTo(scroller, 1500);
+    const atEnd = told(last);
+    expect(atEnd.hidden).toBe(false);
+    scrollTo(scroller, 0);
+    expect(told(last).hidden).toBe(true);
+    scrollTo(scroller, 1500);
+    expect(told(last)).toEqual(atEnd);
+    carousel.destroy();
+    carousel.element.remove();
+  });
+});

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * The split button's chevron ink, not its svg box.
+ * The split button's chevron ink with centered alignment.
  *
  * Closed and open, the ink sits on the trailing button's centre on both axes.
  * Opening the menu only rotates the glyph. The svg box is not the measurement:
@@ -17,6 +17,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 
 const root = resolve(import.meta.dir, "..");
 mkdirSync(join(root, "tmp"), { recursive: true });
@@ -140,7 +141,7 @@ for (const dir of ["ltr", "rtl"]) {
   const section = document.createElement("section");
   section.dir = dir;
   for (const size of sizes) {
-    const split = createSplitButton({ text: "Save", size, trailingLabel: "More" });
+    const split = createSplitButton({ text: "Save", size, trailingLabel: "More", chevronAlignment: "center" });
     split.element.dataset.size = size;
     split.element.dataset.dir = dir;
     section.append(split.element);
@@ -183,6 +184,35 @@ try {
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
 
+  const targetMisses = await page.evaluate(() => {
+    const misses: string[] = [];
+    for (const split of document.querySelectorAll<HTMLElement>(".mtrl-split-button")) {
+      if (split.dataset.size !== "xs" && split.dataset.size !== "s") continue;
+      for (const half of ["leading", "trailing"]) {
+        const button = split.querySelector<HTMLElement>(`.mtrl-split-button__${half}`)!;
+        const { x, y, width, height } = button.getBoundingClientRect();
+        for (const dy of [-25, -23, 23, 25]) {
+          const hit = button.contains(document.elementFromPoint(x + width / 2, y + height / 2 + dy));
+          if (hit !== (Math.abs(dy) < 24)) {
+            misses.push(`${split.dataset.dir} ${split.dataset.size} ${half} at ${dy}px: ${hit ? "hit" : "miss"}`);
+          }
+        }
+      }
+    }
+    return misses;
+  });
+  const densityHeights = await page.locator('[data-dir="ltr"][data-size="m"]').evaluate(split => {
+    const heights = [0, -1, -2, -3].map(density => {
+      split.style.setProperty("--mtrl-density", String(density));
+      return split.getBoundingClientRect().height;
+    });
+    split.style.removeProperty("--mtrl-density");
+    return heights;
+  });
+  console.log(`split button medium heights at density 0/-1/-2/-3: ${densityHeights.join("/")} px`);
+  console.log(`split button hit targets: ${targetMisses.length ? targetMisses.join("; ") : "all small targets centred at 48 px"}`);
+  assert.deepEqual({ densityHeights, targetMisses }, { densityHeights: [56, 52, 48, 44], targetMisses: [] });
+
   const measure = () => page.evaluate(() => {
     const rows: Sample[] = [];
     for (const root of document.querySelectorAll<HTMLElement>(".mtrl-split-button")) {
@@ -219,8 +249,7 @@ try {
       root.classList.add("mtrl-split-button--expanded");
     }
   });
-  await page.waitForTimeout(400);
-  const open = await measure();
+  await settle(page);const open = await measure();
   const rows = [...closed, ...open].map((row) => ({
     ...row,
     dx: round(row.dx),

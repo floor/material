@@ -15,7 +15,7 @@ $container: "#{base.$prefix}-tabs";
     display: flex;
     flex-direction: column;
     width: 100%;
-    // background-color: t.color('surface'); // MD3: Surface color
+    background-color: var(--#{$container}-container-color, t.color("surface"));
     box-sizing: border-box;
 
     // Basic container sizing
@@ -67,13 +67,26 @@ $container: "#{base.$prefix}-tabs";
         flex-direction: row;
     }
 
+    // Compose's fixed row measures each tab at `tabWidth = tabRowWidth /
+    // tabCount` with min and max width both fixed, and no minimum of its own
+    // (TabRow.kt, TabRowWithSubcomposeImpl); the 90px minimum is the scrollable
+    // row's (`ScrollableTabRowMinTabWidth`, TabRow.kt:239-247) and lives under
+    // `&--scrollable` below. `min-width: 0` lets the equal division win over a
+    // flex item's content minimum.
     &:not(&--scrollable) > .#{$component} {
         flex: 1;
+        min-width: 0;
     }
 
     // Scrollable container
     &--scrollable {
         overflow: hidden;
+
+        // ScrollableTabRowMinTabWidth = 90.dp (TabRow.kt:239-247): the minimum
+        // belongs to the scrollable row only, as Compose applies it.
+        .#{$component} {
+            min-width: 90px;
+        }
 
         .#{$container}__scroll {
             display: flex;
@@ -194,7 +207,6 @@ $container: "#{base.$prefix}-tabs";
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 90px;
     max-width: 360px;
     padding: 0 16px;
     border: none;
@@ -282,7 +294,7 @@ $container: "#{base.$prefix}-tabs";
         @include m.truncate;
         max-width: 100%;
         text-align: center;
-        line-height: 1.2;
+        line-height: var(--#{$container}-label-line-height, inherit);
     }
 
     // The modifier is on the tab root, so the label is a descendant of &, not of a

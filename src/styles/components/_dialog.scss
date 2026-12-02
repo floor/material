@@ -289,8 +289,7 @@ dialog.#{$component} {
         }
 
         &:focus-visible {
-            outline: 2px solid t.color("primary");
-            outline-offset: 2px;
+            @include m.focus-ring($wrap: false);
             background-color: t.alpha("on-surface", v.state("focus-state-layer-opacity"));
         }
 
@@ -409,6 +408,7 @@ dialog.#{$component} {
     .#{$component}__header-close {
         order: -1;
         margin: 0 0 0 -8px;
+        color: t.color("on-surface");
 
         @include m.rtl {
             margin: 0 -8px 0 0;
@@ -544,6 +544,16 @@ dialog.#{$component} {
     .#{$component}__footer--responsive {
         flex-direction: column-reverse;
         align-items: stretch;
+    }
+}
+
+@media (width < v.breakpoint("sm")) {
+    .#{$component}__overlay:has(> .#{$component}--fullscreen) {
+        padding: 0;
+    }
+
+    .#{$component}--fullscreen {
+        min-width: 0;
     }
 }
 

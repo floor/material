@@ -58,6 +58,7 @@ export interface EnhancedEventComponent extends BaseComponent {
  *
  * @param target - Optional custom event target
  * @returns Function that enhances a component with event capabilities
+ * @deprecated use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. Removal in 4.0.
  */
 export const withEvents =
   (target?: HTMLElement) =>

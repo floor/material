@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Navigation bar</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createNavigationBar } from "../../../../dist/components/navigation-bar/index.js";
+import { defineNavigationBar } from "../../../../dist/elements/index.js";
+import "../../../../dist/elements/css/navigation-bar.js";
+import { lateUpgrade } from "../../shared/late-upgrade.js";
+
+const main = await initPage({ name: "navigation-bar" });
+const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+let bar;
+let late;
+let missingIconBar;
+let missingIconWarnings = [];
+
+scenario(section(main, "States"), {
+  title: "Selected horizontal destination",
+  lookFor: "Select another destination and switch between light and dark.",
+  expected: "The selected label and icon share OnSecondaryContainer inside the pill.",
+  measure: () => {
+    const selected = bar.element.querySelector("[aria-current]");
+    const color = (part) => getComputedStyle(selected.querySelector(`.mtrl-navigation-bar__${part}`)).color;
+    return `Label ${color("label")} · Icon ${color("icon")}`;
+  },
+  mount: (body) => {
+    bar = createNavigationBar({
+      itemLayout: "horizontal",
+      items: [
+        { id: "home", label: "Home", icon, active: true },
+        { id: "saved", label: "Saved", icon },
+      ],
+    });
+    body.append(bar.element);
+  },
+});
+
+scenario(section(main, "Interaction"), {
+  title: "Focus stays when the element is defined late",
+  lookFor: "Press Start, then Tab to Search before the countdown ends, and wait. Until it ends the bar is server markup; then the element is defined. Tab once more afterwards.",
+  expected: "Search keeps focus and its focus ring when the element is defined, and the next Tab goes to Library.",
+  measure: () => late.reading(),
+  mount: (body) => {
+    late = lateUpgrade(body, {
+      name: "navigation-bar",
+      define: defineNavigationBar,
+      styles: ["navigation-bar"],
+      attributes: 'value="home" aria-label="Late bar"',
+      children: (prefix) => [["home", "Home"], ["search", "Search"], ["library", "Library"]]
+        .map(([value, label]) => `<${prefix}-navigation-bar-item value="${value}" icon='${icon}'>${label}</${prefix}-navigation-bar-item>`).join(""),
+    });
+  },
+});
+
+scenario(section(main, "Edge cases"), {
+  title: "Icon-less destination declaration",
+  lookFor: "Inspect the element bar mounted with an icon-less Home item and a complete Saved item under process.env.NODE_ENV = \"development\", then press Supply missing Home icon.",
+  expected: "The icon-less item is omitted and warns once per host naming \"home\"; supplying the icon renders both destinations without a second warning.",
+  measure: () => {
+    const rendered = [...(missingIconBar?.shadowRoot?.querySelectorAll("[data-id]") ?? [])].map((el) => el.dataset.id);
+    return `Rendered [${rendered.join(", ")}] · Warnings (${missingIconWarnings.length}): ${missingIconWarnings[0] ?? "none"}`;
+  },
+  mount: (body) => {
+    defineNavigationBar();
+    const supply = document.createElement("button");
+    supply.type = "button";
+    supply.textContent = "Supply missing Home icon";
+    const previousProcess = window.process;
+    const originalWarn = console.warn;
+    window.process = { env: { NODE_ENV: "development" } };
+    console.warn = (...args) => {
+      const text = args.map(String).join(" ");
+      if (text.includes("m-navigation-bar")) missingIconWarnings.push(text);
+    };
+    missingIconBar = document.createElement("m-navigation-bar");
+    missingIconBar.setAttribute("value", "home");
+    missingIconBar.setAttribute("aria-label", "Missing icon sample");
+    missingIconBar.innerHTML = `
+      <m-navigation-bar-item value="home">Home</m-navigation-bar-item>
+      <m-navigation-bar-item value="saved" icon='${icon}'>Saved</m-navigation-bar-item>
+    `;
+    body.append(supply, missingIconBar);
+    requestAnimationFrame(() => {
+      console.warn = originalWarn;
+      if (previousProcess === undefined) delete window.process;
+      else window.process = previousProcess;
+    });
+    supply.addEventListener("click", () => {
+      missingIconBar?.querySelector('m-navigation-bar-item[value="home"]')?.setAttribute("icon", icon);
+    });
+  },
+});
+</script>
+</body>
+</html>
