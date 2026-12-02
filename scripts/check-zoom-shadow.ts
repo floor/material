@@ -194,46 +194,49 @@ window.Z = {
       scale: s.width / parseFloat(getComputedStyle(surface).width),
     };
   },
-  // One drag in page-side pointer events; the scroll is read while the drag
-  // is held, before any snap could settle it, and scaled by the wrapper's
-  // zoom: what the viewport saw the strip move.
+  // One drag in page-side pointer events; the strip is read while the drag is
+  // held, before any snap or glide, and scaled by the wrapper's zoom: what the
+  // viewport saw it move. Uncontained: a slide keeps its size, so one slide
+  // moves exactly as far as the strip.
   async dragCarousel(root, kind) {
     this.cleanup();
     const w = window;
     if (kind === "factory") {
       const carousel = w.mtrl.createCarousel({
-        variant: "multi-browse", snap: false, gap: 8, padding: 16,
+        variant: "uncontained", snap: false, gap: 8, padding: 16,
         slides: Array.from({ length: 8 }, (_, i) => ({ title: "Slide " + i, image: IMG, width: 200, height: 160 })),
       });
       carousel.element.style.cssText = "width:760px;height:240px";
       root.append(carousel.element);
     } else {
-      root.innerHTML = '<m-carousel variant="multi-browse" gap="8" padding="16" style="display:block;height:240px;width:760px">'
+      root.innerHTML = '<m-carousel variant="uncontained" gap="8" padding="16" style="display:block;height:240px;width:760px">'
         + Array.from({ length: 8 }, (_, i) => '<m-carousel-item title="Slide ' + i + '" image="' + IMG + '" width="200" height="160"></m-carousel-item>').join("")
         + "</m-carousel>";
     }
     await wait(350);
     const scroller = (kind === "factory" ? root : root.querySelector("m-carousel").shadowRoot)
       .querySelector(".mtrl-carousel__scroller");
-    scroller.scrollLeft = 200;
-    await wait(80);
+    // Where the second slide is, in the strip's own pixels.
+    const at = () => Number(/translate3d\\((-?[\\d.]+)px/.exec(scroller.querySelector('.mtrl-carousel__item[data-index="2"]').style.transform)[1]);
     const box = scroller.getBoundingClientRect();
     const y = box.top + box.height / 2;
     const x0 = box.left + box.width * 0.7;
     const send = (type, x, buttons) => scroller.dispatchEvent(new PointerEvent(type, {
-      clientX: x, clientY: y, bubbles: true, composed: true, pointerId: 1, pointerType: "mouse", button: 0, buttons,
+      clientX: x, clientY: y, bubbles: true, composed: true, pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0, buttons,
     }));
-    const before = scroller.scrollLeft;
+    const before = at();
     send("pointerdown", x0, 1);
     const steps = 10;
     for (let i = 1; i <= steps; i++) {
       send("pointermove", x0 + (-120 * i) / steps, 1);
       await wait(16);
     }
-    const held = scroller.scrollLeft;
+    await new Promise((done) => requestAnimationFrame(done));
+    const held = at();
     send("pointerup", x0 - 120, 0);
     await wait(100);
-    return { seen: (held - before) * Number(document.querySelector("#zoomwrap").style.zoom) };
+    // A drag to the left moves the slides left.
+    return { seen: (before - held) * Number(document.querySelector("#zoomwrap").style.zoom) };
   },
   // A tooltip whose target is slotted into a zoomed slot inside the shadow
   // root: the walk follows the flat tree (assignedSlot), not the light-DOM
