@@ -5,12 +5,9 @@
  */
 
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
-import {
-  createBase,
-  withElement,
-  withEvents,
-  withLifecycle,
-} from "../../core/compose";
+import { createBase, withElement } from "../../core/compose/component";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 
 import { createConfig } from "./config";
 import type { TopAppBarComponent, TopAppBarConfig, TopAppBarType } from "./types";

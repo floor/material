@@ -1,6 +1,6 @@
 // src/components/slider/types.ts
 
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { NormalizedEvent, TouchEvents } from "../../core/utils/mobile";
 
 import {

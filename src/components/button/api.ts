@@ -1,7 +1,7 @@
 // src/components/button/api.ts
 import type { ButtonEvents } from "./types";
 import { ButtonComponent } from "./types";
-import { addClass } from "../../core";
+import { addClass } from "../../core/dom/classes";
 import { ProgressComponent } from "../progress/types";
 
 /**

@@ -10,8 +10,7 @@
 // A detached element has no theme yet: the fallbacks stand until
 // it is in a document.
 
-import { getThemeColor } from "../../../core/utils";
-import { onThemeChange } from "../../../core/utils/theme";
+import { getThemeColor, onThemeChange } from "../../../core/utils/theme";
 import { PROGRESS_COLORS } from "../constants";
 
 export interface ProgressColors {

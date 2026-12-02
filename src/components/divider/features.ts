@@ -1,5 +1,5 @@
 // src/components/divider/features.ts
-import { BaseComponent, ElementComponent } from '../../core/compose';
+import type { BaseComponent, ElementComponent } from '../../core/compose/component';
 import { DividerConfig } from './config';
 // Each enhancer adds one slice, so the slice is what it declares. Naming the
 // whole interface -- as `Partial<DividerComponent>`, which is what these used

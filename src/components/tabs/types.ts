@@ -1,7 +1,7 @@
 // src/components/tabs/types.ts
 import type { BadgeComponent } from '../badge';
 import type { ButtonComponent } from '../button/types';
-import type { ForwardedEventPayload } from '../../core/dom';
+import type { ForwardedEventPayload } from '../../core/dom/create';
 
 /**
  * Button methods the tab delegates to; each one is checked before use

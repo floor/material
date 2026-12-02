@@ -1,5 +1,5 @@
 // src/components/list/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 /**
  * List variant types following Material Design 3 guidelines.
