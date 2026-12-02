@@ -4,7 +4,9 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
-## Upgrading to 3.17.0
+## Changes in 3.17.0
+
+### Tooltip
 
 Tooltips follow Material 3 with a 4 dp gap and no caret by default. Apps that relied on the 3.16 default lose the caret without a warning.
 
