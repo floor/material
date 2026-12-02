@@ -92,14 +92,14 @@ async function checkRtl(): Promise<number> {
   const grouped = new Map<string, { row: ReportRow; probe: Probe }[]>();
   const rows = rtlTwins.map(twin => {
     const ltr = ltrBindings.get(twin.id);
-    const material = materials.get(twin.id);
-    if (!material || !ltr) throw new Error(`Missing LTR matrix row ${twin.id}`);
+    const baseline = materials.get(twin.id);
+    if (!baseline || !ltr) throw new Error(`Missing LTR matrix row ${twin.id}`);
     if (!isDeepStrictEqual(twin.probe, mirrorProbe(ltr.probe))) throw new Error(`Invalid mirrored probe for ${twin.id}`);
     const row: ReportRow = {
-      id: twin.id, case: twin.case, expected: material.value,
+      id: twin.id, case: twin.case, expected: baseline.value,
       expectedEngines: {
-        chromium: material.engines?.chromium ?? material.value,
-        webkit: material.engines?.webkit ?? material.value,
+        chromium: baseline.engines?.chromium ?? baseline.value,
+        webkit: baseline.engines?.webkit ?? baseline.value,
       },
       results: {},
     };
