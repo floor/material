@@ -8,10 +8,10 @@
   },
   "totals": {
     "tokens": 2116,
-    "measured": 565,
-    "unmeasured": 1548,
+    "measured": 568,
+    "unmeasured": 1545,
     "notApplicable": 3,
-    "coveragePercent": 26.74
+    "coveragePercent": 26.88
   },
   "foundation": {
     "files": 16,
@@ -276,10 +276,10 @@
     {
       "component": "slider",
       "tokens": 51,
-      "measured": 3,
-      "unmeasured": 48,
+      "measured": 6,
+      "unmeasured": 45,
       "notApplicable": 0,
-      "coveragePercent": 5.88
+      "coveragePercent": 11.76
     },
     {
       "component": "snackbar",
@@ -2039,13 +2039,13 @@
     {"component":"select","file":"OutlinedAutocompleteTokens.kt","token":"TextFieldTrailingIconSize","kind":"dp","value":24,"status":"measured","rowId":"select/trailing-icon/outlined"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveContainerOpacity","kind":"opacity","value":1,"status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandleHeight","kind":"dp","value":44,"status":"unmeasured"},
-    {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandleLeadingSpace","kind":"dp","value":6,"status":"unmeasured"},
+    {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandleLeadingSpace","kind":"dp","value":6,"status":"measured","rowId":"slider/handle-inactive-gap/xs"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandlePadding","kind":"dp","value":6,"status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandleShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandleTrailingSpace","kind":"dp","value":6,"status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveHandleWidth","kind":"dp","value":4,"status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveTrackColor","kind":"colour-role","value":"Primary","status":"measured","rowId":"slider/active-colour/xs"},
-    {"component":"slider","file":"SliderTokens.kt","token":"ActiveTrackHeight","kind":"dp","value":16,"status":"unmeasured"},
+    {"component":"slider","file":"SliderTokens.kt","token":"ActiveTrackHeight","kind":"dp","value":16,"status":"measured","rowId":"slider/active-track-height/xs"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveTrackShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"ActiveTrackShapeLeading","kind":"shape","value":"CornerFull","status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"DisabledActiveTrackColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
@@ -2069,7 +2069,7 @@
     {"component":"slider","file":"SliderTokens.kt","token":"HoverStopColor","kind":"colour-role","value":"Primary","status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"InactiveContainerOpacity","kind":"opacity","value":1,"status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"InactiveTrackColor","kind":"colour-role","value":"SecondaryContainer","status":"unmeasured"},
-    {"component":"slider","file":"SliderTokens.kt","token":"InactiveTrackHeight","kind":"dp","value":16,"status":"unmeasured"},
+    {"component":"slider","file":"SliderTokens.kt","token":"InactiveTrackHeight","kind":"dp","value":16,"status":"measured","rowId":"slider/inactive-track-height/xs"},
     {"component":"slider","file":"SliderTokens.kt","token":"InactiveTrackShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"LabelContainerColor","kind":"colour-role","value":"Primary","status":"unmeasured"},
     {"component":"slider","file":"SliderTokens.kt","token":"LabelTextColor","kind":"colour-role","value":"InverseOnSurface","status":"unmeasured"},

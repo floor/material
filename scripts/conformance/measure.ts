@@ -76,6 +76,8 @@ export type Part = {
   document?: boolean;
   /** Read the element's own `::before` or `::after`, where state layers live. */
   pseudo?: "::before" | "::after" | "::placeholder" | "::backdrop";
+  /** Use the pseudo-element's computed size when it is centred on its host. */
+  centeredPseudoBox?: boolean;
   /** Include occupied, near-opaque regions of the canvas bitmap in CSS pixels. */
   bitmap?: boolean;
   /** Measure the pointer hit height centred on this part. */
@@ -514,7 +516,19 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             if (part.centredHitWidth) style.centredHitWidth = centredHitSize(element, rect, false);
             const isIndefinite = excludeIndefinite && !!element.closest(".mtrl-loading-indicator:not(.mtrl-loading-indicator--determinate)");
             const bitmap = !isIndefinite && part.bitmap && element instanceof HTMLCanvasElement ? readBitmap(element, rect) : undefined;
-            result[part.name] = { rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, style, bitmap };
+            const box = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+            if (part.centeredPseudoBox) {
+              const width = Number.parseFloat(computed.width);
+              const height = Number.parseFloat(computed.height);
+              if (!part.pseudo || !Number.isFinite(width) || !Number.isFinite(height)) {
+                throw new Error(`${part.name}: missing centred pseudo-element size`);
+              }
+              box.x += (box.width - width) / 2;
+              box.y += (box.height - height) / 2;
+              box.width = width;
+              box.height = height;
+            }
+            result[part.name] = { rect: box, style, bitmap };
           }
           return result;
         },

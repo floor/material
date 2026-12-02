@@ -450,6 +450,8 @@
     ],
     "https://m3.material.io/components/sliders/specs": [
       "Measurements",
+      "Padding and size measurements for common sliders",
+      "Padding and size measurements for XS, S, M, L, and XL sliders",
       "Tokens & specs \u00b7 Slider \u00b7 Slider active track color"
     ],
     "https://m3.material.io/components/snackbar/specs": [

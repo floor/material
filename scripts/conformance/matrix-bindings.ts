@@ -381,6 +381,10 @@ export const bindings: FixtureBinding[] = [
     ["close-target/standard", "Close hit target width", "size", "standard/ltr/start/light", css("target", "width"), undefined, "standard"],
   ]),
   fixture("slider", "Slider", [
+    ["active-track-height/xs", "Active track height", "size", "xs/discrete/light", height("active"), "SliderTokens.ActiveTrackHeight", "size xs"],
+    ["inactive-track-height/xs", "Inactive track height", "size", "xs/discrete/light", height("rest"), "SliderTokens.InactiveTrackHeight", "size xs"],
+    ["handle-inactive-gap/xs", "Gap from handle to inactive track", "spacing", "xs/discrete/light", gap("paintedHandle", "rest", "right"), "SliderTokens.ActiveHandleLeadingSpace", "size xs"],
+    ["track-outer-radius/xs", "Inactive track outer corner radius", "shape", "xs/discrete/light", css("rest", "borderTopRightRadius"), undefined, "size xs"],
     ["handle-width/xs", "Handle width", "size", "xs/discrete/light", css("handleInk", "width"), "SliderTokens.HandleWidth", "size xs"],
     ["handle-height/xs", "Handle height", "size", "xs/discrete/light", css("handleInk", "height"), "SliderTokens.HandleHeight", "size xs"],
     ["active-colour/xs", "Active track tone", "colour", "xs/discrete/light", colour("active"), "SliderTokens.ActiveTrackColor", "size xs"],

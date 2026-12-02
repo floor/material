@@ -20916,6 +20916,37 @@
           "issue": null
         },
         {
+          "id": "slider/active-track-height/xs",
+          "property": "Active track height",
+          "aspect": "size",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "16.0dp",
+            "file": "SliderTokens.kt",
+            "symbol": "ActiveTrackHeight",
+            "line": 46,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L46"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "slider/focus/xs",
           "property": "Handle focus indicator",
           "aspect": "focus",
@@ -20983,6 +21014,37 @@
           "issue": null
         },
         {
+          "id": "slider/handle-inactive-gap/xs",
+          "property": "Gap from handle to inactive track",
+          "aspect": "spacing",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "6dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for common sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "6.0dp",
+            "file": "SliderTokens.kt",
+            "symbol": "ActiveHandleLeadingSpace",
+            "line": 28,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L28"
+          },
+          "material": {
+            "value": "6px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The common measurements diagram gives 6 dp from the painted handle to the inactive track. Slider.kt:3354–3355 uses ActiveHandleLeadingSpace for the default thumb-to-track gap.",
+          "issue": null
+        },
+        {
           "id": "slider/handle-width/xs",
           "property": "Handle width",
           "aspect": "size",
@@ -21011,6 +21073,71 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "slider/inactive-track-height/xs",
+          "property": "Inactive track height",
+          "aspect": "size",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "16.0dp",
+            "file": "SliderTokens.kt",
+            "symbol": "InactiveTrackHeight",
+            "line": 110,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L110"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "slider/track-outer-radius/xs",
+          "property": "Inactive track outer corner radius",
+          "aspect": "shape",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Slider.kt",
+            "symbol": "cornerSize",
+            "line": 2134,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Slider.kt#L2134-L2143"
+          },
+          "material": {
+            "value": "CornerSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "8px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned horizontal track uses half its height for the default outside radius. Slider.kt:3344–3345 takes its 16 dp height from SliderTokens.kt:110 InactiveTrackHeight.",
           "issue": null
         },
         {

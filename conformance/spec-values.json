@@ -2612,6 +2612,30 @@
     "section": "Tokens & specs · Slider · Slider active track color",
     "read": "2026-11-26"
   },
+  "slider/active-track-height/xs": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-02"
+  },
+  "slider/handle-inactive-gap/xs": {
+    "value": "6dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-02"
+  },
+  "slider/inactive-track-height/xs": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-02"
+  },
+  "slider/track-outer-radius/xs": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-02"
+  },
   "snackbar/container-colour": {
     "value": "InverseSurface",
     "url": "https://m3.material.io/components/snackbar/specs",
