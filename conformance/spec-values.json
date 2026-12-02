@@ -2618,11 +2618,47 @@
     "section": "Tokens & specs · Radio Button · Radio button icon selected color",
     "read": "2026-11-26"
   },
+  "search/avatar-size/contained": {
+    "value": "30dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements · Search bar",
+    "read": "2026-12-02"
+  },
   "search/bar-colour/contained": {
     "value": "SurfaceContainerHigh",
     "url": "https://m3.material.io/components/search/specs",
     "section": "Tokens & specs · Search - Bar · Search bar container color",
     "read": "2026-11-26"
+  },
+  "search/bar-max-width/contained": {
+    "value": "720dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements · Search bar",
+    "read": "2026-12-02"
+  },
+  "search/bar-min-width/contained": {
+    "value": "360dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements · Search bar",
+    "read": "2026-12-02"
+  },
+  "search/docked-header-height/contained": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements · Focused search · Contained style",
+    "read": "2026-12-02"
+  },
+  "search/docked-max-height/contained": {
+    "value": "400dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements · Focused search · Contained style",
+    "read": "2026-12-02"
+  },
+  "search/docked-min-height/contained": {
+    "value": "240dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements · Focused search · Contained style",
+    "read": "2026-12-02"
   },
   "select/field-height/filled": {
     "value": "56dp",

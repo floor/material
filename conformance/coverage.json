@@ -8,10 +8,10 @@
   },
   "totals": {
     "tokens": 2116,
-    "measured": 571,
-    "unmeasured": 1542,
+    "measured": 573,
+    "unmeasured": 1540,
     "notApplicable": 3,
-    "coveragePercent": 27.02
+    "coveragePercent": 27.12
   },
   "foundation": {
     "files": 16,
@@ -252,10 +252,10 @@
     {
       "component": "search",
       "tokens": 28,
-      "measured": 2,
-      "unmeasured": 26,
+      "measured": 4,
+      "unmeasured": 24,
       "notApplicable": 0,
-      "coveragePercent": 7.14
+      "coveragePercent": 14.29
     },
     {
       "component": "select",
@@ -1880,7 +1880,7 @@
     {"component":"radios","file":"RadioButtonTokens.kt","token":"UnselectedIconColor","kind":"colour-role","value":"OnSurfaceVariant","status":"unmeasured"},
     {"component":"radios","file":"RadioButtonTokens.kt","token":"UnselectedPressedIconColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},
     {"component":"search","file":"SearchBarTokens.kt","token":"AvatarShape","kind":"shape","value":"CornerFull","status":"unmeasured"},
-    {"component":"search","file":"SearchBarTokens.kt","token":"AvatarSize","kind":"dp","value":30,"status":"unmeasured"},
+    {"component":"search","file":"SearchBarTokens.kt","token":"AvatarSize","kind":"dp","value":30,"status":"measured","rowId":"search/avatar-size/contained"},
     {"component":"search","file":"SearchBarTokens.kt","token":"ContainerColor","kind":"colour-role","value":"SurfaceContainerHigh","status":"measured","rowId":"search/bar-colour/contained"},
     {"component":"search","file":"SearchBarTokens.kt","token":"ContainerElevation","kind":"elevation","value":"Level3","status":"unmeasured"},
     {"component":"search","file":"SearchBarTokens.kt","token":"ContainerHeight","kind":"dp","value":56,"status":"measured","rowId":"search/bar-height/contained"},
@@ -1898,7 +1898,7 @@
     {"component":"search","file":"SearchViewTokens.kt","token":"ContainerElevation","kind":"elevation","value":"Level3","status":"unmeasured"},
     {"component":"search","file":"SearchViewTokens.kt","token":"DividerColor","kind":"colour-role","value":"Outline","status":"unmeasured"},
     {"component":"search","file":"SearchViewTokens.kt","token":"DockedContainerShape","kind":"shape","value":"CornerExtraLarge","status":"unmeasured"},
-    {"component":"search","file":"SearchViewTokens.kt","token":"DockedHeaderContainerHeight","kind":"dp","value":56,"status":"unmeasured"},
+    {"component":"search","file":"SearchViewTokens.kt","token":"DockedHeaderContainerHeight","kind":"dp","value":56,"status":"measured","rowId":"search/docked-header-height/contained"},
     {"component":"search","file":"SearchViewTokens.kt","token":"FullScreenContainerShape","kind":"shape","value":"CornerNone","status":"unmeasured"},
     {"component":"search","file":"SearchViewTokens.kt","token":"FullScreenHeaderContainerHeight","kind":"dp","value":72,"status":"unmeasured"},
     {"component":"search","file":"SearchViewTokens.kt","token":"HeaderInputTextColor","kind":"colour-role","value":"OnSurface","status":"unmeasured"},

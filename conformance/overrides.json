@@ -2181,6 +2181,46 @@
       "read": "2026-11-26"
     }
   },
+  "search/bar-max-width/contained": {
+    "reason": "The page gives the upper width bound. The pinned Compose input field applies SearchBarMaxWidth in sizeIn at SearchBar.kt:2193.",
+    "compose": {
+      "value": "720dp",
+      "file": "SearchBar.kt",
+      "symbol": "SearchBarMaxWidth",
+      "line": 3921,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3921-L3922"
+    }
+  },
+  "search/bar-min-width/contained": {
+    "reason": "The page gives the lower width bound. The pinned Compose input field applies SearchBarMinWidth in sizeIn at SearchBar.kt:2192.",
+    "compose": {
+      "value": "360dp",
+      "file": "SearchBar.kt",
+      "symbol": "SearchBarMinWidth",
+      "line": 3919,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3919-L3920"
+    }
+  },
+  "search/docked-max-height/contained": {
+    "reason": "With twenty results in a 600 px viewport, measure the whole docked surface. The page and the pinned no-gap Compose layout cap it at two-thirds of the viewport, or 400 dp in this case.",
+    "compose": {
+      "value": "400dp",
+      "file": "SearchBar.kt",
+      "symbol": "DockedExpandedTableMaxHeightScreenRatio",
+      "line": 3917,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3917"
+    }
+  },
+  "search/docked-min-height/contained": {
+    "reason": "With one result in a 600 px viewport, measure the whole docked surface. SearchBar.kt:3488 applies this lower bound to the layout that contains both the field and the results.",
+    "compose": {
+      "value": "240dp",
+      "file": "SearchBar.kt",
+      "symbol": "DockedExpandedTableMinHeight",
+      "line": 3915,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3915-L3916"
+    }
+  },
   "search/focus/contained": {
     "reason": "Not covered by the focus-ring ruling. The measured keyboard focus indicator is the 3 px Secondary ring at a 2 px offset, which the library paints; Compose has no outline by default and offers an inset-mode outline. The reference choice stays open.",
     "compose": {

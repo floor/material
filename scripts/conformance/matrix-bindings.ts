@@ -347,6 +347,12 @@ export const bindings: FixtureBinding[] = [
   ], "radios"),
   fixture("search", "Search", [
     ["bar-height/contained", "Bar height", "size", "contained/bar/light/rest", height("header"), "SearchBarTokens.ContainerHeight", "contained"],
+    ["bar-min-width/contained", "Minimum bar width", "size", "contained/bar/light/intrinsic", css("root", "minWidth"), undefined, "contained"],
+    ["bar-max-width/contained", "Maximum bar width", "size", "contained/bar/light/intrinsic", css("root", "maxWidth"), undefined, "contained"],
+    ["avatar-size/contained", "Avatar width", "size", "contained/bar/light/avatar", width("avatarGlyph"), "SearchBarTokens.AvatarSize", "contained"],
+    ["docked-header-height/contained", "Docked header height", "size", "contained/docked/light/rest", height("header"), "SearchViewTokens.DockedHeaderContainerHeight", "contained, docked"],
+    ["docked-min-height/contained", "Docked surface minimum height", "size", "contained/docked/light/short-content", height("surface"), undefined, "contained, docked"],
+    ["docked-max-height/contained", "Docked surface maximum height", "size", "contained/docked/light/tall-content", height("surface"), undefined, "contained, docked"],
     ["bar-colour/contained", "Bar tone", "colour", "contained/bar/light/rest", colour("header"), "SearchBarTokens.ContainerColor", "contained"],
     ["trailing-space/contained-no-actions/enabled", "End padding without actions", "spacing", "contained/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "contained"],
     ["trailing-space/divided-no-actions/enabled", "End padding without actions", "spacing", "divided/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "divided"],

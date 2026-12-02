@@ -19783,6 +19783,37 @@
       "name": "Search",
       "properties": [
         {
+          "id": "search/avatar-size/contained",
+          "property": "Avatar width",
+          "aspect": "size",
+          "variant": "contained",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "30dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Search bar",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "30.0dp",
+            "file": "SearchBarTokens.kt",
+            "symbol": "AvatarSize",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SearchBarTokens.kt#L27"
+          },
+          "material": {
+            "value": "30px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "search/bar-colour/contained",
           "property": "Bar tone",
           "aspect": "colour",
@@ -19857,6 +19888,161 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "search/bar-max-width/contained",
+          "property": "Maximum bar width",
+          "aspect": "size",
+          "variant": "contained",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "720dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Search bar",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "720dp",
+            "file": "SearchBar.kt",
+            "symbol": "SearchBarMaxWidth",
+            "line": 3921,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3921-L3922"
+          },
+          "material": {
+            "value": "720px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page gives the upper width bound. The pinned Compose input field applies SearchBarMaxWidth in sizeIn at SearchBar.kt:2193.",
+          "issue": null
+        },
+        {
+          "id": "search/bar-min-width/contained",
+          "property": "Minimum bar width",
+          "aspect": "size",
+          "variant": "contained",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "360dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Search bar",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "360dp",
+            "file": "SearchBar.kt",
+            "symbol": "SearchBarMinWidth",
+            "line": 3919,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3919-L3920"
+          },
+          "material": {
+            "value": "360px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page gives the lower width bound. The pinned Compose input field applies SearchBarMinWidth in sizeIn at SearchBar.kt:2192.",
+          "issue": null
+        },
+        {
+          "id": "search/docked-header-height/contained",
+          "property": "Docked header height",
+          "aspect": "size",
+          "variant": "contained, docked",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "56dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Focused search · Contained style",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "56.0dp",
+            "file": "SearchViewTokens.kt",
+            "symbol": "DockedHeaderContainerHeight",
+            "line": 36,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SearchViewTokens.kt#L36"
+          },
+          "material": {
+            "value": "56px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "search/docked-max-height/contained",
+          "property": "Docked surface maximum height",
+          "aspect": "size",
+          "variant": "contained, docked",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "400dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Focused search · Contained style",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "400dp",
+            "file": "SearchBar.kt",
+            "symbol": "DockedExpandedTableMaxHeightScreenRatio",
+            "line": 3917,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3917"
+          },
+          "material": {
+            "value": "402.02px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "drift"
+          },
+          "note": "With twenty results in a 600 px viewport, measure the whole docked surface. The page and the pinned no-gap Compose layout cap it at two-thirds of the viewport, or 400 dp in this case.",
+          "issue": null
+        },
+        {
+          "id": "search/docked-min-height/contained",
+          "property": "Docked surface minimum height",
+          "aspect": "size",
+          "variant": "contained, docked",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "240dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Focused search · Contained style",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "240dp",
+            "file": "SearchBar.kt",
+            "symbol": "DockedExpandedTableMinHeight",
+            "line": 3915,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3915-L3916"
+          },
+          "material": {
+            "value": "298px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "drift"
+          },
+          "note": "With one result in a 600 px viewport, measure the whole docked surface. SearchBar.kt:3488 applies this lower bound to the layout that contains both the field and the results.",
           "issue": null
         },
         {
