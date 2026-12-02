@@ -42,6 +42,106 @@
     return menu;
   };
 
+  const appendMenuItems = (container, entries) => {
+    for (const entry of entries) {
+      const item = document.createElement("m-menu-item");
+      if (entry.type) item.setAttribute(entry.type, "");
+      else {
+        item.setAttribute("value", entry.id);
+        item.setAttribute("label", entry.text);
+        if (entry.submenu) appendMenuItems(item, entry.submenu);
+      }
+      container.append(item);
+    }
+  };
+
+  const submenuShape = section(main, "Grouped menu and submenu corners");
+  submenuShape.id = "submenu-shape";
+  defineMenu();
+  for (const form of ["Factory", "Custom element"]) {
+    let factoryRoot;
+    let host;
+    scenario(submenuShape, {
+      title: form + " · Export submenu",
+      lookFor: "Open the menu, press Right Arrow, then hover Export. Compare the submenu and group corners. If the parent surface shows a keyboard outline before hover, it moves to Export and stays there when the pointer leaves.",
+      expected: "The active submenu has four 16 px corners. The grouped parent changes to 8 px while its submenu is open and restores its outer 16 px corners when it closes.",
+      mount: (body) => {
+        const button = opener(body);
+        const items = [
+          { id: "open", text: "Open" },
+          { id: "rename", text: "Rename" },
+          { type: "divider" },
+          { id: "export", text: "Export", hasSubmenu: true, submenu: [
+            { id: "pdf", text: "PDF" },
+            { id: "png", text: "PNG" },
+          ] },
+          { type: "gap" },
+          { id: "close", text: "Close" },
+        ];
+        if (form === "Factory") {
+          factoryRoot = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
+        } else {
+          host = document.createElement("m-menu");
+          button.id = "submenu-shape-opener";
+          host.setAttribute("anchor", button.id);
+          appendMenuItems(host, items);
+          body.append(host);
+        }
+      },
+      measure: () => {
+        const parent = factoryRoot ?? host?.component?.element;
+        if (!parent) return "Menu is loading";
+        const radius = (node) => getComputedStyle(node).borderRadius;
+        const submenus = ".mtrl-menu--submenu.mtrl-menu--visible";
+        const sameTree = parent.getRootNode();
+        const child = [...sameTree.querySelectorAll(submenus), ...document.querySelectorAll(submenus)]
+          .find(menu => menu.getAttribute("data-owner") === parent.id);
+        const groups = [...parent.querySelectorAll(".mtrl-menu__group")].map(radius);
+        return "Parent " + radius(parent) + " · Groups " + groups.join(" / ") +
+          " · Submenu " + (child ? radius(child) : "closed");
+      },
+    });
+  }
+
+  const submenuFocus = section(main, "Focus when hover replaces a nested submenu");
+  submenuFocus.id = "nested-submenu-focus";
+  for (const form of ["Factory", "Custom element"]) {
+    let factoryRoot;
+    let host;
+    scenario(submenuFocus, {
+      title: form + " · PDF and PNG",
+      lookFor: "Tab to Open menu. Press Down Arrow, then Right Arrow to enter Export and focus PDF. Hover PNG. Move the pointer away and wait for the PNG submenu to close. Press Right Arrow on PDF to focus Screen, then hover PNG again.",
+      expected: "Focus stays on PDF through the first hover. On the second hover, visible focus moves directly from Screen to PNG.",
+      mount: (body) => {
+        const button = opener(body);
+        const items = [{ id: "export", text: "Export", hasSubmenu: true, submenu: [
+          { id: "pdf", text: "PDF", hasSubmenu: true, submenu: [{ id: "screen", text: "Screen" }] },
+          { id: "png", text: "PNG", hasSubmenu: true, submenu: [{ id: "vector", text: "Vector" }] },
+        ] }];
+        if (form === "Factory") {
+          factoryRoot = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
+        } else {
+          button.id = "nested-submenu-focus-opener";
+          host = document.createElement("m-menu");
+          host.setAttribute("anchor", button.id);
+          host.setAttribute("variant", "vertical");
+          appendMenuItems(host, items);
+          body.append(host);
+        }
+      },
+      measure: () => {
+        const menu = factoryRoot ?? host?.component?.element;
+        const focus = host?.shadowRoot?.activeElement ?? document.activeElement;
+        const submenu = focus?.closest(".mtrl-menu--submenu");
+        if (!menu || !focus || !(menu.contains(focus) || submenu?.getAttribute("data-owner") === menu.id)) {
+          return "Focus is outside this menu";
+        }
+        const label = focus.getAttribute("aria-label") || focus.textContent.trim();
+        return "Focus on " + label;
+      },
+    });
+  }
+
   // ------------------------------------------------------- Variants and sizes
   const variants = section(main, "Variants and sizes");
   scenario(variants, {
@@ -222,7 +322,6 @@
     lookFor: "focus Actions, press Enter, then Escape. Try it with the simulated stall enabled and disabled.",
     expected: "Copy receives focus on Enter, and Escape returns focus to Actions. The menu keeps its opening and closing animation.",
     mount: (body) => {
-      defineMenu();
       body.innerHTML = `
         <label><input type="checkbox" checked> Stall opening for 350 ms</label>
         <button type="button" id="tp-menu-actions">Actions</button>
@@ -326,6 +425,7 @@
 
   // --------------------------------------------------------- Zoom fallback
   mountMenuZoomFallback(section(main, "Zoom fallback"));
+  if (location.hash === "#submenu-shape") requestAnimationFrame(() => submenuShape.scrollIntoView());
 </script>
 </body>
 </html>

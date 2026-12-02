@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.17.0-next.7",
+  "version": "3.17.0-next.8",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -126,6 +126,10 @@
     "./components/carousel/constants": {
       "types": "./dist/components/carousel/constants.d.ts",
       "import": "./dist/components/carousel/constants.js"
+    },
+    "./components/carousel/windowed-engine": {
+      "types": "./dist/components/carousel/windowed-engine.d.ts",
+      "import": "./dist/components/carousel/windowed-engine.js"
     },
     "./components/checkbox": {
       "types": "./dist/components/checkbox/index.d.ts",
@@ -673,12 +677,14 @@
     "menu-drifts:check": "bun run scripts/check-menu-drifts.ts",
     "menu-visible-startup:check": "bun run scripts/check-menu-visible-startup.ts",
     "menu-opening-focus:check": "bun run scripts/check-elements.ts menu-opening-focus && bun run scripts/check-elements.ts menu-opening-focus --webkit",
+    "menu-submenu-state:check": "bun run scripts/check-menu-submenu-state.ts",
     "menu-dense-padding:check": "bun run scripts/check-elements.ts menu-dense-padding && bun run scripts/check-elements.ts menu-dense-padding --webkit",
     "fab-menu-ripple:check": "bun run scripts/check-fab-menu-ripple.ts",
     "fab-menu-position:check": "bun run scripts/check-fab-menu-position.ts",
     "fab-menu-items:check": "bun run scripts/check-fab-menu-items.ts",
     "material-compat:check": "bun run scripts/check-material-compat.ts && bun run scripts/check-material-compat.ts --webkit && bun run scripts/check-material-compat.ts --core && bun run scripts/check-material-compat.ts --core --webkit",
     "fab-list-escape:check": "bun run scripts/check-fab-list-escape.ts",
+    "app-bar-flexible:check": "bun run scripts/check-app-bar-flexible.ts",
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",

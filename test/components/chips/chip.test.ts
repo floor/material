@@ -118,10 +118,21 @@ describe("Material chip factories", () => {
     const leading = chip.element.querySelector<HTMLElement>(".mtrl-chip__leading-icon")!;
     const check = chip.element.querySelector<HTMLElement>(".mtrl-chip__checkmark")!;
     expect(leading.hidden).toBe(false); expect(check.hidden).toBe(true);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
     chip.setSelected(true);
     expect(leading.hidden).toBe(true); expect(check.hidden).toBe(false);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
     chip.setSelected(false);
     expect(leading.hidden).toBe(false); expect(check.hidden).toBe(true);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
+  });
+  for (const factory of [createFilterChip, createInputChip]) test(`${factory.name}: selection without a leading icon grows the checkmark without --swap`, () => {
+    const chip = mount(factory({ label: "Plain", ripple: false }));
+    chip.setSelected(true);
+    expect(chip.element.classList.contains("mtrl-chip--motion")).toBe(true);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(false);
+    chip.setSelected(false);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(false);
   });
   test("input avatar takes precedence over the leading icon and survives selection", () => {
     const chip = mount(createInputChip({ label: "Ada", avatar: '<img src="ada.png" alt="">', leadingIcon: ICON, selected: true, ripple: false }));

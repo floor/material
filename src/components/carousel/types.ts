@@ -1,6 +1,7 @@
 // src/components/carousel/types.ts
 import type { ForwardedEventPayload } from "../../core/dom";
 import type { BaseComponentConfig } from "../../core/config/component";
+import type { ElementComponent, EventComponent, LifecycleComponent } from "../../core/compose";
 
 /** Current item reported by programmatic navigation or native scrolling. */
 export interface CarouselChangePayload {
@@ -89,7 +90,8 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
    * Normalized deltas accumulate per gesture and glide to directional snap points.
    * One notch advances at least one item; momentum can pass several whole items.
    * At either edge the page scrolls.
-   * Horizontal trackpad gestures, zoom and vertical layouts stay native.
+   * Zoom stays the browser's. Native scrolling leaves it horizontal trackpad
+   * gestures and vertical layouts too; the windowed engine follows them itself.
    */
   wheel?: boolean;
   initialSlide?: number;
@@ -98,7 +100,46 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
   /** Accessible name of the carousel, "Carousel" by default */
   ariaLabel?: string;
   prefix?: string;
+  /**
+   * What scrolls the carousel and draws its slides; native scrolling by
+   * default. `windowedEngine`, imported from `material/components/carousel/windowed-engine`,
+   * moves the slides itself and keeps only those near the position in the page:
+   * `slides.getElements()` then returns the mounted slides, in order, and an
+   * element in `content` keeps its identity while its slide leaves the page
+   * and comes back, for the last 24 slides that left. The text of a slide out
+   * of the page is not in the document: find in page, printing and a screen
+   * reader's browsing reach the mounted slides alone. A page that needs all of
+   * them keeps native scrolling, or has its own list. A slide's accessible name
+   * says its place and the total too ("Alpha, 3 of 40").
+   */
+  engine?: CarouselEngineFactory;
+  /**
+   * The windowed engine's strip has no ends: the first slide follows the last,
+   * in both directions. Off by default. No slide shows twice: with too few to
+   * fill the strip, it keeps its ends. With `wheel`, the vertical wheel stays
+   * with the carousel, which has no end to give it back at. Native scrolling
+   * ignores the option.
+   */
+  loop?: boolean;
 }
+
+/** The component an engine is given: its root, its class names and its events. */
+export type CarouselEngineHost = ElementComponent & EventComponent;
+
+/** What an engine adds to the component. */
+export interface CarouselEngineComponent extends LifecycleComponent {
+  element: HTMLElement;
+  slides: SlidesAPI;
+  getCurrentSlide: () => number;
+  getVariant: () => CarouselVariant;
+  next: () => void;
+  prev: () => void;
+  goTo: (index: number) => void;
+  setWheel: (on: boolean) => void;
+}
+
+/** Builds the slides and their scrolling for `createCarousel`'s `engine` option. */
+export type CarouselEngineFactory = (config: CarouselConfig) => (component: CarouselEngineHost) => CarouselEngineHost & CarouselEngineComponent;
 
 /**
  * Registers CarouselConfig with the global defaults map, so

@@ -2,6 +2,7 @@
 <html lang="en" data-theme="baseline">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App bar</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <link rel="stylesheet" href="../../shared/harness.css">
@@ -79,6 +80,67 @@ for (const type of ["medium", "large"]) {
       const title = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
       return bar && title ? `${mode(host)} · ${inset(bar, title)} px` : "Waiting for the title";
     }).join(" / "),
+  });
+}
+
+const flexible = section(main, "Flexible app bars");
+flexible.id = "flexible-app-bars";
+const logo = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24"><path fill="#6750a4" d="M0 24 11 4l9 15 8-11 12 16z"/></svg>';
+const heightOf = host => host.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getBoundingClientRect().height;
+const demo = (body, type, rich, centered) => {
+  const frame = document.createElement("div");
+  frame.style.cssText = "position:relative;max-width:320px;width:100%;margin-block:12px;background:var(--mtrl-sys-color-surface-container-low)";
+  const host = document.createElement("m-app-bar");
+  host.setAttribute("type", type);
+  host.setAttribute("headline", rich ? "Explore spectacular mountain destinations" : "Explore");
+  const scroller = document.createElement("div");
+  scroller.id = `scroll-${type}`;
+  scroller.style.cssText = "height:310px;overflow:auto";
+  host.setAttribute("scroll-target", scroller.id);
+  if (centered) host.setAttribute("headline-align", "center");
+  if (rich) {
+    host.setAttribute("subtitle", "Plan a trip");
+    const image = new Image();
+    image.alt = "";
+    image.slot = "image";
+    image.src = `data:image/svg+xml,${encodeURIComponent(logo)}`;
+    host.append(image);
+  }
+  for (const [slot, label] of [["leading", "Back"], ["trailing", "Save"]]) {
+    const button = document.createElement("m-icon-button");
+    button.slot = slot;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("icon", icon);
+    if (rich && slot === "trailing") {
+      button.setAttribute("variant", "filled");
+      button.setAttribute("width", "wide");
+    }
+    host.append(button);
+  }
+  const content = document.createElement("div");
+  content.style.cssText = "padding:235px 16px 16px";
+  for (const text of ["Mountain trips", "Routes", "Trail conditions", "Saved places", "Travel advice"]) {
+    content.append(Object.assign(document.createElement("p"), { textContent: text }));
+  }
+  scroller.append(content);
+  frame.append(host, scroller);
+  body.append(frame);
+  return host;
+};
+for (const [base, rich] of [["medium", false], ["large", true]]) {
+  let original, expressive;
+  scenario(flexible, {
+    title: base === "medium" ? "Medium flexible with a leading-aligned title" : "Large flexible with image and subtitle",
+    lookFor: "Scroll each frame and return to the top. Compare the baseline on the left with the flexible bar on the right.",
+    expected: rich
+      ? "The flexible bar fits the image and two-line title with subtitle. On scroll it becomes one small row with a surface fill."
+      : "The flexible bar starts at 112 px. On scroll it becomes a 64 px row with the navigation and action still available.",
+    mount: (body) => {
+      body.style.cssText = "display:flex;flex-wrap:wrap;gap:12px";
+      original = demo(body, base, false, false);
+      expressive = demo(body, `${base}-flexible`, rich, rich);
+    },
+    measure: () => `Baseline ${heightOf(original) ?? "…"} px · flexible ${heightOf(expressive) ?? "…"} px`,
   });
 }
 </script>

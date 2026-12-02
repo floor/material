@@ -49,7 +49,7 @@ const WHEEL_SNAP_REACH = 1;
  * itself: a select, a range or a radio button changes its value with them,
  * and a media player with controls seeks.
  */
-const keepsArrows = (element: Element | null): boolean => {
+export const keepsArrows = (element: Element | null): boolean => {
   const name = element?.localName;
   if (name === "select") return true;
   if (name === "input") {

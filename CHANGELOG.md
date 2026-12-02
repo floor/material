@@ -17,6 +17,27 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.8] - 2026-12-01
+
+### Added
+
+- **Carousel, an optional windowed engine.** `createCarousel({ engine: windowedEngine })`, with `windowedEngine` from `material/components/carousel/windowed-engine`, moves the slides itself and keeps only those near the position in the page, in all five layouts. `loop: true` takes the ends away. `<m-carousel engine="windowed" loop>` uses an engine registered with `registerCarouselEngine` before the markup upgrades. Native scrolling stays the default and behaves as before. With the engine, `slides.getElements()` returns the slides in the page, a slide's accessible name says its place and the total ("Alpha, 3 of 40"), and there is no `scrollLeft`, scroll event or scroll snapping of the browser's to read. Find in page and printing reach the slides in the page alone, so a page that needs all of them keeps native scrolling or gives its own list. A trackpad's swipe is followed pixel by pixel, and then rests on a slide, or where it ends with `snap: false`. A mouse wheel's notches move the strip by their own distance at once, and then it goes on to the next stop; one alone, from rest on a stop, lands on a stop it has passed by less than 30 px. One isolated notch reaches the next stop; several add up their distance. A loop with too few slides to fill the strip keeps its ends, and one with `wheel` keeps the vertical wheel. The sizes are those of the native carousel, and as the guidelines ask multi-browse, hero and full-screen snap and a throw in hero goes one item. The carousel specs and guidelines give no curve, speed or distance for a throw.
+
+### Fixed
+
+- Carousel Home and End keep focus on the destination while it scrolls into view. A long keyboard or programmatic scroll reports its destination once. Tabbing into the carousel brings the focused slide into view. When slides share a scroll stop, an explicit choice stays selected. Scrolling in from another stop selects the last slide at that stop.
+- **Chips.** Keep the 26 px leading slot steady and cross-fade the leading icon and check mark in place when selecting or deselecting a chip that already has a leading icon, instead of animating both widths on the overshooting spatial spring and shifting the chip and its neighbours. Chips without a leading icon keep the spatial width growth when gaining or losing a check mark.
+- **Chip removal.** Pressing the label of an input chip or a removable filter chip no longer removes it. The separate remove target stays clear of the label, and touch targets on wrapped rows no longer overlap.
+- **Radio buttons and checkboxes.** Keep radio dots, checkbox ticks and mixed-state dashes visible in forced colours, including on disabled controls.
+- Nested submenus respect focus that has moved elsewhere. Hover transfers visible keyboard focus directly to a trigger when opening from the menu surface or replacing the branch that held focus.
+- When hovering opens a submenu while its parent surface has visible keyboard focus, the focus outline moves to the trigger and stays there when the pointer leaves.
+- Active submenus in vertical menus use the Material large corner shape, 16 px with the default theme. The corners follow the large shape token in custom themes. The outer corners of a grouped parent menu follow the small corner shape while a submenu is open. The parent returns to its resting shape when the last submenu closes.
+- **Scaffold docs.** After a plain append, factory size and visibility reads and pane requests resolve custom widths in the same task. A DOM box read on its own can be stale until the first ResizeObserver callback.
+- Tabbing out of docked search from Clear, a trailing action, or Back closes the view after its existing delay. Moving focus between controls inside the search keeps the view open, and closing leaves focus on the destination. An explicit request to expand the docked view cancels a pending close.
+- Long search results can be scrolled with a wheel or touch in docked and full-screen views, including on narrow screens. Arrow keys keep the selected result visible in the same list.
+- **Switch.** Keep the handle distinct from the track in forced colours, including when pressed, focused or disabled.
+- **Text field.** Submit the associated form with Enter in a single-line text field element, respecting the default submit button and cancelled key presses. Readonly and disabled fields no longer throw while mirroring an invalid value.
+
 ## [3.17.0-next.7] - 2026-11-30
 
 ### Added
@@ -7828,7 +7849,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.7...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.8...HEAD
+[3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8
 [3.17.0-next.7]: https://github.com/floor/material/compare/v3.17.0-next.6...v3.17.0-next.7
 [3.17.0-next.6]: https://github.com/floor/material/compare/v3.17.0-next.5...v3.17.0-next.6
 [3.17.0-next.5]: https://github.com/floor/material/compare/v3.17.0-next.4...v3.17.0-next.5
