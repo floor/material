@@ -706,6 +706,7 @@
     "boolean-value-default:check": "bun run scripts/check-boolean-value-default.ts",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",
     "progress:check": "bun run scripts/check-progress-dpr.ts && bun run scripts/check-progress-buffer.ts",
+    "theme-documents:check": "bun run scripts/check-theme-documents.ts",
     "dialog-afteropen:check": "bun run scripts/check-dialog-afteropen.ts && bun run scripts/check-a11y-name-role-d.ts && bun run scripts/check-icon-registry-close.ts",
     "dialog-reduced-motion:check": "bun run scripts/check-dialog-reduced-motion.ts",
     "dialog-small-viewport:check": "bun run scripts/check-dialog-small-viewport.ts",

@@ -1,61 +1,66 @@
 import { PREFIX } from '../config';
+import { onFactoryLocation } from '../dom/direction';
 
-// Store callbacks for theme change notifications
 type ThemeChangeCallback = () => void;
-const themeChangeCallbacks = new Set<ThemeChangeCallback>();
+type ThemeObserver = {
+  owner: Document;
+  callbacks: Set<ThemeChangeCallback>;
+  observer: MutationObserver;
+};
 
-// Setup theme change observer
-let themeObserver: MutationObserver | null = null;
+const observers = new WeakMap<Document, ThemeObserver>();
+let defaultObserver: ThemeObserver | undefined;
 
-/**
- * Setup observer for theme changes anywhere in the document.
- *
- * It needs no cleanup when the page goes away: the observer is collected with
- * its document. It used to be disconnected, and every callback dropped, on
- * `pagehide`; a page restored from the back/forward cache keeps running, and
- * from then on nothing in it heard a theme change. That listener was also
- * registered when the module was imported, which the package's `sideEffects`
- * does not declare.
- */
-const setupThemeObserver = (): void => {
-  if (themeObserver) return; // Already set up
-
-  // The filter keeps the records to these two attributes, so any record is a
-  // theme change
-  themeObserver = new MutationObserver(() => {
-    themeChangeCallbacks.forEach(callback => callback());
-  });
-
-  // A theme is data-theme / data-theme-mode on <html>, on <body>, or on any
-  // element below them: a themed section, a card, a dark panel.
-  // The subtree takes them all in; the filter keeps it to those attributes.
-  themeObserver.observe(document.documentElement, {
+const setupThemeObserver = (owner: Document): ThemeObserver => {
+  const callbacks = new Set<ThemeChangeCallback>();
+  const observer = new MutationObserver(() => callbacks.forEach(callback => callback()));
+  // An attribute on <html>, <body> or a themed section can change the colours.
+  // Keep the observer across pagehide so a page restored from bfcache still hears it.
+  observer.observe(owner.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme', 'data-theme-mode'],
     subtree: true,
   });
+  const theme = { owner, callbacks, observer };
+  observers.set(owner, theme);
+  return theme;
 };
 
-/**
- * Register a callback to be notified of theme changes
- * @param callback Function to call when theme changes
- * @returns Function to unregister the callback
- */
-export const onThemeChange = (callback: ThemeChangeCallback): (() => void) => {
-  // Setup observer if not already done
-  if (!themeObserver) {
-    setupThemeObserver();
+/** Subscribe to theme changes in one document. The function returned unsubscribes. */
+export const onThemeChange = (callback: ThemeChangeCallback, owner = document): (() => void) => {
+  let theme = defaultObserver;
+  if (theme?.owner !== owner) {
+    theme = observers.get(owner) ?? setupThemeObserver(owner);
+    if (owner === globalThis.document) defaultObserver = theme;
   }
-
-  themeChangeCallbacks.add(callback);
-  
-  // Return function to unregister
+  theme.callbacks.add(callback);
   return () => {
-    themeChangeCallbacks.delete(callback);
-    if (themeChangeCallbacks.size === 0) {
-      themeObserver?.disconnect();
-      themeObserver = null;
-    }
+    if (!theme.callbacks.delete(callback) || theme.callbacks.size) return;
+    theme.observer.disconnect();
+    observers.delete(owner);
+    if (defaultObserver === theme) defaultObserver = undefined;
+  };
+};
+
+/** Follow an adopted factory root, including moves that keep the same size. */
+export const trackElementTheme = (element: Element, callback: ThemeChangeCallback) => {
+  let owner = element.ownerDocument;
+  let unsubscribe = onThemeChange(callback, owner);
+  const sync = () => {
+    const next = element.ownerDocument;
+    if (next === owner) return false;
+    unsubscribe();
+    owner = next;
+    unsubscribe = onThemeChange(callback, owner);
+    return true;
+  };
+  const untrack = onFactoryLocation(element, () => { if (sync()) callback(); });
+  return {
+    sync,
+    destroy() {
+      untrack();
+      unsubscribe();
+    },
   };
 };
 
