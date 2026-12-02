@@ -79,31 +79,36 @@ export interface ComponentManagers {
  */
 export interface Lifecycle {
   /**
-   * Registers a handler for mount event
-   * @param handler - Function to call when component is mounted
+   * The handler runs only if you call `lifecycle.mount()` yourself.
+   * @param handler - Function to call on mount
    * @returns Unsubscribe function
+   * @deprecated use explicit setup after inserting the component's element. Removal in 4.0.
    */
   onMount: (handler: () => void) => () => void;
   
   /**
-   * Registers a handler for unmount event
-   * @param handler - Function to call when component is unmounted
+   * Registers a handler for the unmount event.
+   * @param handler - Function to call on unmount
    * @returns Unsubscribe function
+   * @deprecated use explicit cleanup when removing the component's element. Removal in 4.0.
    */
   onUnmount: (handler: () => void) => () => void;
   
   /**
-   * Mounts the component
+   * Sets the mount flag and emits the mount event.
+   * @deprecated use `parent.append(component.element)` to attach the component. Removal in 4.0.
    */
   mount: () => void;
   
   /**
-   * Unmounts the component
+   * Clears the mount flag and emits the unmount event. Call `destroy()` to release component resources.
+   * @deprecated use `component.element.remove()` to detach the component. Removal in 4.0.
    */
   unmount: () => void;
   
   /**
-   * Checks if component is mounted
+   * Checks the flag set by `mount()`.
+   * @deprecated use `component.element.isConnected` to check DOM attachment. Removal in 4.0.
    */
   isMounted: () => boolean;
   
