@@ -6,8 +6,8 @@
 @use '../abstract/theme' as t;
 @use 'config' as c;
 
-// As components/_bottom-app-bar.scss: 80px, padded 12px 16px 12px 4px,
-// actions 4px apart.
+// As components/_bottom-app-bar.scss: an 80px bar with a 4px inset at each
+// edge when there is no FAB, and actions 4px apart.
 @include c.host('bottom-app-bar') {
   position: absolute;
   bottom: 0;
@@ -20,6 +20,10 @@
   height: 80px;
   padding: 12px 16px 12px 4px;
   background-color: t.color('surface-container');
+
+  &:not(:has(> [slot='fab'])) {
+    padding-inline: 4px;
+  }
 
   > [slot='fab'] {
     margin-left: auto;

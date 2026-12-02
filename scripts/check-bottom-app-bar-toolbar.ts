@@ -159,6 +159,7 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
         const scope = document.getElementById(id)!, root = scope.firstElementChild!, parent = scope.getBoundingClientRect();
         const css = getComputedStyle(root);
         return { id, box: rect(root, parent), role: root.getAttribute("role"), name: root.getAttribute("aria-label"),
+          direction: css.direction, withFab: root.classList.contains("mtrl-bottom-app-bar--with-fab"),
           roles: scope.querySelectorAll('[role="toolbar"]').length, inert: root.hasAttribute("inert"),
           style: Object.fromEntries(["height", "min-height", "padding-top", "padding-right", "padding-bottom", "padding-left", "background-color", "box-shadow", "border-radius", "transition-duration", "transform"].map(p => [p, css.getPropertyValue(p)])),
           actions: [...root.querySelectorAll("button")].map(el => ({ text: el.textContent, box: rect(el, parent), tab: el.getAttribute("tabindex") })),
@@ -181,7 +182,25 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
       pages.push(page);
       check(errors.length===0,`${label}: browser errors ${errors.join(';')}`);
     }
-    const compare=async(state:string)=>{try{assert.deepEqual(await sample(pages[1]),await sample(pages[0]));states.push(`${name}: ${state}`);}catch(error){failures.push(`${name}: ${state}: ${String(error)}`);}};
+    const compare = async (state: string) => {
+      try {
+        const before = await sample(pages[0]!);
+        const after = await sample(pages[1]!);
+        // The facade inherits the corrected legacy inset. A base revision
+        // before the fix still has 16px on a bar without a FAB.
+        for (const [index, bar] of after.entries()) {
+          if (bar.id === "toolbar" || bar.withFab) continue;
+          const end = bar.direction === "rtl" ? "padding-left" : "padding-right";
+          assert.equal(bar.style[end], "4px", `${bar.id} without a FAB`);
+          const baseline = before[index]!;
+          if (baseline.style[end] === "16px") baseline.style[end] = "4px";
+        }
+        assert.deepEqual(after, before);
+        states.push(`${name}: ${state}`);
+      } catch (error) {
+        failures.push(`${name}: ${state}: ${String(error)}`);
+      }
+    };
     await compare('empty FAB and visible native Tab order');
     for(const page of pages)await page.keyboard.press('Tab');
     check(await pages[0].evaluate(()=>document.activeElement?.textContent)===await pages[1].evaluate(()=>document.activeElement?.textContent),`${name}: Tab order`);

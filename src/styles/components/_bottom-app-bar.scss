@@ -19,9 +19,10 @@ $component: '#{base.$prefix}-bottom-app-bar';
   align-items: center;
   justify-content: space-between;
   height: 80px; // Default height as per specs
-  // Without the base reset: the 12px/16px padding must stay inside the 80px.
+  // Keep the padding inside the bar height without the base reset.
   box-sizing: border-box;
-  padding: 12px 16px 12px 4px; // top/bottom 12px, right 16px, left 4px
+  padding-block: 12px;
+  padding-inline: 4px;
   background-color: t.color('surface-container');
   // Actions take OnSurfaceVariant (MDC BottomAppBar.md:80, AppBar.kt:656): a
   // slotted icon button carries its own colour, a bare button inherits this
@@ -63,6 +64,7 @@ $component: '#{base.$prefix}-bottom-app-bar';
   // Adjustment for when FAB is present - use the specified height
   &--with-fab {
     height: 72px;
+    padding-inline-end: 16px;
   }
   
   // Adjustment for when FAB is centered
@@ -80,10 +82,6 @@ $component: '#{base.$prefix}-bottom-app-bar';
   }
   
   // RTL Support
-  @include m.rtl {
-    padding: 12px 4px 12px 16px;
-  }
-
   @include m.rtl-selector('.#{$component}__actions') {
     flex-direction: row-reverse;
   }

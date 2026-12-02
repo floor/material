@@ -762,12 +762,12 @@
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2651"
           },
           "material": {
-            "value": "16px",
+            "value": "4px",
             "engines": null
           },
           "status": {
             "spec": "no-value",
-            "compose": "drift"
+            "compose": "match"
           },
           "note": "Compose applies 4 dp end padding when there is no FAB.",
           "issue": null
