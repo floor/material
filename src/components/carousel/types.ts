@@ -1,7 +1,9 @@
 // src/components/carousel/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { BaseComponentConfig } from "../../core/config/component";
-import type { ElementComponent, EventComponent, LifecycleComponent } from "../../core/compose";
+import type { ElementComponent } from "../../core/compose/component";
+import type { EventComponent } from "../../core/compose/features/events";
+import type { LifecycleComponent } from "../../core/compose/features/lifecycle";
 
 /** Current item reported by programmatic navigation or native scrolling. */
 export interface CarouselChangePayload {

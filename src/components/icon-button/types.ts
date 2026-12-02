@@ -1,7 +1,7 @@
 // src/components/icon-button/types.ts
 import type { TouchEvents } from "../../core/utils/mobile";
 
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import { BaseComponentConfig } from '../../core/config/component';
 import {
   IconButtonVariant,

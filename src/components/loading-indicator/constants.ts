@@ -1,5 +1,5 @@
 // src/components/loading-indicator/constants.ts
-import type { MaterialShapeName } from '../../core/shapes';
+import type { MaterialShapeName } from '../../core/shapes/material';
 
 /**
  * Loading indicator measurements and timing (Compose Material 3

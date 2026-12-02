@@ -18,9 +18,11 @@
 // the strict parse of what is typed — lives in ./field-format, repeated the
 // same way; the calendar-side helpers arrive with the calendar.
 
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withDisabled, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withDisabled } from "../../core/compose/features/disabled";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createElement } from "../../core/dom/create";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { setHTML } from "../../core/dom/html";

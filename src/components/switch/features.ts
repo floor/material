@@ -1,9 +1,6 @@
 // src/components/switch/features.ts
 import { BaseComponent, ElementComponent } from "../../core/compose/component";
-import {
-  withTrack as withTrackCore,
-  TrackComponent,
-} from "../../core/compose/features";
+import { withTrack as withTrackCore, type TrackComponent } from "../../core/compose/features/track";
 import { SwitchConfig } from "./types";
 
 /**
