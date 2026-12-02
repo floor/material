@@ -12,8 +12,14 @@ export const TOP_APP_BAR_TYPES = {
   /** Large height app bar */
   LARGE: 'large',
   /** Center-aligned app bar */
-  CENTER: 'center'
+  CENTER: 'center',
+  MEDIUM_FLEXIBLE: 'medium-flexible',
+  LARGE_FLEXIBLE: 'large-flexible',
 } as const;
+
+/** Whether to use the Expressive flexible layout. */
+export const isFlexibleAppBar = (type: unknown): boolean =>
+  type === TOP_APP_BAR_TYPES.MEDIUM_FLEXIBLE || type === TOP_APP_BAR_TYPES.LARGE_FLEXIBLE;
 
 /**
  * Top App Bar states
