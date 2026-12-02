@@ -160,6 +160,14 @@ export const circularIndeterminateFrame = (
 };
 
 /**
+ * The wave's height at a point of a sine, from -1 to 1: sign(s) * |s|^power.
+ * A power under 1 gives the rounder, fuller crests of the M3 site's wave; 1
+ * is the plain sine.
+ */
+export const shapeWave = (s: number, power: number): number =>
+  Math.sign(s) * Math.pow(Math.abs(s), power);
+
+/**
  * How tall the wave is for a determinate value: flat at both ends of the
  * range, full in between (WavyProgressIndicatorDefaults.indicatorAmplitude).
  */
