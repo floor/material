@@ -96,6 +96,8 @@ export const windowedEngine: CarouselEngineFactory = (config) => (host) => {
   let epoch = 0;
   /** The movement is the person's, and no focus tells of it */
   let told = true;
+  /** A press has stopped the strip: where it rests, the focus is in view */
+  let caught = false;
 
   const sign = (): number => rtl ? -1 : 1;
   const select = (next: number): void => {
@@ -119,10 +121,38 @@ export const windowedEngine: CarouselEngineFactory = (config) => (host) => {
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving || core.tracking)) layer.setAttribute("aria-busy", "true");
   };
+  /**
+   * A focused slide the strip has left gives the focus to the one it rests on,
+   * and the focus tells of it. Returns whether the focus went there.
+   */
+  const handOver = (): boolean => {
+    const focused = slides.recordOf(activeElement());
+    const target = selected?.element;
+    if (!layout || !focused || !target || focused === selected) return false;
+    draw();
+    // A pixel of it in the strip is enough.
+    const at = focused.told;
+    if (at && !at[3] && Math.min(at[0] + layout.itemSize - at[1], size) - Math.max(at[0] + at[1], 0) >= 1) return false;
+    const previous = keyTarget;
+    keyTarget = selected;
+    ignorePointerFocus = false;
+    try {
+      target.focus({ preventScroll: true });
+    } finally {
+      keyTarget = previous;
+    }
+    draw();
+    return target.contains(activeElement());
+  };
   /** Nothing moves any more. */
   const settled = (): void => {
     pending = false;
     layer.removeAttribute("aria-busy");
+    // Where a catch comes to rest, and there alone: anyone else's focus stays.
+    if (caught) {
+      caught = false;
+      if (handOver()) told = true;
+    }
     if (told) return;
     told = true;
     // What comes to rest at once does so before its slide is selected.
@@ -398,6 +428,7 @@ export const windowedEngine: CarouselEngineFactory = (config) => (host) => {
       resize();
     },
     onCatch: (e) => {
+      caught = true;
       // A mouse's focus comes while it is pressed, a finger's after its lift:
       // it is no choice either, and does not tell where the strip rests.
       if (e.pointerType !== "mouse") {
