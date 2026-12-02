@@ -52,6 +52,8 @@ type Seen = HTMLElement & {
   _h?: boolean;
   /** An element host under a `dir="auto"` ancestor, whose content resolves its direction. */
   _a?: boolean;
+  /** Zero while queued, a positive direction marker during the write pass. */
+  _v?: number;
   /** Where someone listens: the direction last reported, and who asked. */
   _r?: boolean;
   _c?: Set<(rtl: boolean) => void>;
@@ -276,12 +278,24 @@ function onRecords(records: MutationRecord[]): void {
   readHosts?.(records, flipped);
 }
 
-/**
- * The connected element hosts, read again when a `dir` attribute changes: a
- * host's direction is inherited through every shadow boundary, where no walk
- * from the changed element reaches. A host leaves when it is torn down.
- */
-const hosts = new Set<Seen>();
+type Group = Set<Seen> & {
+  owner: Document;
+  ref?: WeakRef<Group>;
+  pending?: Set<Seen>;
+  frame?: boolean;
+};
+
+const hosts = /* @__PURE__ */ new WeakMap<Document, Group>();
+const groups = /* @__PURE__ */ new Set<WeakRef<Group>>();
+
+const groupFor = (owner: Document): Group => {
+  const existing = hosts.get(owner);
+  if (existing) return existing;
+  const group: Group = Object.assign(new Set<Seen>(), { owner });
+  groups.add(group.ref = new WeakRef(group));
+  hosts.set(owner, group);
+  return group;
+};
 
 const AUTO = "[dir=auto i]";
 
@@ -299,49 +313,106 @@ const underAuto = (element: Seen, auto: boolean): void => {
   }
 };
 
-const readHost = (element: Seen): void => {
-  const rtl = typeof getComputedStyle === "function" && getComputedStyle(element).direction === "rtl";
-  reflect(element, rtl, !rtl && !!element.closest("[dir=rtl]"));
-  // The direction is inherited through shadow hosts, so the ancestor may be
-  // above any of them.
-  let auto = false;
-  for (let node: Element | null = element; node && !auto; node = shadowHost(node.getRootNode())) {
-    auto = !!node.closest(AUTO);
+const readHost = (element: Seen, rtl?: boolean): number => {
+  if (rtl === undefined) {
+    rtl = typeof getComputedStyle === "function" && getComputedStyle(element).direction === "rtl";
+    let auto = false;
+    for (let node: Element | null = element; node && !auto; node = shadowHost(node.getRootNode())) {
+      auto = !!node.closest(AUTO);
+    }
+    underAuto(element, auto);
   }
-  underAuto(element, auto);
+  return rtl ? 2 : element.closest("[dir=rtl]") ? 3 : 1;
 };
 
-/**
- * After a `dir` attribute changed, every host. After content changed inside a
- * `dir="auto"` element (the text that decides its direction was replaced), the
- * hosts that stand under one.
- */
+const flush = (ref: WeakRef<Group>, frame: boolean): void => {
+  const group = ref.deref();
+  if (!group || group.frame !== frame || !group.pending) return;
+  const { owner, pending } = group;
+  group.pending = undefined;
+  // A listener can re-follow a host while this pass writes. Any new work is
+  // queued in the next collection, and the old marker is invalidated.
+  for (const host of pending) {
+    if (host._v === 0 && host.ownerDocument === owner) host._v = host.isConnected ? readHost(host) : undefined;
+  }
+  for (const host of pending) {
+    const value = host._v;
+    if (value && host.ownerDocument === owner) {
+      host._v = undefined;
+      if (host.isConnected) reflect(host, value === 2, value === 3);
+    }
+  }
+};
+
+const schedule = (group: Group): void => {
+  const { owner } = group;
+  const view = owner.defaultView;
+  const frame = owner.readyState === "loading" && !owner.hidden && view?.requestAnimationFrame;
+  if (group.pending) {
+    if (!group.frame || frame) return;
+  } else group.pending = new Set();
+  group.frame = !!frame;
+  const run = flush.bind(null, group.ref!, !!frame);
+  if (frame) frame.call(view, run);
+  else queueMicrotask(run);
+};
+
 const readChangedHosts = (records: MutationRecord[], flipped: boolean): void => {
-  if (flipped) hosts.forEach(readHost);
-  else if (autoHosts && records.some((record) => (record.target as Element).closest?.(AUTO))) {
-    hosts.forEach((host) => host._a && readHost(host));
+  if (!flipped && !(autoHosts && records.some(record => (record.target as Element).closest?.(AUTO)))) return;
+  for (const ref of groups) {
+    const group = ref.deref();
+    if (!group) {
+      groups.delete(ref);
+      continue;
+    }
+    for (const host of group) {
+      if (!host.isConnected || (!flipped && !host._a)) continue;
+      const owner = host.ownerDocument;
+      const current: Group = owner === group.owner ? group : groupFor(owner);
+      if (!current.pending || current.frame && current !== group) schedule(current);
+      host._v = 0;
+      current.pending!.add(host);
+    }
+    if (group.frame && group.pending) schedule(group);
   }
 };
 
-/**
- * Follows an element host. A connected host is read now, again after a `dir`
- * attribute changes (a page switching direction at runtime), and, under a
- * `dir="auto"` ancestor, after the content that resolves it changes.
- * The host calls this when it is built and each time it is connected, which
- * is how a move is read; the function returned stops following it.
- */
-export const trackDirection = (element: Seen): (() => void) => {
+/** Follows an element host and returns a function that stops following it. */
+export function trackDirection(element: Seen, semantic: true): () => void;
+export function trackDirection(element: Seen): () => void;
+export function trackDirection(element: Seen, semantic?: true): () => void {
   element._h = true;
   if (typeof MutationObserver !== "function" || !element.isConnected) return noop;
+  const owner = element.ownerDocument;
+  let group: Group | undefined = groupFor(owner);
+  group.add(element);
   readHosts = readChangedHosts;
-  readHost(element);
-  hosts.add(element);
   watch(element);
+
+  let rtl: boolean | undefined;
+  if (semantic === true && owner.readyState) {
+    try { rtl = element.matches(":dir(rtl)"); }
+    catch { /* Older engines keep the synchronous computed read. */ }
+  }
+  const value = readHost(element, rtl);
+  if (rtl === undefined) reflect(element, value === 2, value === 3);
+  else {
+    element.classList.toggle(PREFIX + "-rtl", value === 2);
+    element.classList.toggle(PREFIX + "-ltr", value === 3);
+    if (!group.pending || group.frame && (owner.hidden || owner.readyState !== "loading")) schedule(group);
+    element._v = 0;
+    group.pending!.add(element);
+  }
+
   return () => {
-    hosts.delete(element);
+    if (!group) return;
+    group.delete(element);
+    group.pending?.delete(element);
+    group = undefined;
+    element._v = undefined;
     underAuto(element, false);
   };
-};
+}
 
 /**
  * Follows a factory root by the nearest `[dir]` attribute, with no style read:
