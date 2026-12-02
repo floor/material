@@ -130,9 +130,7 @@ $component: '#{base.$prefix}-slider';
     --#{base.$prefix}-slider-tick-opacity: 0.38;
     --#{base.$prefix}-slider-active-tick-opacity: 0.12;
   }
-  // Discrete ticks offset their repeat with cqw/cqh, which resolve against this
-  // box. inset: 0 already gives it a definite size, so size containment holds.
-  &__visual { position: absolute; inset: 0; pointer-events: none; container-type: size; }
+  &__visual { position: absolute; inset: 0; pointer-events: none; }
   &__track { position: absolute; top: 50%; width: 100%; transform: translateY(-50%); }
   // Each piece of the track owns its ends: the outer corner where it reaches an end
   // of the slider (8 / 8 / 12 / 16 / 28 by size) and the inside corner at a handle
@@ -145,8 +143,6 @@ $component: '#{base.$prefix}-slider';
   }
   &__ticks {
     position: absolute; inset: 0; color: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-tick-opacity);
-    background-image: radial-gradient(circle at center, currentColor 2px, transparent 2px);
-    background-repeat: repeat-x;
     &--active { color: var(--#{base.$prefix}-slider-tick-color); opacity: var(--#{base.$prefix}-slider-active-tick-opacity); }
   }
   // Inset icon: on the active track it takes the colour of the ticks there
@@ -305,7 +301,6 @@ $component: '#{base.$prefix}-slider';
     .#{$component}__container { height: 100%; min-height: 120px; }
     .#{$component}__track { top: 0; left: 50%; width: auto; height: 100%; transform: translateX(-50%); }
     .#{$component}__segment { width: 100%; }
-    .#{$component}__ticks { background-repeat: repeat-y; }
     .#{$component}__dot { top: auto; left: calc(50% - 2px); }
     .#{$component}__inset-icon { top: auto; left: 50%; transform: translateX(-50%); }
     .#{$component}__handle {
