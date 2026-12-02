@@ -98,10 +98,25 @@ const createText = (element: HTMLElement, config: TextConfig = {}): TextManager 
       if (!textElement && text) {
         // Create new text element
         textElement = createElement(text);
-        
-        // Insert at the appropriate position
-        if (config.beforeElement) {
-          element.insertBefore(textElement, config.beforeElement);
+
+        // Insert before a live anchor, any end-positioned icon, or the ripple
+        // layer so late setText matches eager DOM order without throwing on a
+        // detached beforeElement.
+        const endIcon = `${PREFIX}-${config.componentName || 'component'}__icon--end`;
+        const ripple = `${PREFIX}-ripple`;
+        let anchor: Element | null = null;
+        for (const child of Array.from(element.children)) {
+          if (
+            child === config.beforeElement ||
+            child.classList.contains(endIcon) ||
+            child.classList.contains(ripple)
+          ) {
+            anchor = child;
+            break;
+          }
+        }
+        if (anchor) {
+          element.insertBefore(textElement, anchor);
         } else {
           element.appendChild(textElement);
         }
