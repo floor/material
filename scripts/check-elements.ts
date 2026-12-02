@@ -7277,6 +7277,11 @@ try {
       const third = item({ value: "c", src: "/photo-c", alt: "C", loading: "eager" }, "C");
       host.append(first, second, third);
       document.body.append(host);
+      // The carousel places its slides once it has a size, a frame later.
+      const placed = (): boolean => (host.shadowRoot?.querySelectorAll("img").length ?? 0) === 3;
+      for (let frame = 0; frame < 30 && !placed(); frame++) {
+        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      }
       const read = (): Array<{ width: string | null; height: string | null; loading: string | null; decoding: string | null }> =>
         [...(host.shadowRoot?.querySelectorAll("img") ?? [])].map((img) => ({
           width: img.getAttribute("width"),
