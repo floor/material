@@ -7,7 +7,7 @@
 //   - the declared segments upgrade to buttons in the shadow root, under the
 //     public part names (segmented-button; button and segment on each segment;
 //     checkmark; text), with the
-//     element sheet applied (40px tall, a 1px outline, full outer and square inner corners);
+//     element sheet applied (40px tall, a 1px outline drawn inside each segment, full outer and square inner corners);
 //   - the host's `value` attribute picks the selection over `selected`; the
 //     `value` property and `change` carry a string in single mode and an
 //     array in multi mode; a press changes the selection and the host's value;
@@ -94,7 +94,7 @@ try {
         height: Math.round(group.getBoundingClientRect().height),
         outer: getComputedStyle(buttons[0]!).borderStartStartRadius,
         inner: getComputedStyle(buttons[1]!).borderStartStartRadius,
-        border: getComputedStyle(buttons[0]!).borderTopWidth,
+        border: getComputedStyle(buttons[0]!, "::before").borderTopWidth,
       };
     });
     assert.deepEqual(box.labels, ["Day", "Week", "Month"]);

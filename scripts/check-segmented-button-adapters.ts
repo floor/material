@@ -131,7 +131,7 @@ try {
         .map((button) => button.getAttribute("aria-pressed")));
       const upgraded = await page.evaluate(() => {
         const buttons = [...document.getElementById("host")!.shadowRoot!.querySelectorAll("button")];
-        return { labels: buttons.map((button) => button.textContent?.trim()), border: getComputedStyle(buttons[0]!).borderTopWidth };
+        return { labels: buttons.map((button) => button.textContent?.trim()), border: getComputedStyle(buttons[0]!, "::before").borderTopWidth };
       });
       assert.deepEqual(upgraded, { labels: ["Day", "Week", "Month"], border: "1px" }, "segments and element sheet");
       assert.deepEqual(await pressed(), ["false", "true", "false"], "selection from the value prop");
