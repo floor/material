@@ -225,12 +225,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3917"
         },
         "material": {
-          "value": "402.02px",
+          "value": "400px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "With twenty results in a 600 px viewport, measure the whole docked surface. The page and the pinned no-gap Compose layout cap it at two-thirds of the viewport, or 400 dp in this case.",
         "issue": null
@@ -256,12 +256,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3915-L3916"
         },
         "material": {
-          "value": "298px",
+          "value": "240px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "With one result in a 600 px viewport, measure the whole docked surface. SearchBar.kt:3488 applies this lower bound to the layout that contains both the field and the results.",
         "issue": null
@@ -398,7 +398,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "da4fb5ca6b406cf4552cdd14ead6050d9c5300eca08771f9c679e9897ed760f4",
-    "measurementHash": "99b1e764c97fdec91b8263caac38823d9f63bc394699a89ca31bd75714517e7b"
+    "inputHash": "7cee54a8a85ef025d2d39d683a66fe5c01404fb9735b80c06512003f94cc5fcc",
+    "measurementHash": "add296d8bbcf7fd8ca50f6211dcc3ed2b8d2ea758d670273b0924d59e582e095"
   }
 }
