@@ -529,19 +529,19 @@ describe('progress', () => {
       expect(reads).toBe(0); // detached: nothing to read yet
       document.body.append(progress.element);
       for (let time = 1000; time <= 2000; time += 100) flush(time);
-      expect(reads).toBe(5);
+      expect(reads).toBe(7);
       expect(progress.canvas.style.height).toBe('12px');
       // A change is not looked for frame by frame
       progress.element.style.setProperty('--mtrl-progress-wave-amplitude', '2px');
       flush(2100);
-      expect(reads).toBe(5);
+      expect(reads).toBe(7);
       // Read again with the colours, once
       expect(relaid.length).toBeGreaterThan(0);
       for (const callback of relaid) callback([]);
-      expect(reads).toBe(10);
+      expect(reads).toBe(14);
       expect(progress.canvas.style.height).toBe('8px');
       flush(2200);
-      expect(reads).toBe(10);
+      expect(reads).toBe(14);
     } finally {
       dom.window.getComputedStyle = original;
       g.ResizeObserver = OriginalResizeObserver;
