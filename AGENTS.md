@@ -39,7 +39,7 @@ events and its shadow stylesheets; the factory is the implementation and stays p
 
 ## Install and the local checks
 
-Bun 1.4.2 is what CI runs. Playwright drives the browser checks; its browsers are installed once.
+Bun 1.4.5 is what CI runs. Playwright drives the browser checks; its browsers are installed once.
 
 ```console
 $ bun install --frozen-lockfile

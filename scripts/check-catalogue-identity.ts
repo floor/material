@@ -41,8 +41,8 @@ import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { componentStyles } from "./style-manifest";
 import { optInElementStyleModule } from "./build-styles";
-import { allowsScaffoldWriterEffect, serverEntryProblems } from "./identity-server-entry";
-import { scaffoldAdapterAdditions, scaffoldAdaptersCheck } from "./identity-scaffold-adapters";
+import { allowsServerWriterEffects, serverEntryProblems } from "./identity-server-entry";
+import { optInAdapterAdditions } from "./identity-scaffold-adapters";
 
 const sole = (directory: string): string => {
   const tarballs = readdirSync(directory).filter(name => name.endsWith(".tgz"));
@@ -178,7 +178,7 @@ const additionsOnly = (before: Buffer, after: Buffer): boolean => {
 };
 
 const problems: string[] = [];
-const adapterAdditions = scaffoldAdapterAdditions({
+const adapterAdditions = optInAdapterAdditions({
   baseExports: mainExports,
   exports: branchExports,
   scripts: (branchPkg.scripts ?? {}) as Record<string, unknown>,
@@ -303,12 +303,13 @@ for (const key of Object.keys(branchExports)) {
       types: `./dist/components/${componentKey[1]}/index.d.ts`,
       import: `./dist/components/${componentKey[1]}/index.js`,
     });
-  // The element of a new opt-in entry: its own key, with both targets exact.
-  const elementKey = /^\.\/components\/([\w-]+)\/element$/.exec(key);
+  // The element or constants module of a new opt-in entry: its own key, with
+  // both targets exact.
+  const elementKey = /^\.\/components\/([\w-]+)\/(element|constants)$/.exec(key);
   const optInElement = elementKey !== null && newOptIn.has(elementKey[1]!)
     && JSON.stringify(branchExports[key]) === JSON.stringify({
-      types: `./dist/components/${elementKey[1]}/element.d.ts`,
-      import: `./dist/components/${elementKey[1]}/element.js`,
+      types: `./dist/components/${elementKey[1]}/${elementKey[2]}.d.ts`,
+      import: `./dist/components/${elementKey[1]}/${elementKey[2]}.js`,
     });
   // A declared opt-in entry's server subpath, with both targets exact.
   const serverKey = /^\.\/components\/([\w-]+)\/server$/.exec(key);
@@ -349,19 +350,19 @@ for (const key of Object.keys(branchScripts)) {
   const optInServerCheck = serverCheckKey !== null && serverEntries.has(serverCheckKey[1]!)
     && branchScripts[key] === `bun run scripts/check-${serverCheckKey[1]}-server.ts`;
   const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === compatCheckCommand;
-  const adapterCheck = key === scaffoldAdaptersCheck && adapterAdditions.keys.size > 0;
+  const adapterCheck = adapterAdditions.checks.has(key);
   if (!adapterCheck && !/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {
     problems.push(`new script ${key} outside the catalogue gate allowlist`);
   }
 }
-const addsOnlyScaffoldWriterEffect = allowsScaffoldWriterEffect(beforeEffects, afterEffects, {
+const addsOnlyServerWriterEffects = allowsServerWriterEffects(beforeEffects, afterEffects, {
   exports: branchExports,
   scripts: branchScripts,
   members: new Set(branch.keys()),
   optIn: new Set(optInEntries.map(([name]) => name)),
 });
 for (const key of new Set([...Object.keys(mainPkg), ...Object.keys(branchPkg)])) {
-  if (key === "exports" || key === "scripts" || (key === "sideEffects" && (addsOnlyCompatSideEffects || addsOnlyScaffoldWriterEffect))) continue;
+  if (key === "exports" || key === "scripts" || (key === "sideEffects" && (addsOnlyCompatSideEffects || addsOnlyServerWriterEffects))) continue;
   if (key === "devDependencies" && addsProfile) {
     const before = (mainPkg[key] ?? {}) as Record<string, unknown>;
     const after = (branchPkg[key] ?? {}) as Record<string, unknown>;
@@ -394,9 +395,10 @@ for (const [name, entry] of optInEntries) {
   }
   if (!Object.hasOwn(branchScripts, `${name}:check`)) problems.push(`declared opt-in entry ${name} has no ${name}:check script`);
   // Each key ships both files it names: the module and its declaration. The
-  // entry's own, and its element's when it exports one.
+  // entry's own, and its element's and constants' when it exports them.
   const named = [`dist/components/${name}/index.d.ts`,
-    ...(Object.hasOwn(branchExports, `./components/${name}/element`) ? [`dist/components/${name}/element.js`, `dist/components/${name}/element.d.ts`] : [])];
+    ...["element", "constants"].filter(module => Object.hasOwn(branchExports, `./components/${name}/${module}`))
+      .flatMap(module => [`dist/components/${name}/${module}.js`, `dist/components/${name}/${module}.d.ts`])];
   for (const member of named) {
     if (!branch.has(member)) problems.push(`declared opt-in entry ${name} does not ship ${member}`);
   }

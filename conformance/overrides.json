@@ -2278,6 +2278,74 @@
       "read": "2026-11-26"
     }
   },
+  "segmented-button/checkmark-label-gap": {
+    "reason": "Compose places the checkmark or icon 8 dp before the label.",
+    "spec": {
+      "value": "8dp",
+      "url": "https://m3.material.io/components/segmented-buttons/specs",
+      "section": "Measurements",
+      "read": "2026-12-03"
+    },
+    "compose": {
+      "value": "8dp",
+      "file": "SegmentedButton.kt",
+      "symbol": "IconSpacing",
+      "line": 853,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt#L853-L854"
+    }
+  },
+  "segmented-button/height/density-minus-1": {
+    "reason": "Each density step removes 4 dp from the 40 dp height; density applies to the height only.",
+    "spec": {
+      "value": "36dp",
+      "url": "https://m3.material.io/components/segmented-buttons/specs",
+      "section": "Density",
+      "read": "2026-12-03"
+    }
+  },
+  "segmented-button/height/density-minus-2": {
+    "reason": "Each density step removes 4 dp from the 40 dp height; density applies to the height only.",
+    "spec": {
+      "value": "32dp",
+      "url": "https://m3.material.io/components/segmented-buttons/specs",
+      "section": "Density",
+      "read": "2026-12-03"
+    }
+  },
+  "segmented-button/height/density-minus-3": {
+    "reason": "Each density step removes 4 dp from the 40 dp height; density applies to the height only.",
+    "spec": {
+      "value": "28dp",
+      "url": "https://m3.material.io/components/segmented-buttons/specs",
+      "section": "Density",
+      "read": "2026-12-03"
+    }
+  },
+  "segmented-button/hit-target-height": {
+    "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+    "spec": {
+      "value": "48dp minimum",
+      "url": "https://m3.material.io/components/segmented-buttons/specs",
+      "section": "Measurements",
+      "read": "2026-12-03"
+    }
+  },
+  "segmented-button/padding-start": {
+    "reason": "Reads the geometry, not a CSS padding value: the distance from the widest segment's outer edge to its leading content, with that segment selected so its checkmark shows. Segments share the widest one's width and centre their content, as in Compose (SegmentedButton.kt weight(1f) in an IntrinsicSize.Min row, content Box centred inside ContentPadding), so only the widest sits at the padding itself. Compose pads 12 dp inside the bordered surface; the specification gives a 12 dp minimum.",
+    "spec": {
+      "value": "12dp minimum",
+      "url": "https://m3.material.io/components/segmented-buttons/specs",
+      "section": "Measurements",
+      "read": "2026-12-03"
+    },
+    "compose": {
+      "value": "12dp",
+      "file": "SegmentedButton.kt",
+      "symbol": "ContentPadding",
+      "line": 617,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt#L617-L623"
+    }
+  },
   "select/field-colour/outlined": {
     "reason": "The released palette uses a transparent field container; the outlined text field lists no container role.",
     "compose": {
