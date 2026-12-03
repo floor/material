@@ -22,7 +22,7 @@ const layer = (role: string, base = "transparent") =>
   `color-mix(in srgb, var(--mtrl-sys-color-${role}) 10%, ${base})`;
 const day = (dayOfMonth: string) => `[data-date="2025-08-${dayOfMonth}"]`;
 
-async function checkPress(page: Page, target: Locator, id: string, expected: string, failures: string[], pseudo?: string, disabled = false) {
+async function checkPress(page: Page, target: Locator, id: string, expected: string, failures: string[], pseudo?: string, disabled = false, rippleRole?: string) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   assert.ok(box, id);
@@ -33,22 +33,26 @@ async function checkPress(page: Page, target: Locator, id: string, expected: str
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   try {
-    const paint = await target.evaluate((button, { pseudo, expected }) => {
+    const paint = await target.evaluate((button, { pseudo, expected, rippleRole }) => {
       const sample = document.createElement("span");
-      sample.style.backgroundColor = expected;
+      sample.style.backgroundColor = rippleRole ? `var(--mtrl-sys-color-${rippleRole})` : expected;
       document.body.append(sample);
       const reference = getComputedStyle(sample).backgroundColor;
       sample.remove();
+      const wave = button.querySelector(".mtrl-ripple-wave.active");
+      const style = rippleRole && wave ? getComputedStyle(wave) : null;
       return {
-        actual: getComputedStyle(button, pseudo).backgroundColor,
+        actual: style?.backgroundColor ?? getComputedStyle(button, pseudo).backgroundColor,
+        opacity: style?.opacity,
         reference,
         active: button.matches(":active"),
         disabled: button.matches(":disabled"),
       };
-    }, { pseudo, expected });
-    const reading = `${id} ${paint.actual}, expected ${paint.reference} (${expected})`;
+    }, { pseudo, expected, rippleRole });
+    const reading = `${id} ${paint.actual}${rippleRole ? ` at ${paint.opacity}` : ""}, expected ${paint.reference} (${expected})`;
     console.log(reading);
-    if (paint.actual !== paint.reference || paint.disabled !== disabled || (!disabled && !paint.active)) {
+    if (paint.actual !== paint.reference || (rippleRole && paint.opacity !== "0.1") ||
+        paint.disabled !== disabled || (!disabled && !paint.active)) {
       failures.push(`${reading}, active=${paint.active}, disabled=${paint.disabled}`);
     }
   } finally {
@@ -69,18 +73,19 @@ async function check(page: Page, engine: string, failures: string[]) {
         await page.locator("#variant").selectOption(variant);
         await page.getByRole("button", { name: "Open sample picker" }).click();
         const calendar = page.locator("dialog.mtrl-datepicker__calendar[open]");
-        const check = (name: string, selector: string, expected: string, pseudo?: string, disabled?: boolean) =>
-          checkPress(page, calendar.locator(selector), `${engine} ${theme} ${form} ${variant} ${name}`, expected, failures, pseudo, disabled);
+        const check = (name: string, selector: string, expected: string, pseudo?: string, disabled?: boolean, rippleRole?: string) =>
+          checkPress(page, calendar.locator(selector), `${engine} ${theme} ${form} ${variant} ${name}`,
+            expected, failures, pseudo, disabled, rippleRole);
         await check("selected day", day("15"), layer("on-primary"), "::after");
         await check("unselected day", day("16"), layer("on-surface"), "::after");
         await check("disabled day", day("09"), "transparent", "::after", true);
-        await check("next month", '[data-action="next"]', layer("on-surface-variant"));
+        await check("next month", '[data-action="next"]', layer("on-surface-variant"), undefined, false, "on-surface-variant");
         await check("disabled previous month", '[data-action="prev"]', "transparent", undefined, true);
         if (variant === "modal") {
-          await check("mode toggle", '[data-action="toggle-mode"]', layer("on-surface"));
+          await check("mode toggle", '[data-action="toggle-mode"]', layer("on-surface"), undefined, false, "on-surface");
           await calendar.locator('[data-action="year"]').click();
-          await check("unselected year", '[data-year="2027"]', layer("on-surface"), "::before");
-          await check("selected year", '[data-year="2025"]', layer("on-primary", "var(--mtrl-sys-color-primary)"), "::before");
+          await check("unselected year", '[data-year="2027"]', layer("on-surface"), undefined, false, "on-surface");
+          await check("selected year", '[data-year="2025"]', layer("on-primary"), undefined, false, "on-primary");
         }
       }
     }
@@ -92,7 +97,9 @@ try {
   for (const engine of ["chromium", "webkit"]) {
     const browser = engine === "chromium" ? await launchChromium() : await webkit.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 900, height: 900 }, reducedMotion: "reduce" });
+      const page = await browser.newPage();
+      await page.setViewportSize({ width: 900, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await check(page, engine, failures);
     } finally {
       await browser.close();
