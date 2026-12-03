@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date picker pressed states</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<style>
+  body {
+    margin: 0;
+    padding: clamp(16px, 4vw, 32px);
+    background: var(--mtrl-sys-color-surface);
+    color: var(--mtrl-sys-color-on-surface);
+    font-family: var(--mtrl-ref-typeface-plain, sans-serif);
+  }
+  main { max-width: 720px; margin-inline: auto; }
+  h1 { font-size: 26px; }
+  .settings { display: flex; flex-wrap: wrap; gap: 16px; }
+  #sample { margin-block: 24px; }
+</style>
+<main>
+  <h1>Date picker pressed states</h1>
+  <p>Open August 2025 and hold a date, the next-month arrow, or the input-mode button. The pressed layer is 10%. The selected date uses On primary, the other dates use On surface, and the month arrow uses On surface variant. Dates before August 10 and the previous-month arrow are disabled.</p>
+  <p>In the modal, open the year list and hold 2025 or 2026 to see the selected and unselected year layers.</p>
+  <div class="settings">
+    <label>Entry point <select id="form"><option value="factory">Factory</option><option value="element">Custom element</option></select></label>
+    <label>Variant <select id="variant"><option value="modal">Modal</option><option value="docked">Docked</option></select></label>
+    <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </div>
+  <div id="sample"></div>
+  <button id="open" type="button">Open sample picker</button>
+</main>
+<script type="module">
+  import { createDatePicker } from "../../../../dist/components/datepicker/index.js";
+  import "../../../../dist/elements/css/datepicker.js";
+  import { defineDatepicker } from "../../../../dist/elements/datepicker.js";
+
+  defineDatepicker();
+  const form = document.getElementById("form");
+  const variant = document.getElementById("variant");
+  const theme = document.getElementById("theme");
+  const sample = document.getElementById("sample");
+  const value = "2025-08-15";
+  const minDate = "2025-08-10";
+  const maxDate = "2027-12-31";
+  const label = "Sample date";
+  let factory;
+  let element;
+
+  function mount() {
+    factory?.destroy();
+    factory = undefined;
+    element = undefined;
+    sample.replaceChildren();
+    if (form.value === "factory") {
+      factory = createDatePicker({ variant: variant.value, value, minDate, maxDate, label, locale: "en-US" });
+      sample.append(factory.element);
+    } else {
+      element = document.createElement("m-datepicker");
+      for (const [name, next] of Object.entries({ variant: variant.value, value, min: minDate, max: maxDate, label, locale: "en-US" })) {
+        element.setAttribute(name, next);
+      }
+      sample.append(element);
+    }
+  }
+  form.addEventListener("change", mount);
+  variant.addEventListener("change", mount);
+  theme.addEventListener("change", () => { document.documentElement.dataset.themeMode = theme.value; });
+  document.getElementById("open").addEventListener("click", () => {
+    if (factory) factory.open();
+    else element.show();
+  });
+  mount();
+</script>
