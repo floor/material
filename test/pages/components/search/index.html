@@ -220,7 +220,36 @@ scenario(states, {
     return `${label} results: ${readOutline(surface)}, ${detail}`;
   }).join(" · "),
 });
-const requestedSection = [scrolling, dockedExit].find(({ id }) => location.hash === `#${id}`);
+const bounds = section(main, "Docked surface bounds");
+bounds.id = "docked-bounds";
+let boundsSearches = [];
+scenario(bounds, {
+  title: "Docked surface height, header included",
+  lookFor: "two contained docked searches, one result and twenty, in a window 600 px tall",
+  expected: "the whole surface is 240 px with one result and at most two-thirds of the window (400 px at 600) with twenty — the M3 focused-search bounds and Compose DockedExpandedTableMinHeight / DockedExpandedTableMaxHeightScreenRatio count the 56 px header",
+  measure: () => boundsSearches.length ? boundsSearches.map(({ search, label }) => {
+    const surface = search.element.querySelector(".mtrl-search__surface");
+    return `${label}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  }).join(" · ") : "Mount the searches to measure the surface.",
+  mount: (body) => {
+    boundsSearches = [];
+    for (const [label, count] of [["one result", 1], ["twenty results", 20]]) {
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: count }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      body.append(wrapper);
+      search.expand();
+      boundsSearches.push({ search, label });
+    }
+  },
+});
+
+const requestedSection = [scrolling, dockedExit, bounds].find(({ id }) => location.hash === `#${id}`);
 if (requestedSection) requestAnimationFrame(() => requestedSection.scrollIntoView());
 </script>
 </body>
