@@ -550,12 +550,14 @@ try {
               const edge = button.getBoundingClientRect();
               const glyph = button.querySelector("svg")!.getBoundingClientRect();
               const headline = scope.querySelector(".mtrl-top-app-bar__headline")!.getBoundingClientRect();
+              const trailing = scope.querySelector(".mtrl-top-app-bar__trailing")!;
               const style = getComputedStyle(button);
               readings.push({
                 mode, dir, type, viewport: at,
                 display: style.display,
                 margin: style.marginInlineStart,
                 padding: style.paddingInlineStart,
+                trailingGap: getComputedStyle(trailing).columnGap,
                 width: edge.width,
                 height: edge.height,
                 glyph: dir === "ltr" ? glyph.left - box.left : box.right - glyph.right,
@@ -655,6 +657,7 @@ try {
           publishedReadings.set(`${mode} ${width} ${dir} ${type}`, {
             display: row.display, margin: row.margin, padding: row.padding,
             boxWidth: row.width, boxHeight: row.height, glyph: row.glyph[index], title: row.title[index],
+            trailingGap: width === 880 ? "8px" : "4px",
           });
         });
       }
@@ -666,7 +669,7 @@ try {
       const key = `${reading.mode} ${reading.viewport} ${reading.dir} ${reading.type}`;
       const expected = publishedReadings.get(key)!;
       const problems: string[] = [];
-      for (const field of ["display", "margin", "padding"] as const) {
+      for (const field of ["display", "margin", "padding", "trailingGap"] as const) {
         if (reading[field] !== expected[field]) problems.push(`${field} ${JSON.stringify(reading[field])} not ${JSON.stringify(expected[field])}`);
       }
       // The height measures 29.5 on CI's WebKit, so it compares within 1 px.

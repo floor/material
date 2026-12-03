@@ -75,6 +75,8 @@ $bare-icon: '#{$bare-button}:has(> svg)';
   --#{$bar}-compat-outer: 16px;
   padding-inline: size(4px, var(--#{$bar}-compat-outer));
 
+  .#{$bar}__trailing { gap: size(0px, 8px); }
+
   .#{$bar}__leading:is(:empty, [data-empty]) {
     inline-size: size(12px, 0px);
   }
@@ -107,6 +109,8 @@ $bare-icon: '#{$bare-button}:has(> svg)';
 
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$bar}-compat-outer: 12px;
+
+    .#{$bar}__trailing { gap: size(0px, 4px); }
 
     #{$edges} > #{$bare-icon} { padding: size(0px, 8px); }
   }

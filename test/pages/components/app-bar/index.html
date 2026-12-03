@@ -71,6 +71,31 @@ scenario(variants, {
   }).join(" / "),
 });
 
+let trailingBars;
+scenario(variants, {
+  title: "Trailing icon button spacing",
+  lookFor: "Compare the gap between the Search and More targets in each bar.",
+  expected: "Standard targets meet at their edges. Wide insets retain their spacing.",
+  mount(body) {
+    trailingBars = mountPair(body, "small", true);
+    for (const host of trailingBars) {
+      const more = host.querySelector('[slot="trailing"]');
+      const search = more.cloneNode(true);
+      search.setAttribute("aria-label", "Search");
+      search.setAttribute("icon", '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 1 0 4.9 12l5.1 5 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>');
+      host.insertBefore(search, more);
+    }
+  },
+  measure: () => trailingBars.map(host => {
+    const [search, more] = host.querySelectorAll('[slot="trailing"]');
+    const start = search.shadowRoot?.querySelector("button")?.getBoundingClientRect();
+    const end = more.shadowRoot?.querySelector("button")?.getBoundingClientRect();
+    if (!start || !end) return "Waiting for the controls";
+    const gap = getComputedStyle(host).direction === "rtl" ? start.left - end.right : end.left - start.right;
+    return `${mode(host)} · ${gap} px between targets`;
+  }).join(" / "),
+});
+
 for (const type of ["medium", "large"]) {
   let titles;
   scenario(variants, {
