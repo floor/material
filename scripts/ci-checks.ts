@@ -78,7 +78,7 @@ export const GROUPS: readonly Group[] = [
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check"] },
-  { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check"] },
+  { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] },
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
@@ -276,7 +276,9 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
     if (checks.length) return { kind: "checks", checks };
   }
   // The conformance matrix: its data and the modules that measure each component.
-  if (file.startsWith("conformance/") || file.startsWith("scripts/conformance/")) return { kind: "checks", checks: [CONFORMANCE] };
+  if (file.startsWith("conformance/") || file.startsWith("scripts/conformance/")) {
+    return { kind: "checks", checks: [CONFORMANCE, "matrix:variants:check"] };
+  }
   return { kind: "full", why: file };
 };
 

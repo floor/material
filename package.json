@@ -749,6 +749,7 @@
     "matrix:determinism": "bun run scripts/conformance/determinism.ts",
     "matrix:check": "bun run scripts/conformance/check.ts",
     "matrix:provenance": "bun run scripts/check-matrix-provenance.ts",
+    "matrix:variants:check": "bun run scripts/check-matrix-variants.ts",
     "references:check": "bun run scripts/check-matrix-references.ts",
     "tooling:check": "tsc --project scripts/tsconfig.json --noEmit && tsc --project test/types/tsconfig.json --noEmit",
     "name:check": "bun scripts/package-name.ts material --check",
