@@ -71,6 +71,34 @@ const FRAMEWORKS = [
   { label: "Solid", value: "solid", leadingIcon: LOGOS.solid },
 ];
 
+const shapes = section(main, "Selection shape");
+for (const api of ["factory", "element"]) {
+  scenario(shapes, {
+    title: `Selected chip shape · ${api}`,
+    lookFor: "Toggle the filter and input chips to compare their corners.",
+    expected: "Each selected chip is a pill. Clearing selection restores the resting corners.",
+    mount(body) {
+      if (api === "factory") {
+        const filter = createFilterChip({ label: "Filter", selected: true });
+        const input = createInputChip({ label: "Input", selected: true });
+        body.append(filter.element, input.element);
+        return;
+      }
+      const set = document.createElement("m-chips");
+      set.setAttribute("aria-label", "Chip shapes");
+      for (const variant of ["filter", "input"]) {
+        const chip = document.createElement("m-chip");
+        chip.setAttribute("variant", variant);
+        chip.setAttribute("value", variant);
+        chip.setAttribute("selected", "");
+        chip.textContent = variant === "filter" ? "Filter" : "Input";
+        set.append(chip);
+      }
+      body.append(set);
+    },
+  });
+}
+
 const swapSection = section(main, "Icon and check mark swap");
 
 for (const mode of [

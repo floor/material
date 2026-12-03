@@ -428,6 +428,8 @@
     ".mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__leading-icon,.mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__checkmark",
     ".mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__leading-icon[hidden],.mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__checkmark[hidden]",
     ".mtrl-chip--selected",
+    ".mtrl-chip--selected:is(.mtrl-chip--filter,.mtrl-chip--input)",
+    ".mtrl-chip--selected:is(.mtrl-chip--filter,.mtrl-chip--input):focus-visible:not(.mtrl-chip--pointer-focus)::before",
     ".mtrl-chip--suggestion",
     ".mtrl-chip--swap .mtrl-chip__checkmark[hidden]",
     ".mtrl-chip--swap .mtrl-chip__leading-icon[hidden]",

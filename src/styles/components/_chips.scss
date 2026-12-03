@@ -189,6 +189,13 @@ $container: "#{base.$prefix}-chips";
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
 
     &--selected {
+        // ChipsTokens.SelectedShape is a full pill for filter and input chips.
+        &:is(.#{$component}--filter, .#{$component}--input) {
+            border-radius: v.shape("full");
+            &:focus-visible:not(.#{$component}--pointer-focus)::before {
+                border-radius: calc(#{v.shape("full")} + 5px);
+            }
+        }
         background: t.color("secondary-container");
         outline-color: transparent;
         --#{base.$prefix}-chip-label-color: #{t.color("on-secondary-container")};

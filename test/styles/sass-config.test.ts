@@ -23,6 +23,7 @@ describe("public configure-once Sass", () => {
 
   // The configured gateway is neutral for every public entry. The nightly
   // and release verifier owns the combined hash for main.
+  // The selected pill in components/_chips.scss moves that combined hash.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

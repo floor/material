@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, firefox, webkit } from "playwright";
+import { chromium, firefox, webkit, type Page } from "playwright";
 
 const root = resolve(import.meta.dir, "..");
 const pagePath = "/test/pages/components/chips/";
@@ -19,12 +19,56 @@ const server = Bun.serve({
 
 const title = ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"];
 const failures: string[] = [];
+const selectedShapeOnly = process.argv.includes("--selected-shape");
+
+async function checkSelectedChipShape(page: Page, engine: string): Promise<void> {
+  const shape = (chip: ReturnType<Page["locator"]>) => chip.evaluate(element => {
+    const { width, height } = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const corners = [
+      style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius,
+    ].map(Number.parseFloat);
+    const half = Math.min(width, height) / 2;
+    return { corners, half, full: corners.every(radius => radius >= half) };
+  });
+  await page.goto(new URL(pagePath, server.url).href);
+  for (const api of ["factory", "element"]) {
+    const demo = page.locator("article").filter({
+      has: page.getByRole("heading", { name: `Selected chip shape · ${api}`, exact: true }),
+    });
+    for (const kind of ["filter", "input"]) {
+      const chip = demo.locator(`.mtrl-chip--${kind}`);
+      const action = chip.locator(".mtrl-chip__action");
+      const label = `${engine} ${api} ${kind}`;
+      const isSelected = () => chip.evaluate(element => element.classList.contains("mtrl-chip--selected"));
+      assert.equal(await isSelected(), true, label);
+      const selected = await shape(chip);
+      if (!selected.full) failures.push(`${label}: selected corners ${selected.corners.join("/")}px, expected a full ${selected.half}px cap`);
+      await action.click();
+      assert.equal(await isSelected(), false, label);
+      const rest = await shape(chip);
+      if (rest.corners.some(radius => radius !== 8)) failures.push(`${label}: deselected corners ${rest.corners.join("/")}px, expected 8px`);
+      await action.click();
+      assert.equal(await isSelected(), true, label);
+      const reselected = await shape(chip);
+      if (!reselected.full) failures.push(`${label}: reselected corners ${reselected.corners.join("/")}px, expected a full ${reselected.half}px cap`);
+      console.log(`${label}: selected ${selected.corners.join("/")}px, deselected ${rest.corners.join("/")}px, reselected ${reselected.corners.join("/")}px`);
+    }
+  }
+}
+
 try {
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch();
     const before = failures.length;
     try {
-      for (const touch of [false, true]) {
+      const shapePage = await browser.newPage();
+      try {
+        await checkSelectedChipShape(shapePage, engine.name());
+      } finally {
+        await shapePage.close();
+      }
+      for (const touch of selectedShapeOnly ? [] : [false, true]) {
         const page = await browser.newPage({ hasTouch: touch, viewport: { width: 900, height: 1100 } });
         const errors: string[] = [];
         page.on("pageerror", error => errors.push(error.message));
@@ -154,4 +198,5 @@ try {
   server.stop(true);
 }
 
-assert.deepEqual(failures, [], `label hits, wrapped rows and explicit removal\n${failures.join("\n")}`);
+assert.deepEqual(failures, [], `chip shapes, label hits, wrapped rows and explicit removal\n${failures.join("\n")}`);
+console.log(selectedShapeOnly ? "Selected chip shapes passed." : "Chip selection shapes and hit targets passed.");
