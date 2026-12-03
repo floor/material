@@ -654,7 +654,7 @@ $component: "#{$prefix}-menu";
 
             // A corner facing a gap is the group's own shape, 8dp
             // (SegmentedMenuTokens.GroupShape). The outside of the menu
-            // follows the container shape, including its inactive state.
+            // follows the container shape, even while a submenu is open.
             border-radius: v.shape("small");
 
             // Block edges again: the pairs mirror to themselves
@@ -678,14 +678,10 @@ $component: "#{$prefix}-menu";
                 gap: 2px;
             }
         }
-        &.#{$component}--inactive .#{$component}__group {
-            border-radius: v.shape("small");
-        }
     }
 
     // -------------------------------------------------------------------------
-    // The active submenu uses the M3 menus large corner (16dp). The parent
-    // steps back to the small corner (8dp) while that submenu is open.
+    // Both the active submenu and its parent keep the large container corner.
     // -------------------------------------------------------------------------
     &--vertical {
         transition:
@@ -703,9 +699,6 @@ $component: "#{$prefix}-menu";
             border-radius: v.shape("large");
         }
 
-        &.#{$component}--inactive {
-            border-radius: v.shape("small");
-        }
     }
 
     // Dense variant — compact items for toolbars and dense UIs
