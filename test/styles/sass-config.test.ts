@@ -22,7 +22,8 @@ describe("public configure-once Sass", () => {
   });
 
   // The configured gateway is neutral for every public entry. The nightly
-  // and release verifier owns the combined hash for main.
+  // and release verifier owns the combined hash for main, refreshed for
+  // the pressed layers in components/_datepicker.scss.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
