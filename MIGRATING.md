@@ -28,9 +28,9 @@ Set `caret: true` in the factory options or add the `caret` attribute to `<m-too
 
 The segmented button is back as an opt-in entry, deprecated from the start.
 
-Import the factory from `material/components/segmented-button`, and its styles from `material/styles/segmented-button`. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
+The factory comes from `material/components/segmented-button`. Its stylesheet, `material/styles/segmented-button`, sits on top of the theme from `material/styles/base`, as the README shows. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
 
-The element's shadow root imports no CSS by itself. Direct element users import `material/elements/css/segmented-button` and `material/elements/css/ripple` before defining it; the framework adapters already do. In a server render, import `material/components/segmented-button/server` once: the default framework renderer throws for the tag without it.
+The element's shadow root imports no CSS by itself. Direct element users import `material/elements/css/segmented-button` and `material/elements/css/ripple` before defining it. They load the theme from `material/styles/base` as well; the framework adapters already do. In a server render, import `material/components/segmented-button/server` once: the default framework renderer throws for the tag without it. On such a page, load `material/styles/segmented-button` too, so the host keeps its size before upgrade (164.53 × 40 px in Chromium and WebKit).
 
 Nothing joins the root export, the default stylesheets or the element registry, so a page that does not import it pays nothing. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client.
 
