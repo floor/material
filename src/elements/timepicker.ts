@@ -187,7 +187,7 @@ const registerDialMotion = (host: HTMLElement): void => {
 const timepickerSpec = {
   name: "timepicker",
   create: (config) => create(config as TimepickerElementConfig),
-  styles: ["timepicker"],
+  styles: ["progress", "button", "icon-button", "timepicker"],
   // Nothing shows until the dialog opens, which is in the top layer.
   hostStyles: ":host{display:contents}",
   attributes: {
