@@ -20,6 +20,7 @@ $mode: --#{$p}-compat-316;
   --#{$p}-compat-large-fab-icon-size: 32px;
   --#{$p}-compat-extended-fab-medium-gap: 16px;
   --#{$p}-compat-extended-fab-large-gap: 20px;
+  --#{$p}-compat-bottom-app-bar-plain-end: 16px;
   --#{$p}-compat-chip-selected-radius: #{v.chip("border-radius")};
 }
 
