@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 </head>
 <body>
@@ -269,6 +270,36 @@ scenario(bounds, {
     wrapper.append(shortWindowSearch.element);
     body.append(wrapper);
     shortWindowSearch.expand();
+  },
+});
+
+let compatSearches = [];
+scenario(bounds, {
+  title: "3.16 compat restores the results-only bounds",
+  lookFor: "the same two contained docked searches inside a data-material-compat=\"3.16\" wrapper",
+  expected: "the 3.16 layer bounded the results alone: the surface is 298 px with one result and 402.02 px with twenty at 600",
+  measure: () => compatSearches.length ? compatSearches.map(({ search, label }) => {
+    const surface = search.element.querySelector(".mtrl-search__surface");
+    return `${label}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  }).join(" · ") : "Mount the searches to measure the surface.",
+  mount: (body) => {
+    compatSearches = [];
+    const frame = document.createElement("div");
+    frame.setAttribute("data-material-compat", "3.16");
+    body.append(frame);
+    for (const [label, count] of [["one result", 1], ["twenty results", 20]]) {
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: count }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      frame.append(wrapper);
+      search.expand();
+      compatSearches.push({ search, label });
+    }
   },
 });
 
