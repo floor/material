@@ -224,8 +224,7 @@ at `../../compat/3.16.css` relative to `cssBase`.
 
 Set `data-material-compat="3.16"` on the document or a section to restore
 selected 3.16 defaults. See the [3.16 appearance guide](MIGRATING.md#316-appearance)
-for the restored values. The opt-in restores the 8 px gap between top app bar
-actions, or 4 px on narrow screens, when the bar uses default insets.
+for the restored values.
 
 The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
 
