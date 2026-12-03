@@ -47,6 +47,10 @@ const CLICK_REST = 160;
 const OMEGA = 0.02;
 /** How far a throw goes: the time it would take at the hand's speed, in ms. */
 const THROW = 150;
+/** A coalesced burst can have timestamps much closer than a mouse sample. */
+const MIN_THROW_SPAN = 4;
+/** Bound the hand speed in px/ms before converting to rows/ms. */
+const MAX_THROW_SPEED = 8;
 /** How closely a fast trackpad is followed, in ms. */
 const FOLLOW = 40;
 
@@ -345,8 +349,8 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     }, coarse ? CLICK_REST : REST);
   }, { passive: false });
 
-  // The speed is that of the last 100 ms, so a pause before the release does
-  // not throw. `touch-action` leaves vertical movement to this code.
+  // Estimate speed from recent samples. A pause before release should settle
+  // on the nearest value. `touch-action` leaves vertical movement to this code.
   let swallow = false;
   list.addEventListener("pointerdown", (down: PointerEvent) => {
     // One press at a time: each kind of pointer has a primary of its own.
@@ -365,6 +369,15 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const slop = down.pointerType === "mouse" ? 4 : 8;
     let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
+    // When the pointer last moved: a stop held longer than the base window's
+    // 100 ms settles instead of throwing once the hand lets go.
+    let movedAt = down.timeStamp;
+    const pushSample = (when: number, y: number): void => {
+      const last = trail[trail.length - 1];
+      if (last[0] === when && last[1] === y) return;
+      if (last[1] !== y) movedAt = when;
+      trail.push([when, y]);
+    };
     // An id is not enough: an engine can give a mouse and a touch the same one.
     const mine = (event: PointerEvent): boolean => event.pointerId === down.pointerId && event.pointerType === down.pointerType;
     const onMove = (event: PointerEvent): void => {
@@ -379,7 +392,10 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         try { list.setPointerCapture?.(down.pointerId); } catch { /* the drag goes on without it */ }
         element.setAttribute("data-dragging", "");
       }
-      trail.push([event.timeStamp, event.clientY]);
+      for (const sample of event.getCoalescedEvents?.() ?? []) {
+        pushSample(sample.timeStamp, sample.clientY);
+      }
+      pushSample(event.timeStamp, event.clientY);
       track(origin - (event.clientY - from) / size);
     };
     const onUp = (event: PointerEvent): void => {
@@ -391,10 +407,39 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         if (stopped) glide(nearest(Math.round(at)));
         return;
       }
-      const recent = trail.filter(([when]) => event.timeStamp - when <= 100);
-      const [start, last] = [recent[0], recent[recent.length - 1]];
-      const hand = event.type === "pointerup" && start && last[0] > start[0]
-        ? (start[1] - last[1]) / (last[0] - start[0]) / size : 0;
+      let hand = 0;
+      if (event.type === "pointerup") {
+        const { timeStamp, clientY } = event;
+        // An up at the last move's position ends the gesture without slowing
+        // down that move: it is not a sample, and the last move stays the
+        // endpoint. A moved up adds its own position and time.
+        if (clientY !== trail[trail.length - 1][1]) pushSample(timeStamp, clientY);
+        const [lastTime, lastY] = trail[trail.length - 1];
+        // A stop held past the base window never throws: the hand had already
+        // come to rest, and only its release arrives late.
+        if (timeStamp - movedAt > 100) {
+          hand = 0;
+        } else {
+          const recent = trail.filter(([when]) => timeStamp - when <= 100);
+          let start: (typeof trail)[number] | undefined = recent[0];
+          // Look farther back when a move arrived alone or timestamps tied.
+          if (recent.length < 2 || start[0] >= lastTime) {
+            start = undefined;
+            for (let i = trail.length - 2; i >= 0; i--) {
+              const sample = trail[i];
+              if (timeStamp - sample[0] > 150) break;
+              if (sample[0] < lastTime && sample[1] !== lastY) {
+                start = sample;
+                break;
+              }
+            }
+          }
+          if (start) {
+            const velocity = (start[1] - lastY) / Math.max(MIN_THROW_SPAN, lastTime - start[0]);
+            hand = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, velocity)) / size;
+          }
+        }
+      }
       const target = nearest(Math.round(at + hand * THROW));
       // The decay whose first speed is the hand's. Too short or too long a one
       // is not one movement: the spring then, from the hand's speed.
