@@ -30,6 +30,7 @@ export const defaultConfig: TimePickerConfig = {
   open: TIMEPICKER_DEFAULTS.OPEN,
   clockIcon: TIMEPICKER_ICONS.CLOCK,
   keyboardIcon: TIMEPICKER_ICONS.KEYBOARD,
+  scrollIcon: TIMEPICKER_ICONS.SCROLL,
 };
 
 /**
@@ -39,21 +40,28 @@ export const defaultConfig: TimePickerConfig = {
  */
 export const createBaseConfig = (
   config: TimePickerConfig = {}
-): ResolvedTimePickerConfig =>
+): ResolvedTimePickerConfig => {
   // The assertion states what merging `defaultConfig` guarantees: every field
   // named in ResolvedTimePickerConfig has a default, so all of them are set by
   // the time this returns. The compiler cannot see that through the generic
   // merge, and the previous `as TimePickerConfig` threw the guarantee away —
   // which is why fifty reads downstream had to cope with `undefined`.
-  createComponentConfig(
+  const resolved = createComponentConfig(
     defaultConfig,
     config,
     "time-picker"
   ) as ResolvedTimePickerConfig;
+  // M3 has no inline dial: it needs the room, and a modal to have it.
+  if (resolved.inline && resolved.type === TIME_PICKER_TYPE.DIAL) resolved.type = TIME_PICKER_TYPE.SCROLL;
+  resolved.alternate = resolved.type !== TIME_PICKER_TYPE.INPUT
+    ? (resolved.type as TIME_PICKER_TYPE)
+    : resolved.inline ? TIME_PICKER_TYPE.SCROLL : TIME_PICKER_TYPE.DIAL;
+  return resolved;
+};
 
-/** Whether an event started inside the picker's dialog. */
+/** Whether an event started inside the picker's dialog, or its inline surface. */
 const inDialog = (event: Event, prefix: string): boolean =>
-  event.target instanceof Element && event.target.closest(`.${prefix}-time-picker__dialog`) !== null;
+  event.target instanceof Element && event.target.closest(`.${prefix}-time-picker__dialog, .${prefix}-time-picker__inline`) !== null;
 
 /**
  * Generates element configuration for the TimePicker container
