@@ -402,12 +402,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L313"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "Compose provides composable TimeInput separately from its dialog.",
         "issue": null
@@ -668,12 +668,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L423"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The released expressive time picker exposes a scrolling time selector.",
         "issue": null
@@ -836,7 +836,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "53ffedf35d61ac59bb7a93dd17cb2f0fa5d0e18fc0e689ad7283e8fcbcb25af8",
-    "measurementHash": "35e14c5e350c0f7cabfa678e0f42832167b5bd7c3036a12761cf2caf065f46a8"
+    "inputHash": "7c53ae114a0ef2e7ee4d2ace5b1f693a5a9d4c94bf3eb145434d0ad137fff2a8",
+    "measurementHash": "9faebc530caed6ba2d67492f42d378f767c7f389430970f0225986d239e9487f"
   }
 }
