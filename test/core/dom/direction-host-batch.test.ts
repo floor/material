@@ -332,13 +332,18 @@ test("a document discarded while its group is indexed is collectable and pruned 
       expect(preGcFlipReads).toBe(documents.length + 1);
 
       scrubStack();
-      for (let round = 0; round < 5; round++) {
+      // Collect and prune until the documents are gone, not at a fixed moment:
+      // under load a full GC can land after the last round, and sampling then
+      // reads live documents. The poll is bounded so a real leak still fails.
+      const aliveDocuments = () => documents.filter((document) => document.deref()).length;
+      const deadline = performance.now() + 2000;
+      while (aliveDocuments() > 0 && performance.now() < deadline) {
         scrubStack();
         await settle();
         Bun.gc(true);
       }
 
-      const alive = documents.filter((document) => document.deref()).length;
+      const alive = aliveDocuments();
       expect(alive).toBe(0);
       expect(sizeAfterLive).toBe(1);
       expect(sizeAfterMount).toBe(documents.length + 1);
