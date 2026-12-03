@@ -23,7 +23,6 @@ import assert from "node:assert/strict";
 import { type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { checkSideSheetRtl } from "./check-side-sheet-rtl";
-import { checkCarouselRtl } from "./check-carousel-rtl";
 import { checkRtlDirection } from "./check-rtl-direction";
 
 const WIDTH = 600;
@@ -484,7 +483,6 @@ try {
     await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   }
   await checkSideSheetRtl(ltrPage);
-  await checkCarouselRtl(browser.browser()!, server.url.href);
   // The direction switch's own pass — every converted component under both
   // forms the build ships (dist/styles.css arms and the logical main.scss),
   // across the full marker matrix. It replaced the per-component

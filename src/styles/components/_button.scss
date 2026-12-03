@@ -440,7 +440,6 @@ $content-color: (
       $selected: (
         'filled': ('primary', 'on-primary'),
         'elevated': ('primary', 'on-primary'),
-        'tonal': ('secondary', 'on-secondary'),
         'outlined': ('inverse-surface', 'inverse-on-surface')
       );
 
@@ -452,6 +451,11 @@ $content-color: (
           background-color: t.color($container);
           color: t.color($content);
         }
+      }
+
+      &.#{$component}--tonal {
+        background-color: var(#{$toolbar-item}-selected-tonal-container, #{t.color('secondary')});
+        color: var(#{$toolbar-item}-selected-tonal-color, #{t.color('on-secondary')});
       }
 
       &.#{$component}--outlined {

@@ -177,7 +177,21 @@ $snap: 0s linear $midpoint;
   }
   &__item:hover &__indicator::after { opacity: v.state('hover-state-layer-opacity'); }
   &__item:focus-visible &__indicator::after { opacity: v.state('focus-state-layer-opacity'); }
-  &__item:active &__indicator::after { opacity: v.state('pressed-state-layer-opacity'); }
+  &__item:active &__indicator::after {
+    opacity: v.state('pressed-state-layer-opacity');
+    transition: none;
+  }
+  // The ink paints the layer while it expands. If the press outlasts
+  // the ink, the steady layer takes over at the same opacity.
+  &__item &__indicator:has(> &__ripple)::after {
+    opacity: 0;
+    transition: none;
+  }
+  &__item:active &__ripple {
+    // Override the release fade while the pointer is still held.
+    opacity: v.state('pressed-state-layer-opacity') !important;
+  }
+  &__item &__ripple:not(:last-child) { visibility: hidden; }
   &__item[aria-disabled='true'] &__indicator::after { opacity: 0; }
   // The focus ring is drawn around the pill, not the full-width hit target
   &__item:focus-visible { outline: none; }

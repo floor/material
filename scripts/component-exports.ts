@@ -41,7 +41,12 @@ export const constantsNames = (): string[] =>
  * imports on purpose, which the component's index does not re-export, so
  * their bytes stay out of that component's own graph.
  */
-export const extraSubpaths = (): string[] => ["carousel/windowed-engine", "scaffold/element", "scaffold/server", "tabs/responsive"];
+export const extraSubpaths = (): string[] => [
+  "carousel/windowed-engine", "tabs/responsive",
+  // An opt-in entry's element and server modules, wherever a component has them.
+  ...componentNames().flatMap((name) => ["element", "server"]
+    .filter((module) => existsSync(join(ROOT, `src/components/${name}/${module}.ts`))).map((module) => `${name}/${module}`)),
+].sort();
 
 /** The `material/components/<name>/deferred` subpaths, pinned beside the indexes */
 export const deferredNames = (): string[] =>
