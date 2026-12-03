@@ -2595,10 +2595,10 @@
     "read": "2026-11-26"
   },
   "navigation-rail/item-height/expanded": {
-    "value": "64dp",
+    "value": "56dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail item - Common · Nav rail item container height",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
+    "read": "2026-12-03"
   },
   "progress/height/circular": {
     "value": "40dp",
