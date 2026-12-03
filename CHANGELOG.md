@@ -17,6 +17,33 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.11] - 2026-12-03
+
+### Added
+
+- **Menus.** Items use a ripple on pointer press. Set `ripple: false` on a factory or add `no-ripple` to an element to keep the static pressed layer.
+- **Scroll time picker.** `type: "scroll"` (`<m-timepicker type="scroll">`) selects the time in fields that scroll and snap, with the Material 3 Expressive look, in a dialog or, with `inline`, in the page. The keyboard button switches to typing and back. `inline` also places the typing fields, and each choice there commits with `input` and `change`. The dial and its typing fields keep their look.
+
+### Fixed
+
+- **Top app bar.** Adjacent trailing actions now meet at their target edges in the standard layout. The previous gap was 8 px at wide viewports and 4 px at narrow viewports. The 3.16 appearance restores the 8 px gap on wide screens and the 4 px gap on narrow screens.
+- **Bottom app bar.** The trailing inset is 4 px when the bar has no floating action button. Bars with a FAB keep their 16 px inset. The 3.16 appearance restores the 16 px end inset on bars without a FAB.
+- **Chips.** Selected filter and input chips now have a zero-width container outline. Clearing selection restores the 1 px outline. The 3.16 appearance keeps the 1 px outline when selected.
+- **Chips.** Selected filter and input chips now use a full pill shape. At the 32 px container height, the corner cap grows from 8 px to 16 px. The 3.16 appearance restores the 8 px corners and their matching keyboard-focus ring.
+- **Date picker.** Actions, mode switches and navigation use Material buttons. Month and year choices keep their selection styles and use the shared focus and press feedback.
+- **Date picker.** Holding a date, month navigation control, mode toggle or modal year now uses the matching 10% pressed layer. Unselected dates and years use OnSurface, month arrows use OnSurfaceVariant, and selected dates and years use OnPrimary over their selection fill.
+- **Extended FAB.** The medium and large sizes now leave 12 px and 16 px between the icon and label, matching Material 3. Small and compact buttons retain their existing spacing. The 3.16 appearance restores the medium 16 px and large 20 px icon-to-label gaps.
+- **FAB and extended FAB.** The large sizes now use a 36 px icon box, matching Material 3. Smaller sizes retain their existing icon dimensions. The 3.16 appearance restores the 32 px icon box in both large sizes.
+- **Dense menus.** Supporting text now uses a 12 px font size and 16 px line height. Override either with `--mtrl-menu-supporting-text-size` or `--mtrl-menu-supporting-text-line-height`. The 3.16 appearance restores the 14 px font size and 20 px line height.
+- **Menus.** A chosen item keeps its press feedback until the menu fades out. Selecting a submenu item also keeps the feedback on its parent triggers during the exit.
+- **Vertical menus.** Hover, focus and press keep the item's corners steady. Unselected items use 4 px inner corners and 12 px at the ends of the column. Corners beside group gaps are 4 px. Selected items keep 12 px corners. The 3.16 appearance restores 12 px corners at group edges and during hover, focus and press.
+- **Menus.** A parent menu keeps its 16 px outer corners while its submenu is open. Grouped menus keep the same outer corners on their first and last groups. The 3.16 appearance restores the 8 px outer corners while the submenu is open.
+- **Navigation rail.** Pressing a destination shows one state layer at the intended opacity as the ripple expands and while the press is held.
+- **Search.** The contained docked surface honours the 240 dp minimum and the two-thirds maximum including its header, instead of bounding the results alone. The 3.16 appearance restores the bounds on the results alone.
+- **Text fields.** Pressing the trailing action on a filled or outlined error field now paints the Error state layer at 10% opacity. Hover keeps its OnErrorContainer layer at 8%.
+- **Scroll time picker.** A quick flick keeps gliding when the browser groups pointer moves together. Pausing before releasing still settles on the nearest value.
+- **Time picker.** Cancel and OK use Material text buttons, and the clock and keyboard switch uses a Material icon button. The three controls have 48 px touch targets on desktop and compact screens.
+
 ## [3.17.0-next.10] - 2026-12-03
 
 ### Added
@@ -7930,7 +7957,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.10...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.11...HEAD
+[3.17.0-next.11]: https://github.com/floor/material/compare/v3.17.0-next.10...v3.17.0-next.11
 [3.17.0-next.10]: https://github.com/floor/material/compare/v3.17.0-next.9...v3.17.0-next.10
 [3.17.0-next.9]: https://github.com/floor/material/compare/v3.17.0-next.8...v3.17.0-next.9
 [3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8
