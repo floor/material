@@ -37,7 +37,8 @@ scenario(section(main, "States"), {
   measure: () => [...contrastPickers].map(([type, sample]) => `${type}: ${readOutline(sample.dialogElement)}`).join(" · "),
 });
 
-scenario(section(main, "Interaction"), {
+const dialInteraction = section(main, "Interaction");
+scenario(dialInteraction, {
   title: "Dial names and AM/PM focus",
   lookFor: "Open the picker, move through the dial with the arrow keys, and Tab to AM or PM.",
   expected: "A 3 px ring sits 2 px outside the focused AM or PM option. Dial options announce the hour out of 12 or the minute out of 60.",
@@ -56,6 +57,21 @@ scenario(section(main, "Interaction"), {
     picker = createTimePicker({ title: "Appointment", type: "dial", format: "12h", value: "14:30" });
     open.addEventListener("click", () => picker.open());
     body.append(open, picker.element);
+  },
+});
+
+scenario(dialInteraction, {
+  title: "Keyboard focus on a dial limited to 07:00–09:30",
+  lookFor: "Open the picker, Tab from AM to the hour dial, and press Right repeatedly. Try Home, End and Left.",
+  expected: "Only hours 7, 8 and 9 receive focus. Right wraps from 9 to 7, Left wraps from 7 to 9, and Tab from AM returns to the last focused hour.",
+  mount: (body) => {
+    body.id = "constrained-dial-focus";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open limited dial";
+    const limited = createTimePicker({ value: "07:24", minTime: "07:00", maxTime: "09:30" });
+    open.addEventListener("click", () => limited.open());
+    body.append(open, limited.element);
   },
 });
 
