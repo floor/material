@@ -442,6 +442,18 @@
       "Measurements \u00b7 Search bar",
       "Tokens & specs \u00b7 Search - Bar \u00b7 Search bar container color"
     ],
+    "https://m3.material.io/components/segmented-buttons/specs": [
+      "Density",
+      "Measurements",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button container height",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button icon size",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button outline color",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button outline width",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button selected container color",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button selected label text color",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button shape",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button unselected label text color"
+    ],
     "https://m3.material.io/components/side-sheets/guidelines": [
       "Measurements"
     ],

@@ -2660,6 +2660,69 @@
     "section": "Measurements · Focused search · Contained style",
     "read": "2026-12-02"
   },
+  "segmented-button/checkmark-size": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
+    "read": "2026-12-03"
+  },
+  "segmented-button/container-height": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button container height",
+    "read": "2026-12-03"
+  },
+  "segmented-button/corner": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button shape",
+    "read": "2026-12-03",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "segmented-button/icon-size": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
+    "read": "2026-12-03"
+  },
+  "segmented-button/outline-colour": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline color",
+    "read": "2026-12-03"
+  },
+  "segmented-button/outline-width": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline width",
+    "read": "2026-12-03"
+  },
+  "segmented-button/selected-container-colour/multi": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
+    "read": "2026-12-03"
+  },
+  "segmented-button/selected-container-colour/single": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
+    "read": "2026-12-03"
+  },
+  "segmented-button/selected-label-colour": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected label text color",
+    "read": "2026-12-03"
+  },
+  "segmented-button/unselected-label-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/segmented-buttons/specs",
+    "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button unselected label text color",
+    "read": "2026-12-03"
+  },
   "select/field-height/filled": {
     "value": "56dp",
     "url": "https://m3.material.io/components/text-fields/specs",

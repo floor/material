@@ -36,6 +36,7 @@
     "**/compat/3.16-elements.js",
     "**/theme/spec2025.js",
     "**/components/scaffold/server.js",
+    "**/components/segmented-button/server.js",
     "**/ssr/index.js",
     "**/ssr/react.js",
     "**/ssr/svelte.js",
@@ -295,6 +296,22 @@
       "types": "./dist/components/search/constants.d.ts",
       "import": "./dist/components/search/constants.js"
     },
+    "./components/segmented-button": {
+      "types": "./dist/components/segmented-button/index.d.ts",
+      "import": "./dist/components/segmented-button/index.js"
+    },
+    "./components/segmented-button/constants": {
+      "types": "./dist/components/segmented-button/constants.d.ts",
+      "import": "./dist/components/segmented-button/constants.js"
+    },
+    "./components/segmented-button/element": {
+      "types": "./dist/components/segmented-button/element.d.ts",
+      "import": "./dist/components/segmented-button/element.js"
+    },
+    "./components/segmented-button/server": {
+      "types": "./dist/components/segmented-button/server.d.ts",
+      "import": "./dist/components/segmented-button/server.js"
+    },
     "./components/select": {
       "types": "./dist/components/select/index.d.ts",
       "import": "./dist/components/select/index.js"
@@ -444,6 +461,10 @@
       "types": "./dist/react/scaffold.d.ts",
       "import": "./dist/react/scaffold.js"
     },
+    "./react/segmented-button": {
+      "types": "./dist/react/segmented-button.d.ts",
+      "import": "./dist/react/segmented-button.js"
+    },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "import": "./dist/vue/index.js"
@@ -452,6 +473,10 @@
       "types": "./dist/vue/scaffold.d.ts",
       "import": "./dist/vue/scaffold.js"
     },
+    "./vue/segmented-button": {
+      "types": "./dist/vue/segmented-button.d.ts",
+      "import": "./dist/vue/segmented-button.js"
+    },
     "./solid": {
       "types": "./dist/solid/index.d.ts",
       "import": "./dist/solid/index.js"
@@ -459,6 +484,10 @@
     "./solid/scaffold": {
       "types": "./dist/solid/scaffold.d.ts",
       "import": "./dist/solid/scaffold.js"
+    },
+    "./solid/segmented-button": {
+      "types": "./dist/solid/segmented-button.d.ts",
+      "import": "./dist/solid/segmented-button.js"
     },
     "./svelte": {
       "types": "./dist/svelte/index.d.ts",
@@ -469,6 +498,11 @@
       "types": "./dist/svelte/Scaffold.svelte.d.ts",
       "svelte": "./dist/svelte/Scaffold.svelte",
       "import": "./dist/svelte/Scaffold.svelte"
+    },
+    "./svelte/segmented-button": {
+      "types": "./dist/svelte/SegmentedButton.svelte.d.ts",
+      "svelte": "./dist/svelte/SegmentedButton.svelte",
+      "import": "./dist/svelte/SegmentedButton.svelte"
     },
     "./core": {
       "types": "./dist/core/index.d.ts",
@@ -709,6 +743,9 @@
     "scaffold:check": "bun run scripts/check-scaffold.ts",
     "scaffold-adapters:check": "bun run scripts/check-scaffold-adapters.ts",
     "scaffold-server:check": "bun run scripts/check-scaffold-server.ts",
+    "segmented-button:check": "bun run scripts/check-segmented-button.ts",
+    "segmented-button-adapters:check": "bun run scripts/check-segmented-button-adapters.ts",
+    "segmented-button-server:check": "bun run scripts/check-segmented-button-server.ts",
     "form-control-state:check": "bun run scripts/check-form-control-state.ts",
     "boolean-value-default:check": "bun run scripts/check-boolean-value-default.ts",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",
