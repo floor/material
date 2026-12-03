@@ -95,6 +95,28 @@ scenario(states, {
   },
 });
 
+scenario(states, {
+  title: "Pressed state layer",
+  lookFor: "Press and hold a selected or unselected radio. Try both themes.",
+  expected: "Enabled radios draw the OnSurface state layer at 10% while pressed. Disabled radios stay clear.",
+  measure: () => {
+    const root = document.getElementById("radios-pressed");
+    if (!root) return "Loading radios";
+    for (const row of root.children) {
+      const control = row.querySelector("m-radios")?.shadowRoot ?? row;
+      const label = control.querySelector(".mtrl-radios__label:active");
+      const layer = label?.querySelector(".mtrl-radios__ripple");
+      if (layer) return `Held paint ${getComputedStyle(layer).backgroundColor}`;
+    }
+    return "Press and hold a radio to read its paint";
+  },
+  mount: async (body) => {
+    body.id = "radios-pressed";
+    await mountControlStates(body, "radios", "factory");
+    await mountControlStates(body, "radios", "element");
+  },
+});
+
 const interaction = section(main, "Interaction");
 scenario(interaction, {
   title: "Choosing one",

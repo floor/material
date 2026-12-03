@@ -1,0 +1,348 @@
+{
+  "component": {
+    "id": "tabs",
+    "name": "Tabs",
+    "properties": [
+      {
+        "id": "tabs/container-colour/primary/selected",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L33",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/container-colour/secondary/selected",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L28",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/container-height/primary-stacked",
+        "property": "Tab height",
+        "aspect": "size",
+        "variant": "primary, icon and label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "64dp",
+          "file": "Tab.kt",
+          "symbol": "LargeTabHeight",
+          "line": 419,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tab.kt#L419"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released tab layout selects its height by content.",
+        "issue": null
+      },
+      {
+        "id": "tabs/container-height/primary-text",
+        "property": "Tab height",
+        "aspect": "size",
+        "variant": "primary, text",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L39"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/container-height/secondary-text",
+        "property": "Tab height",
+        "aspect": "size",
+        "variant": "secondary, text",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "48dp",
+          "file": "Tab.kt",
+          "symbol": "SmallTabHeight",
+          "line": 417,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tab.kt#L417"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released text tab uses the shared small tab height.",
+        "issue": null
+      },
+      {
+        "id": "tabs/indicator-colour/primary",
+        "property": "Indicator tone",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveIndicatorColor",
+          "line": 26,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L26",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/indicator-height/primary",
+        "property": "Indicator height",
+        "aspect": "size",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "3.0dp",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveIndicatorHeight",
+          "line": 29,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L29"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-line-height/primary/rest",
+        "property": "Label line-height",
+        "aspect": "typography",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20pt",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab with label text line height",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "20.0sp",
+          "file": "TypeScaleTokens.kt",
+          "symbol": "TitleSmallLineHeight",
+          "line": 237,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L237"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "TitleSmall and LabelLarge share their baseline metrics. This row compares the TitleSmall line height. The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-line-height/secondary/rest",
+        "property": "Label line-height",
+        "aspect": "typography",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20pt",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "20.0sp",
+          "file": "TypeScaleTokens.kt",
+          "symbol": "TitleSmallLineHeight",
+          "line": 237,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L237"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "TitleSmall and LabelLarge share their baseline metrics. This row compares the TitleSmall line height. The measured value could not be assigned a unique role.",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "92a253f3effd0baf2a679e66106710fb3a0f632bd5fc33bc5b2b85409d3e4877",
+    "measurementHash": "4f58d713799524979bf40c0d8196ae294d0a8c203021b07408c9fac5c63e5232"
+  }
+}

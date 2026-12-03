@@ -112,7 +112,7 @@ describe("the fast tier", () => {
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
     expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
-    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBe("--matrix --check");
+    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
   test("documents and unit tests run no browser check", () => {
@@ -181,11 +181,11 @@ describe("what runs the full matrix", () => {
 });
 
 describe("the conformance data", () => {
-  test("the conformance data and its modules run the conformance check, with its arguments", () => {
-    const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
+  test("the conformance data and its modules run the scoped matrix check", () => {
+    const result = pick(["conformance/matrix/button.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks).toEqual(["conformance"]);
-    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["conformance"], args: "--matrix --check" }]);
+    expect(result.checks).toEqual(["matrix:check"]);
+    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check"] }]);
   });
 });
 

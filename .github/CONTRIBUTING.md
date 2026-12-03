@@ -341,7 +341,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    It groups the `.changes/` fragments into the new dated section after
    `[Unreleased]`, moves the comparison links and deletes the fragments (the
    same assembler as `bun run changelog:assemble <version> <YYYY-MM-DD>`),
-   bumps `package.json`, records the version in `conformance/matrix.json`, and
+   bumps `package.json`, records the version in `conformance/matrix/index.json`, and
    fills `SIZES.md` and both README size tables from a local measurement
    (`bun run size` and `bun run size:check`; `--skip-measure` reuses the
    `analysis/` they leave). A real run refuses a tree whose index or worktree
