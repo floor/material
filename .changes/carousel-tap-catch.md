@@ -1,0 +1,3 @@
+Section: Fixed
+
+**Carousel.** A tap by a finger or a pen that stops a moving strip leaves it on the nearest slide, with one change at most, or where it stopped with `snap: false`. It no longer goes on to the tapped slide. When a strip that a press of any pointer has stopped comes to rest, a focused slide it has left out of view gives the focus to the slide it rests on, and a screen reader hears that slide's name once; otherwise the focus stays on the slide that was pressed, and the slide the strip rests on is announced. A tap on a strip at rest selects its slide as before, and the focus of someone who did not stop the strip is never moved.

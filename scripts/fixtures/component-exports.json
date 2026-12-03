@@ -624,7 +624,7 @@
     {
       "name": "CarouselEngineFactory",
       "kind": "type",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "CarouselEvents",
@@ -678,17 +678,17 @@
     {
       "name": "CarouselEngineFactory",
       "kind": "type",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "registerCarouselEngine",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "windowedEngine",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated"
     }
   ],
   "checkbox": [

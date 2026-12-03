@@ -6,6 +6,16 @@ Changes below took effect in **3.0.0**, unless another version is stated. Canoni
 
 ## Upgrading to 3.17.0
 
+### Carousel
+
+The carousel moves its slides itself, and native scrolling is removed.
+
+- `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is.
+- Slides are placed on the first frame after the carousel is in the page and has a size, so code that reads the slides or their images right after adding the carousel reads them a frame later.
+- Adding or removing slides before the current one no longer changes the slide on screen: the current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current.
+- Find in page and printing reach the slides in the page alone.
+- Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+
 ### Tooltip
 
 Tooltips follow Material 3 with a 4 dp gap and no caret by default. Apps that relied on the 3.16 default lose the caret without a warning.
