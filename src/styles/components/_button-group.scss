@@ -136,23 +136,29 @@ $shape: '--#{base.$prefix}-button-shape';
     }
   }
 
-  &--equal-width {
-    // The component floors the group at n times the widest button's natural
-    // width plus the gaps (measured, and again when the labels or fonts
-    // change), so the shares below land on the widest width instead of the
-    // average; a group or host width above the floor is shared out further.
-    min-width: var(--#{base.$prefix}-button-group-equal-floor, 0);
+  &--equal-width:not(.#{$component}--vertical) {
+    // The columns share one width: in an auto-sized grid the fr tracks
+    // resolve to the widest item's max-content, so every text button takes
+    // the widest label's width without a measured width being written. Icon
+    // buttons keep an auto track (the component writes the template from the
+    // item kinds); a group or host width above that is shared out further.
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    // The widest button's width is a minimum: a host or group width below it
+    // cannot share the labels away. max-content is the grid's own widest
+    // column times the columns, and it follows a label that changes.
+    min-width: max-content;
     > .#{$button} {
-      flex: 1 1 0;
       justify-content: center;
     }
   }
 
-  // The custom element's host can carry a width; a group of equal buttons
-  // then shares it instead of sitting at its content width inside it. In the
-  // light DOM (the factory) this selector matches nothing.
-  :host > &--equal-width {
-    min-width: max(var(--#{base.$prefix}-button-group-equal-floor, 0px), 100%);
+  // The custom element's host can carry a width; a grid of equal buttons then
+  // fills it and shares it out. In the light DOM (the factory) this selector
+  // matches nothing.
+  :host > &--equal-width:not(.#{$component}--vertical) {
+    width: 100%;
   }
 
   &--disabled {

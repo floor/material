@@ -165,11 +165,16 @@ scenario(interaction, {
 
 const equal = section(main, "Equal width");
 const packages = ["bun", "npm", "pnpm", "yarn"];
-const makeItems = (host) => {
+const makeItems = (host, icon) => {
   for (const name of packages) {
     const item = document.createElement("m-button-group-item");
     item.setAttribute("value", name);
-    item.textContent = name;
+    if (icon && name === "npm") {
+      item.setAttribute("icon", icon);
+      item.setAttribute("aria-label", "npm");
+    } else {
+      item.textContent = name;
+    }
     host.append(item);
   }
 };
@@ -177,15 +182,17 @@ for (const api of ["element", "factory"]) {
   const groups = [];
   scenario(equal, {
     title: `The widest label sets every width · ${api}`,
-    lookFor: "the four package managers without equal width, with it, and with it in a 256 px host; then the same in RTL",
-    expected: "without equal width the buttons hug their labels; with it every button matches the widest, 60 px at xs, so pnpm is not cut; in the 256 px host the four share the width equally",
+    lookFor: "the four package managers without equal width, with it, in a 256 px host, in RTL, with an icon button, vertical, and at 55% zoom",
+    expected: "without equal width the buttons hug their labels; with it every button matches the widest, 60 px at xs, so pnpm is not cut; in the 256 px host the four share the width equally; the icon button keeps its size; the vertical column is its widest width; zoom changes the rendered size, not the share",
     mount: (body) => {
       groups.length = 0;
-      const build = ({ name, width, dir, equalWidth }) => {
+      const iconMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+      const build = ({ name, width, dir, equalWidth, icon, vertical, zoom }) => {
         const frame = document.createElement("div");
         frame.dir = dir;
         frame.style.display = "block";
         frame.style.marginBlock = "8px";
+        if (zoom) frame.style.zoom = String(zoom);
         const host = api === "element" ? document.createElement("m-button-group") : null;
         if (api === "element") {
           host.setAttribute("kind", "connected");
@@ -193,15 +200,17 @@ for (const api of ["element", "factory"]) {
           host.setAttribute("size", "xs");
           host.setAttribute("variant", "tonal");
           if (equalWidth) host.setAttribute("equal-width", "");
+          if (vertical) host.setAttribute("orientation", "vertical");
           host.setAttribute("aria-label", name);
-          makeItems(host);
+          makeItems(host, icon);
           if (width) host.style.width = width;
           frame.append(host);
           groups.push({ name, host, group: () => host.shadowRoot.querySelector(".mtrl-button-group"), button: (g) => g.querySelector(".mtrl-button") });
         } else {
           const { element } = createButtonGroup({
             kind: "connected", selection: "single", size: "xs", variant: "tonal",
-            equalWidth, buttons: packages.map(text => ({ text, value: text })),
+            equalWidth, ...(vertical ? { orientation: "vertical" } : {}),
+            buttons: packages.map(text => icon && text === "npm" ? { icon, ariaLabel: "npm", value: text } : { text, value: text }),
           });
           if (width) element.style.width = width;
           frame.append(element);
@@ -213,15 +222,18 @@ for (const api of ["element", "factory"]) {
       build({ name: "equal", dir: "ltr", equalWidth: true });
       build({ name: "equal in 256", dir: "ltr", equalWidth: true, width: "256px" });
       build({ name: "equal in RTL", dir: "rtl", equalWidth: true });
+      build({ name: "equal with an icon button", dir: "ltr", equalWidth: true, icon: iconMarkup });
+      build({ name: "equal vertical", dir: "ltr", equalWidth: true, vertical: true });
+      build({ name: "equal at 55% zoom", dir: "ltr", equalWidth: true, zoom: 0.55 });
     },
     measure: () => groups.length ? groups.map(({ name, group }) => {
       const surface = group();
       if (!surface) return `${name}: waiting for the group`;
-      const buttons = [...surface.querySelectorAll(".mtrl-button")];
+      const buttons = [...surface.querySelectorAll(".mtrl-button, .mtrl-icon-button")];
       const widths = buttons.map(button => button.getBoundingClientRect().width.toFixed(1)).join("/");
       const clipped = buttons.filter(button => {
-        const label = button.querySelector(".mtrl-button__text") ?? button;
-        return label.scrollWidth > label.clientWidth;
+        const label = button.querySelector(".mtrl-button__text") ?? button.querySelector('[part~="text"]');
+        return label && label.scrollWidth > label.clientWidth;
       }).map(button => button.textContent.trim());
       return `${name}: ${widths} px${clipped.length ? ` · cut ${clipped.join(",")}` : ""}`;
     }).join(" · ") : "Mount the groups to measure their widths.",

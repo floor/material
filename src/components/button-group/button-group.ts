@@ -147,52 +147,21 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
     };
 
     // Equal width gives every text button the widest one's natural width.
-    // flex-basis 0 alone splits the group's own content width equally, which
-    // cuts the widest label; the group is floored at n times the widest
-    // button plus the gaps between them, once it is laid out, and again when
-    // the fonts, a size, or the selection change it. The widest is measured
-    // in the current size, density, selection and direction: widths do not
-    // mirror.
+    // The group lays out as a grid whose columns share one width: in an
+    // auto-sized grid the fr tracks resolve to the widest item's max-content,
+    // so no width is measured or written — labels can change and an
+    // ancestor's CSS zoom scales rendering without touching the share. Icon
+    // buttons take an auto track of their own, and a column is one width
+    // already, so the vertical orientation is left as it lays out.
     const equalWidth = Boolean(baseConfig.equalWidth);
-    const equalClass = `${baseConfig.prefix}-button-group--equal-width`;
-    const equalFloorVar = `--${baseConfig.prefix}-button-group-equal-floor`;
-    let equalFrame = 0;
-    let equalFloor = 0;
-    const measureEqualWidth = () => {
+    const applyEqualWidthTracks = () => {
       if (!equalWidth) return;
-      const element = component.element;
-      if (!element.isConnected || element.getBoundingClientRect().width === 0) return;
-      const texts = buttons.filter(button => button.element.classList.contains(`${baseConfig.prefix}-button`));
-      if (!texts.length) return;
-      // Without the class the buttons hold their natural widths, which is what
-      // the widest is read from; no paint happens in between.
-      element.classList.remove(equalClass);
-      let max = 0;
-      for (const button of texts) max = Math.max(max, button.element.getBoundingClientRect().width);
-      const style = getComputedStyle(element);
-      const gap = parseFloat(style.columnGap || style.gap) || 0;
-      element.classList.add(equalClass);
-      if (!max) return;
-      const floor = Math.ceil((max * texts.length + gap * (texts.length - 1)) * 4) / 4;
-      if (floor !== equalFloor) {
-        equalFloor = floor;
-        element.style.setProperty(equalFloorVar, `${floor}px`);
-      }
+      // Written once per render from the item kinds: text buttons share the
+      // fr tracks, icon buttons keep their own width.
+      component.element.style.gridTemplateColumns = buttons
+        .map(button => button.element.classList.contains(`${baseConfig.prefix}-button`) ? "1fr" : "auto")
+        .join(" ");
     };
-    const scheduleEqualWidth = () => {
-      if (!equalWidth || equalFrame || typeof requestAnimationFrame !== "function") return;
-      equalFrame = requestAnimationFrame(() => {
-        equalFrame = 0;
-        measureEqualWidth();
-      });
-    };
-    const equalObserver = equalWidth && typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(() => scheduleEqualWidth())
-      : undefined;
-    equalObserver?.observe(component.element);
-    if (equalWidth && typeof document !== "undefined") {
-      document.fonts?.ready.then(scheduleEqualWidth).catch(() => undefined);
-    }
 
     // The buttons carry the M3 toggle colours and shapes themselves; the group
     // only owns which of them is selected.
@@ -212,8 +181,6 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         if (selected) button.select?.();
         else button.deselect?.();
       }
-      // A checkmark or a pressed shape can change a button's natural width.
-      scheduleEqualWidth();
     };
 
     const expandedRatio = baseConfig.expandedRatio ?? BUTTON_GROUP_EXPANDED_RATIO;
@@ -348,7 +315,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       component.element.appendChild(button.element);
       buttons.push(button);
     });
-    scheduleEqualWidth();
+    applyEqualWidthTracks();
 
     // Initial selection, without events
     if (selection !== 'none') {
@@ -451,7 +418,6 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
 
       setOrientation(orientation: ButtonGroupOrientation) {
         updateOrientation(orientation);
-        scheduleEqualWidth();
         return this;
       },
 
@@ -462,7 +428,6 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       setDensity(density: ButtonGroupDensity) {
         if (density !== currentDensity) pressMotion?.cancel();
         updateDensity(density);
-        scheduleEqualWidth();
         return this;
       },
 
@@ -557,9 +522,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       destroy() {
         pressMotion?.cancel();
 
-        if (equalFrame) cancelAnimationFrame(equalFrame);
-        equalObserver?.disconnect();
-        if (equalFloor) component.element.style.removeProperty(equalFloorVar);
+        if (equalWidth) component.element.style.removeProperty("grid-template-columns");
 
         // Destroy all buttons
         buttons.forEach(button => {
