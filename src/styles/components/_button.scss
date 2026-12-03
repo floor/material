@@ -120,6 +120,16 @@ $content-color: (
     z-index: 1;
   }
 
+  @include m.high-contrast {
+    &:not(:focus-visible, :disabled, [aria-disabled="true"]) {
+      &.#{$component}--filled,
+      &.#{$component}--tonal,
+      &.#{$component}--elevated {
+        @include m.high-contrast-edge;
+      }
+    }
+  }
+
   // Disabled: container on-surface 10%, label and icon on-surface-variant 38%
   // (FilledButtonTokens.Disabled*)
   &:disabled {

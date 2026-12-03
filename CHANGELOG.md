@@ -221,6 +221,29 @@ The navigation drawer preview adds selectable sections and a dedicated chevron c
 The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
 **5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
 
+## [3.16.19] - 2026-12-02
+
+### Fixed
+
+- Carousel Home and End keep focus on the destination while it scrolls into view. A long keyboard or programmatic scroll reports its destination once. Tabbing into the carousel brings the focused slide into view. When slides share a scroll stop, an explicit choice stays selected. Scrolling in from another stop selects the last slide at that stop.
+- **Chips.** Keep the 26 px leading slot steady and cross-fade the leading icon and check mark in place when selecting or deselecting a chip that already has a leading icon, instead of animating both widths on the overshooting spatial spring and shifting the chip and its neighbours. Chips without a leading icon keep the spatial width growth when gaining or losing a check mark.
+- **Chip removal.** Pressing the label of an input chip or a removable filter chip no longer removes it. The separate remove target stays clear of the label, and touch targets on wrapped rows no longer overlap.
+- **Sheet keyboard focus.** Closed bottom and side sheets stay out of the Tab order, including while they animate out and before server-rendered sheets upgrade. Closing a modal sheet returns focus to its opener, and the next Tab stays on the page.
+- **Buttons.** Filled and elevated controls keep a visible edge in forced colours, including split buttons, button groups and floating action buttons.
+- **Radio buttons and checkboxes.** Keep radio dots, checkbox ticks and mixed-state dashes visible in forced colours, including on disabled controls.
+- Active submenus in vertical menus use the Material large corner shape, 16 px with the default theme. The corners follow the large shape token in custom themes. The outer corners of a grouped parent menu follow the small corner shape while a submenu is open. The parent returns to its resting shape when the last submenu closes.
+- **Split button and FAB menu.** Navigation, typeahead, Enter and Space work while the menu loads and before it first takes focus. A held key does not choose an item. Escape, Tab, moving focus away or pressing outside discards pending keys.
+- **Ripple.** Pressing a rippled control or a navigation bar or rail destination under CSS zoom or a uniform scale transform starts the wave under the pointer.
+- **Text field.** Submit the associated form with Enter in a single-line text field element, respecting the default submit button and cancelled key presses. Readonly and disabled fields no longer throw while mirroring an invalid value.
+- **Time picker.** Animate the dial hand as it changes angle or ring in the custom element, including after a server-rendered upgrade.
+
+## [3.16.18] - 2026-12-01
+
+### Fixed
+
+- **Select.** Navigation and typeahead entered while the listbox loads take effect in order, with pauses still starting a new search. Enter selects once. Escape or moving focus away cancels the pending selection.
+- **Form control focus during upgrade.** A focused server-rendered checkbox, switch, radio or text field keeps focus and its focus indicator when the element is defined. Moving focus elsewhere takes precedence.
+
 ## [3.16.17] - 2026-11-30
 
 **Theme.** Keeps search, button groups and named form buttons working, and aligns zoomed search views.
@@ -7893,6 +7916,8 @@ Changed and fixed, by component
 [3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
+[3.16.19]: https://github.com/floor/material/compare/v3.16.18...v3.16.19
+[3.16.18]: https://github.com/floor/material/compare/v3.16.17...v3.16.18
 [3.16.17]: https://github.com/floor/material/compare/v3.16.16...v3.16.17
 [3.16.16]: https://github.com/floor/material/compare/v3.16.15...v3.16.16
 [3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15
