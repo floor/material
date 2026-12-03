@@ -362,6 +362,7 @@
     ".mtrl-checkbox",
     ".mtrl-checkbox .mtrl-checkbox__input:checked~.mtrl-checkbox__icon svg",
     ".mtrl-checkbox .mtrl-checkbox__input:checked~.mtrl-checkbox__icon,.mtrl-checkbox--indeterminate .mtrl-checkbox__icon",
+    ".mtrl-checkbox .mtrl-checkbox__input:checked~.mtrl-checkbox__icon::before,.mtrl-checkbox--indeterminate .mtrl-checkbox__icon::before",
     ".mtrl-checkbox--disabled .mtrl-checkbox__icon",
     ".mtrl-checkbox--disabled .mtrl-checkbox__icon svg",
     ".mtrl-checkbox--disabled .mtrl-checkbox__input",

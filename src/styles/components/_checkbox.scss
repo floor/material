@@ -109,6 +109,10 @@ $component: '#{base.$prefix}-checkbox';
   &--indeterminate .#{$component}__icon {
     background-color: t.color('primary');
     border-color: t.color('primary');
+    border-width: 0;
+
+    // The state layer stays 40px wide as the icon's padding box grows to 18px.
+    &::before { inset: -11px; }
   }
 
   .#{$component}__input:checked ~ .#{$component}__icon svg {
@@ -246,6 +250,9 @@ $component: '#{base.$prefix}-checkbox';
     .#{$component}__input:checked ~ .#{$component}__icon,
     &.#{$component}--indeterminate .#{$component}__icon {
       background-color: Canvas;
+      border-width: 2px;
+
+      &::before { inset: -13px; }
     }
 
     &.#{$component}--indeterminate .#{$component}__icon::after { background-color: CanvasText; }
