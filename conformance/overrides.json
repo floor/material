@@ -2331,7 +2331,7 @@
     }
   },
   "segmented-button/padding-start": {
-    "reason": "Compose pads each segment 12 dp at the start and end; the specification gives a 12 dp minimum.",
+    "reason": "Reads the geometry, not a CSS padding value: the distance from the first segment's outer edge to its leading content. Compose pads 12 dp inside the bordered surface; the specification gives a 12 dp minimum.",
     "spec": {
       "value": "12dp minimum",
       "url": "https://m3.material.io/components/segmented-buttons/specs",
