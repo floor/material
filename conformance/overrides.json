@@ -2331,7 +2331,7 @@
     }
   },
   "segmented-button/padding-start": {
-    "reason": "Reads the geometry, not a CSS padding value: the distance from the first segment's outer edge to its leading content. Compose pads 12 dp inside the bordered surface; the specification gives a 12 dp minimum.",
+    "reason": "Reads the geometry, not a CSS padding value: the distance from the widest segment's outer edge to its leading content, with that segment selected so its checkmark shows. Segments share the widest one's width and centre their content, as in Compose (SegmentedButton.kt weight(1f) in an IntrinsicSize.Min row, content Box centred inside ContentPadding), so only the widest sits at the padding itself. Compose pads 12 dp inside the bordered surface; the specification gives a 12 dp minimum.",
     "spec": {
       "value": "12dp minimum",
       "url": "https://m3.material.io/components/segmented-buttons/specs",

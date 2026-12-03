@@ -2676,7 +2676,10 @@
     "value": "CornerFull",
     "url": "https://m3.material.io/components/segmented-buttons/specs",
     "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button shape",
-    "read": "2026-12-03"
+    "read": "2026-12-03",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
   },
   "segmented-button/icon-size": {
     "value": "18dp",
