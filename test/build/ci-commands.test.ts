@@ -1,5 +1,8 @@
 // test/build/ci-commands.test.ts
 import { describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { GROUPS } from "../../scripts/ci-checks";
 
 // What CI runs across its events. The jobs can be split, merged or reordered
@@ -8,20 +11,23 @@ import { GROUPS } from "../../scripts/ci-checks";
 // to this list in the same change.
 const COMMANDS = [
   // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check",
+  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
   "bun test",
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
   "adapters:size", "size:report",
   // on a release candidate only
-  "combined-stylesheet-pins:check",
+  "combined-stylesheet-pins:check", "matrix:provenance",
   // the catalogue identity gate builds the merge base beside this tree, so
   // `build` runs a second time there (the step no-ops before it reaches the
   // build when no catalogue input changed)
   "build", "catalogue:identity:check",
   "comparators:check",
   "ssr-worker:check",
+  // The nightly conformance step.
+  "conformance-firefox:check",
+  "conformance-rtl:check",
   // the browser checks
   "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
   "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
@@ -30,21 +36,26 @@ const COMMANDS = [
   "solid-ssr:floor", "vue-ssr:floor",
   "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
   "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "conformance", "references:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-keyboard:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check",
+"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "conformance", "references:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-keyboard:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check",
   "timepicker-element-motion:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check", "chip-hit-target:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-group-coupled:check",
   "forced-colors-edges:check", "forced-colors-state:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
-  "ripple-zoom:check",
+  "ripple-zoom:check", "progress-updates:check",
   "datepicker-menu-buttons:check",
   // On the nightly run only.
   "matrix:determinism",
 ];
 
-interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
+interface Step {
+  id?: string; name?: string; run?: string; if?: string; env?: Record<string, string>;
+  with?: { name?: string; path?: string; "if-no-files-found"?: string };
+  "continue-on-error"?: unknown; "timeout-minutes"?: unknown;
+}
 interface Job {
   needs?: string | string[];
   if?: string;
+  "timeout-minutes"?: string | number;
   "continue-on-error"?: unknown;
   outputs?: Record<string, string>;
   steps: Step[];
@@ -61,7 +72,8 @@ const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) a
 const manifest = await Bun.file("package.json").json() as { scripts: Record<string, string>; peerDependencies: Record<string, string> };
 const { scripts, peerDependencies: peers } = manifest;
 
-// The commands of one step: `bun test`, `bun run <script>`, and the scripts of a
+// The commands of one step: `bun test`, `bun run <script>` (direct or through
+// the browser runner), and the scripts of a
 // `for script in …` loop. A list written out counts once per step (the static step
 // loops over it twice, to run and then to report). A list that comes from the
 // matrix counts once per group it appears in, so a command in two groups, or twice
@@ -72,7 +84,7 @@ const commandsOf = (job: Job, step: Step): string[] => {
   const fromMatrix = new Set<string>();
   for (const line of (step.run ?? "").split("\n").map(text => text.trim())) {
     if (line === "bun test") written.add(line);
-    const single = /^bun run ([\w:-]+)$/.exec(line);
+    const single = /^(?:bun|"\$\{runner\[@\]\}") run ([\w:-]+)$/.exec(line);
     if (single) written.add(single[1]);
     const loop = /^for script in (.+); do$/.exec(line);
     if (!loop) continue;
@@ -91,7 +103,64 @@ const commandsOf = (job: Job, step: Step): string[] => {
 
 const ran = Object.values(workflow.jobs).flatMap(job => job.steps.flatMap(step => commandsOf(job, step)));
 
+const firefoxArtifact = "analysis/conformance-firefox.json";
+
+async function runFirefoxCollector(outcome: string, payload?: string, container = true) {
+  const root = await mkdtemp(join(tmpdir(), "ci-firefox-"));
+  try {
+    const checkout = container ? join(root, "staged") : root;
+    await mkdir(join(checkout, "analysis"), { recursive: true });
+    if (payload !== undefined) await Bun.write(join(checkout, firefoxArtifact), payload);
+    const step = workflow.jobs.browser.steps.find(step => step.name === "Collect Firefox twin artifact")!;
+    const child = Bun.spawn(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", step.run!], {
+      cwd: root, env: { ...process.env, BROWSER_CHECKOUT: container ? checkout : "", FIREFOX_OUTCOME: outcome },
+      stdout: "pipe", stderr: "pipe",
+    });
+    const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    const collected = Bun.file(join(root, firefoxArtifact));
+    return { code, output: stdout + stderr, artifact: await collected.exists() ? await collected.text() : null };
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
 describe("CI (.github/workflows/ci.yml)", () => {
+  test("fails the browser job when the nightly Firefox run is missing", async () => {
+    expect(await runFirefoxCollector("skipped")).toEqual({
+      code: 1, output: expect.stringContaining("Firefox twin did not run"), artifact: null,
+    });
+  });
+
+  test("requires the Firefox file even after the measurement command succeeds", async () => {
+    expect(await runFirefoxCollector("success")).toEqual({
+      code: 1, output: expect.stringContaining("Firefox twin did not write"), artifact: null,
+    });
+  });
+
+  test("keeps the Firefox evidence from the runner, including a failed comparison", async () => {
+    const payload = '{"method":{"browsers":["firefox"]}}\n';
+    expect(await runFirefoxCollector("success", payload, false)).toMatchObject({ code: 0, artifact: payload });
+    expect(await runFirefoxCollector("failure", payload)).toMatchObject({ code: 0, artifact: payload });
+  });
+
+  test("requires the nightly Firefox artifact and leaves time to collect it", () => {
+    const browser = workflow.jobs.browser;
+    const check = browser.steps.find(step => step.name === "Conformance Firefox twin (nightly)")!;
+    const collect = browser.steps.find(step => step.name === "Collect Firefox twin artifact")!;
+    const upload = browser.steps.find(step => step.name === "Firefox twin artifact")!;
+    const determinism = browser.steps.find(step => step.name === "Conformance matrix determinism (nightly)")!;
+    const cap = /^\$\{\{ matrix\.group == 'conformance-matrix' && github\.event_name == 'schedule' && (\d+) \|\| 25 \}\}$/.exec(String(browser["timeout-minutes"]));
+    expect(Number(cap?.[1])).toBeGreaterThanOrEqual(Number(check["timeout-minutes"]) + Number(determinism["timeout-minutes"]) + 20);
+    expect(check.id).toBe("firefox_twin");
+    expect(collect.env?.FIREFOX_OUTCOME).toBe("${{ steps.firefox_twin.outcome }}");
+    expect(collect.if).toBe(check.if);
+    expect(upload.if).toBe(check.if);
+    expect(upload.with?.path).toBe(firefoxArtifact);
+    expect(upload.with?.["if-no-files-found"]).toBe("error");
+    expect(browser.steps.indexOf(upload)).toBeGreaterThan(browser.steps.indexOf(collect));
+    expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
+  });
+
   test("runs every command of the list, each once", () => {
     expect([...ran].sort()).toEqual([...COMMANDS].sort());
   });
@@ -123,6 +192,19 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // The main tree proof gates the three entry points to full CI.
   const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
+    const browser = workflow.jobs.browser;
+    const nightlySteps = ["conformance-firefox:check"].map(command =>
+      browser.steps.find(step => commandsOf(browser, step).includes(command)),
+    );
+    for (const step of nightlySteps) {
+      expect(step?.if).toBe("always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+      expect(step?.["timeout-minutes"]).toBe(24);
+      expect(step?.["continue-on-error"]).toBeUndefined();
+    }
+    const nightlyRtl = workflow.jobs.browser.steps.find(step => step.run === "bun run conformance-rtl:check");
+    expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(nightlyRtl?.["timeout-minutes"]).toBe(24);
+    expect(nightlyRtl?.["continue-on-error"]).toBeUndefined();
     // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
     const affected = "(needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')";
     const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
@@ -135,12 +217,13 @@ describe("CI (.github/workflows/ci.yml)", () => {
     };
     const stepFilters: Record<string, string> = {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
+      "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
-      const steps = job.steps.filter(step => commandsOf(job, step).length);
+      const steps = job.steps.filter(step => !nightlySteps.includes(step) && step !== nightlyRtl && commandsOf(job, step).length);
       if (!steps.length) continue;
       const filtered = name in filters && job.if === filters[name] ||
         ["static", "tests", "build"].includes(name) && job.if === fullCi;
@@ -303,6 +386,18 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const size = pack.steps.findIndex(step => step.run === "bun run size:report");
     expect(pins).toBeGreaterThan(size);
     expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
+    expect(pack.steps.find(step => step.name === "Matrix provenance on a release candidate")).toEqual({
+      name: "Matrix provenance on a release candidate", if: "steps.release.outputs.candidate == 'true'", run: "bun run matrix:provenance",
+    });
+  });
+
+  test("requires matrix provenance before packing the tarball to publish", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const steps = release.jobs.verify.steps;
+    const provenance = steps.findIndex(step => step.name === "Matrix provenance");
+    expect(provenance).toBeGreaterThanOrEqual(0);
+    expect(steps[provenance]).toEqual({ name: "Matrix provenance", run: "bun run matrix:provenance" });
+    expect(steps.findIndex(step => step.name === "Pack the tarball")).toBeGreaterThan(provenance);
   });
 
   // The full-ci label is read from the event of a run. Adding it starts no

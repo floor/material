@@ -99,6 +99,16 @@ describe("the fast tier", () => {
     }]);
   });
 
+  test("checks canvas theme changes across documents in all three engines", () => {
+    const result = pick(["scripts/check-theme-documents.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.matrix).toEqual([{
+      group: "theme-documents",
+      browsers: "chromium firefox webkit",
+      checks: ["theme-documents:check"],
+    }]);
+  });
+
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
     expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
@@ -175,7 +185,7 @@ describe("the conformance data", () => {
     const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["conformance"]);
-    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" }]);
+    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["conformance"], args: "--matrix --check" }]);
   });
 });
 

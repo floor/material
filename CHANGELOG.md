@@ -17,6 +17,40 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.9] - 2026-12-03
+
+### Added
+
+- **Flexible app bars.** Choose `medium-flexible` or `large-flexible` for an app bar that fits a two-line title, optional subtitle and image. Align the text to the start or center. On scroll the flexible bar can collapse to a small row while keeping its navigation and actions available.
+- **Wavy progress reads five custom properties for its wave.** `--mtrl-progress-wave-wavelength`, `--mtrl-progress-wave-indeterminate-wavelength` (linear only), `--mtrl-progress-wave-amplitude`, `--mtrl-progress-wave-speed` (wavelengths per second) and `--mtrl-progress-wave-power` (the shape: lower rounds the crests, 1 is a plain sine). Lengths are in px as drawn. When a property is unset, the indicator keeps its default; the circular defaults still scale with its size. The properties are read on the indicator, once it is in a document, and again when the theme changes.
+
+### Changed
+
+- **Standard top app bar insets apply to bare SVG buttons in Chromium.** Leading and trailing buttons with a direct SVG get a 48 px target at a 4 px inset, with the 24 px icon box at 16 px.
+- **Bottom app bar.** Bare buttons in the actions and FAB positions now draw a 10% on-surface state layer when pressed and provide a 48 × 48 px hit target.
+- **Dialog.** The sizing reference now lists the desktop caps and recommends `fullscreen` for layouts that need more than the 560 px cap shared by `medium` and the deprecated `large` size.
+- **Internal imports.** Components now import shared helpers from their defining modules, so loading a component directly no longer pulls in unrelated modules through the core indexes. The private badge attachment helper now lives beside the badge factory.
+
+### Deprecated
+
+- **Manual mount lifecycle.** `mount`, `unmount`, `onMount`, `onUnmount` and `isMounted` are deprecated for removal in 4.0. Use DOM insertion and removal, explicit setup and cleanup, and `element.isConnected` to check attachment. An `onMount` handler runs only if you call `lifecycle.mount()` yourself. `lifecycle.destroy()` still releases the component's resources.
+- **Core exports.** `AnimationFrameManager`, `batchAttributes`, `byString`, `CleanupManager`, `colorToRGBA`, `compose`, `createComponent`, the DOM `createEventManager`, `createStore`, `createSVGElement`, `deriveFiltered`, `getInheritedBackground`, `isObject`, `loggingMiddleware`, `once`, `removeAttributes`, `transform`, `withDebounce`, `withEnhancedEvents`, `withPosition`, and `withThrottle` are scheduled for removal in 4.0. Their declarations describe available alternatives.
+
+### Fixed
+
+- **`withText`, `createButton`, and `createExtendedFab` keep eager DOM order and button icon styling on late `setText`.** Calling `setText` after construction now inserts the text span before both any live end-positioned icon and `.mtrl-ripple`, ignores a detached `beforeElement` anchor instead of throwing `NotFoundError`, keeps end icons before `.mtrl-ripple` on late `setIcon`, and keeps the `mtrl-button--icon` modifier synchronized whenever icon and text are both present.
+- **`<m-button>`, `<m-extended-fab>`, `<m-checkbox>`, and `<m-switch>` place late labels in place without rebuilding the inner component.** When parser-delivered text or a first `label` attribute or property arrives after connection, each host places its `<slot>` in place (`withText` on button and extended FAB, `withTextLabel` on checkbox and switch), preserves the first component and inner control identity, exposes `part="label"` synchronously, and observes `characterData` edits on slotted hosts so whitespace-only text nodes extended in place render their label.
+- **Date picker.** Modal pickers use the official combined month and year menu button (`.mtrl-datepicker__year-menu`), and docked pickers pair the short month and year menu buttons (`.mtrl-datepicker__month-selector`, `.mtrl-datepicker__year-selector`) with month and year paging arrows and a single-column checked list. Pressing an open menu button or pressing Escape inside the month or year list returns directly to the day grid without closing the picker, and choosing a year returns directly to the day grid in the same month.
+- **Date picker.** Full-width docked pickers keep 48 px month and year paging targets when wider labels use more space, including in right-to-left layouts.
+- **Custom element direction.** Connecting many elements resolves direction from markup immediately and confirms stylesheet direction in a read-before-write batch. Factory components keep their attribute-based direction handling.
+- **Progress.** Value updates honour the requested animation setting and avoid a duplicate canvas update.
+- **Thick wavy linear progress keeps a 3px wave.** The wave no longer doubles with an 8px track: the crests stay 3px high on a 14px indicator, with the same 40px wavelength (20px indeterminate), matching Jetpack Compose's thick wavy indicator.
+- **Wavy progress waves travel toward the start.** The linear wave moves toward the start of the bar: to the left in left-to-right layouts, and to the right in right-to-left layouts, where the bar is mirrored. The circular wave travels counter-clockwise, back toward the start of the arc, while the arc still grows clockwise.
+- **Wavy progress draws the M3 wave shape again.** The linear and circular waves are a sine raised to the 0.8 power, giving rounder, fuller crests than a plain sine, as on the M3 site.
+- **Slider.** Discrete tick marks stay aligned with the handle in WebKit, including at track widths with fractional spacing between ticks.
+- **Progress and loading indicators.** Canvas colours update when an indicator moves between themed sections or documents, and when its own document changes theme, including in a same-origin iframe or popup.
+- **Touch swipes.** An interactive root now emits one swipe when a touch first crosses the horizontal threshold. Native touch moves continue to be forwarded throughout the gesture.
+
 ## [3.17.0-next.8] - 2026-12-01
 
 ### Added
@@ -7849,7 +7883,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.8...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.9...HEAD
+[3.17.0-next.9]: https://github.com/floor/material/compare/v3.17.0-next.8...v3.17.0-next.9
 [3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8
 [3.17.0-next.7]: https://github.com/floor/material/compare/v3.17.0-next.6...v3.17.0-next.7
 [3.17.0-next.6]: https://github.com/floor/material/compare/v3.17.0-next.5...v3.17.0-next.6
