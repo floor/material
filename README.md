@@ -233,6 +233,15 @@ for the full-row tab stop and earlier reveal structure.
 
 The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
 
+### Progress stop indicator
+
+Add `hide-stop-indicator` to `<m-progress>` to hide the dot at the end of a
+linear determinate track. Change the attribute or set the element's
+`showStopIndicator` property to toggle the dot after mounting. For factory
+instances, use `showStopIndicator: false` at creation or call
+`setStopIndicator(false)` afterwards. Keep the dot when the track needs it
+for contrast.
+
 ### Factory control labels
 
 Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
@@ -606,6 +615,7 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
 | `<m-list>` | `row-spacing` | `uniform` (default), `lines` — a segmented list's row space: 10 dp on every row, or 8 dp and 12 dp on a three-line row |
 | `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
+| `<m-progress>` | `hide-stop-indicator` | boolean: presence hides the stop dot on linear determinate progress |
 | `<m-tabs>` | `scrollable` | `true` (default) or `false` — `false` builds the fixed row: the tabs divide the width evenly, with no scroll container |
 
 A segmented list's rows have 10 dp of their own top and bottom space whatever their lines. `row-spacing="lines"` on `<m-list>` keeps the earlier space: `8 dp`, and 12 dp on a three-line row. The factory takes `rowSpacing: 'lines'` to the same end.
