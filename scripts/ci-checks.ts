@@ -33,6 +33,10 @@ export interface Group {
 // Preserve the original group definitions and selector. Shards only change scheduling.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a"],
+  // These existing carousel checks each take more than the merged-shard budget.
+  "carousel-behaviour-keys": ["carousel-behaviour-keys"],
+  "carousel-behaviour-a": ["carousel-behaviour-a"],
+  "carousel-behaviour-b": ["carousel-behaviour-b"],
   "container-07": ["menu-drifts", "search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
   "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
   "container-03": ["components-b", "ssr-b", "datepicker-menu-buttons"],
@@ -42,9 +46,11 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-01": ["forced-colors-edges", "form-control-state"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
   "host-02": ["elements-b", "styles", "divider-sheet-conformance"],
+  "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
-  "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple"],
+  "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple", "segmented-button"],
+  "container-10": ["carousel-engine"],
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
 };
