@@ -2,8 +2,9 @@
  * `matrix:provenance`: the conformance matrix must have been measured on the
  * source tree that carries it.
  *
- * The matrix records a hash of the paths and bytes under `src/`. A rebased
- * checkout or a source archive with the same files has the same hash.
+ * Each component record binds its measurements to the paths and bytes of its
+ * inputs. A rebased checkout or a source archive with the same inputs has the
+ * same hashes.
  *
  * Run it by hand with `bun run matrix:provenance`; `release:prepare` runs it
  * before it writes the release commit.
@@ -14,16 +15,23 @@
  * release tag had unless `conformance/removed-rows.json` names them. Without
  * a release tag (an exported archive), that row check is skipped.
  */
-import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { isSha256, matrixMeasurementHash, sourceHash } from "./conformance/matrix-hash";
+import { matrixBindings, matrixInputs } from "./conformance/matrix-inputs";
+import {
+  componentPath, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, readComponentRecords, readMatrixIndex,
+  type ComponentRecord, type MatrixRowId,
+} from "./conformance/matrix-store";
+
+export { matrixMeasurementHash, sourceHash } from "./conformance/matrix-hash";
 
 export type ProvenanceResult =
   | { ok: true; sourceHash: string }
   | { ok: false; reason: string };
 
 const regenerate =
-  "Update conformance/reference.json (measured, materialCommit), run `bun run build` and `bun run conformance --matrix` on this tree, and commit the result.";
+  "Run `bun run build` and `bun run conformance --matrix` for the affected components, then commit their records.";
 
 type Reference = {
   materialCommit?: unknown;
@@ -39,37 +47,6 @@ function isIsoDate(value: unknown): boolean {
 }
 
 const isNonEmptyString = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
-
-/** Hash regular source files in bytewise order of their repository-relative POSIX paths. */
-export async function sourceHash(root: string): Promise<string> {
-  const files: { path: Buffer; absolute: string }[] = [];
-  async function walk(directory: string, relative: string): Promise<void> {
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const absolute = join(directory, entry.name);
-      const path = `${relative}/${entry.name}`;
-      if (entry.isDirectory()) await walk(absolute, path);
-      else if (entry.isFile()) files.push({ path: Buffer.from(path, "utf8"), absolute });
-    }
-  }
-  await walk(join(root, "src"), "src");
-  files.sort((a, b) => Buffer.compare(a.path, b.path));
-  const hash = createHash("sha256");
-  for (const file of files) hash.update(file.path).update("\0").update(await readFile(file.absolute)).update("\0");
-  return hash.digest("hex");
-}
-
-/** Bind the ordered measurements to the source hash, regardless of JSON formatting or key order. */
-export function matrixMeasurementHash(components: readonly unknown[], sourceHash: string): string {
-  const canonical = JSON.stringify({ components, sourceHash }, (_key, value: unknown) => {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-    return Object.fromEntries(Object.keys(value).sort().map(key => [key, (value as Record<string, unknown>)[key]]));
-  });
-  return createHash("sha256").update(canonical).digest("hex");
-}
-
-function isSha256(value: unknown): value is string {
-  return typeof value === "string" && value.length === 64 && !/[^0-9a-f]/.test(value);
-}
 
 /** Row ids a release intentionally removed, one per line in a JSON array. */
 async function readRemovedIds(root: string): Promise<string[]> {
@@ -88,15 +65,20 @@ async function lastReleaseRowIds(root: string): Promise<string[] | null> {
   if (tag.exitCode !== 0) return null;
   const name = tag.stdout.toString().trim();
   if (!name) return null;
-  const shown = git(["show", `${name}:conformance/matrix.json`]);
-  if (shown.exitCode !== 0) return null;
-  try {
-    const previous = JSON.parse(shown.stdout.toString()) as { components?: { properties?: { id?: unknown }[] }[] };
-    return (previous.components ?? []).flatMap(component => (component.properties ?? []))
-      .flatMap(row => (typeof row.id === "string" ? [row.id] : []));
-  } catch {
-    return null;
+  const index = git(["show", `${name}:${matrixIndexPath}`]);
+  if (index.exitCode === 0) {
+    const { components } = JSON.parse(index.stdout.toString()) as { components: string[] };
+    return components.flatMap(id => {
+      const shown = git(["show", `${name}:${componentPath(id)}`]);
+      if (shown.exitCode !== 0) throw new Error(`The last release matrix is missing ${id}`);
+      return (JSON.parse(shown.stdout.toString()).component.properties as MatrixRowId[]).map(row => row.id);
+    });
   }
+  const shown = git(["show", `${name}:${legacyMatrixPath}`]);
+  if (shown.exitCode !== 0) return null;
+  const previous = JSON.parse(shown.stdout.toString()) as { components?: { properties?: { id?: unknown }[] }[] };
+  return (previous.components ?? []).flatMap(component => (component.properties ?? []))
+    .flatMap(row => (typeof row.id === "string" ? [row.id] : []));
 }
 
 /** The refusal sentence, the same in the CLI and in `release:prepare`. */
@@ -104,7 +86,7 @@ export function provenanceFailure(reason: string): string {
   return `matrix-provenance: ${reason}. ${regenerate}`;
 }
 
-export async function checkMatrixProvenance(root: string): Promise<ProvenanceResult> {
+async function checkLegacyProvenance(root: string): Promise<ProvenanceResult> {
   let matrix: { commit?: unknown; sourceHash?: unknown; measurementHash?: unknown; components?: unknown } | null;
   try {
     matrix = JSON.parse(await readFile(join(root, "conformance", "matrix.json"), "utf8"));
@@ -143,6 +125,68 @@ export async function checkMatrixProvenance(root: string): Promise<ProvenanceRes
     const id = (row as { id?: unknown } | null)?.id;
     return typeof id === "string" ? [id] : [];
   });
+  return checkSharedProvenance(root, ids, matrix?.commit, found);
+}
+
+export async function checkMatrixProvenance(root: string): Promise<ProvenanceResult> {
+  if (!hasSplitMatrix(root)) return checkLegacyProvenance(root);
+  try {
+    const index = await readMatrixIndex(root);
+    const records = await readComponentRecords<MatrixRowId>(root, index);
+    const reader = await matrixBindings(root);
+    const bindingsById = new Map(reader.bindings.map(binding => [binding.id, binding]));
+    const orderedIds = [...bindingsById.keys()].sort((a, b) => a.localeCompare(b, "en"));
+    if (bindingsById.size !== reader.bindings.length || orderedIds.length !== index.components.length ||
+        orderedIds.some((id, position) => id !== index.components[position])) {
+      throw new Error("matrix index does not match the ordered fixture roster");
+    }
+    const manifest = await Bun.file(join(root, "package.json")).json() as { version: string };
+    if (index.schema !== 1 || index.material !== manifest.version) {
+      throw new Error("matrix index must record schema 1 and the package version");
+    }
+    if (!isIsoDate(index.measured)) throw new Error("matrix index measured must be a real YYYY-MM-DD date");
+    const inputs = await matrixInputs(root, reader);
+    const ids = new Set<string>();
+    const stale: string[] = [];
+    for (const record of records) {
+      const id = record.component.id;
+      const binding = bindingsById.get(id)!;
+      const expected = binding.rows.map(row => reader.matrixRowId(id, row.key));
+      if (verifyComponentRecord(record, expected, inputs.get(id)!)) stale.push(id);
+      for (const row of record.component.properties) {
+        if (ids.has(row.id)) throw new Error(`Duplicate row across matrix components: ${row.id}`);
+        ids.add(row.id);
+      }
+    }
+    if (stale.length) throw new Error(`measurement inputs changed for: ${stale.join(", ")}`);
+    return await checkSharedProvenance(root, [...ids], index.commit, await sourceHash(root));
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Validate one record without performing a browser run. Returns whether its inputs need refreshing. */
+export function verifyComponentRecord(record: ComponentRecord, expectedIds: string[], inputHash: string): boolean {
+  const { component, provenance } = record;
+  const id = component.id;
+  if (!isSha256(provenance?.inputHash) || !isSha256(provenance?.measurementHash)) {
+    throw new Error(`${id} has invalid provenance hashes`);
+  }
+  if (matrixMeasurementHash([component], provenance.inputHash) !== provenance.measurementHash) {
+    throw new Error(`${id} rows or inputHash differ from the measurement record`);
+  }
+  const expected = new Set(expectedIds);
+  if (!expected.size || expected.size !== expectedIds.length) throw new Error(`${id} has invalid row bindings`);
+  for (const row of component.properties) {
+    if (typeof row?.id !== "string" || !expected.delete(row.id)) {
+      throw new Error(`${id} has a duplicate or unexpected row: ${row?.id}`);
+    }
+  }
+  if (expected.size) throw new Error(`${id} is missing bound rows: ${[...expected].join(", ")}`);
+  return inputHash !== provenance.inputHash;
+}
+
+async function checkSharedProvenance(root: string, ids: string[], matrixCommit: unknown, found: string): Promise<ProvenanceResult> {
   if (ids.length === 0) {
     return { ok: false, reason: "conformance/matrix.json has no measured rows" };
   }
@@ -169,8 +213,8 @@ export async function checkMatrixProvenance(root: string): Promise<ProvenanceRes
   if (typeof commit !== "string" || commit.length !== 40 || /[^0-9a-f]/i.test(commit)) {
     return { ok: false, reason: "conformance/reference.json materialCommit must be a full 40-character hex SHA" };
   }
-  if (commit !== matrix?.commit) {
-    return { ok: false, reason: "conformance/reference.json materialCommit does not match conformance/matrix.json commit" };
+  if (commit !== matrixCommit) {
+    return { ok: false, reason: "conformance/reference.json materialCommit does not match the matrix publication commit" };
   }
   if (!isIsoDate(reference?.measured)) {
     return { ok: false, reason: "conformance/reference.json measured must be a real YYYY-MM-DD date" };
@@ -190,7 +234,7 @@ if (import.meta.main) {
   const root = resolve(import.meta.dir, "..");
   const result = await checkMatrixProvenance(root);
   if (result.ok === true) {
-    console.log(`matrix-provenance: src/ content matches ${result.sourceHash}`);
+    console.log(`matrix-provenance: checked measurement inputs and src/ content ${result.sourceHash}`);
   } else {
     console.error(provenanceFailure(result.reason));
     process.exitCode = 1;
