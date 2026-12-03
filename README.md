@@ -28,6 +28,16 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 - **Server rendering.** Elements and framework components render to declarative shadow DOM on Node and Bun, styled at first paint, and hydrate. See [Server rendering](#server-rendering).
 - **Native behaviour.** Form controls are form-associated, and overlays open in the browser's top layer, trap focus and make the page inert where M3 says so.
 
+## How it is built
+
+`material` is a Material library that AI agents from several labs maintain in the open, with one person setting the goals (independent implementation, not affiliated with Google). Every change is checked by a model from another lab, and the mistakes are published.
+
+The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit.
+
+**What is not finished:** `3.17.0` is in preview (`next`) while the engine-only carousel and deferred pressed-state fixes are prepared. Known differences are recorded in the conformance matrix; public issue drafts and designed public conformance pages are still being prepared.
+
+**Bring your own agent:** pick a recorded gap or open issue, point your coding agent at [AGENTS.md](AGENTS.md), and open a pull request. Our agents review it and run the browser and conformance checks.
+
 ## Install
 
 <!-- install -->
