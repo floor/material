@@ -14,6 +14,7 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-datepicker';
+$calendar-width: 360px;
 .#{$component} {
   // A picker is a task context: the density scale stops at its surface.
   --#{base.$prefix}-density: 0;
@@ -80,7 +81,7 @@ $component: '#{base.$prefix}-datepicker';
     // The day grid's inline padding, shared by the range band's bleed into it.
     --#{$component}-grid-inset: 12px;
     box-sizing: border-box; padding: 0; border: 0;
-    width: 360px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
+    width: $calendar-width; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
     overflow: auto; color: t.color('on-surface'); background: t.color('surface-container-high');
     border-radius: v.shape('extra-large'); box-shadow: v.elevation('level-3');
     &::backdrop { background: t.alpha('scrim', 0.32); }
@@ -112,7 +113,7 @@ $component: '#{base.$prefix}-datepicker';
   &__list { flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; }
   &__subhead { @include m.typography('title-small'); color: t.color('on-surface-variant'); padding: 20px 24px 8px; }
   // Docked: corner-large (16dp), where the dialogs are extra-large.
-  &--docked { border-radius: v.shape('large'); }
+  &--docked { border-radius: v.shape('large'); container: #{$component} / inline-size; }
   &--docked {
     position: absolute; inset: auto; top: 100%; @include d.start(0); margin: 8px 0 0; z-index: v.z-index('dropdown');
   }
@@ -182,6 +183,14 @@ $component: '#{base.$prefix}-datepicker';
   }
   &__year-menu, &__month-selector, &__year-selector { min-width: 0; min-height: 40px; }
   &--docked &__prev, &--docked &__next { flex-shrink: 1; width: 48px; min-width: 24px; }
+  // At full width the inter-group gap can accommodate wider font metrics.
+  // Reserve the paging targets before flex lays out the selectors.
+  @container #{$component} (min-width: #{$calendar-width}) {
+    &--docked &__navigation { min-width: max-content; }
+    &--docked &__prev, &--docked &__next { flex-shrink: 0; }
+    // A disabled peer drops its 18px dropdown icon and 4px gap. Keep its label in place.
+    &--docked &__month-selector:disabled, &--docked &__year-selector:disabled { padding-inline-end: 22px; }
+  }
   &--animate[open] { animation: #{$component}-appear v.motion('duration-short3') v.motion('easing-standard'); }
   @media (prefers-reduced-motion: reduce) { &--animate[open] { animation: none; } }
   // No bottom padding: the modal is Compose's 568dp, the footer included.

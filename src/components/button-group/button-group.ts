@@ -57,7 +57,7 @@ type GroupButton = ButtonComponent & {
  * The Button Group component provides a container for grouping related action buttons.
  * A standard group holds related actions, each button acting on its own; a
  * connected group (`kind: "connected"`, with `selection`) is M3's replacement for
- * the segmented button, which material 3.0.0 removed.
+ * the segmented button, which is deprecated.
  *
  * Per Material Design 3 specifications:
  * - Standard groups space their buttons (18/12/8/8/8dp by size) and a
@@ -457,7 +457,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       select(value: string) {
         // A value no button carries clears the selection, as for the other
         // selection components, silently, with a warning in
-        // development; the segmented button did the same. A required
+        // development; the segmented button does the same. A required
         // group cannot be emptied, so there it changes nothing: collapsing the
         // selection to one value is a side effect the caller did not ask for.
         if (selection !== 'none' && !buttons.some(button => valueOf(button) === value)) {

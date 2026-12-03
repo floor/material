@@ -1,5 +1,6 @@
 // test/scripts/coverage-totals.test.ts
 import { describe, expect, test } from "bun:test";
+import { generateCoverage } from "../../scripts/conformance/coverage";
 
 type CoverageReport = {
   totals: { tokens: number; measured: number; unmeasured: number; notApplicable: number; coveragePercent: number };
@@ -7,7 +8,7 @@ type CoverageReport = {
   foundation: { files: number; tokens: number; coveragePercent: number };
 };
 
-const { totals, entries, foundation } = await Bun.file(new URL("../../conformance/coverage.json", import.meta.url)).json() as CoverageReport;
+const { totals, entries, foundation } = JSON.parse(await generateCoverage()) as CoverageReport;
 
 describe("conformance coverage totals", () => {
   test("computes component coverage from the applicable token counts", () => {
@@ -15,12 +16,12 @@ describe("conformance coverage totals", () => {
     const applicable = measured + unmeasured;
     expect(tokens).toBe(applicable + notApplicable);
     expect(coveragePercent).toBe(Math.round(10_000 * measured / applicable) / 100);
-    expect(measured).toBe(573);
+    expect(measured).toBe(581);
     expect(applicable).toBe(2_113);
-    expect(coveragePercent).toBe(27.12);
+    expect(coveragePercent).toBe(27.5);
   });
 
-  test.each(["OutlinedSegmentedButtonTokens.kt", "DragHandleTokens.kt", "ScrimTokens.kt"])(
+  test.each(["DragHandleTokens.kt", "ScrimTokens.kt"])(
     "counts the tokens in %s as unmeasured",
     (file) => {
       const tokens = entries.filter(entry => entry.file === file);
