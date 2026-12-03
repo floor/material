@@ -101,12 +101,12 @@ $component: '#{base.$prefix}-fab';
     border-radius: f.get-shape('extra-large');
     
     .#{$component}__icon {
-      width: 36px;
-      height: 36px;
+      width: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
+      height: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
       
       svg {
-        width: 36px;
-        height: 36px;
+        width: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
+        height: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
       }
     }
   }

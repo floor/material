@@ -21,9 +21,10 @@ for (const [size, container, icon, radius] of [
     expect(value(root, 'height')).toBe(`${container}px`);
     expect(value(root, 'border-radius')).toBe(corner(radius));
     const iconRoot = size === 'default' ? '.mtrl-fab__icon' : `${root} .mtrl-fab__icon`;
+    const iconSize = size === 'large' ? `var(--mtrl-compat-large-fab-icon-size, ${icon}px)` : `${icon}px`;
     for (const selector of [iconRoot, `${iconRoot} svg`]) {
-      expect(value(selector, 'width')).toBe(`${icon}px`);
-      expect(value(selector, 'height')).toBe(`${icon}px`);
+      expect(value(selector, 'width')).toBe(iconSize);
+      expect(value(selector, 'height')).toBe(iconSize);
     }
     const key = size.toUpperCase() as keyof typeof FAB_SIZES;
     expect(FAB_SIZES[key]).toBe(size);

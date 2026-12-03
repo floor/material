@@ -20,9 +20,15 @@ for (const [size, height, icon, padding, gap, radius, fontSize, lineHeight, weig
 ] as const) {
   test(`${size}: expressive dimensions and label type`, () => {
     const selector = `${root}--${size}`;
-    for (const [name, expected] of [['height', height], ['icon-size', icon], ['padding', padding], ['gap', gap]]) {
+    for (const [name, expected] of [['height', height], ['padding', padding]]) {
       expect(value(selector, `--mtrl-extended-fab-${name}`)).toBe(`${expected}px`);
     }
+    expect(value(selector, '--mtrl-extended-fab-icon-size')).toBe(
+      size === 'large' ? `var(--mtrl-compat-large-fab-icon-size, ${icon}px)` : `${icon}px`,
+    );
+    expect(value(selector, '--mtrl-extended-fab-gap')).toBe(
+      size === 'small' ? `${gap}px` : `var(--mtrl-compat-extended-fab-${size}-gap, ${gap}px)`,
+    );
     expect(value(selector, '--mtrl-extended-fab-radius')).toBe(corner(radius));
     expect(value(`${selector} ${root}__text`, 'font-size')).toBe(`${fontSize}px`);
     expect(value(`${selector} ${root}__text`, 'line-height')).toBe(`${lineHeight}px`);

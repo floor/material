@@ -16,6 +16,9 @@ $mode: --#{$p}-compat-316;
   --#{$p}-drawer-section-child-indent: 12px;
   --#{$p}-drawer-section-reveal-scale: 1;
   --#{$p}-compat-app-bar-button-display: block;
+  --#{$p}-compat-large-fab-icon-size: 32px;
+  --#{$p}-compat-extended-fab-medium-gap: 16px;
+  --#{$p}-compat-extended-fab-large-gap: 20px;
 }
 
 @function size($standard, $previous, $flag: $mode) {
@@ -24,22 +27,6 @@ $mode: --#{$p}-compat-316;
 
 @function tone($standard, $previous) {
   @return color-mix(in srgb, #{$standard}, #{$previous} calc(100% * var(#{$mode}, 0)));
-}
-
-.#{$p}-fab--large .#{$p}-fab__icon {
-  &, svg {
-    width: size(36px, 32px);
-    height: size(36px, 32px);
-  }
-}
-
-.#{$p}-extended-fab--medium {
-  --#{$p}-extended-fab-gap: #{size(12px, 16px)};
-}
-
-.#{$p}-extended-fab--large {
-  --#{$p}-extended-fab-gap: #{size(16px, 20px)};
-  --#{$p}-extended-fab-icon-size: #{size(36px, 32px)};
 }
 
 // Explicit alignments and the open, symmetrical half keep the core geometry.
