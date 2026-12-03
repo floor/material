@@ -919,9 +919,17 @@ $component: "#{base.$prefix}-text-field";
         @include m.focus-ring($wrap: false);
     }
 
-    &:focus-visible::before,
-    &:active:not(:disabled)::before {
+    &:focus-visible::before {
         opacity: 0.1;
+    }
+
+    &:active:not(:disabled)::before {
+        opacity: v.state("pressed-state-layer-opacity");
+
+        // The error trailing slot supplies its content colour to the Compose ripple.
+        .#{$component}--error & {
+            background-color: t.color("error");
+        }
     }
 
     &:disabled {
