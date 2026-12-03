@@ -25,6 +25,30 @@ const marks = (element) => {
 };
 
 const variants = section(main, "Variants & sizes");
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
+const spacing = [];
+scenario(variants, {
+  title: "Icon-to-label spacing",
+  lookFor: "Compare the icon and label spacing from small to large, in both reading directions.",
+  expected: "Small, medium and large use gaps of 8, 12 and 16 px. Compact buttons use zero gap.",
+  mount(body) {
+    for (const dir of ["ltr", "rtl"]) {
+      const row = document.createElement("div");
+      row.dir = dir;
+      for (const size of ["small", "medium", "large"]) {
+        const { element } = createExtendedFab({ text: size, icon, size, placement: "none" });
+        spacing.push({ dir, size, element });
+        row.append(element);
+      }
+      const { element } = createExtendedFab({ text: "Compact", icon, size: "large", placement: "none" }).collapse();
+      spacing.push({ dir, size: "compact", element });
+      row.append(element);
+      body.append(row);
+    }
+  },
+  measure: () => spacing.map(({ dir, size, element }) => `${dir} ${size}: ${getComputedStyle(element).columnGap}`).join(" · "),
+});
+
 scenario(variants, {
   title: "Omitted options",
   lookFor: "the default colour and width",

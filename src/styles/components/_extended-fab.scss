@@ -11,8 +11,8 @@ $component: '#{base.$prefix}-extended-fab';
 
 $sizes: (
   small: (height: 56px, icon: 24px, label: 'title-medium', padding: 16px, gap: 8px, shape: 'large'),
-  medium: (height: 80px, icon: 28px, label: 'title-large', padding: 26px, gap: 16px, shape: 'large-increased'),
-  large: (height: 96px, icon: 32px, label: 'headline-small', padding: 28px, gap: 20px, shape: 'extra-large'),
+  medium: (height: 80px, icon: 28px, label: 'title-large', padding: 26px, gap: 12px, shape: 'large-increased'),
+  large: (height: 96px, icon: 32px, label: 'headline-small', padding: 28px, gap: 16px, shape: 'extra-large'),
 );
 
 .#{$component} {
