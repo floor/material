@@ -58,7 +58,7 @@ Import `material/styles/button` for any other variant, size or shape. This inclu
 
 | Group | Components |
 |-------|------------|
-| Actions | Button, Icon button, Button group, Split button, FAB, Extended FAB, FAB menu, Toolbar |
+| Actions | Button, Icon button, Button group, Split button, FAB, Extended FAB, FAB menu, Toolbar, Segmented button (deprecated) |
 | Selection and input | Checkbox, Switch, Radio buttons, Chips, Slider, Text field, Select, Search, Date picker, Time picker |
 | Navigation | Navigation bar, Navigation rail, Drawer, Tabs, Menu, Top app bar |
 | Containment | Card, Carousel, List, Divider, Dialog, Bottom sheet, Side sheet |
