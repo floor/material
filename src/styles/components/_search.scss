@@ -129,7 +129,9 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         }
 
         .#{$component}__content {
-            min-height: $view-docked-min-height;
+            // Where a short window puts the two-thirds cap under the floor,
+            // the cap wins (Compose coerces min to at most max, SearchBar.kt:3474).
+            min-height: min(#{$view-docked-min-height}, calc(66.67vh - #{$view-docked-header-height}));
             max-height: calc(66.67vh - #{$view-docked-header-height});
             border-radius: 0 0 v.shape("extra-large") v.shape("extra-large");
         }
@@ -233,11 +235,14 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         margin-top: 2px;
         // The M3 focused-search bounds measure the whole surface, the 56px
         // header included: at least 240dp, and at most two-thirds of the
-        // viewport (Compose DockedExpandedTableMinHeight 240dp and
-        // DockedExpandedTableMaxHeightScreenRatio at the conformance pin).
-        // This variant's 2px gap counts too.
-        min-height: $view-docked-min-height - $view-docked-header-height - 2px;
-        max-height: calc(66.6667vh - #{$view-docked-header-height + 2px});
+        // viewport. This variant's 2px gap counts too. A window shorter than
+        // 360px puts the cap under the floor; the cap wins, as Compose's
+        // minHeight = DockedExpandedTableMinHeight.coerceAtMost(maxHeight)
+        // does (SearchBar.kt:3474 at the conformance pin), so the surface
+        // still fits on screen.
+        $cap: calc(66.6667vh - #{$view-docked-header-height + 2px});
+        min-height: min(#{$view-docked-min-height - $view-docked-header-height - 2px}, $cap);
+        max-height: $cap;
         // On the scale; no token names the contained docked view's content corner
         border-radius: v.shape('medium');
     }
