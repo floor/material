@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "material": "3.17.0-next.9",
-  "commit": "41358ec1f25ef1c73c5a3ea85a3bf45664018a9d",
+  "commit": "b4ccc20056ddd4d60a3fadb7b98cef257f198104",
   "measured": "2026-12-03",
-  "sourceHash": "3edc21a5b9d1cc8a9f4686b9b372476d7b5c3e92d85db47730a122c2cb9dd6e2",
-  "measurementHash": "962bdaa70b28696f23cba69bcd92f1aff31fe39026b3be2cbd5b7e95d9e9928b",
+  "sourceHash": "2566976028fc7634516fbdf7ec4cdded72c3c725b4a4df5908fcf1a35c795d1b",
+  "measurementHash": "2af8b5c4c50ac4252e1600045d3dd759cd82f10d05a45ae45aee47a4670cf77b",
   "references": {
     "spec": {
       "name": "Material 3 specification",
