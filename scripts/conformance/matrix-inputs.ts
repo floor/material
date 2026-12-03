@@ -24,6 +24,15 @@ export async function matrixBindings(root: string): Promise<BindingReader> {
   return import(join(root, "scripts/conformance/matrix-bindings.ts")) as Promise<BindingReader>;
 }
 
+/** The fixture support files shared by the component guard and case planner. */
+export async function matrixFixtureInputs(root: string, reader: BindingReader): Promise<string[]> {
+  const fixtures = new Set(reader.bindings.map(binding => `${entries.get(binding.fixture) ?? binding.fixture}.ts`));
+  return (await sourceFiles(root, "scripts/conformance")).filter(path => {
+    const name = posix.basename(path);
+    return !fixtures.has(name) && !reportOnly.has(name) && !name.endsWith("-bindings.ts");
+  });
+}
+
 /** Hash the component scope, its dependency closure, and the inputs common to every measurement. */
 export async function matrixInputs(root: string, reader: BindingReader): Promise<Map<string, string>> {
   const members = new Set(reader.bindings.map(binding => componentName(binding.id)));
@@ -111,10 +120,7 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
     }
   }
 
-  const fixtures = new Set(reader.bindings.map(binding => `${entries.get(binding.fixture) ?? binding.fixture}.ts`));
-  for (const path of await sourceFiles(root, "scripts/conformance")) {
-    const name = posix.basename(path);
-    if (fixtures.has(name) || reportOnly.has(name) || name.endsWith("-bindings.ts")) continue;
+  for (const path of await matrixFixtureInputs(root, reader)) {
     shared.push([path, sha256(await readFile(join(root, path)))]);
   }
 
