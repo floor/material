@@ -96,6 +96,9 @@ jobs:
       - name: Verify the combined stylesheet pins
         run: bun run combined-stylesheet-pins:check
 
+      - name: Matrix provenance
+        run: bun run matrix:provenance
+
       # npm packs from a staging copy, never from this checkout: the packable
       # files are copied to .package-stage and the shipped Sass is normalized
       # there (silent comments and ordinary indentation leave it, and

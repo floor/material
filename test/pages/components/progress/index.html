@@ -167,6 +167,44 @@ scenario(states, {
   },
 });
 
+const documents = section(main, "Themes across documents");
+documents.id = "theme-documents";
+scenario(documents, {
+  title: "A progress indicator adopted into an iframe",
+  lookFor: "Toggle the frame’s theme and compare the two bars.",
+  expected: "The bar in the frame changes between blue and orange. The main-page bar keeps its own colour.",
+  mount: (body) => {
+    const control = createProgress({ value: 60 });
+    const adopted = createProgress({ value: 60 });
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = "Toggle iframe theme";
+    toggle.disabled = true;
+    const frame = document.createElement("iframe");
+    frame.title = "Progress with its own theme";
+    frame.style.cssText = "width:100%;height:75px;border:0";
+    frame.srcdoc = `<!doctype html><html data-theme="blue"><meta charset="utf-8"><style>
+      body { margin: 12px; font: 14px system-ui; }
+      html { --mtrl-sys-color-secondary-container: #dde4ee; }
+      html[data-theme="blue"] { --mtrl-sys-color-primary: #235d85; }
+      html[data-theme="orange"] { --mtrl-sys-color-primary: #b84d12; }
+      canvas { display: block; }
+    </style><body><p>Iframe</p></body></html>`;
+    frame.addEventListener("load", () => {
+      const target = frame.contentDocument;
+      if (!target) return;
+      target.body.append(target.adoptNode(adopted.element));
+      toggle.disabled = false;
+    }, { once: true });
+    toggle.addEventListener("click", () => {
+      const html = frame.contentDocument.documentElement;
+      html.dataset.theme = html.dataset.theme === "blue" ? "orange" : "blue";
+    });
+    const label = Object.assign(document.createElement("p"), { textContent: "Main page" });
+    body.append(label, control.element, frame, toggle);
+  },
+});
+
 const interaction = section(main, "Interaction");
 scenario(interaction, {
   title: "Value scrubbing",

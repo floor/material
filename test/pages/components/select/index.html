@@ -100,6 +100,23 @@ scenario(variants, {
 });
 
 const states = section(main, "States");
+let pressedExample;
+scenario(states, {
+  title: "Pressed option in a vibrant popup",
+  lookFor: "Open the popup, then hold the pointer down on an unselected option",
+  expected: "The held option uses OnTertiaryContainer at 0.10 opacity.",
+  mount(body) {
+    pressedExample = body;
+    mountSelect(body, "select-pressed-vibrant", { menu: { variant: "vertical", color: "vibrant" } });
+  },
+  measure() {
+    const option = pressedExample.querySelector('.mtrl-select__menu [role="option"]:not([aria-selected="true"]):active');
+    if (!option) return "Hold the pointer down on an unselected option";
+    const paint = getComputedStyle(option, "::before");
+    const role = paint.backgroundColor === token("on-tertiary-container") ? "OnTertiaryContainer" : paint.backgroundColor;
+    return `${role} · ${Number(paint.opacity).toFixed(2)} opacity`;
+  },
+});
 scenario(states, {
   title: "Focused field",
   lookFor: "the arrow's colour while the field is focused",
