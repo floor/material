@@ -3,7 +3,7 @@
   "branch": "fix/app-bar-naming",
   "mainRevision": "e4cd894327c9cf9a4dda1c529d29315e9ff01fef",
   "ci": 45138405221,
-  "bun": "1.4.2",
+  "bun": "1.4.5",
   "sass": "dart-sass\t1.85.1\t(Sass Compiler)\t[Dart]\ndart2js\t3.7.0\t(Dart Compiler)\t[Dart]",
   "sourceOptions": {
     "style": "expanded",
@@ -13,7 +13,7 @@
     ]
   },
   "buildInputs": {
-    "bun.lock": "d63d551eed6a4274aaa03d9874f8e1dff63506411f706206787dcb381fd180b1",
+    "bun.lock": "0e8cd4ee8dd292b8ec93becb56332a54d8eb4d34c0dcd3fb1afc0590f78d0a96",
     "scripts/build.ts": "7f18322c11ed853dc30f4378bb8d0f6e4b8b5a47dc181151a7c42b68b5552001",
     "scripts/build-styles.ts": "1b22e5253e30a7dc54eaee01616967b97885b8c9838dfc7c44d4ff2a043543bc",
     "scripts/style-manifest.ts": "3bc641a63e11cb042ac69cfd933a8936096ef1552088face517854175e203871",
@@ -752,7 +752,7 @@
     "solid/tooltip.js": "177f1f5aeec985e4ecd85225de160c71c467c8fe28e8d6aeae628925eebd1f03",
     "solid/top-app-bar.js": "3e2113a8bd46039a99b2f03aaf4fc1ed0a2d4839ef5211551dabb39636449f66",
     "ssr/browser.js": "605e7fe6c57fbabb25ac82a1a45e8d53fbb8bf83170700f41c790fea4686e4d5",
-    "ssr/index.js": "15619259d0ae0e7bb75c0cc843cbfe8a46c538e4cab1aad00589f52f337f1074",
+    "ssr/index.js": "cbad4e0ee18bbb823378a92981e1cbadbc6d77546361fe8bfe56b6cf48f15890",
     "ssr/react.js": "1de7a3fe65e8d29421bd5c40d1bac9602f9edb558454c0eaad0984cbc083cc44",
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",

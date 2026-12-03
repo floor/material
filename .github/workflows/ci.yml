@@ -185,7 +185,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         continue-on-error: true
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       # The browser matrix of this run: every check, or the fast tier of a pull
       # request. A failure here fails the job, and `ci-ok` with it: a run never
       # goes green on a matrix nobody computed.
@@ -220,12 +220,12 @@ jobs:
           fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -272,12 +272,12 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -308,12 +308,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -406,12 +406,12 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -617,18 +617,18 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: env.PLAYWRIGHT_CONTAINER != 'true'
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - name: Install pinned Bun in the Playwright container
         if: env.PLAYWRIGHT_CONTAINER == 'true'
         # The image has npm but lacks unzip, which setup-bun needs.
         run: |
-          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.2
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-bc6ab0d6' || 'noble-host' }}-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-bc6ab0d6' || 'noble-host' }}-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -852,12 +852,12 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -931,13 +931,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install pinned Bun in the Playwright container
         run: |
-          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.2
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-container-bc6ab0d6-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-container-bc6ab0d6-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -994,12 +994,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.2-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
