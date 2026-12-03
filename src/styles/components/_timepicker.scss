@@ -180,8 +180,8 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
     // on-surface label; focused, primary-container and on-primary-container.
-    // The ring is the shared 3px Secondary stroke, inside the edge. The
-    // selected colours never showed before: this rule overrode them.
+    // Keep the focus ring inside the focused field's 2px border so both
+    // strokes are visible within the same field size.
     &[type="number"] {
       height: 72px;
       @include m.typography('display-medium');
@@ -190,7 +190,8 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
       cursor: text;
 
       &:focus {
-        @include m.focus-ring($offset: -3px, $wrap: false);
+        border: 2px solid t.color('primary');
+        @include m.focus-ring($offset: -5px, $wrap: false);
         background-color: t.color('primary-container');
         color: t.color('on-primary-container');
       }
