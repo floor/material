@@ -12,7 +12,7 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { withToggle } from "./features/toggle";
 import { withAPI } from "./api";
 import { ButtonConfig, ButtonComponent } from "./types";
-import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
+import { createBaseConfig, getElementConfig } from "./config";
 
 /** Where createButton inserts withProgress. A caller that never loads progress
  * passes nothing, so that chunk stays out of its graph. The feature's own
@@ -41,7 +41,7 @@ export const composeButton = (
     withSize(baseConfig),
     withText(baseConfig),
     withIcon(baseConfig),
-    withDisabled(baseConfig),
+    withDisabled(baseConfig, true),
     withToggle(baseConfig),
     withRipple(baseConfig),
     withLifecycle(),
@@ -55,6 +55,6 @@ export const composeButton = (
       }
       return component;
     },
-    (comp) => withAPI(getApiConfig(comp))(comp),
+    withAPI,
   )(baseConfig);
 };

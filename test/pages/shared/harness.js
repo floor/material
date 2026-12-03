@@ -35,6 +35,7 @@ const HUMAN = {
   drawer: "Navigation drawer",
   "navigation-bar": "Navigation bar",
   "navigation-rail": "Navigation rail",
+  "segmented-button": "Segmented button",
   "split-button": "Split button",
   "fab-menu": "FAB menu",
   carousel: "Carousel",
@@ -55,7 +56,7 @@ const HUMAN = {
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "search", "select", "datepicker", "timepicker", "extended-fab", "list", "chips", "tabs", "toolbar", "tooltip"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "segmented-button", "split-button", "fab-menu", "radios", "search", "select", "datepicker", "timepicker", "extended-fab", "list", "chips", "tabs", "toolbar", "tooltip"] },
   { label: "Surfaces", icon: "layers", pages: ["app-bar", "bottom-app-bar", "bottom-sheet", "side-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },

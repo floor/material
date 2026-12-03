@@ -1,6 +1,6 @@
 # Material property measurements
 
-Run `bun run conformance --list` to list the 37 fixtures. Each fixture returns JSON with measured values from a headless browser. Use an exact-head `dist/` artifact or build the checkout for package measurements. The harness can also bundle the local source and includes `source: "src"` in those results.
+Run `bun run conformance --list` to list the 38 fixtures. Each fixture returns JSON with measured values from a headless browser. Use an exact-head `dist/` artifact or build the checkout for package measurements. The harness can also bundle the local source and includes `source: "src"` in those results.
 
 ## Browser measurements
 

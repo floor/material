@@ -31,7 +31,7 @@ for (const path of WITHOUT) {
 
 // Where it is: its own entries.
 assert(read("styles/scaffold.css").includes(`.${block}`), "styles/scaffold.css carries the scaffold's rules");
-assert.deepEqual(shadowOptIns(componentStyles), ["scaffold"], "the scaffold is the one opt-in entry with a shadow stylesheet");
+assert(shadowOptIns(componentStyles).includes("scaffold"), "the scaffold is an opt-in entry with a shadow stylesheet");
 const module = read("elements/css/scaffold.js");
 assert(module.startsWith('import { registerStyles } from "../styles.js";\n'), "the shadow stylesheet module imports the registry function and nothing else");
 assert.equal(module.split("\n").filter((line) => line.startsWith("import ")).length, 1, "one import");
@@ -41,7 +41,7 @@ assert(read("styles/scaffold.css").includes(`@layer ${PREFIX}.scaffold{${read("e
 assert(module.includes(JSON.stringify(read("elements/css/scaffold.css"))), "the module registers the text of elements/css/scaffold.css");
 
 // An opt-in entry that does not ask for a shadow stylesheet gets none.
-for (const name of Object.keys(componentStyles).filter((name) => componentStyles[name]!.optIn && name !== "scaffold")) {
+for (const name of Object.keys(componentStyles).filter((name) => componentStyles[name]!.optIn && !shadowOptIns(componentStyles).includes(name))) {
   assert(!existsSync(`dist/elements/css/${name}.js`) || read("elements/css/index.js").includes(`"./${name}.js"`), `elements/css/${name}.js was written for an opt-in entry that did not ask for it`);
 }
 

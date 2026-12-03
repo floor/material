@@ -16,6 +16,10 @@
  * strip from the focused slide.
  *
  *   bun run scripts/check-carousel-click-drag.ts
+ *   MUTATE=focusmoves: the release's focus is taken as a choice, and the check must fail.
+ *
+ * The strip has no scroll position: a probe bundled beside the source reports
+ * where it is and where each slide's stop is.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -25,8 +29,12 @@ import { chromium, webkit, type Browser, type Page } from "playwright";
 
 import { directionArmsPrelude, sassOptions } from "./build-styles";
 import { settle } from "./browser-settle";
+import { plantFault } from "./carousel-faults";
 
-const bundle = await Bun.build({ entrypoints: [resolve("scripts/carousel-click-drag-entry.ts")], target: "browser", format: "esm", minify: true });
+const bundle = await Bun.build({
+  entrypoints: [resolve("scripts/carousel-click-drag-entry.ts")], target: "browser", format: "esm", minify: true,
+  plugins: plantFault({ focusmoves: [/carousel\/engine\/windowed\.ts$/, "    if (ignorePointerFocus) {\n      ignorePointerFocus = false;\n      return;\n    }\n", ""] }, { probe: true }),
+});
 assert(bundle.success, String(bundle.logs));
 const js = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
 const css = sass.compileString(directionArmsPrelude() + (await Bun.file("src/styles/main.scss").text()), sassOptions()).css;
@@ -57,8 +65,10 @@ const read = (page: Page) =>
       const r = item.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     });
-    const snaps = [...document.querySelectorAll<HTMLElement>(".mtrl-carousel__snap")].map((el) => parseFloat(el.style.left || el.style.right || "0"));
-    return { left: scroller.scrollLeft, box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom }, items, snaps };
+    const carousel = document.querySelector(".mtrl-carousel") as unknown as { __strip: () => { position: number; stop: (index: number) => number } };
+    const strip = carousel.__strip();
+    const snaps = Array.from({ length: 8 }, (_, i) => strip.stop(i));
+    return { left: strip.position, box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom }, items, snaps };
   });
 
 const mount = async (page: Page, snap: boolean) => {
@@ -77,6 +87,16 @@ const mount = async (page: Page, snap: boolean) => {
   await settle(page);
 };
 
+/** Until the strip has not moved for eight frames: it moves by frames of its own, which no animation shows. */
+const rest = async (page: Page) => {
+  for (let last = Number.NaN, still = 0; still < 8;) {
+    const now = (await read(page)).left;
+    still = now === last ? still + 1 : 0;
+    last = now;
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+  }
+  return read(page);
+};
 /** A held drag: press, move over frames without a final flick, release. */
 const drag = async (page: Page, fromX: number, toX: number, y: number) => {
   await page.mouse.move(fromX, y);
@@ -128,7 +148,9 @@ const run = async (browser: Browser, engine: string, snap: boolean) => {
   const grabX = Math.max(leading.left + 60, state.box.left + 12);
   const travel = (state.box.right - state.box.left) * 0.45;
   await drag(page, grabX, Math.min(grabX + travel, state.box.right - 12), midY);
-  const released = await read(page);
+  // Where the release leaves it at rest: with snapping off a release with any
+  // speed glides on, and with it on, it settles. The focus comes after.
+  const released = await rest(page);
   assert(released.left < state.left - 100, `${label}: the drag moved the strip (${state.left} → ${released.left})`);
 
   // 3. The focus the release leaves behind: the browser moves focus to a
@@ -150,10 +172,9 @@ const run = async (browser: Browser, engine: string, snap: boolean) => {
   const focusTarget = snap
     ? released.snaps.reduce((best, position, i) => Math.abs(position - released.left) < Math.abs(released.snaps[best]! - released.left) ? i : best, 0)
     : -1;
-  const afterFocus = (await settle(page, {
-    ...(snap ? { until: async () => Math.abs((await read(page)).left - released.snaps[focusTarget]!) <= 1 } : {}),
-    read: () => read(page),
-  }))!;
+  const afterFocus = snap
+    ? (await settle(page, { until: async () => Math.abs((await read(page)).left - released.snaps[focusTarget]!) <= 1, read: () => read(page) }))!
+    : await rest(page);
   if (snap) {
     assert(Math.abs(afterFocus.left - afterFocus.snaps[focusTarget]!) <= 1, `${label}: the settle lands on the snap nearest the release (${released.left.toFixed(0)} → ${afterFocus.left.toFixed(0)}, nearest ${afterFocus.snaps[focusTarget]!.toFixed(0)})`);
   } else {
@@ -170,8 +191,10 @@ const run = async (browser: Browser, engine: string, snap: boolean) => {
       const r = item.getBoundingClientRect();
       return r.right > box.left + 1 && r.left < box.right - 1;
     });
-    (items[index === -1 ? 0 : index] as HTMLElement).focus({ preventScroll: true });
-    return index === -1 ? 0 : index;
+    const slide = items[index === -1 ? 0 : index] as HTMLElement;
+    slide.focus({ preventScroll: true });
+    // The slide's own index: only the slides near the position are in the page.
+    return Number(slide.dataset.index);
   });
   const beforeArrow = await read(page);
   const nextSnap = beforeArrow.snaps[focused + 1];
