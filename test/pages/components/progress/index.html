@@ -20,11 +20,11 @@ scenario(variants, {
   lookFor: "the determinate bar at several values; the indeterminate sweep",
   expected: "the bar and track align on the same baseline",
   mount: (body) => {
-    for (const value of [0.25, 0.5, 0.75]) {
+    for (const value of [25, 50, 75]) {
       const p = createProgress({ value });
       body.append(p.element);
     }
-    const indeterminate = createProgress({});
+    const indeterminate = createProgress({ indeterminate: true });
     body.append(indeterminate.element);
   },
 });
@@ -197,7 +197,7 @@ scenario(states, {
     for (const [label, kind] of candidates) {
       const row = document.createElement("div");
       row.style.margin = "12px 0";
-      const p = createProgress({ value: 0.4, buffer: 0.7 });
+      const p = createProgress({ value: 40, buffer: 70 });
       row.innerHTML = `<p style="margin:4px 0;font-size:13px">${label}</p>`;
       row.append(p.element);
       body.append(row);
@@ -251,8 +251,8 @@ scenario(interaction, {
   mount: (body) => {
     const slider = document.createElement("input");
     slider.type = "range"; slider.min = "0"; slider.max = "100"; slider.value = "40";
-    const p = createProgress({ value: 0.4 });
-    slider.addEventListener("input", () => p.setValue(Number(slider.value) / 100));
+    const p = createProgress({ value: 40 });
+    slider.addEventListener("input", () => p.setValue(Number(slider.value)));
     body.append(slider, p.element);
   },
 });
@@ -276,7 +276,7 @@ scenario(resolution, {
       const caption = document.createElement("p");
       caption.style.cssText = "margin:2px 0 6px;font-size:12px";
       caption.textContent = `${width} px`;
-      const p = createProgress({ value: 0.4 });
+      const p = createProgress({ value: 40 });
       p.element.style.display = "block";
       p.element.style.width = `${width}px`;
       const readout = document.createElement("code");
@@ -301,7 +301,7 @@ scenario(edge, {
   lookFor: "the track and buffer remain distinguishable in dark mode",
   expected: "no banding against the container",
   mount: (body) => {
-    const p = createProgress({ value: 0.4, buffer: 0.7 });
+    const p = createProgress({ value: 40, buffer: 70 });
     body.append(p.element);
   },
 });
@@ -326,7 +326,7 @@ scenario(ramps, {
     readout.textContent = "0 %";
     readout.style.cssText = "margin-left:10px;font-variant-numeric:tabular-nums";
     slider.addEventListener("input", () => {
-      driven.setValue(Number(slider.value) / 100);
+      driven.setValue(Number(slider.value));
       readout.textContent = `${slider.value} %`;
     });
     const driverRow = document.createElement("p");
@@ -342,7 +342,7 @@ scenario(ramps, {
       block.append(label);
       for (const thickness of ["thin", "thick"]) {
         for (const value of [0, 5, 10, 92, 97, 100]) {
-          const p = createProgress({ shape: "wavy", variant: shape === "circular" ? "circular" : "linear", thickness, value: value / 100 });
+          const p = createProgress({ shape: "wavy", variant: shape === "circular" ? "circular" : "linear", thickness, value });
           labelled(block, `${thickness}, ${value} %`, p.element);
         }
       }
@@ -365,7 +365,7 @@ scenario(ramps, {
     note.textContent = "Live bars are the new value-based ramp. Each caption also gives today's measured canvas extent (settled): full 14 px to 94 %, flat 8 px from 95 % — the drop was a cliff in value, softened only by the old 500 ms fade. The new end falls progressively from 90 %.";
     block.append(note);
     for (const value of [88, 90, 92, 94, 95, 96, 97, 100]) {
-      const p = createProgress({ shape: "wavy", thickness: "thick", value: value / 100 });
+      const p = createProgress({ shape: "wavy", thickness: "thick", value });
       p.element.style.width = "420px";
       labelled(block, `${value} % — today ${today[value]} px`, p.element);
     }
