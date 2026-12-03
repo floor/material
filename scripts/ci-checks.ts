@@ -43,7 +43,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-02": ["scaffold", "chip-hit-target", "shadow-host"],
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
   "container-04": ["select-opening-keys", "slider", "listbox"],
-  "container-01": ["forced-colors-edges", "form-control-state"],
+  "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
   "host-02": ["elements-b", "styles", "divider-sheet-conformance"],
   "container-09": ["carousel-compare"],
