@@ -425,7 +425,8 @@
       "Tokens & specs \u00b7 Nav rail - Collapsed \u00b7 Nav rail collapsed container width",
       "Tokens & specs \u00b7 Nav rail - Expanded \u00b7 Nav rail expanded modal container shape",
       "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item container height",
-      "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item icon size"
+      "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item icon size",
+      "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item short container height"
     ],
     "https://m3.material.io/components/progress-indicators/specs": [
       "Configurations",
