@@ -30,7 +30,7 @@ Prefer the connected button group for new code, as the table in section 4 maps i
 
 ### 3.16 appearance
 
-For the 3.16 appearance, import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on the page or section.
+For the 3.16 appearance, import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on the page or section. The switch also restores the results-only bounds of the contained docked search surface.
 
 ## FAB placement in 3.3.0
 
