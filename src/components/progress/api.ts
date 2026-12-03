@@ -35,6 +35,8 @@ interface CanvasComponent {
     labelFormatter?: (value: number, max: number) => string;
   };
   draw?: () => void;
+  getStopIndicator: () => boolean;
+  setStopIndicator: (show: boolean) => void;
   setValue?: (value: number, animate: boolean) => void;
   setThickness?: (thickness: ProgressThickness) => void;
   setShape?: (shape: ProgressShape) => void;
@@ -196,6 +198,12 @@ export const withAPI =
         ) {
           comp.draw();
         }
+        return api;
+      },
+
+      getStopIndicator: comp.getStopIndicator,
+      setStopIndicator(show: boolean): ProgressComponent {
+        comp.setStopIndicator(show);
         return api;
       },
 
