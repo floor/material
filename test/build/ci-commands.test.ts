@@ -44,6 +44,7 @@ const COMMANDS = [
   "radio-pressed-state:check",
   "ripple-zoom:check", "progress-updates:check",
   "datepicker-menu-buttons:check",
+  "side-sheet-pressed-state:check",
   // On the nightly run only.
   "matrix:determinism",
 ];
