@@ -222,13 +222,9 @@ Import it before defining elements or rendering their shadow roots on the server
 For linked SSR, preserve the distribution layout so the optional sheet resolves
 at `../../compat/3.16.css` relative to `cssBase`.
 
-Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
-appearance for app bars, clickable cards, drawer labels, segmented lists,
-select popups, snackbars, split buttons, tabs, the time picker dial, the search
-docked surface bounds, and tooltips.
-It also restores 32 px icons in large FABs and large extended FABs, and 16 px
-and 20 px icon-to-label gaps in medium and large extended FABs, respectively.
-The switch restores the 16 px end inset on bottom app bars without a FAB.
+Set `data-material-compat="3.16"` on the document or a section to restore
+selected 3.16 defaults. See the [3.16 appearance guide](MIGRATING.md#316-appearance)
+for the restored values.
 
 The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
 
