@@ -17,6 +17,9 @@ $mode: --#{$p}-compat-316;
   --#{$p}-drawer-section-child-indent: 12px;
   --#{$p}-drawer-section-reveal-scale: 1;
   --#{$p}-compat-app-bar-button-display: block;
+  --#{$p}-compat-large-fab-icon-size: 32px;
+  --#{$p}-compat-extended-fab-medium-gap: 16px;
+  --#{$p}-compat-extended-fab-large-gap: 20px;
 }
 
 @function size($standard, $previous, $flag: $mode) {

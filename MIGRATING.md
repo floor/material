@@ -46,6 +46,8 @@ For custom elements, import `material/compat/3.16-elements` before defining elem
 
 It restores only the 3.16 visuals it covers: app bars, clickable cards, drawer labels, segmented lists, select popups, snackbars, split buttons, tabs, the time picker dial, the search docked surface bounds and tooltips. Explicit component settings still win.
 
+The switch restores 32 px icons in large FABs and large extended FABs, and 16 px and 20 px icon-to-label gaps in medium and large extended FABs, respectively.
+
 ## FAB placement in 3.3.0
 
 FAB and extended FAB now accept `placement` in their factory configuration and on `<m-fab>` / `<m-extended-fab>`. Their framework adapters accept the same prop. The FAB menu already uses this name and keeps its existing `none`, `bottom-start` and `bottom-end` values.
