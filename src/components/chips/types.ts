@@ -1,6 +1,6 @@
 // src/components/chips/types.ts
 import type { EventCallback } from "../../core/state/emitter";
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 export type ChipType = "assist" | "filter" | "input" | "suggestion";
 

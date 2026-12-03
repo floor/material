@@ -14,6 +14,7 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-datepicker';
+$calendar-width: 360px;
 .#{$component} {
   // A picker is a task context: the density scale stops at its surface.
   --#{base.$prefix}-density: 0;
@@ -44,6 +45,8 @@ $component: '#{base.$prefix}-datepicker';
   --#{$component}-bleed-last-left: 100%;
   --#{$component}-bleed-last-right: auto;
   --#{$component}-flip: none;
+  --#{$component}-nav-month: 159px;
+  --#{$component}-nav-year: 167px;
   @include m.rtl($self: true) {
     --#{$component}-start: 0 0;
     --#{$component}-end: 100% 0;
@@ -52,6 +55,8 @@ $component: '#{base.$prefix}-datepicker';
     --#{$component}-bleed-last-left: auto;
     --#{$component}-bleed-last-right: 100%;
     --#{$component}-flip: scaleX(-1);
+    --#{$component}-nav-month: 167px;
+    --#{$component}-nav-year: 159px;
   }
   &__anchor { display: flex; position: relative; }
   &__label { @include m.typography('body-small'); margin-block-end: 4px; }
@@ -76,7 +81,7 @@ $component: '#{base.$prefix}-datepicker';
     // The day grid's inline padding, shared by the range band's bleed into it.
     --#{$component}-grid-inset: 12px;
     box-sizing: border-box; padding: 0; border: 0;
-    width: 360px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
+    width: $calendar-width; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
     overflow: auto; color: t.color('on-surface'); background: t.color('surface-container-high');
     border-radius: v.shape('extra-large'); box-shadow: v.elevation('level-3');
     &::backdrop { background: t.alpha('scrim', 0.32); }
@@ -108,7 +113,7 @@ $component: '#{base.$prefix}-datepicker';
   &__list { flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; }
   &__subhead { @include m.typography('title-small'); color: t.color('on-surface-variant'); padding: 20px 24px 8px; }
   // Docked: corner-large (16dp), where the dialogs are extra-large.
-  &--docked { border-radius: v.shape('large'); }
+  &--docked { border-radius: v.shape('large'); container: #{$component} / inline-size; }
   &--docked {
     position: absolute; inset: auto; top: 100%; @include d.start(0); margin: 8px 0 0; z-index: v.z-index('dropdown');
   }
@@ -142,17 +147,49 @@ $component: '#{base.$prefix}-datepicker';
   &--docked {
     @include d.arms-self-only { left: auto; right: 0; }
   }
-  // The month and year row is 56dp, as in Compose (48dp buttons, 4dp above and below).
+  // The month and year row is 56dp in modal (48dp buttons, 4dp above and below) and 64dp in docked.
   &__header { display: flex; align-items: center; padding: 4px 12px; min-height: 56px; box-sizing: border-box; }
-  &__navigation { display: flex; flex: 1; }
-  &__month-selector, &__year-selector { @include m.typography('label-large'); padding: 0 8px; }
-  &__trigger, &__mode-toggle, &__prev, &__next, &__month-selector, &__year-selector,
+  &--docked &__header { justify-content: space-between; min-height: 64px; padding: 8px 0; }
+  &__navigation { display: flex; align-items: center; flex: 1; min-width: 0; }
+  &--docked &__navigation {
+    flex: 0 1 var(--#{$component}-nav-month);
+    &:last-child { flex-basis: var(--#{$component}-nav-year); }
+  }
+  &__year-menu, &__month-selector, &__year-selector {
+    @include m.typography('label-large');
+    display: inline-flex; align-items: center; gap: 4px;
+    min-width: 0; max-width: 100%; min-height: 40px; height: 40px; padding: 0; padding-inline: 8px 0;
+    margin-inline-end: auto; overflow: hidden; white-space: nowrap;
+    svg { flex-shrink: 0; }
+  }
+  &--docked &__month-selector:only-child, &--docked &__year-selector:only-child {
+    margin: 0 48px;
+  }
+  &__year-menu {
+    margin: 0 6px; padding: 0 6px;
+    &[aria-expanded='true'] svg { transform: rotate(180deg); }
+  }
+  &__month-selector:disabled, &__year-selector:disabled {
+    color: t.color('on-surface');
+  }
+  &__prev, &__next { flex-shrink: 0; }
+  &__trigger, &__mode-toggle, &__prev, &__next, &__year-menu, &__month-selector, &__year-selector,
   &__cancel, &__confirm, &__close, &__save {
     box-sizing: border-box; min-width: 48px; min-height: 48px; border: 0; border-radius: v.shape('full');
     color: t.color('on-surface-variant'); background: transparent; cursor: pointer;
     &:hover:not(:disabled) { background: t.alpha('on-surface', 0.08); }
     &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); background: t.alpha('on-surface', v.state('focus-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
+  }
+  &__year-menu, &__month-selector, &__year-selector { min-width: 0; min-height: 40px; }
+  &--docked &__prev, &--docked &__next { flex-shrink: 1; width: 48px; min-width: 24px; }
+  // At full width the inter-group gap can accommodate wider font metrics.
+  // Reserve the paging targets before flex lays out the selectors.
+  @container #{$component} (min-width: #{$calendar-width}) {
+    &--docked &__navigation { min-width: max-content; }
+    &--docked &__prev, &--docked &__next { flex-shrink: 0; }
+    // A disabled peer drops its 18px dropdown icon and 4px gap. Keep its label in place.
+    &--docked &__month-selector:disabled, &--docked &__year-selector:disabled { padding-inline-end: 22px; }
   }
   &--animate[open] { animation: #{$component}-appear v.motion('duration-short3') v.motion('easing-standard'); }
   @media (prefers-reduced-motion: reduce) { &--animate[open] { animation: none; } }
@@ -169,6 +206,7 @@ $component: '#{base.$prefix}-datepicker';
   &__weekdays, &__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   &__weekday, &__cell { display: flex; align-items: center; justify-content: center; height: 48px; min-width: 0; }
   &__weekday { @include m.typography('body-large'); }
+  &--docked &__weekday { padding-bottom: 8px; box-sizing: border-box; }
   // The in-range band: a 40dp secondary-container strip, starting and ending at the
   // centre of the endpoint circles, square, under the selection (Compose's
   // drawRangeBackground); it was rounded to the cell edge. In-range days read
@@ -215,19 +253,35 @@ $component: '#{base.$prefix}-datepicker';
     &--selected, &--selected:hover:not(:disabled) { color: t.color('on-primary'); --#{$component}-day-layer: #{t.color('on-primary')}; &::before { background: t.color('primary'); } }
     &:disabled { opacity: 0.38; cursor: default; }
   }
-  &__months, &__years { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 16px 24px; }
-  // The year list scrolls vertically within the calendar's own height (a weekday row
-  // and six weeks), so the picker keeps its size.
-  &__years { position: relative; box-sizing: border-box; height: 336px; overflow-y: auto; overscroll-behavior: contain; }
+  &__months, &__years {
+    position: relative; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 16px 8px; padding: 16px 24px;
+    height: 288px; border-bottom: 1px solid t.color('outline-variant');
+  }
+  &--docked &__months, &--docked &__years {
+    display: flex; flex-direction: column; gap: 0; padding: 8px 0;
+    height: 336px; border-top: 1px solid t.color('outline-variant'); border-bottom: 0;
+  }
   &__month, &__year {
-    position: relative; isolation: isolate; min-width: 0; height: 48px; border: 0; background: transparent;
+    position: relative; isolation: isolate; min-width: 0; height: 36px; border: 0; background: transparent;
     // Without the base reset: a button's UA padding would remain.
     padding: 0;
     color: t.color('on-surface-variant'); @include m.typography('body-large'); cursor: pointer;
     &::before { content: ''; position: absolute; z-index: -1; width: 72px; max-width: 100%; height: 36px; inset: 50% auto auto 50%; transform: translate(-50%, -50%); border-radius: v.shape('full'); }
-    &:hover::before { background: t.alpha('on-surface', 0.08); }
+    &::after { content: ''; position: absolute; inset: -6px 0; }
+    &:hover:not(:disabled)::before { background: t.alpha('on-surface', 0.08); }
     &[aria-pressed='true'] { color: t.color('on-primary'); &::before { background: t.color('primary'); } }
     &:focus-visible { outline: none; &::before { @include m.focus-ring($wrap: false); } }
+    &:disabled { opacity: 0.38; cursor: default; }
+  }
+  &--docked &__month, &--docked &__year {
+    display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; min-height: 48px; padding: 0 16px;
+    box-sizing: border-box; color: t.color('on-surface');
+    &::before { width: 100%; height: 100%; border-radius: 0; }
+    &::after { content: none; position: static; }
+    &[aria-pressed='true'] { color: t.color('on-surface'); &::before { background: t.color('surface-variant'); } }
+    &[aria-pressed='false']::after { content: ''; width: 24px; height: 24px; flex: 0 0 24px; order: -1; }
+    &:focus-visible::before { @include m.focus-ring($offset: -3px, $wrap: false); }
   }
   &__fields { display: grid; gap: 16px; padding: 24px; }
   &__field { display: flex; flex-direction: column; }

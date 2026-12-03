@@ -1,13 +1,11 @@
 // src/components/snackbar/snackbar.ts
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { withActionButton, withCloseButton, withDismissTimer } from './features';
 import { withPosition } from './position';
-import {
-  withEvents,
-  withText,
-  withLifecycle
-} from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withText } from '../../core/compose/features/text';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withAPI } from './api';
 import { createSnackbarQueue } from './queue';
 import { SnackbarConfig, SnackbarComponent, SnackbarQueue } from './types';

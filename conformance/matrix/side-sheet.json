@@ -1,0 +1,342 @@
+{
+  "component": {
+    "id": "side-sheet",
+    "name": "Side sheet",
+    "properties": [
+      {
+        "id": "side-sheet/action-row/modal/rest",
+        "property": "Built-in action row",
+        "aspect": "other",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "This probe checks a built-in action row. Callers can provide footer content.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/action-row/standard/rest",
+        "property": "Built-in action row",
+        "aspect": "other",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "This probe checks a built-in action row. Callers can provide footer content.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/back-button/modal/rest",
+        "property": "Built-in back button",
+        "aspect": "other",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "This probe checks the modal sheet header for a built-in back affordance.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/close-target/standard",
+        "property": "Close hit target width",
+        "aspect": "size",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/side-sheets/guidelines",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website specifies the minimum interactive target size.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/content-padding/modal",
+        "property": "Content start padding",
+        "aspect": "spacing",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website specifies the content padding.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/detached-spacing/detached/rest",
+        "property": "Detached sheet spacing option",
+        "aspect": "other",
+        "variant": "detached",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "This probe checks the detached layout. The Material sheet supports standard and modal docking.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/header-padding/standard",
+        "property": "Header start padding",
+        "aspect": "spacing",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website specifies the header padding.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/headline-colour/modal/rest",
+        "property": "Headline tone",
+        "aspect": "colour",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Modal side sheet color",
+          "read": "2026-11-28",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website color diagram assigns OnSurfaceVariant to the headline. Compose 1.5.0 has no standalone side sheet.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/headline-colour/standard/rest",
+        "property": "Headline tone",
+        "aspect": "colour",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Standard side sheet color",
+          "read": "2026-11-28",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website color diagram assigns OnSurfaceVariant to the headline. Compose 1.5.0 has no standalone side sheet.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/max-width/standard",
+        "property": "Maximum width",
+        "aspect": "size",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "400dp",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website specifies the maximum width.",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "e99bd735d4e4342d026921d70c4963bf41dc00f213a6505f7038c24de3178537",
+    "measurementHash": "3c2b5a65b9e724b72b9887a2007f38ab4cffff853000b738ba1f2b822c25bcf6"
+  }
+}

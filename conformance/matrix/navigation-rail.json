@@ -1,0 +1,207 @@
+{
+  "component": {
+    "id": "navigation-rail",
+    "name": "Navigation rail",
+    "properties": [
+      {
+        "id": "navigation-rail/container-shape/modal-expanded/rest",
+        "property": "Modal rail corner radius",
+        "aspect": "shape",
+        "variant": "modal-expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ModalContainerShape",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L39",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The stable Compose modal rail uses 16 dp on all corners. The row measures the leading corner of the left-docked Material rail.",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-width/collapsed",
+        "property": "Container width",
+        "aspect": "size",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "NavigationRailCollapsedTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailCollapsedTokens.kt#L30"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-size/expanded",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "IconSize",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L48"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/item-height/expanded",
+        "property": "Item height",
+        "aspect": "size",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L36"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/item-hit-width/modal-expanded/rest",
+        "property": "Item hit width",
+        "aspect": "size",
+        "variant": "modal-expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Full rail width",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "States",
+          "read": "2026-11-27"
+        },
+        "compose": {
+          "value": "Content-sized target",
+          "file": "NavigationItem.kt",
+          "symbol": "AnimatedNavigationItem",
+          "line": 439,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L439"
+        },
+        "material": {
+          "value": "280px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The site specifies a full-width target. Compose has no default item width, so the site sets the hit width. The indicator keeps its visual inset.",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/side-padding/modal-expanded/rest",
+        "property": "Modal rail item side padding",
+        "aspect": "spacing",
+        "variant": "modal-expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "States",
+          "read": "2026-11-27"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The States section describes the navigation item target spanning the rail. Both references leave the modal-body side inset unspecified.",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "28218e72cb60167088dc8eb6325a73b1388e46c2b0484febb698c83a968971de",
+    "measurementHash": "6d5160e7eae6fd2bcbfed796b2e49b038b243080b2b0aa69f503ce9a6d87db08"
+  }
+}

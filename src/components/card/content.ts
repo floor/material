@@ -1,6 +1,6 @@
 // src/components/card/content.ts
 import { PREFIX } from '../../core/config';
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { createElement } from '../../core/dom/create';
 import { CardContentConfig, CardHeaderConfig, CardMediaConfig, CardActionsConfig } from './types';

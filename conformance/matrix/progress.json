@@ -1,0 +1,105 @@
+{
+  "component": {
+    "id": "progress",
+    "name": "Progress",
+    "properties": [
+      {
+        "id": "progress/height/circular",
+        "property": "Indicator height",
+        "aspect": "size",
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "Size",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L33"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/height/linear",
+        "property": "Track height",
+        "aspect": "size",
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Configurations",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "Height",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L33"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/width/circular",
+        "property": "Indicator width",
+        "aspect": "size",
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "Size",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L33"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "296219006fa7ae05ccdc26740fe6999c98ebc2b2a9d21f2aafa0af0ce6baed39",
+    "measurementHash": "545fb71856dc6b69448f49b9745cd30b57b60d0c387a4ff330761742eae8affc"
+  }
+}

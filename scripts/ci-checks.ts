@@ -49,13 +49,15 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-engine", browsers: "chromium firefox webkit", checks: ["carousel-engine:check"] },
   { group: "carousel-compare", browsers: "chromium firefox webkit", checks: ["carousel-compare:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
+  { group: "progress-updates", browsers: "chromium firefox webkit", checks: ["progress-updates:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
-  { group: "components-b", browsers: "chromium", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check", "snackbar-conformance:check"] },
+  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check", "snackbar-conformance:check"] },
+  { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "menu-pending-keys:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check"] },
@@ -68,22 +70,24 @@ export const GROUPS: readonly Group[] = [
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check"] },
-  { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check"] },
+  { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check"] },
-  { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check"] },
+  { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
   { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
+  { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check"] },
-  { group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" },
-  { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check"] },
+  { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check"] },
+  { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check"] },
+  { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "scaffold", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"] },
@@ -141,6 +145,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "form-reconnect:check": ["button", "checkbox", "datepicker", "icon-button", "radios", "search", "select", "slider", "switch", "text-field", "timepicker"],
   "toolbar-card:check": ["toolbar", "card"],
   "toolbar-collapse-label:check": ["toolbar", "button", "split-button"],
+  "toolbar-vibrant-selected-button:check": ["toolbar", "button"],
   "card-state-layers:check": ["card"],
   "card-last-region:check": ["card"],
   "card-names:check": ["card"],
@@ -152,9 +157,12 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "split-button:check": ["split-button"],
   "select:check": ["select"],
   "select-opening-keys:check": ["select"],
+  "select-pressed-state:check": ["select"],
   "menu-pending-keys:check": ["menu", "split-button", "fab-menu"],
   "datepicker-deferred:check": ["datepicker"],
   "progress:check": ["progress"],
+  "progress-updates:check": ["progress"],
+  "theme-documents:check": ["progress", "loading-indicator"],
   "dialog-afteropen:check": ["dialog"],
   "dialog-reduced-motion:check": ["dialog"],
   "dialog-small-viewport:check": ["dialog"],
@@ -182,20 +190,25 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "app-bar-conformance:check": ["top-app-bar", "bottom-app-bar"],
   "top-app-bar:check": ["top-app-bar"],
   "material-compat:check": ["top-app-bar", "split-button", "tabs", "snackbar", "tooltip", "select", "list", "timepicker", "drawer", "card"],
+  "bottom-app-bar-slots:check": ["bottom-app-bar"],
   "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
+  "forced-colors-buttons:check": ["button", "icon-button", "split-button", "button-group", "fab", "extended-fab", "fab-menu"],
   "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
   "forced-colors-state:check": ["checkbox", "radios", "switch"],
+  "radio-pressed-state:check": ["radios"],
   "listbox:check": ["listbox", "list"],
   "scaffold:check": ["scaffold"],
   "scaffold-server:check": ["scaffold"],
   "scaffold-adapters:check": ["scaffold"],
   "boolean-value-default:check": ["card", "snackbar", "tooltip"],
   "search-input-focus:check": ["search"],
+  "search-pressed-state:check": ["search"],
   "search-zoom:check": ["search"],
   "zoom-shadow:check": ["menu", "tooltip", "carousel"],
   "ripple-zoom:check": ["button", "card", "chips", "list", "fab", "icon-button", "button-group", "navigation-bar", "navigation-rail"],
+  "datepicker-menu-buttons:check": ["datepicker"],
   "search-trailing-space:check": ["search"],
   "button-profile:check": ["button"],
 };
@@ -206,7 +219,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "extended-fab", "loading-indicator",
+  "badge",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
@@ -277,7 +290,7 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
 };
 
 /** The check that re-measures the conformance matrix. */
-const CONFORMANCE = "conformance";
+const CONFORMANCE = "matrix:check";
 
 /** For each component folder, the component folders it imports directly; `"*"` stands for the components' barrel. */
 export type Imports = ReadonlyMap<string, ReadonlySet<string>>;

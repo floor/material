@@ -41,7 +41,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import * as sass from "sass";
-import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
+import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 
 import { directionArmsPrelude, sassOptions } from "../build-styles";
 import { settle } from "../browser-settle";
@@ -76,10 +76,14 @@ export type Part = {
   document?: boolean;
   /** Read the element's own `::before` or `::after`, where state layers live. */
   pseudo?: "::before" | "::after" | "::placeholder" | "::backdrop";
+  /** Use the pseudo-element's computed size when it is centred on its host. */
+  centeredPseudoBox?: boolean;
   /** Include occupied, near-opaque regions of the canvas bitmap in CSS pixels. */
   bitmap?: boolean;
   /** Measure the pointer hit height centred on this part. */
   centredHitHeight?: boolean;
+  /** Measure the pointer hit width centred on this part. */
+  centredHitWidth?: boolean;
 };
 
 export type State = "rest" | "hover" | "focus" | "pressed" | "disabled" | "dragged";
@@ -180,8 +184,10 @@ export const assertFixture = (rows: CaseResult[]): void => {
 };
 
 /** Common CLI options. The positional filter remains supported for direct runs. */
-export const fixtureEngine = (): "chromium" | "webkit" =>
-  process.argv.includes("--webkit") ? "webkit" : "chromium";
+export function fixtureEngine(): Engine {
+  if (process.argv.includes("--firefox")) return "firefox";
+  return process.argv.includes("--webkit") ? "webkit" : "chromium";
+}
 
 export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] => {
   const args = process.argv.slice(2);
@@ -200,15 +206,18 @@ export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] =>
   return selected;
 };
 
+const browserTypes = { chromium, firefox, webkit };
+export type Engine = keyof typeof browserTypes;
+
 export type HarnessOptions = {
   /** The `src/components/<name>` folder and the `dist/components/<name>` entry. */
   component: string;
   /** Load the package entry when a case composes factories from several subpaths. */
   packageEntry?: boolean;
-  /** `chromium` (default), `webkit`, or both through `engines`. */
-  engine?: "chromium" | "webkit";
+  /** `chromium` (default), `webkit`, or `firefox`. */
+  engine?: Engine;
   /** Read every engine and return the rows of each, one block per engine. */
-  engines?: ("chromium" | "webkit")[];
+  engines?: Engine[];
   /** The viewport, 900×600 by default: enough for a dialog or a menu. */
   viewport?: { width: number; height: number };
 };
@@ -319,9 +328,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
   }
   const server = serve(entry.code, themeCode);
   const url = `http://127.0.0.1:${server.port}`;
-  const engines: BrowserType[] = (options.engines ?? [options.engine ?? "chromium"]).map((engine) =>
-    engine === "webkit" ? webkit : chromium,
-  );
+  const engines = (options.engines ?? [options.engine ?? "chromium"]).map(engine => browserTypes[engine]);
   const browsers: Browser[] = [];
   const pages: Page[] = [];
   for (const engine of engines) {
@@ -482,6 +489,18 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             }
             return { width, height, colours: paint };
           }
+          function centredHitSize(element: Element, rect: DOMRect, vertical: boolean): string {
+            const x = rect.x + rect.width / 2;
+            const y = rect.y + rect.height / 2;
+            const hitAt = (offset: number) =>
+              document.elementFromPoint(vertical ? x : x + offset, vertical ? y + offset : y);
+            const halves = [-1, 1].map(direction => {
+              let pixels = 0;
+              while (element.contains(hitAt(direction * (pixels + 0.5)))) pixels += 1;
+              return pixels;
+            });
+            return `${2 * Math.min(...halves)}px`;
+          }
           for (const part of parts) {
             const element = resolve(part.selector, part.document);
             if (!element) {
@@ -496,21 +515,23 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             for (const property of properties) {
               style[property] = computed.getPropertyValue(property) || computed[property as keyof CSSStyleDeclaration]?.toString() || "";
             }
-            if (part.centredHitHeight) {
-              const x = rect.x + rect.width / 2;
-              const y = rect.y + rect.height / 2;
-              const halves = [-1, 1].map(direction => {
-                let pixels = 0;
-                while (element.contains(document.elementFromPoint(x, y + direction * (pixels + 0.5)))) {
-                  pixels += 1;
-                }
-                return pixels;
-              });
-              style.centredHitHeight = `${2 * Math.min(...halves)}px`;
-            }
+            if (part.centredHitHeight) style.centredHitHeight = centredHitSize(element, rect, true);
+            if (part.centredHitWidth) style.centredHitWidth = centredHitSize(element, rect, false);
             const isIndefinite = excludeIndefinite && !!element.closest(".mtrl-loading-indicator:not(.mtrl-loading-indicator--determinate)");
             const bitmap = !isIndefinite && part.bitmap && element instanceof HTMLCanvasElement ? readBitmap(element, rect) : undefined;
-            result[part.name] = { rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, style, bitmap };
+            const box = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+            if (part.centeredPseudoBox) {
+              const width = Number.parseFloat(computed.width);
+              const height = Number.parseFloat(computed.height);
+              if (!part.pseudo || !Number.isFinite(width) || !Number.isFinite(height)) {
+                throw new Error(`${part.name}: missing centred pseudo-element size`);
+              }
+              box.x += (box.width - width) / 2;
+              box.y += (box.height - height) / 2;
+              box.width = width;
+              box.height = height;
+            }
+            result[part.name] = { rect: box, style, bitmap };
           }
           return result;
         },

@@ -1,7 +1,7 @@
 // src/components/carousel/carousel.ts
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
 import { withAPI } from "./api";
 import { CarouselConfig, CarouselComponent } from "./types";
 import { createBaseConfig, getElementConfig } from "./config";

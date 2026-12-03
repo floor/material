@@ -93,12 +93,13 @@ try {
   // The prototype's own invariants. Whole-payload byte identity between the
   // base and the candidate belongs to the pin gates; here the prototype must
   // not ride along in either root graph and must exist in its opt-in graph.
-  // The legacy entry includes shared direction tracking and its root reader.
-  // Keep its measured bundle size pinned separately from the opt-in entry.
+  // The legacy entry includes shared direction and location tracking and touch handling.
+  // The shared config merge also carries the isolated-defaults path.
+  // Keep the measured legacy size pinned separately from the opt-in entry.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 13_125, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_174, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
@@ -106,7 +107,10 @@ try {
     await symlink(installed, join(dir, "node_modules/material"), "dir");
     await writeFile(join(dir, "package.json"), '{"type":"module","sideEffects":true}');
     await writeFile(join(dir, "entry.js"), source);
-    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
+    // Fix the probe's inline margins alongside its button dimensions so the
+    // old-base comparison measures toolbar parity independently of the bare
+    // button target spacing covered by bottom-app-bar-slots:check.
+    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}:is(#subject,#legacy) button{margin-inline:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
     const result = await build({ root: dir, base: `/${name}/`, configFile: false, envFile: false, logLevel: "error", build: {
       write: false, minify: true, cssMinify: true, modulePreload: { polyfill: false },
     } });

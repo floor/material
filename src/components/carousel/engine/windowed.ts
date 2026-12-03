@@ -9,7 +9,7 @@ import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../consta
 import { resolveLayoutDefaults } from "../config";
 import { cornerToken } from "../../../core/theme/shape";
 import { getCleanup } from "../../../core/compose/cleanup";
-import { withLifecycle } from "../../../core/compose/features";
+import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
 import { WHEEL_NOTCH, createCore } from "./core";
