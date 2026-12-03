@@ -18,6 +18,7 @@ const styles = {
   ripple: compile("utilities/ripple"),
   progress: compile("components/progress"),
   button: compile("components/button"),
+  "icon-button": compile("components/icon-button"),
   timepicker: compile("components/timepicker"),
 };
 registerStyles(styles);
@@ -79,7 +80,7 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
   if (options.csp) await page.goto(cspSite.url.href);
   else {
     await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
-    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + styles.timepicker : base });
+    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + Object.values(styles).join("") : base });
   }
   assert.equal(await page.locator("m-timepicker").count(), surface === "factory" ? 0 : 1);
   if (surface !== "factory") {
@@ -98,6 +99,16 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
     }
   }, { surface, spring, value, format });
   await frame(page);
+  const actions = page.locator([
+    ".mtrl-time-picker__toggle-type.mtrl-icon-button",
+    ".mtrl-time-picker__cancel.mtrl-button--text",
+    ".mtrl-time-picker__confirm.mtrl-button--text",
+  ].join(","));
+  assert.equal(await actions.count(), 3, `${surface}: Material action markup`);
+  assert.equal(await actions.locator(".mtrl-ripple").count(), 3, `${surface}: action ripples`);
+  assert.deepEqual(await actions.evaluateAll(buttons => buttons.map(button =>
+    getComputedStyle(button, "::after").height)), ["48px", "48px", "48px"], `${surface}: action targets`);
+
 }
 
 interface DialReading {
