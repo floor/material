@@ -1,7 +1,5 @@
 # Contributor Covenant Code of Conduct
 
-`material` implements Material Design 3 (independent implementation, not affiliated with Google).
-
 ## Our Pledge
 
 We as members, contributors, and leaders pledge to make participation in our

@@ -1,7 +1,5 @@
 # Security Policy
 
-`material` implements Material Design 3 (independent implementation, not affiliated with Google).
-
 ## Supported versions
 
 Security fixes go to the **`3.17` line** (`3.17.0-next.*` preview today; once `3.17.0` ships, `material` runs one line on `latest`). Earlier lines do not receive security backports; upgrade to the `3.17` line.
