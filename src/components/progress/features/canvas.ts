@@ -21,7 +21,7 @@ import { createColors } from "./colors";
 import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./wave";
 import { drawCircularProgress } from "./circular";
 import { drawLinearProgress } from "./linear";
-import { waveAmplitudeAt, waveAmplitudeTarget } from "./motion";
+import { waveAmplitudeTarget } from "./motion";
 
 /** Internal host sizing; absent from the public ProgressConfig. */
 interface CanvasConfig extends ProgressConfig {
@@ -141,11 +141,6 @@ export const withCanvas =
     let valueAnimationId: number | null = null;
     let lastSetValueTime = 0;
 
-    // The wave's height, which fades in and out with the value
-    let amplitudeFrom = 0;
-    let amplitudeTarget = 0;
-    let amplitudeStarted = 0;
-
     let animationId: number | null = null;
     let animationTime = 0;
     let animationStart = 0;
@@ -237,15 +232,17 @@ export const withCanvas =
       return true;
     };
 
-    /** The wave's height right now, in pixels */
+    /** The wave's height right now, in pixels: the fraction follows the
+     * (tweened) value through its ramps, so a jump eases with the value and
+     * the amplitude has no fade of its own. */
     const currentAmplitude = (): number => {
       if (!isWavy()) return 0;
       const full = fullAmplitude();
       if (isIndeterminate()) return full;
-      const fraction = waveAmplitudeAt(
-        amplitudeFrom,
-        amplitudeTarget,
-        (view?.performance ?? performance).now() - amplitudeStarted
+      const fraction = waveAmplitudeTarget(
+        animatedValue / max(),
+        waveTokens.rampStart ?? undefined,
+        waveTokens.rampEnd ?? undefined
       );
       return full * fraction;
     };
@@ -323,19 +320,6 @@ export const withCanvas =
       }
     };
 
-    /** Points the wave at the height this value calls for */
-    const retargetAmplitude = (progress: number): void => {
-      const next = waveAmplitudeTarget(progress);
-      if (next === amplitudeTarget) return;
-      amplitudeFrom = waveAmplitudeAt(
-        amplitudeFrom,
-        amplitudeTarget,
-        (view?.performance ?? performance).now() - amplitudeStarted
-      );
-      amplitudeTarget = next;
-      amplitudeStarted = (view?.performance ?? performance).now();
-    };
-
     const complete = (value: number): void => {
       // The emitter's `complete`, with `{ value, max }`.
       component.emit?.("complete", { value, max: max() });
@@ -347,7 +331,6 @@ export const withCanvas =
 
     component.setValue = (value: number, animate = true): void => {
       targetValue = Math.max(0, Math.min(max(), value));
-      retargetAmplitude(targetValue / max());
 
       if (valueAnimationId !== null && animate) return; // the running animation picks it up
       stopValueAnimation();
@@ -391,7 +374,6 @@ export const withCanvas =
       if (component.state) component.state.indeterminate = indeterminate;
       stopValueAnimation();
       animatedValue = (component.state?.value as number) ?? animatedValue;
-      if (!indeterminate) retargetAmplitude(animatedValue / max());
       startAnimation();
     };
 
@@ -407,13 +389,8 @@ export const withCanvas =
       component.currentShape = shape;
       if (component.state) component.state.shape = shape;
       if (isCircular && config.size === undefined) currentSize = getCircularSize({ ...config, shape });
-      // A wave that has just appeared starts from nothing
-      if (shape === PROGRESS_SHAPES.WAVY) {
-        amplitudeFrom = 0;
-        amplitudeTarget = 0;
-        amplitudeStarted = (view?.performance ?? performance).now();
-        retargetAmplitude(animatedValue / max());
-      }
+      // A wave that has just appeared starts at the height its value calls
+      // for: the ramps carry small values in and large values out.
       measure();
       startAnimation(animationTime);
     };
@@ -468,11 +445,6 @@ export const withCanvas =
     }
 
     const resizeCleanup = observeCanvasResize(component.element, canvas, resize);
-
-    if (isWavy() && !isIndeterminate()) {
-      amplitudeStarted = (view?.performance ?? performance).now();
-      retargetAmplitude(animatedValue / max());
-    }
 
     // A first frame now, and the loop if it is called for
     draw();

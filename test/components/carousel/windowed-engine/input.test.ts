@@ -30,7 +30,7 @@ const strip = (sign = 1, axis: "x" | "y" = "x") => {
   const released: number[] = [];
   const core = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   const input = createInput({
-    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {},
+    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {},
     onDrag: (dragging) => told.push(dragging ? "drag" : "end"),
     onRelease: (speed) => { told.push("release"); released.push(speed); },
     onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},

@@ -27,19 +27,33 @@ test("accepts horizontal and short rail citations for the horizontal fixture", (
   })).toEqual([]);
 });
 
-test("the pending rail exception matches only the exact old token and row", () => {
-  const pending = {
-    ...rail, compose: { file: "NavigationRailBaselineItemTokens.kt", symbol: "ContainerHeight" },
+test("the common rail icon exception applies only to its exact citation", () => {
+  const icon = {
+    ...rail, id: "navigation-rail/icon-size/expanded",
+    compose: { file: "NavigationRailBaselineItemTokens.kt", symbol: "IconSize" },
   };
-  const expected = { row: rail.id, coordinate: "compose", expected: "horizontal", cited: "baseline" };
-  expect(checkMatrixVariants([pending], []).problems).toMatchObject([expected]);
-  expect(checkMatrixVariants([pending]).allowed.map(entry => entry.row)).toEqual([rail.id]);
-  expect(checkMatrixVariants([pending]).problems).toEqual([]);
+  const expected = { row: icon.id, coordinate: "compose", expected: "horizontal", cited: "baseline" };
+  expect(checkMatrixVariants([icon], []).problems).toMatchObject([expected]);
+  expect(checkMatrixVariants([icon]).allowed.map(entry => entry.row)).toEqual([icon.id]);
+  expect(checkMatrixVariants([icon]).problems).toEqual([]);
   expect(checkMatrixVariants([
-    { ...pending, compose: { ...pending.compose, symbol: "OtherHeight" } },
+    { ...icon, compose: { ...icon.compose, symbol: "OtherSize" } },
   ]).problems).toMatchObject([expected]);
-  const [entry] = variantExceptions.filter(exception => exception.row === rail.id);
-  expect(checkMatrixVariants([pending], [{ ...entry!, reason: " " }]).problems).toMatchObject([expected]);
+  const [entry] = variantExceptions.filter(exception => exception.row === icon.id);
+  expect(checkMatrixVariants([icon], [{ ...entry!, reason: " " }]).problems).toMatchObject([expected]);
+});
+
+test("rejects the retired baseline height and accepts the corrected short reference", () => {
+  expect(checkMatrixVariants([{
+    ...rail, compose: { file: "NavigationRailBaselineItemTokens.kt", symbol: "ContainerHeight" },
+  }]).problems).toMatchObject([
+    { row: rail.id, coordinate: "compose", expected: "horizontal", cited: "baseline" },
+  ]);
+  expect(checkMatrixVariants([{
+    ...rail,
+    compose: { file: "NavigationItem.kt", symbol: "heightStartIcon" },
+    spec: { ...rail.spec, section: "Tokens & specs · Nav rail item - Common · Nav rail item short container height" },
+  }]).problems).toEqual([]);
 });
 
 test("gets a missing published qualifier from the fixture", () => {

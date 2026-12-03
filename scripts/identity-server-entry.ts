@@ -52,21 +52,30 @@ export function serverEntryProblems(shipment: ServerEntryShipment): string[] {
   return problems;
 }
 
-const SCAFFOLD_WRITER_EFFECT = "**/components/scaffold/server.js";
+const writerEffect = (name: string): string => `**/components/${name}/server.js`;
 
-/** The server writer may register on import. Every preceding effect stays fixed. */
-export function allowsScaffoldWriterEffect(
+/**
+ * A declared opt-in entry's server writer may register on import: the
+ * `sideEffects` list may add exactly its `writerEffect` pattern (its
+ * `server.js` under any `components/<name>` folder) once for each such entry whose server subpath ships complete. Every preceding effect
+ * stays fixed, in order.
+ */
+export function allowsServerWriterEffects(
   before: unknown,
   after: unknown,
   shipment: ServerEntryShipment,
 ): boolean {
-  const name = "scaffold";
-  const key = `./components/${name}/server`;
-  const entry = shipment.exports[key];
-  return shipment.optIn.has(name) && JSON.stringify(entry) === JSON.stringify(targets(name)) &&
-    serverEntryProblems({ ...shipment, exports: { [key]: entry } }).length === 0 &&
-    Array.isArray(before) && Array.isArray(after) &&
-    !before.includes(SCAFFOLD_WRITER_EFFECT) &&
-    after.filter(value => value === SCAFFOLD_WRITER_EFFECT).length === 1 &&
-    JSON.stringify(before) === JSON.stringify(after.filter(value => value !== SCAFFOLD_WRITER_EFFECT));
+  if (!Array.isArray(before) || !Array.isArray(after)) return false;
+  const added = after.filter(value => !before.includes(value));
+  if (!added.length) return false;
+  for (const effect of added) {
+    const name = /^\*\*\/components\/([\w-]+)\/server\.js$/.exec(String(effect))?.[1];
+    if (name === undefined || effect !== writerEffect(name)) return false;
+    const key = `./components/${name}/server`;
+    const entry = shipment.exports[key];
+    if (!shipment.optIn.has(name) || JSON.stringify(entry) !== JSON.stringify(targets(name)) ||
+      serverEntryProblems({ ...shipment, exports: { [key]: entry } }).length !== 0 ||
+      after.filter(value => value === effect).length !== 1) return false;
+  }
+  return JSON.stringify(before) === JSON.stringify(after.filter(value => !added.includes(value)));
 }

@@ -10,6 +10,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import "../../../../dist/elements/css/button.js";
 import "../../../../dist/elements/css/toolbar.js";
 import { defineButton } from "../../../../dist/elements/button.js";
 import { defineToolbar } from "../../../../dist/elements/toolbar.js";
@@ -41,6 +42,29 @@ const read = (item) => {
   const style = getComputedStyle(control);
   return `${label.textContent} ${width} px, target ${style.minWidth}, inset ${style.paddingInlineStart}/${style.paddingInlineEnd}`;
 };
+
+const vibrant = makeToolbar("Vibrant actions");
+vibrant.setAttribute("variant", "floating");
+vibrant.setAttribute("color", "vibrant");
+const selected = button("Edit");
+selected.setAttribute("variant", "tonal");
+selected.setAttribute("toggle", "");
+selected.setAttribute("selected", "");
+vibrant.append(selected, button("Share"));
+
+scenario(section(main, "Colour"), {
+  title: "Selected tonal button in a vibrant floating toolbar",
+  lookFor: "Toggle Edit off and back on. Repeat with the dark theme.",
+  expected: "When selected, Edit uses OnSurface text on a SurfaceContainer fill.",
+  mount: (body) => body.append(vibrant),
+  measure: () => {
+    const control = selected.shadowRoot?.querySelector(".mtrl-button");
+    const label = control?.querySelector(".mtrl-button__text");
+    if (!control || !label) return "Wait for the button to load.";
+    const state = control.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected";
+    return `${state}: ${getComputedStyle(label).color} on ${getComputedStyle(control).backgroundColor}`;
+  },
+});
 
 const slotted = makeToolbar("Collapsing actions", true);
 const direct = button("Direct");

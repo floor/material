@@ -505,39 +505,6 @@
         "PressedInnerCornerCornerSize",
         "SelectedInnerCornerCornerSizePercent"
       ]
-    },
-    "OutlinedSegmentedButtonTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DisabledOutlineColor",
-        "DisabledOutlineOpacity",
-        "IconSize",
-        "LabelTextFont",
-        "OutlineColor",
-        "OutlineWidth",
-        "SelectedContainerColor",
-        "SelectedFocusIconColor",
-        "SelectedFocusLabelTextColor",
-        "SelectedHoverIconColor",
-        "SelectedHoverLabelTextColor",
-        "SelectedIconColor",
-        "SelectedLabelTextColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedLabelTextColor",
-        "Shape",
-        "UnselectedFocusIconColor",
-        "UnselectedFocusLabelTextColor",
-        "UnselectedHoverIconColor",
-        "UnselectedHoverLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedLabelTextColor",
-        "UnselectedPressedIconColor",
-        "UnselectedPressedLabelTextColor"
-      ]
     }
   },
   "card": {
@@ -1697,6 +1664,33 @@
         "HeaderSupportingTextColor",
         "HeaderSupportingTextFont",
         "HeaderTrailingIconColor"
+      ]
+    }
+  },
+  "segmented-button": {
+    "OutlinedSegmentedButtonTokens.kt": {
+      "unmeasured": [
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "DisabledOutlineColor",
+        "DisabledOutlineOpacity",
+        "LabelTextFont",
+        "SelectedFocusIconColor",
+        "SelectedFocusLabelTextColor",
+        "SelectedHoverIconColor",
+        "SelectedHoverLabelTextColor",
+        "SelectedIconColor",
+        "SelectedPressedIconColor",
+        "SelectedPressedLabelTextColor",
+        "UnselectedFocusIconColor",
+        "UnselectedFocusLabelTextColor",
+        "UnselectedHoverIconColor",
+        "UnselectedHoverLabelTextColor",
+        "UnselectedIconColor",
+        "UnselectedPressedIconColor",
+        "UnselectedPressedLabelTextColor"
       ]
     }
   },

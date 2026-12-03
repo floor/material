@@ -105,11 +105,6 @@ export const variantExceptions: readonly Exception[] = [
     expected: "horizontal", cited: "baseline",
     reason: "WideNavigationRail.kt:1424–1425 uses the common rail icon size when laying out the horizontal item.",
   },
-  {
-    row: "navigation-rail/item-height/expanded", coordinate: "compose", reference: "NavigationRailBaselineItemTokens.kt#ContainerHeight",
-    expected: "horizontal", cited: "baseline",
-    reason: "Temporary. Remove when the expanded rail height reference correction lands.",
-  },
 ];
 
 export function variantMismatches(row: VariantRow, fixtureCase?: string): Mismatch[] {

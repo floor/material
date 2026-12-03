@@ -18,7 +18,7 @@ export interface Switch {
 
 const input = /carousel\/engine\/input\.ts$/;
 const core = /carousel\/engine\/core\.ts$/;
-const wiring = /carousel\/windowed-engine\.ts$/;
+const wiring = /carousel\/engine\/windowed\.ts$/;
 const lateEnds = ["moved on 400 px, 240 ms after", "moved on 7 px, 105 ms after", "moved on 400 px, 240 ms after, the capture lost first"];
 const flicks = [1000, 2500, 8000].flatMap((speed) => [60, 75].map((angle) => `mouse at ${angle} degrees, ${speed}`));
 const each = (name: string): string[] => [2000, 8000].map((speed) => `${name}, ${speed}`);
