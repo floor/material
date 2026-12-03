@@ -562,6 +562,10 @@ button.#{$component}__avatar {
         background-color: t.alpha("on-surface", 0.08);
     }
 
+    &:active {
+        background-color: t.alpha("on-surface", v.state("pressed-state-layer-opacity"));
+    }
+
     &--selected,
     &--selected:hover {
         background-color: t.alpha("on-surface", 0.1);
