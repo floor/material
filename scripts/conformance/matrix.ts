@@ -1,10 +1,15 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import pin from "../../conformance/reference.json";
-import { matrixMeasurementHash, sourceHash } from "../check-matrix-provenance";
+import { matrixMeasurementHash, sourceHash } from "./matrix-hash";
+import { matrixInputs } from "./matrix-inputs";
+import {
+  componentPath, componentRecord, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, matrixJson, readMatrixIndex,
+  writeMatrixFile, type MatrixHeader,
+} from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
@@ -20,7 +25,7 @@ type MaterialValue = {
   resolved?: ReferenceDetails;
   resolvedEngines?: Partial<Record<Engine, ResolvedColours>>;
 };
-type MatrixOptions = { engines?: Engine[]; out?: string };
+type MatrixOptions = { engines?: Engine[]; out?: string; components?: string[] };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
 const kotlin = "compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3";
 
@@ -289,12 +294,19 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
     throw new Error("The matrix needs at least one engine with no duplicates");
   }
+  const requested = options.components;
+  const selected = requested === undefined ? bindings : bindings.filter(binding => requested.includes(binding.id));
+  if (requested && (!selected.length || selected.length !== requested.length)) {
+    throw new Error("Specify distinct matrix component IDs from the index");
+  }
+  const split = options.out === undefined && hasSplitMatrix(root);
+  if (requested && !split) throw new Error("Component-scoped measurement requires a split matrix");
+  const inputHashes = split ? await matrixInputs(root, { bindings, matrixRowId }) : undefined;
   const builtSourceHash = await measuredBuildHash();
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
-  const ids = new Set<string>();
+  const allIds = new Set<string>();
   const fixtures = new Set<string>();
-  const files = new Set<string>();
   for (const binding of bindings) {
     if (!entries.has(binding.fixture) || fixtures.has(binding.fixture)) {
       throw new Error(`Unknown or repeated conformance fixture ${binding.fixture}`);
@@ -302,23 +314,27 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     fixtures.add(binding.fixture);
     for (const row of binding.rows) {
       const id = matrixRowId(binding.id, row.key);
-      if (!urlId.test(id) || ids.has(id)) throw new Error(`Invalid or repeated row id ${id}`);
-      ids.add(id);
-      if (!overrides[id]?.compose && row.token) files.add(row.token.split(".")[0]!);
-
+      if (!urlId.test(id) || allIds.has(id)) throw new Error(`Invalid or repeated row id ${id}`);
+      allIds.add(id);
     }
   }
   if (fixtures.size !== entries.size) throw new Error("Every conformance fixture must participate in the matrix");
   for (const [id, override] of Object.entries(overrides)) {
-    if (!ids.has(id)) throw new Error(`Unknown override ${id}`);
+    if (!allIds.has(id)) throw new Error(`Unknown override ${id}`);
     if (override.compose && !override.reason?.trim()) throw new Error(`Compose override ${id} needs a reason`);
   }
   for (const [id, spec] of Object.entries(specValues)) {
-    if (!ids.has(id)) throw new Error(`Unknown specification row ${id}`);
+    if (!allIds.has(id)) throw new Error(`Unknown specification row ${id}`);
     if (overrides[id]?.spec?.value != null) throw new Error(`Specification row ${id} already has a value`);
     if (!spec.value?.trim() || !spec.section.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(spec.read) ||
-        !/^https:\/\/m3\.material\.io\/components\/[a-z-]+\/specs$/.test(spec.url)) {
+        !/^https:\/\/m3.material.io\/components\/[a-z-]+\/specs$/.test(spec.url)) {
       throw new Error(`Specification row ${id} needs a value, official specs URL, section and read date`);
+    }
+  }
+  const files = new Set<string>();
+  for (const { id, rows } of selected) {
+    for (const row of rows) {
+      if (!overrides[matrixRowId(id, row.key)]?.compose && row.token) files.add(row.token.split(".")[0]!);
     }
   }
   const tokens = await matrixTokens(root, files);
@@ -390,7 +406,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     status: { spec: Status; compose: Status }; note: string; issue: null;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
-  for (const binding of bindings) {
+  for (const binding of selected) {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
       ? [row.case, row.probe.widthPair] : [row.case]))];
@@ -562,10 +578,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const measuredComponents = sorted.map(component => ({
     ...component, properties: component.properties.sort((a, b) => a.id.localeCompare(b.id, "en")),
   }));
-  const matrix = {
+  const header: MatrixHeader = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,
-    sourceHash: builtSourceHash,
-    measurementHash: matrixMeasurementHash(measuredComponents, builtSourceHash),
     references: {
       spec: { name: "Material 3 specification", ...pin.reference.m3Site },
       compose: {
@@ -574,26 +588,67 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       },
     },
     method: {
-      browsers: activeEngines, engines: Object.fromEntries(activeEngines.map(engine => [engine, versionOf(engine)])),
+      browsers: [...activeEngines], engines: Object.fromEntries(activeEngines.map(engine => [engine, versionOf(engine)])),
       note: activeEngines.length === 2
         ? "Both engines measure every value. Separate engine values appear where they differ."
         : "The listed engines measure every value. Separate engine values appear where they differ.",
-
     },
-    components: measuredComponents,
   };
-  const destination = resolve(root, options.out ?? "conformance/matrix.json");
-  const json = JSON.stringify(matrix, null, 2) + "\n";
-  if (check && options.out === undefined) {
-    if (await Bun.file(destination).text() !== json) {
-      const actual = join(root, "analysis", "conformance-matrix-actual.json");
-      await Bun.write(actual, json);
-      const diff = Bun.spawnSync(["git", "diff", "--no-index", "--", "conformance/matrix.json", "analysis/conformance-matrix-actual.json"], { cwd: root, stdout: "inherit" });
-      throw new Error(`The regenerated conformance matrix differs from the committed copy (diff exit ${diff.exitCode})`);
+  if (inputHashes) {
+    const after = await matrixInputs(root, { bindings, matrixRowId });
+    const previous = await readMatrixIndex(root);
+    const index = { ...header, components: [...new Set(bindings.map(binding => binding.id))].sort((a, b) => a.localeCompare(b, "en")) };
+    const differences: string[] = [];
+    if (matrixJson(previous) !== matrixJson(index)) {
+      if (requested) throw new Error("Matrix index changed. Regenerate the full matrix for a roster or publication change.");
+      differences.push(matrixIndexPath);
+    }
+    for (const { id } of measuredComponents) {
+      if (inputHashes.get(id) !== after.get(id)) throw new Error(`${id}: measurement inputs changed during measurement`);
+    }
+    for (const component of measuredComponents) {
+      const inputHash = inputHashes.get(component.id)!;
+      const path = componentPath(component.id);
+      const record = componentRecord(component, inputHash);
+      if (check) {
+        if (await Bun.file(join(root, path)).text().catch(() => undefined) !== matrixJson(record)) {
+          differences.push(path);
+          await Bun.write(join(root, "analysis", "conformance-matrix-actual", `${component.id}.json`), matrixJson(record));
+        }
+      } else {
+        await writeMatrixFile(root, path, record);
+      }
+    }
+    if (check && differences.includes(matrixIndexPath)) {
+      await Bun.write(join(root, "analysis", "conformance-matrix-actual", "index.json"), matrixJson(index));
+    }
+    if (check && differences.length) throw new Error(`Regenerated matrix records differ: ${differences.join(", ")}`);
+    if (!check && !requested) {
+      for (const id of previous.components) {
+        if (!index.components.includes(id)) await rm(join(root, componentPath(id)));
+      }
+      await writeMatrixFile(root, matrixIndexPath, index);
     }
   } else {
-    await mkdir(dirname(destination), { recursive: true });
-    await Bun.write(destination, json);
+    const destination = resolve(root, options.out ?? legacyMatrixPath);
+    const { schema, material, commit, measured, references, method } = header;
+    const json = matrixJson({
+      schema, material, commit, measured, sourceHash: builtSourceHash,
+      measurementHash: matrixMeasurementHash(measuredComponents, builtSourceHash), references, method,
+      components: measuredComponents,
+    });
+    if (check && options.out === undefined) {
+      if (await Bun.file(destination).text() !== json) {
+        const actual = join(root, "analysis", "conformance-matrix-actual.json");
+        await Bun.write(actual, json);
+        const diff = Bun.spawnSync(["git", "diff", "--no-index", "--", legacyMatrixPath, actual], { cwd: root, stdout: "inherit" });
+        throw new Error(`The regenerated conformance matrix differs from the committed copy (diff exit ${diff.exitCode})`);
+      }
+    } else {
+      await mkdir(dirname(destination), { recursive: true });
+      await Bun.write(destination, json);
+    }
   }
-  console.log(`Conformance matrix: ${ids.size} rows across ${sorted.length} pages in ${Math.round((performance.now() - started) / 1000)}s`);
+  const rows = selected.reduce((count, binding) => count + binding.rows.length, 0);
+  console.log(`Conformance matrix: ${rows} rows across ${sorted.length} pages in ${Math.round((performance.now() - started) / 1000)}s`);
 }
