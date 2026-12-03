@@ -53,7 +53,7 @@ let expandedRail;
 scenario(section(main, "Variants & sizes"), {
   title: "Expanded destination height",
   lookFor: "compare the expanded destinations with the collapsed rail's",
-  expected: "each destination is 64 px tall in both states (the M3 item container height, Compose NavigationRailBaselineItemTokens.ContainerHeight); the expanded rail drew 56 px before the fix",
+  expected: "each expanded destination is 56 px tall (the M3 nav rail item short container height; Compose NavigationRailItemHeight, NavigationRailVerticalItemTokens's ActiveIndicatorWidth of 56 dp, NavigationRail.kt:765-767) while a collapsed destination is 64 px",
   measure: () => {
     if (!expandedRail) return "Mount the rail to measure the destinations.";
     const item = expandedRail.element.querySelector(".mtrl-navigation-rail__item");
