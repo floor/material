@@ -23,6 +23,8 @@ import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { assemble, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
+import { checkMatrixProvenance, provenanceFailure } from "./check-matrix-provenance";
+import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance/matrix-store";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
 
@@ -120,10 +122,11 @@ async function main(): Promise<void> {
   const options = parseArguments(process.argv.slice(2));
   if (!/^\d+\.\d+\.\d+(?:-next\.(?:0|[1-9]\d*))?$/.test(options.version)) usage(`not a release version: ${JSON.stringify(options.version)}`);
 
+  const matrixFile = hasSplitMatrix(options.root) ? matrixIndexPath : legacyMatrixPath;
   const paths = {
     manifest: join(options.root, "package.json"),
     changelog: join(options.root, "CHANGELOG.md"),
-    matrix: join(options.root, "conformance/matrix.json"),
+    matrix: join(options.root, matrixFile),
   };
   // The release commit is `git add` + `git commit` over the files this command
   // writes. Anything else already staged or modified would ride along, so a
@@ -152,7 +155,10 @@ async function main(): Promise<void> {
   if (fragments.length === 0) throw new Error(`${FRAGMENT_DIR}/ has no fragments to assemble`);
   const changelog = assemble(await readFile(paths.changelog, "utf8"), fragments, options.version, options.date);
   const matrix = JSON.parse(await readFile(paths.matrix, "utf8")) as { material?: string };
-  assert(matrix.material, "conformance/matrix.json has no material version");
+  assert(matrix.material, `${matrixFile} has no material version`);
+  // Check the measured source hash and reference before planning a release.
+  const provenance = await checkMatrixProvenance(options.root);
+  if (provenance.ok === false) throw new Error(provenanceFailure(provenance.reason));
 
   // A dry run is plan-only: the size commands write scratch under the
   // checkout (tmp/size, analysis/), and a plan must not touch it. The analysis
@@ -182,7 +188,7 @@ async function main(): Promise<void> {
   const changes = [
     `package.json: version ${manifest.version} → ${options.version}`,
     `CHANGELOG.md: a ${options.version} section from ${fragments.length} fragment(s), and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
-    `conformance/matrix.json: material ${matrix.material} → ${options.version}`,
+    `${matrixFile}: material ${matrix.material} → ${options.version}`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
   ];
   console.log(`release:prepare ${options.version}${options.dryRun ? " (dry run)" : ""}\n`);
@@ -201,7 +207,7 @@ async function main(): Promise<void> {
   for (const [path, text] of Object.entries(tables)) await writeFile(join(options.root, path), text);
   for (const fragment of fragments) await rm(join(options.root, fragment.path));
 
-  const staged = ["package.json", "CHANGELOG.md", "conformance/matrix.json", ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
+  const staged = ["package.json", "CHANGELOG.md", matrixFile, ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
   await run(["git", "add", "--", ...staged], options.root);
   await run(["git", "commit", "-m", `release: bump material to ${options.version}`, "-m", options.trailer!], options.root);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();

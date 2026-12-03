@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createList } from "../../../../dist/components/list/index.js";
 await initPage({ name: "list", toolbar: { density: true } });
@@ -328,6 +329,7 @@ scenario(edge, {
     }
   },
 });
+upgradeControlScenario(main, "list");
 </script>
 </body>
 </html>

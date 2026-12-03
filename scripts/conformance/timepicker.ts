@@ -37,6 +37,7 @@ const parts = [
   part("inline", ".mtrl-time-picker__inline input"),
   part("scroll", piece("scroll-field")),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
+  part("content", piece("content")), part("actions", piece("actions")),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
   part("inputLabel", piece("input-label")), part("separator", piece("separator")),
   part("period", period), part("selectedPeriod", selectedPeriod), part("restPeriod", restPeriod),

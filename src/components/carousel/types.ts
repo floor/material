@@ -1,6 +1,9 @@
 // src/components/carousel/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { BaseComponentConfig } from "../../core/config/component";
+import type { ElementComponent } from "../../core/compose/component";
+import type { EventComponent } from "../../core/compose/features/events";
+import type { LifecycleComponent } from "../../core/compose/features/lifecycle";
 
 /** Current item reported by programmatic navigation or native scrolling. */
 export interface CarouselChangePayload {
@@ -89,7 +92,8 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
    * Normalized deltas accumulate per gesture and glide to directional snap points.
    * One notch advances at least one item; momentum can pass several whole items.
    * At either edge the page scrolls.
-   * Horizontal trackpad gestures, zoom and vertical layouts stay native.
+   * Zoom stays the browser's. Horizontal trackpad gestures and vertical
+   * layouts are followed with or without it.
    */
   wheel?: boolean;
   initialSlide?: number;
@@ -98,7 +102,54 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
   /** Accessible name of the carousel, "Carousel" by default */
   ariaLabel?: string;
   prefix?: string;
+  /**
+   * Accepted and ignored. The carousel moves its slides itself and keeps only
+   * those near the position in the page: `slides.getElements()` returns the
+   * mounted slides, in order, and an element in `content` keeps its identity
+   * while its slide leaves the page and comes back, for the last 24 slides that
+   * left. The text of a slide out of the page is not in the document: find in
+   * page, printing and a screen reader's browsing reach the mounted slides
+   * alone, and a page that needs all of them has its own list. A slide's
+   * accessible name says its place and the total ("Alpha, 3 of 40"). The
+   * scroller has no scroll position and fires no scroll events: `change` tells
+   * where the carousel is.
+   *
+   * @deprecated The carousel always uses its own engine. Removal in 4.0.
+   */
+  engine?: CarouselEngineFactory;
+  /**
+   * The strip has no ends: the first slide follows the last, in both
+   * directions. Off by default. No slide shows twice: with too few to fill the
+   * strip, it keeps its ends. With `wheel`, the vertical wheel stays with the
+   * carousel, which has no end to give it back at.
+   */
+  loop?: boolean;
 }
+
+/** The component an engine is given: its root, its class names and its events. */
+export type CarouselEngineHost = ElementComponent & EventComponent;
+
+/** What an engine adds to the component. */
+export interface CarouselEngineComponent extends LifecycleComponent {
+  element: HTMLElement;
+  slides: SlidesAPI;
+  getCurrentSlide: () => number;
+  getVariant: () => CarouselVariant;
+  next: () => void;
+  prev: () => void;
+  goTo: (index: number) => void;
+  setWheel: (on: boolean) => void;
+}
+
+/** Builds the slides and moves them: the carousel's engine. */
+export type CarouselEngine = (config: CarouselConfig) => (component: CarouselEngineHost) => CarouselEngineHost & CarouselEngineComponent;
+
+/**
+ * The type of next.8's `engine` option.
+ *
+ * @deprecated The carousel always uses its own engine. Removal in 4.0.
+ */
+export type CarouselEngineFactory = CarouselEngine;
 
 /**
  * Registers CarouselConfig with the global defaults map, so

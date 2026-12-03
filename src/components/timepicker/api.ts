@@ -76,12 +76,16 @@ export const createTimePickerAPI = (
   const expressive = `${config.prefix}-time-picker--expressive`;
   // Ends a movement of the scroll fields, which a re-render replaces.
   let stopFields: (finish: boolean) => boolean = () => false;
+  let clearActionRipples: (() => void) | undefined;
   const render = () => {
     stopFields(false);
+    clearActionRipples?.();
     // The scroll picker and the input it toggles to are M3 Expressive; the
     // dial and its input keep the baseline look.
     dialogElement.classList.toggle(expressive, config.alternate === TIME_PICKER_TYPE.SCROLL);
-    stopFields = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
+    const rendered = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
+    stopFields = rendered.stop;
+    clearActionRipples = rendered.dispose;
     setFormValue(formValue, getValue());
   };
   const restoreDraft = () => {
@@ -385,6 +389,7 @@ export const createTimePickerAPI = (
     destroy() {
       if (isOpen) this.close();
       stopFields(false);
+      clearActionRipples?.();
       modalElement?.remove();
       options.lifecycle.destroy();
     },

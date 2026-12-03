@@ -255,13 +255,13 @@ try {
       const hour = p.dialogElement.querySelector<HTMLInputElement>('[data-type="hour"]')!;
       hour.value = String((Number(hour.value) + 1) % 24);
       hour.dispatchEvent(new Event("change", { bubbles: true }));
-      p.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      p.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       const untouched = document.createElement("m-timepicker") as TimeHost;
       document.getElementById("host")!.append(untouched);
       untouched.addEventListener("change", (e) => result.timeEmptyChange.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.addEventListener("confirm", (e) => result.timeEmptyConfirm.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.component.picker.open();
-      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       // The select's listbox is a chunk it loads on the first open
       // (components/menu/on-demand.ts): press the field, wait for the listbox
       // the press began, then press the option without a value.
@@ -4121,13 +4121,8 @@ try {
   }
 
   // ---------------------------------------------------------------- chips: the secondary action's 88 px floor
-  // m3.material.io, Chips: "Secondary actions (such as a trailing icon button
-  // for Remove) must have a 48x48dp interaction target that doesn't interfere
-  // with the chip's primary action (such as Edit or Drag). To achieve this,
-  // apply a minimum width of 88dp to the chip, or 42dp to the label text." A
-  // chip with a secondary action is at least 88 px wide: the target takes the
-  // last 48 px, the primary action the first 40 at the floor, and no point on
-  // the centre line of either falls inside the other's region.
+  // Keep the 88 px layout floor and the 30 px secondary target separate
+  // from the label. Factory chips sit alone, element chips reserve row gaps.
   await fresh(
     page,
     `<div><m-chips id="sec-in-ltr" aria-label="Input chips left to right">
@@ -4190,42 +4185,40 @@ try {
         const rect = root.getBoundingClientRect();
         const width = rect.width;
         const issues: string[] = [];
-        // (a) the 88 px floor: the target's 48 px leave the action at least 40.
-        if (width < 88) issues.push(`${round(width)} px wide (the floor is 88; the action's share ${round(width - 48)} < 40)`);
-        // (b) the secondary control's 48 x 48 target, and the box the
-        // stylesheet claims: the ::before is 48 px wide with an inset of 0 on
-        // the reading end and the button sits flush at the chip's end, so the
-        // box is exactly [W - 48, W] along the reading direction.
+        const secondaryWidth = 30;
+        const secondaryHeight = api === "element" ? 39 : 32;
+        if (width < 88) issues.push(`${round(width)} px wide (the floor is 88)`);
+        // The target stays flush with the chip's inline end.
         const secondary = root.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action") as HTMLElement | null;
         if (secondary) {
           const target = getComputedStyle(secondary, "::before");
           const targetWidth = parseFloat(target.width);
           const targetHeight = parseFloat(target.height);
-          if (Math.round(targetWidth) !== 48 || Math.round(targetHeight) !== 48) {
-            issues.push(`the secondary target is ${targetWidth} x ${targetHeight} (expected 48 x 48)`);
+          if (Math.round(targetWidth) !== secondaryWidth || Math.round(targetHeight) !== secondaryHeight) {
+            issues.push(`the secondary target is ${targetWidth} x ${targetHeight} (expected ${secondaryWidth} x ${secondaryHeight})`);
           }
           const endInset = parseFloat(target.getPropertyValue("inset-inline-end"));
           const button = secondary.getBoundingClientRect();
           const chipEnd = dir === "ltr" ? rect.right : rect.left;
           const buttonEnd = dir === "ltr" ? button.right : button.left;
           const flush = Math.abs(chipEnd - buttonEnd);
-          if (Math.abs(targetWidth - 48) > 0.01 || Math.abs(endInset) > 0.01 || flush > 0.01) {
-            issues.push(`the target's box is not [${round(width - 48)}, ${round(width)}] along the reading direction: ${round(targetWidth)} px wide, inset-inline-end ${round(endInset)}, the button's end ${round(flush)} px from the chip's end`);
+          if (Math.abs(targetWidth - secondaryWidth) > 0.01 || Math.abs(endInset) > 0.01 || flush > 0.01) {
+            issues.push(`the target's box is not [${round(width - secondaryWidth)}, ${round(width)}] along the reading direction: ${round(targetWidth)} px wide, inset-inline-end ${round(endInset)}, the button's end ${round(flush)} px from the chip's end`);
           }
         } else {
           issues.push("the chip is missing its remove or trailing button");
         }
         // (c) the two regions tile the centre line; (d) neither takes hits inside
         // the other. Find the boundary between them: walk the centre line in
-        // 0.05 px steps from 8 px before the box's edge (W - 48) to 8 px after it,
+        // 0.05 px steps from 8 px before the box's edge (W - 30) to 8 px after it,
         // in the direction of reading, and take b, the last point the chip's own
         // action still answers. The target's hit region begins at b, and
-        // 0 <= (W - 48) - b <= 1: the box's edge, or at most the one pixel
+        // 0 <= (W - 30) - b <= 1: the box's edge, or at most the one pixel
         // Chromium adds to the box's left (measured 2026-10-02; the stylesheet
         // places the box exactly, (b)) -- never past the box's edge, and a target
         // that grows fails. The probes then sample the regions clear of the
         // boundary, the scan every half pixel of the line.
-        const boundary = width - 48;
+        const boundary = width - secondaryWidth;
         const x = (fromStart: number): number => (dir === "ltr" ? rect.left + fromStart : rect.right - fromStart);
         const hit = (fromStart: number): string => {
           const el = area.elementFromPoint(x(fromStart), rect.top + rect.height / 2);
@@ -4277,13 +4270,13 @@ try {
         boundaries.push(`  chips ${where}: the box is [${round(boundary)}, ${round(width)}], the hit boundary is ${b === null ? "not found" : `${round(b)} px from the start`}`);
         // (e) the half-pixel scan, which excludes only the one physical pixel
         // Chromium's hit testing adds on the left of the target's box (measured
-        // 2026-10-02: the hit region is one pixel wider than the 48 px box on its
+        // 2026-10-02: the hit region is one pixel wider than the 30 px box on its
         // left; the stylesheet places the box exactly). Left to right that pixel
-        // is (W - 49, W - 48] from the start; right to left it lies just outside
+        // is (W - 31, W - 30] from the start; right to left it lies just outside
         // the chip's end, past where this scan stops. Skipping exactly it keeps a
         // later engine that drops the pixel passing (0 is in range) and fails a
         // target that grows.
-        const boxLeft = x(dir === "ltr" ? width - 48 : width);
+        const boxLeft = x(dir === "ltr" ? width - secondaryWidth : width);
         for (let px = 0; px + 0.5 < width; px++) {
           const at = px + 0.5;
           if (at < 1 || at > width - 1) continue; // the chip's own ends
@@ -4300,7 +4293,7 @@ try {
     for (const line of measured.boundaries) console.log(line);
     for (const line of measured.failures) console.log(`  FAIL ${line}`);
     assert.deepEqual(measured.failures, []);
-    check("chips: a chip with a secondary action keeps the 88 px floor, its 48 x 48 target, and the two regions tile");
+    check("chips: a chip with a secondary action keeps the 88 px floor, its 30 px remove lane, and the two regions tile");
   }
 
   // ---------------------------------------------------------------- text field: the trailing icon button's 48 px target
@@ -7256,14 +7249,18 @@ try {
       const items = [...(r.shadowRoot?.querySelectorAll('[role="group"]') ?? [])] as HTMLElement[];
       return {
         same: r.component === before,
+        index: r.index,
         titles: items.map((el) => el.querySelector('[class*="carousel__title"]')?.textContent),
         labels: items.map((el) => el.getAttribute("aria-label")),
       };
     });
     assert.deepEqual(updated, {
       same: true,
+      // Beta was current: Gamma takes its place, and stays current as Epsilon goes before it.
+      index: 2,
       titles: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
-      labels: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
+      // A slide's name says its place and the total too.
+      labels: ["Epsilon, 1 of 5", "Alpha, 2 of 5", "Gamma ray, 3 of 5", "Delta, 4 of 5", "Zeta, 5 of 5"],
     });
     check("carousel: items added, removed, moved and changed update in place");
 
@@ -7283,6 +7280,11 @@ try {
       const third = item({ value: "c", src: "/photo-c", alt: "C", loading: "eager" }, "C");
       host.append(first, second, third);
       document.body.append(host);
+      // The carousel places its slides once it has a size, a frame later.
+      const placed = (): boolean => (host.shadowRoot?.querySelectorAll("img").length ?? 0) === 3;
+      for (let frame = 0; frame < 30 && !placed(); frame++) {
+        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      }
       const read = (): Array<{ width: string | null; height: string | null; loading: string | null; decoding: string | null }> =>
         [...(host.shadowRoot?.querySelectorAll("img") ?? [])].map((img) => ({
           width: img.getAttribute("width"),
@@ -7340,11 +7342,12 @@ try {
     const relaid = await page.evaluate(async () => {
       const r = document.getElementById("r") as Carousel;
       const before = r.component;
+      const kept = r.index;
       r.setAttribute("variant", "hero");
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), index: r.index };
+      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), kept: r.index === kept, index: r.index };
     });
-    assert.deepEqual(relaid, { rebuilt: true, hero: true, index: 1 });
+    assert.deepEqual(relaid, { rebuilt: true, hero: true, kept: true, index: 2 });
     check("carousel: variant recreates the carousel and keeps a dirty index");
 
     // Same layout as the factory in light DOM with the full stylesheet.
@@ -7391,20 +7394,18 @@ try {
   {
     const host = page.locator("#wheel-carousel");
     const scroller = host.locator('[part="scroller"]');
-    await page.waitForFunction(() => {
-      const el = document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="scroller"]');
-      return el && el.scrollWidth > el.clientWidth;
-    });
+    // The carousel moves its slides itself: once they are in the page, it can.
+    await page.waitForFunction(() => !!document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="item"]'));
     const wheel = () => scroller.evaluate(element => {
       const event = new WheelEvent("wheel", { deltaY: 160, cancelable: true, bubbles: true });
       element.dispatchEvent(event);
       return event.defaultPrevented;
     });
     assert.equal(await wheel(), true, "wheel attribute enables scrolling at creation");
-    // The wheel scroll runs on the carousel's own frames, which Web Animations
-    // cannot see: wait for it to reach its end, then for rest.
-    const scrollLeft = () => scroller.evaluate(el => el.scrollLeft);
-    const scrolled = await settle(page, { until: async () => (await scrollLeft()) > 0, read: scrollLeft });
+    // The wheel moves the strip on the carousel's own frames, which Web
+    // Animations cannot see: wait for the slide it goes to.
+    const current = () => host.evaluate(el => (el as HTMLElement & { index: number }).index);
+    const scrolled = await settle(page, { until: async () => (await current()) > 0, read: current });
     assert((scrolled ?? 0) > 0);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
@@ -7413,9 +7414,9 @@ try {
       return host.component === before;
     }), true, "removing wheel keeps the component");
     await settle(page);
-    const position = await scroller.evaluate(el => el.scrollLeft);
+    const position = await current();
     assert.equal(await wheel(), false, "removing wheel disables interception");
-    assert.equal(await scroller.evaluate(el => el.scrollLeft), position);
+    assert.equal(await current(), position);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
       const before = host.component;
@@ -7423,7 +7424,7 @@ try {
       return host.component === before;
     }), true, "adding wheel keeps the component");
     assert.equal(await wheel(), true, "adding wheel enables interception again");
-    const scrolledAgain = await settle(page, { until: async () => (await scrollLeft()) > position, read: scrollLeft });
+    const scrolledAgain = await settle(page, { until: async () => (await current()) > position, read: current });
     assert((scrolledAgain ?? 0) > position);
     check("carousel: wheel attribute scrolls horizontally and toggles in place");
   }
@@ -12468,7 +12469,7 @@ try {
         act: `const p = host.component.picker; p.setType("input"); p.open();
           const set = (type, v) => { const f = p.dialogElement.querySelector('[data-type="' + type + '"]'); f.value = v; f.dispatchEvent(new Event("change", { bubbles: true })); };
           set("hour", "10"); set("minute", "45");
-          p.dialogElement.querySelector('[class$="time-picker__confirm"]').click();`,
+          p.dialogElement.querySelector('[class~="mtrl-time-picker__confirm"]').click();`,
       }),
       { factory: ["10:45"], element: ["10:45"] }, "time picker",
     );

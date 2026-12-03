@@ -131,13 +131,17 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         // Not looked at yet: it was detached when its batch was settled.
         if (look()) element.style.position = "relative";
         const bounds = element.getBoundingClientRect();
-        const size = Math.max(bounds.width, bounds.height) * 2;
+        const zoom = (element as { currentCSSZoom?: number }).currentCSSZoom || 1;
+        const width = element.offsetWidth;
+        const scale =
+          width && Math.abs(bounds.width - width * zoom) > zoom ? bounds.width / width : zoom;
+        const size = (Math.max(bounds.width, bounds.height) * 2) / scale;
         const wave = doc.createElement("div");
         wave.className = `${PREFIX}-ripple-wave active`;
         Object.assign(wave.style, {
           width: `${size}px`, height: `${size}px`,
-          left: `${event.clientX - bounds.left - size / 2}px`,
-          top: `${event.clientY - bounds.top - size / 2}px`,
+          left: `${(event.clientX - bounds.left) / scale - size / 2}px`,
+          top: `${(event.clientY - bounds.top) / scale - size / 2}px`,
         });
         let timer: number | undefined;
         let released = false;
@@ -145,7 +149,7 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           for (const type of RELEASE) doc.removeEventListener(type, release);
         };
         const dispose = (): void => {
-          removeListeners();
+          if (!released) removeListeners();
           if (timer !== undefined) view.clearTimeout(timer);
           wave.remove();
           waves?.delete(dispose);

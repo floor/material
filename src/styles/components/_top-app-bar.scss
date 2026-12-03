@@ -11,7 +11,7 @@ $component: '#{base.$prefix}-top-app-bar';
 $icon-button: '#{base.$prefix}-icon-button';
 $small-icon: '.#{$icon-button}:not(.#{$icon-button}--xs, .#{$icon-button}--m, .#{$icon-button}--l, .#{$icon-button}--xl, .#{$icon-button}--narrow, .#{$icon-button}--wide)';
 $slotted-small-icon: '[data-mtrl-icon-button]:is(:not([size]), [size="s"]):is(:not([width]), [width="default"])';
-$bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
+$bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
 
 .#{$component} {
@@ -278,8 +278,10 @@ $bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
       --#{base.$prefix}-app-bar-icon-button-size: 48px;
     }
 
-    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-icon},
-    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-icon}) {
+    // Chromium rejects :has() inside ::slotted(), which invalidates every
+    // selector in the list. The element marks its native SVG buttons instead.
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-button}:has(> svg),
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-button}[data-mtrl-app-bar-bare-icon]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -303,5 +305,119 @@ $bare-icon: 'button:not([class*="#{base.$prefix}-"]):has(> svg)';
   // High contrast mode support
   @include m.high-contrast {
     border-bottom: 1px solid currentColor;
+  }
+}
+
+// Expressive app bars. The headline, subtitle and actions use the same nodes
+// in both layouts so scrolling preserves focus and heading semantics.
+.#{$component}:is(.#{$component}--medium-flexible, .#{$component}--large-flexible) {
+  display: grid;
+  grid-template: 'leading . trailing' 64px 'content content content' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  height: auto;
+  min-block-size: 112px;
+
+  &.#{$component}--large-flexible { min-block-size: 120px; }
+
+  .#{$component}__leading {
+    grid-area: leading;
+    margin-inline: 0;
+  }
+
+  .#{$component}__trailing {
+    grid-area: trailing;
+    justify-self: end;
+  }
+
+  .#{$component}__content {
+    grid-area: content;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    padding-inline: 12px;
+    padding-block-end: 12px;
+  }
+
+  // Compose's bottom inset is from the last text baseline. At the nominal
+  // heights the padding is capped by the room below the complete text box.
+  &:where(:has(.#{$component}__subtitle:not([hidden]))) {
+    min-block-size: 136px;
+    .#{$component}__content { padding-block-end: 16px; }
+
+    &.#{$component}--large-flexible {
+      min-block-size: 152px;
+      .#{$component}__content { padding-block-end: 20px; }
+    }
+  }
+
+  .#{$component}__headline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    flex: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    @include m.typography('headline-medium');
+  }
+
+  .#{$component}__subtitle {
+    color: t.color('on-surface-variant');
+    overflow-wrap: anywhere;
+    @include m.typography('label-large');
+  }
+
+  &.#{$component}--large-flexible {
+    .#{$component}__headline { @include m.typography('display-small'); }
+    .#{$component}__subtitle { @include m.typography('title-medium'); }
+  }
+
+  .#{$component}__image {
+    max-inline-size: 100%;
+    align-self: start;
+
+    > img, slot::slotted(img) {
+      display: block;
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+  }
+
+  &[data-title-center] {
+    .#{$component}__content { text-align: center; }
+    .#{$component}__image { align-self: center; }
+  }
+
+  &.#{$component}--scrolled { box-shadow: none; }
+
+  &.#{$component}--scrolled.#{$component}--compressible {
+    grid-template: 'leading content trailing' minmax(64px, auto) / auto minmax(0, 1fr) auto;
+    min-block-size: 64px;
+
+    &[data-title-center] {
+      grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+    }
+
+    .#{$component}__content {
+      justify-content: center;
+      padding-inline: 4px;
+      padding-block-end: 0;
+    }
+
+    .#{$component}__image { display: none; }
+
+    .#{$component}__headline {
+      display: block;
+      white-space: nowrap;
+      @include m.typography('title-large');
+    }
+
+    .#{$component}__subtitle {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      @include m.typography('label-medium');
+    }
   }
 }

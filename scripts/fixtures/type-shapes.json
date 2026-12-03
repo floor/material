@@ -1769,6 +1769,28 @@
       "\"fullscreen\""
     ]
   },
+  "SegmentedButtonConfig.density": {
+    "kind": "union",
+    "members": [
+      "Density",
+      "`${Density}`"
+    ]
+  },
+  "SegmentedButtonConfig.mode": {
+    "kind": "union",
+    "members": [
+      "SelectionMode",
+      "`${SelectionMode}`"
+    ]
+  },
+  "SegmentedButtonValue": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string",
+      "string[]"
+    ]
+  },
   "SelectChangeEvent": {
     "kind": "extends",
     "bases": [
@@ -2572,6 +2594,13 @@
     "members": [
       "HTMLElement",
       "string"
+    ]
+  },
+  "TopAppBarConfig.titleAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"start\""
     ]
   },
   "TopLayerKind": {

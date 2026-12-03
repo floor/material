@@ -28,6 +28,29 @@ describe("theme utils", () => {
     expect(calls).toBe(2);
   });
 
+  test("theme subscriptions are isolated by document", async () => {
+    const other = document.implementation.createHTMLDocument("Other theme");
+    const seen: string[] = [];
+    const offMain = onThemeChange(() => seen.push("main"));
+    const offOther = onThemeChange(() => seen.push("other"), other);
+    try {
+      other.documentElement.setAttribute("data-theme", "ocean");
+      await tick();
+      expect(seen).toEqual(["other"]);
+      document.body.setAttribute("data-theme-mode", "light");
+      await tick();
+      expect(seen).toEqual(["other", "main"]);
+      offOther();
+      const offNew = onThemeChange(() => seen.push("new"), other);
+      try {
+        offOther();
+        other.documentElement.setAttribute("data-theme", "forest");
+        await tick();
+        expect(seen).toEqual(["other", "main", "new"]);
+      } finally { offNew(); }
+    } finally { offMain(); offOther(); }
+  });
+
   // A theme set on a section, a card or a dark panel
   test("onThemeChange fires for data-theme set on any element in the document", async () => {
     let calls = 0;

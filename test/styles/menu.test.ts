@@ -233,7 +233,7 @@ describe('menu stylesheet', () => {
     });
 
     test('the container morphs to show which menu is active', () => {
-      expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe('24px');
+      expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe(corner(16));
       expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(corner(8));
     });
 

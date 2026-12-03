@@ -44,6 +44,7 @@ interface Row {
   width: number;
   height: number;
   labelClient: number;
+  activeRadii?: string[];
   /** The parent menu's submenu trigger, read beside the child surface. */
   trigger: { pad: [string, string]; labelInset: number; labelTrailing: number } | null;
 }
@@ -296,6 +297,7 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     }
     if (!submenu) throw new Error("the dense submenu did not open");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Promise.all(submenu.getAnimations().map(animation => animation.finished));
     const inset = (x: number, c: DOMRect) => dir === "ltr" ? x - c.left : c.right - x;
     const round = (value: number) => Math.round(value * 100) / 100;
     const c = submenu.getBoundingClientRect();
@@ -307,6 +309,8 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     const labelBox = label.getBoundingClientRect();
     const row = {
       case: "vertical-dense-submenu", mode: "factory", dir,
+      activeRadii: [style.borderTopLeftRadius, style.borderTopRightRadius,
+        style.borderBottomRightRadius, style.borderBottomLeftRadius],
       padding: [style.paddingInlineStart, style.paddingInlineEnd] as [string, string],
       itemInset: round(inset(dir === "ltr" ? itemBox.left : itemBox.right, c)),
       itemPad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd] as [string, string],
@@ -356,6 +360,9 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
     // its 12 px start and 36 px trailing room in both directions, or the label
     // slides over the arrow.
     if (row.case === "vertical-dense-submenu") {
+      if (!row.activeRadii || row.activeRadii.some(radius => radius !== "16px")) {
+        problems.push(`${at}: active submenu corners ${row.activeRadii?.join("/")} expected 16px`);
+      }
       const trigger = row.trigger;
       if (!trigger) problems.push(`${at}: the trigger was not read`);
       else {

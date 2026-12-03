@@ -5,6 +5,11 @@
 <title>split-button</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <link rel="stylesheet" href="../../shared/harness.css">
+<style>
+.split-before .mtrl-split-button--expanded .mtrl-split-button__trailing {
+  --mtrl-split-button-selected-opacity: 0;
+}
+</style>
 </head>
 <body>
 <script type="module">
@@ -69,6 +74,35 @@ scenario(variants, {
 });
 
 const states = section(main, "States");
+const restComparison = [];
+scenario(states, {
+  title: "Resting corners and selected trailing layer",
+  lookFor: "Compare the corners at rest. Open More and move the pointer away to compare the selected fill.",
+  expected: "M/L/XL go from 8/12/16 px to 4/8/12 px. Only the open trailing half paints a 10% selected layer beneath hover, focus and press.",
+  mount: body => {
+    for (const [label, oldCorners] of [["Before", ["8px", "12px", "16px"]], ["After", []]]) {
+      const caption = document.createElement("p");
+      caption.textContent = label;
+      const row = document.createElement("div");
+      row.className = oldCorners.length ? "tp-row split-before" : "tp-row";
+      for (const [index, size] of ["m", "l", "xl"].entries()) {
+        const split = build(size, "ltr");
+        if (oldCorners[index]) split.style.setProperty("--mtrl-split-button-inner-shape", oldCorners[index]);
+        row.append(split);
+        restComparison.push({ label, size, split });
+      }
+      body.append(caption, row);
+    }
+  },
+  measure: () => restComparison.map(({ label, size, split }) => {
+    const leading = split.querySelector(".mtrl-split-button__leading");
+    const trailing = split.querySelector(".mtrl-split-button__trailing");
+    const radius = getComputedStyle(leading).borderStartEndRadius;
+    const layer = getComputedStyle(trailing).getPropertyValue("--mtrl-split-button-selected-opacity").trim() || "0";
+    return `${label} ${size.toUpperCase()}: ${radius}, layer ${layer}`;
+  }).join(" · "),
+});
+
 scenario(states, {
   title: "Hover, focus, pressed, disabled",
   lookFor: "the inner corner grows on hover; the state layers do not leak across the gap",
@@ -77,6 +111,12 @@ scenario(states, {
 });
 
 const interaction = section(main, "Interaction");
+scenario(interaction, {
+  title: "Keys during the first open",
+  lookFor: "Throttle the network and reload. Focus the trigger and press Enter, Down, then Enter before the items take focus. Repeat with Escape instead of the second Enter.",
+  expected: "The second Enter chooses Rename once. Escape closes the menu without choosing.",
+  mount: (body) => { body.append(build("m", "ltr")); },
+});
 scenario(interaction, {
   title: "Open and close with centered alignment",
   lookFor: "the menu opens; the trailing button's corner rounds off; the chevron turns",

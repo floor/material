@@ -1,7 +1,11 @@
 // scripts/conformance/determinism.ts
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { checkMatrixProvenance, provenanceFailure } from "../check-matrix-provenance";
+import { runReferenceChecks, runReferencePlants } from "../check-matrix-references";
+import { runMatrixPlants } from "./matrix-plants";
+import { matrixJson, readMatrix } from "./matrix-store";
 
 type MatrixRow = { id: string } & Record<string, unknown>;
 type Matrix = { components: readonly { id: string; properties: readonly MatrixRow[] }[] };
@@ -53,32 +57,28 @@ function reportDifferences(differences: RowDifference[]): void {
 
 async function checkDeterminism(): Promise<number> {
   const root = resolve(import.meta.dir, "../..");
-  const matrixPath = join(root, "conformance", "matrix.json");
+  const provenance = await checkMatrixProvenance(root);
+  if (provenance.ok === false) throw new Error(provenanceFailure(provenance.reason));
+  await runMatrixPlants(root);
+  await runReferencePlants();
+  if (await runReferenceChecks()) return 1;
+  const baseline = Buffer.from(matrixJson(await readMatrix(root)));
   const analysis = join(root, "analysis");
-  const baseline = await readFile(matrixPath);
   const runs: Buffer[] = [];
-  let previous = baseline;
+  const { entries } = await import("./entries");
+  const { generateMatrix } = await import("./matrix");
   await mkdir(analysis, { recursive: true });
-  try {
-    for (const run of [1, 2]) {
-      const child = Bun.spawn([process.execPath, "run", "scripts/conformance/run.ts", "--matrix"], {
-        cwd: root, stdout: "inherit", stderr: "inherit",
-      });
-      const code = await child.exited;
-      const bytes = await readFile(matrixPath);
-      // A failed child may leave the preceding matrix in place or write a partial result.
-      if (code === 0 || !bytes.equals(previous)) {
-        await writeFile(join(analysis, `conformance-matrix-run${run}.json`), bytes);
-      }
-      if (code !== 0) {
-        console.error(`matrix-determinism: run ${run} exited with code ${code}`);
-        return 1;
-      }
-      runs.push(bytes);
-      previous = bytes;
+  const outputs = [1, 2].map(run => join(analysis, `conformance-matrix-run${run}.json`));
+  await Promise.all(outputs.map(out => rm(out, { force: true })));
+  for (const [index, out] of outputs.entries()) {
+    const run = index + 1;
+    try {
+      await generateMatrix(entries, false, { out });
+    } catch (error) {
+      console.error(`matrix-determinism: run ${run} failed`, error);
+      return 1;
     }
-  } finally {
-    await writeFile(matrixPath, baseline);
+    runs.push(await readFile(out));
   }
 
   const [first, second] = runs;
@@ -98,7 +98,7 @@ async function checkDeterminism(): Promise<number> {
     return 1;
   }
   const rows = run1.components.reduce((count, component) => count + component.properties.length, 0);
-  console.log(`matrix-determinism: two runs, ${rows} rows, identical to conformance/matrix.json`);
+  console.log(`matrix-determinism: two runs, ${rows} rows, identical to the published matrix`);
   return 0;
 }
 

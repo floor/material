@@ -8,8 +8,7 @@
 // mock defined in its own file. Porting it found no defect in what the bar does.
 //
 // Deliberately not asserted: the bar labels itself with the fixed English
-// string "Top app bar", and the expressive flexible variants and token gaps
-// recorded in conformance are open.
+// string "Top app bar". Layout is covered by the browser checks.
 import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -80,6 +79,27 @@ describe('top app bar', () => {
     bar.setType('large');
     expect(bar.element.classList.contains('mtrl-top-app-bar--large')).toBe(true);
     expect(bar.getTitle()).toBe('Inbox');
+  });
+
+  test('flexible text and imagery survive type changes', () => {
+    const image = document.createElement('img');
+    const bar = createAppBar({ type: 'medium-flexible', title: 'Inbox', subtitle: 'Latest', titleAlign: 'center', image });
+    const heading = bar.getHeadlineElement();
+    const subtitle = bar.element.querySelector<HTMLElement>('.mtrl-top-app-bar__subtitle')!;
+    expect(bar.element.contains(image)).toBe(true);
+    expect(bar.element.hasAttribute('data-title-center')).toBe(true);
+    expect(subtitle.textContent).toBe('Latest');
+    bar.setSubtitle('').setTitleAlign('start');
+    expect(subtitle.hidden).toBe(true);
+    expect(bar.element.hasAttribute('data-title-center')).toBe(false);
+    bar.setType('medium');
+    expect(bar.element.contains(image)).toBe(false);
+    bar.setType('large-flexible').setSubtitle('Today');
+    expect(bar.element.querySelector<HTMLElement>('h1')).toBe(heading);
+    expect(bar.element.contains(image)).toBe(true);
+    expect(subtitle.hidden).toBe(false);
+    expect(subtitle.textContent).toBe('Today');
+    bar.destroy();
   });
 
   test('wide insets survive a type and scroll state change', () => {

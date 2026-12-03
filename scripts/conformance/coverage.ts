@@ -1,15 +1,17 @@
 /** Component token coverage against the committed conformance matrix. */
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import reference from "../../conformance/reference.json";
 import { readComposeTokens, type ComposeToken } from "./compose-tokens";
 import { bindings, matrixRowId } from "./matrix-bindings";
+import { readMatrix } from "./matrix-store";
 
 type Kind = "colour-role" | "typography-role" | "shape" | "elevation" | "dp" | "opacity" | "duration" | "easing" | "other";
 type Value = { kind: Kind; value: number | string };
 type TokenFile = Record<string, Value>;
 type Snapshot = { compose: typeof pin; files: Record<string, TokenFile> };
 type FileReview = {
+  include?: string[];
   measured?: Record<string, string>;
   unmeasured?: string[];
   unmeasuredNotes?: Record<string, string>;
@@ -26,9 +28,10 @@ type Decision =
   | { status: "not-applicable"; reason: string };
 type Entry = Value & { component: string; file: string; token: string } & Decision;
 
-const directory = join(import.meta.dir, "../../conformance");
+const root = resolve(import.meta.dir, "../..");
+const directory = join(root, "conformance");
 const snapshotPath = join(directory, "compose-tokens-1.5.0.json");
-const coveragePath = join(directory, "coverage.json");
+const coveragePath = "analysis/conformance-coverage.json";
 const { artifact, version, commit, sources } = reference.reference.compose;
 const pin = { artifact, version, commit, sha256: sources[0]!.sha256 };
 const hashes: Record<string, string> = reference.tokenHashes;
@@ -163,6 +166,8 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
         continue;
       }
       if (!Object.hasOwn(files, file)) throw new Error(`${rowId} references ${file} outside its coverage scope`);
+      const include = files[file]!.include;
+      if (include && !include.includes(symbol)) throw new Error(`${rowId} references ${file}:${symbol} outside its coverage scope`);
       const key = `${file}:${symbol}`;
       const candidates = automatic.get(key) ?? [];
       candidates.push(rowId);
@@ -172,10 +177,17 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
     for (const file of Object.keys(files).sort()) {
       const tokens = componentTokens[file];
       if (!hashes[file] || !tokens || !Object.keys(tokens).length) throw new Error(`No pinned tokens for ${id}/${file}`);
-      unusedFiles.delete(file);
       const name = `${id}/${file}`;
-      const decisions = reviewFile(files[file]!, rowIds, name);
-      for (const token of Object.keys(tokens).sort()) {
+      const fileReview = files[file]!;
+      const included = fileReview.include ?? Object.keys(tokens);
+      if (!included.length || new Set(included).size !== included.length || included.some(token => !Object.hasOwn(tokens, token))) {
+        throw new Error(`${name} needs a non-empty list of distinct pinned tokens`);
+      }
+      // Borrowed entries only count for this component. The full file still
+      // needs a review in its own component.
+      if (!fileReview.include) unusedFiles.delete(file);
+      const decisions = reviewFile(fileReview, rowIds, name);
+      for (const token of [...included].sort()) {
         const key = `${file}:${token}`;
         const candidates = automatic.get(key);
         const reviewed = decisions.get(token);
@@ -192,7 +204,7 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
         const existing = distinct.get(key);
         if (!existing || priority[entry.status] > priority[existing.status]) distinct.set(key, entry);
       }
-      if (decisions.size) throw new Error(`${name} has unknown tokens: ${[...decisions.keys()].join(", ")}`);
+      if (decisions.size) throw new Error(`${name} has decisions for tokens outside its coverage scope: ${[...decisions.keys()].join(", ")}`);
     }
     entries.push(...componentEntries);
     const sharedFiles = Object.keys(files).filter(file => fileUse.get(file)! > 1).sort();
@@ -216,27 +228,33 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
   return `${summary.slice(0, -2)},\n  "entries": [\n${records}\n  ]\n}\n`;
 }
 
-const review = await Bun.file(join(directory, "coverage-map.json")).json() as Review;
-const [command, source, ...remaining] = process.argv.slice(2);
-if (command === "--snapshot" && source && !remaining.length) {
-  const files = [...new Set([...Object.values(review).flatMap(Object.keys), ...foundationFiles])].sort();
-  const data = await snapshot(source, files);
-  await Bun.write(snapshotPath, JSON.stringify(data, null, 2) + "\n");
-  console.log(`Wrote ${files.length} pinned Compose token files to the coverage snapshot`);
-} else if ((!command || command === "--check") && !source) {
-  const matrix = await Bun.file(join(directory, "matrix.json")).json() as Matrix;
-  const inventory = await Bun.file(snapshotPath).json() as Snapshot;
-  const generated = coverage(matrix, inventory, review);
-  if (command === "--check") {
-    const committed = Bun.file(coveragePath);
-    if (!(await committed.exists()) || await committed.text() !== generated) {
-      throw new Error("conformance/coverage.json is stale. Run bun run scripts/conformance/coverage.ts");
+/** Derive the report from the records and reviewed token inventory. */
+export async function generateCoverage(): Promise<string> {
+  const [matrix, inventory, review] = await Promise.all([
+    readMatrix<Matrix["components"][number]["properties"][number]>(root),
+    Bun.file(snapshotPath).json() as Promise<Snapshot>,
+    Bun.file(join(directory, "coverage-map.json")).json() as Promise<Review>,
+  ]);
+  return coverage(matrix, inventory, review);
+}
+
+if (import.meta.main) {
+  const [command, source, ...remaining] = process.argv.slice(2);
+  if (command === "--snapshot" && source && !remaining.length) {
+    const review = await Bun.file(join(directory, "coverage-map.json")).json() as Review;
+    const files = [...new Set([...Object.values(review).flatMap(Object.keys), ...foundationFiles])].sort();
+    const data = await snapshot(source, files);
+    await Bun.write(snapshotPath, JSON.stringify(data, null, 2) + "\n");
+    console.log(`Wrote ${files.length} pinned Compose token files to the coverage snapshot`);
+  } else if ((!command || command === "--check") && !source) {
+    const generated = await generateCoverage();
+    if (command === "--check") {
+      console.log("Compose token coverage matches the matrix records and the pinned inventory");
+    } else {
+      await Bun.write(join(root, coveragePath), generated);
+      console.log(`Wrote ${coveragePath}`);
     }
-    console.log("Compose token coverage matches conformance/coverage.json");
   } else {
-    await Bun.write(coveragePath, generated);
-    console.log("Wrote conformance/coverage.json");
+    throw new Error("Usage: bun run scripts/conformance/coverage.ts [--check | --snapshot <token directory>]");
   }
-} else {
-  throw new Error("Usage: bun run scripts/conformance/coverage.ts [--check | --snapshot <token directory>]");
 }

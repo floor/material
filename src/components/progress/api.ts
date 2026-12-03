@@ -1,6 +1,6 @@
 // src/components/progress/api.ts - Canvas-based API
 
-import { PREFIX } from "../../core";
+import { PREFIX } from "../../core/config";
 import { ProgressComponent, ProgressInternals, ProgressThickness, ProgressShape, ProgressEvents, ProgressEventPayload } from "./types";
 import type { EventCallback } from "../../core/state/emitter";
 import {
@@ -9,7 +9,7 @@ import {
   PROGRESS_THICKNESS,
   PROGRESS_SHAPES,
 } from "./constants";
-import { addClass, removeClass } from "../../core/dom";
+import { addClass, removeClass } from "../../core/dom/classes";
 
 /**
  * Canvas component interface for API
@@ -35,9 +35,11 @@ interface CanvasComponent {
     labelFormatter?: (value: number, max: number) => string;
   };
   draw?: () => void;
+  getStopIndicator: () => boolean;
+  setStopIndicator: (show: boolean) => void;
+  setValue?: (value: number, animate: boolean) => void;
   setThickness?: (thickness: ProgressThickness) => void;
   setShape?: (shape: ProgressShape) => void;
-  setValue?: (value: number, animate: boolean) => void;
   setSize?: (size: number) => void;
   getSize?: () => number | undefined;
   hide?: () => void;
@@ -110,26 +112,6 @@ export const withAPI =
       else options.disabled.enable();
     };
 
-    // Update progress and redraw canvas
-    const updateProgress = (value: number, max: number): void => {
-      // Update ARIA attribute
-      element.setAttribute("aria-valuenow", value.toString());
-
-      // Update label if present
-      const label = comp.label;
-      if (label) {
-        const formatter =
-          options.label?.formatter ||
-          ((v: number, m: number) => `${Math.round((v / m) * 100)}%`);
-        label.textContent = formatter(value, max);
-      }
-
-      // Redraw canvas using component's draw function
-      if (typeof comp.draw === "function") {
-        comp.draw();
-      }
-    };
-
     // Handle indeterminate state: the class and the aria value here, the
     // animation in the canvas feature
     const handleIndeterminateState = (indeterminate: boolean): void => {
@@ -179,8 +161,6 @@ export const withAPI =
         // everywhere else.
         const value = options.value.getValue();
         if (prevValue !== value) {
-          // Don't call updateProgress here as comp.setValue will handle the drawing
-          // Only update ARIA and label here
           element.setAttribute("aria-valuenow", value.toString());
 
           // Update label if present
@@ -195,15 +175,12 @@ export const withAPI =
           const detail = { value, max };
           emitEvent(PROGRESS_EVENTS.CHANGE, detail);
 
-          // Call the component's setValue to handle animation and completion
-          if (comp.setValue && typeof comp.setValue === "function") {
-            comp.setValue(value, animate);
-          } else {
-            // Fallback: update progress immediately
-            updateProgress(value, max);
-          }
         }
 
+        // The render can emit complete synchronously, so publish the new
+        // value and its accessibility state before drawing.
+        if (typeof comp.setValue === "function") comp.setValue(value, animate);
+        else comp.draw?.();
         return api;
       },
 
@@ -221,6 +198,12 @@ export const withAPI =
         ) {
           comp.draw();
         }
+        return api;
+      },
+
+      getStopIndicator: comp.getStopIndicator,
+      setStopIndicator(show: boolean): ProgressComponent {
+        comp.setStopIndicator(show);
         return api;
       },
 

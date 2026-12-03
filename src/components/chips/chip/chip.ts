@@ -1,7 +1,8 @@
 import { getCleanup } from "../../../core/compose/cleanup";
 import { pipe } from "../../../core/compose/pipe";
 import { createBase, withElement } from "../../../core/compose/component";
-import { withEvents, withLifecycle } from "../../../core/compose/features";
+import { withEvents } from "../../../core/compose/features/events";
+import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { createRipple } from "../../../core/compose/features/ripple";
 import { createComponentConfig, createElementConfig } from "../../../core/config/component";
 import { setHTML } from "../../../core/dom/html";
@@ -122,6 +123,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
       if (selectable) root.setAttribute("aria-selected", String(selected));
       root.setAttribute("aria-disabled", String(disabled));
     } else if (selectable) action.setAttribute("aria-checked", String(selected));
+    root.classList.toggle(base.getClass("chip--swap"), selectable && !avatar && !!leadingIcon);
     leading.hidden = !avatar && (!leadingIcon || selected);
     check.hidden = !(selected && (type === "filter" || (type === "input" && !avatar)));
     trailing.hidden = !trailingIcon || !!remove || !!trailingAction;

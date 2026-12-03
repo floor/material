@@ -130,15 +130,13 @@ const fractionOf = (value: number, min: number, max: number): number =>
  * `calc(40% - 8px)`, or a bare percent or pixel length. Rounded so `0.4 * 100`
  * stays `40`. A zero fraction is `0px` (the track tests read that), and a
  * negative pixel term is written ` - ` so a browser does not rewrite `+ -`.
- * `unit` is `%` for positions; ticks pass `cqw`/`cqh` because a percentage in
- * `background-position` is not a fraction of the element.
  */
-const alongCss = (a: Along, unit = "%"): string => {
+const alongCss = (a: Along): string => {
   const pct = Math.round(a.f * 1e8) / 1e6;
   const p = Math.round(a.p * 1e6) / 1e6;
   if (pct === 0) return `${p}px`;
-  if (p === 0) return `${pct}${unit}`;
-  return `calc(${pct}${unit} ${p < 0 ? "-" : "+"} ${Math.abs(p)}px)`;
+  if (p === 0) return `${pct}%`;
+  return `calc(${pct}% ${p < 0 ? "-" : "+"} ${Math.abs(p)}px)`;
 };
 
 const INSET_ICON_PADDING = 10;
@@ -225,6 +223,23 @@ export const withTracks =
   const segments = Array.from({ length: 3 }, () => element("slider__segment", track));
   const ticks = [element("slider__ticks", visual), element("slider__ticks", visual)];
   ticks[1].classList.add(component.getClass("slider__ticks--active"));
+  const createTickPath = (layer: HTMLElement) => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "100%");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", String(2 * STOP_INDICATOR_RADIUS));
+    path.setAttribute("stroke-linecap", "round");
+    svg.append(path);
+    layer.append(svg);
+    return path;
+  };
+  let tickPaths: SVGPathElement[] | undefined;
+  let tickGeometry = "";
+
   // Stop indicators at the start and the end of the inactive track: "all sliders have
   // stops at the end of the inactive track" (m3.material.io slider guidelines), so a
   // centred or range slider, whose track is inactive at both ends, carries both.
@@ -384,13 +399,37 @@ export const withTracks =
     const discrete = !!config.ticks && state.step > 0 && state.max > state.min;
     ticks.forEach(tick => { tick.hidden = !discrete; });
     if (discrete) {
-      // Ticks sit on the same inset scale as the handle, ends included.
-      // TickSize 4dp, and none is drawn within a gap of a handle.
-      // cqw/cqh: background-position percentages are not a fraction of the box.
-      const stepF = state.step / (state.max - state.min);
-      const repeat = `max(0.01px, ${alongCss(ap(stepF, -2 * inset * stepF))})`;
-      const offset = alongCss(ap(-stepF / 2, inset * (1 + stepF)), axis.vertical ? "cqh" : "cqw");
-      const last = atValue(state.min + Math.floor((state.max - state.min) / state.step) * state.step);
+      const steps = (state.max - state.min) / state.step;
+      const lastStep = Math.floor(steps);
+      const last = atValue(state.min + lastStep * state.step);
+      // SVG coordinates use the untransformed viewport, in CSS pixels.
+      const svgBounds = window.getComputedStyle(visual);
+      const tickLength = parseFloat(axis.vertical ? svgBounds.height : svgBounds.width) || 0;
+      const across = (parseFloat(axis.vertical ? svgBounds.width : svgBounds.height) || 0) / 2;
+      const geometry = `${axis.start}/${tickLength}/${across}/${state.min}/${state.max}/${state.step}`;
+      if (geometry !== tickGeometry) {
+        tickGeometry = geometry;
+        // A round zero-length stroke paints one 4px dot. Position each dot
+        // independently so rounding the repeat cannot shift the whole scale.
+        const span = tickLength - 2 * inset;
+        // Dots closer than a quarter pixel overlap. Sample dense steps at
+        // bounded intervals and always retain both ends of the run.
+        const budget = Math.max(1, Math.ceil(Math.abs(span) * 4));
+        const stride = Math.max(1, Math.ceil(lastStep / budget));
+        const finite = Number.isFinite(steps);
+        const count = finite ? Math.ceil(lastStep / stride) : budget;
+        const reversed = axis.start === "right" || axis.start === "bottom";
+        const dots = [];
+        for (let index = 0; tickLength > 0 && index <= count; index++) {
+          const f = finite ? fraction(state.min + Math.min(index * stride, lastStep) * state.step) : index / count;
+          const fromStart = inset + f * span;
+          const along = reversed ? tickLength - fromStart : fromStart;
+          dots.push(axis.vertical ? `M${across} ${along}h0` : `M${along} ${across}h0`);
+        }
+        const path = dots.join("");
+        tickPaths ??= ticks.map(createTickPath);
+        tickPaths.forEach(tick => tick.setAttribute("d", path));
+      }
       const holes: [Along, Along][] = [[sub(first, firstGap), add(first, firstGap)]];
       if (config.range && state.secondValue !== null) holes.push([sub(second, secondGap), add(second, secondGap)]);
       const mask = (intervals: [Along, Along][]) => {
@@ -405,10 +444,6 @@ export const withTracks =
         return stops.length ? `linear-gradient(${direction}, black 0px, ${stops.join(",")}, black 100%)` : "none";
       };
       ticks.forEach((tick, index) => {
-        tick.style.backgroundSize = axis.vertical ? `100% ${repeat}` : `${repeat} 100%`;
-        tick.style.backgroundPosition = axis.vertical
-          ? `center ${axis.start} ${offset}`
-          : `${axis.start} ${offset} center`;
         tick.style.maskImage = mask(index === 0 ? [...holes, [sub(activeStart, px(2)), add(activeEnd, px(2))]] : holes);
       });
       // Cut from the start and from the end. min() picks the nearer end without a width.

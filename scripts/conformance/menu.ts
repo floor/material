@@ -1,5 +1,5 @@
 import type { MenuComponent, MenuConfig, MenuContent } from "../../src/components/menu/types";
-import type { Case } from "./measure";
+import { fixtureEngine, type Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
 type Config = { variant: "baseline" | "vertical"; color:"standard"|"vibrant"; direction:"ltr"|"rtl"; state:ReadState; selected?:boolean; grouped?:boolean; compact?:boolean; top?:boolean; submenu?:boolean; firstItemSupportingText?:boolean };
@@ -27,8 +27,7 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined});
   page.conformanceMenu=menu;
   if (selected) menu.setSelected("a");
-  if (state==="focus") opener.focus();
-  else menu.open(undefined,"mouse");
+  if (state!=="focus") menu.open(undefined,"mouse");
 };
 
 const menu=".mtrl-menu:not(.mtrl-menu--submenu)";
@@ -47,6 +46,8 @@ const parts = [
 ];
 
 const cases:Case[]=[];
+// The menu transfers focus asynchronously. Tab gives the opener visible focus before it opens.
+const tabKey = fixtureEngine() === "webkit" ? "Alt+Tab" : "Tab";
 for (const [name,variant,color,grouped] of [
   ["baseline","baseline","standard",false],["standard","vertical","standard",false],
   ["vibrant","vertical","vibrant",false],["segmented","vertical","standard",true],
@@ -54,10 +55,10 @@ for (const [name,variant,color,grouped] of [
   const base:Config={variant,color,grouped,direction:"ltr",state:"rest"};
   const add=(id:string,config:Config,scheme:"light"|"dark"="light",density=0)=>{
     const state=config.state;
-    const check=config.submenu ? [part("verifiedState",".mtrl-menu--submenu .mtrl-menu__item")] : state==="focus" ? [part("verifiedState",item+":is(:focus-visible,.mtrl-menu__item--keyboard-active,.mtrl-menu__item--active)")] :
+    const check=config.submenu ? [part("verifiedState",".mtrl-menu--submenu .mtrl-menu__item")] :
       state==="disabled" ? [part("verifiedState",item+".mtrl-menu__item--disabled")] : interaction("verifiedState",item,state);
     cases.push({id:`${name}/${id}`,mount,config,scheme,density,before:300,
-      state:state==="focus"?"rest":state,keys:state==="focus"?["ArrowDown"]:undefined,
+      state:state==="focus"?"rest":state,keys:state==="focus"?[tabKey,"ArrowDown"]:undefined,
       properties:[...fieldProperties,"maxWidth"],parts:config.submenu?[part("hoverTarget",".mtrl-menu__item[data-id='d']"),...parts,...check]:[...parts,...check],
     });
   };

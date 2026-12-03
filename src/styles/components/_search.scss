@@ -96,8 +96,7 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             border-radius: v.shape("extra-large") v.shape("extra-large") 0 0;
         }
 
-        .#{$component}__divider,
-        .#{$component}__content {
+        .#{$component}__divider {
             display: block;
         }
 
@@ -130,7 +129,9 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         }
 
         .#{$component}__content {
-            min-height: $view-docked-min-height;
+            // Where a short window puts the two-thirds cap under the floor,
+            // the cap wins (Compose coerces min to at most max, SearchBar.kt:3474).
+            min-height: min(#{$view-docked-min-height}, calc(66.67vh - #{$view-docked-header-height}));
             max-height: calc(66.67vh - #{$view-docked-header-height});
             border-radius: 0 0 v.shape("extra-large") v.shape("extra-large");
         }
@@ -212,6 +213,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         margin-top: 8px;
         background-color: transparent;
         border-radius: 0;
+        // A full-screen column: the docked panel's value bounds do not apply
+        // when a compact window opens the docked search full screen.
+        min-height: 0;
+        max-height: none;
     }
 }
 
@@ -228,6 +233,16 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 .#{$component}--contained.#{$component}--docked.#{$component}--view {
     .#{$component}__content {
         margin-top: 2px;
+        // The M3 focused-search bounds measure the whole surface, the 56px
+        // header included: at least 240dp, and at most two-thirds of the
+        // viewport. This variant's 2px gap counts too. A window shorter than
+        // 360px puts the cap under the floor; the cap wins, as Compose's
+        // minHeight = DockedExpandedTableMinHeight.coerceAtMost(maxHeight)
+        // does (SearchBar.kt:3474 at the conformance pin), so the surface
+        // still fits on screen.
+        $cap: calc(66.6667vh - #{$view-docked-header-height + 2px});
+        min-height: min(#{$view-docked-min-height - $view-docked-header-height - 2px}, $cap);
+        max-height: $cap;
         // On the scale; no token names the contained docked view's content corner
         border-radius: v.shape('medium');
     }
@@ -561,6 +576,10 @@ button.#{$component}__avatar {
 
     &:hover {
         background-color: t.alpha("on-surface", 0.08);
+    }
+
+    &:active {
+        background-color: t.alpha("on-surface", v.state("pressed-state-layer-opacity"));
     }
 
     &--selected,

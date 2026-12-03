@@ -22,7 +22,7 @@ global.CustomEvent = dom.window.CustomEvent as any;
 import createBadge from '../../src/components/badge';
 import { pipe } from '../../src/core/compose/pipe';
 import { createBase, withElement } from '../../src/core/compose/component';
-import { withBadge } from '../../src/core/compose/features/badge';
+import { withBadge } from '../../src/components/badge/with-badge';
 
 const host = (badge: string | number) =>
   pipe(

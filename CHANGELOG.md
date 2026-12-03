@@ -17,6 +17,113 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.10] - 2026-12-03
+
+### Added
+
+- **Progress.** Hide the linear determinate stop indicator with the `hide-stop-indicator` attribute on `<m-progress>`. Toggle it at runtime through the element's `showStopIndicator` property or the factory's `setStopIndicator` method.
+- **Progress.** The wavy indicator's height follows the value: the wave appears progressively over the first tenth of the range and disappears progressively over the last tenth, instead of popping in at 10% after a fade. Two custom properties, `--mtrl-progress-wave-ramp-start` and `--mtrl-progress-wave-ramp-end` (fractions of the value, default 0.1 and 0.9), move the ramps.
+- **Segmented button, opt-in and deprecated from the start.** `createSegmentedButton` and `createSegment` return as an opt-in entry, at `material/components/segmented-button` with `material/styles/segmented-button`. `<m-segmented-button>` and its `<m-segment>` children are at `material/components/segmented-button/element`, with the React, Vue, Svelte and Solid components at their own `segmented-button` subpaths. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client. Nothing joins the root export, the default stylesheets or the element registry, so a page that does not import it pays nothing. A row of two to five segments selects one or several values, with an icon, a label or both, and a checkmark on the selected segments. It is 40 dp tall with a 1 dp outline, full corners at the outer ends, 12 dp side padding and a 48 dp target, and each density step takes 4 dp from the height. Material 3 Expressive no longer recommends segmented buttons, so every export is deprecated and points to the connected button group, `createButtonGroup({ kind: 'connected' })` or `<m-button-group kind="connected">`. It logs no warning.
+
+### Changed
+
+- **Button factory.** Share text and class updates across the public API, write the initial accessible label and disabled state once, and preserve the original error when construction fails.
+- **Carousel.** `createCarousel` and `<m-carousel>` move their slides themselves, as the windowed engine of 3.17.0-next.8 did, and native scrolling is removed. Only the slides near the position are in the page, and a slide's accessible name says its place and the total ("Alpha, 3 of 40"). Find in page and printing reach those slides alone, so a page that needs every slide gives its own list. The scroller has no scroll position, no `scroll` or `scrollend` events and no CSS scroll snapping. `loop` and `wheel` work on every carousel. Migration: `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is. Slides are placed on the first frame after the carousel is in the page and has a size, so code that reads the slides or their images right after adding the carousel reads them a frame later. Adding or removing slides before the current one no longer changes the slide on screen: the current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current. Find in page and printing reach the slides in the page alone. Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+- **Switch supporting text.** The enumerable, configurable `supportingTextElement` getter is now a writable data property. Switch methods keep it current, with the same key order and helper identity.
+
+### Fixed
+
+- **Button ripple.** Remove its document release listeners once when the wave is released, including when the button is destroyed before the wave fades.
+- **Carousel.** A tap by a finger or a pen that stops a moving strip leaves it on the nearest slide, with one change at most, or where it stopped with `snap: false`. It no longer goes on to the tapped slide. When a strip that a press of any pointer has stopped comes to rest, a focused slide it has left out of view gives the focus to the slide it rests on, and a screen reader hears that slide's name once; otherwise the focus stays on the slide that was pressed, and the slide the strip rests on is announced. A tap on a strip at rest selects its slide as before, and the focus of someone who did not stop the strip is never moved.
+- **Progress.** Linear indicators size their bitmap to the laid-out width at the device pixel ratio, so a bar is no longer shrunk from a fixed 2048 px bitmap and looks blocky on iOS.
+- **Radio buttons.** Pressing an unselected radio now paints an OnSurface state layer at 10% opacity in light and dark themes. It previously painted Primary at the same opacity.
+- **Search.** Holding a suggestion now paints the OnSurface pressed layer at 10% opacity.
+- **Select.** Pressing an unselected option in a vibrant popup now uses the OnTertiaryContainer state layer colour at 10% opacity.
+- **Toolbar.** A selected tonal button in a vibrant floating toolbar uses OnSurface text on a SurfaceContainer fill.
+
+## [3.17.0-next.9] - 2026-12-03
+
+### Added
+
+- **Flexible app bars.** Choose `medium-flexible` or `large-flexible` for an app bar that fits a two-line title, optional subtitle and image. Align the text to the start or center. On scroll the flexible bar can collapse to a small row while keeping its navigation and actions available.
+- **Wavy progress reads five custom properties for its wave.** `--mtrl-progress-wave-wavelength`, `--mtrl-progress-wave-indeterminate-wavelength` (linear only), `--mtrl-progress-wave-amplitude`, `--mtrl-progress-wave-speed` (wavelengths per second) and `--mtrl-progress-wave-power` (the shape: lower rounds the crests, 1 is a plain sine). Lengths are in px as drawn. When a property is unset, the indicator keeps its default; the circular defaults still scale with its size. The properties are read on the indicator, once it is in a document, and again when the theme changes.
+
+### Changed
+
+- **Standard top app bar insets apply to bare SVG buttons in Chromium.** Leading and trailing buttons with a direct SVG get a 48 px target at a 4 px inset, with the 24 px icon box at 16 px.
+- **Bottom app bar.** Bare buttons in the actions and FAB positions now draw a 10% on-surface state layer when pressed and provide a 48 × 48 px hit target.
+- **Dialog.** The sizing reference now lists the desktop caps and recommends `fullscreen` for layouts that need more than the 560 px cap shared by `medium` and the deprecated `large` size.
+- **Internal imports.** Components now import shared helpers from their defining modules, so loading a component directly no longer pulls in unrelated modules through the core indexes. The private badge attachment helper now lives beside the badge factory.
+
+### Deprecated
+
+- **Manual mount lifecycle.** `mount`, `unmount`, `onMount`, `onUnmount` and `isMounted` are deprecated for removal in 4.0. Use DOM insertion and removal, explicit setup and cleanup, and `element.isConnected` to check attachment. An `onMount` handler runs only if you call `lifecycle.mount()` yourself. `lifecycle.destroy()` still releases the component's resources.
+- **Core exports.** `AnimationFrameManager`, `batchAttributes`, `byString`, `CleanupManager`, `colorToRGBA`, `compose`, `createComponent`, the DOM `createEventManager`, `createStore`, `createSVGElement`, `deriveFiltered`, `getInheritedBackground`, `isObject`, `loggingMiddleware`, `once`, `removeAttributes`, `transform`, `withDebounce`, `withEnhancedEvents`, `withPosition`, and `withThrottle` are scheduled for removal in 4.0. Their declarations describe available alternatives.
+
+### Fixed
+
+- **`withText`, `createButton`, and `createExtendedFab` keep eager DOM order and button icon styling on late `setText`.** Calling `setText` after construction now inserts the text span before both any live end-positioned icon and `.mtrl-ripple`, ignores a detached `beforeElement` anchor instead of throwing `NotFoundError`, keeps end icons before `.mtrl-ripple` on late `setIcon`, and keeps the `mtrl-button--icon` modifier synchronized whenever icon and text are both present.
+- **`<m-button>`, `<m-extended-fab>`, `<m-checkbox>`, and `<m-switch>` place late labels in place without rebuilding the inner component.** When parser-delivered text or a first `label` attribute or property arrives after connection, each host places its `<slot>` in place (`withText` on button and extended FAB, `withTextLabel` on checkbox and switch), preserves the first component and inner control identity, exposes `part="label"` synchronously, and observes `characterData` edits on slotted hosts so whitespace-only text nodes extended in place render their label.
+- **Date picker.** Modal pickers use the official combined month and year menu button (`.mtrl-datepicker__year-menu`), and docked pickers pair the short month and year menu buttons (`.mtrl-datepicker__month-selector`, `.mtrl-datepicker__year-selector`) with month and year paging arrows and a single-column checked list. Pressing an open menu button or pressing Escape inside the month or year list returns directly to the day grid without closing the picker, and choosing a year returns directly to the day grid in the same month.
+- **Date picker.** Full-width docked pickers keep 48 px month and year paging targets when wider labels use more space, including in right-to-left layouts.
+- **Custom element direction.** Connecting many elements resolves direction from markup immediately and confirms stylesheet direction in a read-before-write batch. Factory components keep their attribute-based direction handling.
+- **Progress.** Value updates honour the requested animation setting and avoid a duplicate canvas update.
+- **Thick wavy linear progress keeps a 3px wave.** The wave no longer doubles with an 8px track: the crests stay 3px high on a 14px indicator, with the same 40px wavelength (20px indeterminate), matching Jetpack Compose's thick wavy indicator.
+- **Wavy progress waves travel toward the start.** The linear wave moves toward the start of the bar: to the left in left-to-right layouts, and to the right in right-to-left layouts, where the bar is mirrored. The circular wave travels counter-clockwise, back toward the start of the arc, while the arc still grows clockwise.
+- **Wavy progress draws the M3 wave shape again.** The linear and circular waves are a sine raised to the 0.8 power, giving rounder, fuller crests than a plain sine, as on the M3 site.
+- **Slider.** Discrete tick marks stay aligned with the handle in WebKit, including at track widths with fractional spacing between ticks.
+- **Progress and loading indicators.** Canvas colours update when an indicator moves between themed sections or documents, and when its own document changes theme, including in a same-origin iframe or popup.
+- **Touch swipes.** An interactive root now emits one swipe when a touch first crosses the horizontal threshold. Native touch moves continue to be forwarded throughout the gesture.
+
+## [3.17.0-next.8] - 2026-12-01
+
+### Added
+
+- **Carousel, an optional windowed engine.** `createCarousel({ engine: windowedEngine })`, with `windowedEngine` from `material/components/carousel/windowed-engine`, moves the slides itself and keeps only those near the position in the page, in all five layouts. `loop: true` takes the ends away. `<m-carousel engine="windowed" loop>` uses an engine registered with `registerCarouselEngine` before the markup upgrades. Native scrolling stays the default and behaves as before. With the engine, `slides.getElements()` returns the slides in the page, a slide's accessible name says its place and the total ("Alpha, 3 of 40"), and there is no `scrollLeft`, scroll event or scroll snapping of the browser's to read. Find in page and printing reach the slides in the page alone, so a page that needs all of them keeps native scrolling or gives its own list. A trackpad's swipe is followed pixel by pixel, and then rests on a slide, or where it ends with `snap: false`. A mouse wheel's notches move the strip by their own distance at once, and then it goes on to the next stop; one alone, from rest on a stop, lands on a stop it has passed by less than 30 px. One isolated notch reaches the next stop; several add up their distance. A loop with too few slides to fill the strip keeps its ends, and one with `wheel` keeps the vertical wheel. The sizes are those of the native carousel, and as the guidelines ask multi-browse, hero and full-screen snap and a throw in hero goes one item. The carousel specs and guidelines give no curve, speed or distance for a throw.
+
+### Fixed
+
+- Carousel Home and End keep focus on the destination while it scrolls into view. A long keyboard or programmatic scroll reports its destination once. Tabbing into the carousel brings the focused slide into view. When slides share a scroll stop, an explicit choice stays selected. Scrolling in from another stop selects the last slide at that stop.
+- **Chips.** Keep the 26 px leading slot steady and cross-fade the leading icon and check mark in place when selecting or deselecting a chip that already has a leading icon, instead of animating both widths on the overshooting spatial spring and shifting the chip and its neighbours. Chips without a leading icon keep the spatial width growth when gaining or losing a check mark.
+- **Chip removal.** Pressing the label of an input chip or a removable filter chip no longer removes it. The separate remove target stays clear of the label, and touch targets on wrapped rows no longer overlap.
+- **Radio buttons and checkboxes.** Keep radio dots, checkbox ticks and mixed-state dashes visible in forced colours, including on disabled controls.
+- Nested submenus respect focus that has moved elsewhere. Hover transfers visible keyboard focus directly to a trigger when opening from the menu surface or replacing the branch that held focus.
+- When hovering opens a submenu while its parent surface has visible keyboard focus, the focus outline moves to the trigger and stays there when the pointer leaves.
+- Active submenus in vertical menus use the Material large corner shape, 16 px with the default theme. The corners follow the large shape token in custom themes. The outer corners of a grouped parent menu follow the small corner shape while a submenu is open. The parent returns to its resting shape when the last submenu closes.
+- **Scaffold docs.** After a plain append, factory size and visibility reads and pane requests resolve custom widths in the same task. A DOM box read on its own can be stale until the first ResizeObserver callback.
+- Tabbing out of docked search from Clear, a trailing action, or Back closes the view after its existing delay. Moving focus between controls inside the search keeps the view open, and closing leaves focus on the destination. An explicit request to expand the docked view cancels a pending close.
+- Long search results can be scrolled with a wheel or touch in docked and full-screen views, including on narrow screens. Arrow keys keep the selected result visible in the same list.
+- **Switch.** Keep the handle distinct from the track in forced colours, including when pressed, focused or disabled.
+- **Text field.** Submit the associated form with Enter in a single-line text field element, respecting the default submit button and cancelled key presses. Readonly and disabled fields no longer throw while mirroring an invalid value.
+
+## [3.17.0-next.7] - 2026-11-30
+
+### Added
+
+- **Scaffold.** A factory scaffold with custom pane widths resolves its layout in the same task as attachment or a move, including before a pane request.
+- **Scaffold.** Set `two-pane-min-width` and `fixed-pane-width` for a small frame, or use the single-pane layout with an optional accessible name.
+
+### Changed
+
+- **Split button.** Resting inner corners now follow Material 3 at 4, 4, 4, 8 and 12 px from XS to XL. To keep the previous corners, set `--mtrl-split-button-inner-shape` to 8, 12 or 16 px on the M, L or XL split button respectively. The open trailing half adds the 10% selected layer beneath hover, focus and press.
+
+### Fixed
+
+- **Button group.** A standard button group keeps its width and label padding when you release a button and immediately press its neighbour.
+- **Cards.** Clickable cards keep the last region's bottom padding and margin when a ripple follows it.
+- **Sheet keyboard focus.** Closed bottom and side sheets stay out of the Tab order, including while they animate out and before server-rendered sheets upgrade. Closing a modal sheet returns focus to its opener, and the next Tab stays on the page.
+- **Direction listeners never unwind the pass.** A direction listener that threw used to abort the delivery: the listeners after it were skipped, the root beside it in the same mutation batch kept a stale class, and an exception inside the waiting pass latched its continuation chain for the rest of the page. Each listener now runs isolated — its exception is reported through the platform's uncaught report (`reportError`, or a deferred throw where that reporter is absent) and the delivery continues — and a listener that mounts a waiting root where no mutation record reaches it starts the pass itself. A root is watched before it is read, so a listener that moves it to another unwatched shadow tree is read where it lands.
+- **Overlays.** Releasing the same inert hold again leaves other holds in place.
+- **Navigation bar and rail.** An `<m-navigation-bar-item>` or `<m-navigation-rail-item>` without an `icon` attribute now warns once per connected browser host in development builds where `process.env.NODE_ENV` is defined and not `"production"`, naming the omitted item by its value or position. `material/ssr` and native browser ESM without a `process` global stay silent, and production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic with zero added bytes.
+- **Split button and FAB menu.** Navigation, typeahead, Enter and Space work while the menu loads and before it first takes focus. A held key does not choose an item. Escape, Tab, moving focus away or pressing outside discards pending keys.
+- **Ripple.** Pressing a rippled control or a navigation bar or rail destination under CSS zoom or a uniform scale transform starts the wave under the pointer.
+- **Scaffold.** The element's `panerequest`, `panechange` and `sizechange` events carry typed details in the element and every adapter, instead of `unknown`.
+- **Scaffold.** Pane visibility changes report `panechange` at fractional CSS zoom.
+- **Select.** Navigation and typeahead entered while the listbox loads take effect in order, with pauses still starting a new search. Enter selects once. Escape or moving focus away cancels the pending selection.
+- **Time picker.** Animate the dial hand as it changes angle or ring in the custom element, including after a server-rendered upgrade.
+- **Form control focus during upgrade.** A focused server-rendered checkbox, switch, radio or text field keeps focus and its focus indicator when the element is defined. Moving focus elsewhere takes precedence.
+- **Elements.** Restore focus when tabs, lists, sliders, selects, buttons, and clickable cards upgrade from declarative shadow DOM. Tabs and lists match the same enabled item by its explicit value.
+
 ## [3.17.0-next.6] - 2026-11-30
 
 **Theme.** Keeps named form buttons working and aligns floating surfaces and carousel drags in zoomed containers.
@@ -137,6 +244,29 @@ The navigation drawer preview adds selectable sections and a dedicated chevron c
 
 The normalized preview measurement was **929,632 B** packed (**+2,708 B** since v3.16.12),
 **5,308,478 B** unpacked and **1,304 files**. The root JavaScript bundle was **137,939 B** gzip.
+
+## [3.16.19] - 2026-12-02
+
+### Fixed
+
+- Carousel Home and End keep focus on the destination while it scrolls into view. A long keyboard or programmatic scroll reports its destination once. Tabbing into the carousel brings the focused slide into view. When slides share a scroll stop, an explicit choice stays selected. Scrolling in from another stop selects the last slide at that stop.
+- **Chips.** Keep the 26 px leading slot steady and cross-fade the leading icon and check mark in place when selecting or deselecting a chip that already has a leading icon, instead of animating both widths on the overshooting spatial spring and shifting the chip and its neighbours. Chips without a leading icon keep the spatial width growth when gaining or losing a check mark.
+- **Chip removal.** Pressing the label of an input chip or a removable filter chip no longer removes it. The separate remove target stays clear of the label, and touch targets on wrapped rows no longer overlap.
+- **Sheet keyboard focus.** Closed bottom and side sheets stay out of the Tab order, including while they animate out and before server-rendered sheets upgrade. Closing a modal sheet returns focus to its opener, and the next Tab stays on the page.
+- **Buttons.** Filled and elevated controls keep a visible edge in forced colours, including split buttons, button groups and floating action buttons.
+- **Radio buttons and checkboxes.** Keep radio dots, checkbox ticks and mixed-state dashes visible in forced colours, including on disabled controls.
+- Active submenus in vertical menus use the Material large corner shape, 16 px with the default theme. The corners follow the large shape token in custom themes. The outer corners of a grouped parent menu follow the small corner shape while a submenu is open. The parent returns to its resting shape when the last submenu closes.
+- **Split button and FAB menu.** Navigation, typeahead, Enter and Space work while the menu loads and before it first takes focus. A held key does not choose an item. Escape, Tab, moving focus away or pressing outside discards pending keys.
+- **Ripple.** Pressing a rippled control or a navigation bar or rail destination under CSS zoom or a uniform scale transform starts the wave under the pointer.
+- **Text field.** Submit the associated form with Enter in a single-line text field element, respecting the default submit button and cancelled key presses. Readonly and disabled fields no longer throw while mirroring an invalid value.
+- **Time picker.** Animate the dial hand as it changes angle or ring in the custom element, including after a server-rendered upgrade.
+
+## [3.16.18] - 2026-12-01
+
+### Fixed
+
+- **Select.** Navigation and typeahead entered while the listbox loads take effect in order, with pauses still starting a new search. Enter selects once. Escape or moving focus away cancels the pending selection.
+- **Form control focus during upgrade.** A focused server-rendered checkbox, switch, radio or text field keeps focus and its focus indicator when the element is defined. Moving focus elsewhere takes precedence.
 
 ## [3.16.17] - 2026-11-30
 
@@ -7800,13 +7930,19 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.6...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.10...HEAD
+[3.17.0-next.10]: https://github.com/floor/material/compare/v3.17.0-next.9...v3.17.0-next.10
+[3.17.0-next.9]: https://github.com/floor/material/compare/v3.17.0-next.8...v3.17.0-next.9
+[3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8
+[3.17.0-next.7]: https://github.com/floor/material/compare/v3.17.0-next.6...v3.17.0-next.7
 [3.17.0-next.6]: https://github.com/floor/material/compare/v3.17.0-next.5...v3.17.0-next.6
 [3.17.0-next.5]: https://github.com/floor/material/compare/v3.17.0-next.4...v3.17.0-next.5
 [3.17.0-next.4]: https://github.com/floor/material/compare/v3.17.0-next.3...v3.17.0-next.4
 [3.17.0-next.3]: https://github.com/floor/material/compare/v3.17.0-next.2...v3.17.0-next.3
 [3.17.0-next.2]: https://github.com/floor/material/compare/v3.17.0-next.1...v3.17.0-next.2
 [3.17.0-next.1]: https://github.com/floor/material/compare/v3.16.12...v3.17.0-next.1
+[3.16.19]: https://github.com/floor/material/compare/v3.16.18...v3.16.19
+[3.16.18]: https://github.com/floor/material/compare/v3.16.17...v3.16.18
 [3.16.17]: https://github.com/floor/material/compare/v3.16.16...v3.16.17
 [3.16.16]: https://github.com/floor/material/compare/v3.16.15...v3.16.16
 [3.16.15]: https://github.com/floor/material/compare/v3.16.14...v3.16.15

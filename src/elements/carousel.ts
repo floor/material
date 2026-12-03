@@ -17,10 +17,16 @@
  * `index` property is the live one, and `change` reports the item the user
  * scrolls, swipes or arrows to.
  *
+ * The carousel moves its slides itself and keeps only those near its
+ * position in the page. `engine`, next.8's way to choose that, is accepted and
+ * changes nothing. A server writes no more than the host and its items.
+ *
+ * `loop` is the factory's option of that name: the strip has no ends.
+ *
  * The carousel fills the host's height, as the factory fills its
  * container's: give `<m-carousel>` a height.
  *
- * Parts: `carousel`, `scroller`, `track`, `item`, `content`, `title`, `snap`.
+ * Parts: `carousel`, `scroller`, `track`, `item`, `content`, `title`.
  *
  * @module elements
  */
@@ -37,8 +43,8 @@ interface DeclaredItem {
   slide: CarouselSlide;
 }
 
-/** The factory's config, with the slides as the element declares them. */
-type CarouselElementConfig = Omit<CarouselConfig, "slides"> & { slides?: DeclaredItem[] };
+/** The factory's config, with the slides as the element declares them, and next.8's engine name. */
+type CarouselElementConfig = Omit<CarouselConfig, "slides" | "engine"> & { slides?: DeclaredItem[]; engine?: string };
 
 /** The value of each item, in order: the slides API knows items by index only. */
 const itemValues = new WeakMap<CarouselComponent, string[]>();
@@ -90,8 +96,9 @@ const declaredItems = (host: HTMLElement): DeclaredItem[] => {
 const readCarousel = (host: HTMLElement): Config => ({ slides: declaredItems(host) }) satisfies CarouselElementConfig;
 
 const create = (config: CarouselElementConfig): CarouselComponent => {
-  const items = config.slides ?? [];
-  const component = createCarousel({ ...config, slides: items.map((item) => item.slide) });
+  // `engine` is next.8's, and changes nothing.
+  const { engine: _engine, slides: items = [], ...options } = config;
+  const component = createCarousel({ ...options, slides: items.map((item) => item.slide) });
   itemValues.set(component, items.map((item) => item.value));
   return component;
 };
@@ -145,6 +152,9 @@ const carouselSpec = {
   attributes: {
     wheel: { type: "boolean", config: "wheel", update: (c, v) => void c.setWheel(!!v) },
     variant: { type: "string", config: "variant" },
+    /** @deprecated next.8's engine name: accepted, and changes nothing. Removal in 4.0. */
+    engine: { type: "string", config: "engine", update: () => {} },
+    loop: { type: "boolean", config: "loop" },
     index: { type: "number", config: "initialSlide", update: (c, v) => void c.goTo(Number(v ?? 0)) },
     "item-width": { type: "number", config: "itemWidth" },
     gap: { type: "number", config: "gap" },

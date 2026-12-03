@@ -23,9 +23,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
   const bar = factory({
     title: "Trips", type,
-    ...(expressive === "subtitle" ? { subtitle: "Details" } : {}),
+    ...(expressive === "subtitle" ? { type: "medium-flexible", subtitle: "Details" } as const : {}),
     ...(expressive === "search" ? { search: true, type: "search" as TopAppBarType } : {}),
-    ...(expressive?.endsWith("flexible") ? { type: expressive as TopAppBarType } : {}),
+    ...(expressive === "medium-flexible" || expressive === "large-flexible" ? { type: expressive } : {}),
     scrollable: true, compressible: !keepHeight,
   });
   const place = (where: "leading" | "trailing", name: string) => {
@@ -44,9 +44,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 
 const root = ".mtrl-top-app-bar";
 const parts = [
-  part("mediumFlexible", root+"--medium-flexible .mtrl-top-app-bar__row:nth-child(2)"),
-  part("largeFlexible", root+"--large-flexible .mtrl-top-app-bar__row:nth-child(2)"),
-  part("subtitle", root+"__subtitle"), part("search", root+" input[type=search]"),
+  part("mediumFlexible", root+"--medium-flexible .mtrl-top-app-bar__content"),
+  part("largeFlexible", root+"--large-flexible .mtrl-top-app-bar__content"),
+  part("subtitle", root+"__subtitle:not([hidden])"), part("search", root+" input[type=search]"),
   part("root", root), part("leadingWrap", root+"__leading"), part("title", root+"__headline"),
   part("trailingWrap", root+"__trailing"),
   part("leading", "[data-fixture-part='Back']"), part("leadingIcon", "[data-fixture-part='Back'] svg"),

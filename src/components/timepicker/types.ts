@@ -1,5 +1,5 @@
 // src/components/timepicker/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { NormalizedEvent } from "../../core/utils/mobile";
 
 /** Normalized touch-end event emitted by the interactive root on touch devices. */

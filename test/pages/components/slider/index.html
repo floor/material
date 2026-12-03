@@ -108,6 +108,7 @@
 </script>
 </div>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createSlider } from "../../../../dist/index.js";
 await initPage({ name: "slider" });
@@ -180,7 +181,7 @@ const geometryOf = (item) => {
   return { element, t, hb, vertical, topToBottom, rtl, handleAt, stops, nearest, length, ticks };
 };
 
-const drawGuides = (item) => {
+const drawGuides = (item, belowTrack = false) => {
   const g = geometryOf(item);
   if (!g) return null;
   const { box, guides } = item;
@@ -198,8 +199,8 @@ const drawGuides = (item) => {
       guide.style.height = "1px";
     } else {
       guide.style.left = (originX + (g.rtl ? g.t.width - g.stops[k] : g.stops[k])) + "px";
-      guide.style.top = (originY + g.t.height / 2 - 14) + "px";
-      guide.style.height = "28px";
+      guide.style.top = (originY + (belowTrack ? g.t.height + 4 : g.t.height / 2 - 14)) + "px";
+      guide.style.height = belowTrack ? "8px" : "28px";
     }
     guides.append(guide);
   }
@@ -321,6 +322,28 @@ scenario(interaction, {
 });
 
 const edge = section(main, "Edge cases");
+let fractional;
+scenario(edge, {
+  title: "Fractional tick spacing on a 320 px track",
+  lookFor: "At minimum, compare the last painted tick with the red guide. Move the handle to maximum to expose the first tick.",
+  expected: "The 11 dots are spaced 30.8 px apart. The full end dots are centered at 6 and 314 px.",
+  mount(body) {
+    body.style.overflowX = "auto";
+    fractional = cell(body, { min: 0, max: 100, step: 10, value: 0, size: "xs", ticks: true }, "fractional");
+    // Include the cell's 16 px padding on both sides. A narrow page scrolls
+    // this sample horizontally so the track still exercises the same spacing.
+    fractional.box.style.boxSizing = "border-box";
+    fractional.box.style.width = "352px";
+  },
+  measure() {
+    const result = drawGuides(fractional, true);
+    const geometry = geometryOf(fractional);
+    if (!result || !geometry) return "Waiting for the slider";
+    const spacing = geometry.stops[1] - geometry.stops[0];
+    return `${geometry.length} px track · ${spacing.toFixed(1)} px between guides · ${result.readout}`;
+  },
+});
+
 scenario(edge, {
   title: "The ends, both axes, both directions",
   lookFor: "the handle's centre 6 px inside the track at both ends; vertical and RTL guide lines follow",
@@ -345,6 +368,7 @@ scenario(edge, {
     setTimeout(() => late.slider.showTicks(true), 400);
   },
 });
+upgradeControlScenario(main, "slider");
 </script>
 </body>
 </html>

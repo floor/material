@@ -4,13 +4,13 @@
  * @description Type definitions for Top App Bar component
  */
 
-import { ElementComponent } from '../../core/compose';
+import type { ElementComponent } from '../../core/compose/component';
 
 /**
  * Top App Bar types
  * @category Components
  */
-export type TopAppBarType = 'small' | 'medium' | 'large' | 'center';
+export type TopAppBarType = 'small' | 'medium' | 'large' | 'center' | 'medium-flexible' | 'large-flexible';
 
 /**
  * Configuration options for Top App Bar component
@@ -35,6 +35,15 @@ export interface TopAppBarConfig {
    * Title text to display in the app bar
    */
   title?: string;
+
+  /** Supporting text below the title in a flexible app bar. */
+  subtitle?: string;
+
+  /** Alignment of the title and subtitle in a flexible app bar. Defaults to start. */
+  titleAlign?: "start" | "center";
+
+  /** Noninteractive image or logo above the expanded title in a flexible app bar. */
+  image?: HTMLElement;
 
   /**
    * Use wider edge and title insets with 40 dp edge controls, or the standard
@@ -75,7 +84,7 @@ export interface TopAppBarConfig {
   scrollTarget?: HTMLElement | string;
 
   /**
-   * Whether to compress medium/large variants to small on scroll
+   * Whether to compress medium, large and flexible variants to small on scroll
    * @default true
    */
   compressible?: boolean;
@@ -121,6 +130,12 @@ export interface TopAppBarComponent extends ElementComponent {
    * @returns {TopAppBarComponent} TopAppBarComponent instance for chaining
    */
   setTitle(title: string): this;
+
+  /** Updates the subtitle. Empty text hides the subtitle. */
+  setSubtitle(subtitle: string): this;
+
+  /** Aligns the title and subtitle in a flexible app bar. */
+  setTitleAlign(alignment: NonNullable<TopAppBarConfig["titleAlign"]>): this;
   
   /**
    * Gets the current title
