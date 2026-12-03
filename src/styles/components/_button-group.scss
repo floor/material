@@ -137,10 +137,22 @@ $shape: '--#{base.$prefix}-button-shape';
   }
 
   &--equal-width {
+    // The component floors the group at n times the widest button's natural
+    // width plus the gaps (measured, and again when the labels or fonts
+    // change), so the shares below land on the widest width instead of the
+    // average; a group or host width above the floor is shared out further.
+    min-width: var(--#{base.$prefix}-button-group-equal-floor, 0);
     > .#{$button} {
       flex: 1 1 0;
       justify-content: center;
     }
+  }
+
+  // The custom element's host can carry a width; a group of equal buttons
+  // then shares it instead of sitting at its content width inside it. In the
+  // light DOM (the factory) this selector matches nothing.
+  :host > &--equal-width {
+    min-width: max(var(--#{base.$prefix}-button-group-equal-floor, 0px), 100%);
   }
 
   &--disabled {
