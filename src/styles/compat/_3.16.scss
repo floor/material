@@ -22,6 +22,8 @@ $mode: --#{$p}-compat-316;
   --#{$p}-compat-extended-fab-large-gap: 20px;
   --#{$p}-compat-bottom-app-bar-plain-end: 16px;
   --#{$p}-compat-chip-selected-radius: #{v.chip("border-radius")};
+  --#{$p}-compat-menu-inactive-radius: #{v.shape("small")};
+  --#{$p}-compat-menu-item-state-radius: #{v.shape("medium")};
   --#{$p}-compat-menu-dense-supporting-text-size: #{map.get(v.typography("body-medium"), "font-size")};
   --#{$p}-compat-menu-dense-supporting-text-line-height: #{map.get(v.typography("body-medium"), "line-height")};
 }

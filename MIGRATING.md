@@ -51,6 +51,8 @@ It restores the 16 px end inset on bottom app bars without a FAB.
 
 Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
 Dense menu supporting text in the 3.16 zone keeps a 14 px font size and 20 px line height.
+A vertical parent menu in the 3.16 zone uses 8 px outer corners while its submenu is open.
+Unselected vertical menu items in the 3.16 zone round to 12 px on hover, keyboard focus or press.
 
 ## FAB placement in 3.3.0
 

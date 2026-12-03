@@ -171,8 +171,8 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'padding')).toBe('8px 16px');
       // Interaction feedback leaves the unselected shape at 4dp.
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'border-radius')).toBe(corner(4));
-      const active = '.mtrl-menu--vertical .mtrl-menu__item:hover, .mtrl-menu--vertical .mtrl-menu__item:focus-visible, .mtrl-menu--vertical .mtrl-menu__item--active, .mtrl-menu--vertical .mtrl-menu__item:active';
-      expect(value(active, 'border-radius')).toBeUndefined();
+      const active = '.mtrl-menu--vertical .mtrl-menu__item:is(:hover, :focus-visible, .mtrl-menu__item--active, :active):where(:not(.mtrl-menu__item--selected))';
+      expect(value(active, 'border-radius')).toBe(`var(--mtrl-compat-menu-item-state-radius, ${corner(4)})`);
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'border-radius')).toBe(corner(12));
       // and the ends of the column round outwards
       expect(value('.mtrl-menu--vertical .mtrl-menu__item:first-child', 'border-start-start-radius')).toBe(corner(12));
@@ -237,7 +237,7 @@ describe('menu stylesheet', () => {
     test('a parent keeps the large container corner when its submenu opens', () => {
       expect(value('.mtrl-menu--vertical', 'border-radius')).toBe(corner(16));
       expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe(corner(16));
-      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBeUndefined();
+      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(`var(--mtrl-compat-menu-inactive-radius, ${corner(16)})`);
     });
 
     test('a selected item suppresses the trailing check while a submenu item keeps its chevron and 48px end padding', () => {

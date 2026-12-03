@@ -486,6 +486,10 @@ $component: "#{$prefix}-menu";
                 padding-inline-end: 48px;
             }
 
+            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+                border-radius: var(--#{$prefix}-compat-menu-item-state-radius, #{v.shape("extra-small")});
+            }
+
             &--selected {
                 background-color: var(--#{$prefix}-menu-selected-container);
                 color: var(--#{$prefix}-menu-selected-label);
@@ -668,10 +672,20 @@ $component: "#{$prefix}-menu";
                 gap: 2px;
             }
         }
+        &.#{$component}--inactive .#{$component}__group {
+            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            &:first-child {
+                @include d.corners($start-start: $outer, $start-end: $outer, $arm: false);
+            }
+
+            &:last-child {
+                @include d.corners($end-start: $outer, $end-end: $outer, $arm: false);
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
-    // Both the active submenu and its parent keep the large container corner.
+    // Both the active submenu and its parent default to the large container corner.
     // -------------------------------------------------------------------------
     &--vertical {
         transition:
@@ -689,6 +703,9 @@ $component: "#{$prefix}-menu";
             border-radius: v.shape("large");
         }
 
+        &.#{$component}--inactive {
+            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+        }
     }
 
     // Dense variant — compact items for toolbars and dense UIs

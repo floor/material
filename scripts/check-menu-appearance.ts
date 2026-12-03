@@ -47,6 +47,10 @@ const open = async (page: Page, id: string) => {
   await menu.waitFor();
   return menu;
 };
+const setCompat = (page: Page, enabled: boolean) => page.evaluate(enabled => {
+  if (enabled) document.documentElement.dataset.materialCompat = "3.16";
+  else delete document.documentElement.dataset.materialCompat;
+}, enabled);
 const waitForCorners = async (item: Locator) => {
   await item.evaluate(async element => {
     await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -115,6 +119,15 @@ try {
         check(`${engine} ${form} parent and outer group beside submenu`,
           [await corners(parent), await corners(outer)],
           [Array(4).fill("16px"), ["16px", "16px", "8px", "8px"]]);
+        await setCompat(page, true);
+        const last = parent.locator(".mtrl-menu__group").last();
+        for (const surface of [parent, outer, last]) await waitForCorners(surface);
+        check(`${engine} ${form} 3.16 parent and outer groups beside submenu`,
+          [await corners(parent), await corners(outer), await corners(last)],
+          Array.from({ length: 3 }, () => Array(4).fill("8px")));
+        await setCompat(page, false);
+        await waitForCorners(parent);
+        check(`${engine} ${form} parent after leaving 3.16`, await corners(parent), Array(4).fill("16px"));
         const childItem = child.locator(".mtrl-menu__item").first();
         const removedItem = await childItem.elementHandle();
         await childItem.dispatchEvent("pointerdown", { pointerType: "mouse", clientX: 20, clientY: 20 });
@@ -129,22 +142,27 @@ try {
       }
 
       const menu = await open(page, "shape");
-      for (const [index, id] of ["first", "middle", "last"].entries()) {
-        const item = menu.locator(`[data-id="${id}"]`);
-        await item.focus();
-        await page.keyboard.press("ArrowUp");
-        await page.keyboard.press("ArrowDown");
-        await waitForCorners(item);
-        check(`${engine} ${id} keyboard focus`, [await item.evaluate(node => node.matches(":focus-visible")), await corners(item)],
-          [true, expectedCorners[index]]);
-        await item.hover();
-        await waitForCorners(item);
-        check(`${engine} ${id} hover`, await corners(item), expectedCorners[index]);
-        await page.mouse.down();
-        await waitForCorners(item);
-        check(`${engine} ${id} pressed`, await corners(item), expectedCorners[index]);
-        await page.mouse.up();
-        await page.mouse.move(1, 1);
+      for (const compat of [false, true]) {
+        await setCompat(page, compat);
+        for (const [index, id] of ["first", "middle", "last"].entries()) {
+          const item = menu.locator(`[data-id="${id}"]`);
+          const label = `${engine} ${compat ? "3.16 " : ""}${id}`;
+          const expected = compat ? Array(4).fill("12px") : expectedCorners[index];
+          await item.focus();
+          await page.keyboard.press("ArrowUp");
+          await page.keyboard.press("ArrowDown");
+          await waitForCorners(item);
+          check(`${label} keyboard focus`, [await item.evaluate(node => node.matches(":focus-visible")), await corners(item)],
+            [true, expected]);
+          await item.hover();
+          await waitForCorners(item);
+          check(`${label} hover`, await corners(item), expected);
+          await page.mouse.down();
+          await waitForCorners(item);
+          check(`${label} pressed`, await corners(item), expected);
+          await page.mouse.up();
+          await page.mouse.move(1, 1);
+        }
       }
       const selected = (await open(page, "selected-last")).locator('[data-id="last"]');
       await selected.hover();
@@ -160,6 +178,11 @@ try {
       await waitForCorners(selected);
       check(`${engine} selected last keyboard focus`, [await selected.evaluate(node => node.matches(":focus-visible")), await corners(selected)],
         [true, Array(4).fill("12px")]);
+
+      await setCompat(page, true);
+      await selected.hover();
+      await waitForCorners(selected);
+      check(`${engine} 3.16 selected last hover`, await corners(selected), Array(4).fill("12px"));
 
       for (const [id, enabled] of [
         ["shape", true], ["factory-static", false], ["element-ripple", true],
