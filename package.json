@@ -775,6 +775,7 @@
     "comparators:check": "bun run scripts/check-comparators.ts",
     "button-profile:check": "bun run scripts/check-button-profile.ts && bun run scripts/check-button-density.ts",
     "search-input-focus:check": "bun run scripts/check-search-input-focus.ts",
+    "search-pressed-state:check": "bun run scripts/check-search-pressed-state.ts && bun run scripts/check-search-pressed-state.ts --webkit",
     "search-zoom:check": "bun run scripts/check-search-zoom.ts",
     "shadow-host:check": "bun run scripts/check-shadow-host.ts",
     "ripple-zoom:check": "bun run scripts/check-ripple-zoom.ts",

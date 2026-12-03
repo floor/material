@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "material": "3.17.0-next.9",
-  "commit": "11893715c55dfa3eac186bbda7cfdfed3a5be858",
+  "commit": "24ca7d6d20d9f19af80254962018f2a56f1f1649",
   "measured": "2026-12-03",
   "references": {
     "spec": {
