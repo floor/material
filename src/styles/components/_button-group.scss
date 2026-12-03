@@ -152,6 +152,15 @@ $shape: '--#{base.$prefix}-button-shape';
     > .#{$button} {
       justify-content: center;
     }
+
+    // Press motion animates every button's width while keeping the total
+    // constant. In a 1fr grid, growing one button raises the grid's
+    // max-content width by N times the delta, widening the group and tripping
+    // the press motion's ResizeObserver. Switching to inline-flex while
+    // pressing makes max-content the sum of the animated widths instead.
+    &.#{$component}--pressing {
+      display: inline-flex;
+    }
   }
 
   // The custom element's host can carry a width; a grid of equal buttons then
