@@ -1,0 +1,261 @@
+{
+  "component": {
+    "id": "toolbar",
+    "name": "Toolbar",
+    "properties": [
+      {
+        "id": "toolbar/collapse-into-fab/floating-with-fab/scroll",
+        "property": "Collapse into FAB when scrolling",
+        "aspect": "other",
+        "variant": "floating-with-fab",
+        "state": "scroll",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "FloatingToolbar.kt",
+          "symbol": "HorizontalFloatingToolbar",
+          "line": 175,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt#L175"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The probe scrolls a floating toolbar with a FAB and checks its collapsed state.",
+        "issue": null
+      },
+      {
+        "id": "toolbar/container-elevation/floating-horizontal-no-fab/rest",
+        "property": "Floating toolbar default elevation without FAB",
+        "aspect": "elevation",
+        "variant": "floating-horizontal-no-fab",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Raised",
+          "url": "https://m3.material.io/components/toolbars/guidelines",
+          "section": "Floating toolbars",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FloatingToolbar.kt",
+          "symbol": "ContainerExpandedElevation",
+          "line": 640,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt#L640",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The site depicts a raised floating toolbar. Compose defaults to Level 0 without a FAB. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "toolbar/docked/height",
+        "property": "Docked container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · Toolbar - Docked · Docked toolbar container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "DockedToolbarTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DockedToolbarTokens.kt#L28"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/floating/height",
+        "property": "Floating container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · Toolbar - Floating · Floating toolbar container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "FloatingToolbarTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FloatingToolbarTokens.kt#L30"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/floating/standard-colour",
+        "property": "Floating standard tone",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · Toolbar - Color - Standard · Toolbar standard container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "FloatingToolbarTokens.kt",
+          "symbol": "StandardContainerColor",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FloatingToolbarTokens.kt#L42",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/floating/start-padding",
+        "property": "Floating start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · Toolbar - Floating · Floating toolbar leading space",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "FloatingToolbarTokens.kt",
+          "symbol": "ContainerLeadingSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FloatingToolbarTokens.kt#L33"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/floating/vibrant-colour",
+        "property": "Floating vibrant tone",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "PrimaryContainer",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · Toolbar - Color - Vibrant · Toolbar standard container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "compose": {
+          "value": "PrimaryContainer",
+          "file": "FloatingToolbarTokens.kt",
+          "symbol": "VibrantContainerColor",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FloatingToolbarTokens.kt#L60",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "material": {
+          "value": "PrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "aad6df926e78bbe9286467a8316e0178f0747cece836c34c21e13a8c8cb20452",
+    "measurementHash": "7c959584810b243d1aa33f8c4e54bce73348058dbb7a057bea10a63eb9710fd6"
+  }
+}

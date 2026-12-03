@@ -180,10 +180,10 @@ describe('progress', () => {
     sized(null, 240);
     const flat = createProgress({});
     expect(flat.canvas.style.height).toBe('4px');
-    // The layout width is the container's. The bitmap stays a fixed width, so
-    // the markup does not wait for a measurement.
+    // The layout width is the container's; the bitmap follows it once the box
+    // is measured, so a laid-out bar is not shrunk from a fixed 2048.
     expect(flat.canvas.style.width).toBe('100%');
-    expect(flat.canvas.width).toBe(2048);
+    expect(flat.canvas.width).toBe(240);
     expect(flat.canvas.height).toBe(4);
 
     const thick = createProgress({ thickness: 'thick' });
@@ -192,6 +192,27 @@ describe('progress', () => {
     // 3dp of wave above and below a 4dp track is the 10dp the tokens describe
     const wavy = createProgress({ shape: 'wavy' });
     expect(wavy.canvas.style.height).toBe('10px');
+  });
+
+  test('linear: the bitmap follows the laid-out width and the device pixel ratio', () => {
+    // A 249 px and a 286 px bar at 3x: the backing store is the box's own,
+    // not a fixed 2048 x 3 that the compositor shrinks.
+    const descriptor = Object.getOwnPropertyDescriptor(dom.window, 'devicePixelRatio');
+    Object.defineProperty(dom.window, 'devicePixelRatio', { value: 3, configurable: true });
+    try {
+      sized(null, 249);
+      const progress = createProgress({ value: 40 });
+      expect([progress.canvas.width, progress.canvas.height]).toEqual([747, 12]);
+      sized(null, 286);
+      progress.resize();
+      expect([progress.canvas.width, progress.canvas.height]).toEqual([858, 12]);
+      expect(progress.canvas.style.width).toBe('100%');
+      progress.destroy();
+    } finally {
+      if (descriptor) Object.defineProperty(dom.window, 'devicePixelRatio', descriptor);
+      else delete (dom.window as Record<string, unknown>).devicePixelRatio;
+      sized(null, 200);
+    }
   });
 
   test('the canvas is sized from the tokens before it has a box or a context', () => {
@@ -488,6 +509,15 @@ describe('progress', () => {
     }
   });
 
+  test('wave custom properties: crossed ramp thresholds use the default pair', () => {
+    const config = { value: 50 };
+    const defaults = wavyBar('ltr', 800, config);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.8', 'ramp-end': '0.2' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.95' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-end': '0.05' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.8', 'ramp-end': '0.85' })).not.toEqual(defaults);
+  });
+
   test('wave custom properties: read once, and again when the colours are read again', () => {
     // The colours, and the wave with them, are read again when the theme
     // changes or the element is laid out somewhere else: one hook, run here
@@ -529,19 +559,19 @@ describe('progress', () => {
       expect(reads).toBe(0); // detached: nothing to read yet
       document.body.append(progress.element);
       for (let time = 1000; time <= 2000; time += 100) flush(time);
-      expect(reads).toBe(5);
+      expect(reads).toBe(7);
       expect(progress.canvas.style.height).toBe('12px');
       // A change is not looked for frame by frame
       progress.element.style.setProperty('--mtrl-progress-wave-amplitude', '2px');
       flush(2100);
-      expect(reads).toBe(5);
+      expect(reads).toBe(7);
       // Read again with the colours, once
       expect(relaid.length).toBeGreaterThan(0);
       for (const callback of relaid) callback([]);
-      expect(reads).toBe(10);
+      expect(reads).toBe(14);
       expect(progress.canvas.style.height).toBe('8px');
       flush(2200);
-      expect(reads).toBe(10);
+      expect(reads).toBe(14);
     } finally {
       dom.window.getComputedStyle = original;
       g.ResizeObserver = OriginalResizeObserver;

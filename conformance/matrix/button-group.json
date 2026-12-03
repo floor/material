@@ -1,0 +1,864 @@
+{
+  "component": {
+    "id": "button-group",
+    "name": "Button group",
+    "properties": [
+      {
+        "id": "button-group/button-height/connected/round/l",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/round/m",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/round/s",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/round/xl",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "136px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/round/xs",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/s/density-minus-3",
+        "property": "Button height at density −3",
+        "aspect": "density",
+        "variant": "connected, size s",
+        "state": "rest",
+        "density": -3,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Density",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The group follows the 28 dp height of its small buttons at density −3.",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/square/l",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/square/m",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/square/s",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/square/xl",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "136px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/connected/square/xs",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "connected square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/standard/l",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Large · Button group large container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/standard/m",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Medium · Button group medium container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/standard/s",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Small · Button group small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/standard/s/density-minus-3",
+        "property": "Button height at density −3",
+        "aspect": "density",
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": -3,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Density",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The group follows the 28 dp height of its small buttons at density −3.",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/standard/xl",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Xlarge · Button group xlarge container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "136px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/button-height/standard/xs",
+        "property": "Button height",
+        "aspect": "size",
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Xsmall · Button group xsmall container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/connected",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "connected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website gives the connected group spacing.",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/standard",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Small · Button group small between space",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "ButtonGroupSmallTokens.kt",
+          "symbol": "BetweenSpace",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonGroupSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/item-size/standard/rest",
+        "property": "Per-item size",
+        "aspect": "size",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Configurations",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "ButtonGroup.kt",
+          "symbol": "ButtonGroupScope",
+          "line": 817,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "drift"
+        },
+        "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+        "issue": null
+      },
+      {
+        "id": "button-group/item-variant/standard/rest",
+        "property": "Per-item visual variant",
+        "aspect": "other",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Configurations",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "ButtonGroup.kt",
+          "symbol": "ButtonGroupScope",
+          "line": 817,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "drift"
+        },
+        "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+        "issue": null
+      },
+      {
+        "id": "button-group/item-width/standard/rest",
+        "property": "Per-item width option",
+        "aspect": "size",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Configurations",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "ButtonGroup.kt",
+          "symbol": "ButtonGroupScope",
+          "line": 817,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "drift"
+        },
+        "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/l",
+        "property": "Pressed inner corner",
+        "aspect": "shape",
+        "variant": "connected, size l",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Pressed inner corner",
+          "read": "2026-11-29"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/m",
+        "property": "Pressed inner corner",
+        "aspect": "shape",
+        "variant": "connected, size m",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Pressed inner corner",
+          "read": "2026-11-29"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/s",
+        "property": "Pressed inner corner",
+        "aspect": "shape",
+        "variant": "connected, size s",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Pressed inner corner",
+          "read": "2026-11-29"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/xl",
+        "property": "Pressed inner corner",
+        "aspect": "shape",
+        "variant": "connected, size xl",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Pressed inner corner",
+          "read": "2026-11-29"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/xs",
+        "property": "Pressed inner corner",
+        "aspect": "shape",
+        "variant": "connected, size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Pressed inner corner",
+          "read": "2026-11-29"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "55d78dadd953bb0147966f166f726089c283f12fc84097ace51e67e351669790",
+    "measurementHash": "4be502cacde9267cf4c9a26836c67ac65358f1845c9f305a2f532a3a5cb77cd7"
+  }
+}
