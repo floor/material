@@ -79,8 +79,8 @@ for (const api of ["factory", "element"]) {
   let zones;
   scenario(shapes, {
     title: `Selected chip shape · ${api}`,
-    lookFor: "Toggle the filter and input chips to compare their corners.",
-    expected: "Selected chips are full pills by default. The 3.16 opt-in keeps their 8 px corners.",
+    lookFor: "Toggle the filter and input chips to compare their corners and outlines.",
+    expected: "Selected chips are full pills with a 0 px outline. The 3.16 opt-in restores the 8 px corners and 1 px outline. Deselected chips have 8 px corners and a 1 px outline in both modes.",
     mount(body) {
       zones = appearances.map(appearance => {
         const zone = document.createElement("section");
@@ -116,9 +116,11 @@ for (const api of ["factory", "element"]) {
         const values = ["filter", "input"].map(variant => {
           const chip = surface.querySelector(`.mtrl-chip--${variant}`);
           if (!chip) return `${variant} waiting for the chip`;
-          const radius = Number.parseFloat(getComputedStyle(chip).borderTopLeftRadius);
+          const style = getComputedStyle(chip);
+          const radius = Number.parseFloat(style.borderTopLeftRadius);
           const { height, width } = chip.getBoundingClientRect();
-          return `${variant} ${radius >= Math.min(height, width) / 2 ? "Full pill" : `${radius} px`}`;
+          const shape = radius >= Math.min(height, width) / 2 ? "Full pill" : `${radius} px`;
+          return `${variant} ${shape}, ${style.outlineWidth} outline`;
         });
         return `${zone.querySelector("h4").textContent} · ${values.join(" / ")}`;
       }).join(" · ");
