@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
-import { join, posix } from "node:path";
+import { join } from "node:path";
 import ts from "typescript";
 import { entries } from "../conformance/entries";
 import { canonicalJson, sha256, sourceFiles } from "../conformance/matrix-hash";
 import { matrixBindings, matrixFixtureInputs } from "../conformance/matrix-inputs";
 import { metricProbe } from "../conformance/matrix-metrics";
 import type { FixtureBinding, RowBinding } from "../conformance/matrix-types";
+import { projectStylesheet, resolveRelativeImport, verifyNamespaces, type StylesheetProof, type StylesheetRequest } from "./stylesheet-proof";
 
 type Reader = {
   bindings: FixtureBinding[];
@@ -22,7 +23,7 @@ type CaseReceipt = Digest & {
   roots: string[];
   modes: Mode[];
   sourceScope: "declared" | "whole-source";
-  stylesheetScope: "whole-case";
+  stylesheet: StylesheetProof;
 };
 
 const digest = (value: unknown) => sha256(canonicalJson(value));
@@ -92,7 +93,9 @@ const toolingFiles = [
 ];
 
 /** Comparison receipts. Cases with no declared roots keep the full source scope. */
-export async function planMatrixInputs(root: string, reader: Reader, caseRoots: Requests = {}) {
+export async function planMatrixInputs(
+  root: string, reader: Reader, caseRoots: Requests = {}, stylesheet?: StylesheetRequest,
+) {
   const plan = planMatrixCases(reader);
   const sources = await sourceFiles(root);
   const sourceSet = new Set(sources);
@@ -140,11 +143,9 @@ export async function planMatrixInputs(root: string, reader: Reader, caseRoots: 
         if (target.startsWith("node:")) continue;
         // An alias or external package can resolve through project or package configuration.
         if (!target.startsWith(".")) return null;
-        const base = posix.normalize(posix.join(posix.dirname(path), target));
-        const resolved = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.json`,
-          `${base}/index.ts`, `${base}/index.tsx`, `${base}/index.js`].filter(candidate => sourceSet.has(candidate));
-        if (resolved.length !== 1) return null;
-        scope.add(resolved[0]!);
+        const resolved = resolveRelativeImport(path, target, sourceSet);
+        if (!resolved) return null;
+        scope.add(resolved);
       }
     }
     return scope;
@@ -159,30 +160,51 @@ export async function planMatrixInputs(root: string, reader: Reader, caseRoots: 
   const shared = await hashFiles([...toolingFiles, ...await matrixFixtureInputs(root, reader)]);
   const hashedLeaves = (leaves: string[]) => leaves.map(path => [path, leafHashes.get(path)] as const);
   const sharedSources = new Map<string, Digest>();
+  const stylesheetEntry = stylesheet && styles.includes(stylesheet.entry) && stylesheet.entry.endsWith(".css")
+    ? stylesheet.entry : undefined;
+  const stylesheetBytes = stylesheetEntry ? await bytes(stylesheetEntry) : null;
+  const projections = new Map<string, ReturnType<typeof projectStylesheet>>();
   const caseReceipts = new Map<string, CaseReceipt>();
   for (const [key, request] of plan.cases) {
     const roots = order(caseRoots[request.fixture]?.[request.id] ?? []);
     const keyForRoots = canonicalJson(roots);
     if (!closures.has(keyForRoots)) closures.set(keyForRoots, roots.length ? await sourceClosure(roots) : null);
     const closure = closures.get(keyForRoots);
-    const scope = closure ? keyForRoots : "whole-source";
+    const fixture = `scripts/conformance/${entries.get(request.fixture) ?? request.fixture}.ts`;
+    const evidence = await verifyNamespaces(fixture, roots, closure, sourceSet, stylesheet?.cases[request.fixture]?.[request.id], bytes);
+    const sourceScope = evidence.reason === "fixture-root-unproved" ? null : closure;
+    const markers = canonicalJson(evidence.namespaces.map(({ marker }) => marker));
+    if (evidence.closed && stylesheetBytes && !projections.has(markers)) {
+      projections.set(markers, projectStylesheet(stylesheetBytes.toString("utf8"), evidence.namespaces));
+    }
+    const projection = evidence.closed ? projections.get(markers) : null;
+    const stylesheetProof: StylesheetProof = projection
+      ? { scope: "rules", reason: evidence.reason, namespaces: evidence.namespaces, decisions: projection.decisions }
+      : { scope: "whole-case", reason: evidence.closed ? "stylesheet-entry-unproved" : evidence.reason, namespaces: evidence.namespaces };
+
+    let stylesheetLeaf: string | undefined;
+    if (stylesheetEntry && projection) {
+      stylesheetLeaf = `${stylesheetEntry}#rules:${digest(markers)}`;
+      if (!leafHashes.has(stylesheetLeaf)) leafHashes.set(stylesheetLeaf, digest(projection.retained));
+    }
+    const scope = canonicalJson([sourceScope ? keyForRoots : "whole-source", stylesheetLeaf]);
     let inputs = sharedSources.get(scope);
     if (!inputs) {
-      const files = await hashFiles([...shared, ...(closure ?? sources), ...styles]);
-      const leaves = order([...files, "conformance/reference.json", "package.json#resolution"]);
+      const paths = [...shared, ...(sourceScope ?? sources), ...styles];
+      const files = await hashFiles(stylesheetLeaf ? paths.filter(path => path !== stylesheetEntry) : paths);
+      const leaves = order([...files, "conformance/reference.json", "package.json#resolution", ...(stylesheetLeaf ? [stylesheetLeaf] : [])]);
       inputs = { leaves, hash: digest(hashedLeaves(leaves)) };
       sharedSources.set(scope, inputs);
     }
-    const fixture = `scripts/conformance/${entries.get(request.fixture) ?? request.fixture}.ts`;
     await hashFiles([fixture]);
     const settings = { fixture: request.fixture, id: request.id, modes: [...request.modes].sort(), roots };
     const leaves = order([...inputs.leaves, fixture]);
     caseReceipts.set(key, {
       ...settings,
-      hash: digest({ version: 1, settings, inputs: inputs.hash, fixture: leafHashes.get(fixture) }),
+      hash: digest({ version: 2, settings, inputs: inputs.hash, fixture: leafHashes.get(fixture) }),
       leaves,
-      sourceScope: closure ? "declared" : "whole-source",
-      stylesheetScope: "whole-case",
+      sourceScope: sourceScope ? "declared" : "whole-source",
+      stylesheet: stylesheetProof,
     });
   }
 
@@ -208,7 +230,6 @@ export async function planMatrixInputs(root: string, reader: Reader, caseRoots: 
   return { cases: caseReceipts, rows, leafHashes, leafToRows };
 }
 
-
 if (import.meta.main) {
   const root = process.cwd();
   const result = await planMatrixInputs(root, await matrixBindings(root));
@@ -216,7 +237,7 @@ if (import.meta.main) {
     console.log(JSON.stringify({
       cases: Object.fromEntries([...result.cases].map(([key, receipt]) => [key, {
         fixture: receipt.fixture, id: receipt.id, roots: receipt.roots, modes: receipt.modes, hash: receipt.hash,
-        sourceScope: receipt.sourceScope, stylesheetScope: receipt.stylesheetScope,
+        sourceScope: receipt.sourceScope, stylesheet: receipt.stylesheet,
         leafCount: receipt.leaves.length,
       }])),
       rows: Object.fromEntries([...result.rows].map(([id, receipt]) => [id, {
@@ -230,6 +251,7 @@ if (import.meta.main) {
       cases: result.cases.size, rows: result.rows.size, leaves: result.leafHashes.size,
       indexedLeaves: result.leafToRows.size,
       wholeSourceCases: [...result.cases.values()].filter(receipt => receipt.sourceScope === "whole-source").length,
+      wholeStylesheetCases: [...result.cases.values()].filter(receipt => receipt.stylesheet.scope === "whole-case").length,
     }, null, 2));
   }
 }
