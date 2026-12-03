@@ -408,12 +408,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         return;
       }
       let hand = 0;
-      if (event.type === "pointerup") {
+      if (event.type === "pointerup" || event.type === "lostpointercapture") {
         const { timeStamp, clientY } = event;
         // An up at the last move's position ends the gesture without slowing
         // down that move: it is not a sample, and the last move stays the
-        // endpoint. A moved up adds its own position and time.
-        if (clientY !== trail[trail.length - 1][1]) pushSample(timeStamp, clientY);
+        // endpoint. A moved up adds its own position and time. A capture loss
+        // carries no movement sample of its own and releases from the last
+        // held sample.
+        if (event.type === "pointerup" && clientY !== trail[trail.length - 1][1]) pushSample(timeStamp, clientY);
         const [lastTime, lastY] = trail[trail.length - 1];
         // A stop held past the base window never throws: the hand had already
         // come to rest, and only its release arrives late.

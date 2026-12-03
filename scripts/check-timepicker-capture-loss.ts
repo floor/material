@@ -1,0 +1,231 @@
+#!/usr/bin/env bun
+// scripts/check-timepicker-capture-loss.ts
+/**
+ * Mid-flick pointer capture loss on the built scroll time picker across
+ * Chromium, Firefox and WebKit.
+ *
+ * Cases per engine:
+ * 1. Mid-flick `releasePointerCapture`: the field glides from the last held
+ *    sample instead of stopping dead, and the later `pointerup` for the same
+ *    pointer is ignored.
+ * 2. Held stop (> 100 ms) followed by `releasePointerCapture`: the hold guard
+ *    keeps throw speed at zero and the field settles on the nearest value.
+ */
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+
+const root = resolve(import.meta.dir, "..");
+const html = `<!doctype html><html data-theme="baseline"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/dist/styles.css"><body style="margin:120px 40px;font-family:sans-serif"><div id="a" style="width:280px"></div>
+<script type="module">
+import { createTimePicker } from "/dist/components/timepicker/index.js";
+window.mount = () => {
+  const host = document.getElementById("a");
+  host.replaceChildren();
+  window.changes = [];
+  window.events = [];
+  window.pointerId = null;
+  window.atLost = null;
+  window.picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
+  host.append(window.picker.element);
+  window.picker.on("change", () => window.changes.push(window.picker.getValue()));
+  const hours = host.querySelector(".mtrl-time-picker__hours");
+  const list = hours.querySelector(".mtrl-time-picker__scroll-list");
+  window.list = list;
+  window.position = () => {
+    const row = hours.querySelector("[data-selected]");
+    return Number(row.textContent) % 12 - Number(row.style.getPropertyValue("--mtrl-time-picker-offset"));
+  };
+  list.addEventListener("pointerdown", (ev) => {
+    window.pointerId = ev.pointerId;
+  }, true);
+  list.addEventListener("gotpointercapture", () => {
+    window.events.push("gotpointercapture");
+  });
+  list.addEventListener("lostpointercapture", () => {
+    window.atLost = window.position();
+    window.events.push("lostpointercapture");
+  }, true);
+  list.ownerDocument.addEventListener("pointerup", () => {
+    window.events.push("pointerup");
+  }, true);
+  window.measureAfterLost = async () => {
+    let last = window.atLost;
+    let distance = 0;
+    const end = performance.now() + 800;
+    do {
+      await new Promise(requestAnimationFrame);
+      const next = window.position();
+      distance += (next - last + 18) % 12 - 6;
+      last = next;
+    } while (performance.now() < end);
+    return distance;
+  };
+};
+window.mount();
+window.ready = true;
+</script>`;
+
+interface Fixture {
+  ready?: boolean;
+  mount: () => void;
+  changes: string[];
+  events: string[];
+  pointerId: number | null;
+  atLost: number | null;
+  list: HTMLElement;
+  picker: { getValue: () => string };
+  position: () => number;
+  measureAfterLost: () => Promise<number>;
+}
+
+const server = Bun.serve({
+  port: 0,
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path === "/") return new Response(html, { headers: { "content-type": "text/html" } });
+    if (!path.startsWith("/dist/")) return new Response("", { status: 404 });
+    for (const name of [path, `${path}.js`, `${path}/index.js`]) {
+      const file = Bun.file(`${root}${name}`);
+      if (await file.exists()) return new Response(file);
+    }
+    return new Response("", { status: 404 });
+  },
+});
+
+const failures: string[] = [];
+let checks = 0;
+
+const runEngine = async (name: string, page: Page): Promise<void> => {
+  const check = async (label: string, fn: () => Promise<void>): Promise<void> => {
+    checks++;
+    try { await fn(); } catch (error) {
+      failures.push(`${name}: ${label}: ${(error as Error).message.split("\n")[0]}`);
+    } finally {
+      await page.mouse.up().catch(() => {});
+    }
+  };
+
+  await check("mid-flick releasePointerCapture glides and ignores later pointerup", async () => {
+    await page.evaluate(() => (window as unknown as Fixture).mount());
+    const box = (await page.locator(".mtrl-time-picker__hours").boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x, y + 60);
+    await page.mouse.down();
+    let lastY = y + 60;
+    for (let i = 1; i <= 6; i++) {
+      lastY = y + 60 - i * 18;
+      await page.mouse.move(x, lastY);
+      await page.waitForTimeout(10);
+    }
+
+    const released = await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      const id = w.pointerId;
+      if (id === null || !w.list.hasPointerCapture(id)) return false;
+      w.list.releasePointerCapture(id);
+      return true;
+    });
+    assert.equal(released, true, "pointer capture must be active before releasePointerCapture");
+    // Flush pending pointer capture release across engines without lifting the pointer.
+    await page.mouse.move(x, lastY - 1);
+    await page.waitForFunction(() => (window as unknown as Fixture).atLost !== null, null, { timeout: 1000 });
+
+    const measuring = page.evaluate(() => (window as unknown as Fixture).measureAfterLost());
+    // Send the real pointerup while the glide is in flight: it must be ignored.
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    const distance = await measuring;
+
+    const state = await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      return {
+        value: w.picker.getValue(),
+        changes: [...w.changes],
+        events: [...w.events],
+        dragging: document.querySelector("[data-dragging]") !== null,
+        atLost: w.atLost,
+      };
+    });
+
+    console.log(`${name} mid-flick capture loss: atLost=${state.atLost?.toFixed(2)} glide=${distance.toFixed(2)} rows value=${state.value} events=${state.events.join("->")}`);
+    const lostIndex = state.events.indexOf("lostpointercapture");
+    const upIndex = state.events.indexOf("pointerup");
+    assert.ok(lostIndex >= 0 && upIndex > lostIndex, `lostpointercapture must precede pointerup (${state.events.join("->")})`);
+    assert.ok(distance >= 1.0, `expected mid-flick capture loss to glide >= 1.0 rows, observed ${distance.toFixed(2)} rows (value ${state.value})`);
+    assert.equal(state.dragging, false, "data-dragging must be cleared after capture loss");
+    assert.equal(state.changes.length, 1, `expected 1 change event, got ${JSON.stringify(state.changes)}`);
+  });
+
+  await check("held stop followed by releasePointerCapture settles without throwing", async () => {
+    await page.evaluate(() => (window as unknown as Fixture).mount());
+    const box = (await page.locator(".mtrl-time-picker__hours").boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 64, { steps: 6 });
+    // Hold still past the 100 ms guard before capture is lost.
+    await page.waitForTimeout(160);
+
+    const released = await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      const id = w.pointerId;
+      if (id === null || !w.list.hasPointerCapture(id)) return false;
+      w.list.releasePointerCapture(id);
+      return true;
+    });
+    assert.equal(released, true, "pointer capture must be active before releasePointerCapture");
+    // Flush pending pointer capture release with zero vertical movement.
+    await page.mouse.move(x + 1, y - 64);
+    await page.waitForFunction(() => (window as unknown as Fixture).atLost !== null, null, { timeout: 1000 });
+
+    const measuring = page.evaluate(() => (window as unknown as Fixture).measureAfterLost());
+    await page.waitForTimeout(40);
+    await page.mouse.up();
+    const distance = await measuring;
+
+    const state = await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      return {
+        value: w.picker.getValue(),
+        changes: [...w.changes],
+        dragging: document.querySelector("[data-dragging]") !== null,
+        atLost: w.atLost,
+      };
+    });
+
+    console.log(`${name} held-stop capture loss: atLost=${state.atLost?.toFixed(2)} glide=${distance.toFixed(2)} rows value=${state.value}`);
+    assert.ok(Math.abs(distance) < 0.7, `expected held stop to settle (< 0.7 rows), observed ${distance.toFixed(2)} rows (value ${state.value})`);
+    assert.equal(state.value, "08:46", `expected held drag of one row to settle on 08:46, got ${state.value}`);
+    assert.equal(state.dragging, false, "data-dragging must be cleared after capture loss");
+    assert.equal(state.changes.length, 1, `expected 1 change event, got ${JSON.stringify(state.changes)}`);
+  });
+};
+
+try {
+  for (const [name, type] of Object.entries({ chromium, firefox, webkit })) {
+    if (process.env.BROWSER && process.env.BROWSER !== name) continue;
+    const browser = await type.launch();
+    const page = await browser.newPage({ viewport: { width: 400, height: 500 } });
+    page.on("pageerror", error => failures.push(`${name}: ${error.message}`));
+    await page.goto(`http://localhost:${server.port}/`);
+    await page.waitForFunction(() => (window as unknown as Fixture).ready);
+    await page.waitForTimeout(200);
+    await runEngine(name, page);
+    await browser.close();
+  }
+} finally {
+  server.stop(true);
+}
+
+if (failures.length) {
+  console.error(failures.join("\n"));
+  console.error(`${failures.length} of ${checks} checks failed`);
+  process.exit(1);
+}
+console.log(`timepicker-capture-loss: ${checks} checks pass`);
