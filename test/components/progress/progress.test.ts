@@ -180,10 +180,10 @@ describe('progress', () => {
     sized(null, 240);
     const flat = createProgress({});
     expect(flat.canvas.style.height).toBe('4px');
-    // The layout width is the container's. The bitmap stays a fixed width, so
-    // the markup does not wait for a measurement.
+    // The layout width is the container's; the bitmap follows it once the box
+    // is measured, so a laid-out bar is not shrunk from a fixed 2048.
     expect(flat.canvas.style.width).toBe('100%');
-    expect(flat.canvas.width).toBe(2048);
+    expect(flat.canvas.width).toBe(240);
     expect(flat.canvas.height).toBe(4);
 
     const thick = createProgress({ thickness: 'thick' });
@@ -192,6 +192,27 @@ describe('progress', () => {
     // 3dp of wave above and below a 4dp track is the 10dp the tokens describe
     const wavy = createProgress({ shape: 'wavy' });
     expect(wavy.canvas.style.height).toBe('10px');
+  });
+
+  test('linear: the bitmap follows the laid-out width and the device pixel ratio', () => {
+    // A 249 px and a 286 px bar at 3x: the backing store is the box's own,
+    // not a fixed 2048 x 3 that the compositor shrinks.
+    const descriptor = Object.getOwnPropertyDescriptor(dom.window, 'devicePixelRatio');
+    Object.defineProperty(dom.window, 'devicePixelRatio', { value: 3, configurable: true });
+    try {
+      sized(null, 249);
+      const progress = createProgress({ value: 40 });
+      expect([progress.canvas.width, progress.canvas.height]).toEqual([747, 12]);
+      sized(null, 286);
+      progress.resize();
+      expect([progress.canvas.width, progress.canvas.height]).toEqual([858, 12]);
+      expect(progress.canvas.style.width).toBe('100%');
+      progress.destroy();
+    } finally {
+      if (descriptor) Object.defineProperty(dom.window, 'devicePixelRatio', descriptor);
+      else delete (dom.window as Record<string, unknown>).devicePixelRatio;
+      sized(null, 200);
+    }
   });
 
   test('the canvas is sized from the tokens before it has a box or a context', () => {
