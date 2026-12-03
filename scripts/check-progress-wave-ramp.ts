@@ -79,8 +79,8 @@ const extentAt = (page: import("playwright").Page, value: number, animate = fals
     return max < 0 ? 0 : max - min + 1;
   }, { value, animate });
 
-const browser = await launchChromium();
-const page = await browser.newPage({ viewport: { width: 900, height: 300 } });
+const browser = await launchChromium({ viewport: { width: 900, height: 300 } });
+const page = await browser.newPage();
 const errors: string[] = [];
 page.on("pageerror", (error) => errors.push(error.message));
 await page.goto(`http://127.0.0.1:${server.port}`);
