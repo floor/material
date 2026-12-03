@@ -67,6 +67,8 @@ interface BaseComponent {
 export interface CanvasComponent extends BaseComponent {
   canvas: HTMLCanvasElement;
   draw: () => void;
+  getStopIndicator: () => boolean;
+  setStopIndicator: (show: boolean) => void;
   resize: () => void;
 }
 
@@ -131,6 +133,7 @@ export const withCanvas =
     let currentThickness: ProgressThickness = config.thickness ?? "thin";
     let currentShape: ProgressShape = config.shape ?? PROGRESS_SHAPES.FLAT;
     let currentSize = getCircularSize(config);
+    let showStopIndicator = config.showStopIndicator !== false;
 
     // The value the indicator is drawn at, which follows the state's value
     let animatedValue = config.value ?? 0;
@@ -271,7 +274,7 @@ export const withCanvas =
           waveTokens,
           rtl,
           colors: colors.get(),
-          showStopIndicator: !indeterminate && config.showStopIndicator !== false,
+          showStopIndicator: !indeterminate && showStopIndicator,
         });
       }
     };
@@ -491,6 +494,12 @@ export const withCanvas =
       ...component,
       canvas,
       draw,
+      getStopIndicator: () => showStopIndicator,
+      setStopIndicator(show) {
+        if (show === showStopIndicator) return;
+        showStopIndicator = show;
+        draw();
+      },
       resize,
     };
   };
