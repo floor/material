@@ -226,8 +226,6 @@ Set `data-material-compat="3.16"` on the document or a section to restore
 selected 3.16 defaults. See the [3.16 appearance guide](MIGRATING.md#316-appearance)
 for the restored values.
 
-Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
-
 The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
 
 Explicit component settings and the tabs' CSS overrides still win. On custom
