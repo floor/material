@@ -130,7 +130,7 @@ const measure = (page: Page, config: Record<string, unknown>) =>
       groupWidth: group.getBoundingClientRect().width,
       hostWidth: mode === "element" ? (group.getRootNode() as ShadowRoot).host.getBoundingClientRect().width : group.getBoundingClientRect().width,
       clipped: buttons.filter(button => labelOf(button).scrollWidth > labelOf(button).clientWidth + 1)
-        .map(button => button.textContent.trim()),
+        .map(button => (button.textContent ?? "").trim()),
       labels: buttons.map(button => ({ scroll: labelOf(button).scrollWidth, client: labelOf(button).clientWidth })),
     } as Row;
   }, config);
