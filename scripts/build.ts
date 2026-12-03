@@ -6,7 +6,7 @@ import { buildModules, buildSSR, stripShippedModules } from "./build-modules";
 import { buildStyles } from "./build-styles";
 import { buildCompat } from "./build-compat";
 import { compareDeclarationIdentity } from "./check-declaration-identity";
-import { sourceHash } from "./check-matrix-provenance";
+import { sourceHash } from "./conformance/matrix-hash";
 import { consolidateDeclarations } from "./consolidate-declarations";
 import { pruneUnreachableModules } from "./dist-modules";
 import { pruneDeclarations } from "./prune-declarations";
