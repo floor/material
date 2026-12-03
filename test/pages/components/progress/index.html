@@ -10,6 +10,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createProgress } from "../../../../dist/components/progress/index.js";
+import { defineProgress } from "../../../../dist/elements/progress.js";
 await initPage({ name: "progress" });
 const main = document.getElementById("tp-main");
 
@@ -25,6 +26,43 @@ scenario(variants, {
     }
     const indeterminate = createProgress({});
     body.append(indeterminate.element);
+  },
+});
+
+const stopIndicators = section(main, "Stop indicator");
+const stopToggle = (body, progress, setShown, shown) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Hide stop indicator";
+  button.setAttribute("aria-pressed", String(!shown));
+  button.addEventListener("click", () => {
+    shown = !shown;
+    setShown(shown);
+    button.setAttribute("aria-pressed", String(!shown));
+  });
+  body.append(progress, button);
+};
+
+scenario(stopIndicators, {
+  title: "Element stop indicator",
+  lookFor: "toggle the stop indicator on the element",
+  expected: "the dot starts hidden and toggles at the end of the track",
+  mount: (body) => {
+    defineProgress();
+    const progress = document.createElement("m-progress");
+    progress.setAttribute("value", "40");
+    progress.setAttribute("hide-stop-indicator", "");
+    stopToggle(body, progress, (shown) => { progress.showStopIndicator = shown; }, false);
+  },
+});
+
+scenario(stopIndicators, {
+  title: "Factory stop indicator",
+  lookFor: "toggle the stop indicator on the factory progress bar",
+  expected: "the dot starts visible and toggles at the end of the track",
+  mount: (body) => {
+    const progress = createProgress({ value: 40 });
+    stopToggle(body, progress.element, (shown) => progress.setStopIndicator(shown), true);
   },
 });
 
