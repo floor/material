@@ -129,15 +129,19 @@ async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12"
       reading.pending = new Promise<DialReading>(resolve => { settle = resolve; });
       const begin = performance.now();
       const take = () => {
+        // The press must have taken effect: the dial sets the target in or
+        // after this dispatch, and a loaded engine can delay it, so sample
+        // only once the target has moved and its transition exists.
+        const current = parseFloat((element as HTMLElement).style.getPropertyValue(property));
         const motion = element.getAnimations().find(animation =>
           animation instanceof CSSTransition && animation.transitionProperty === property);
-        if (!motion && performance.now() - begin < 500) {
+        if ((current === start || !motion) && performance.now() - begin < 500) {
           requestAnimationFrame(take);
           return;
         }
         // The dial applies the new target in or after this dispatch, so read it
         // with the transition, not at the pointerdown.
-        const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
+        const target = current;
         const duration = motion?.effect?.getTiming().duration;
         motion?.pause();
         const times = [0, 50, 100, 150, 200, 250, 300, 375];
