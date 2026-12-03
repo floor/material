@@ -1,6 +1,5 @@
 // src/components/button/config.ts
-import { PREFIX } from "../../core/config";
-import { createComponentConfig, createElementConfig } from "../../core/config/component";
+import { mergeComponentConfig, createElementConfig } from "../../core/config/component";
 import { ButtonConfig } from "./types";
 import {
   BUTTON_VARIANTS,
@@ -40,31 +39,8 @@ export const defaultConfig: ButtonConfig = {
  * @category Components
  * @internal
  */
-/**
- * The same merge as `createComponentConfig`, without reading the public registry.
- * An item build uses this so a public button default does not reach it.
- */
-const isolatedButtonConfig = (config: ButtonConfig): ButtonConfig => {
-  const userClassName = config.className !== undefined ? config.className : config.class;
-  const defaultClassName =
-    defaultConfig.className !== undefined ? defaultConfig.className : defaultConfig.class;
-  const merged: ButtonConfig & { prefix: string } = {
-    ...defaultConfig,
-    ...config,
-    componentName: "button",
-    prefix: PREFIX,
-    className: userClassName !== undefined ? userClassName : defaultClassName,
-  };
-  if ("class" in merged && merged.className !== undefined) {
-    delete merged.class;
-  }
-  return merged;
-};
-
 export const createBaseConfig = (config: ButtonConfig = {}, isolated = false): ButtonConfig =>
-  (isolated
-    ? isolatedButtonConfig(config)
-    : createComponentConfig(defaultConfig, config, "button")) as ButtonConfig;
+  mergeComponentConfig(defaultConfig, config, "button", isolated);
 
 /**
  * Generates element configuration for the Button component.
@@ -92,11 +68,6 @@ export const getElementConfig = (config: ButtonConfig) => {
     attributes.value = config.value;
   }
 
-  // Add aria-label attribute for accessibility
-  if (config.ariaLabel) {
-    attributes["aria-label"] = config.ariaLabel;
-  }
-
   return createElementConfig(config, {
     tag: "button",
     attributes,
@@ -109,33 +80,5 @@ export const getElementConfig = (config: ButtonConfig) => {
     },
   });
 };
-
-/**
- * Creates API configuration for the Button component.
- * This connects the core component features (like disabled state)
- * to the public API methods exposed to users.
- *
- * @param {Object} comp - Component with disabled and lifecycle features
- * @returns {Object} API configuration object
- * @category Components
- * @internal
- */
-export const getApiConfig = (comp: {
-  disabled: {
-    enable: () => void;
-    disable: () => void;
-    isDisabled: () => boolean;
-  };
-  lifecycle: { destroy: () => void };
-}) => ({
-  disabled: {
-    enable: () => comp.disabled.enable(),
-    disable: () => comp.disabled.disable(),
-    isDisabled: () => comp.disabled.isDisabled(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
-});
 
 export default defaultConfig;
