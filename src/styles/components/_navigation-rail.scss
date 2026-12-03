@@ -91,8 +91,9 @@ $snap: 0s linear $midpoint;
   &--expanded &__items { gap: 0; }
   &__content { display: contents; }
 
-  // Item: the hit target spans the rail; 64dp tall with the icon on top,
-  // 56dp tall with the icon at the start.
+  // Item: the hit target spans the rail; 64dp tall in both states, with the
+  // icon on top collapsed and at the start expanded (M3 item container
+  // height, Compose NavigationRailBaselineItemTokens.ContainerHeight).
   &__item {
     font: inherit;
     position: relative;
@@ -114,7 +115,7 @@ $snap: 0s linear $midpoint;
     // Active label: secondary with the icon on top, on secondary container beside it
     &--active { color: t.color('secondary'); }
   }
-  &--expanded &__item { block-size: 56px; }
+  &--expanded &__item { block-size: 64px; }
   &--expanded &__item--active { color: t.color('on-secondary-container'); }
 
   // Indicator frame: a 56x32 pill centred under the icon, a 56dp pill across
