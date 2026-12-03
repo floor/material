@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "material": "3.17.0-next.9",
-  "commit": "ecbe957e036eea0d5802c5fdcb081fb29f6640d4",
+  "commit": "ac100e423037adbd3d88f51d5fae22928b463e87",
   "measured": "2026-12-03",
-  "sourceHash": "2121d5c3a27339c751f457cc45b33873d3cb36ba4f4353159482dddeeeaf728f",
-  "measurementHash": "5fcf7043246c363b9fb309042f2017bd09e62fa19eafba0fd27c333bf3b320e6",
+  "sourceHash": "0aa695e70772c50f464449640014a492b0348a032b015f39aa2c5bee6a9d5acd",
+  "measurementHash": "2bff58e8caa43e333d9167b6fbbe34e0afb8e1ab7facabc24cb3b34ae69a3d4a",
   "references": {
     "spec": {
       "name": "Material 3 specification",
@@ -20174,6 +20174,576 @@
             "compose": "match"
           },
           "note": "The released search field uses the unlabelled text field padding when its trailing slot is empty.",
+          "issue": null
+        }
+      ]
+    },
+    {
+      "id": "segmented-button",
+      "name": "Segmented button",
+      "properties": [
+        {
+          "id": "segmented-button/checkmark-label-gap",
+          "property": "Checkmark to label space",
+          "aspect": "spacing",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Measurements",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "SegmentedButton.kt",
+            "symbol": "IconSpacing",
+            "line": 853,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt#L853-L854"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Compose places the checkmark or icon 8 dp before the label.",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/checkmark-size",
+          "property": "Checkmark size",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "IconSize",
+            "line": 103,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L103"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/container-height",
+          "property": "Container height",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "40dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button container height",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "40.0dp",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "ContainerHeight",
+            "line": 25,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L25"
+          },
+          "material": {
+            "value": "40px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/corner",
+          "property": "Container corner radius",
+          "aspect": "shape",
+          "variant": "one segment",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button shape",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "Shape",
+            "line": 76,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L76",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "20px"
+            }
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/height/density-minus-1",
+          "property": "Container height at negative density",
+          "aspect": "density",
+          "state": "rest",
+          "density": -1,
+          "spec": {
+            "value": "36dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Density",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "36px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "Each density step removes 4 dp from the 40 dp height; density applies to the height only.",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/height/density-minus-2",
+          "property": "Container height at negative density",
+          "aspect": "density",
+          "state": "rest",
+          "density": -2,
+          "spec": {
+            "value": "32dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Density",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "32px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "Each density step removes 4 dp from the 40 dp height; density applies to the height only.",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/height/density-minus-3",
+          "property": "Container height at negative density",
+          "aspect": "density",
+          "state": "rest",
+          "density": -3,
+          "spec": {
+            "value": "28dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Density",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "28px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "Each density step removes 4 dp from the 40 dp height; density applies to the height only.",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/hit-target-height",
+          "property": "Centred pointer target height",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp minimum",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Measurements",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "no-value"
+          },
+          "note": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/icon-size",
+          "property": "Icon size",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "IconSize",
+            "line": 103,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L103"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/outline-colour",
+          "property": "Outline tone",
+          "aspect": "colour",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "Outline",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline color",
+            "read": "2026-12-03",
+            "resolved": {
+              "light": "#79747E",
+              "dark": "#938F99",
+              "seed": "#707973"
+            }
+          },
+          "compose": {
+            "value": "Outline",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "OutlineColor",
+            "line": 43,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L43",
+            "resolved": {
+              "light": "#79747E",
+              "dark": "#938F99",
+              "seed": "#707973"
+            }
+          },
+          "material": {
+            "value": "Outline",
+            "engines": null,
+            "resolved": {
+              "light": "#79747E",
+              "dark": "#938F99",
+              "seed": "#707973"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/outline-width",
+          "property": "Outline width",
+          "aspect": "shape",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "1dp",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline width",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "1.0dp",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "OutlineWidth",
+            "line": 46,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L46"
+          },
+          "material": {
+            "value": "1px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/padding-start",
+          "property": "Segment start padding",
+          "aspect": "spacing",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "12dp minimum",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Measurements",
+            "read": "2026-12-03"
+          },
+          "compose": {
+            "value": "12dp",
+            "file": "SegmentedButton.kt",
+            "symbol": "ContentPadding",
+            "line": 617,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt#L617-L623"
+          },
+          "material": {
+            "value": "12px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Compose pads each segment 12 dp at the start and end; the specification gives a 12 dp minimum.",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/selected-container-colour/multi",
+          "property": "Selected container tone",
+          "aspect": "colour",
+          "variant": "multi-select",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "SecondaryContainer",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
+            "read": "2026-12-03",
+            "resolved": {
+              "light": "#E8DEF8",
+              "dark": "#4A4458",
+              "seed": "#CFE9D9"
+            }
+          },
+          "compose": {
+            "value": "SecondaryContainer",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "SelectedContainerColor",
+            "line": 49,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L49",
+            "resolved": {
+              "light": "#E8DEF8",
+              "dark": "#4A4458",
+              "seed": "#CFE9D9"
+            }
+          },
+          "material": {
+            "value": "SecondaryContainer",
+            "engines": null,
+            "resolved": {
+              "light": "#E8DEF8",
+              "dark": "#4A4458",
+              "seed": "#CFE9D9"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/selected-container-colour/single",
+          "property": "Selected container tone",
+          "aspect": "colour",
+          "variant": "single-select",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "SecondaryContainer",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
+            "read": "2026-12-03",
+            "resolved": {
+              "light": "#E8DEF8",
+              "dark": "#4A4458",
+              "seed": "#CFE9D9"
+            }
+          },
+          "compose": {
+            "value": "SecondaryContainer",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "SelectedContainerColor",
+            "line": 49,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L49",
+            "resolved": {
+              "light": "#E8DEF8",
+              "dark": "#4A4458",
+              "seed": "#CFE9D9"
+            }
+          },
+          "material": {
+            "value": "SecondaryContainer",
+            "engines": null,
+            "resolved": {
+              "light": "#E8DEF8",
+              "dark": "#4A4458",
+              "seed": "#CFE9D9"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/selected-label-colour",
+          "property": "Selected label tone",
+          "aspect": "colour",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "OnSecondaryContainer",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected label text color",
+            "read": "2026-12-03",
+            "resolved": {
+              "light": "#1D192B",
+              "dark": "#E8DEF8",
+              "seed": "#354B40"
+            }
+          },
+          "compose": {
+            "value": "OnSecondaryContainer",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "SelectedLabelTextColor",
+            "line": 64,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L64",
+            "resolved": {
+              "light": "#1D192B",
+              "dark": "#E8DEF8",
+              "seed": "#354B40"
+            }
+          },
+          "material": {
+            "value": "OnSecondaryContainer",
+            "engines": null,
+            "resolved": {
+              "light": "#1D192B",
+              "dark": "#E8DEF8",
+              "seed": "#354B40"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "segmented-button/unselected-label-colour",
+          "property": "Unselected label tone",
+          "aspect": "colour",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "OnSurface",
+            "url": "https://m3.material.io/components/segmented-buttons/specs",
+            "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button unselected label text color",
+            "read": "2026-12-03",
+            "resolved": {
+              "light": "#1D1B20",
+              "dark": "#E6E0E9",
+              "seed": "#171D1A"
+            }
+          },
+          "compose": {
+            "value": "OnSurface",
+            "file": "OutlinedSegmentedButtonTokens.kt",
+            "symbol": "UnselectedLabelTextColor",
+            "line": 91,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L91",
+            "resolved": {
+              "light": "#1D1B20",
+              "dark": "#E6E0E9",
+              "seed": "#171D1A"
+            }
+          },
+          "material": {
+            "value": "OnSurface",
+            "engines": null,
+            "resolved": {
+              "light": "#1D1B20",
+              "dark": "#E6E0E9",
+              "seed": "#171D1A"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
           "issue": null
         }
       ]
