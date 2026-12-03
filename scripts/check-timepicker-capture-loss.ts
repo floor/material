@@ -205,6 +205,83 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     assert.equal(state.dragging, false, "data-dragging must be cleared after capture loss");
     assert.equal(state.changes.length, 1, `expected 1 change event, got ${JSON.stringify(state.changes)}`);
   });
+
+  await check("buttons=0 move then lostpointercapture then late pointerup glides", async () => {
+    await page.evaluate(() => (window as unknown as Fixture).mount());
+    const result = await page.evaluate(async () => {
+      const w = window as unknown as Fixture;
+      const list = w.list;
+      const base = performance.now();
+      const send = (type: string, offsetMs: number, clientY: number, buttons: number, clientX = 100) => {
+        const ev = new PointerEvent(type, {
+          bubbles: true, cancelable: true, composed: true,
+          pointerId: 11, isPrimary: true, pointerType: "mouse",
+          button: 0, buttons, clientX, clientY,
+        });
+        Object.defineProperty(ev, "timeStamp", { value: base + offsetMs });
+        list.dispatchEvent(ev);
+      };
+      send("pointerdown", 0, 260, 1);
+      send("pointermove", 16, 236, 1);
+      send("pointermove", 32, 212, 1);
+      send("pointermove", 48, 188, 1);
+      send("pointermove", 64, 164, 1);
+      const beforeLeave = w.position();
+      // Chrome on macOS sequence: buttons=0 move, then lostpointercapture at (0,0), then late pointerup 280 ms later.
+      send("pointermove", 80, 140, 0);
+      send("lostpointercapture", 82, 0, 0, 0);
+      let last = w.position();
+      let distance = 0;
+      const end = performance.now() + 800;
+      let sentLateUp = false;
+      do {
+        await new Promise(requestAnimationFrame);
+        if (!sentLateUp && performance.now() - base >= 280) {
+          sentLateUp = true;
+          send("pointerup", 360, 140, 0);
+        }
+        const next = w.position();
+        distance += (next - last + 18) % 12 - 6;
+        last = next;
+      } while (performance.now() < end);
+      return {
+        beforeLeave,
+        distance,
+        value: w.picker.getValue(),
+        changes: [...w.changes],
+        dragging: document.querySelector("[data-dragging]") !== null,
+      };
+    });
+
+    console.log(`${name} buttons=0->lost->late-up: beforeLeave=${result.beforeLeave.toFixed(2)} glide=${result.distance.toFixed(2)} rows value=${result.value}`);
+    assert.ok(result.distance >= 2.0, `expected buttons=0 release to glide >= 2.0 rows, observed ${result.distance.toFixed(2)} rows (value ${result.value})`);
+    assert.equal(result.dragging, false, "data-dragging must be cleared");
+    assert.equal(result.changes.length, 1, `expected 1 change event, got ${JSON.stringify(result.changes)}`);
+  });
+
+  await check("window blur ends a held drag and settles", async () => {
+    await page.evaluate(() => (window as unknown as Fixture).mount());
+    const box = (await page.locator(".mtrl-time-picker__hours").boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 64, { steps: 6 });
+    await page.waitForTimeout(160);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.waitForTimeout(500);
+
+    const state = await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      return {
+        value: w.picker.getValue(),
+        dragging: document.querySelector("[data-dragging]") !== null,
+      };
+    });
+    assert.equal(state.dragging, false, "data-dragging must be cleared on window blur");
+    assert.equal(state.value, "08:46", `expected blur after held drag to settle on 08:46, got ${state.value}`);
+  });
 };
 
 try {
