@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>extended-fab</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 </head>
 <body>
@@ -12,6 +13,7 @@ import { initPage, section, scenario } from "../../shared/harness.js";
 import { createExtendedFab } from "../../../../dist/components/extended-fab/index.js";
 import { createFab } from "../../../../dist/components/fab/index.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
+import "../../../../dist/compat/3.16.js";
 await initPage({ name: "extended-fab" });
 const main = document.getElementById("tp-main");
 
@@ -27,50 +29,65 @@ const marks = (element) => {
 
 const variants = section(main, "Variants & sizes");
 const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
+const appearanceGroup = (body, mode) => {
+  const group = document.createElement("section");
+  if (mode === "3.16") group.dataset.materialCompat = "3.16";
+  const heading = document.createElement("h4");
+  heading.textContent = mode;
+  group.append(heading);
+  body.append(group);
+  return group;
+};
 const spacing = [];
 scenario(variants, {
   title: "Icon-to-label spacing",
-  lookFor: "Compare the icon and label spacing from small to large, in both reading directions.",
-  expected: "Small, medium and large use gaps of 8, 12 and 16 px. Compact buttons use zero gap.",
+  lookFor: "Compare default and 3.16 icon-to-label spacing in both reading directions.",
+  expected: "Default gaps are 8, 12 and 16 px. The 3.16 gaps are 8, 16 and 20 px. Compact gaps stay at zero.",
   mount(body) {
-    for (const dir of ["ltr", "rtl"]) {
-      const row = document.createElement("div");
-      row.dir = dir;
-      for (const size of ["small", "medium", "large"]) {
-        const { element } = createExtendedFab({ text: size, icon, size, placement: "none" });
-        spacing.push({ dir, size, element });
+    for (const mode of ["Default", "3.16"]) {
+      const group = appearanceGroup(body, mode);
+      for (const dir of ["ltr", "rtl"]) {
+        const row = document.createElement("div");
+        row.dir = dir;
+        for (const size of ["small", "medium", "large"]) {
+          const { element } = createExtendedFab({ text: size, icon, size, placement: "none" });
+          spacing.push({ mode, dir, size, element });
+          row.append(element);
+        }
+        const { element } = createExtendedFab({ text: "Compact", icon, size: "large", placement: "none" }).collapse();
+        spacing.push({ mode, dir, size: "compact", element });
         row.append(element);
+        group.append(row);
       }
-      const { element } = createExtendedFab({ text: "Compact", icon, size: "large", placement: "none" }).collapse();
-      spacing.push({ dir, size: "compact", element });
-      row.append(element);
-      body.append(row);
     }
   },
-  measure: () => spacing.map(({ dir, size, element }) => `${dir} ${size}: ${getComputedStyle(element).columnGap}`).join(" · "),
+  measure: () => spacing.map(({ mode, dir, size, element }) => `${mode} ${dir} ${size}: ${getComputedStyle(element).columnGap}`).join(" · "),
 });
 
 const largeIcons = [];
 scenario(variants, {
   title: "Large FAB icon sizes",
-  lookFor: "Compare a large FAB with a large extended FAB and a caller-sized icon.",
-  expected: "Both default icons are 36 × 36 px. The caller-sized icon is 20 × 22 px.",
+  lookFor: "Compare a large FAB, a large extended FAB and a caller-sized icon in each appearance.",
+  expected: "Both default icons are 36 × 36 px and both 3.16 icons are 32 × 32 px. The caller-sized icon stays 20 × 22 px.",
   mount(body) {
     const config = { size: "large", placement: "none", icon, ariaLabel: "Create" };
-    const fab = createFab(config);
-    const extended = createExtendedFab({ ...config, text: "Create" });
-    const callerSized = createFab({ ...config, ariaLabel: "Create with a custom icon size" });
-    const customIcon = callerSized.element.querySelector("svg");
-    customIcon.style.width = "20px";
-    customIcon.style.height = "22px";
-    for (const { element } of [fab, extended, callerSized]) {
-      largeIcons.push(element.querySelector("svg"));
-      body.append(element);
+    for (const mode of ["Default", "3.16"]) {
+      const group = appearanceGroup(body, mode);
+      const fab = createFab(config);
+      const extended = createExtendedFab({ ...config, text: "Create" });
+      const callerSized = createFab({ ...config, ariaLabel: "Create with a custom icon size" });
+      const customIcon = callerSized.element.querySelector("svg");
+      customIcon.style.width = "20px";
+      customIcon.style.height = "22px";
+      for (const { element } of [fab, extended, callerSized]) {
+        largeIcons.push({ mode, svg: element.querySelector("svg") });
+        group.append(element);
+      }
     }
   },
-  measure: () => largeIcons.map((svg) => {
+  measure: () => largeIcons.map(({ mode, svg }) => {
     const style = getComputedStyle(svg);
-    return `${style.width} × ${style.height}`;
+    return `${mode}: ${style.width} × ${style.height}`;
   }).join(" · "),
 });
 

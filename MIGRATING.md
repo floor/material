@@ -32,6 +32,8 @@ Prefer the connected button group for new code, as the table in section 4 maps i
 
 For the 3.16 appearance, import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on the page or section.
 
+The switch restores 32 px icons in large FABs and large extended FABs, and 16 px and 20 px icon-to-label gaps in medium and large extended FABs, respectively.
+
 ## FAB placement in 3.3.0
 
 FAB and extended FAB now accept `placement` in their factory configuration and on `<m-fab>` / `<m-extended-fab>`. Their framework adapters accept the same prop. The FAB menu already uses this name and keeps its existing `none`, `bottom-start` and `bottom-end` values.
