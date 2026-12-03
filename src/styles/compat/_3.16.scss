@@ -26,6 +26,10 @@ $mode: --#{$p}-compat-316;
   @return color-mix(in srgb, #{$standard}, #{$previous} calc(100% * var(#{$mode}, 0)));
 }
 
+.#{$p}-bottom-app-bar:not(.#{$p}-bottom-app-bar--with-fab, .#{$p}-bottom-app-bar-toolbar) {
+  padding-inline-end: size(4px, 16px);
+}
+
 // Explicit alignments and the open, symmetrical half keep the core geometry.
 .#{$p}-split-button:not([data-chevron-alignment], .#{$p}-split-button--expanded) .#{$p}-split-button__chevron {
   inset-inline-start: calc(var(--#{$p}-split-button-chevron-offset) * (1 - var(#{$mode}, 0)));

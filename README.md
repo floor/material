@@ -225,6 +225,7 @@ at `../../compat/3.16.css` relative to `cssBase`.
 Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
 appearance for app bars, clickable cards, drawer labels, segmented lists,
 select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
+It also restores the 16 px end inset on bottom app bars without a FAB.
 
 The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
 

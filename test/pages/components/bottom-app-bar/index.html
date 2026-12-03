@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bottom app bar</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
   .bar-frame { position: relative; max-inline-size: 360px; }
@@ -27,6 +28,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import "../../../../dist/elements/css/bottom-app-bar.js";
+import "../../../../dist/compat/3.16-elements.js";
 import { defineBottomAppBar } from "../../../../dist/elements/index.js";
 
 defineBottomAppBar();
@@ -82,34 +84,42 @@ const edges = section(main, "Edge cases");
 const insets = [];
 scenario(edges, {
   title: "End inset with and without a FAB",
-  lookFor: "Compare the trailing inset in left-to-right and right-to-left layouts.",
-  expected: "Plain bars have a 4 px end inset. Bars with a FAB keep 16 px at the end.",
+  lookFor: "Compare the default and 3.16 trailing insets in both reading directions.",
+  expected: "Plain bars have a 4 px end inset by default and 16 px in 3.16. Bars with a FAB keep 16 px in both appearances.",
   mount(body) {
-    for (const dir of ["ltr", "rtl"]) {
-      for (const withFab of [false, true]) {
-        const frame = document.createElement("div");
-        frame.className = "bar-frame bottom-frame";
-        frame.dir = dir;
-        const bar = document.createElement("m-bottom-app-bar");
-        bar.setAttribute("aria-label", `${dir} actions`);
-        const action = document.createElement("button");
-        action.textContent = "Menu";
-        bar.append(action);
-        if (withFab) {
-          const fab = document.createElement("button");
-          fab.slot = "fab";
-          fab.textContent = "Add";
-          bar.append(fab);
+    for (const mode of ["Default", "3.16"]) {
+      const group = document.createElement("section");
+      if (mode === "3.16") group.dataset.materialCompat = "3.16";
+      const heading = document.createElement("h4");
+      heading.textContent = mode;
+      group.append(heading);
+      for (const dir of ["ltr", "rtl"]) {
+        for (const withFab of [false, true]) {
+          const frame = document.createElement("div");
+          frame.className = "bar-frame bottom-frame";
+          frame.dir = dir;
+          const bar = document.createElement("m-bottom-app-bar");
+          bar.setAttribute("aria-label", `${mode} ${dir} actions`);
+          const action = document.createElement("button");
+          action.textContent = "Menu";
+          bar.append(action);
+          if (withFab) {
+            const fab = document.createElement("button");
+            fab.slot = "fab";
+            fab.textContent = "Add";
+            bar.append(fab);
+          }
+          insets.push({ bar, mode, dir, withFab });
+          frame.append(bar);
+          group.append(frame);
         }
-        insets.push({ bar, dir, withFab });
-        frame.append(bar);
-        body.append(frame);
       }
+      body.append(group);
     }
   },
-  measure: () => insets.map(({ bar, dir, withFab }) => {
+  measure: () => insets.map(({ bar, mode, dir, withFab }) => {
     const surface = bar.shadowRoot?.querySelector('[part~="bottom-app-bar"]');
-    return surface ? `${dir} ${withFab ? "with FAB" : "plain"}: ${getComputedStyle(surface).paddingInlineEnd}` : "Waiting for the bottom app bar";
+    return surface ? `${mode} ${dir} ${withFab ? "with FAB" : "plain"}: ${getComputedStyle(surface).paddingInlineEnd}` : "Waiting for the bottom app bar";
   }).join(" · "),
 });
 
