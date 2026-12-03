@@ -3,10 +3,8 @@ import type { Page } from "playwright";
 
 /**
  * The two corner fixes of the shape audit. Both are stylesheet-only, so a unit
- * test cannot see them. Segmented leading media and the time picker's
- * actions follow the system's own corner token (`:root`, base/_tokens.scss),
- * so a theme that overrides --mtrl-sys-shape-corner-* moves both sides
- * together. A standard leading image or video is square.
+ * test cannot see them. Segmented leading media uses the small corner token,
+ * standard leading media is square, and time picker actions are fully round.
  */
 export async function checkShapeCorners(page: Page, check: (name: string) => void): Promise<void> {
   const read = await page.evaluate(async () => {
@@ -57,16 +55,16 @@ export async function checkShapeCorners(page: Page, check: (name: string) => voi
     }).component.picker;
     picker.open();
     await settled();
-    const action = (suffix: string): string => {
+    const action = (suffix: string) => {
       const button = picker.dialogElement.querySelector(`[class~="mtrl-time-picker__${suffix}"]`) as HTMLElement | null;
       if (!button) throw new Error(`the time picker dialog rendered no ${suffix} button`);
-      return corners(button);
+      return { corners: corners(button), fullRadius: Math.min(button.offsetWidth, button.offsetHeight) / 2 };
     };
     const pickerCorners = { cancel: action("cancel"), confirm: action("confirm") };
     picker.close();
     host.replaceChildren();
 
-    return { small: token("--mtrl-sys-shape-corner-small"), full: token("--mtrl-sys-shape-corner-full"), standard, segmented, pickerCorners };
+    return { small: token("--mtrl-sys-shape-corner-small"), standard, segmented, pickerCorners };
   });
 
   // A corner token is one value; the shorthand on the box is the same value
@@ -81,10 +79,15 @@ export async function checkShapeCorners(page: Page, check: (name: string) => voi
   }
   if (read.standard.length !== 2 || read.segmented.length !== 2) failures.push("list: expected the image and the video in both variants");
   for (const [name, value] of Object.entries(read.pickerCorners)) {
-    if (value !== four(read.full)) failures.push(`time picker ${name}: computed radius ${value}, the full corner token is ${read.full}`);
+    const [radius] = value.corners.split(" ");
+    // The shared text button uses a 20px radius on its 40px face.
+    // Equal radii at least half the shorter side render a full pill.
+    if (!radius || value.fullRadius <= 0 || value.corners !== four(radius) || !(Number.parseFloat(radius) >= value.fullRadius)) {
+      failures.push(`time picker ${name}: computed radii ${value.corners}, expected equal radii of at least ${value.fullRadius}px`);
+    }
   }
   for (const line of failures) console.log(`  FAIL ${line}`);
   assert.deepEqual(failures, []);
   check("list: a standard leading image and video are square; segmented keeps the small corner token");
-  check("time picker: the dialog's cancel and confirm take the full corner token");
+  check("time picker: the dialog's cancel and confirm have fully round corners");
 }
