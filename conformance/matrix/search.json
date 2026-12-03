@@ -218,11 +218,11 @@
           "read": "2026-12-02"
         },
         "compose": {
-          "value": "400dp",
+          "value": "300dp",
           "file": "SearchBar.kt",
-          "symbol": "DockedExpandedTableMaxHeightScreenRatio",
-          "line": 3917,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3917"
+          "symbol": "DockedExpandedWithGapTableMaxHeightScreenRatio",
+          "line": 3918,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3918"
         },
         "material": {
           "value": "400px",
@@ -230,9 +230,9 @@
         },
         "status": {
           "spec": "match",
-          "compose": "match"
+          "compose": "drift"
         },
-        "note": "With twenty results in a 600 px viewport, measure the whole docked surface. The page and the pinned no-gap Compose layout cap it at two-thirds of the viewport, or 400 dp in this case.",
+        "note": "With twenty results in a 600 px viewport, measure the whole docked surface. The M3 page caps it at two-thirds of the window, 400 dp at 600. The contained style carries the 2 px docked gap, so pinned Compose takes its hasGap path and caps the surface at half the window (SearchBar.kt:3468-3471, DockedExpandedWithGapTableMaxHeightScreenRatio at :3918): 300 dp at 600. The ratio is layout code, not a token, so the spec governs; this row records the disagreement between the two references.",
         "issue": null
       },
       {
@@ -398,7 +398,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7cee54a8a85ef025d2d39d683a66fe5c01404fb9735b80c06512003f94cc5fcc",
-    "measurementHash": "add296d8bbcf7fd8ca50f6211dcc3ed2b8d2ea758d670273b0924d59e582e095"
+    "inputHash": "fddfcf5475c0152de36de52acef8fa1e577e4837afb492291552d81d04791906",
+    "measurementHash": "0239547395783239a35dc3405f48cee966edd3d38c979a0aecc76241c906dd17"
   }
 }
