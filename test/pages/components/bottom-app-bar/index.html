@@ -79,6 +79,40 @@ scenario(states, {
 });
 
 const edges = section(main, "Edge cases");
+const insets = [];
+scenario(edges, {
+  title: "End inset with and without a FAB",
+  lookFor: "Compare the trailing inset in left-to-right and right-to-left layouts.",
+  expected: "Plain bars have a 4 px end inset. Bars with a FAB keep 16 px at the end.",
+  mount(body) {
+    for (const dir of ["ltr", "rtl"]) {
+      for (const withFab of [false, true]) {
+        const frame = document.createElement("div");
+        frame.className = "bar-frame bottom-frame";
+        frame.dir = dir;
+        const bar = document.createElement("m-bottom-app-bar");
+        bar.setAttribute("aria-label", `${dir} actions`);
+        const action = document.createElement("button");
+        action.textContent = "Menu";
+        bar.append(action);
+        if (withFab) {
+          const fab = document.createElement("button");
+          fab.slot = "fab";
+          fab.textContent = "Add";
+          bar.append(fab);
+        }
+        insets.push({ bar, dir, withFab });
+        frame.append(bar);
+        body.append(frame);
+      }
+    }
+  },
+  measure: () => insets.map(({ bar, dir, withFab }) => {
+    const surface = bar.shadowRoot?.querySelector('[part~="bottom-app-bar"]');
+    return surface ? `${dir} ${withFab ? "with FAB" : "plain"}: ${getComputedStyle(surface).paddingInlineEnd}` : "Waiting for the bottom app bar";
+  }).join(" · "),
+});
+
 let topBar;
 scenario(edges, {
   title: "Top app bar without a leading icon",

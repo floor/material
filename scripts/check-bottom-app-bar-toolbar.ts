@@ -184,7 +184,19 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
       pages.push(page);
       check(errors.length===0,`${label}: browser errors ${errors.join(';')}`);
     }
-    const compare=async(state:string)=>{try{assert.deepEqual(await sample(pages[1]),await sample(pages[0]));states.push(`${name}: ${state}`);}catch(error){failures.push(`${name}: ${state}: ${String(error)}`);}};
+    const compare = async (state: string) => {
+      try {
+        const expected = await sample(pages[0]);
+        const legacy = expected.find(row => row.id === "legacy")!;
+        // Only the candidate's plain legacy control uses the new end inset.
+        legacy.style["padding-left"] = "4px";
+        legacy.style["padding-right"] = "4px";
+        assert.deepEqual(await sample(pages[1]), expected);
+        states.push(`${name}: ${state}`);
+      } catch (error) {
+        failures.push(`${name}: ${state}: ${String(error)}`);
+      }
+    };
     await compare('empty FAB and visible native Tab order');
     for(const page of pages)await page.keyboard.press('Tab');
     check(await pages[0].evaluate(()=>document.activeElement?.textContent)===await pages[1].evaluate(()=>document.activeElement?.textContent),`${name}: Tab order`);

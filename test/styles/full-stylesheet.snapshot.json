@@ -81,6 +81,7 @@
     ".mtrl-bottom-app-bar--fab-center .mtrl-bottom-app-bar__fab-container",
     ".mtrl-bottom-app-bar--hidden",
     ".mtrl-bottom-app-bar--with-fab",
+    ".mtrl-bottom-app-bar:not(.mtrl-bottom-app-bar--with-fab,.mtrl-bottom-app-bar-toolbar)",
     ".mtrl-bottom-app-bar__actions",
     ".mtrl-bottom-app-bar__actions>*",
     ".mtrl-bottom-app-bar__actions>button:not([class*=mtrl-]),.mtrl-bottom-app-bar__fab-container>button:not([class*=mtrl-])",

@@ -103,6 +103,10 @@ $component: '#{base.$prefix}-bottom-app-bar';
     padding: 12px 4px 12px 16px;
   }
 
+  &:not(.#{$component}--with-fab, .#{$component}-toolbar) {
+    padding-inline: 4px;
+  }
+
   @include m.rtl-selector('.#{$component}__actions') {
     flex-direction: row-reverse;
   }
