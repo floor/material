@@ -221,6 +221,31 @@ scenario(section(main, "Interaction"), {
     return `${key}: view=${picker.calendar.getCurrentView()} expanded=${menu?.getAttribute("aria-expanded")}`;
   }).join(" · "),
 });
+const rtlSection = section(main, "Right-to-left");
+rtlSection.id = "rtl-docked-targets";
+let rtlPicker;
+scenario(rtlSection, {
+  title: "Docked paging targets with a wider year label",
+  lookFor: "Use the four paging arrows and open either selector. The year text uses wider letter spacing.",
+  expected: "At full calendar width, each paging arrow has a 48 × 48 px target and the year dropdown chevron stays visible.",
+  mount: body => {
+    body.dir = "rtl";
+    body.style.paddingBottom = "420px";
+    const style = document.createElement("style");
+    style.textContent = "#rtl-docked-targets .mtrl-datepicker__year-selector { letter-spacing: 1px; }";
+    rtlPicker = createDatePicker({ variant: "docked", label: "Date", value: "2025-08-15", animate: false });
+    body.append(style, rtlPicker.element);
+    rtlPicker.open();
+  },
+  measure: () => {
+    const arrows = rtlPicker?.element.querySelectorAll('dialog[open] [data-action^="prev"], dialog[open] [data-action^="next"]');
+    if (!arrows?.length) return "Return to the day view to measure the paging targets.";
+    return Array.from(arrows, arrow => {
+      const { width, height } = arrow.getBoundingClientRect();
+      return `${arrow.ariaLabel}: ${width.toFixed(1)} × ${height.toFixed(1)} px`;
+    }).join(" · ");
+  },
+});
 </script>
 </body>
 </html>

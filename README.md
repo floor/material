@@ -172,6 +172,18 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
+The segmented button is an opt-in entry, deprecated from the start: Material 3 Expressive no longer recommends segmented buttons. New code uses the connected button group, `<m-button-group kind="connected">`. The segmented button logs no warning.
+
+```ts
+import { createSegmentedButton } from 'material/components/segmented-button';
+import 'material/styles/base';
+import 'material/styles/segmented-button';
+```
+
+The segmented button's stylesheet sits on top of the theme. Load the theme from `material/styles/base`, or load the all-in-one `material/styles`.
+Each segment is a native button: Tab moves between segments, and Space or Enter selects.
+Register the optional element with `defineSegmentedButton` from `material/components/segmented-button/element`.
+
 ### Flexible app bars
 
 Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
@@ -232,6 +244,15 @@ for the full-row tab stop and earlier reveal structure.
 ### Chip hit targets
 
 The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
+
+### Progress stop indicator
+
+Add `hide-stop-indicator` to `<m-progress>` to hide the dot at the end of a
+linear determinate track. Change the attribute or set the element's
+`showStopIndicator` property to toggle the dot after mounting. For factory
+instances, use `showStopIndicator: false` at creation or call
+`setStopIndicator(false)` afterwards. Keep the dot when the track needs it
+for contrast.
 
 ### Factory control labels
 
@@ -299,7 +320,7 @@ Element applications can use `material/styles/base-elements` to keep the base's 
 
 `material/styles/base-lite` is a smaller option for element pages that also omit the page reset and contrast modes: it keeps the theme, tokens, body theme and global reduced-motion switch. Factory components and page-level `data-ripple` utilities need `material/styles/base`. Choose one base entry for the page.
 
-Library styles sit in ordered `mtrl.*` cascade layers, so unlayered application CSS overrides them without specificity battles.
+`material/styles/base` and the per-component stylesheets use ordered `mtrl.*` cascade layers. Normal unlayered application rules take precedence over those layered rules. The all-in-one `material/styles` stylesheet is unlayered, so normal application rules compete with it by specificity and source order.
 
 Components can opt into the existing type-scale role properties through an application Sass build. Prebuilt CSS keeps the default profile. Load configuration first, then compile the factory stylesheet:
 
@@ -606,6 +627,7 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
 | `<m-list>` | `row-spacing` | `uniform` (default), `lines` — a segmented list's row space: 10 dp on every row, or 8 dp and 12 dp on a three-line row |
 | `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
+| `<m-progress>` | `hide-stop-indicator` | boolean: presence hides the stop dot on linear determinate progress |
 | `<m-tabs>` | `scrollable` | `true` (default) or `false` — `false` builds the fixed row: the tabs divide the width evenly, with no scroll container |
 
 A segmented list's rows have 10 dp of their own top and bottom space whatever their lines. `row-spacing="lines"` on `<m-list>` keeps the earlier space: `8 dp`, and 12 dp on a three-line row. The factory takes `rowSpacing: 'lines'` to the same end.
@@ -1184,14 +1206,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
-| `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 144.2 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
+| `createButton`, without code splitting (the progress indicator included) | 15.9 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.4 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 150.6 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.5 kB |
-| `material/styles`, the full stylesheet | 64.2 kB |
+| `material/styles/base` and `material/styles/button` | 5.6 kB |
+| `material/styles`, the full stylesheet | 66.2 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).

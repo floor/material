@@ -63,14 +63,16 @@ describe("what each check covers", () => {
 
 describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
-    const result = pick(["src/components/carousel/features/scroll.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
+    const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-keyboard:check", "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
-    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-keyboard", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check",
+      "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
+      "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
-    expect(result.matrix.find((group) => group.group === "carousel-keyboard")).toMatchObject({
-      browsers: "chromium firefox webkit", checks: ["carousel-keyboard:check"],
+    expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
+      browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"],
     });
   });
 
@@ -99,10 +101,20 @@ describe("the fast tier", () => {
     }]);
   });
 
+  test("checks canvas theme changes across documents in all three engines", () => {
+    const result = pick(["scripts/check-theme-documents.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.matrix).toEqual([{
+      group: "theme-documents",
+      browsers: "chromium firefox webkit",
+      checks: ["theme-documents:check"],
+    }]);
+  });
+
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
     expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
-    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBe("--matrix --check");
+    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
   test("documents and unit tests run no browser check", () => {
@@ -118,7 +130,7 @@ describe("the fast tier", () => {
   });
 
   test("a changed check script runs the checks that use it", () => {
-    const result = pick(["scripts/check-carousel.ts"]);
+    const result = pick(["scripts/check-carousel-click-drag.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
   });
@@ -171,11 +183,11 @@ describe("what runs the full matrix", () => {
 });
 
 describe("the conformance data", () => {
-  test("the conformance data and its modules run the conformance check, with its arguments", () => {
-    const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
+  test("the conformance data and its modules run the scoped matrix check", () => {
+    const result = pick(["conformance/matrix/button.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks).toEqual(["conformance"]);
-    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance"], args: "--matrix --check" }]);
+    expect(result.checks).toEqual(["matrix:check"]);
+    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check"] }]);
   });
 });
 

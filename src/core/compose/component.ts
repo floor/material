@@ -180,10 +180,13 @@ export const createBase = <T extends BaseConfig & object = BaseConfig & object>(
 
 // Allocate gesture handlers only for interactive elements on touch devices.
 const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElementOptions): (() => void) => {
+  let swiped = false;
+
   /**
    * Handles the start of a touch interaction.
    */
   const handleTouchStart = (event: Event): void => {
+    swiped = false;
     base.updateTouchState(event, "start");
     element.classList.add(`${base.getClass("touch-active")}`);
 
@@ -222,11 +225,12 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElem
     const deltaX = normalized.clientX - base.touchState.startPosition.x;
     const deltaY = normalized.clientY - base.touchState.startPosition.y;
 
-    // Detect and emit swipe gestures
+    // A listener can dispatch another move before this handler returns.
     if (
-      Math.abs(deltaX) > TOUCH_CONFIG.SWIPE_THRESHOLD &&
+      !swiped && Math.abs(deltaX) > TOUCH_CONFIG.SWIPE_THRESHOLD &&
       "emit" in base && typeof base.emit === "function"
     ) {
+      swiped = true;
       base.emit("swipe", {
         direction: deltaX > 0 ? "right" : "left",
         deltaX,
