@@ -78,7 +78,7 @@ export const GROUPS: readonly Group[] = [
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check"] },
-  { group: "conformance-matrix", browsers: "chromium webkit", checks: ["conformance", "references:check"], args: "--matrix --check" },
+  { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["conformance", "references:check"], args: "--matrix --check" },
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },

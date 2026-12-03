@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import pin from "../../conformance/reference.json";
@@ -8,18 +9,18 @@ import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
-import type { CaseResult, PartResult } from "./measure";
+import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
-type Engine = typeof engines[number];
 type MaterialValue = {
   value: string;
-  engines: Record<Engine, string> | null;
+  engines: Partial<Record<Engine, string>> | null;
   resolved?: ReferenceDetails;
-  resolvedEngines?: Record<Engine, ResolvedColours>;
+  resolvedEngines?: Partial<Record<Engine, ResolvedColours>>;
 };
+type MatrixOptions = { engines?: Engine[]; out?: string };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
 const kotlin = "compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3";
 
@@ -47,7 +48,7 @@ function cssValue(value: string): string {
     .replace(/^(-?[\d.]+)px$/, (_, magnitude: string) => `${Math.round(Number(magnitude) * 100) / 100}px`);
 }
 
-function comparable(value: string): string {
+export function comparable(value: string): string {
   const color = colorValue(value);
   if (color) return color;
   const length = /^(-?[\d.]+)\s*(?:px|dp|sp)(?: all corners| corner size)?$/.exec(value);
@@ -81,13 +82,16 @@ function resolveColourReference<T extends SpecReference | ComposeReference>(refe
   };
 }
 
-function compareColour(probe: { part: string; style: string; backgroundUnder?: string }, rows: [CaseResult, CaseResult], id: string) {
-  const [left, right] = rows;
-  const palettes = left.themes?.palettes;
-  if (!palettes || JSON.stringify(palettes) !== JSON.stringify(right.themes?.palettes)) {
+function compareColour(
+  probe: { part: string; style: string; backgroundUnder?: string },
+  rows: { engine: Engine; result: CaseResult }[],
+  id: string,
+) {
+  const palettes = rows[0]!.result.themes?.palettes;
+  if (!palettes || rows.slice(1).some(({ result }) => JSON.stringify(palettes) !== JSON.stringify(result.themes?.palettes))) {
     throw new Error(`${id}: three-theme palettes are missing or differ between engines`);
   }
-  const readings = rows.map(row => {
+  const readings = rows.map(({ result: row }) => {
     const read = (theme: typeof colourThemes[number]) => {
       const style = row.themes?.[theme][probe.part]?.style;
       if (probe.style === "outlineColor" && style?.outlineStyle === "none") return "rgba(0, 0, 0, 0)";
@@ -103,14 +107,15 @@ function compareColour(probe: { part: string; style: string; backgroundUnder?: s
     return { light: read("light"), dark: read("dark"), seed: read("seed") };
   });
   const { role, transparent, resolved } = readColourRoles(readings, palettes);
-  const [chromium, webkit] = resolved as [ResolvedColours, ResolvedColours];
+  const primary = resolved[0]!;
   const comparison = role ?? (transparent ? "transparent" : null);
   const material: MaterialValue = {
-    value: comparison ?? chromium.light,
-    engines: chromium.light === webkit.light ? null : { chromium: chromium.light, webkit: webkit.light },
-    resolved: chromium,
-    ...(colourThemes.some(theme => chromium[theme] !== webkit[theme]) ? {
-      resolvedEngines: { chromium, webkit },
+    value: comparison ?? primary.light,
+    engines: resolved.every(reading => reading.light === primary.light)
+      ? null : Object.fromEntries(rows.map(({ engine }, index) => [engine, resolved[index]!.light])),
+    resolved: primary,
+    ...(resolved.some(reading => colourThemes.some(theme => primary[theme] !== reading[theme])) ? {
+      resolvedEngines: Object.fromEntries(rows.map(({ engine }, index) => [engine, resolved[index]!])),
     } : {}),
   };
   const status = (reference: string | null): Status =>
@@ -229,6 +234,7 @@ export async function readFixture(entry: string, ids: string[], engine: Engine, 
   const command = [process.execPath, join(import.meta.dir, `${entry}.ts`), `--cases=${JSON.stringify(ids)}`];
   if (ids.length === 1 && ids[0] === "behavior") command.push("--matrix-behavior");
   if (engine === "webkit") command.push("--webkit");
+  if (engine === "firefox") command.push("--firefox");
   if (themeCases.length) command.push(`--theme-cases=${JSON.stringify(themeCases)}`);
   if (metricCases.length) command.push(`--metric-cases=${JSON.stringify(metricCases)}`);
   const temporary = mkdtempSync(join(tmpdir(), "material-conformance-"));
@@ -277,8 +283,12 @@ async function measuredBuildHash(): Promise<string> {
   return hash;
 }
 
-export async function generateMatrix(entries: ReadonlyMap<string, string>, check: boolean): Promise<void> {
+export async function generateMatrix(entries: ReadonlyMap<string, string>, check: boolean, options: MatrixOptions = {}): Promise<void> {
   const started = performance.now();
+  const activeEngines = options.engines ?? engines;
+  if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
+    throw new Error("The matrix needs at least one engine with no duplicates");
+  }
   const builtSourceHash = await measuredBuildHash();
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
@@ -389,10 +399,12 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     const themeCases = [...new Set([
       ...binding.rows.filter(row => colourProbe(row) || outlineColourProbe(row)).map(row => row.case), ...metricCases,
     ])];
-    const chromium = await readFixture(entry, regular, "chromium", themeCases, metricCases);
-    const webkit = await readFixture(entry, regular, "webkit", themeCases, metricCases);
+    const readings: { engine: Engine; measurements: Map<string, CaseResult> }[] = [];
+    for (const engine of activeEngines) {
+      readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases) });
+    }
     if (cases.includes("behavior")) {
-      for (const [engine, measurements] of [["chromium", chromium], ["webkit", webkit]] as const) {
+      for (const { engine, measurements } of readings) {
         const extra = await readFixture(entry, ["behavior"], engine);
         measurements.set("behavior", extra.get("behavior")!);
       }
@@ -412,20 +424,22 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const role = roles.get(normalized);
         return role ? `${role} ${normalized}` : normalized;
       };
-      const left = chromium.get(row.case)!;
-      const right = webkit.get(row.case)!;
-      if (left.state !== right.state || left.density !== right.density) throw new Error(`${id}: fixture metadata differs by engine`);
+      const rowReadings = readings.map(({ engine, measurements }) => ({ engine, measurements, result: measurements.get(row.case)! }));
+      const primary = rowReadings[0]!.result;
+      if (rowReadings.some(({ result }) => result.state !== primary.state || result.density !== primary.density)) {
+        throw new Error(`${id}: fixture metadata differs by engine`);
+      }
       const segments = id.split("/");
       const hasFixtureState = segments.length === 4 && !/^(?:xs|s|m|l|xl)$/.test(segments[3]!);
       const metadata = {
         id, property: row.property, aspect: row.aspect,
         variant: row.variant ?? (hasFixtureState ? segments[2] : undefined),
-        state: hasFixtureState ? segments[3]! : left.state, density: left.density,
+        state: hasFixtureState ? segments[3]! : primary.state, density: primary.density,
       };
       const reason = overrides[id]?.reason ?? "";
       const probe = colourProbe(row);
       if (probe) {
-        const result = compareColour(probe, [left, right], id);
+        const result = compareColour(probe, rowReadings, id);
         component.properties.push({
           ...metadata, spec: resolveColourReference(spec, result.palettes), compose: resolveColourReference(compose, result.palettes),
           material: result.material, status: { spec: result.status(spec.value), compose: result.status(compose.value) },
@@ -434,14 +448,15 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         continue;
       }
       const outline = outlineColourProbe(row);
-      const measuredOutline = outline && [left, right].some(result => getPart(result, outline.part, id).style.outlineStyle !== "none")
-        ? compareColour(outline, [left, right], id) : undefined;
+      const measuredOutline = outline && rowReadings.some(({ result }) => getPart(result, outline.part, id).style.outlineStyle !== "none")
+        ? compareColour(outline, rowReadings, id) : undefined;
       const outlineRole = (engine: Engine, value: string) => measuredOutline
         ? measuredOutline.material.engines?.[engine] ?? measuredOutline.material.value : forRole(value);
-      const values = {
-        chromium: readProbe(chromium, left, row.probe, id, value => outlineRole("chromium", value)),
-        webkit: readProbe(webkit, right, row.probe, id, value => outlineRole("webkit", value)),
-      };
+      const values = rowReadings.map(({ engine, measurements, result }) =>
+        [engine, readProbe(measurements, result, row.probe, id, value => outlineRole(engine, value))] as const,
+      );
+      const primaryValue = values[0]![1];
+      const engineValues = values.every(([, value]) => value === primaryValue) ? null : Object.fromEntries(values);
       const status = (reference: string | null, fromPublishedSpecs = false): Status => {
         if (reference === null) return "no-value";
         const comparison = fromPublishedSpecs
@@ -450,7 +465,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           : reference;
         const target = comparable(comparison);
         if (reference === "Full rail width") {
-          return [left, right].every(result => {
+          return rowReadings.every(({ result }) => {
             const item = getPart(result, row.probe.part, id).rect;
             const rail = getPart(result, "container", id).rect;
             return Math.abs(item.x - rail.x) < 0.01 && Math.abs(item.width - rail.width) < 0.01;
@@ -472,11 +487,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }
           return comparable(value) === target;
         };
-        return engines.every(engine => agrees(values[engine])) ? "match" : "drift";
+        return values.every(([, value]) => agrees(value)) ? "match" : "drift";
       };
       const metric = metricProbe(row);
       if (metric) {
-        const result = measureMetric(metric, [left, right], values.chromium, id);
+        const result = measureMetric(metric, [primary, ...rowReadings.slice(1).map(({ result }) => result)], primaryValue, id);
         // A weight probe compares the property itself, even when several type
         // roles share the same metrics.
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
@@ -488,7 +503,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
             return status(details.radius, fromSpec);
           }
           if (result.role !== reference.value) return "drift";
-          if ("elevation" in details) return elevationRole(values.chromium) === result.role && elevationRole(values.webkit) === result.role ? "match" : "drift";
+          if ("elevation" in details) return values.every(([, value]) => elevationRole(value) === result.role) ? "match" : "drift";
           if ("radius" in details) {
             if (result.role === "CornerFull" && details.radius === "circle (CornerFull)") return "match";
             return status(details.radius, fromSpec);
@@ -506,8 +521,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         component.properties.push({
           ...metadata, spec, compose,
           material: {
-            value: weightOnly ? values.chromium : result.role ?? values.chromium,
-            engines: values.chromium === values.webkit ? null : values,
+            value: weightOnly ? primaryValue : result.role ?? primaryValue,
+            engines: engineValues,
             resolved: result.resolved,
           },
           status: { spec: metricStatus(spec, true), compose: metricStatus(compose, false) },
@@ -519,7 +534,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         ...metadata,
         spec, compose,
         material: {
-          value: values.chromium, engines: values.chromium === values.webkit ? null : values,
+          value: primaryValue, engines: engineValues,
           ...(measuredOutline && {
             resolved: measuredOutline.material.resolved,
             resolvedEngines: measuredOutline.material.resolvedEngines,
@@ -559,15 +574,17 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       },
     },
     method: {
-      browsers: engines, engines: { chromium: versionOf("chromium"), webkit: versionOf("webkit") },
-      note: "Both engines measure every value. Separate engine values appear where they differ.",
+      browsers: activeEngines, engines: Object.fromEntries(activeEngines.map(engine => [engine, versionOf(engine)])),
+      note: activeEngines.length === 2
+        ? "Both engines measure every value. Separate engine values appear where they differ."
+        : "The listed engines measure every value. Separate engine values appear where they differ.",
 
     },
     components: measuredComponents,
   };
-  const destination = join(root, "conformance", "matrix.json");
+  const destination = resolve(root, options.out ?? "conformance/matrix.json");
   const json = JSON.stringify(matrix, null, 2) + "\n";
-  if (check) {
+  if (check && options.out === undefined) {
     if (await Bun.file(destination).text() !== json) {
       const actual = join(root, "analysis", "conformance-matrix-actual.json");
       await Bun.write(actual, json);
@@ -575,6 +592,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       throw new Error(`The regenerated conformance matrix differs from the committed copy (diff exit ${diff.exitCode})`);
     }
   } else {
+    await mkdir(dirname(destination), { recursive: true });
     await Bun.write(destination, json);
   }
   console.log(`Conformance matrix: ${ids.size} rows across ${sorted.length} pages in ${Math.round((performance.now() - started) / 1000)}s`);

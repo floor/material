@@ -1,5 +1,8 @@
 // test/build/ci-commands.test.ts
 import { describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { GROUPS } from "../../scripts/ci-checks";
 
 // What CI runs across its events. The jobs can be split, merged or reordered
@@ -23,6 +26,7 @@ const COMMANDS = [
   "comparators:check",
   "ssr-worker:check",
   // The nightly conformance step.
+  "conformance-firefox:check",
   "conformance-rtl:check",
   // the browser checks
   "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
@@ -43,10 +47,15 @@ const COMMANDS = [
   "matrix:determinism",
 ];
 
-interface Step { name?: string; run?: string; if?: string; with?: { name?: string }; "continue-on-error"?: unknown; "timeout-minutes"?: unknown }
+interface Step {
+  id?: string; name?: string; run?: string; if?: string; env?: Record<string, string>;
+  with?: { name?: string; path?: string; "if-no-files-found"?: string };
+  "continue-on-error"?: unknown; "timeout-minutes"?: unknown;
+}
 interface Job {
   needs?: string | string[];
   if?: string;
+  "timeout-minutes"?: string | number;
   "continue-on-error"?: unknown;
   outputs?: Record<string, string>;
   steps: Step[];
@@ -63,7 +72,8 @@ const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) a
 const manifest = await Bun.file("package.json").json() as { scripts: Record<string, string>; peerDependencies: Record<string, string> };
 const { scripts, peerDependencies: peers } = manifest;
 
-// The commands of one step: `bun test`, `bun run <script>`, and the scripts of a
+// The commands of one step: `bun test`, `bun run <script>` (direct or through
+// the browser runner), and the scripts of a
 // `for script in …` loop. A list written out counts once per step (the static step
 // loops over it twice, to run and then to report). A list that comes from the
 // matrix counts once per group it appears in, so a command in two groups, or twice
@@ -74,7 +84,7 @@ const commandsOf = (job: Job, step: Step): string[] => {
   const fromMatrix = new Set<string>();
   for (const line of (step.run ?? "").split("\n").map(text => text.trim())) {
     if (line === "bun test") written.add(line);
-    const single = /^bun run ([\w:-]+)$/.exec(line);
+    const single = /^(?:bun|"\$\{runner\[@\]\}") run ([\w:-]+)$/.exec(line);
     if (single) written.add(single[1]);
     const loop = /^for script in (.+); do$/.exec(line);
     if (!loop) continue;
@@ -93,7 +103,64 @@ const commandsOf = (job: Job, step: Step): string[] => {
 
 const ran = Object.values(workflow.jobs).flatMap(job => job.steps.flatMap(step => commandsOf(job, step)));
 
+const firefoxArtifact = "analysis/conformance-firefox.json";
+
+async function runFirefoxCollector(outcome: string, payload?: string, container = true) {
+  const root = await mkdtemp(join(tmpdir(), "ci-firefox-"));
+  try {
+    const checkout = container ? join(root, "staged") : root;
+    await mkdir(join(checkout, "analysis"), { recursive: true });
+    if (payload !== undefined) await Bun.write(join(checkout, firefoxArtifact), payload);
+    const step = workflow.jobs.browser.steps.find(step => step.name === "Collect Firefox twin artifact")!;
+    const child = Bun.spawn(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", step.run!], {
+      cwd: root, env: { ...process.env, BROWSER_CHECKOUT: container ? checkout : "", FIREFOX_OUTCOME: outcome },
+      stdout: "pipe", stderr: "pipe",
+    });
+    const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    const collected = Bun.file(join(root, firefoxArtifact));
+    return { code, output: stdout + stderr, artifact: await collected.exists() ? await collected.text() : null };
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
 describe("CI (.github/workflows/ci.yml)", () => {
+  test("fails the browser job when the nightly Firefox run is missing", async () => {
+    expect(await runFirefoxCollector("skipped")).toEqual({
+      code: 1, output: expect.stringContaining("Firefox twin did not run"), artifact: null,
+    });
+  });
+
+  test("requires the Firefox file even after the measurement command succeeds", async () => {
+    expect(await runFirefoxCollector("success")).toEqual({
+      code: 1, output: expect.stringContaining("Firefox twin did not write"), artifact: null,
+    });
+  });
+
+  test("keeps the Firefox evidence from the runner, including a failed comparison", async () => {
+    const payload = '{"method":{"browsers":["firefox"]}}\n';
+    expect(await runFirefoxCollector("success", payload, false)).toMatchObject({ code: 0, artifact: payload });
+    expect(await runFirefoxCollector("failure", payload)).toMatchObject({ code: 0, artifact: payload });
+  });
+
+  test("requires the nightly Firefox artifact and leaves time to collect it", () => {
+    const browser = workflow.jobs.browser;
+    const check = browser.steps.find(step => step.name === "Conformance Firefox twin (nightly)")!;
+    const collect = browser.steps.find(step => step.name === "Collect Firefox twin artifact")!;
+    const upload = browser.steps.find(step => step.name === "Firefox twin artifact")!;
+    const determinism = browser.steps.find(step => step.name === "Conformance matrix determinism (nightly)")!;
+    const cap = /^\$\{\{ matrix\.group == 'conformance-matrix' && github\.event_name == 'schedule' && (\d+) \|\| 25 \}\}$/.exec(String(browser["timeout-minutes"]));
+    expect(Number(cap?.[1])).toBeGreaterThanOrEqual(Number(check["timeout-minutes"]) + Number(determinism["timeout-minutes"]) + 20);
+    expect(check.id).toBe("firefox_twin");
+    expect(collect.env?.FIREFOX_OUTCOME).toBe("${{ steps.firefox_twin.outcome }}");
+    expect(collect.if).toBe(check.if);
+    expect(upload.if).toBe(check.if);
+    expect(upload.with?.path).toBe(firefoxArtifact);
+    expect(upload.with?.["if-no-files-found"]).toBe("error");
+    expect(browser.steps.indexOf(upload)).toBeGreaterThan(browser.steps.indexOf(collect));
+    expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
+  });
+
   test("runs every command of the list, each once", () => {
     expect([...ran].sort()).toEqual([...COMMANDS].sort());
   });
@@ -125,6 +192,15 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // The main tree proof gates the three entry points to full CI.
   const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
+    const browser = workflow.jobs.browser;
+    const nightlySteps = ["conformance-firefox:check"].map(command =>
+      browser.steps.find(step => commandsOf(browser, step).includes(command)),
+    );
+    for (const step of nightlySteps) {
+      expect(step?.if).toBe("always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+      expect(step?.["timeout-minutes"]).toBe(24);
+      expect(step?.["continue-on-error"]).toBeUndefined();
+    }
     const nightlyRtl = workflow.jobs.browser.steps.find(step => step.run === "bun run conformance-rtl:check");
     expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
     expect(nightlyRtl?.["timeout-minutes"]).toBe(24);
@@ -147,7 +223,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
-      const steps = job.steps.filter(step => step !== nightlyRtl && commandsOf(job, step).length);
+      const steps = job.steps.filter(step => !nightlySteps.includes(step) && step !== nightlyRtl && commandsOf(job, step).length);
       if (!steps.length) continue;
       const filtered = name in filters && job.if === filters[name] ||
         ["static", "tests", "build"].includes(name) && job.if === fullCi;
