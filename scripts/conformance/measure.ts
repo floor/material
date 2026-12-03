@@ -76,10 +76,14 @@ export type Part = {
   document?: boolean;
   /** Read the element's own `::before` or `::after`, where state layers live. */
   pseudo?: "::before" | "::after" | "::placeholder" | "::backdrop";
+  /** Use the pseudo-element's computed size when it is centred on its host. */
+  centeredPseudoBox?: boolean;
   /** Include occupied, near-opaque regions of the canvas bitmap in CSS pixels. */
   bitmap?: boolean;
   /** Measure the pointer hit height centred on this part. */
   centredHitHeight?: boolean;
+  /** Measure the pointer hit width centred on this part. */
+  centredHitWidth?: boolean;
 };
 
 export type State = "rest" | "hover" | "focus" | "pressed" | "disabled" | "dragged";
@@ -485,6 +489,18 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             }
             return { width, height, colours: paint };
           }
+          function centredHitSize(element: Element, rect: DOMRect, vertical: boolean): string {
+            const x = rect.x + rect.width / 2;
+            const y = rect.y + rect.height / 2;
+            const hitAt = (offset: number) =>
+              document.elementFromPoint(vertical ? x : x + offset, vertical ? y + offset : y);
+            const halves = [-1, 1].map(direction => {
+              let pixels = 0;
+              while (element.contains(hitAt(direction * (pixels + 0.5)))) pixels += 1;
+              return pixels;
+            });
+            return `${2 * Math.min(...halves)}px`;
+          }
           for (const part of parts) {
             const element = resolve(part.selector, part.document);
             if (!element) {
@@ -499,21 +515,23 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             for (const property of properties) {
               style[property] = computed.getPropertyValue(property) || computed[property as keyof CSSStyleDeclaration]?.toString() || "";
             }
-            if (part.centredHitHeight) {
-              const x = rect.x + rect.width / 2;
-              const y = rect.y + rect.height / 2;
-              const halves = [-1, 1].map(direction => {
-                let pixels = 0;
-                while (element.contains(document.elementFromPoint(x, y + direction * (pixels + 0.5)))) {
-                  pixels += 1;
-                }
-                return pixels;
-              });
-              style.centredHitHeight = `${2 * Math.min(...halves)}px`;
-            }
+            if (part.centredHitHeight) style.centredHitHeight = centredHitSize(element, rect, true);
+            if (part.centredHitWidth) style.centredHitWidth = centredHitSize(element, rect, false);
             const isIndefinite = excludeIndefinite && !!element.closest(".mtrl-loading-indicator:not(.mtrl-loading-indicator--determinate)");
             const bitmap = !isIndefinite && part.bitmap && element instanceof HTMLCanvasElement ? readBitmap(element, rect) : undefined;
-            result[part.name] = { rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, style, bitmap };
+            const box = { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+            if (part.centeredPseudoBox) {
+              const width = Number.parseFloat(computed.width);
+              const height = Number.parseFloat(computed.height);
+              if (!part.pseudo || !Number.isFinite(width) || !Number.isFinite(height)) {
+                throw new Error(`${part.name}: missing centred pseudo-element size`);
+              }
+              box.x += (box.width - width) / 2;
+              box.y += (box.height - height) / 2;
+              box.width = width;
+              box.height = height;
+            }
+            result[part.name] = { rect: box, style, bitmap };
           }
           return result;
         },

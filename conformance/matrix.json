@@ -1,8 +1,10 @@
 {
   "schema": 1,
   "material": "3.17.0-next.8",
-  "commit": "89890eafab85da3b94d42d65d222fcbd73d78805",
-  "measured": "2026-11-27",
+  "commit": "39f217a426c2f2c589e6b9e97eecc9e441bf8171",
+  "measured": "2026-12-02",
+  "sourceHash": "d11e004b8c0724d8b18767b08f2eb80ab49110ce1846deb634d9ffc19d4bd907",
+  "measurementHash": "31915469c0a09d9e93be814c399be67156c017a0e26d7e467498f66d1a845e16",
   "references": {
     "spec": {
       "name": "Material 3 specification",
@@ -750,8 +752,8 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/toolbars/specs",
+            "section": "Bottom app bar (baseline) · Measurements",
             "read": "2026-11-26"
           },
           "compose": {
@@ -769,7 +771,7 @@
             "spec": "no-value",
             "compose": "drift"
           },
-          "note": "Compose applies 4 dp end padding when there is no FAB.",
+          "note": "Compose applies 4 dp end padding when there is no FAB. The diagram states 16 dp beside the FAB and nothing for the no-FAB end; the measured 16 px is the target edge.",
           "issue": null
         }
       ]
@@ -972,8 +974,8 @@
           "spec": {
             "value": "56dp",
             "url": "https://m3.material.io/components/bottom-sheets/specs",
-            "section": "Bottom sheets, window width above 640dp: start/end margin",
-            "read": "2026-11-26"
+            "section": "Measurements",
+            "read": "2026-11-30"
           },
           "compose": {
             "value": "56dp",
@@ -1034,8 +1036,8 @@
           "spec": {
             "value": "56dp",
             "url": "https://m3.material.io/components/bottom-sheets/specs",
-            "section": "Bottom sheets, window width above 640dp: start/end margin",
-            "read": "2026-11-26"
+            "section": "Measurements",
+            "read": "2026-11-30"
           },
           "compose": {
             "value": "56dp",
@@ -1069,11 +1071,11 @@
             "read": "2026-11-26"
           },
           "compose": {
-            "value": "0dp",
-            "file": "BottomSheet.kt",
-            "symbol": "Expanded anchor",
-            "line": 306,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheet.kt#L306"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
             "value": "0px",
@@ -1081,9 +1083,9 @@
           },
           "status": {
             "spec": "drift",
-            "compose": "match"
+            "compose": "no-value"
           },
-          "note": "The measured fixture fills the available window. The website uses 72 dp in compact windows and 56 dp above 640 dp. The reference choice is pending.",
+          "note": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
           "issue": null
         },
         {
@@ -1100,11 +1102,11 @@
             "read": "2026-11-26"
           },
           "compose": {
-            "value": "0dp",
-            "file": "BottomSheetScaffold.kt",
-            "symbol": "Expanded anchor",
-            "line": 342,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/BottomSheetScaffold.kt#L342"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
             "value": "0px",
@@ -1112,9 +1114,9 @@
           },
           "status": {
             "spec": "drift",
-            "compose": "match"
+            "compose": "no-value"
           },
-          "note": "The measured fixture fills the available window. The website uses 72 dp in compact windows and 56 dp above 640 dp. The reference choice is pending.",
+          "note": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
           "issue": null
         }
       ]
@@ -2628,7 +2630,7 @@
           "density": 0,
           "spec": {
             "value": "CornerExtraLarge",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2668,7 +2670,7 @@
           "density": 0,
           "spec": {
             "value": "CornerLarge",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2708,7 +2710,7 @@
           "density": 0,
           "spec": {
             "value": "CornerMedium",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2748,7 +2750,7 @@
           "density": 0,
           "spec": {
             "value": "CornerExtraLarge",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -2788,7 +2790,7 @@
           "density": 0,
           "spec": {
             "value": "CornerMedium",
-            "url": "https://m3.material.io/components/common-buttons/specs",
+            "url": "https://m3.material.io/components/buttons/specs",
             "section": "Button corner radius",
             "read": "2026-11-26",
             "resolved": {
@@ -3361,7 +3363,7 @@
           "density": 0,
           "spec": {
             "value": "2dp",
-            "url": "https://m3.material.io/m3/pages/button-groups/specs",
+            "url": "https://m3.material.io/components/button-groups/specs",
             "section": "Measurements",
             "read": "2026-11-26"
           },
@@ -3422,9 +3424,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "Present",
+            "value": null,
             "url": "https://m3.material.io/components/button-groups/specs",
-            "section": "Measurements",
+            "section": "Configurations",
             "read": "2026-11-26"
           },
           "compose": {
@@ -3439,7 +3441,7 @@
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "no-value",
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
@@ -3453,9 +3455,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "Present",
+            "value": null,
             "url": "https://m3.material.io/components/button-groups/specs",
-            "section": "Measurements",
+            "section": "Configurations",
             "read": "2026-11-26"
           },
           "compose": {
@@ -3470,7 +3472,7 @@
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "no-value",
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
@@ -3484,9 +3486,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "Present",
+            "value": null,
             "url": "https://m3.material.io/components/button-groups/specs",
-            "section": "Measurements",
+            "section": "Configurations",
             "read": "2026-11-26"
           },
           "compose": {
@@ -3501,7 +3503,7 @@
             "engines": null
           },
           "status": {
-            "spec": "drift",
+            "spec": "no-value",
             "compose": "drift"
           },
           "note": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
@@ -4132,6 +4134,83 @@
           "issue": null
         },
         {
+          "id": "card/outline-colour/outlined",
+          "property": "Outline colour",
+          "aspect": "colour",
+          "variant": "outlined",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "OutlineVariant",
+            "url": "https://m3.material.io/components/cards/specs",
+            "section": "Outlined card color",
+            "read": "2026-12-01",
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "compose": {
+            "value": "OutlineVariant",
+            "file": "OutlinedCardTokens.kt",
+            "symbol": "OutlineColor",
+            "line": 64,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L64",
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "material": {
+            "value": "OutlineVariant",
+            "engines": null,
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "card/outline-width/outlined",
+          "property": "Outline width",
+          "aspect": "size",
+          "variant": "outlined",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "1dp",
+            "url": "https://m3.material.io/components/cards/specs",
+            "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "1.0dp",
+            "file": "OutlinedCardTokens.kt",
+            "symbol": "OutlineWidth",
+            "line": 67,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L67"
+          },
+          "material": {
+            "value": "1px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page's Tokens & specs table gives a 1 dp outline. Card.kt:627 uses the pinned OutlineWidth token for the border stroke.",
+          "issue": null
+        },
+        {
           "id": "card/state-layer-opacity/elevated/dragged",
           "property": "Dragged state layer opacity",
           "aspect": "colour",
@@ -4431,9 +4510,9 @@
           "density": -1,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
-            "read": "2026-11-26"
+            "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+            "section": "Density",
+            "read": "2026-11-30"
           },
           "compose": {
             "value": null,
@@ -4450,7 +4529,7 @@
             "spec": "no-value",
             "compose": "no-value"
           },
-          "note": "The references give no density-specific carousel height.",
+          "note": "The rule reduces overall height by 4 dp per step; the carousel page states no base height.",
           "issue": null
         },
         {
@@ -4863,6 +4942,39 @@
       "name": "Checkbox",
       "properties": [
         {
+          "id": "checkbox/box-corner/default",
+          "property": "Box corner radius",
+          "aspect": "shape",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "2dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "2dp",
+            "file": "CheckboxTokens.kt",
+            "symbol": "ContainerShape",
+            "line": 26,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L26"
+          },
+          "material": {
+            "value": "2px",
+            "engines": null,
+            "resolved": {
+              "radius": "2px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The explicit rounded-corner token declares 2 dp. The pinned runtime also uses RadiusSize at Checkbox.kt:1003–1004. The measured value could not be assigned a unique role.",
+          "issue": null
+        },
+        {
           "id": "checkbox/box-height/default",
           "property": "Box height",
           "aspect": "size",
@@ -4975,8 +5087,8 @@
           "density": -1,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
             "read": "2026-11-26"
           },
           "compose": {
@@ -4994,7 +5106,7 @@
             "spec": "no-value",
             "compose": "no-value"
           },
-          "note": "The references give no density-specific checkbox box size.",
+          "note": "The measurements show the baseline 18 dp box; no density -1 box value is stated, and the general density guidance does not establish that the box stays 18 dp.",
           "issue": null
         },
         {
@@ -5032,6 +5144,126 @@
           },
           "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
           "issue": null
+        },
+        {
+          "id": "checkbox/hit-target-height/default",
+          "property": "Centred pointer target height",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+          "issue": null
+        },
+        {
+          "id": "checkbox/hit-target-width/default",
+          "property": "Centred pointer target width",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+          "issue": null
+        },
+        {
+          "id": "checkbox/icon-size/selected",
+          "property": "Checkmark glyph box width",
+          "aspect": "size",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "CheckboxTokens.kt",
+            "symbol": "IconSize",
+            "line": 33,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L33"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "checkbox/state-layer-size/selected",
+          "property": "State layer diameter",
+          "aspect": "size",
+          "state": "hover",
+          "density": 0,
+          "spec": {
+            "value": "40dp",
+            "url": "https://m3.material.io/components/checkbox/specs",
+            "section": "Measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "40.0dp",
+            "file": "CheckboxTokens.kt",
+            "symbol": "StateLayerSize",
+            "line": 109,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L109"
+          },
+          "material": {
+            "value": "40px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The painted state layer has the diameter named in the measurements table. Checkbox.kt:492 passes half the pinned diameter as the ripple radius.",
+          "issue": null
         }
       ]
     },
@@ -5039,6 +5271,77 @@
       "id": "chips",
       "name": "Chips",
       "properties": [
+        {
+          "id": "chips/avatar-corner/input",
+          "property": "Avatar corner radius",
+          "aspect": "shape",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Input chip measurements",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "12dp"
+            }
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "InputChipTokens.kt",
+            "symbol": "AvatarShape",
+            "line": 99,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L99",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "12px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page gives a 12dp avatar radius. The pinned CornerFull token is circular and the pinned AvatarSize is 24dp.",
+          "issue": null
+        },
+        {
+          "id": "chips/avatar-size/input",
+          "property": "Avatar size",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Input chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24.0dp",
+            "file": "InputChipTokens.kt",
+            "symbol": "AvatarSize",
+            "line": 102,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L102"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
         {
           "id": "chips/container-corner/assist",
           "property": "Container corner radius",
@@ -5324,6 +5627,99 @@
           "issue": null
         },
         {
+          "id": "chips/element-gap/assist",
+          "property": "Leading icon to label gap",
+          "aspect": "spacing",
+          "variant": "assist",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Assist chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "HorizontalSpacing",
+            "line": 1956,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1956"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "HorizontalSpacing sets the gap from the leading icon to the label.",
+          "issue": null
+        },
+        {
+          "id": "chips/element-gap/filter-with-icons",
+          "property": "Leading icon to label gap",
+          "aspect": "spacing",
+          "variant": "filter",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Filter chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "4dp",
+            "file": "Chip.kt",
+            "symbol": "CompactHorizontalSpacing",
+            "line": 2238,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2238"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "drift"
+          },
+          "note": "The pinned FilterChipDefaults.horizontalArrangement uses CompactHorizontalSpacing when both icons are present.",
+          "issue": null
+        },
+        {
+          "id": "chips/element-gap/suggestion",
+          "property": "Leading icon to label gap",
+          "aspect": "spacing",
+          "variant": "suggestion",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Suggestion chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "HorizontalSpacing",
+            "line": 2918,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2918"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "HorizontalSpacing sets the gap from the leading icon to the label.",
+          "issue": null
+        },
+        {
           "id": "chips/icon-size/assist",
           "property": "Leading icon size",
           "aspect": "size",
@@ -5352,6 +5748,347 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "chips/icon-size/filter",
+          "property": "Leading icon glyph width",
+          "aspect": "size",
+          "variant": "filter",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Filter chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "ChipsTokens.kt",
+            "symbol": "LeadingIconSize",
+            "line": 54,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "chips/icon-size/input",
+          "property": "Leading icon glyph width",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Input chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "ChipsTokens.kt",
+            "symbol": "LeadingIconSize",
+            "line": 54,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "chips/icon-size/suggestion",
+          "property": "Leading icon glyph width",
+          "aspect": "size",
+          "variant": "suggestion",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Suggestion chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "ChipsTokens.kt",
+            "symbol": "LeadingIconSize",
+            "line": 54,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-icon-glyph-size/assist",
+          "property": "Leading icon glyph width",
+          "aspect": "size",
+          "variant": "assist",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Assist chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "ChipsTokens.kt",
+            "symbol": "LeadingIconSize",
+            "line": 54,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding-avatar/input",
+          "property": "Leading padding with an avatar",
+          "aspect": "spacing",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "4dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Input chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "4dp",
+            "file": "Chip.kt",
+            "symbol": "start",
+            "line": 2683,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2683"
+          },
+          "material": {
+            "value": "4px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned contentPadding selects the 4dp start inset when the chip has an avatar.",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding-with-icon/assist",
+          "property": "Leading padding with an icon",
+          "aspect": "spacing",
+          "variant": "assist",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Assist chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "ContentPadding",
+            "line": 1962,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1962"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding-with-icon/filter",
+          "property": "Leading padding with an icon",
+          "aspect": "spacing",
+          "variant": "filter",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Filter chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "ContentPadding",
+            "line": 2269,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2269"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding-with-icon/suggestion",
+          "property": "Leading padding with an icon",
+          "aspect": "spacing",
+          "variant": "suggestion",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Suggestion chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "ContentPadding",
+            "line": 2915,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding/assist",
+          "property": "Leading padding without an icon",
+          "aspect": "spacing",
+          "variant": "assist",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Assist chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "ContentPadding",
+            "line": 1962,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1962"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "drift"
+          },
+          "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding/filter",
+          "property": "Leading padding without an icon",
+          "aspect": "spacing",
+          "variant": "filter",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Filter chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "ContentPadding",
+            "line": 2269,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2269"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "drift"
+          },
+          "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+          "issue": null
+        },
+        {
+          "id": "chips/leading-padding/suggestion",
+          "property": "Leading padding without an icon",
+          "aspect": "spacing",
+          "variant": "suggestion",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Suggestion chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Chip.kt",
+            "symbol": "ContentPadding",
+            "line": 2915,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "drift"
+          },
+          "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
           "issue": null
         },
         {
@@ -5392,6 +6129,37 @@
               "dark": "#4A4458",
               "seed": "#CFE9D9"
             }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "chips/trailing-icon-size/input",
+          "property": "Trailing icon glyph width",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "18dp",
+            "url": "https://m3.material.io/components/chips/specs",
+            "section": "Input chip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "18.0dp",
+            "file": "ChipsTokens.kt",
+            "symbol": "TrailingIconSize",
+            "line": 82,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L82"
+          },
+          "material": {
+            "value": "18px",
+            "engines": null
           },
           "status": {
             "spec": "match",
@@ -5619,6 +6387,37 @@
       "name": "Dialog",
       "properties": [
         {
+          "id": "dialog/body-actions-spacing/basic",
+          "property": "Body to actions spacing",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "AlertDialog.kt",
+            "symbol": "textPaddingValue",
+            "line": 232,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L232-L233"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned default padding below the body is 24dp. Its precision-pointer variant uses 16dp.",
+          "issue": null
+        },
+        {
           "id": "dialog/body-tracking/basic",
           "property": "Body letter spacing",
           "aspect": "typography",
@@ -5665,6 +6464,37 @@
             "compose": "drift"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "dialog/button-spacing/basic",
+          "property": "Horizontal button spacing",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "AlertDialog.kt",
+            "symbol": "ButtonsMainAxisSpacing",
+            "line": 414,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L414-L417"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The horizontal probe uses ButtonsMainAxisSpacing. The pinned ButtonsCrossAxisSpacing declaration also starts at 8dp.",
           "issue": null
         },
         {
@@ -5791,6 +6621,37 @@
           "issue": null
         },
         {
+          "id": "dialog/container-padding/basic",
+          "property": "Container padding at the title's leading edge",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "AlertDialog.kt",
+            "symbol": "dialogPaddingValue",
+            "line": 229,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L229-L230"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned default dialog padding is 24dp. Its precision-pointer variant uses 20dp.",
+          "issue": null
+        },
+        {
           "id": "dialog/container-width/full-screen/rest",
           "property": "Full-screen container width at 360px",
           "aspect": "size",
@@ -5859,6 +6720,130 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "dialog/divider-height/basic",
+          "property": "Divider height",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "1dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "1.0dp",
+            "file": "DividerTokens.kt",
+            "symbol": "Thickness",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L27"
+          },
+          "material": {
+            "value": "1px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The dialog divider uses the general divider thickness reference.",
+          "issue": null
+        },
+        {
+          "id": "dialog/max-width/basic",
+          "property": "Container width at 900px",
+          "aspect": "size",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "560dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "560dp",
+            "file": "AlertDialog.kt",
+            "symbol": "DialogMaxWidth",
+            "line": 411,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L411-L412"
+          },
+          "material": {
+            "value": "560px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "This viewport exercises the upper width bound. The pinned BasicAlertDialog uses DialogMaxWidth.",
+          "issue": null
+        },
+        {
+          "id": "dialog/min-width/basic",
+          "property": "Container width at 320px",
+          "aspect": "size",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "280dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "280dp",
+            "file": "AlertDialog.kt",
+            "symbol": "DialogMinWidth",
+            "line": 409,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L409-L410"
+          },
+          "material": {
+            "value": "280px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "This viewport exercises the lower width bound. The pinned BasicAlertDialog uses DialogMinWidth.",
+          "issue": null
+        },
+        {
+          "id": "dialog/title-body-spacing/basic",
+          "property": "Title to body spacing",
+          "aspect": "spacing",
+          "variant": "basic",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/dialogs/specs",
+            "section": "Basic dialog measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "16dp",
+            "file": "AlertDialog.kt",
+            "symbol": "TitlePadding",
+            "line": 420,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L420"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned title box uses the 16dp bottom value of TitlePadding.",
           "issue": null
         }
       ]
@@ -6966,6 +7951,606 @@
           "issue": null
         },
         {
+          "id": "icon-button/corner/pressed-l",
+          "property": "Pressed container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size l",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "CornerLarge",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "16dp"
+            }
+          },
+          "compose": {
+            "value": "CornerLarge",
+            "file": "LargeIconButtonTokens.kt",
+            "symbol": "PressedContainerShape",
+            "line": 45,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L45",
+            "resolved": {
+              "radius": "16.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerLarge",
+            "engines": null,
+            "resolved": {
+              "radius": "16px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/pressed-m",
+          "property": "Pressed container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size m",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "CornerMedium",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "12dp"
+            }
+          },
+          "compose": {
+            "value": "CornerMedium",
+            "file": "MediumIconButtonTokens.kt",
+            "symbol": "PressedContainerShape",
+            "line": 51,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L51",
+            "resolved": {
+              "radius": "12.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerMedium",
+            "engines": null,
+            "resolved": {
+              "radius": "12px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/pressed-s",
+          "property": "Pressed container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size s",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "CornerSmall",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "8dp"
+            }
+          },
+          "compose": {
+            "value": "CornerSmall",
+            "file": "SmallIconButtonTokens.kt",
+            "symbol": "PressedContainerShape",
+            "line": 51,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L51",
+            "resolved": {
+              "radius": "8.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "8px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/pressed-xl",
+          "property": "Pressed container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size xl",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "CornerLarge",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "16dp"
+            }
+          },
+          "compose": {
+            "value": "CornerLarge",
+            "file": "XLargeIconButtonTokens.kt",
+            "symbol": "PressedContainerShape",
+            "line": 51,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L51",
+            "resolved": {
+              "radius": "16.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerLarge",
+            "engines": null,
+            "resolved": {
+              "radius": "16px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/pressed-xs",
+          "property": "Pressed container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size xs",
+          "state": "pressed",
+          "density": 0,
+          "spec": {
+            "value": "CornerSmall",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "8dp"
+            }
+          },
+          "compose": {
+            "value": "CornerSmall",
+            "file": "XSmallIconButtonTokens.kt",
+            "symbol": "PressedContainerShape",
+            "line": 51,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L51",
+            "resolved": {
+              "radius": "8.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "8px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/round-l",
+          "property": "Round container corner radius",
+          "aspect": "shape",
+          "variant": "filled, round, size l",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "LargeIconButtonTokens.kt",
+            "symbol": "ContainerShapeRound",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L27",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "48px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/round-m",
+          "property": "Round container corner radius",
+          "aspect": "shape",
+          "variant": "filled, round, size m",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "MediumIconButtonTokens.kt",
+            "symbol": "ContainerShapeRound",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L27",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "28px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/round-s",
+          "property": "Round container corner radius",
+          "aspect": "shape",
+          "variant": "filled, round, size s",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "SmallIconButtonTokens.kt",
+            "symbol": "ContainerShapeRound",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L27",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "20px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/round-xl",
+          "property": "Round container corner radius",
+          "aspect": "shape",
+          "variant": "filled, round, size xl",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "XLargeIconButtonTokens.kt",
+            "symbol": "ContainerShapeRound",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L27",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "68px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/round-xs",
+          "property": "Round container corner radius",
+          "aspect": "shape",
+          "variant": "filled, round, size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerFull",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "compose": {
+            "value": "CornerFull",
+            "file": "XSmallIconButtonTokens.kt",
+            "symbol": "ContainerShapeRound",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L27",
+            "resolved": {
+              "radius": "circle (CornerFull)"
+            }
+          },
+          "material": {
+            "value": "CornerFull",
+            "engines": null,
+            "resolved": {
+              "radius": "16px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/square-l",
+          "property": "Square container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size l",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerExtraLarge",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "28dp"
+            }
+          },
+          "compose": {
+            "value": "CornerExtraLarge",
+            "file": "LargeIconButtonTokens.kt",
+            "symbol": "ContainerShapeSquare",
+            "line": 30,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L30",
+            "resolved": {
+              "radius": "28.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerExtraLarge",
+            "engines": null,
+            "resolved": {
+              "radius": "28px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/square-m",
+          "property": "Square container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size m",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerLarge",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "16dp"
+            }
+          },
+          "compose": {
+            "value": "CornerLarge",
+            "file": "MediumIconButtonTokens.kt",
+            "symbol": "ContainerShapeSquare",
+            "line": 30,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L30",
+            "resolved": {
+              "radius": "16.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerLarge",
+            "engines": null,
+            "resolved": {
+              "radius": "16px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/square-s",
+          "property": "Square container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size s",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerMedium",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "12dp"
+            }
+          },
+          "compose": {
+            "value": "CornerMedium",
+            "file": "SmallIconButtonTokens.kt",
+            "symbol": "ContainerShapeSquare",
+            "line": 30,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L30",
+            "resolved": {
+              "radius": "12.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerMedium",
+            "engines": null,
+            "resolved": {
+              "radius": "12px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/square-xl",
+          "property": "Square container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size xl",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerExtraLarge",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "28dp"
+            }
+          },
+          "compose": {
+            "value": "CornerExtraLarge",
+            "file": "XLargeIconButtonTokens.kt",
+            "symbol": "ContainerShapeSquare",
+            "line": 30,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L30",
+            "resolved": {
+              "radius": "28.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerExtraLarge",
+            "engines": null,
+            "resolved": {
+              "radius": "28px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/corner/square-xs",
+          "property": "Square container corner radius",
+          "aspect": "shape",
+          "variant": "filled, square, size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "CornerMedium",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Button corner radius",
+            "read": "2026-12-01",
+            "resolved": {
+              "radius": "12dp"
+            }
+          },
+          "compose": {
+            "value": "CornerMedium",
+            "file": "XSmallIconButtonTokens.kt",
+            "symbol": "ContainerShapeSquare",
+            "line": 30,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L30",
+            "resolved": {
+              "radius": "12.0dp all corners"
+            }
+          },
+          "material": {
+            "value": "CornerMedium",
+            "engines": null,
+            "resolved": {
+              "radius": "12px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "icon-button/focus-ring/filled/focus",
           "property": "Focus indicator",
           "aspect": "focus",
@@ -7038,6 +8623,130 @@
           "issue": null
         },
         {
+          "id": "icon-button/hit-target-height/s",
+          "property": "Centred pointer target height",
+          "aspect": "size",
+          "variant": "filled, size s",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp minimum",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Target sizes",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+          "issue": null
+        },
+        {
+          "id": "icon-button/hit-target-height/xs",
+          "property": "Centred pointer target height",
+          "aspect": "size",
+          "variant": "filled, size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp minimum",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Target sizes",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+          "issue": null
+        },
+        {
+          "id": "icon-button/hit-target-width/s",
+          "property": "Centred pointer target width",
+          "aspect": "size",
+          "variant": "filled, size s",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp minimum",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Target sizes",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+          "issue": null
+        },
+        {
+          "id": "icon-button/hit-target-width/xs",
+          "property": "Centred pointer target width",
+          "aspect": "size",
+          "variant": "filled, size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp minimum",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Target sizes",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "48dp minimum",
+            "file": "InteractiveComponentSize.kt",
+            "symbol": "LocalMinimumInteractiveComponentSize",
+            "line": 266,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+          "issue": null
+        },
+        {
           "id": "icon-button/icon-size/size-s",
           "property": "Icon size",
           "aspect": "size",
@@ -7060,6 +8769,52 @@
           "material": {
             "value": "24px",
             "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "icon-button/outline-colour/outlined",
+          "property": "Outline colour",
+          "aspect": "colour",
+          "variant": "outlined",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "OutlineVariant",
+            "url": "https://m3.material.io/components/icon-buttons/specs",
+            "section": "Color",
+            "read": "2026-12-01",
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "compose": {
+            "value": "OutlineVariant",
+            "file": "OutlinedIconButtonTokens.kt",
+            "symbol": "OutlineColor",
+            "line": 38,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L38",
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
+          },
+          "material": {
+            "value": "OutlineVariant",
+            "engines": null,
+            "resolved": {
+              "light": "#CAC4D0",
+              "dark": "#49454F",
+              "seed": "#BFC9C2"
+            }
           },
           "status": {
             "spec": "match",
@@ -7481,8 +9236,8 @@
           "spec": {
             "value": "0dp",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.divider.bottom-space",
-            "read": "2026-11-27"
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
           },
           "compose": {
             "value": "0.0dp",
@@ -7584,8 +9339,8 @@
           "spec": {
             "value": "16dp",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.divider.leading-space",
-            "read": "2026-11-27"
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
           },
           "compose": {
             "value": "16.0dp",
@@ -7615,8 +9370,8 @@
           "spec": {
             "value": "0dp",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.divider.top-space",
-            "read": "2026-11-27"
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
           },
           "compose": {
             "value": "0.0dp",
@@ -7647,14 +9402,14 @@
             "value": "24dp",
             "url": "https://m3.material.io/components/lists/specs",
             "section": "Baseline list item measurements and padding",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
             "value": "16dp",
             "file": "ListTokens.kt",
             "symbol": "DividerTrailingSpace",
-            "line": 34,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L34-L35"
+            "line": 36,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L36-L37"
           },
           "material": {
             "value": "16px",
@@ -7759,8 +9514,8 @@
           "spec": {
             "value": "CornerLarge",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.container.shape",
-            "read": "2026-11-27",
+            "section": "Shape morphing",
+            "read": "2026-12-01",
             "resolved": {
               "radius": "16dp"
             }
@@ -8178,8 +9933,8 @@
           "spec": {
             "value": "CornerExtraSmall",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.list-item.container.expressive.shape",
-            "read": "2026-11-27",
+            "section": "Shape morphing",
+            "read": "2026-12-01",
             "resolved": {
               "radius": "4dp"
             }
@@ -8378,8 +10133,8 @@
           "spec": {
             "value": "CornerLarge",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.list-item.selected.container.expressive.shape",
-            "read": "2026-11-27",
+            "section": "Shape morphing",
+            "read": "2026-12-01",
             "resolved": {
               "radius": "16dp"
             }
@@ -8521,6 +10276,36 @@
               "elevation": "0dp",
               "shadow": "none"
             }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "list/label-left-padding",
+          "property": "Label start inset without leading content",
+          "aspect": "spacing",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/lists/specs",
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "16.0dp",
+            "file": "ListTokens.kt",
+            "symbol": "ItemLeadingSpace",
+            "line": 171,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L171"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
           },
           "status": {
             "spec": "match",
@@ -9747,6 +11532,36 @@
           "issue": null
         },
         {
+          "id": "list/leading-icon-top-padding",
+          "property": "Leading icon top inset",
+          "aspect": "spacing",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/lists/specs",
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "ListItem.kt",
+            "symbol": "ListItemVerticalPadding",
+            "line": 1275,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1275"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "drift"
+          },
+          "note": "The baseline table and pinned Compose list item give 8 dp of top padding. The fixture measures the visible icon inset on a one-line row.",
+          "issue": null
+        },
+        {
           "id": "list/leading-space/standard/rest",
           "property": "Leading slot inset",
           "aspect": "spacing",
@@ -9756,15 +11571,15 @@
           "spec": {
             "value": "16dp",
             "url": "https://m3.material.io/components/lists/specs",
-            "section": "Tokens & specs · md.comp.list.list-item.leading-space",
-            "read": "2026-11-27"
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": "16.0dp",
-            "file": "ListTokens.kt",
-            "symbol": "ItemLeadingSpace",
-            "line": 171,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L171"
+            "value": "16dp",
+            "file": "ListItem.kt",
+            "symbol": "ListItemStartPadding",
+            "line": 1279,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1279"
           },
           "material": {
             "value": "16px",
@@ -9774,7 +11589,7 @@
             "spec": "match",
             "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 16 dp leading element inset. The pinned Compose list item uses that same start padding.",
           "issue": null
         },
         {
@@ -10712,6 +12527,36 @@
           "issue": null
         },
         {
+          "id": "list/trailing-element-left-padding",
+          "property": "Gap before trailing content",
+          "aspect": "spacing",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/lists/specs",
+            "section": "Baseline list item measurements and padding",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "16dp",
+            "file": "ListItem.kt",
+            "symbol": "TrailingContentStartPadding",
+            "line": 1289,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1289"
+          },
+          "material": {
+            "value": "12px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "drift"
+          },
+          "note": "The baseline table gives 16 dp before the trailing element. The pinned Compose list item applies that padding at the start of its trailing slot.",
+          "issue": null
+        },
+        {
           "id": "list/trailing-icon-colour/segmented/rest",
           "property": "Unselected trailing icon colour",
           "aspect": "colour",
@@ -11352,14 +13197,14 @@
             "value": "24dp",
             "url": "https://m3.material.io/components/lists/specs",
             "section": "Baseline list item measurements and padding",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
             "value": "16dp",
-            "file": "ListTokens.kt",
-            "symbol": "ItemTrailingSpace",
-            "line": 338,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L338"
+            "file": "ListItem.kt",
+            "symbol": "ListItemEndPadding",
+            "line": 1281,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1281"
           },
           "material": {
             "value": "16px",
@@ -11369,7 +13214,7 @@
             "spec": "drift",
             "compose": "match"
           },
-          "note": "The website baseline three-line diagram uses a 24 dp trailing inset. Compose uses 16 dp. The reference choice is pending.",
+          "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp.",
           "issue": null
         },
         {
@@ -12355,14 +14200,14 @@
             "value": "280dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Container maximum width",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "280dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemDefaultMaxWidth",
+            "line": 2390,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2390-L2391"
           },
           "material": {
             "value": "280px",
@@ -12370,9 +14215,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 280 dp menu maximum. Compose applies the pinned item maximum during intrinsic menu measurement.",
           "issue": null
         },
         {
@@ -12386,14 +14231,14 @@
             "value": "112dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Container minimum width",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "112dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemDefaultMinWidth",
+            "line": 2388,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2388-L2389"
           },
           "material": {
             "value": "112px",
@@ -12401,9 +14246,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 112 dp menu minimum. Compose applies the pinned item minimum during intrinsic menu measurement.",
           "issue": null
         },
         {
@@ -12447,15 +14292,15 @@
           "spec": {
             "value": "1dp",
             "url": "https://m3.material.io/components/menus/specs",
-            "section": "Tokens & specs · md.comp.menu.divider.height",
-            "read": "2026-11-27"
+            "section": "Baseline menu padding and size measurements · Divider height",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "1dp",
+            "file": "DividerTokens.kt",
+            "symbol": "Thickness",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L27-L28"
           },
           "material": {
             "value": "1px",
@@ -12463,9 +14308,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 1 dp divider. Compose HorizontalDivider defaults to this shared thickness token.",
           "issue": null
         },
         {
@@ -12980,15 +14825,15 @@
           "spec": {
             "value": "48dp",
             "url": "https://m3.material.io/components/menus/specs",
-            "section": "Tokens & specs · md.comp.menu.list-item.container.height",
-            "read": "2026-11-27"
+            "section": "Baseline menu padding and size measurements · List item height",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "48dp",
+            "file": "Menu.kt",
+            "symbol": "MenuListItemContainerHeight",
+            "line": 2374,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2374-L2375"
           },
           "material": {
             "value": "48px",
@@ -12996,9 +14841,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 48 dp item height. Compose uses the pinned value as the minimum item height.",
           "issue": null
         },
         {
@@ -13043,14 +14888,14 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Padding between icon and label",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemHorizontalPadding",
+            "line": 2376,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2376-L2377"
           },
           "material": {
             "value": "12px",
@@ -13058,9 +14903,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives 12 dp between elements. Menu.kt:2188 uses this constant at the start of the label when a leading icon is present.",
           "issue": null
         },
         {
@@ -13185,14 +15030,14 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Item left padding with icon",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemHorizontalPadding",
+            "line": 2376,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2376-L2377"
           },
           "material": {
             "value": "12px",
@@ -13200,9 +15045,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives 12 dp of left padding. MenuDefaults.kt:860–861 uses the pinned constant for both edges.",
           "issue": null
         },
         {
@@ -13216,14 +15061,14 @@
             "value": "12dp",
             "url": "https://m3.material.io/components/menus/specs",
             "section": "Baseline menu padding and size measurements · Item right padding with icon",
-            "read": "2026-11-27"
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "Menu.kt",
+            "symbol": "DropdownMenuItemHorizontalPadding",
+            "line": 2376,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2376-L2377"
           },
           "material": {
             "value": "12px",
@@ -13231,9 +15076,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives 12 dp of right padding. MenuDefaults.kt:860–861 uses the pinned constant for both edges.",
           "issue": null
         },
         {
@@ -15353,15 +17198,15 @@
           "spec": {
             "value": "24dp",
             "url": "https://m3.material.io/components/menus/specs",
-            "section": "Tokens & specs · md.comp.menu.list-item.with-leading-icon.leading-icon.size",
-            "read": "2026-11-27"
+            "section": "Baseline menu padding and size measurements · Leading/trailing icon size",
+            "read": "2026-12-01"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "24dp",
+            "file": "ListTokens.kt",
+            "symbol": "ItemLeadingIconSize",
+            "line": 156,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L156-L157"
           },
           "material": {
             "value": "24px",
@@ -15369,9 +17214,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The baseline table gives a 24 dp icon. Menu.kt:2177 uses the shared token as the minimum slot width, while this fixture measures the SVG glyph width.",
           "issue": null
         },
         {
@@ -17076,7 +18921,7 @@
           "compose": {
             "value": "132dp / 168dp",
             "file": "ShortNavigationBar.kt",
-            "symbol": "EqualWeight",
+            "symbol": "itemWidth",
             "line": 383,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ShortNavigationBar.kt#L383"
           },
@@ -17421,10 +19266,10 @@
           },
           "compose": {
             "value": "336dp",
-            "file": "NavigationDrawer.kt",
-            "symbol": "NavigationDrawerItem",
-            "line": 1141,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationDrawer.kt#L1141"
+            "file": "NavigationDrawerTokens.kt",
+            "symbol": "ActiveIndicatorWidth",
+            "line": 48,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L48"
           },
           "material": {
             "value": "336px",
@@ -17460,8 +19305,8 @@
             "value": "LabelLarge",
             "file": "NavigationDrawerTokens.kt",
             "symbol": "LabelTextFont",
-            "line": 99,
-            "url": "https://github.com/androidx/androidx/blob/08ec699d/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L99",
+            "line": 106,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L106",
             "resolved": {
               "size": "14sp",
               "weight": "500",
@@ -17641,9 +19486,9 @@
           "compose": {
             "value": "Content-sized target",
             "file": "NavigationItem.kt",
-            "symbol": "NavigationItem",
-            "line": 441,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L441-L458"
+            "symbol": "AnimatedNavigationItem",
+            "line": 439,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L439"
           },
           "material": {
             "value": "280px",
@@ -17664,27 +19509,27 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": "0dp",
+            "value": null,
             "url": "https://m3.material.io/components/navigation-rail/specs",
             "section": "States",
             "read": "2026-11-27"
           },
           "compose": {
-            "value": "0dp",
-            "file": "WideNavigationRail.kt",
-            "symbol": "WideNavigationRail",
-            "line": 357,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt#L357"
+            "value": null,
+            "file": null,
+            "symbol": null,
+            "line": null,
+            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
           },
           "material": {
             "value": "0px",
             "engines": null
           },
           "status": {
-            "spec": "match",
-            "compose": "match"
+            "spec": "no-value",
+            "compose": "no-value"
           },
-          "note": "The website shows a full-width target. Compose applies no default horizontal padding to the modal dialog body.",
+          "note": "The States section describes the navigation item target spanning the rail. Both references leave the modal-body side inset unspecified.",
           "issue": null
         }
       ]
@@ -17940,6 +19785,37 @@
       "name": "Search",
       "properties": [
         {
+          "id": "search/avatar-size/contained",
+          "property": "Avatar width",
+          "aspect": "size",
+          "variant": "contained",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "30dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Search bar",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "30.0dp",
+            "file": "SearchBarTokens.kt",
+            "symbol": "AvatarSize",
+            "line": 27,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SearchBarTokens.kt#L27"
+          },
+          "material": {
+            "value": "30px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "search/bar-colour/contained",
           "property": "Bar tone",
           "aspect": "colour",
@@ -18014,6 +19890,161 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "search/bar-max-width/contained",
+          "property": "Maximum bar width",
+          "aspect": "size",
+          "variant": "contained",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "720dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Search bar",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "720dp",
+            "file": "SearchBar.kt",
+            "symbol": "SearchBarMaxWidth",
+            "line": 3921,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3921-L3922"
+          },
+          "material": {
+            "value": "720px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page gives the upper width bound. The pinned Compose input field applies SearchBarMaxWidth in sizeIn at SearchBar.kt:2193.",
+          "issue": null
+        },
+        {
+          "id": "search/bar-min-width/contained",
+          "property": "Minimum bar width",
+          "aspect": "size",
+          "variant": "contained",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "360dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Search bar",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "360dp",
+            "file": "SearchBar.kt",
+            "symbol": "SearchBarMinWidth",
+            "line": 3919,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3919-L3920"
+          },
+          "material": {
+            "value": "360px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page gives the lower width bound. The pinned Compose input field applies SearchBarMinWidth in sizeIn at SearchBar.kt:2192.",
+          "issue": null
+        },
+        {
+          "id": "search/docked-header-height/contained",
+          "property": "Docked header height",
+          "aspect": "size",
+          "variant": "contained, docked",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "56dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Focused search · Contained style",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "56.0dp",
+            "file": "SearchViewTokens.kt",
+            "symbol": "DockedHeaderContainerHeight",
+            "line": 36,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SearchViewTokens.kt#L36"
+          },
+          "material": {
+            "value": "56px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "search/docked-max-height/contained",
+          "property": "Docked surface maximum height",
+          "aspect": "size",
+          "variant": "contained, docked",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "400dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Focused search · Contained style",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "400dp",
+            "file": "SearchBar.kt",
+            "symbol": "DockedExpandedTableMaxHeightScreenRatio",
+            "line": 3917,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3917"
+          },
+          "material": {
+            "value": "402.02px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "drift"
+          },
+          "note": "With twenty results in a 600 px viewport, measure the whole docked surface. The page and the pinned no-gap Compose layout cap it at two-thirds of the viewport, or 400 dp in this case.",
+          "issue": null
+        },
+        {
+          "id": "search/docked-min-height/contained",
+          "property": "Docked surface minimum height",
+          "aspect": "size",
+          "variant": "contained, docked",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "240dp",
+            "url": "https://m3.material.io/components/search/specs",
+            "section": "Measurements · Focused search · Contained style",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "240dp",
+            "file": "SearchBar.kt",
+            "symbol": "DockedExpandedTableMinHeight",
+            "line": 3915,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L3915-L3916"
+          },
+          "material": {
+            "value": "298px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "drift"
+          },
+          "note": "With one result in a 600 px viewport, measure the whole docked surface. SearchBar.kt:3488 applies this lower bound to the layout that contains both the field and the results.",
           "issue": null
         },
         {
@@ -18160,8 +20191,8 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Outlined text field color",
             "read": "2026-11-26"
           },
           "compose": {
@@ -18184,7 +20215,38 @@
             "spec": "no-value",
             "compose": "match"
           },
-          "note": "The released palette uses a transparent field container.",
+          "note": "The released palette uses a transparent field container; the outlined text field lists no container role.",
+          "issue": null
+        },
+        {
+          "id": "select/field-height/filled",
+          "property": "Field height",
+          "aspect": "size",
+          "variant": "filled",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "56dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Filled text field measurements · Default container height",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "56dp",
+            "file": "TextFieldDefaults.kt",
+            "symbol": "MinHeight",
+            "line": 83,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
+          },
+          "material": {
+            "value": "56px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The filled field anchors the select popup. The page gives a 56 dp default container height and Compose sets that minimum on the filled TextField.",
           "issue": null
         },
         {
@@ -18195,9 +20257,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "value": "56dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Tokens & specs · md.comp.outlined-text-field.container.height",
             "read": "2026-11-26"
           },
           "compose": {
@@ -18212,7 +20274,7 @@
             "engines": null
           },
           "status": {
-            "spec": "no-value",
+            "spec": "match",
             "compose": "match"
           },
           "note": "The released field sets a 56dp minimum height.",
@@ -18452,7 +20514,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18483,7 +20545,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18514,7 +20576,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18545,7 +20607,7 @@
           "compose": {
             "value": "48dp",
             "file": "Menu.kt",
-            "symbol": "DropdownMenuItem",
+            "symbol": "MenuListItemContainerHeight",
             "line": 2166,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
           },
@@ -18745,6 +20807,37 @@
           "issue": null
         },
         {
+          "id": "select/trailing-icon/filled",
+          "property": "Trailing icon size",
+          "aspect": "size",
+          "variant": "filled",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Tokens & specs · Text field - Filled · md.comp.filled-text-field.trailing-icon.size",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24.0dp",
+            "file": "FilledAutocompleteTokens.kt",
+            "symbol": "TextFieldTrailingIconSize",
+            "line": 205,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L205"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The fixture measures the trailing glyph. ExposedDropdownMenu.kt:462–463 uses the default Compose Icon, and the filled autocomplete token gives its 24 dp size.",
+          "issue": null
+        },
+        {
           "id": "select/trailing-icon/outlined",
           "property": "Trailing icon size",
           "aspect": "size",
@@ -18752,9 +20845,9 @@
           "state": "rest",
           "density": 0,
           "spec": {
-            "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "value": "24dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Tokens & specs · md.comp.outlined-text-field.trailing-icon.size",
             "read": "2026-11-26"
           },
           "compose": {
@@ -18769,7 +20862,7 @@
             "engines": null
           },
           "status": {
-            "spec": "no-value",
+            "spec": "match",
             "compose": "match"
           },
           "note": "The supplied dropdown icon uses the default icon size.",
@@ -19164,6 +21257,37 @@
           "issue": null
         },
         {
+          "id": "slider/active-track-height/xs",
+          "property": "Active track height",
+          "aspect": "size",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "16.0dp",
+            "file": "SliderTokens.kt",
+            "symbol": "ActiveTrackHeight",
+            "line": 46,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L46"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "slider/focus/xs",
           "property": "Handle focus indicator",
           "aspect": "focus",
@@ -19231,6 +21355,37 @@
           "issue": null
         },
         {
+          "id": "slider/handle-inactive-gap/xs",
+          "property": "Gap from handle to inactive track",
+          "aspect": "spacing",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "6dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for common sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "6.0dp",
+            "file": "SliderTokens.kt",
+            "symbol": "ActiveHandleLeadingSpace",
+            "line": 28,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L28"
+          },
+          "material": {
+            "value": "6px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The common measurements diagram gives 6 dp from the painted handle to the inactive track. Slider.kt:3354–3355 uses ActiveHandleLeadingSpace for the default thumb-to-track gap.",
+          "issue": null
+        },
+        {
           "id": "slider/handle-width/xs",
           "property": "Handle width",
           "aspect": "size",
@@ -19259,6 +21414,71 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "slider/inactive-track-height/xs",
+          "property": "Inactive track height",
+          "aspect": "size",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "16.0dp",
+            "file": "SliderTokens.kt",
+            "symbol": "InactiveTrackHeight",
+            "line": 110,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L110"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "slider/track-outer-radius/xs",
+          "property": "Inactive track outer corner radius",
+          "aspect": "shape",
+          "variant": "size xs",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/sliders/specs",
+            "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Slider.kt",
+            "symbol": "cornerSize",
+            "line": 2134,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Slider.kt#L2134-L2143"
+          },
+          "material": {
+            "value": "CornerSmall",
+            "engines": null,
+            "resolved": {
+              "radius": "8px"
+            }
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The pinned horizontal track uses half its height for the default outside radius. Slider.kt:3344–3345 takes its 16 dp height from SliderTokens.kt:110 InactiveTrackHeight.",
           "issue": null
         },
         {
@@ -19313,7 +21533,7 @@
           "compose": {
             "value": "12dp",
             "file": "Snackbar.kt",
-            "symbol": "Snackbar",
+            "symbol": "IconButton",
             "line": 260,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
           },
@@ -19344,7 +21564,7 @@
           "compose": {
             "value": "12dp",
             "file": "Snackbar.kt",
-            "symbol": "Snackbar",
+            "symbol": "IconButton",
             "line": 260,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
           },
@@ -20286,7 +22506,7 @@
             "file": "SplitButton.kt",
             "symbol": "TrailingButtonStateLayerAlpha",
             "line": 421,
-            "url": "https://android.googlesource.com/platform/frameworks/support/+/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#421"
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L421"
           },
           "material": {
             "value": "0.1",
@@ -24796,11 +27016,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "TextFieldImpl.kt",
+            "symbol": "textFieldHorizontalIconPadding",
+            "line": 2170,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt#L2170-L2174"
           },
           "material": {
             "value": "12px",
@@ -24808,9 +27028,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned calculation centres a 24dp icon in the default 48dp interactive box, leaving 12dp on each side.",
           "issue": null
         },
         {
@@ -24827,11 +27047,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "12dp",
+            "file": "TextFieldImpl.kt",
+            "symbol": "textFieldHorizontalIconPadding",
+            "line": 2170,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt#L2170-L2174"
           },
           "material": {
             "value": "12px",
@@ -24839,9 +27059,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned calculation centres a 24dp icon in the default 48dp interactive box, leaving 12dp on each side.",
           "issue": null
         },
         {
@@ -24858,11 +27078,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "16dp",
+            "file": "TextFieldImpl.kt",
+            "symbol": "TextFieldPadding",
+            "line": 2235,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt#L2235-L2236"
           },
           "material": {
             "value": "16px",
@@ -24870,9 +27090,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned text field uses TextFieldPadding for the default start padding without an icon.",
           "issue": null
         },
         {
@@ -24889,11 +27109,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "16dp",
+            "file": "TextFieldImpl.kt",
+            "symbol": "TextFieldPadding",
+            "line": 2235,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt#L2235-L2236"
           },
           "material": {
             "value": "16px",
@@ -24901,9 +27121,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned text field uses TextFieldPadding for the default start padding without an icon.",
           "issue": null
         },
         {
@@ -25136,11 +27356,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "8dp",
+            "file": "TextField.kt",
+            "symbol": "TextFieldWithLabelVerticalPadding",
+            "line": 842,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextField.kt#L842-L843"
           },
           "material": {
             "value": "8px",
@@ -25148,9 +27368,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned getter sets the distance from the field top to the label top and from the input content bottom to the field bottom.",
           "issue": null
         },
         {
@@ -25167,11 +27387,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "4dp",
+            "file": "OutlinedTextField.kt",
+            "symbol": "OutlinedTextFieldInnerPadding",
+            "line": 593,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/OutlinedTextField.kt#L593-L594"
           },
           "material": {
             "value": "4px",
@@ -25179,9 +27399,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned outline cutout subtracts OutlinedTextFieldInnerPadding from the left edge of the populated label.",
           "issue": null
         },
         {
@@ -25229,11 +27449,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "8dp",
+            "file": "TextField.kt",
+            "symbol": "TextFieldWithLabelVerticalPadding",
+            "line": 842,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextField.kt#L842-L843"
           },
           "material": {
             "value": "8px",
@@ -25241,9 +27461,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned getter sets the distance from the field top to the label top and from the input content bottom to the field bottom.",
           "issue": null
         },
         {
@@ -26212,11 +28432,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "4dp",
+            "file": "TextFieldImpl.kt",
+            "symbol": "SupportingTopPadding",
+            "line": 2241,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt#L2241-L2242"
           },
           "material": {
             "value": "4px",
@@ -26224,9 +28444,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned supportingTextPadding uses SupportingTopPadding above the supporting row.",
           "issue": null
         },
         {
@@ -26243,11 +28463,11 @@
             "read": "2026-11-27"
           },
           "compose": {
-            "value": null,
-            "file": null,
-            "symbol": null,
-            "line": null,
-            "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+            "value": "4dp",
+            "file": "TextFieldImpl.kt",
+            "symbol": "SupportingTopPadding",
+            "line": 2241,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt#L2241-L2242"
           },
           "material": {
             "value": "4px",
@@ -26255,9 +28475,9 @@
           },
           "status": {
             "spec": "match",
-            "compose": "no-value"
+            "compose": "match"
           },
-          "note": "",
+          "note": "The pinned supportingTextPadding uses SupportingTopPadding above the supporting row.",
           "issue": null
         },
         {
@@ -26356,6 +28576,37 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "text-field/target-height/filled",
+          "property": "Centred input pointer target height",
+          "aspect": "size",
+          "variant": "filled",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "56dp",
+            "url": "https://m3.material.io/components/text-fields/specs",
+            "section": "Filled text field measurements · Target size",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "56dp",
+            "file": "TextFieldDefaults.kt",
+            "symbol": "MinHeight",
+            "line": 83,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
+          },
+          "material": {
+            "value": "56px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The filled BasicTextField applies TextFieldDefaults.MinHeight as its default minimum height in TextField.kt:252-255.",
           "issue": null
         },
         {
@@ -27267,6 +29518,37 @@
       "name": "Time picker",
       "properties": [
         {
+          "id": "timepicker/dial-centre-size",
+          "property": "Dial selector centre diameter",
+          "aspect": "size",
+          "variant": "dial",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "8.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "ClockDialSelectorCenterContainerSize",
+            "line": 42,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L42"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "timepicker/dial-diameter",
           "property": "Dial diameter",
           "aspect": "size",
@@ -27294,6 +29576,99 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dial-handle-size",
+          "property": "Dial selector handle diameter",
+          "aspect": "size",
+          "variant": "dial",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "48dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "48.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "ClockDialSelectorHandleContainerSize",
+            "line": 51,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L51"
+          },
+          "material": {
+            "value": "48px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dial-track-width",
+          "property": "Dial selector track width",
+          "aspect": "size",
+          "variant": "dial",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "2dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "2.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "ClockDialSelectorTrackContainerWidth",
+            "line": 57,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L57"
+          },
+          "material": {
+            "value": "2px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dialog-bottom-padding/dial-vertical",
+          "property": "Dialog actions bottom padding",
+          "aspect": "spacing",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "TimePickerDialog.kt",
+            "symbol": "portActionsBottomPadding",
+            "line": 253,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L253"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the actions bottom padding in the baseline vertical dial. The pinned Compose comparison is the space below the actions in its portrait layout.",
           "issue": null
         },
         {
@@ -27340,6 +29715,37 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/dialog-content-side-padding/input",
+          "property": "Dialog content start padding",
+          "aspect": "spacing",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "TimePickerDialog.kt",
+            "symbol": "contentPadding",
+            "line": 246,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L246"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the input dialog content start padding. The baseline Compose layout reserves 24 dp on each side.",
           "issue": null
         },
         {
@@ -27423,6 +29829,37 @@
           "issue": null
         },
         {
+          "id": "timepicker/dialog-top-padding/dial-vertical",
+          "property": "Dialog title top padding",
+          "aspect": "spacing",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "TimePickerDialog.kt",
+            "symbol": "portTitleTopPadding",
+            "line": 252,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L252"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "Measure the title top padding in the baseline vertical dial. The pinned Compose comparison is the title position in its portrait layout.",
+          "issue": null
+        },
+        {
           "id": "timepicker/focus-indicator/input/period-focus",
           "property": "Period button focus indicator",
           "aspect": "focus",
@@ -27490,6 +29927,99 @@
           "issue": null
         },
         {
+          "id": "timepicker/period-height/dial-horizontal",
+          "property": "Period selector height",
+          "aspect": "size",
+          "variant": "dial, horizontal",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "38dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Horizontal dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "38.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorHorizontalContainerHeight",
+            "line": 84,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L84"
+          },
+          "material": {
+            "value": "38px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-height/dial-vertical",
+          "property": "Period selector height",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "80dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "80.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorVerticalContainerHeight",
+            "line": 126,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L126"
+          },
+          "material": {
+            "value": "80px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-height/input",
+          "property": "Period selector height",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "72dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "72.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "PeriodSelectorContainerHeight",
+            "line": 42,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L42"
+          },
+          "material": {
+            "value": "72px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "timepicker/period-tracking/dial",
           "property": "Period label letter spacing",
           "aspect": "typography",
@@ -27539,6 +30069,99 @@
           "issue": null
         },
         {
+          "id": "timepicker/period-width/dial-horizontal",
+          "property": "Period selector width",
+          "aspect": "size",
+          "variant": "dial, horizontal",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "216dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Horizontal dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "216.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorHorizontalContainerWidth",
+            "line": 87,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L87"
+          },
+          "material": {
+            "value": "216px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-width/dial-vertical",
+          "property": "Period selector width",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "52dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "52.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "PeriodSelectorVerticalContainerWidth",
+            "line": 129,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L129"
+          },
+          "material": {
+            "value": "52px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/period-width/input",
+          "property": "Period selector width",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "52dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "52.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "PeriodSelectorContainerWidth",
+            "line": 48,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L48"
+          },
+          "material": {
+            "value": "52px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
           "id": "timepicker/scroll-variant/scroll/rest",
           "property": "Scroll variant",
           "aspect": "other",
@@ -27554,7 +30177,7 @@
           "compose": {
             "value": "Present",
             "file": "TimePicker.kt",
-            "symbol": "TimePicker",
+            "symbol": "TimeScroll",
             "line": 423,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L423"
           },
@@ -27567,6 +30190,161 @@
             "compose": "drift"
           },
           "note": "The released expressive time picker exposes a scrolling time selector.",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-field-height/input",
+          "property": "Time input field height",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "72dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "72.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "TimeFieldContainerHeight",
+            "line": 90,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L90"
+          },
+          "material": {
+            "value": "72px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-field-width/input",
+          "property": "Time input field width",
+          "aspect": "size",
+          "variant": "input",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "96dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Time picker input padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "96.0dp",
+            "file": "TimeInputTokens.kt",
+            "symbol": "TimeFieldContainerWidth",
+            "line": 96,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L96"
+          },
+          "material": {
+            "value": "96px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-selector-height/dial-vertical",
+          "property": "Time selector height",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "80dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "80.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "TimeSelectorContainerHeight",
+            "line": 135,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L135"
+          },
+          "material": {
+            "value": "80px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-selector-width/dial-vertical",
+          "property": "Time selector width",
+          "aspect": "size",
+          "variant": "dial, vertical",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "96dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "96.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "TimeSelectorContainerWidth",
+            "line": 141,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L141"
+          },
+          "material": {
+            "value": "96px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
+          "issue": null
+        },
+        {
+          "id": "timepicker/time-selector-width/dial-vertical-24h",
+          "property": "Time selector width",
+          "aspect": "size",
+          "variant": "dial, vertical, 24-hour",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "114dp",
+            "url": "https://m3.material.io/components/time-pickers/specs",
+            "section": "Vertical dial time picker padding and size measurements",
+            "read": "2026-12-02"
+          },
+          "compose": {
+            "value": "114.0dp",
+            "file": "TimePickerTokens.kt",
+            "symbol": "TimeSelector24HVerticalContainerWidth",
+            "line": 132,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L132"
+          },
+          "material": {
+            "value": "114px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "",
           "issue": null
         }
       ]
@@ -27919,14 +30697,14 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
+            "url": "https://m3.material.io/components/tooltips/specs",
+            "section": "Rich tooltip",
             "read": "2026-11-26"
           },
           "compose": {
             "value": "Present",
             "file": "Tooltip.kt",
-            "symbol": "RichTooltip",
+            "symbol": "caretShape",
             "line": 430,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
           },
@@ -27938,7 +30716,7 @@
             "spec": "no-value",
             "compose": "drift"
           },
-          "note": "Compose permits a caller-supplied Shape. The fixture requests an alternate shape.",
+          "note": "Compose permits a caller-supplied Shape and the fixture requests an alternate shape; the site draws no caret.",
           "issue": null
         },
         {
@@ -27957,7 +30735,7 @@
           "compose": {
             "value": "Absent",
             "file": "Tooltip.kt",
-            "symbol": "PlainTooltip",
+            "symbol": "caretShape",
             "line": 345,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
           },
@@ -27988,7 +30766,7 @@
           "compose": {
             "value": "Absent",
             "file": "Tooltip.kt",
-            "symbol": "RichTooltip",
+            "symbol": "caretShape",
             "line": 430,
             "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
           },
@@ -28093,6 +30871,37 @@
             "compose": "match"
           },
           "note": "",
+          "issue": null
+        },
+        {
+          "id": "tooltip/container-height/plain",
+          "property": "Container height",
+          "aspect": "size",
+          "variant": "plain",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "24dp",
+            "url": "https://m3.material.io/components/tooltips/specs",
+            "section": "Plain tooltip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "24dp",
+            "file": "Tooltip.kt",
+            "symbol": "TooltipMinHeight",
+            "line": 1450,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1450-L1451"
+          },
+          "material": {
+            "value": "24px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The page gives the height of a plain tooltip. Compose sets a 24 dp minimum, and the fixture measures the rendered single-line container.",
           "issue": null
         },
         {
@@ -28269,6 +31078,99 @@
           "issue": null
         },
         {
+          "id": "tooltip/padding-horizontal/plain",
+          "property": "Horizontal padding",
+          "aspect": "spacing",
+          "variant": "plain",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/tooltips/specs",
+            "section": "Plain tooltip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "8dp",
+            "file": "Tooltip.kt",
+            "symbol": "PlainTooltipHorizontalPadding",
+            "line": 1456,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1456-L1457"
+          },
+          "material": {
+            "value": "8px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The plain tooltip measurements give 8 dp padding. Compose applies 8 dp to both horizontal edges.",
+          "issue": null
+        },
+        {
+          "id": "tooltip/padding-horizontal/rich",
+          "property": "Horizontal padding",
+          "aspect": "spacing",
+          "variant": "rich",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "16dp",
+            "url": "https://m3.material.io/components/tooltips/specs",
+            "section": "Rich tooltip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "16dp",
+            "file": "Tooltip.kt",
+            "symbol": "RichTooltipHorizontalPadding",
+            "line": 1460,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1460-L1461"
+          },
+          "material": {
+            "value": "16px",
+            "engines": null
+          },
+          "status": {
+            "spec": "match",
+            "compose": "match"
+          },
+          "note": "The rich tooltip measurements give 16 dp left and right padding. Compose applies this padding to the content column.",
+          "issue": null
+        },
+        {
+          "id": "tooltip/padding-vertical/plain",
+          "property": "Vertical padding",
+          "aspect": "spacing",
+          "variant": "plain",
+          "state": "rest",
+          "density": 0,
+          "spec": {
+            "value": "8dp",
+            "url": "https://m3.material.io/components/tooltips/specs",
+            "section": "Plain tooltip measurements",
+            "read": "2026-12-01"
+          },
+          "compose": {
+            "value": "4dp",
+            "file": "Tooltip.kt",
+            "symbol": "PlainTooltipVerticalPadding",
+            "line": 1454,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1454-L1455"
+          },
+          "material": {
+            "value": "4px",
+            "engines": null
+          },
+          "status": {
+            "spec": "drift",
+            "compose": "match"
+          },
+          "note": "The plain tooltip measurements give 8 dp padding. Compose applies 4 dp to each vertical edge.",
+          "issue": null
+        },
+        {
           "id": "tooltip/persistent/rich/click-triggered",
           "property": "Persistent click-triggered tooltip",
           "aspect": "other",
@@ -28314,10 +31216,10 @@
           },
           "compose": {
             "value": "1",
-            "file": "BasicTooltip.kt",
-            "symbol": "BasicTooltipState",
-            "line": 23,
-            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L23"
+            "file": "internal/BasicTooltip.kt",
+            "symbol": "BasicTooltipStateImpl",
+            "line": 369,
+            "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L369"
           },
           "material": {
             "value": "1",
@@ -28370,9 +31272,9 @@
           "density": 0,
           "spec": {
             "value": null,
-            "url": "https://m3.material.io",
-            "section": "",
-            "read": "2026-11-26"
+            "url": "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+            "section": "Suggested easing and duration pairs",
+            "read": "2026-11-30"
           },
           "compose": {
             "value": null,
@@ -28389,7 +31291,7 @@
             "spec": "no-value",
             "compose": "no-value"
           },
-          "note": "The references give no CSS transition duration for a plain tooltip.",
+          "note": "The references give no CSS transition duration for a plain tooltip; the measured 150 ms is the library's own.",
           "issue": null
         }
       ]

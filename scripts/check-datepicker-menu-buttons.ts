@@ -408,13 +408,24 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const dNextSvgRect = dNextBtn.querySelector("svg")!.getBoundingClientRect();
         const dPrevYearSvgRect = dPrevYearBtn.querySelector("svg")!.getBoundingClientRect();
         const dNextYearSvgRect = dNextYearBtn.querySelector("svg")!.getBoundingClientRect();
-        const dPrevTarget = dPrevBtn.getBoundingClientRect();
-        const dNextTarget = dNextBtn.getBoundingClientRect();
-        const dPrevYearTarget = dPrevYearBtn.getBoundingClientRect();
-        const dNextYearTarget = dNextYearBtn.getBoundingClientRect();
-        const dAllTargets48 = [dPrevTarget, dNextTarget, dPrevYearTarget, dNextYearTarget].every(
-          (r) => Math.round(r.width) === 48 && Math.round(r.height) === 48,
-        );
+        const arrowButtons = [dPrevBtn, dNextBtn, dPrevYearBtn, dNextYearBtn];
+        const targetBoxes = () => Object.fromEntries(arrowButtons.map(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return [button.dataset.action!, { x, y, width, height }];
+        }));
+        const targetsAre48 = (boxes: ReturnType<typeof targetBoxes>) =>
+          Object.values(boxes).every(({ width, height }) =>
+            Math.abs(width - 48) < 0.02 && Math.abs(height - 48) < 0.02);
+        const dTargets = targetBoxes();
+        const dAllTargets48 = targetsAre48(dTargets);
+        // Measure the label itself, independent of how flex lays out its siblings.
+        const labelWidth = (button: HTMLButtonElement): number => {
+          const range = document.createRange();
+          range.selectNode(button.firstChild!);
+          return range.getBoundingClientRect().width;
+        };
+        const dMonthTextWidth = labelWidth(dMonthBtn);
+        const dYearTextWidth = labelWidth(dYearBtn);
         const dAllGlyphs24 = [dPrevSvgRect, dNextSvgRect, dPrevYearSvgRect, dNextYearSvgRect].every(
           (r) => Math.round(r.width) === 24 && Math.round(r.height) === 24,
         );
@@ -445,6 +456,18 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const dYearText = dYearBtn.textContent;
         const dMonthHeight = dMonthBtn.getBoundingClientRect().height;
         const dIconWidth = dMonthBtn.querySelector("svg")!.getBoundingClientRect().width;
+
+        // A wider face can spend more than the default 63px year selector slot.
+        const selectors = [dMonthBtn, dYearBtn];
+        selectors.forEach(button => { button.style.letterSpacing = "1px"; });
+        const dWideTargets = targetBoxes();
+        const dWideTargets48 = targetsAre48(dWideTargets);
+        const dWideChevronsInside = selectors.every(button => {
+          const box = button.getBoundingClientRect();
+          const icon = button.querySelector("svg")!.getBoundingClientRect();
+          return icon.left >= box.left - 0.02 && icon.right <= box.right + 0.02;
+        });
+        selectors.forEach(button => { button.style.letterSpacing = ""; });
 
         // Prev-year / next-year stepping in docked day view
         dNextYearBtn.click();
@@ -534,6 +557,12 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           dDialogWidth: dDialogRect.width,
           dHeaderHeight: dHeaderRect.height,
           dAllTargets48,
+          dTargets,
+          dWideTargets,
+          dWideTargets48,
+          dWideChevronsInside,
+          dMonthTextWidth,
+          dYearTextWidth,
           dAllGlyphs24,
           dPrevGlyphEdge,
           dNextYearGlyphEndEdge,
@@ -571,9 +600,12 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         };
       }, dir);
 
-      const expectedYearLabel = dir === "ltr" ? 249 : 257;
-      const expectedNextCenter = dir === "ltr" ? 135 : 143;
-      const expectedPrevYearCenter = dir === "ltr" ? 217 : 225;
+      // Two 48px arrows plus the label with 8px padding, 4px gap and 18px dropdown.
+      const monthGroup = Math.max(dir === "ltr" ? 159 : 167, 126 + geo.dMonthTextWidth);
+      const yearGroup = Math.max(dir === "ltr" ? 167 : 159, 126 + geo.dYearTextWidth);
+      const expectedYearLabel = Math.round(360 - yearGroup + 56);
+      const expectedNextCenter = Math.round(monthGroup - 24);
+      const expectedPrevYearCenter = Math.round(360 - yearGroup + 24);
       if (
         geo.mDialogWidth !== 360 ||
         geo.mHeaderHeight !== 56 ||
@@ -602,6 +634,8 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         geo.dDialogWidth !== 360 ||
         geo.dHeaderHeight !== 64 ||
         !geo.dAllTargets48 ||
+        !geo.dWideTargets48 ||
+        !geo.dWideChevronsInside ||
         !geo.dAllGlyphs24 ||
         geo.dPrevGlyphEdge !== 12 ||
         geo.dNextYearGlyphEndEdge !== 12 ||

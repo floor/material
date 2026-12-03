@@ -204,6 +204,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.2"
@@ -236,6 +238,8 @@ jobs:
           exit $failed
       - name: Package name
         run: bun run name:check
+      - name: Matrix provenance
+        run: bun run matrix:provenance
 
   tests:
     needs: changes
@@ -464,6 +468,9 @@ jobs:
       - name: Combined stylesheet pins on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run combined-stylesheet-pins:check
+      - name: Matrix provenance on a release candidate
+        if: steps.release.outputs.candidate == 'true'
+        run: bun run matrix:provenance
       - name: Check for a size report
         id: size-report
         if: always()
@@ -543,7 +550,7 @@ jobs:
     # label overrides the path filter: a labelled pull request runs every job.
     if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
-    # Determinism and Firefox can each use 24 minutes, plus setup and artifact collection.
+    # Determinism, RTL and Firefox can each use 24 minutes, plus setup and artifact collection.
     timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 80 || 25 }}
     container:
       # Playwright 1.63.0 Noble (linux/amd64). Update this digest with bun.lock.
@@ -674,6 +681,10 @@ jobs:
             mkdir -p analysis
             cp -R "$BROWSER_CHECKOUT/analysis/." analysis/
           fi
+      - name: Conformance right-to-left edges (nightly)
+        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        timeout-minutes: 24
+        run: bun run conformance-rtl:check
       - name: Conformance Firefox twin (nightly)
         id: firefox_twin
         if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
@@ -740,6 +751,7 @@ jobs:
             analysis/conformance-matrix-run1.json
             analysis/conformance-matrix-run2.json
             analysis/conformance-*.log
+            analysis/conformance-rtl.json
             analysis/catalogue-full.json
             analysis/token-catalogue-evidence.json
             analysis/ssr-parity-chromium.json

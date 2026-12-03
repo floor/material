@@ -10,6 +10,7 @@ type Value = { kind: Kind; value: number | string };
 type TokenFile = Record<string, Value>;
 type Snapshot = { compose: typeof pin; files: Record<string, TokenFile> };
 type FileReview = {
+  include?: string[];
   measured?: Record<string, string>;
   unmeasured?: string[];
   unmeasuredNotes?: Record<string, string>;
@@ -163,6 +164,8 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
         continue;
       }
       if (!Object.hasOwn(files, file)) throw new Error(`${rowId} references ${file} outside its coverage scope`);
+      const include = files[file]!.include;
+      if (include && !include.includes(symbol)) throw new Error(`${rowId} references ${file}:${symbol} outside its coverage scope`);
       const key = `${file}:${symbol}`;
       const candidates = automatic.get(key) ?? [];
       candidates.push(rowId);
@@ -172,10 +175,17 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
     for (const file of Object.keys(files).sort()) {
       const tokens = componentTokens[file];
       if (!hashes[file] || !tokens || !Object.keys(tokens).length) throw new Error(`No pinned tokens for ${id}/${file}`);
-      unusedFiles.delete(file);
       const name = `${id}/${file}`;
-      const decisions = reviewFile(files[file]!, rowIds, name);
-      for (const token of Object.keys(tokens).sort()) {
+      const fileReview = files[file]!;
+      const included = fileReview.include ?? Object.keys(tokens);
+      if (!included.length || new Set(included).size !== included.length || included.some(token => !Object.hasOwn(tokens, token))) {
+        throw new Error(`${name} needs a non-empty list of distinct pinned tokens`);
+      }
+      // Borrowed entries only count for this component. The full file still
+      // needs a review in its own component.
+      if (!fileReview.include) unusedFiles.delete(file);
+      const decisions = reviewFile(fileReview, rowIds, name);
+      for (const token of [...included].sort()) {
         const key = `${file}:${token}`;
         const candidates = automatic.get(key);
         const reviewed = decisions.get(token);
@@ -192,7 +202,7 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
         const existing = distinct.get(key);
         if (!existing || priority[entry.status] > priority[existing.status]) distinct.set(key, entry);
       }
-      if (decisions.size) throw new Error(`${name} has unknown tokens: ${[...decisions.keys()].join(", ")}`);
+      if (decisions.size) throw new Error(`${name} has decisions for tokens outside its coverage scope: ${[...decisions.keys()].join(", ")}`);
     }
     entries.push(...componentEntries);
     const sharedFiles = Object.keys(files).filter(file => fileUse.get(file)! > 1).sort();
