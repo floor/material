@@ -30,6 +30,49 @@ export interface Group {
   args?: string;
 }
 
+// Preserve the original group definitions and selector. Shards only change scheduling.
+const SHARDS: Readonly<Record<string, readonly string[]>> = {
+  "components-a": ["components-a"],
+  // These existing carousel checks each take more than the merged-shard budget.
+  "carousel-behaviour-keys": ["carousel-behaviour-keys"],
+  "carousel-behaviour-a": ["carousel-behaviour-a"],
+  "carousel-behaviour-b": ["carousel-behaviour-b"],
+  "container-07": ["menu-drifts", "search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
+  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
+  "container-03": ["components-b", "ssr-b", "datepicker-menu-buttons"],
+  "container-02": ["scaffold", "chip-hit-target", "shadow-host"],
+  "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
+  "container-04": ["select-opening-keys", "slider", "listbox"],
+  "container-01": ["forced-colors-edges", "form-control-state"],
+  "host-01": ["elements-a", "ssr-a", "button-profile"],
+  "host-02": ["elements-b", "styles", "divider-sheet-conformance"],
+  "container-09": ["carousel-compare"],
+  "conformance-matrix": ["conformance-matrix"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
+  "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple", "segmented-button"],
+  "container-10": ["carousel-engine"],
+  "adapters": ["adapters"],
+  "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
+};
+
+export function browserShards(selected: readonly Group[]) {
+  const groups = new Map(selected.map(group => [group.group, group]));
+  const shards = Object.entries(SHARDS).flatMap(([group, members]) => {
+    const active: Group[] = [];
+    for (const member of members) {
+      const match = groups.get(member);
+      if (!match) continue;
+      active.push(match);
+      groups.delete(member);
+    }
+    if (!active.length) return [];
+    const browsers = [...new Set(active.flatMap(member => member.browsers.split(" ")))].sort().join(" ");
+    return [{ group, groups: active, browsers }];
+  });
+  if (groups.size) throw new Error(`Browser groups without a shard: ${[...groups.keys()].join(", ")}`);
+  return shards;
+}
+
 // A run takes as long as its slowest group, so a check that grows moves to a
 // group of its own rather than making one group longer. Every check is in
 // exactly one group. The `:floor` commands run a check again on the lowest
@@ -56,7 +99,7 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "switch-transition:check", "bottom-sheet:check", "snackbar-conformance:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
-  { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check"] },
+  { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
@@ -87,7 +130,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "scaffold", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"] },
@@ -135,10 +178,12 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "drawer-label-weight:check": ["drawer"],
   "navigation-bar:check": ["navigation-bar"],
   "navigation-rail:check": ["navigation-rail"],
+  "navigation-rail-pressed-state:check": ["navigation-rail"],
   "timepicker-element-motion:check": ["timepicker"],
   "upgrade-focus-rest:check": ["button", "card", "list", "select", "slider", "tabs"],
   "upgrade-focus:check": ["navigation-bar", "navigation-rail"],
   "upgrade-control-focus:check": ["checkbox", "switch", "radios", "text-field"],
+  "text-field-pressed-state:check": ["text-field"],
   "drawer-headline:check": ["drawer"],
   "upgrade-checked-state:check": ["checkbox", "switch", "radios"],
   "upgrade-text-state:check": ["text-field"],
@@ -450,7 +495,7 @@ if (import.meta.main && process.argv[2] === "select") {
   console.log(result.reason);
   for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
-  const matrix = result.matrix.map((group) => ({ group: group.group, browsers: group.browsers, checks: group.checks.join(" "), args: group.args ?? "" }));
+  const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nforced=${result.forced}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
   }

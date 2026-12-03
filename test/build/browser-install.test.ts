@@ -76,11 +76,12 @@ test("the Playwright version check rejects a mismatched container before browser
 });
 
 // Isolate the retry from apt so outcomes are deterministic and no host packages change.
-const mirror = (...outcomes: string[]) => {
+const mirrorWithRetry = (retry: string, ...outcomes: string[]) => {
   const run = Bun.spawnSync(["bash", "-c", `
     source .github/actions/browsers/install-deps.sh
     DEPS_TIMEOUT=23m
-    DEPS_RETRY_TIMEOUT=10m
+    DEPS_RETRY_TIMEOUT=$1
+    shift
     statuses="$*"
     install_attempt() {
       local status
@@ -89,9 +90,18 @@ const mirror = (...outcomes: string[]) => {
       return "$status"
     }
     install_from_mirror
-  `, "bash", ...outcomes]);
+  `, "bash", retry, ...outcomes]);
   return { status: run.exitCode, output: run.stdout.toString() };
 };
+
+const mirror = (...outcomes: string[]) => mirrorWithRetry("10m", ...outcomes);
+
+test("main CI disables the dependency mirror retry", () => {
+  const result = mirrorWithRetry("0", "124", "0");
+  expect(result.status).toBe(124);
+  expect(result.output).not.toContain("attempt 2");
+  expect(browser.steps.find(step => step.uses === "./.github/actions/browsers")?.with?.["deps-retry-timeout"]).toBe("0");
+});
 
 test("a successful dependency install runs only once", () => {
   const result = mirror("0");

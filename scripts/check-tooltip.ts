@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 /** Browser coverage for the tooltip. Run after build. */
+import { RetryableRunnerError, screenshotError, screenshotFailureExit } from "./ci-retry";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -136,7 +137,12 @@ try {
         const r = Math.max(target.right, tip.right), b = Math.max(target.bottom, tip.bottom);
         return { x: x - 48, y: y - 48, width: r - x + 96, height: b - y + 96 };
       });
-      await page.screenshot({ path: `${artifacts}/${name}.png`, clip });
+      try {
+        await page.screenshot({ path: `${artifacts}/${name}.png`, clip });
+      } catch (error) {
+        if (failures.length || errors.length) throw new AggregateError([error, ...failures, ...errors], "Tooltip failures before screenshot");
+        throw screenshotError(error);
+      }
     }
   }
 
@@ -519,4 +525,8 @@ try {
     touch,
     { quickTap: false, duringHold: true, afterRelease: true, afterExpiry: false, beforeOutside: true, afterOutside: false, explicitAfterOutside: true, afterEscape: false, hoverAfterTimeout: true },
   );
+} catch (error) {
+  if (!(error instanceof RetryableRunnerError) || process.env.CI_SCREENSHOT_RETRY !== "1") throw error;
+  console.error(error);
+  process.exitCode = screenshotFailureExit;
 } finally { await browser.close(); server.stop(true); }
