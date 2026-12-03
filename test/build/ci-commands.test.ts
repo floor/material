@@ -29,6 +29,7 @@ const COMMANDS = [
   "conformance-firefox:check",
   "conformance-rtl:check",
   // the browser checks
+  "matrix:variants:check",
   "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
   "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
   "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",

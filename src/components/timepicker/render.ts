@@ -17,7 +17,8 @@ type TimeField = HTMLInputElement | HTMLButtonElement;
 
 let fieldIds = 0;
 
-import { setHTML } from "../../core/dom/html";
+import { createRipple } from "../../core/compose/features/ripple";
+import { stylePickerButton } from "../../core/dom/picker-buttons";
 /** Keep the heading and dialog name in sync without replacing focused controls. */
 export const nameTimePicker = (container: HTMLElement, config: ResolvedTimePickerConfig): void => {
   let title = container.querySelector<HTMLElement>(`.${config.prefix}-time-picker__title`);
@@ -52,7 +53,7 @@ export const renderTimePicker = (
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
   onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void
-): void => {
+): (() => void) => {
   // Clear container content
   container.replaceChildren();
 
@@ -236,15 +237,11 @@ export const renderTimePicker = (
       ? "Toggle input picker"
       : "Toggle dial picker"
   );
-  // The button already has its own name. The graphic is decorative. An author
-  // icon string is wrapped, not rewritten (https://w3c.github.io/aria/#aria-hidden).
-  const toggleIcon = document.createElement("span");
-  toggleIcon.setAttribute("aria-hidden", "true");
-  setHTML(toggleIcon,
-    config.type === TIME_PICKER_TYPE.DIAL
+  stylePickerButton(toggleTypeButton, config.prefix, {
+    icon: config.type === TIME_PICKER_TYPE.DIAL
       ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
-      : config.clockIcon || TIMEPICKER_ICONS.CLOCK);
-  toggleTypeButton.appendChild(toggleIcon);
+      : config.clockIcon || TIMEPICKER_ICONS.CLOCK,
+  });
   actions.appendChild(toggleTypeButton);
 
   // Create action buttons container
@@ -255,16 +252,20 @@ export const renderTimePicker = (
   // Create cancel button
   const cancelButton = document.createElement("button");
   cancelButton.className = `${config.prefix}-time-picker__cancel`;
-  cancelButton.textContent = config.cancelText || "Cancel";
+  stylePickerButton(cancelButton, config.prefix, { text: config.cancelText || "Cancel" });
   cancelButton.setAttribute("type", "button");
   actionButtons.appendChild(cancelButton);
 
   // Create confirm button
   const confirmButton = document.createElement("button");
   confirmButton.className = `${config.prefix}-time-picker__confirm`;
-  confirmButton.textContent = config.confirmText || "OK";
+  stylePickerButton(confirmButton, config.prefix, { text: config.confirmText || "OK" });
   confirmButton.setAttribute("type", "button");
   actionButtons.appendChild(confirmButton);
+  const ripple = createRipple();
+  const actionControls = [toggleTypeButton, cancelButton, confirmButton];
+  for (const control of actionControls) ripple.mount(control);
+
 
   // Track active selector for clock dial
   let activeSelector: DialSelector = "hour";
@@ -597,4 +598,7 @@ export const renderTimePicker = (
       });
     }
   }
+  return () => {
+    for (const control of actionControls) ripple.unmount(control);
+  };
 };
