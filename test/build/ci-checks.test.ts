@@ -5,7 +5,7 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
-import { COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
+import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
@@ -19,6 +19,33 @@ describe("the browser matrix", () => {
   test("names each group once, and each check in exactly one group", () => {
     expect(new Set(GROUPS.map((group) => group.group)).size).toBe(GROUPS.length);
     expect(new Set(every).size).toBe(every.length);
+  });
+
+  test("packs the full matrix into 20 shards with every original group and engine", () => {
+    const shards = browserShards(GROUPS);
+    expect(shards).toHaveLength(20);
+    expect(shards.flatMap(shard => shard.groups).sort((a, b) => a.group.localeCompare(b.group)))
+      .toEqual([...GROUPS].sort((a, b) => a.group.localeCompare(b.group)));
+    for (const shard of shards) {
+      expect(shard.browsers.split(" ")).toEqual([...new Set(shard.groups.flatMap(group => group.browsers.split(" ")))].sort());
+    }
+  });
+
+  test("keeps long carousel groups isolated and preserves their engine sets", () => {
+    const shards = browserShards(GROUPS);
+    for (const name of ["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys"]) {
+      expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
+    }
+    expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
+    expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium");
+  });
+
+  test("packages only the selected check and retains its arguments and engines", () => {
+    const selected = pick(["scripts/check-theme-documents.ts"]).matrix;
+    expect(selected).toHaveLength(1);
+    const group = { ...selected[0], args: "--fixture-arg" };
+    expect(browserShards([group]).flatMap(shard => shard.groups)).toEqual([group]);
+    expect(browserShards([])).toEqual([]);
   });
 
   test("runs only scripts package.json defines", () => {

@@ -518,3 +518,26 @@ describe("Material date picker", () => {
     expect(datepickerElement.spec.attributes.locale).toEqual({ type: "string", config: "locale" });
   });
 });
+
+test("uses Material action controls and keeps month and year choices as picker items", () => {
+  const picker = mount({ variant: "docked" });
+  picker.open();
+  for (const action of ["prev", "next", "prev-year", "next-year"]) {
+    const button = query(picker, `[data-action="${action}"]`);
+    expect(button.classList.contains("mtrl-icon-button")).toBe(true);
+    expect(button.querySelector(".mtrl-icon-button__icon svg")).not.toBeNull();
+    expect(button.querySelector(".mtrl-ripple")).not.toBeNull();
+  }
+  for (const action of ["month", "year"]) {
+    const button = query(picker, `[data-action="${action}"]`);
+    expect(button.classList.contains("mtrl-button--text")).toBe(true);
+    expect(button.querySelector(".mtrl-button__icon--end svg")).not.toBeNull();
+  }
+  click(picker, '[data-action="month"]');
+  const august = query(picker, '[data-month="7"]');
+  expect(august.classList.contains("mtrl-button")).toBe(false);
+  expect(august.querySelector(".mtrl-ripple")).not.toBeNull();
+  expect(query<HTMLButtonElement>(picker, '[data-action="year"]').disabled).toBe(true);
+  click(picker, '[data-action="month"]');
+  expect(picker.calendar.getCurrentView()).toBe("day");
+});
