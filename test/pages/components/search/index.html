@@ -248,6 +248,29 @@ scenario(bounds, {
     }
   },
 });
+let shortWindowSearch;
+scenario(bounds, {
+  title: "Docked surface in a short window",
+  lookFor: "a contained docked search with twenty results in a window 300 px tall (open this page at 900×300)",
+  expected: "the two-thirds cap wins over the 240 px floor: the surface is 200 px, the cap, so it fits the window instead of overflowing — as Compose coerces min to at most max (SearchBar.kt:3474); in a 600 px window it stays 400 px",
+  measure: () => {
+    if (!shortWindowSearch) return "Mount the search to measure the surface.";
+    const surface = shortWindowSearch.element.querySelector(".mtrl-search__surface");
+    return `${window.innerWidth}×${window.innerHeight}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  },
+  mount: (body) => {
+    shortWindowSearch = createSearch({
+      variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+      fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+      suggestions: Array.from({ length: 20 }, (_, n) => ({ text: `Result ${n + 1}` })),
+    });
+    const wrapper = document.createElement("div");
+    wrapper.style.maxWidth = "420px";
+    wrapper.append(shortWindowSearch.element);
+    body.append(wrapper);
+    shortWindowSearch.expand();
+  },
+});
 
 const requestedSection = [scrolling, dockedExit, bounds].find(({ id }) => location.hash === `#${id}`);
 if (requestedSection) requestAnimationFrame(() => requestedSection.scrollIntoView());
