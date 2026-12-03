@@ -13,6 +13,7 @@ import {
 } from "../types";
 import { menuOpened, menuClosed } from "./registry";
 import { eventWithin, focusWithin } from "./layer";
+import { createRipple } from "../../../core/compose/features/ripple";
 import { deepActiveElement } from "../../../core/dom/focus";
 import { createSubmenuLoader, hasNestedItems, MenuSubmenuApi } from "./loader";
 import { eventsFrom, onTopLayerClose, showInTopLayer, type EventsFrom } from "../../../core/dom/layer";
@@ -74,6 +75,15 @@ const withController =
   // As the listbox of a combobox, options need ids the combobox can point at
   // with aria-activedescendant, and nothing inside may take focus from it
   const listbox = config.listbox === true;
+  // Combobox options keep their static press. Server-rendered menu items
+  // gain the ripple when the browser creates the live component.
+  const ripple = !listbox && config.ripple !== false &&
+    typeof component.element.ownerDocument.defaultView?.PointerEvent === "function" ? createRipple() : null;
+  const itemClass = component.getClass("menu__item");
+  const unmountRipples = (container: HTMLElement): void => {
+    if (!ripple) return;
+    for (const item of container.querySelectorAll<HTMLElement>(`.${itemClass}`)) ripple.unmount(item);
+  };
   const optionIdPrefix = `${component.getClass("menu")}-${Math.random().toString(36).slice(2, 9)}`;
   if (listbox) {
     // Pressing an option would otherwise move focus off the combobox
@@ -145,7 +155,6 @@ const withController =
    */
   const createMenuItem = (item: MenuItem, index: number, role = itemRole()): HTMLElement => {
     const itemElement = document.createElement("li");
-    const itemClass = `${component.getClass("menu__item")}`;
 
     itemElement.className = itemClass;
     if (listbox) {
@@ -234,6 +243,7 @@ const withController =
 
     // Add event listeners
     if (!item.disabled) {
+      ripple?.mount(itemElement);
       // Mouse events
       itemElement.addEventListener("click", (e) =>
         handleItemClick(e, item, index),
@@ -337,7 +347,7 @@ const withController =
       }
     });
 
-    // Clear and append
+    unmountRipples(component.element);
     component.element.replaceChildren();
     component.element.appendChild(menuList);
   };
@@ -848,6 +858,8 @@ const withController =
     });
   });
 
+  component.on("remove-menu-items", ({ container }: { container: HTMLElement }) => unmountRipples(container));
+
   // The element and keyboard feature already exist at this pipe stage. Render
   // the same initial tree in the browser and on the server, including tab stops.
   renderMenuItems();
@@ -891,6 +903,7 @@ const withController =
       // The submenu feature cleaned up after the controller when it was part
       // of the pipe; it still does. A load still in flight is dropped.
       loader.destroy();
+      unmountRipples(component.element);
 
       originalDestroy.call(component.lifecycle);
     };

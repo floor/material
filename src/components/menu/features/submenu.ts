@@ -28,6 +28,7 @@ const withSubmenu =
   const ownedElements = new Set<HTMLElement>();
   const removeSubmenu = (element: HTMLElement) => {
     component.keyboard?.removeKeyboardHandlers(element);
+    component.emit("remove-menu-items", { container: element });
     element.remove();
     ownedElements.delete(element);
   };

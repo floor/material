@@ -65,7 +65,7 @@
     scenario(submenuShape, {
       title: form + " · Export submenu",
       lookFor: "Open the menu, press Right Arrow, then hover Export. Compare the submenu and group corners. If the parent surface shows a keyboard outline before hover, it moves to Export and stays there when the pointer leaves.",
-      expected: "The active submenu has four 16 px corners. The grouped parent changes to 8 px while its submenu is open and restores its outer 16 px corners when it closes.",
+      expected: "The submenu and its parent keep 16 px outer corners. The grouped parent keeps 8 px corners where its groups face each other.",
       mount: (body) => {
         const button = opener(body);
         const items = [
@@ -100,6 +100,60 @@
         const groups = [...parent.querySelectorAll(".mtrl-menu__group")].map(radius);
         return "Parent " + radius(parent) + " · Groups " + groups.join(" / ") +
           " · Submenu " + (child ? radius(child) : "closed");
+      },
+    });
+  }
+
+  const appearance = section(main, "Item corners and press feedback");
+  appearance.id = "menu-appearance";
+  for (const { id, title, element, ripple, selected } of [
+    { id: "shape", title: "First, middle and last items" },
+    { id: "selected-last", title: "Selected last item", ripple: true, selected: true },
+    { id: "factory-static", title: "Factory · static press", ripple: false },
+    { id: "element-ripple", title: "Custom element · default ripple", element: true },
+    { id: "element-explicit", title: "Custom element · ripple attribute", element: true, ripple: true },
+    { id: "element-no-ripple", title: "Custom element · no-ripple", element: true, ripple: false },
+    { id: "element-false", title: "Custom element · ripple=false", element: true, ripple: "false" },
+  ]) {
+    let getSurface;
+    const items = [
+      { id: "first", text: "First" },
+      { id: "middle", text: "Middle" },
+      { id: "last", text: "Last" },
+    ];
+    scenario(appearance, {
+      title,
+      lookFor: "Open the menu. Move across the three items or hold a press to inspect their corners and feedback.",
+      expected: selected ? "The selected last item keeps 12 px corners."
+        : ripple === false || ripple === "false" ? "Only the outer corners are 12 px. A pointer press keeps the static layer."
+        : "Only the outer corners are 12 px. A pointer press ripples inside the item.",
+      mount: (body) => {
+        body.dataset.appearance = id;
+        const button = opener(body);
+        button.id = `menu-appearance-${id}`;
+        if (element) {
+          const host = document.createElement("m-menu");
+          host.setAttribute("anchor", button.id);
+          host.setAttribute("no-close-on-select", "");
+          if (ripple === false) host.setAttribute("no-ripple", "");
+          if (ripple === true || ripple === "false") host.setAttribute("ripple", ripple === true ? "" : "false");
+          appendMenuItems(host, items);
+          body.append(host);
+          getSurface = () => host.component?.element;
+        } else {
+          const menu = createMenu({ opener: button, items, ...(ripple === false ? { ripple } : {}), layer: "top", closeOnSelect: false });
+          if (selected) menu.setSelected("last");
+          getSurface = () => menu.element;
+        }
+      },
+      measure: () => {
+        const surface = getSurface();
+        if (!surface?.classList.contains("mtrl-menu--visible")) return "Menu closed";
+        return json([...surface.querySelectorAll(".mtrl-menu__item")].map(item => ({
+          item: item.dataset.id,
+          corners: getComputedStyle(item).borderRadius,
+          wave: Boolean(item.querySelector(".mtrl-ripple-wave")),
+        })));
       },
     });
   }
