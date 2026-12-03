@@ -1321,6 +1321,8 @@
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group+.mtrl-menu__group",
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group:first-child",
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group:last-child",
+    ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group:not(:first-child)>ul>.mtrl-menu__item:first-child:where(:not(.mtrl-menu__item--selected))",
+    ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group:not(:last-child)>ul>.mtrl-menu__item:last-child:where(:not(.mtrl-menu__item--selected))",
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__group>ul",
     ".mtrl-menu--vertical:has(.mtrl-menu__group) .mtrl-menu__list",
     ".mtrl-menu--vertical:has(.mtrl-menu__group).mtrl-menu--inactive .mtrl-menu__group:first-child",

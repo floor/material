@@ -660,6 +660,17 @@ $component: "#{$prefix}-menu";
                 @include d.corners($end-start: v.shape("large"), $end-end: v.shape("large"), $arm: false);
             }
 
+            // Only the ends of the whole menu retain the larger item corners.
+            // A selected item's shape takes precedence at either end of a gap.
+            $gap-edge: var(--#{$prefix}-compat-menu-group-edge-radius, #{v.shape("extra-small")});
+            &:not(:first-child) > ul > .#{$component}__item:first-child:where(:not(.#{$component}__item--selected)) {
+                @include d.corners($start-start: $gap-edge, $start-end: $gap-edge, $arm: false);
+            }
+
+            &:not(:last-child) > ul > .#{$component}__item:last-child:where(:not(.#{$component}__item--selected)) {
+                @include d.corners($end-start: $gap-edge, $end-end: $gap-edge, $arm: false);
+            }
+
             // its own margin would add to the list gap
             + .#{$component}__group {
                 margin-top: 0;

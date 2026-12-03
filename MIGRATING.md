@@ -54,7 +54,7 @@ They also keep the 1 px outline when selected.
 
 Dense menu supporting text in the 3.16 zone keeps a 14 px font size and 20 px line height.
 A vertical parent menu in the 3.16 zone uses 8 px outer corners while its submenu is open.
-Unselected vertical menu items in the 3.16 zone round to 12 px on hover, keyboard focus or press.
+Unselected vertical menu items in the 3.16 zone keep 12 px corners at group edges and round to 12 px on hover, keyboard focus or press.
 
 ## FAB placement in 3.3.0
 

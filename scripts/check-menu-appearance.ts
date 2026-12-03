@@ -184,6 +184,43 @@ try {
       await waitForCorners(selected);
       check(`${engine} 3.16 selected last hover`, await corners(selected), Array(4).fill("12px"));
 
+      const grouped = await open(page, "group-edges");
+      for (const compat of [false, true]) {
+        await setCompat(page, compat);
+        const firstItem = grouped.locator('[data-id="open"]');
+        const lastItem = grouped.locator('[data-id="close"]');
+        await waitForCorners(firstItem);
+        await waitForCorners(lastItem);
+        check(`${engine} ${compat ? "3.16" : "default"} whole menu ends`,
+          [(await corners(firstItem)).slice(0, 2), (await corners(lastItem)).slice(2)],
+          [Array(2).fill("12px"), Array(2).fill("12px")]);
+        for (const [id, start] of [["export", 2], ["close", 0]] as const) {
+          const item = grouped.locator(`[data-id="${id}"]`);
+          const label = `${engine} ${compat ? "3.16" : "default"} group edge ${id}`;
+          const expected = Array(2).fill(compat ? "12px" : "4px");
+          const edge = async () => (await corners(item)).slice(start, start + 2);
+          await page.mouse.move(1, 1);
+          await waitForCorners(item);
+          check(`${label} rest`, await edge(), expected);
+          await item.focus();
+          await page.keyboard.press("ArrowUp");
+          await page.keyboard.press("ArrowDown");
+          await waitForCorners(item);
+          check(`${label} keyboard focus`, [await item.evaluate(node => node.matches(":focus-visible")), await edge()], [true, expected]);
+          await item.hover();
+          await waitForCorners(item);
+          check(`${label} hover`, await edge(), expected);
+          await page.mouse.down();
+          await waitForCorners(item);
+          check(`${label} pressed`, await edge(), expected);
+          await page.mouse.up();
+        }
+      }
+      const selectedExport = (await open(page, "group-edges-selected")).locator('[data-id="export"]');
+      await selectedExport.hover();
+      await waitForCorners(selectedExport);
+      check(`${engine} selected Export at both gap edges`, await corners(selectedExport), Array(4).fill("12px"));
+
       for (const [id, enabled] of [
         ["shape", true], ["factory-static", false], ["element-ripple", true],
         ["element-explicit", true], ["element-no-ripple", false], ["element-false", false],

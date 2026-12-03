@@ -158,6 +158,38 @@
     });
   }
 
+  const groupEdges = section(main, "Item corners beside group gaps");
+  groupEdges.id = "group-edge-corners";
+  for (const selected of [false, true]) {
+    const id = selected ? "group-edges-selected" : "group-edges";
+    let menu;
+    scenario(groupEdges, {
+      title: selected ? "Selected Export" : "Open, Rename · Export · Close",
+      lookFor: "Open the menu and hover, focus or press Export and Close.",
+      expected: selected ? "Selected Export keeps 12 px corners."
+        : "Export’s bottom and Close’s top stay at 4 px. The 3.16 appearance restores 12 px at group edges.",
+      mount: (body) => {
+        body.dataset.appearance = id;
+        const button = opener(body);
+        button.id = `menu-appearance-${id}`;
+        menu = createMenu({ opener: button, layer: "top", closeOnSelect: false, items: [
+          { id: "open", text: "Open" },
+          { id: "rename", text: "Rename" },
+          { type: "gap" },
+          { id: "export", text: "Export" },
+          { type: "gap" },
+          { id: "close", text: "Close" },
+        ] });
+        if (selected) menu.setSelected("export");
+      },
+      measure: () => {
+        if (!menu.element.classList.contains("mtrl-menu--visible")) return "Menu closed";
+        const radius = id => getComputedStyle(menu.element.querySelector(`[data-id="${id}"]`)).borderRadius;
+        return json({ export: radius("export"), close: radius("close") });
+      },
+    });
+  }
+
   const closingFeedback = section(main, "Feedback as a menu closes");
   closingFeedback.id = "closing-feedback";
   for (const { id, title, element, ripple, nested } of [

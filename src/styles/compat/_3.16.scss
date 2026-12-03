@@ -25,6 +25,7 @@ $mode: --#{$p}-compat-316;
   --#{$p}-compat-chip-selected-outline-width: 1px;
   --#{$p}-compat-menu-inactive-radius: #{v.shape("small")};
   --#{$p}-compat-menu-item-state-radius: #{v.shape("medium")};
+  --#{$p}-compat-menu-group-edge-radius: #{v.shape("medium")};
   --#{$p}-compat-menu-dense-supporting-text-size: #{map.get(v.typography("body-medium"), "font-size")};
   --#{$p}-compat-menu-dense-supporting-text-line-height: #{map.get(v.typography("body-medium"), "line-height")};
 }
