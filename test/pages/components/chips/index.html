@@ -73,11 +73,13 @@ const FRAMEWORKS = [
 
 const shapes = section(main, "Selection shape");
 for (const api of ["factory", "element"]) {
+  let preview;
   scenario(shapes, {
     title: `Selected chip shape · ${api}`,
-    lookFor: "Toggle the filter and input chips to compare their corners.",
-    expected: "Each selected chip is a pill. Clearing selection restores the resting corners.",
+    lookFor: "Toggle the filter and input chips to compare their corners and outlines.",
+    expected: "Selected chips are pills with a 0 px outline. Clearing selection restores the resting corners and 1 px outline.",
     mount(body) {
+      preview = body;
       if (api === "factory") {
         const filter = createFilterChip({ label: "Filter", selected: true });
         const input = createInputChip({ label: "Input", selected: true });
@@ -95,6 +97,15 @@ for (const api of ["factory", "element"]) {
         set.append(chip);
       }
       body.append(set);
+    },
+    measure() {
+      const surface = preview.querySelector("m-chips")?.shadowRoot ?? preview;
+      return ["filter", "input"].map(kind => {
+        const chip = surface.querySelector(`.mtrl-chip--${kind}`);
+        if (!chip) return `${kind} · waiting for the chip`;
+        const state = chip.classList.contains("mtrl-chip--selected") ? "selected" : "unselected";
+        return `${kind} · ${state} · ${getComputedStyle(chip).outlineWidth} outline`;
+      }).join(" / ");
     },
   });
 }

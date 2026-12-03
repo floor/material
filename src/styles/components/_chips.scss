@@ -189,9 +189,10 @@ $container: "#{base.$prefix}-chips";
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
 
     &--selected {
-        // ChipsTokens.SelectedShape is a full pill for filter and input chips.
+        // ChipsTokens uses a full pill and a zero-width outline when selected.
         &:is(.#{$component}--filter, .#{$component}--input) {
             border-radius: v.shape("full");
+            outline-width: 0;
             &:focus-visible:not(.#{$component}--pointer-focus)::before {
                 border-radius: calc(#{v.shape("full")} + 5px);
             }

@@ -29,7 +29,7 @@ async function checkSelectedChipShape(page: Page, engine: string): Promise<void>
       style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius,
     ].map(Number.parseFloat);
     const half = Math.min(width, height) / 2;
-    return { corners, half, full: corners.every(radius => radius >= half) };
+    return { corners, half, full: corners.every(radius => radius >= half), outlineWidth: style.outlineWidth };
   });
   await page.goto(new URL(pagePath, server.url).href);
   for (const api of ["factory", "element"]) {
@@ -52,7 +52,11 @@ async function checkSelectedChipShape(page: Page, engine: string): Promise<void>
       assert.equal(await isSelected(), true, label);
       const reselected = await shape(chip);
       if (!reselected.full) failures.push(`${label}: reselected corners ${reselected.corners.join("/")}px, expected a full ${reselected.half}px cap`);
-      console.log(`${label}: selected ${selected.corners.join("/")}px, deselected ${rest.corners.join("/")}px, reselected ${reselected.corners.join("/")}px`);
+      const outlines = [selected, rest, reselected].map(state => state.outlineWidth);
+      if (outlines.join("/") !== "0px/1px/0px") {
+        failures.push(`${label}: selected/deselected/reselected outlines ${outlines.join("/")}, expected 0px/1px/0px`);
+      }
+      console.log(`${label}: selected ${selected.corners.join("/")}px, deselected ${rest.corners.join("/")}px, reselected ${reselected.corners.join("/")}px, outline widths ${outlines.join("/")}`);
     }
   }
 }
