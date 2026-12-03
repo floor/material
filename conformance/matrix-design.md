@@ -18,6 +18,6 @@ The scheduled workflow pins a single revision of `next` for the build and checks
 
 ## Cutover proof
 
-The migration reads the verified legacy matrix and requires the exact published bytes and row-ID set. The pull request check repeats that comparison against the actual unsplit base commit before any browser measurements. Run `bun run conformance --matrix --verify-cutover BASE_SHA` to repeat the cutover check.
+The migration reads the verified legacy matrix and requires the exact published bytes and row-ID set. The static PR job shows the result in **Matrix cutover preserves published bytes and row IDs**. The check compares the actual unsplit base commit with the proposed merge, fails on a missing base, and prints the row count and SHA-256 on success. A changed value with stable IDs and a changed ID are separate failure cases. Run `bun run conformance --matrix --verify-cutover BASE_SHA` to repeat the cutover check.
 
 The merge regression makes two independent component changes in a temporary Git repository. The legacy layout conflicts on the shared matrix file. The split layout merges both changes and the scoped verifier selects only the component changed relative to the base.

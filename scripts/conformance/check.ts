@@ -4,7 +4,6 @@ import { runReferenceChecks, runReferencePlants } from "../check-matrix-referenc
 import { entries } from "./entries";
 import { generateMatrix } from "./matrix";
 import { changedComponents, referenceRulesChanged } from "./matrix-changes";
-import { verifyMatrixCutover } from "./matrix-migrate";
 import { runMatrixPlants } from "./matrix-plants";
 import { readMatrixIndex } from "./matrix-store";
 
@@ -12,7 +11,6 @@ const root = resolve(import.meta.dir, "../..");
 const provenance = await checkMatrixProvenance(root);
 if (provenance.ok === false) throw new Error(provenanceFailure(provenance.reason));
 const base = process.env.MATRIX_BASE_SHA;
-await verifyMatrixCutover(root, base);
 const { components: ids } = await readMatrixIndex(root);
 const components = changedComponents(root, ids, base);
 if (components.length) {

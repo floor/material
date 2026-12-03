@@ -72,12 +72,17 @@ test("independent component measurements merge without a shared matrix edit", as
 
 test("the published matrix check refuses changed bytes and changed row IDs independently", () => {
   const before = { components: [{ properties: [{ id: "button/height", value: 40 }] }] };
-  const bytes = matrixJson(before);
+  const bytes = Buffer.from(matrixJson(before));
   expect(() => assertPublishedMatrixUnchanged(bytes, bytes)).not.toThrow();
-  expect(() => assertPublishedMatrixUnchanged(bytes, JSON.stringify(before))).toThrow("published bytes");
+  expect(() => assertPublishedMatrixUnchanged(bytes, Buffer.from(JSON.stringify(before)))).toThrow("published bytes");
   const changed = structuredClone(before);
   changed.components[0]!.properties[0]!.id = "button/width";
-  expect(() => assertPublishedMatrixUnchanged(bytes, matrixJson(changed))).toThrow("published row IDs");
+  expect(() => assertPublishedMatrixUnchanged(bytes, Buffer.from(matrixJson(changed)))).toThrow("published row IDs");
+});
+
+test("the cutover fails when its base revision is unavailable", async () => {
+  await expect(verifyMatrixCutover(checkout, "")).rejects.toThrow("Expected a full matrix base SHA");
+  await expect(verifyMatrixCutover(checkout, "0".repeat(40))).rejects.toThrow("Missing matrix base");
 });
 
 test.skipIf(!process.env.MATRIX_CUTOVER_BASE)("the cutover preserves the base publication and every public row ID", async () => {

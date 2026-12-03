@@ -225,6 +225,11 @@ jobs:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
+      - name: Matrix cutover preserves published bytes and row IDs
+        if: github.event_name == 'pull_request'
+        env:
+          MATRIX_CUTOVER_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bun run conformance --matrix --verify-cutover "$MATRIX_CUTOVER_BASE"
       - name: Types, ratchets, lint, test naming, test types, internal ids and public names (in parallel)
         # The step's shell stops at the first failing command (bash -e), in the
         # background shells too. `|| status=$?` keeps a failing script from ending
