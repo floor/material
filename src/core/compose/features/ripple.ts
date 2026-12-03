@@ -149,7 +149,7 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           for (const type of RELEASE) doc.removeEventListener(type, release);
         };
         const dispose = (): void => {
-          removeListeners();
+          if (!released) removeListeners();
           if (timer !== undefined) view.clearTimeout(timer);
           wave.remove();
           waves?.delete(dispose);

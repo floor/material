@@ -191,9 +191,10 @@ $container: "#{base.$prefix}-chips";
     &--selected {
         // ChipsTokens.SelectedShape is a full pill for filter and input chips.
         &:is(.#{$component}--filter, .#{$component}--input) {
-            border-radius: v.shape("full");
+            $selected-radius: var(--#{base.$prefix}-compat-chip-selected-radius, #{v.shape("full")});
+            border-radius: $selected-radius;
             &:focus-visible:not(.#{$component}--pointer-focus)::before {
-                border-radius: calc(#{v.shape("full")} + 5px);
+                border-radius: calc(#{$selected-radius} + 5px);
             }
         }
         background: t.color("secondary-container");

@@ -50,6 +50,16 @@ const SANITISED = '<span data-probe="inert">SANITISED</span>';
 /** A value that is not a string and stringifies to markup. */
 const shaped = { toString: () => MARKER };
 const untyped = (value: unknown): string => value as string;
+/** JSDOM has no layout: a carousel puts its slides in the page, and writes their content, for a strip of 360 px. */
+const laidOut = <T>(make: () => T): T => {
+  const proto = window.HTMLElement.prototype;
+  Object.defineProperty(proto, "clientWidth", { get: () => 360, configurable: true });
+  try {
+    return make();
+  } finally {
+    delete (proto as { clientWidth?: number }).clientWidth;
+  }
+};
 
 let calls: string[] = [];
 const sanitizer = (html: string): string => {
@@ -105,7 +115,7 @@ const paths: Path[] = [
     },
   },
   { path: "side sheet content", mode: "ignored", render: (value) => createSideSheet({ content: untyped(value) }).element },
-  { path: "carousel slide content", mode: "refused", render: (value) => createCarousel({ slides: [{ content: untyped(value) }] }).element },
+  { path: "carousel slide content", mode: "refused", render: (value) => laidOut(() => createCarousel({ slides: [{ content: untyped(value) }] })).element },
 ];
 
 describe("markup paths and the HTML policy", () => {

@@ -7,6 +7,7 @@
 
 import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
 import { withSlides } from "../features/slides";
+import { getHTMLPolicy } from "../../../core/dom/html";
 import type { Layout, Placement } from "./geometry";
 
 /** Slides out of the window whose elements are kept */
@@ -191,13 +192,28 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   const place = (index: number | undefined): number =>
     index !== undefined && index >= 0 && index <= records.length ? index : records.length;
-  const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide, index: 0, occurrence: 0, element: null, told: null });
+  /**
+   * A slide's content meets the policy at the call that gives it, as it did
+   * when every slide was in the page: a refusal comes there, and a slide that
+   * never comes into the page does not hide it. Nothing is created.
+   */
+  const check = (slide: CarouselSlide): CarouselSlide => {
+    const { content } = slide;
+    if (typeof content === "string") {
+      if (content) getHTMLPolicy()?.sanitize(content);
+    } else if (content !== undefined && typeof (content as Node | null)?.nodeType !== "number") {
+      throw new TypeError("A carousel slide's content is a string or a node");
+    }
+    return slide;
+  };
+  const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
 
   const api: SlidesAPI = {
     addSlide: (slide, index) => api.addSlides([slide], index),
     addSlides(added, index) {
       if (!added.length) return api;
-      records.splice(place(index), 0, ...added.map(toRecord));
+      const made = added.map(toRecord);
+      records.splice(place(index), 0, ...made);
       changed();
       return api;
     },
@@ -214,7 +230,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     updateSlide(index, slide) {
       const record = records[index];
       if (!record) return api;
-      record.slide = slide;
+      record.slide = check(slide);
       record.element?.replaceChildren(...make(record).childNodes);
       label(record);
       return api;
