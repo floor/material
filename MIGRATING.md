@@ -50,6 +50,8 @@ The switch restores 32 px icons in large FABs and large extended FABs, and 16 px
 It restores the 16 px end inset on bottom app bars without a FAB.
 Top app bars with default insets regain an 8 px gap between trailing actions, or 4 px on narrow screens.
 
+Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
+
 ## FAB placement in 3.3.0
 
 FAB and extended FAB now accept `placement` in their factory configuration and on `<m-fab>` / `<m-extended-fab>`. Their framework adapters accept the same prop. The FAB menu already uses this name and keeps its existing `none`, `bottom-start` and `bottom-end` values.

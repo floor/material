@@ -12,7 +12,7 @@ const dist = resolve(import.meta.dir, "../dist");
 const includeCompat = !process.argv.includes("--core");
 const compatCss = "/dist/compat/3.16.css";
 if (!includeCompat) {
-  for (const path of ["styles.css", "styles/base.css", "elements/css/top-app-bar.css", "elements/css/tabs.css"]) {
+  for (const path of ["styles.css", "styles/base.css", "elements/css/top-app-bar.css", "elements/css/tabs.css", "elements/css/chips.css"]) {
     assert(!(await Bun.file(resolve(dist, path)).text()).includes("data-material-compat"), `${path} excludes the migration rules`);
   }
 }
@@ -45,16 +45,18 @@ const server = Bun.serve({
               import("/dist/elements/css/split-button.js"),
               import("/dist/elements/css/snackbar.js"),
               import("/dist/elements/css/card.js"),
+              import("/dist/elements/css/chips.js"),
               import("/dist/elements/css/drawer.js"),
               import("/dist/elements/css/list.js"),
               import("/dist/elements/css/timepicker.js"),
             ]);
-            const { defineAppBar, defineIconButton, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
+            const { defineAppBar, defineIconButton, defineSplitButton, defineSnackbar, defineCard, defineChips, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
             defineAppBar();
             defineIconButton();
             defineSplitButton();
             defineSnackbar();
             defineCard();
+            defineChips();
             defineNavigationDrawer();
             defineList();
             defineTimepicker();
@@ -96,6 +98,92 @@ try {
     return root === host.shadowRoot;
   });
   const afterUpgrade = await srTitleInset();
+
+  const chipCases = await page.evaluate(() => {
+    const { createChips } = (window as unknown as CompatWindow).compatMaterial;
+    const cases = [];
+    for (const zone of ["current", "previous"] as const) {
+      for (const api of ["factory", "element"] as const) {
+        for (const variant of ["filter", "input"] as const) {
+          const id = `compat-${zone}-${api}-${variant}`;
+          const fixture = document.createElement("section");
+          fixture.id = id;
+          const before = document.createElement("button");
+          before.textContent = "Before chip";
+          fixture.append(before);
+          if (api === "factory") {
+            const set = createChips({ chips: [{ type: variant, label: variant, selected: true }] });
+            fixture.append(set.element);
+          } else {
+            const set = document.createElement("m-chips");
+            const chip = document.createElement("m-chip");
+            chip.setAttribute("variant", variant);
+            chip.setAttribute("value", variant);
+            chip.setAttribute("selected", "");
+            chip.textContent = variant;
+            set.append(chip);
+            fixture.append(set);
+          }
+          document.getElementById(zone)!.append(fixture);
+          cases.push({ id, zone, variant });
+        }
+      }
+    }
+    return cases;
+  });
+  const chipReadings = [];
+  for (const { id, zone, variant } of chipCases) {
+    const fixture = page.locator(`#${id}`);
+    const chip = fixture.locator(`.mtrl-chip--${variant}`);
+    const action = chip.locator(".mtrl-chip__action");
+    const readChip = () => chip.evaluate(element => {
+      const corners = (style: CSSStyleDeclaration) =>
+        [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map(Number.parseFloat);
+      const { width, height } = element.getBoundingClientRect();
+      // A filter chip focuses its cell, while a two-action input chip focuses
+      // the primary button and leaves the cell-level pseudo-element inactive.
+      const owner = element.hasAttribute("tabindex") ? element : element.querySelector(".mtrl-chip__action")!;
+      return {
+        selected: element.classList.contains("mtrl-chip--selected"),
+        focusVisible: owner.matches(":focus-visible"),
+        corners: corners(getComputedStyle(element)),
+        ring: owner === element ? corners(getComputedStyle(element, "::before")) : null,
+        outline: getComputedStyle(element).outlineWidth,
+        cap: Math.min(width, height) / 2,
+      };
+    });
+    await fixture.getByRole("button", { name: "Before chip" }).focus();
+    await page.keyboard.press("Tab");
+    const selected = await readChip();
+    await action.click();
+    const resting = await readChip();
+    await action.click();
+    const reselected = await readChip();
+    console.log(`${engine} ${id}: corners ${selected.corners.join("/")}px, focus ring ${selected.ring ? `${selected.ring.join("/")}px` : "on action"}, outline ${selected.outline}`);
+    chipReadings.push({ id, zone, variant, selected, resting, reselected });
+    await fixture.evaluate(element => element.remove());
+  }
+  for (const { id, variant, selected, resting, reselected } of chipReadings) {
+    assert.equal(selected.focusVisible, true, `${id}: keyboard focus is on the chip or its action`);
+    assert.equal(selected.ring !== null, variant === "filter", `${id}: focus ring path`);
+    assert.deepEqual([selected.selected, resting.selected, reselected.selected], [true, false, true], id);
+    assert.deepEqual(resting.corners, [8, 8, 8, 8], `${id}: deselected corners`);
+    assert.deepEqual([selected.outline, resting.outline, reselected.outline], ["1px", "1px", "1px"], `${id}: outline widths`);
+  }
+  for (const { id, zone, selected, reselected } of chipReadings) {
+    if (includeCompat && zone === "previous") continue;
+    assert(selected.corners.every(radius => radius >= selected.cap) &&
+      reselected.corners.every(radius => radius >= reselected.cap), `${id}: selected corners stay full`);
+    if (selected.ring) assert(selected.ring.every(radius => radius >= selected.cap + 5), `${id}: the focus corners stay full`);
+  }
+  console.log(`${engine}: default selected chip pill and focus ring passed`);
+  if (includeCompat) {
+    for (const { id, zone, selected, reselected } of chipReadings) {
+      if (zone !== "previous") continue;
+      assert.deepEqual([selected.corners, selected.ring, reselected.corners],
+        [[8, 8, 8, 8], selected.ring ? [13, 13, 13, 13] : null, [8, 8, 8, 8]], `${id}: 3.16 selected corners and focus ring`);
+    }
+  }
 
   const settings = [
     { root: "current", explicit: false, oldOptions: false },
