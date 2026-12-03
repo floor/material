@@ -58,7 +58,7 @@ export async function checkShapeCorners(page: Page, check: (name: string) => voi
     picker.open();
     await settled();
     const action = (suffix: string): string => {
-      const button = picker.dialogElement.querySelector(`[class$="time-picker__${suffix}"]`) as HTMLElement | null;
+      const button = picker.dialogElement.querySelector(`[class~="mtrl-time-picker__${suffix}"]`) as HTMLElement | null;
       if (!button) throw new Error(`the time picker dialog rendered no ${suffix} button`);
       return corners(button);
     };
