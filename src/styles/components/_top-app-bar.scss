@@ -262,7 +262,9 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     padding-inline: 4px;
 
     // AppBarTokens.IconButtonSpace. Each icon button already owns its target.
-    .#{$component}__trailing { gap: 0; }
+    .#{$component}__trailing { gap: var(--#{base.$prefix}-compat-app-bar-trailing-gap, 0px); }
+
+    &[data-inset-layout="standard"] .#{$component}__trailing { gap: 0; }
 
     .#{$component}__leading:is(:empty, [data-empty]) {
       inline-size: 12px;

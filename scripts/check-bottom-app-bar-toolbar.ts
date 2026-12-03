@@ -94,11 +94,12 @@ try {
   // base and the candidate belongs to the pin gates; here the prototype must
   // not ride along in either root graph and must exist in its opt-in graph.
   // The legacy entry includes shared direction and location tracking and touch handling.
-  // Keep its measured bundle size pinned separately from the opt-in entry.
+  // The shared config merge also carries the isolated-defaults path.
+  // Keep the measured legacy size pinned separately from the opt-in entry.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 13_148, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_174, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
@@ -184,7 +185,19 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
       pages.push(page);
       check(errors.length===0,`${label}: browser errors ${errors.join(';')}`);
     }
-    const compare=async(state:string)=>{try{assert.deepEqual(await sample(pages[1]),await sample(pages[0]));states.push(`${name}: ${state}`);}catch(error){failures.push(`${name}: ${state}: ${String(error)}`);}};
+    const compare = async (state: string) => {
+      try {
+        const expected = await sample(pages[0]);
+        const legacy = expected.find(row => row.id === "legacy")!;
+        // Only the candidate's plain legacy control uses the new end inset.
+        legacy.style["padding-left"] = "4px";
+        legacy.style["padding-right"] = "4px";
+        assert.deepEqual(await sample(pages[1]), expected);
+        states.push(`${name}: ${state}`);
+      } catch (error) {
+        failures.push(`${name}: ${state}: ${String(error)}`);
+      }
+    };
     await compare('empty FAB and visible native Tab order');
     for(const page of pages)await page.keyboard.press('Tab');
     check(await pages[0].evaluate(()=>document.activeElement?.textContent)===await pages[1].evaluate(()=>document.activeElement?.textContent),`${name}: Tab order`);

@@ -48,6 +48,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # A newer push to the same pull request cancels the run it replaces. A push to
 # main, a merge queue run and the nightly each have a group of their own, so
@@ -184,7 +185,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         continue-on-error: true
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       # The browser matrix of this run: every check, or the fast tier of a pull
       # request. A failure here fails the job, and `ci-ok` with it: a run never
       # goes green on a matrix nobody computed.
@@ -219,11 +220,14 @@ jobs:
           fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
       - name: Matrix cutover preserves published bytes and row IDs
         if: github.event_name == 'pull_request'
@@ -268,11 +272,14 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
       - name: Changelog fragment
         # The full checkout provides the actual PR tip and trusted main
@@ -291,26 +298,41 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      dist-id: ${{ steps.dist.outputs.artifact-id }}
+      dist-digest: ${{ steps.dist.outputs.artifact-digest }}
+      catalogue-id: ${{ steps.catalogue.outputs.artifact-id }}
+      catalogue-digest: ${{ steps.catalogue.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
       - name: Build
         env:
           MTRL_CATALOGUE_INPUT_GRAPH: analysis/catalogue-identity-inputs.json
         run: bun run build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Record built tree
+        id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - id: dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist
+          if-no-files-found: error
           retention-days: 1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - id: catalogue
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: catalogue-identity-inputs
           path: analysis/catalogue-identity-inputs.json
@@ -325,6 +347,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
       size-report: ${{ steps.size-report.outputs.available }}
     steps:
@@ -383,21 +406,27 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
       - name: Build the previous release
         working-directory: .size-release-base
         run: |
           bun install --frozen-lockfile
           bun run scripts/build.ts
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - name: Every dist JS module is reachable from the package exports
         run: bun run dist-modules:check
       - name: Every dist JS file parses at the package's ES2022 syntax floor
@@ -588,24 +617,29 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: env.PLAYWRIGHT_CONTAINER != 'true'
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - name: Install pinned Bun in the Playwright container
         if: env.PLAYWRIGHT_CONTAINER == 'true'
         # The image has npm but lacks unzip, which setup-bun needs.
         run: |
-          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.2
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.PLAYWRIGHT_CONTAINER != 'true'
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-bc6ab0d6' || 'noble-host' }}-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Fetch verified dist
         if: matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
-        with:
-          name: dist
-          path: dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - name: Build the pinned next revision for conformance
         if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         shell: bash
@@ -622,6 +656,7 @@ jobs:
         if: env.PLAYWRIGHT_CONTAINER != 'true'
         with:
           browsers: ${{ matrix.browsers }}
+          deps-retry-timeout: "0"
       - name: Check Playwright container version
         if: env.PLAYWRIGHT_CONTAINER == 'true'
         run: |
@@ -634,6 +669,19 @@ jobs:
             process.exit(1)
           }
           console.log(`Playwright container and package both use ${version}`)
+          NODE
+      - name: Verify the Playwright image's browser cache
+        if: env.PLAYWRIGHT_CONTAINER == 'true'
+        env:
+          SHARD_ENGINES: ${{ matrix.browsers }}
+        run: |
+          node <<'NODE'
+          const { accessSync, constants } = require("node:fs")
+          const { version } = require("./node_modules/playwright/package.json")
+          const playwright = require("playwright")
+          const engines = process.env.SHARD_ENGINES.split(" ")
+          for (const browser of engines) accessSync(playwright[browser].executablePath(), constants.X_OK)
+          console.log(`Playwright image hit (linux/amd64, sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7, ${version}, ${engines.join("-")})`)
           NODE
       - name: Stage checks for the container home directory owner
         if: env.PLAYWRIGHT_CONTAINER == 'true'
@@ -671,20 +719,11 @@ jobs:
         run: |
           bun run scripts/conformance/coverage.ts
           bun run conformance --matrix --export > analysis/conformance-matrix.json
-      - name: Checks (${{ matrix.checks }})
+      - name: Run browser shard
         if: matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
-        # A check that hangs must fail on its own, and name itself. On
-        # 2026-11-03 this step held the adapters job for 30 minutes until the
-        # run was cancelled, and the job's log was not retained afterwards, so
-        # the sub-check that hung could not be read. The deadline ends a hang
-        # within about eight minutes, and each sub-check logs its start and its
-        # end, so the last line before a timeout names the one that hung. No
-        # retry: a hang stays a failure.
-        timeout-minutes: 8
         shell: bash
         env:
-          # The prototype check derives its receipt from the revision this run
-          # changes, the same one the baseline step checks out.
+          BROWSER_GROUPS: ${{ matrix.groups }}
           MATRIX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           PROTOTYPE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         run: |
@@ -693,14 +732,7 @@ jobs:
             cd "$BROWSER_CHECKOUT"
             runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
           fi
-          read -r -a arguments <<< "${{ matrix.args }}"
-          for script in ${{ matrix.checks }}; do
-            start=$SECONDS
-            echo "::group::$script (start)"
-            "${runner[@]}" run "$script" "${arguments[@]}" || { echo "::endgroup::"; echo "::error::$script failed"; exit 1; }
-            echo "::endgroup::"
-            echo "$script: passed in $((SECONDS - start))s"
-          done
+          "${runner[@]}" scripts/ci-browser-shard.ts "$BROWSER_GROUPS"
       - name: Conformance matrix determinism (nightly)
         if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
@@ -711,6 +743,10 @@ jobs:
           if [ -d "$BROWSER_CHECKOUT/analysis" ]; then
             mkdir -p analysis
             cp -R "$BROWSER_CHECKOUT/analysis/." analysis/
+          fi
+          if [ -d "$BROWSER_CHECKOUT/build/ci-browser-evidence" ]; then
+            mkdir -p build
+            cp -R "$BROWSER_CHECKOUT/build/ci-browser-evidence" build/
           fi
       - name: Conformance right-to-left edges (nightly)
         if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
@@ -772,6 +808,7 @@ jobs:
         with:
           name: browser-comparisons-${{ matrix.group }}
           path: |
+            build/ci-browser-evidence
             analysis/browser
             analysis/slider-dom
             analysis/drawer
@@ -815,20 +852,29 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: catalogue-identity-inputs
-          path: analysis
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
+      - name: Fetch verified catalogue-identity-inputs
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.catalogue-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.catalogue-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts analysis catalogue-identity-inputs
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
@@ -885,13 +931,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install pinned Bun in the Playwright container
         run: |
-          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.2
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
-      - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
-          name: dist
-          path: dist
+          path: ~/.bun/install/cache
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-container-bc6ab0d6-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+      - run: bun install --frozen-lockfile
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
@@ -938,12 +994,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
-      - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          bun-version: "1.4.5"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
-          name: dist
-          path: dist
+          path: ~/.bun/install/cache
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+      - run: bun install --frozen-lockfile
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"

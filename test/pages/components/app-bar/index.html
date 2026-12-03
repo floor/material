@@ -22,17 +22,20 @@ const main = document.getElementById("tp-main");
 const variants = section(main, "Variants & sizes");
 const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
 
-const mode = host => host.getAttribute("inset-layout") === "wide" ? "Wide" : "Standard";
-const mountPair = (body, type, icons) => [false, true].map(wide => {
-  const label = Object.assign(document.createElement("p"), { textContent: wide ? "Wide insets" : "Standard insets" });
+const mode = host => {
+  if (host.getAttribute("inset-layout") === "wide") return "Wide";
+  return host.closest('[data-material-compat="3.16"]') ? "3.16 opt-in" : "Standard";
+};
+const mountBar = (body, type, icons, appearance) => {
   const frame = document.createElement("div");
   frame.style.position = "relative";
   frame.style.height = `${{ small: 64, medium: 112, large: 152 }[type]}px`;
+  if (appearance === "compat") frame.dataset.materialCompat = "3.16";
   const host = document.createElement("m-app-bar");
   host.setAttribute("type", type);
   host.setAttribute("headline", "Trips");
   host.setAttribute("no-scroll", "");
-  if (wide) host.setAttribute("inset-layout", "wide");
+  if (appearance === "wide") host.setAttribute("inset-layout", "wide");
   if (icons) {
     for (const slot of ["leading", "trailing"]) {
       const button = document.createElement("m-icon-button");
@@ -43,9 +46,11 @@ const mountPair = (body, type, icons) => [false, true].map(wide => {
     }
   }
   frame.append(host);
+  const label = Object.assign(document.createElement("p"), { textContent: mode(host) });
   body.append(label, frame);
   return host;
-});
+};
+const mountPair = (body, type, icons) => ["standard", "wide"].map(appearance => mountBar(body, type, icons, appearance));
 
 const inset = (bar, part, end = false) => {
   const outer = bar.getBoundingClientRect();
@@ -75,9 +80,9 @@ let trailingBars;
 scenario(variants, {
   title: "Trailing icon button spacing",
   lookFor: "Compare the gap between the Search and More targets in each bar.",
-  expected: "Standard targets meet at their edges. Wide insets retain their spacing.",
+  expected: "Standard targets meet at their edges. The 3.16 opt-in and wide insets have 8 px between targets, or 4 px at narrow widths.",
   mount(body) {
-    trailingBars = mountPair(body, "small", true);
+    trailingBars = ["standard", "compat", "wide"].map(appearance => mountBar(body, "small", true, appearance));
     for (const host of trailingBars) {
       const more = host.querySelector('[slot="trailing"]');
       const search = more.cloneNode(true);

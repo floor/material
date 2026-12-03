@@ -203,7 +203,12 @@ export async function checkSearch(page: Page): Promise<void> {
   assert.equal(docked.root[1], 56, "docked: the bar's place is kept");
   assert.deepEqual([docked.topLayer, docked.scrim], [true, true], "docked: in the top layer, over a 0.32 scrim");
   assert.deepEqual(docked.surface.slice(0, 3), docked.bar, "docked: placed on the bar, its width");
-  assert.ok(docked.content >= 240, `docked: results at least 240dp tall (${docked.content})`);
+  // The M3 focused-search measurements bound the whole docked surface, the
+  // 56dp header and the gap included: at least 240dp and at most two-thirds
+  // of the window (m3.material.io/components/search/specs, Measurements ·
+  // Focused search · Contained style, read 2026-12-02).
+  assert.ok(docked.surface[3] >= 240, `docked: the whole surface at least 240dp tall (${docked.surface[3]})`);
+  assert.ok(docked.surface[3] <= (docked.viewport[1] * 2) / 3, `docked: the whole surface at most two-thirds of the window (${docked.surface[3]})`);
   assert.deepEqual(docked.modal, ["DIALOG", false, "none"], "docked: not modal, and not announced as a dialog");
   // A press on the scrim closes it, in the press itself. Read at once, not waited
   // for: the input also loses focus to that click, and its blur closes the view

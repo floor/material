@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>segmented-button</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/styles/segmented-button.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  .sb-deprecated {
+    border: 1px solid var(--mtrl-sys-color-outline, #79747e);
+    border-inline-start-width: 4px;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 0 0 12px;
+    font-size: 14px;
+    background: var(--mtrl-sys-color-surface-container, #f3edf7);
+    color: var(--mtrl-sys-color-on-surface, #1d1b20);
+  }
+  .sb-stack { display: grid; gap: 12px; justify-items: start; }
+  .sb-label { font-size: 13px; color: var(--mtrl-sys-color-on-surface-variant, #555); min-width: 9em; }
+</style>
+</head>
+<body>
+<p class="sb-deprecated" role="note"><b>Deprecated from the start.</b> Segmented buttons are no longer recommended in Material 3 Expressive. Use the connected button group instead: <code>createButtonGroup({ kind: "connected" })</code> or <code>&lt;m-button-group kind="connected"&gt;</code>. This page checks the segmented button for apps that still use it; it logs no runtime warning.</p>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { defineSegmentedButton } from "../../../../dist/components/segmented-button/element.js";
+import "../../../../dist/elements/css/segmented-button.js";
+import { createSegmentedButton } from "../../../../dist/components/segmented-button/index.js";
+await initPage({ name: "segmented-button" });
+defineSegmentedButton();
+const main = document.getElementById("tp-main");
+
+const star = '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+const LABELS = ["Day", "Week", "Month", "Year", "All"];
+const px = (value) => `${Math.round(value * 100) / 100} px`;
+const segmentsOf = (root) => [...root.querySelectorAll(".mtrl-segmented-button__segment")];
+/** The rendered `.mtrl-segmented-button`, inside an element's shadow root when there is one. */
+const surface = (host) => host.matches(".mtrl-segmented-button") ? host
+  : host.shadowRoot?.querySelector(".mtrl-segmented-button") ?? host.querySelector(".mtrl-segmented-button");
+const row = (body, label) => {
+  const line = Object.assign(document.createElement("div"), { className: "tp-row" });
+  line.append(Object.assign(document.createElement("span"), { className: "sb-label", textContent: label }));
+  body.append(line);
+  return line;
+};
+const factory = (count, options = {}) => createSegmentedButton({
+  mode: options.mode ?? "single",
+  density: options.density,
+  disabled: options.disabled,
+  segments: LABELS.slice(0, count).map((text, index) => ({
+    value: text.toLowerCase(),
+    ...(options.content === "icon" ? {} : { text }),
+    ...(options.content === "label" || options.content === undefined ? {} : { icon: star }),
+    selected: index === 0 || (options.mode === "multi" && index === 2),
+    disabled: options.disabledSegment === index,
+  })),
+});
+const describe = (root) => {
+  const box = root.getBoundingClientRect();
+  const widths = segmentsOf(root).map((segment) => Math.round(segment.getBoundingClientRect().width));
+  const first = segmentsOf(root)[0];
+  const style = first ? getComputedStyle(first) : null;
+  return `${px(box.height)} tall · segments ${widths.join("/")} px · outline ${style?.borderTopWidth} · first segment corners ${style?.borderRadius}`;
+};
+
+const variants = section(main, "Variants & sizes");
+
+const counts = [];
+scenario(variants, {
+  title: "Factory, single-select, two to five segments",
+  lookFor: "one pill per row; the first segment selected with a checkmark before its label",
+  expected: "40 px tall, a 1 px outline, full corners at both outer ends, square inner joins, equal segment widths",
+  mount: (body) => {
+    for (const count of [2, 3, 4, 5]) {
+      const { element } = factory(count);
+      counts.push({ count, element });
+      row(body, `${count} segments`).append(element);
+    }
+  },
+  measure: () => counts.map(({ count, element }) => `${count}: ${describe(element)}`).join(" / "),
+});
+
+const contents = [];
+scenario(variants, {
+  title: "Icon, label, or both",
+  lookFor: "the selected segment of each row",
+  expected: "label only: the checkmark appears before the label. Icon and label: the checkmark replaces the icon. Icon only: the icon stays and no checkmark is added. Icons and checkmarks are 18 px, 8 px from the label",
+  mount: (body) => {
+    for (const content of ["label", "both", "icon"]) {
+      const { element } = factory(3, { content });
+      contents.push({ content, element });
+      row(body, content === "both" ? "icon and label" : `${content} only`).append(element);
+    }
+  },
+  measure: () => contents.map(({ content, element }) => {
+    const selected = element.querySelector(".mtrl-segmented-button__segment--selected");
+    const mark = selected?.querySelector(".mtrl-segmented-button__checkmark, .mtrl-button__icon");
+    const label = selected?.querySelector(".mtrl-button__text");
+    const markBox = mark?.getBoundingClientRect();
+    const gap = markBox && label && markBox.width ? px(label.getBoundingClientRect().left - markBox.right) : "none";
+    return `${content}: mark ${markBox ? px(markBox.width) : "none"}, gap ${gap}`;
+  }).join(" / "),
+});
+
+let multi;
+scenario(variants, {
+  title: "Factory, multi-select",
+  lookFor: "click segments on and off",
+  expected: "any number can be selected, including none; each selected segment shows its checkmark and the secondary-container fill",
+  mount: (body) => {
+    multi = factory(4, { mode: "multi" });
+    const output = document.createElement("output");
+    multi.on("change", (event) => { output.value = `change: ${JSON.stringify(event.value)}`; });
+    row(body, "multi").append(multi.element, output);
+  },
+  measure: () => `selected ${JSON.stringify(multi.getValue())}`,
+});
+
+let single;
+let multiple;
+scenario(variants, {
+  title: "Element, single and multi",
+  lookFor: "<code>&lt;m-segmented-button&gt;</code> with <code>&lt;m-segment&gt;</code> children; click to select",
+  expected: "the same look as the factory. The change event reports one value (single) or an array (multi), and the value property agrees",
+  mount: (body) => {
+    single = document.createElement("m-segmented-button");
+    single.setAttribute("aria-label", "View");
+    single.setAttribute("value", "week");
+    for (const text of LABELS.slice(0, 3)) {
+      const segment = document.createElement("m-segment");
+      segment.setAttribute("value", text.toLowerCase());
+      segment.textContent = text;
+      single.append(segment);
+    }
+    multiple = document.createElement("m-segmented-button");
+    multiple.setAttribute("aria-label", "Filters");
+    multiple.setAttribute("mode", "multi");
+    for (const [index, text] of ["Starred", "Shared", "Recent"].entries()) {
+      const segment = document.createElement("m-segment");
+      segment.setAttribute("value", text.toLowerCase());
+      segment.setAttribute("label", text);
+      segment.setAttribute("icon", star);
+      if (index !== 1) segment.setAttribute("selected", "");
+      multiple.append(segment);
+    }
+    const output = document.createElement("output");
+    for (const element of [single, multiple]) {
+      element.addEventListener("change", (event) => { output.value = `change: ${JSON.stringify(event.detail)}`; });
+    }
+    row(body, "single").append(single);
+    row(body, "multi").append(multiple, output);
+  },
+  measure: () => `single ${JSON.stringify(single.value)} · ${surface(single) ? describe(surface(single)) : "not upgraded"} / multi ${JSON.stringify(multiple.value)}`,
+});
+
+const densities = [];
+scenario(variants, {
+  title: "Density",
+  lookFor: "the inherited --mtrl-density rows, then the density option",
+  expected: "40, 36, 32 and 28 px tall; only the height changes, the 48 px target stays",
+  mount: (body) => {
+    for (const density of [0, -1, -2, -3]) {
+      const line = row(body, `--mtrl-density ${density}`);
+      line.style.setProperty("--mtrl-density", String(density));
+      const { element } = factory(3);
+      densities.push({ name: String(density), element });
+      line.append(element);
+    }
+    for (const density of ["default", "comfortable", "compact"]) {
+      const { element } = factory(3, { density });
+      densities.push({ name: density, element });
+      row(body, `density: "${density}"`).append(element);
+    }
+  },
+  measure: () => densities.map(({ name, element }) => {
+    const segment = segmentsOf(element)[1];
+    const target = segment ? getComputedStyle(segment, "::after").height : "?";
+    return `${name} ${px(element.getBoundingClientRect().height)} (target ${target})`;
+  }).join(" / "),
+});
+
+const states = section(main, "States");
+const disabled = [];
+scenario(states, {
+  title: "Disabled group and disabled segment",
+  lookFor: "the whole group disabled, then one disabled segment in an enabled group",
+  expected: "labels and icons at 38 % on-surface and the outline at 12 %; no hover, press or selection on the disabled parts",
+  mount: (body) => {
+    const group = factory(3, { disabled: true });
+    const segment = factory(3, { disabledSegment: 1 });
+    disabled.push(group.element, segment.element);
+    row(body, "group").append(group.element);
+    row(body, "segment 2").append(segment.element);
+  },
+  measure: () => disabled.map((element) => segmentsOf(element)
+    .map((segment) => (segment.disabled ? "off" : "on")).join(",")).join(" / "),
+});
+
+const direction = section(main, "Direction");
+const rtl = [];
+scenario(direction, {
+  title: "Right to left",
+  lookFor: "the first segment sits at the right, its checkmark before the label in reading order",
+  expected: "the pill mirrors: the selected first segment on the right, full corners at both ends",
+  mount: (body) => {
+    for (const content of ["label", "both"]) {
+      const line = row(body, content === "both" ? "icon and label" : "label only");
+      line.dir = "rtl";
+      const { element } = factory(3, { content });
+      rtl.push(element);
+      line.append(element);
+    }
+  },
+  measure: () => rtl.map((element) => {
+    const [first, , last] = segmentsOf(element);
+    const side = first && last && first.getBoundingClientRect().left > last.getBoundingClientRect().left ? "first on the right" : "first on the left";
+    return `${side} · ${describe(element)}`;
+  }).join(" / "),
+});
+</script>
+</body>
+</html>

@@ -113,27 +113,27 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "64dp",
+          "value": "56dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail item - Common · Nav rail item container height",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
+          "read": "2026-12-03"
         },
         "compose": {
-          "value": "64.0dp",
-          "file": "NavigationRailBaselineItemTokens.kt",
-          "symbol": "ContainerHeight",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L36"
+          "value": "56dp",
+          "file": "NavigationItem.kt",
+          "symbol": "heightStartIcon",
+          "line": 1140,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L1135-L1141"
         },
         "material": {
           "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "",
+        "note": "The expanded (wide) rail item's height is its start-icon indicator height: AnimatedNavigationItem's start-icon layout sizes the item from the indicator ripple placeable (NavigationItem.kt:1135-1141), whose height is the indicator height; the wide rail pads it by ItemStartIconIndicatorVerticalPadding = (NavigationRailHorizontalItemTokens.ActiveIndicatorHeight - IconSize) / 2 (WideNavigationRail.kt:1423-1425) and lays the item out with the horizontal tokens (WideNavigationRail.kt:819-834). NavigationRailHorizontalItemTokens.ActiveIndicatorHeight is 56.0 dp at the pin. The 64 dp container height belongs to the collapsed top-icon item.",
         "issue": null
       },
       {
@@ -201,7 +201,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "568a66ff2d7775d256e28fbf5a391713f141c01275dda8dc8941d9d18e0996c8",
-    "measurementHash": "73abcf3f4fc8bab404389488c9ed915fd265ffaf2ec785220c5f01403c71e773"
+    "inputHash": "5a8a85e7ec8d9f25377b2eade8f8c65f9307922dc0e9b0d7d12d0ac3353989e5",
+    "measurementHash": "2f98d57614d7d46a135fbbbbc561d6a4e21e4b3f9fe0984989102a9924d09905"
   }
 }

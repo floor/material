@@ -11,6 +11,7 @@ import { DATEPICKER_ICONS } from "./constants";
 import { PREFIX } from "../../core/config";
 import { createBaseConfig, getContainerConfig } from "./config";
 import { withAPI } from "./api";
+import { createRipple } from "../../core/compose/features/ripple";
 import { renderCalendar } from "./render";
 import { addDays, addMonths, civilDate, dtf, formatDate, getDaysInMonth, getFirstDayOfWeek, getLocaleDateFormat, isSameDay, parseDate, parseInputDate, resolveLocale, toIsoValue } from "./utils";
 import type { DatePickerComponent, DatePickerConfig, DatePickerInput, DatePickerState, DatePickerValue, DatePickerValueOf, DatePickerView } from "./types";
@@ -81,6 +82,12 @@ const createDatePicker = <M extends string = "single">(
   const help = make("div", "help", settings.supportingText || state.dateFormat, { id: `${id}-help` });
   const error = make("div", "error", undefined, { id: `${id}-error`, "aria-live": "polite" });
   const dialog = doc.createElement("dialog"); dialog.id = `${id}-dialog`; dialog.className = cls("calendar");
+  const ripple = createRipple();
+  let rippleControls: HTMLButtonElement[] = [];
+  const clearRipples = () => {
+    for (const control of rippleControls) ripple.unmount(control);
+    rippleControls = [];
+  };
   dialog.classList.add(base.getClass(`datepicker--${modal ? "modal" : "docked"}`));
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
   dialog.setAttribute("aria-modal", String(modal));
@@ -172,7 +179,12 @@ const createDatePicker = <M extends string = "single">(
     ensureWindow();
     const previous = list();
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
+    clearRipples();
     dialog.replaceChildren(renderCalendar(state), announcement);
+    rippleControls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(
+      "button[data-action]:not(:disabled), button[data-month]:not(:disabled), button[data-year]:not(:disabled)",
+    ));
+    for (const control of rippleControls) ripple.mount(control);
     const current = list();
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
@@ -195,7 +207,7 @@ const createDatePicker = <M extends string = "single">(
   };
   const close = (restoreFocus = true) => {
     if (!opened) return;
-    opened = false; escapeHeld = false; release();
+    opened = false; escapeHeld = false; release(); clearRipples();
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     unlock?.(); unlock = undefined; resetDraft();
     trigger.setAttribute("aria-expanded", "false");

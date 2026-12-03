@@ -16,8 +16,8 @@
 //
 // Measured before the change: radios already did both; select selected a
 // disabled option but kept the previous one for an unknown value; tabs refused
-// a disabled tab and kept the previous one; segmented button refused both (its
-// cases now cover the connected button group that replaces it).
+// a disabled tab and kept the previous one; segmented button refused both. The
+// connected button group that replaces the segmented button answers them too.
 
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
@@ -50,6 +50,7 @@ import createRadios from "../../src/components/radios";
 import createSelect from "../../src/components/select";
 import createTabs from "../../src/components/tabs";
 import createButtonGroup from "../../src/components/button-group";
+import createSegmentedButton from "../../src/components/segmented-button";
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -125,6 +126,21 @@ describe("a disabled option can be selected by code", () => {
     // The user still cannot: the button it renders as stays disabled.
     const button = tabs.getActiveTab()!.element as HTMLButtonElement;
     expect(button.disabled).toBe(true);
+    expect(mtrlWarnings()).toEqual([]);
+  });
+
+  test("segmented button", () => {
+    const group = createSegmentedButton({
+      segments: [
+        { value: "x", text: "X" },
+        { value: "z", text: "Z", disabled: true },
+      ],
+    });
+    document.body.append(group.element);
+
+    group.select("z");
+
+    expect(group.getValue()).toEqual(["z"]);
     expect(mtrlWarnings()).toEqual([]);
   });
 
@@ -210,6 +226,25 @@ describe("a value no option carries clears the selection", () => {
     expect(events).toEqual([]);
   });
 
+  test("segmented button clears, warns once, and emits no change, as a programmatic change is silent", () => {
+    const group = createSegmentedButton({
+      segments: [
+        { value: "x", text: "X" },
+        { value: "y", text: "Y" },
+      ],
+    });
+    document.body.append(group.element);
+
+    const events: unknown[] = [];
+    group.on("change", (event: unknown) => events.push(event));
+
+    group.select("nope");
+
+    expect(group.getValue()).toEqual([]);
+    expect(mtrlWarnings()).toEqual(['[mtrl] segmented button: no option with value "nope"']);
+    expect(events).toEqual([]);
+  });
+
   test("connected button group clears, warns once, and emits no change, as a programmatic change is silent", () => {
     const group = createButtonGroup({
       kind: "connected",
@@ -277,6 +312,21 @@ describe("the user still cannot select a disabled option", () => {
     disabled.element.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
 
     expect(tabs.getActiveTab()?.getValue()).toBe("one");
+  });
+
+  test("clicking a disabled segment does not select it", () => {
+    const group = createSegmentedButton({
+      segments: [
+        { value: "x", text: "X" },
+        { value: "z", text: "Z", disabled: true },
+      ],
+    });
+    document.body.append(group.element);
+
+    const disabled = group.segments.find((segment) => segment.value === "z")!;
+    disabled.element.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+
+    expect(group.getValue()).toEqual(["x"]);
   });
 
   test("clicking a disabled button of a connected group does not select it", () => {

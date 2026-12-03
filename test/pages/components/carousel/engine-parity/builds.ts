@@ -37,7 +37,7 @@ export const bundle = async (edits: Edit[] = []): Promise<string> => {
   return bundled(entry, /carousel\/(windowed-engine|engine\/\w+)\.ts$/, (source, path) => {
     let text = source;
     for (const [file, from, to] of edits) if (file.test(path)) text = patched(text, [[from, to]], path);
-    if (!path.endsWith("windowed-engine.ts")) return text;
+    if (!path.endsWith("engine/windowed.ts")) return text;
     text = patched(text, engine, path);
     // What is let go: with a motion, or on the stop it is on.
     return patched(text, [["core.letGo(release({ position: core.position, velocity, landing, start, end }), landing);",

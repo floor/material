@@ -138,6 +138,25 @@ scenario(section(main, "Interaction"), {
     return `${surface}: ${reading.before.toFixed(1)}° start, ${reading.peak.toFixed(1)}° peak`;
   }).join(" · "),
 });
+
+const materialActions = section(main, "Material controls");
+for (const [title, type, lookFor, expected] of [
+  ["Actions at rest", "dial", "Open the dial and compare Cancel, OK and the keyboard icon.", "The controls use the Material text and icon button shapes."],
+  ["Hover and press", "dial", "Hover over an action, then press and hold it.", "The state layer and ripple show the hover and the held press."],
+  ["Keyboard focus", "input", "Open the input picker and Tab to the clock switch and actions.", "The focus ring moves with the focused button."],
+]) {
+  scenario(materialActions, {
+    title, lookFor, expected,
+    mount(body) {
+      const sample = createTimePicker({ title: "Appointment", type, value: "14:30" });
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = "Open time picker";
+      open.addEventListener("click", () => sample.open());
+      body.append(open, sample.element);
+    },
+  });
+}
 </script>
 </body>
 </html>

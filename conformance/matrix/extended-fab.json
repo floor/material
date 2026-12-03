@@ -117,12 +117,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#L1468"
         },
         "material": {
-          "value": "20px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The released layout overrides the generated spacing token.",
         "issue": null
@@ -148,12 +148,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#L1455"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The released layout overrides the generated spacing token.",
         "issue": null
@@ -210,11 +210,11 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabLargeTokens.kt#L33"
         },
         "material": {
-          "value": "32px",
+          "value": "36px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
@@ -334,7 +334,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "909c5be1f81b1ab312085d8b59bcc2fab79a4d3d3eef3e8092a494cf4d8d6752",
-    "measurementHash": "7ad11fefcc1894f84cb1a726abcba5d7eac5dedb3c024d950c1097d1d22d2391"
+    "inputHash": "17afd2375e1be4ef2a68188455b7febd317bd2d279ee8d7ede2880d7c72ec2d3",
+    "measurementHash": "d49329ea1b4ea84ad383e5a5302f92c68231e8f00b12cbb0dbb9c1914759d704"
   }
 }

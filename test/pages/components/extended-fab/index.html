@@ -10,9 +10,27 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createExtendedFab } from "../../../../dist/components/extended-fab/index.js";
+import { createFab } from "../../../../dist/components/fab/index.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
+const loadCompat = new URLSearchParams(location.search).get("compat") !== "off";
+if (loadCompat) {
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = "../../../../dist/compat/3.16.css";
+  await new Promise((resolve, reject) => {
+    sheet.onload = resolve;
+    sheet.onerror = reject;
+    document.head.append(sheet);
+  });
+  await import("../../../../dist/compat/3.16.js");
+}
 await initPage({ name: "extended-fab" });
 const main = document.getElementById("tp-main");
+const control = document.createElement("a");
+control.href = loadCompat ? "?compat=off" : "?compat=on";
+control.textContent = loadCompat ? "Open the core-only control" : "Open with the compatibility stylesheet";
+main.append(control);
+const appearances = loadCompat ? ["Compat loaded, flag off", "3.16"] : ["Core only"];
 
 const marks = (element) => {
   const names = [...element.classList].filter((name) =>
@@ -25,6 +43,69 @@ const marks = (element) => {
 };
 
 const variants = section(main, "Variants & sizes");
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
+const appearanceGroup = (body, mode) => {
+  const group = document.createElement("section");
+  if (mode === "3.16") group.dataset.materialCompat = "3.16";
+  const heading = document.createElement("h4");
+  heading.textContent = mode;
+  group.append(heading);
+  body.append(group);
+  return group;
+};
+const spacing = [];
+scenario(variants, {
+  title: "Icon-to-label spacing",
+  lookFor: "Compare icon-to-label spacing with the compatibility flag off and on, in both reading directions.",
+  expected: "Default gaps are 8, 12 and 16 px. The 3.16 gaps are 8, 16 and 20 px. Compact gaps stay at zero.",
+  mount(body) {
+    for (const mode of appearances) {
+      const group = appearanceGroup(body, mode);
+      for (const dir of ["ltr", "rtl"]) {
+        const row = document.createElement("div");
+        row.dir = dir;
+        for (const size of ["small", "medium", "large"]) {
+          const { element } = createExtendedFab({ text: size, icon, size, placement: "none" });
+          spacing.push({ mode, dir, size, element });
+          row.append(element);
+        }
+        const { element } = createExtendedFab({ text: "Compact", icon, size: "large", placement: "none" }).collapse();
+        spacing.push({ mode, dir, size: "compact", element });
+        row.append(element);
+        group.append(row);
+      }
+    }
+  },
+  measure: () => spacing.map(({ mode, dir, size, element }) => `${mode} ${dir} ${size}: ${getComputedStyle(element).columnGap}`).join(" · "),
+});
+
+const largeIcons = [];
+scenario(variants, {
+  title: "Large FAB icon sizes",
+  lookFor: "Compare a large FAB, a large extended FAB and a caller-sized icon in each appearance.",
+  expected: "Both default icons are 36 × 36 px and both 3.16 icons are 32 × 32 px. The caller-sized icon stays 20 × 22 px.",
+  mount(body) {
+    const config = { size: "large", placement: "none", icon, ariaLabel: "Create" };
+    for (const mode of appearances) {
+      const group = appearanceGroup(body, mode);
+      const fab = createFab(config);
+      const extended = createExtendedFab({ ...config, text: "Create" });
+      const callerSized = createFab({ ...config, ariaLabel: "Create with a custom icon size" });
+      const customIcon = callerSized.element.querySelector("svg");
+      customIcon.style.width = "20px";
+      customIcon.style.height = "22px";
+      for (const { element } of [fab, extended, callerSized]) {
+        largeIcons.push({ mode, svg: element.querySelector("svg") });
+        group.append(element);
+      }
+    }
+  },
+  measure: () => largeIcons.map(({ mode, svg }) => {
+    const style = getComputedStyle(svg);
+    return `${mode}: ${style.width} × ${style.height}`;
+  }).join(" · "),
+});
+
 scenario(variants, {
   title: "Omitted options",
   lookFor: "the default colour and width",

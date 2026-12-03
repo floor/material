@@ -41,6 +41,7 @@ const server = Bun.serve({
             await Promise.all([
               ${includeCompat ? 'import("/dist/compat/3.16-elements.js"),' : ""}
               import("/dist/elements/css/top-app-bar.js"),
+              import("/dist/elements/css/icon-button.js"),
               import("/dist/elements/css/split-button.js"),
               import("/dist/elements/css/snackbar.js"),
               import("/dist/elements/css/card.js"),
@@ -48,8 +49,9 @@ const server = Bun.serve({
               import("/dist/elements/css/list.js"),
               import("/dist/elements/css/timepicker.js"),
             ]);
-            const { defineAppBar, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
+            const { defineAppBar, defineIconButton, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
             defineAppBar();
+            defineIconButton();
             defineSplitButton();
             defineSnackbar();
             defineCard();
@@ -500,6 +502,77 @@ try {
     document.documentElement.removeAttribute("data-material-compat");
     return { atOpen, initiallyOpen, explicit, reset };
   });
+  const gapFailures: string[] = [];
+  for (const width of [880, 480]) {
+    const atViewport = await context.newPage();
+    await atViewport.setViewportSize({ width, height: 700 });
+    await atViewport.goto(`http://127.0.0.1:${server.port}/`);
+    const gaps = await atViewport.evaluate(async () => {
+      const { compatMaterial: { createAppBar, createIconButton }, defineCompatElements } = window as unknown as CompatWindow;
+      await defineCompatElements();
+      const icon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
+      const labels = ["Search", "More"] as const;
+      const readings = [];
+      for (const kind of ["factory", "element"] as const) {
+        for (const dir of ["ltr", "rtl"]) {
+          for (const [zone, insetLayout] of [
+            ["current", undefined], ["previous", undefined], ["previous", "standard"], ["previous", "wide"],
+          ] as const) {
+            const frame = document.createElement("div");
+            frame.className = "app-bar-frame";
+            frame.dir = dir;
+            let targets: () => Element[];
+            let remove: () => void;
+            if (kind === "factory") {
+              const bar = createAppBar({ type: "small", title: "Trips", scrollable: false, insetLayout });
+              const buttons = labels.map(ariaLabel => createIconButton({ ariaLabel, icon }));
+              for (const button of buttons) bar.addTrailingElement(button.element);
+              frame.append(bar.element);
+              targets = () => buttons.map(button => button.element);
+              remove = () => {
+                for (const button of buttons) button.destroy();
+                bar.destroy();
+              };
+            } else {
+              const bar = document.createElement("m-app-bar");
+              bar.setAttribute("headline", "Trips");
+              bar.setAttribute("no-scroll", "");
+              if (insetLayout) bar.setAttribute("inset-layout", insetLayout);
+              const buttons = labels.map(label => {
+                const button = document.createElement("m-icon-button");
+                button.slot = "trailing";
+                button.setAttribute("icon", icon);
+                button.setAttribute("aria-label", label);
+                return button;
+              });
+              bar.append(...buttons);
+              frame.append(bar);
+              targets = () => buttons.map(button => button.shadowRoot!.querySelector("button")!);
+              remove = () => bar.remove();
+            }
+            document.getElementById(zone)!.append(frame);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const [search, more] = targets().map(button => button.getBoundingClientRect());
+            const gap = dir === "rtl" ? search!.left - more!.right : more!.left - search!.right;
+            readings.push({ kind, dir, zone, insetLayout, gap });
+            remove();
+            frame.remove();
+          }
+        }
+      }
+      return readings;
+    });
+    assert.equal(gaps.length, 16, "trailing actions cover both APIs, directions and inset options");
+    const previousGap = width === 880 ? 8 : 4;
+    for (const { kind, dir, zone, insetLayout, gap } of gaps) {
+      const expected = insetLayout === "wide" || (includeCompat && zone === "previous" && !insetLayout) ? previousGap : 0;
+      const label = `${engine} ${width}px ${kind} ${dir} ${zone} ${insetLayout ?? "auto"}`;
+      console.log(`${label}: trailing gap ${gap}px (expected ${expected}px)`);
+      if (Math.abs(gap - expected) > 0.02) gapFailures.push(`${label}: ${gap}px instead of ${expected}px`);
+    }
+    await atViewport.close();
+  }
+  assert.deepEqual(gapFailures, [], "trailing action spacing follows the 3.16 opt-in and explicit insets");
   // Bare app bar buttons at both widths, factory and element, in both
   // directions, against geometry read from the published 3.16.13 package.
   // A fresh page per width: an adopted shadow sheet's media state can stick
