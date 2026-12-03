@@ -51,6 +51,7 @@ It restores the 16 px end inset on bottom app bars without a FAB.
 Top app bars with default insets regain an 8 px gap between trailing actions, or 4 px on narrow screens.
 
 Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
+They also keep the 1 px outline when selected.
 
 ## FAB placement in 3.3.0
 

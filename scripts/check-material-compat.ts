@@ -159,16 +159,20 @@ try {
     const resting = await readChip();
     await action.click();
     const reselected = await readChip();
-    console.log(`${engine} ${id}: corners ${selected.corners.join("/")}px, focus ring ${selected.ring ? `${selected.ring.join("/")}px` : "on action"}, outline ${selected.outline}`);
+    console.log(`${engine} ${id}: corners ${selected.corners.join("/")}px, focus ring ${selected.ring ? `${selected.ring.join("/")}px` : "on action"}, outlines ${[selected.outline, resting.outline, reselected.outline].join("/")}`);
     chipReadings.push({ id, zone, variant, selected, resting, reselected });
     await fixture.evaluate(element => element.remove());
   }
-  for (const { id, variant, selected, resting, reselected } of chipReadings) {
+  const outlineFailures: string[] = [];
+  for (const { id, zone, variant, selected, resting, reselected } of chipReadings) {
     assert.equal(selected.focusVisible, true, `${id}: keyboard focus is on the chip or its action`);
     assert.equal(selected.ring !== null, variant === "filter", `${id}: focus ring path`);
     assert.deepEqual([selected.selected, resting.selected, reselected.selected], [true, false, true], id);
     assert.deepEqual(resting.corners, [8, 8, 8, 8], `${id}: deselected corners`);
-    assert.deepEqual([selected.outline, resting.outline, reselected.outline], ["1px", "1px", "1px"], `${id}: outline widths`);
+    const selectedOutline = includeCompat && zone === "previous" ? "1px" : "0px";
+    const actual = [selected.outline, resting.outline, reselected.outline].join("/");
+    const expected = `${selectedOutline}/1px/${selectedOutline}`;
+    if (actual !== expected) outlineFailures.push(`${id}: ${actual} instead of ${expected}`);
   }
   for (const { id, zone, selected, reselected } of chipReadings) {
     if (includeCompat && zone === "previous") continue;
@@ -183,7 +187,9 @@ try {
       assert.deepEqual([selected.corners, selected.ring, reselected.corners],
         [[8, 8, 8, 8], selected.ring ? [13, 13, 13, 13] : null, [8, 8, 8, 8]], `${id}: 3.16 selected corners and focus ring`);
     }
+    console.log(`${engine}: 3.16 selected chip corners and focus ring passed`);
   }
+  assert.deepEqual(outlineFailures, [], "selected chip outline widths follow the 3.16 opt-in");
 
   const settings = [
     { root: "current", explicit: false, oldOptions: false },

@@ -22,6 +22,7 @@ $mode: --#{$p}-compat-316;
   --#{$p}-compat-extended-fab-large-gap: 20px;
   --#{$p}-compat-bottom-app-bar-plain-end: 16px;
   --#{$p}-compat-chip-selected-radius: #{v.chip("border-radius")};
+  --#{$p}-compat-chip-selected-outline-width: 1px;
   --#{$p}-compat-app-bar-trailing-gap: 8px;
 
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
