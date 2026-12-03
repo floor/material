@@ -28,6 +28,11 @@ $mode: --#{$p}-compat-316;
   --#{$p}-compat-menu-group-edge-radius: #{v.shape("medium")};
   --#{$p}-compat-menu-dense-supporting-text-size: #{map.get(v.typography("body-medium"), "font-size")};
   --#{$p}-compat-menu-dense-supporting-text-line-height: #{map.get(v.typography("body-medium"), "line-height")};
+  --#{$p}-compat-app-bar-trailing-gap: 8px;
+
+  @media (max-width: map.get(v.$breakpoints, 'sm')) {
+    --#{$p}-compat-app-bar-trailing-gap: 4px;
+  }
 }
 
 @function size($standard, $previous, $flag: $mode) {

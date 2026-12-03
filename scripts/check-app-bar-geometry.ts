@@ -38,6 +38,7 @@ type Result = {
   trailingSize: [number, number];
   leadingSpace: number;
   trailingSpace: number;
+  trailingGap: number;
   leadingGlyph: number;
   trailingGlyph: number;
   mediumTitle: number;
@@ -79,9 +80,10 @@ try {
                 const bar = createAppBar({ title: "Trips", type, scrollable: false, insetLayout: wide ? "wide" : undefined });
                 const leading = bare ? nativeButton("Navigate") : createIconButton({ ariaLabel: "Navigate", icon }).element;
                 const trailing = bare ? nativeButton("More") : createIconButton({ ariaLabel: "More", icon }).element;
-                if (withIcons) bar.addLeadingElement(leading).addTrailingElement(trailing);
+                const inner = bare ? nativeButton("Search") : createIconButton({ ariaLabel: "Search", icon }).element;
+                if (withIcons) bar.addLeadingElement(leading).addTrailingElement(inner).addTrailingElement(trailing);
                 document.body.replaceChildren(bar.element);
-                return { bar: bar.element, title: bar.getHeadlineElement(), leading, trailing };
+                return { bar: bar.element, title: bar.getHeadlineElement(), leading, trailing, inner };
               }
 
               const host = document.createElement("m-app-bar");
@@ -97,8 +99,11 @@ try {
                 return edge;
               };
               const start = button("leading");
+              const inner = button("trailing");
+              inner.setAttribute("aria-label", "Search");
               const end = button("trailing");
-              if (withIcons) host.append(start, end);
+              end.setAttribute("aria-label", "More");
+              if (withIcons) host.append(start, inner, end);
               document.body.replaceChildren(host);
               const shadow = host.shadowRoot!;
               const bar = shadow.querySelector<HTMLElement>(".mtrl-top-app-bar")!;
@@ -107,6 +112,7 @@ try {
                 bar, title,
                 leading: bare ? start : start.shadowRoot?.querySelector("button"),
                 trailing: bare ? end : end.shadowRoot?.querySelector("button"),
+                inner: bare ? inner : inner.shadowRoot?.querySelector("button"),
               };
             };
 
@@ -130,6 +136,9 @@ try {
             const trailingSize = size(trailing);
             const leadingSpace = startSpace(bar, leading);
             const trailingSpace = endSpace(bar, trailing);
+            const innerBox = small.inner!.getBoundingClientRect();
+            const outerBox = trailing.getBoundingClientRect();
+            const trailingGap = dir === "rtl" ? innerBox.left - outerBox.right : outerBox.left - innerBox.right;
             const leadingGlyph = startSpace(bar, leading.querySelector("svg")!);
             const trailingGlyph = endSpace(bar, trailing.querySelector("svg")!);
             const hitsCorners = (button: Element, left: number) => {
@@ -146,7 +155,7 @@ try {
               return startSpace(mounted.bar.getBoundingClientRect(), mounted.title);
             };
             return {
-              leadingSize, trailingSize, leadingSpace, trailingSpace, leadingGlyph, trailingGlyph,
+              leadingSize, trailingSize, leadingSpace, trailingSpace, trailingGap, leadingGlyph, trailingGlyph,
               mediumTitle: titleInset("medium"), largeTitle: titleInset("large"),
               ...(bare ? { hitCorners } : {}),
             };
@@ -188,12 +197,12 @@ try {
   });
 
   for (const row of rows) console.log(`${engine.name()} ${JSON.stringify(row)}`);
-  const desired = { leadingSize: [48, 48], trailingSize: [48, 48], leadingSpace: 4, trailingSpace: 4,
+  const desired = { leadingSize: [48, 48], trailingSize: [48, 48], leadingSpace: 4, trailingSpace: 4, trailingGap: 0,
     leadingGlyph: 16, trailingGlyph: 16, mediumTitle: 16, largeTitle: 16 };
   for (const row of rows) {
     const desktop = row.viewport === 880;
     const wide = { leadingSize: [40, 40], trailingSize: [40, 40], leadingSpace: desktop ? 16 : 12, trailingSpace: desktop ? 16 : 12,
-      leadingGlyph: desktop ? 24 : 20, trailingGlyph: desktop ? 24 : 20,
+      trailingGap: desktop ? 8 : 4, leadingGlyph: desktop ? 24 : 20, trailingGlyph: desktop ? 24 : 20,
       mediumTitle: desktop ? 32 : 44, largeTitle: desktop ? 32 : 44 };
     const expected = row.wide ? wide : { ...desired, ...(row.bare ? { hitCorners: true } : {}) };
     assert.deepEqual(row.result, expected, JSON.stringify(row));
