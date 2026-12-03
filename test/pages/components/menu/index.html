@@ -158,6 +158,40 @@
     });
   }
 
+  const closingFeedback = section(main, "Feedback as a menu closes");
+  closingFeedback.id = "closing-feedback";
+  for (const { id, title, element, ripple, nested } of [
+    { id: "exit-ripple", title: "Choose an item · ripple", ripple: true },
+    { id: "exit-static", title: "Choose an item · static layer", ripple: false },
+    { id: "exit-submenu", title: "Choose in a submenu · ripple and trigger", element: true, ripple: true, nested: true },
+  ]) {
+    scenario(closingFeedback, {
+      title,
+      lookFor: nested ? "Open the menu, enter Contrast, and choose Standard."
+        : "Open the menu and choose Standard.",
+      expected: nested ? "The Contrast trigger and Standard keep their feedback until their menus fade out."
+        : "Standard keeps its press feedback until the menu fades out.",
+      mount: (body) => {
+        body.dataset.appearance = id;
+        const button = opener(body);
+        button.id = `menu-appearance-${id}`;
+        const choice = { id: "standard", text: "Standard" };
+        const items = nested ? [{ id: "contrast", text: "Contrast", hasSubmenu: true, submenu: [choice] }] : [choice];
+        if (element) {
+          const host = document.createElement("m-menu");
+          host.setAttribute("anchor", button.id);
+          appendMenuItems(host, items);
+          host.addEventListener("select", () => {
+            host.querySelector("m-menu-item").setAttribute("supporting-text", "Standard");
+          });
+          body.append(host);
+        } else {
+          createMenu({ opener: button, items, ripple, layer: "top" });
+        }
+      },
+    });
+  }
+
   const submenuFocus = section(main, "Focus when hover replaces a nested submenu");
   submenuFocus.id = "nested-submenu-focus";
   for (const form of ["Factory", "Custom element"]) {

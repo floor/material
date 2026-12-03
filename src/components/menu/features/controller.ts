@@ -80,6 +80,14 @@ const withController =
   const ripple = !listbox && config.ripple !== false &&
     typeof component.element.ownerDocument.defaultView?.PointerEvent === "function" ? createRipple() : null;
   const itemClass = component.getClass("menu__item");
+  const chosenClass = component.getClass("menu__item--chosen");
+  let choosing: HTMLElement | null = null;
+  let renderAfterExit = false;
+  const clearChosen = (container: HTMLElement): NodeListOf<HTMLElement> => {
+    const chosen = container.querySelectorAll<HTMLElement>(`.${chosenClass}`);
+    for (const item of chosen) item.classList.remove(chosenClass);
+    return chosen;
+  };
   const unmountRipples = (container: HTMLElement): void => {
     if (!ripple) return;
     for (const item of container.querySelectorAll<HTMLElement>(`.${itemClass}`)) ripple.unmount(item);
@@ -407,22 +415,19 @@ const withController =
       return;
     }
 
-    // Trigger select event
-    const selectEvent = eventHelpers.triggerEvent(
-      "select",
-      {
+    const previousChoice = choosing;
+    choosing = listbox ? null : e.currentTarget as HTMLElement;
+    try {
+      const selectEvent = eventHelpers.triggerEvent("select", {
         item,
         itemId: item.id,
         // The <m-menu> element's field
         value: item.id,
         itemData: item.data,
-      },
-      e,
-    );
-
-    // Close menu if needed
-    if (config.closeOnSelect && !selectEvent.defaultPrevented) {
-      closeMenu(e, true);
+      }, e);
+      if (config.closeOnSelect && !selectEvent.defaultPrevented) closeMenu(e, true);
+    } finally {
+      choosing = previousChoice;
     }
   };
 
@@ -488,6 +493,34 @@ const withController =
     initialObserver = undefined;
   };
 
+  const finishSelectionExit = (): void => {
+    for (const item of clearChosen(component.element)) {
+      // A reopened menu may reuse the same item before its old wave expires.
+      if (ripple && item.querySelector(`.${component.getClass("ripple-wave")}`)) {
+        ripple.unmount(item);
+        ripple.mount(item);
+      }
+    }
+    if (renderAfterExit) {
+      renderAfterExit = false;
+      renderMenuItems();
+    }
+  };
+
+  const markSelectionExit = (choice: HTMLElement): void => {
+    const mark = (item: HTMLElement): void => {
+      // A select listener can replace the root's items synchronously.
+      const current = item.isConnected ? item
+        : Array.from(component.element.querySelectorAll<HTMLElement>(`.${itemClass}`))
+          .find(next => next.dataset.id === item.dataset.id);
+      current?.classList.add(chosenClass);
+    };
+    mark(choice);
+    const branch = submenu.getActiveSubmenus();
+    const level = branch.findIndex(({ element }) => element.contains(choice));
+    for (const { menuItem } of branch.slice(0, level + 1)) mark(menuItem);
+  };
+
   /**
    * Opens the menu
    * @param {Event} [event] - Optional event that triggered the open
@@ -516,6 +549,7 @@ const withController =
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
+    finishSelectionExit();
     if (config.takePendingKeys) component.element.inert = false;
     tasks.clearTimeout(hideTimer);
     tasks.clearTimeout(removeTimer);
@@ -610,6 +644,7 @@ const withController =
     // Closed from here on. An open that had not shown the surface yet never
     // does.
     state.visible = false;
+    if (choosing) markSelectionExit(choosing);
     // Tab from the opener must skip the surface while its exit still paints.
     if (config.takePendingKeys && !restoreFocus && event instanceof KeyboardEvent && event.key === "Tab") {
       component.element.inert = true;
@@ -657,6 +692,7 @@ const withController =
         if (component.element.parentNode && !state.visible) {
           component.element.parentNode.removeChild(component.element);
         }
+        finishSelectionExit();
       }, 300); // Match the animation duration in CSS
     }, 50);
   };
@@ -858,7 +894,10 @@ const withController =
     });
   });
 
-  component.on("remove-menu-items", ({ container }: { container: HTMLElement }) => unmountRipples(container));
+  component.on("remove-menu-items", ({ container }: { container: HTMLElement }) => {
+    clearChosen(container);
+    unmountRipples(container);
+  });
 
   // The element and keyboard feature already exist at this pipe stage. Render
   // the same initial tree in the browser and on the server, including tab stops.
@@ -903,6 +942,7 @@ const withController =
       // The submenu feature cleaned up after the controller when it was part
       // of the pipe; it still does. A load still in flight is dropped.
       loader.destroy();
+      clearChosen(component.element);
       unmountRipples(component.element);
 
       originalDestroy.call(component.lifecycle);
@@ -936,7 +976,11 @@ const withController =
       setItems: (items: MenuContent[]) => {
         state.items = items;
         if (hasNestedItems(items)) loader.load();
-        renderMenuItems();
+        // Keep the chosen row and its wave in the retiring surface even if
+        // an element's declared items change in response to its select event.
+        if (!state.visible && component.element.querySelector(`.${chosenClass}`)) {
+          renderAfterExit = true;
+        } else renderMenuItems();
         return component;
       },
 

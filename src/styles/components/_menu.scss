@@ -723,6 +723,30 @@ $component: "#{$prefix}-menu";
         }
     }
 
+    // A choice keeps the press indication while its surface fades. The
+    // ripple owns that indication while it exists. Keyboard choices and
+    // static presses use the same opacity on the item's layer.
+    .#{$component}__item--chosen.#{$component}__item {
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-color: currentColor;
+            opacity: v.state("pressed-state-layer-opacity");
+            pointer-events: none;
+        }
+
+        &:has(> .#{$prefix}-ripple > .#{$prefix}-ripple-wave)::before {
+            opacity: 0;
+        }
+
+        > .#{$prefix}-ripple > .#{$prefix}-ripple-wave {
+            opacity: v.state("pressed-state-layer-opacity");
+            transition: none;
+        }
+    }
+
     // Reduced motion preference support
     @include m.reduced-motion {
         transition: opacity v.motion("duration-short2") linear, visibility v.motion("duration-short2");

@@ -59,6 +59,39 @@ const expectedCorners = [
   ["4px", "4px", "12px", "12px"],
 ];
 
+const exitTrace = async (menu: Locator, choice: Locator, trigger?: Locator) => {
+  const handles = [await choice.elementHandle(), ...(trigger ? [await trigger.elementHandle()] : [])];
+  await choice.hover();
+  await choice.evaluate((element, targets) => {
+    const trace = new Promise<number[][]>(resolve => {
+      element.addEventListener("click", () => {
+        const samples = targets.map((): number[] => []);
+        const surfaces = targets.map(item => item!.closest(".mtrl-menu")!);
+        const frame = () => {
+          let visible = false;
+          targets.forEach((item, index) => {
+            const surface = surfaces[index]!;
+            const style = getComputedStyle(surface);
+            if (!surface.isConnected || style.visibility === "hidden" || Number(style.opacity) <= 0) return;
+            visible = true;
+            const layer = getComputedStyle(item!, "::before");
+            const wave = item!.querySelector(".mtrl-ripple-wave");
+            const opacity = layer.backgroundColor === "rgba(0, 0, 0, 0)" ? 0 : Number(layer.opacity);
+            samples[index]!.push(Math.max(opacity, wave ? Number(getComputedStyle(wave).opacity) : 0));
+          });
+          if (visible) requestAnimationFrame(frame);
+          else resolve(samples);
+        };
+        requestAnimationFrame(frame);
+      }, { capture: true, once: true });
+    });
+    Object.assign(window, { exitTrace: trace });
+  }, handles);
+  await choice.click();
+  const values = await menu.page().evaluate(() => (window as unknown as { exitTrace: Promise<number[][]> }).exitTrace);
+  return values.map(samples => ({ frames: samples.length, lowest: Math.min(...samples) }));
+};
+
 try {
   for (const [engine, launch] of [
     ["chromium", launchChromium], ["firefox", () => firefox.launch()], ["webkit", () => webkit.launch()],
@@ -138,6 +171,25 @@ try {
         check(`${engine} ${id} pointer wave`, await item.locator(".mtrl-ripple-wave").count(), Number(enabled));
         await page.mouse.up();
       }
+      for (const id of ["exit-ripple", "exit-static", "exit-submenu"]) {
+        const parent = await open(page, id);
+        let trigger: Locator | undefined;
+        let surface = parent;
+        if (id === "exit-submenu") {
+          trigger = parent.locator('[data-id="contrast"]');
+          await trigger.focus();
+          await page.keyboard.press("ArrowRight");
+          surface = page.locator(".mtrl-menu--submenu.mtrl-menu--visible");
+          await surface.waitFor();
+          await waitForCorners(parent);
+          check(`${engine} ungrouped parent beside submenu`, await corners(parent), Array(4).fill("16px"));
+        }
+        const measurements = await exitTrace(parent, surface.locator('[data-id="standard"]'), trigger);
+        console.log(`${engine} ${id} visible exit frames: ${JSON.stringify(measurements)}`);
+        check(`${engine} ${id} retains press feedback`, measurements.map(({frames, lowest}) => frames > 0 && lowest >= 0.095),
+          trigger ? [true, true] : [true]);
+      }
+
       await page.emulateMedia({ reducedMotion: "reduce" });
       const reduced = (await open(page, "shape")).locator('[data-id="middle"]');
       await reduced.hover();

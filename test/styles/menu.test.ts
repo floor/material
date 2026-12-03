@@ -183,7 +183,9 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'background-color')).toBe('var(--mtrl-menu-selected-container)');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'color')).toBe('var(--mtrl-menu-selected-label)');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item-icon svg', 'width')).toBe('20px');
-      expect(rules('.mtrl-menu__item-supporting').join('')).toContain('font-size: var(--mtrl-menu-supporting-text-size, 14px);');
+      const supporting = rules('.mtrl-menu__item-supporting').join('');
+      expect(supporting).toContain('font-size: var(--mtrl-menu-supporting-text-size, 14px);');
+      expect(supporting).toContain('line-height: var(--mtrl-menu-supporting-text-line-height, 20px);');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item-shortcut', 'font-size')).toBe('11px');
     });
 

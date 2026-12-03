@@ -754,7 +754,7 @@ export interface MenuFeatureHost {
     closeSubmenu: (level: number) => void;
     closeAllSubmenus: () => void;
     hasOpenSubmenu: () => boolean;
-    getActiveSubmenus: () => Array<{ element: HTMLElement }>;
+    getActiveSubmenus: () => Array<{ element: HTMLElement; menuItem: HTMLElement }>;
   };
 }
 
