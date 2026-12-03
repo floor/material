@@ -71,7 +71,14 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
     const style = getComputedStyle(chip.element);
     return { height: chip.element.getBoundingClientRect().height, radius: style.borderRadius, background: style.backgroundColor, border: style.borderTopWidth, outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`, shadow: style.boxShadow };
   }));
-  for (const result of geometry) { assert.equal(result.height, 32); assert.equal(result.radius, "8px"); }
+  for (const [index, result] of geometry.entries()) {
+    assert.equal(result.height, 32);
+    if (index === 5 || index === 6) {
+      assert.ok(Number.parseFloat(result.radius) >= result.height / 2, "Selected chips have full caps");
+    } else {
+      assert.equal(result.radius, "8px");
+    }
+  }
   // The 1dp stroke is an outline drawn inside the chip, so it takes no room and the
   // paddings measure from the edge as M3 gives them.
   for (const result of geometry.slice(0, 4)) { assert.equal(result.background, "rgba(0, 0, 0, 0)"); assert.equal(result.border, "0px"); assert.equal(result.outline, "solid 1px -1px"); }

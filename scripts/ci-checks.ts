@@ -238,7 +238,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "app-bar-flexible:check": ["top-app-bar"],
   "app-bar-conformance:check": ["top-app-bar", "bottom-app-bar"],
   "top-app-bar:check": ["top-app-bar"],
-  "material-compat:check": ["top-app-bar", "split-button", "tabs", "snackbar", "tooltip", "select", "list", "timepicker", "drawer", "card"],
+  "material-compat:check": ["top-app-bar", "split-button", "tabs", "snackbar", "tooltip", "select", "list", "timepicker", "drawer", "card", "chips"],
   "bottom-app-bar-slots:check": ["bottom-app-bar"],
   "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
   "list-conformance:check": ["list"],
