@@ -31,7 +31,7 @@ scenario(section(main, "States"), {
   }).join(" · "),
 });
 
-const menuPickers = new Map();
+const menuFrames = new Map();
 scenario(section(main, "Interaction"), {
   title: "Official month and year menu buttons (single and range, modal and docked, before and after)",
   lookFor: "Compare Before and After side by side across Docked (single and range) and Modal (single and range). Press the month or year menu button to open the list, press it again or press Escape to return to the days, or choose a year to return directly to the days in the same month.",
@@ -40,14 +40,16 @@ scenario(section(main, "Interaction"), {
     const grid = document.createElement("div");
     grid.style.cssText = "display:grid;gap:24px";
 
-    const makeBeforeFrame = (spec) => {
+    // Give each picker its own document so opening one does not move focus
+    // out of its sibling, and modal pickers leave the page toolbar usable.
+    const makeComparisonCard = (spec, before) => {
       const card = document.createElement("div");
       card.style.cssText = "display:grid;gap:8px";
       const h = document.createElement("strong");
-      h.textContent = `Before (f7febaf73) · ${spec.label}`;
+      h.textContent = `${before ? "Before (f7febaf73)" : "After"} · ${spec.label}`;
       const frame = document.createElement("iframe");
-      frame.title = `Before (f7febaf73) · ${spec.label}`;
-      frame.style.cssText = `width:100%;height:${spec.variant === "docked" ? "500px" : "600px"};border:0;border-radius:12px;background:transparent`;
+      frame.title = h.textContent;
+      frame.style.cssText = `width:100%;height:${spec.variant === "docked" ? "520px" : "600px"};border:0;border-radius:12px;background:transparent`;
       const cfg = JSON.stringify({
         variant: spec.variant,
         selectionMode: spec.selectionMode,
@@ -63,6 +65,7 @@ scenario(section(main, "Interaction"), {
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <style>
   body { margin: 0; padding: 4px; background: transparent; font-family: Roboto, system-ui, sans-serif; }
+  ${before ? `
   /* f7febaf73 header and 3-column month/year grid styles */
   .mtrl-datepicker--docked .mtrl-datepicker__header { min-height: 56px; padding: 4px 12px; justify-content: flex-start; }
   .mtrl-datepicker--docked .mtrl-datepicker__navigation { flex: 1; }
@@ -86,6 +89,7 @@ scenario(section(main, "Interaction"), {
   .mtrl-datepicker--docked .mtrl-datepicker__month[aria-pressed="false"]::after, .mtrl-datepicker--docked .mtrl-datepicker__year[aria-pressed="false"]::after {
     display: none;
   }
+  ` : ""}
 </style>
 </head>
 <body>
@@ -104,11 +108,14 @@ scenario(section(main, "Interaction"), {
   };
   syncTheme();
   try {
-    new MutationObserver(syncTheme).observe(window.parent.document.documentElement, { attributes: true });
+    new MutationObserver(syncTheme).observe(window.parent.document.documentElement, {
+      attributeFilter: ["data-theme", "data-theme-mode", "data-theme-contrast", "dir", "class"],
+    });
   } catch {}
   const config = ${cfg};
   const picker = createDatePicker(config);
   document.getElementById("mount").append(picker.element);
+  ${before ? `
   const dialog = picker.element.querySelector("dialog");
   const monthsLong = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(2025, m, 1)));
   const monthsShort = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat("en-US", { month: "short" }).format(new Date(2025, m, 1)));
@@ -167,11 +174,13 @@ scenario(section(main, "Interaction"), {
     }
   }, true);
   picker.on("open", () => setTimeout(patchF7febaf73, 0));
+  ` : ""}
   if (config.variant === "docked") picker.open();
 <\/script>
 </body>
 </html>`;
       card.append(h, frame);
+      if (!before) menuFrames.set(spec.key, frame);
       return card;
     };
 
@@ -185,36 +194,18 @@ scenario(section(main, "Interaction"), {
     for (const spec of specs) {
       const pair = document.createElement("div");
       pair.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;padding:16px;border:1px solid var(--mtrl-sys-color-outline-variant);border-radius:16px;align-items:start";
-      const beforeCard = makeBeforeFrame(spec);
-      const afterCard = document.createElement("div");
-      afterCard.style.cssText = "display:grid;gap:8px;min-height:460px;position:relative";
-      const afterTitle = document.createElement("strong");
-      afterTitle.textContent = `After · ${spec.label}`;
-      const picker = createDatePicker({
-        variant: spec.variant,
-        selectionMode: spec.selectionMode,
-        label: spec.label,
-        value: spec.value,
-        minDate: "2020-01-01",
-        maxDate: "2030-12-31",
-      });
-      menuPickers.set(spec.key, picker);
-      afterCard.append(afterTitle, picker.element);
-      if (spec.variant === "docked") {
-        afterCard.style.paddingBottom = "420px";
-        picker.open();
-      } else {
-        afterCard.style.minHeight = "120px";
-      }
-      pair.append(beforeCard, afterCard);
+      pair.append(makeComparisonCard(spec, true), makeComparisonCard(spec, false));
       grid.append(pair);
     }
     body.append(grid);
   },
-  measure: () => [...menuPickers].map(([key, picker]) => {
-    const dialog = picker.element.querySelector("dialog");
-    const menu = dialog?.querySelector(".mtrl-datepicker__year-menu, .mtrl-datepicker__month-selector");
-    return `${key}: view=${picker.calendar.getCurrentView()} expanded=${menu?.getAttribute("aria-expanded")}`;
+  measure: () => [...menuFrames].map(([key, frame]) => {
+    const dialog = frame.contentDocument?.querySelector("dialog[open]");
+    if (!dialog) return `${key}: closed`;
+    const view = dialog.querySelector(".mtrl-datepicker__months") ? "month"
+      : dialog.querySelector(".mtrl-datepicker__years") ? "year"
+      : dialog.querySelector(".mtrl-datepicker__fields") ? "input" : "day";
+    return `${key}: view=${view}`;
   }).join(" · "),
 });
 const rtlSection = section(main, "Right-to-left");
