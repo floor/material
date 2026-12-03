@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GROUPS } from "../../scripts/ci-checks";
+import { browserShards, GROUPS } from "../../scripts/ci-checks";
 
 // What CI runs across its events. The jobs can be split, merged or reordered
 // to make a run faster, and this list must come out the same: a check that moves
@@ -81,6 +81,9 @@ const { scripts, peerDependencies: peers } = manifest;
 // matrix counts once per group it appears in, so a command in two groups, or twice
 // in one, is two runs.
 const commandsOf = (job: Job, step: Step): string[] => {
+  if (step.name === "Run browser shard" && step.run?.includes('scripts/ci-browser-shard.ts "$BROWSER_GROUPS"')) {
+    return browserShards(GROUPS).flatMap(shard => shard.groups.flatMap(group => [...group.checks]));
+  }
   const written = new Set<string>();
   const perGroup: string[] = [];
   const fromMatrix = new Set<string>();
@@ -235,7 +238,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const stepFilters: Record<string, string> = {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
-      "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
       "browser:Build the pinned next revision for conformance": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
@@ -337,6 +340,13 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(gate).toContain("needs.package.result }}' != success:success:success:success");
   });
 
+  test("passes the original browser groups to the sequential shard runner", () => {
+    const browser = workflow.jobs.browser;
+    const step = browser.steps.find(step => step.name === "Run browser shard");
+    expect(step?.run).toContain('scripts/ci-browser-shard.ts "$BROWSER_GROUPS"');
+    expect(browser.strategy).toMatchObject({ "fail-fast": false });
+  });
+
   test("computes the browser matrix in the changes job, and fails the run when it cannot", () => {
     const changes = workflow.jobs.changes;
     expect(changes.outputs?.full).toBe("${{ steps.select.outputs.full }}");
@@ -358,8 +368,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(String(workflow.jobs.browser.strategy?.matrix?.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
     // The step that runs the checks reads its list and its arguments from the matrix.
     const checks = workflow.jobs.browser.steps.map(step => step.run ?? "").join("\n");
-    expect(checks).toContain("for script in ${{ matrix.checks }}; do");
-    expect(checks).toContain('read -r -a arguments <<< "${{ matrix.args }}"');
+    expect(checks).toContain('scripts/ci-browser-shard.ts "$BROWSER_GROUPS"');
+    const shardStep = workflow.jobs.browser.steps.find(step => step.name === "Run browser shard") as Step & { env: Record<string, string> };
+    expect(shardStep.env.BROWSER_GROUPS).toBe("${{ matrix.groups }}");
   });
 
   test("runs on the merge queue, with every job and the same required check", () => {

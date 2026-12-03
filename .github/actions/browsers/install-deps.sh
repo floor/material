@@ -3,25 +3,30 @@
 set -euo pipefail
 
 install_from_mirror() {
-  local attempt status start limit
-  for attempt in 1 2; do
+  local attempt status start limit attempts=2
+  if [[ $DEPS_RETRY_TIMEOUT == 0 ]]; then attempts=1; fi
+  for ((attempt=1; attempt<=attempts; attempt++)); do
     limit=$DEPS_TIMEOUT
     if [[ $attempt == 2 ]]; then
       limit=$DEPS_RETRY_TIMEOUT
     fi
     start=$SECONDS
-    echo "System packages: mirror attempt $attempt/2 (limit $limit)"
+    echo "System packages: mirror attempt $attempt/$attempts (limit $limit)"
     if install_attempt "$attempt" "$limit"; then
       echo "System packages: mirror attempt $attempt succeeded in $((SECONDS - start))s"
       return 0
     else
       status=$?
     fi
-    if [[ $attempt == 1 ]]; then
+    if [[ $attempt < $attempts ]]; then
       echo "::warning::System package install exited $status after $((SECONDS - start))s; retrying once"
     fi
   done
-  echo "::error::System package install exited $status after $((SECONDS - start))s on its second attempt"
+  if [[ $attempts == 2 ]]; then
+    echo "::error::System package install exited $status after $((SECONDS - start))s on its second attempt"
+  else
+    echo "::error::System package install exited $status after $((SECONDS - start))s"
+  fi
   return "$status"
 }
 
