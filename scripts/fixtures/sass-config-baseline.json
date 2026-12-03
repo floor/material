@@ -223,7 +223,7 @@
     "components/progress/features/linear.js": "88928e762ca350050ff6a0acc112963e7fcb94550d7c3fa7750da7a7bd65b378",
     "components/progress/features/motion.js": "72d245fea53f6b6674a844310a1da936ef871cb0b078eaaf453a3d3016b8fdcf",
     "components/progress/features/state.js": "2ad14309d70fbf77c336d8fb60da770e67a004e3570144211e3f6abc9fbc981b",
-    "components/progress/features/wave.js": "39545f3ad4cce843a20ad44cc2565cd47f0a34b08444329bdf1e876d1caed862",
+    "components/progress/features/wave.js": "0e3ecfc70b68e21eaa5d39430badd107cd1359c209a02dc2e5eccc12cfecf5b6",
     "components/progress/index.js": "f817704c1c8b1305bccca9b6c13d9121c8dea73d51dcacf1feff560e5f9a3df9",
     "components/progress/progress.js": "6f7bf2f046c1db0d349e157c3eb7936d97cb169c44c23104921ed7cc059e1daa",
     "components/radios/api.js": "e98907930459ecd91201ceb909330723c21ce6e299cfec2d2ae25a03ee1b15e7",

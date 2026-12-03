@@ -8,6 +8,7 @@
 // them.
 
 import { PREFIX } from "../../../core/config";
+import { PROGRESS_WAVE } from "../constants";
 
 /** The wave as set by custom properties; null keeps the default */
 export interface WaveTokens {
@@ -69,14 +70,17 @@ export const readWaveTokens = (element: Element): WaveTokens => {
   const style = element.ownerDocument?.defaultView?.getComputedStyle?.(element);
   if (!style) return NO_WAVE_TOKENS;
   const get = (token: string): string => style.getPropertyValue(`--${PREFIX}-progress-wave-${token}`);
+  const rampStart = fraction(number(get("ramp-start")));
+  const rampEnd = fraction(number(get("ramp-end")));
+  const orderedRamps = (rampStart ?? PROGRESS_WAVE.RAMP_START) <= (rampEnd ?? PROGRESS_WAVE.RAMP_END);
   return {
     wavelength: positive(length(get("wavelength"))),
     indeterminateWavelength: positive(length(get("indeterminate-wavelength"))),
     amplitude: nonNegative(length(get("amplitude"))),
     speed: nonNegative(number(get("speed"))),
     power: positive(number(get("power"))),
-    rampStart: fraction(number(get("ramp-start"))),
-    rampEnd: fraction(number(get("ramp-end"))),
+    rampStart: orderedRamps ? rampStart : null,
+    rampEnd: orderedRamps ? rampEnd : null,
   };
 };
 

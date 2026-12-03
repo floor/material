@@ -488,6 +488,15 @@ describe('progress', () => {
     }
   });
 
+  test('wave custom properties: crossed ramp thresholds use the default pair', () => {
+    const config = { value: 50 };
+    const defaults = wavyBar('ltr', 800, config);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.8', 'ramp-end': '0.2' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.95' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-end': '0.05' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.8', 'ramp-end': '0.85' })).not.toEqual(defaults);
+  });
+
   test('wave custom properties: read once, and again when the colours are read again', () => {
     // The colours, and the wave with them, are read again when the theme
     // changes or the element is laid out somewhere else: one hook, run here
