@@ -8,13 +8,15 @@ Changes below took effect in **3.0.0**, unless another version is stated. Canoni
 
 ### Carousel
 
-The carousel moves its slides itself, and native scrolling is removed.
+The carousel moves its slides itself, and native scrolling is removed. Only the slides near the current one are in the page.
 
-- `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is.
-- Slides are placed on the first frame after the carousel is in the page and has a size, so code that reads the slides or their images right after adding the carousel reads them a frame later.
-- Adding or removing slides before the current one no longer changes the slide on screen: the current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current.
-- Find in page and printing reach the slides in the page alone.
-- Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+- Find in page and printing reach the placed slides alone.
+- The scroller has no scroll position. It fires no `scroll` or `scrollend` events, and CSS scroll snapping is gone.
+- `slides.getElements()` returns the placed slides.
+- The slides are placed on the first frame after the carousel is in the page and has a size. Code that reads them right after adding the carousel reads them a frame later.
+- Listen to the `change` event for where the carousel is.
+- Adding or removing a slide before the current one no longer changes the slide on screen. The current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current.
+- `engine="native"` gives the same carousel as any other value. The `engine` option and attribute are accepted and ignored, without warnings. `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
 
 ### Tooltip
 
@@ -24,9 +26,15 @@ Set `caret: true` in the factory options or add the `caret` attribute to `<m-too
 
 ### Segmented button
 
-`createSegmentedButton`, `createSegment` and their types are back as an opt-in entry, at `material/components/segmented-button`. Import its styles from `material/styles/segmented-button`. `<m-segmented-button>`, with `<m-segment>` children, is registered by `defineSegmentedButton` from `material/components/segmented-button/element`; the framework components are at `material/react/segmented-button` and its Vue, Solid and Svelte counterparts. Neither the root export nor the default stylesheets include it. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client. They keep the mtrl 0.10 options: `mode`, `segments`, `density`, `checkmarkIcon` and the `change` event. They are deprecated from the start and log no warning: Material 3 Expressive no longer recommends segmented buttons.
+The segmented button is back as an opt-in entry, deprecated from the start.
 
-Prefer the connected button group for new code, as the table in section 4 maps it. Keep a segmented button only while an app still depends on it.
+Import the factory from `material/components/segmented-button`, and its styles from `material/styles/segmented-button`. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
+
+Nothing joins the root export, the default stylesheets or the element registry, so a page that does not import it pays nothing. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client.
+
+The options `mode` and `segments` stay. `density` and `checkmarkIcon` stay too. The `change` event stays as well. Every export is deprecated toward the connected button group, `createButtonGroup({ kind: 'connected' })` or `<m-button-group kind="connected">`, and it logs no warning.
+
+Material 3 Expressive no longer recommends segmented buttons. Prefer the connected button group for new code, as the table in section 4 maps it; keep a segmented button only while an app still depends on it.
 
 ### 3.16 appearance
 
