@@ -16,7 +16,7 @@ The carousel moves its slides itself, and native scrolling is removed. Only the 
 - The slides are placed on the first sized layout after the carousel is in the page. The first animation frame can still find none, so read them after that layout.
 - Listen to the `change` event for where the carousel is.
 - Adding or removing a slide before the current one no longer changes the slide on screen. The current slide stays current wherever it moves. If the current slide is removed, the slide that takes its place becomes current; removing the last slide selects its predecessor.
-- `engine="native"` gives the same carousel as any other value. The `engine` option and attribute are accepted and ignored, without warnings. The next.8 opt-in registered the factory as `registerCarouselEngine("windowed", windowedEngine)` and selected it with `engine: "windowed"`; both are deprecated and change nothing.
+- `engine="native"` gives the same carousel as any other value. The `engine` option and attribute are accepted and ignored, without warnings. Factories took the engine as `engine: windowedEngine`; the element took a registered name, `<m-carousel engine="windowed">`. Both are deprecated and change nothing.
 
 ### Tooltip
 
@@ -30,7 +30,7 @@ The segmented button is back as an opt-in entry, deprecated from the start.
 
 Import the factory from `material/components/segmented-button`, and its styles from `material/styles/segmented-button`. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
 
-The element's shadow root imports `material/elements/css/segmented-button` and the shadow base `material/elements/css/ripple`. In a server render, import `material/components/segmented-button/server` once: the default framework renderer throws for the tag without it.
+The element's shadow root imports no CSS by itself. Direct element users import `material/elements/css/segmented-button` and `material/elements/css/ripple` before defining it; the framework adapters already do. In a server render, import `material/components/segmented-button/server` once: the default framework renderer throws for the tag without it.
 
 Nothing joins the root export, the default stylesheets or the element registry, so a page that does not import it pays nothing. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client.
 
