@@ -1,5 +1,6 @@
 // scripts/conformance/firefox.ts
 import { join, resolve } from "node:path";
+import { readMatrix } from "./matrix-store";
 import { entries } from "./entries";
 import { comparable, generateMatrix } from "./matrix";
 import type { Status } from "./matrix-types";
@@ -129,7 +130,7 @@ async function checkFirefox(): Promise<number> {
   const root = resolve(import.meta.dir, "../..");
   const out = "analysis/conformance-firefox.json";
   await generateMatrix(entries, false, { engines: ["firefox"], out });
-  const committed = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
+  const committed = await readMatrix<Matrix["components"][number]["properties"][number]>(root);
   const measured = await Bun.file(join(root, out)).json() as Matrix;
   const rows = committed.components.flatMap(component => component.properties);
   const differences = compareRows(rows, measured.components.flatMap(component => component.properties));

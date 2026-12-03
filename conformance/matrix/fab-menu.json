@@ -1,0 +1,180 @@
+{
+  "component": {
+    "id": "fab-menu",
+    "name": "FAB menu",
+    "properties": [
+      {
+        "id": "fab-menu/button-height",
+        "property": "Close button height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "FabMenuBaselineTokens.kt",
+          "symbol": "CloseButtonContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMenuBaselineTokens.kt#L30"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/button-icon",
+        "property": "Close icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · FAB menu - Common · FAB menu close button icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "20.0dp",
+          "file": "FabMenuBaselineTokens.kt",
+          "symbol": "CloseButtonIconSize",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMenuBaselineTokens.kt#L39"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/item-height",
+        "property": "Item height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "FabMenuBaselineTokens.kt",
+          "symbol": "ListItemContainerHeight",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMenuBaselineTokens.kt#L48"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/item-icon",
+        "property": "Item icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": "FabMenuBaselineTokens.kt",
+          "symbol": "ListItemIconSize",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMenuBaselineTokens.kt#L57"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Compose accepts a caller-sized item icon.",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/item-tracking",
+        "property": "Item letter spacing",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item label text",
+          "read": "2026-11-26",
+          "resolved": {
+            "size": "16pt",
+            "weight": "500",
+            "lineHeight": "24pt",
+            "tracking": "0.15pt"
+          }
+        },
+        "compose": {
+          "value": "TitleMedium",
+          "file": "TypeScaleTokens.kt",
+          "symbol": "TitleMediumTracking",
+          "line": 228,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L228",
+          "resolved": {
+            "size": "16sp",
+            "weight": "500",
+            "lineHeight": "24.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "c8447c113977ab354dd7f1ff488cd2b64c735edc3ba2fb49ed8dbfd632e8e56c",
+    "measurementHash": "6bcd776aedb30a8dd1a843c4f374ec2fc01e8dd1604e86ce09cc2f7c2bec22a6"
+  }
+}
