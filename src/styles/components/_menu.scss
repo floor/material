@@ -408,10 +408,8 @@ $component: "#{$prefix}-menu";
     // -------------------------------------------------------------------------
     // The M3 expressive vertical menu (Compose SegmentedMenuTokens and
     // StandardMenuTokens / VibrantMenuTokens). A 16dp container holding 44dp
-    // items 2dp apart; an item is a 4dp rectangle at rest and rounds to 12dp
-    // as it is hovered, focused, pressed or selected, which is the expressive
-    // state this variant is for. The first and last items round to 12dp on
-    // their outer corners so the column reads as one block.
+    // items 2dp apart. The selected item has 12dp corners. Other items keep
+    // 4dp corners, with 12dp at the column's outer ends.
     // -------------------------------------------------------------------------
     &--vertical {
         // Standard: surface-based, the lower-emphasis mapping
@@ -488,25 +486,6 @@ $component: "#{$prefix}-menu";
                 padding-inline-end: 48px;
             }
 
-            // The shape is the state: 4dp at rest, 12dp once it is touched
-            &:hover,
-            &:focus-visible,
-            &--active,
-            &:active {
-                border-radius: v.shape("medium");
-            }
-
-            // The ends of the column round outwards, so the items read as one
-            // (a block edge, not an inline one: the pair mirrors to itself,
-            // so the arms form needs no direction arm).
-            &:first-child {
-                @include d.corners($start-start: v.shape("medium"), $start-end: v.shape("medium"), $arm: false);
-            }
-
-            &:last-child {
-                @include d.corners($end-start: v.shape("medium"), $end-end: v.shape("medium"), $arm: false);
-            }
-
             &--selected {
                 background-color: var(--#{$prefix}-menu-selected-container);
                 color: var(--#{$prefix}-menu-selected-label);
@@ -541,6 +520,17 @@ $component: "#{$prefix}-menu";
                         }
                     }
                 }
+            }
+
+            // The ends of the column round outwards, so the items read as one
+            // (a block edge, not an inline one: the pair mirrors to itself,
+            // so the arms form needs no direction arm).
+            &:first-child {
+                @include d.corners($start-start: v.shape("medium"), $start-end: v.shape("medium"), $arm: false);
+            }
+
+            &:last-child {
+                @include d.corners($end-start: v.shape("medium"), $end-end: v.shape("medium"), $arm: false);
             }
 
             // M3 puts a selected item's check before its label, never at the
