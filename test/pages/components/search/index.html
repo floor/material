@@ -169,8 +169,29 @@ for (const element of [false, true]) {
 
 mountSearchZoom(section(main, "Edge cases"));
 
+const states = section(main, "States");
+let pressedSearch;
+scenario(states, {
+  title: "Pressed search suggestion",
+  lookFor: "Open the search and hold the pointer down on a suggestion.",
+  expected: "The suggestion uses OnSurface at 0.10 opacity while held.",
+  mount(body) {
+    pressedSearch = createSearch({
+      placeholder: "Search files",
+      viewMode: "docked",
+      collapseOnBlur: false,
+      suggestions: ["Projects", "Recent files"],
+    });
+    body.append(pressedSearch.element);
+  },
+  measure() {
+    const option = pressedSearch.element.querySelector('[role="option"]:active');
+    return option ? getComputedStyle(option).backgroundColor : "Hold the pointer down on a suggestion";
+  },
+});
+
 const edgeExamples = new Map();
-scenario(section(main, "States"), {
+scenario(states, {
   title: "Docked results edge in forced colours",
   lookFor: "Enable forced colours and open each search from its input in a wide window.",
   expected: "The collapsed bar and the contained pill have edges. Divided search has one outer edge and a visible divider. The results of fullscreen or compact searches have no outer edge.",

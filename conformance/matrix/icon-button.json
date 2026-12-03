@@ -1,0 +1,1040 @@
+{
+  "component": {
+    "id": "icon-button",
+    "name": "Icon button",
+    "properties": [
+      {
+        "id": "icon-button/container-height/l",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L24"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-height/m",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-height/s",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L24"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-height/xl",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L24"
+        },
+        "material": {
+          "value": "136px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-height/xs",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/pressed-l",
+        "property": "Pressed container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size l",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L45",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/pressed-m",
+        "property": "Pressed container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size m",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/pressed-s",
+        "property": "Pressed container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size s",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/pressed-xl",
+        "property": "Pressed container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size xl",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/pressed-xs",
+        "property": "Pressed container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/round-l",
+        "property": "Round container corner radius",
+        "aspect": "shape",
+        "variant": "filled, round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/round-m",
+        "property": "Round container corner radius",
+        "aspect": "shape",
+        "variant": "filled, round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/round-s",
+        "property": "Round container corner radius",
+        "aspect": "shape",
+        "variant": "filled, round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/round-xl",
+        "property": "Round container corner radius",
+        "aspect": "shape",
+        "variant": "filled, round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/round-xs",
+        "property": "Round container corner radius",
+        "aspect": "shape",
+        "variant": "filled, round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/square-l",
+        "property": "Square container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L30",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/square-m",
+        "property": "Square container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L30",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/square-s",
+        "property": "Square container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L30",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/square-xl",
+        "property": "Square container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L30",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/square-xs",
+        "property": "Square container corner radius",
+        "aspect": "shape",
+        "variant": "filled, square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L30",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/focus-ring/filled/focus",
+        "property": "Focus indicator",
+        "aspect": "focus",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Visible keyboard focus ring",
+          "url": "https://m3.material.io/foundations/interaction/states/applying-states",
+          "section": "Keyboard focus indicator",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.10 opacity focus layer",
+          "file": "Ripple.kt",
+          "symbol": "LocalRippleThemeConfiguration",
+          "line": 378,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L378"
+        },
+        "material": {
+          "value": "3px solid Secondary at 2px",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+        "issue": null
+      },
+      {
+        "id": "icon-button/focus-ring/standard/focus",
+        "property": "Keyboard focus indicator",
+        "aspect": "focus",
+        "variant": "standard",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Visible keyboard focus ring",
+          "url": "https://m3.material.io/foundations/interaction/states/applying-states",
+          "section": "Keyboard focus indicator",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.10 opacity focus layer",
+          "file": "Ripple.kt",
+          "symbol": "ThemeConfiguration",
+          "line": 360,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
+        },
+        "material": {
+          "value": "3px solid Secondary at 2px",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+        "issue": null
+      },
+      {
+        "id": "icon-button/hit-target-height/s",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Target sizes",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "48dp minimum",
+          "file": "InteractiveComponentSize.kt",
+          "symbol": "LocalMinimumInteractiveComponentSize",
+          "line": 266,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+        "issue": null
+      },
+      {
+        "id": "icon-button/hit-target-height/xs",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Target sizes",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "48dp minimum",
+          "file": "InteractiveComponentSize.kt",
+          "symbol": "LocalMinimumInteractiveComponentSize",
+          "line": 266,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+        "issue": null
+      },
+      {
+        "id": "icon-button/hit-target-width/s",
+        "property": "Centred pointer target width",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Target sizes",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "48dp minimum",
+          "file": "InteractiveComponentSize.kt",
+          "symbol": "LocalMinimumInteractiveComponentSize",
+          "line": 266,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+        "issue": null
+      },
+      {
+        "id": "icon-button/hit-target-width/xs",
+        "property": "Centred pointer target width",
+        "aspect": "size",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Target sizes",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "48dp minimum",
+          "file": "InteractiveComponentSize.kt",
+          "symbol": "LocalMinimumInteractiveComponentSize",
+          "line": 266,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "Measure the centred pointer hit area. The clickable Compose surface reserves a 48 dp minimum on both axes at the default setting.",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-size/size-s",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "IconSize",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L39"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/outline-colour/outlined",
+        "property": "Outline colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-01",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedIconButtonTokens.kt",
+          "symbol": "OutlineColor",
+          "line": 38,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L38",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "0eacdfb86c2ab856578717ca09c96ca69d229e54194ade8322c3f101dc790eca",
+    "measurementHash": "4a1b684a1e7fe3a7fbb896155fabc699e71ee33bfa81d65bb255ad9596405444"
+  }
+}

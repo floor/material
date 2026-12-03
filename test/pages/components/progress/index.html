@@ -10,6 +10,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createProgress } from "../../../../dist/components/progress/index.js";
+import { defineProgress } from "../../../../dist/elements/progress.js";
 await initPage({ name: "progress" });
 const main = document.getElementById("tp-main");
 
@@ -25,6 +26,43 @@ scenario(variants, {
     }
     const indeterminate = createProgress({});
     body.append(indeterminate.element);
+  },
+});
+
+const stopIndicators = section(main, "Stop indicator");
+const stopToggle = (body, progress, setShown, shown) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Hide stop indicator";
+  button.setAttribute("aria-pressed", String(!shown));
+  button.addEventListener("click", () => {
+    shown = !shown;
+    setShown(shown);
+    button.setAttribute("aria-pressed", String(!shown));
+  });
+  body.append(progress, button);
+};
+
+scenario(stopIndicators, {
+  title: "Element stop indicator",
+  lookFor: "toggle the stop indicator on the element",
+  expected: "the dot starts hidden and toggles at the end of the track",
+  mount: (body) => {
+    defineProgress();
+    const progress = document.createElement("m-progress");
+    progress.setAttribute("value", "40");
+    progress.setAttribute("hide-stop-indicator", "");
+    stopToggle(body, progress, (shown) => { progress.showStopIndicator = shown; }, false);
+  },
+});
+
+scenario(stopIndicators, {
+  title: "Factory stop indicator",
+  lookFor: "toggle the stop indicator on the factory progress bar",
+  expected: "the dot starts visible and toggles at the end of the track",
+  mount: (body) => {
+    const progress = createProgress({ value: 40 });
+    stopToggle(body, progress.element, (shown) => progress.setStopIndicator(shown), true);
   },
 });
 
@@ -219,6 +257,44 @@ scenario(interaction, {
   },
 });
 
+const resolution = section(main, "Bitmap resolution");
+let bitmapBars = [];
+const describeBar = (p) => {
+  const box = p.element.getBoundingClientRect().width;
+  const canvas = p.element.querySelector("canvas");
+  return `box ${box.toFixed(1)} px · canvas.width ${canvas.width} px · dpr ${window.devicePixelRatio}`;
+};
+scenario(resolution, {
+  title: "Bitmap width follows the bar",
+  lookFor: "two linear bars at 249 and 286 px, with each canvas.width beside its CSS width",
+  expected: "each bitmap is round(width x device pixel ratio) once laid out — 249 and 286 at 1x, 747 and 858 at 3x — not 2048 x ratio",
+  mount: (body) => {
+    bitmapBars = [];
+    for (const width of [249, 286]) {
+      const row = document.createElement("div");
+      row.style.margin = "6px 0 12px";
+      const caption = document.createElement("p");
+      caption.style.cssText = "margin:2px 0 6px;font-size:12px";
+      caption.textContent = `${width} px`;
+      const p = createProgress({ value: 0.4 });
+      p.element.style.display = "block";
+      p.element.style.width = `${width}px`;
+      const readout = document.createElement("code");
+      readout.textContent = "measuring…";
+      readout.style.fontSize = "12px";
+      row.append(caption, p.element, readout);
+      body.append(row);
+      bitmapBars.push({ p, readout, width });
+    }
+    // The ResizeObserver repaint is debounced past the first frames
+    setTimeout(() => {
+      for (const { p, readout } of bitmapBars) {
+        readout.textContent = describeBar(p);
+      }
+    }, 200);
+  },
+  measure: () => bitmapBars.map(({ p }) => describeBar(p)).join(" · "),
+});
 const edge = section(main, "Edge cases");
 scenario(edge, {
   title: "Light and dark",
