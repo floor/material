@@ -2100,6 +2100,16 @@
       }
     }
   },
+  "navigation-rail/item-height/expanded": {
+    "reason": "The expanded (wide) rail item's height is its start-icon indicator height: AnimatedNavigationItem's start-icon layout sizes the item from the indicator ripple placeable (NavigationItem.kt:1135-1141), whose height is the indicator height; the wide rail pads it by ItemStartIconIndicatorVerticalPadding = (NavigationRailHorizontalItemTokens.ActiveIndicatorHeight - IconSize) / 2 (WideNavigationRail.kt:1423-1425) and lays the item out with the horizontal tokens (WideNavigationRail.kt:819-834). NavigationRailHorizontalItemTokens.ActiveIndicatorHeight is 56.0 dp at the pin. The 64 dp container height belongs to the collapsed top-icon item.",
+    "compose": {
+      "value": "56dp",
+      "file": "NavigationItem.kt",
+      "symbol": "heightStartIcon",
+      "line": 1140,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationItem.kt#L1135-L1141"
+    }
+  },
   "navigation-rail/item-hit-width/modal-expanded/rest": {
     "reason": "The site specifies a full-width target. Compose has no default item width, so the site sets the hit width. The indicator keeps its visual inset.",
     "spec": {

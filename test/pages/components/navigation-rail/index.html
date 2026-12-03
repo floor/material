@@ -49,6 +49,27 @@ scenario(section(main, "Variants & sizes"), {
   },
 });
 
+let expandedRail;
+scenario(section(main, "Variants & sizes"), {
+  title: "Expanded destination height",
+  lookFor: "compare the expanded destinations with the collapsed rail's",
+  expected: "each expanded destination is 56 px tall (the M3 nav rail item short container height; Compose's expanded item takes its height from NavigationRailHorizontalItemTokens's ActiveIndicatorHeight of 56 dp, NavigationItem.kt:1135-1141) while a collapsed destination is 64 px",
+  measure: () => {
+    if (!expandedRail) return "Mount the rail to measure the destinations.";
+    const item = expandedRail.element.querySelector(".mtrl-navigation-rail__item");
+    const rect = item.getBoundingClientRect();
+    return `expanded destination ${rect.height.toFixed(1)} × ${rect.width.toFixed(1)} px`;
+  },
+  mount: (body) => {
+    expandedRail = createNavigationRail({
+      ariaLabel: "Expanded rail destinations",
+      expanded: true,
+      items: [{ id: "home", label: "Home", icon, active: true }, { id: "saved", label: "Saved", icon }],
+    });
+    body.append(expandedRail.element);
+  },
+});
+
 const interaction = section(main, "Interaction");
 let pressedRail;
 scenario(interaction, {
