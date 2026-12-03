@@ -2,6 +2,7 @@
 @use 'sass:map';
 @use '../abstract/base';
 @use '../abstract/functions' as f;
+@use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
 @use '../abstract/variables' as v;
 
@@ -126,5 +127,16 @@ $bare-icon: '#{$bare-button}:has(> svg)';
   > m-icon-button:is([slot="leading"], [slot="trailing"]):is(:not([size]), [size="s"]):is(:not([width]), [width="default"]) {
     width: size(48px, 40px);
     height: size(48px, 40px);
+  }
+}
+
+// Search: 3.17 bounds the whole contained docked surface, header and gap
+// included. 3.16 bounded the results alone, so the switch restores that.
+// Wide windows only: below the breakpoint the docked search fills the window
+// and the content has no bounds, which compatibility leaves as it is.
+@include m.breakpoint-up("sm") {
+  .#{$p}-search--contained.#{$p}-search--docked.#{$p}-search--view .#{$p}-search__content {
+    min-height: calc(240px * var(#{$mode}, 0) + (1 - var(#{$mode}, 0)) * min(182px, 66.6667vh - 58px));
+    max-height: calc((66.67vh - 56px) * var(#{$mode}, 0) + (1 - var(#{$mode}, 0)) * (66.6667vh - 58px));
   }
 }

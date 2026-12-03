@@ -224,7 +224,8 @@ at `../../compat/3.16.css` relative to `cssBase`.
 
 Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
 appearance for app bars, clickable cards, drawer labels, segmented lists,
-select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
+select popups, snackbars, split buttons, tabs, the time picker dial, the search
+docked surface bounds, and tooltips.
 It also restores 32 px icons in large FABs and large extended FABs, and 16 px
 and 20 px icon-to-label gaps in medium and large extended FABs, respectively.
 

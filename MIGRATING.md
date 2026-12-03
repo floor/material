@@ -44,7 +44,7 @@ Load `material/compat/3.16.css` after the component styles, then import `materia
 
 For custom elements, import `material/compat/3.16-elements` before defining elements or rendering their shadow roots on the server.
 
-It restores only the 3.16 visuals it covers: app bars, clickable cards, drawer labels, segmented lists, select popups, snackbars, split buttons, tabs, the time picker dial and tooltips. Explicit component settings still win.
+It restores only the 3.16 visuals it covers: app bars, clickable cards, drawer labels, segmented lists, select popups, snackbars, split buttons, tabs, the time picker dial, the search docked surface bounds and tooltips. Explicit component settings still win.
 
 The switch restores 32 px icons in large FABs and large extended FABs, and 16 px and 20 px icon-to-label gaps in medium and large extended FABs, respectively.
 
