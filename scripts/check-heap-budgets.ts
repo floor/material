@@ -226,7 +226,14 @@ const fixtureScript = (mode: "factory" | "element"): string =>
     "const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
     "const settle = async () => { await delay(0); await frame(); await frame(); };",
     "let mounted = [];",
+    'const hasFast = new Function("object", "return %HasFastProperties(object)");',
+    "const fastControl = { a: 1, b: 2, c: 3 };",
+    "const dictionaryControl = { a: 1, b: 2, c: 3, d: 4 };",
+    "delete dictionaryControl.b;",
     "window.heapBench = {",
+    "  shapeControls() {",
+    "    return [hasFast(fastControl), hasFast(dictionaryControl)];",
+    "  },",
     "  async mount(id, count, subscribed) {",
     '    if (mounted.length) throw Error("Previous cohort is still mounted");',
     "    const spec = SPECS[id];",
@@ -251,6 +258,13 @@ const fixtureScript = (mode: "factory" | "element"): string =>
     "    }",
     "    await settle();",
     '    if (!isFactory && mounted.some((host) => !host.component)) throw Error("Unbuilt " + spec.tag);',
+    '    if (id === "switch") {',
+    "      let fastCount = 0;",
+    "      for (const item of mounted) if (hasFast(isFactory ? item : item.component)) fastCount++;",
+    '      const shape = "switch " + (isFactory ? "factory" : "element") + " fast properties " + fastCount + "/" + mounted.length;',
+    '      if (fastCount !== mounted.length) throw Error(shape);',
+    '      console.log("[shape] " + shape);',
+    "    }",
     "    return mounted.length;",
     "  },",
     "  async teardown(waitMs) {",
@@ -462,6 +476,7 @@ const withFreshPage = async <T>(
 ): Promise<T> => {
   const context = await launchChromium({
     headless: true,
+    args: ["--js-flags=--allow-natives-syntax"],
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
@@ -469,10 +484,16 @@ const withFreshPage = async <T>(
     const page = context.pages()[0] ?? (await context.newPage());
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.text().startsWith("[shape] ")) console.log(message.text());
+    });
     const cdp = await context.newCDPSession(page);
     await cdp.send("HeapProfiler.enable");
     await page.goto(new URL(mode, server.url).href);
-    await page.waitForFunction(() => Boolean((window as unknown as { heapBench?: unknown }).heapBench));
+    assert.deepEqual(errors, [], `Browser setup errors in ${mode}`);
+    const controls = await page.evaluate(() => (window as unknown as WindowBench).heapBench.shapeControls());
+    assert.equal(controls[0], true, "Three-key literal must have fast properties");
+    assert.equal(controls[1], false, "Deleting a middle key must leave dictionary properties");
     const res = await fn(page, cdp);
     assert.deepEqual(errors, [], `Browser errors in ${mode}`);
     return res;
@@ -483,6 +504,7 @@ const withFreshPage = async <T>(
 
 interface WindowBench {
   heapBench: {
+    shapeControls(): [boolean, boolean];
     mount(id: string, count: number, subscribed: boolean): Promise<number>;
     teardown(waitMs: number): Promise<void>;
     setupEvent(kind: string): Promise<void>;
