@@ -1,7 +1,7 @@
 import type { BottomAppBarComponent, BottomAppBarConfig } from "../../src/components/bottom-app-bar/types";
 import type { FabComponent, FabConfig } from "../../src/components/fab/types";
 import type { IconButtonComponent, IconButtonConfig } from "../../src/components/icon-button/types";
-import type { Case } from "./measure";
+import { fixtureEngine, type Case } from "./measure";
 import { fieldProperties, part, runFieldFixture } from "./field-fixture";
 
 type Config = { direction: "ltr" | "rtl"; fab?: "end" | "center"; hidden?: boolean };
@@ -40,7 +40,7 @@ const parts = [
 ];
 const properties = [...fieldProperties, "transitionDuration", "pointerEvents", "borderTopWidth"];
 const cases: Case[] = [];
-const tabKey = process.argv.includes("--webkit") ? "Alt+Tab" : "Tab";
+const tabKey = fixtureEngine() === "webkit" ? "Alt+Tab" : "Tab";
 for (const [label,fab] of [["plain",undefined],["end","end"],["center","center"]] as const) {
   const add = (id: string, options: Partial<Config>, scheme: "light" | "dark" = "light", density = 0) => {
     cases.push({ id: `${label}/${id}`, config: { direction: "ltr", fab, ...options } satisfies Config,

@@ -10,7 +10,7 @@
 // A detached element has no theme yet: the fallbacks stand until
 // it is in a document.
 
-import { getThemeColor, onThemeChange } from "../../../core/utils/theme";
+import { getThemeColor, trackElementTheme } from "../../../core/utils/theme";
 import { PROGRESS_COLORS } from "../constants";
 
 export interface ProgressColors {
@@ -92,13 +92,13 @@ export const createColors = (
     refresh();
     onChange();
   };
-  const offThemeChange = onThemeChange(update);
+  const theme = trackElementTheme(element, update);
 
   // The element enters a document, or another part of it, with a size: the
   // theme where it lands is read then. A circular indicator drawn before it
   // was attached would otherwise keep the fallbacks.
   const observer = typeof ResizeObserver !== "undefined"
-    ? new ResizeObserver(update)
+    ? new ResizeObserver(() => { theme.sync(); update(); })
     : null;
   observer?.observe(element);
 
@@ -110,7 +110,7 @@ export const createColors = (
     refresh,
     destroy: (): void => {
       observer?.disconnect();
-      offThemeChange();
+      theme.destroy();
     },
   };
 };

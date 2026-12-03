@@ -75,7 +75,7 @@ function isFull(part: PartResult): boolean {
   });
 }
 
-export function measureMetric(probe: MetricProbe, rows: [CaseResult, CaseResult], raw: string, id: string): {
+export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ...CaseResult[]], raw: string, id: string): {
   role: string | null;
   resolved: MetricDetails;
 } {

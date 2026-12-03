@@ -45,7 +45,7 @@ declare global {
       root(zoom: number): void;
       mountMenu(root: ShadowRoot, kind: Kind): Promise<{ dx: number; gap: number }>;
       mountTooltip(root: ShadowRoot, kind: Kind): Promise<TooltipGeometry>;
-      dragCarousel(root: ShadowRoot, kind: Kind): Promise<{ seen: number }>;
+      dragCarousel(root: ShadowRoot, kind: Kind): Promise<{ laidOut: boolean; strip: number; box: number; scrolled: number; seen: number }>;
       slottedTooltip(zoom: number): Promise<TooltipGeometry & { painted: number }>;
     };
     effectiveZoom(element: Element): number;
@@ -212,11 +212,26 @@ window.Z = {
         + Array.from({ length: 8 }, (_, i) => '<m-carousel-item title="Slide ' + i + '" image="' + IMG + '" width="200" height="160"></m-carousel-item>').join("")
         + "</m-carousel>";
     }
-    await wait(350);
-    const scroller = (kind === "factory" ? root : root.querySelector("m-carousel").shadowRoot)
-      .querySelector(".mtrl-carousel__scroller");
+    // The carousel takes a press once its first layout has given the strip
+    // its length: wait for that frame, not for a fixed time a slow runner
+    // can outlast.
+    const find = () => (kind === "factory" ? root : root.querySelector("m-carousel")?.shadowRoot)
+      ?.querySelector(".mtrl-carousel__scroller");
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const laidOut = (s) => !!s && s.scrollWidth > s.clientWidth;
+    const deadline = performance.now() + 2000;
+    let scroller = find();
+    while (!laidOut(scroller) && performance.now() < deadline) {
+      await frame();
+      scroller = find();
+    }
+    const layout = { laidOut: laidOut(scroller), strip: scroller?.scrollWidth ?? 0, box: scroller?.clientWidth ?? 0 };
+    if (!layout.laidOut) return { ...layout, scrolled: 0, seen: 0 };
     scroller.scrollLeft = 200;
-    await wait(80);
+    const scrolled = scroller.scrollLeft;
+    // Its scroll event, and the layout it runs, come before the press.
+    await frame();
+    await frame();
     const box = scroller.getBoundingClientRect();
     const y = box.top + box.height / 2;
     const x0 = box.left + box.width * 0.7;
@@ -233,7 +248,7 @@ window.Z = {
     const held = scroller.scrollLeft;
     send("pointerup", x0 - 120, 0);
     await wait(100);
-    return { seen: (held - before) * Number(document.querySelector("#zoomwrap").style.zoom) };
+    return { ...layout, scrolled, seen: (held - before) * Number(document.querySelector("#zoomwrap").style.zoom) };
   },
   // A tooltip whose target is slotted into a zoomed slot inside the shadow
   // root: the walk follows the flat tree (assignedSlot), not the light-DOM
@@ -327,6 +342,14 @@ const run = async (browser: Browser, engine: string) => {
         `${engine} ${kind} zoom ${zoom}: the tooltip paints at the target's zoom (${tooltip.scale.toFixed(2)} against ${zoom})`,
       );
       const drag = await page.evaluate((k) => window.Z.dragCarousel(window.R, k), kind);
+      assert(
+        drag.laidOut,
+        `${engine} ${kind} zoom ${zoom}: the carousel lays out within 2 s of joining the page, before the drag (strip ${drag.strip} px in a ${drag.box} px scroller)`,
+      );
+      assert(
+        drag.scrolled > 0,
+        `${engine} ${kind} zoom ${zoom}: the laid-out strip scrolls before the drag (scrollLeft ${drag.scrolled} after setting 200)`,
+      );
       assert(
         Math.abs(drag.seen - 120) <= 12,
         `${engine} ${kind} zoom ${zoom}: a 120 px drag moves the strip 120 px as the viewport sees it (${drag.seen.toFixed(1)} px)`,
