@@ -88,6 +88,7 @@ const toolingFiles = [
   "bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/build-compat.ts", "scripts/build-modules.ts",
   "scripts/build-styles.ts", "scripts/style-manifest.ts", "scripts/dist-modules.ts", "scripts/browser-settle.ts",
   "scripts/catalogue-input-graph.ts",
+  ...["case-plan", "comparison", "merge-plan", "stylesheet-proof"].map(name => `scripts/conformance-plan/${name}.ts`),
   ...["measure", "field-fixture", "navigation-fixture", "matrix", "matrix-colours", "matrix-metrics", "matrix-reference", "compose-tokens"]
     .map(name => `scripts/conformance/${name}.ts`),
 ];

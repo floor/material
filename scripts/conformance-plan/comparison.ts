@@ -1,15 +1,22 @@
-import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { checkMatrixProvenance, provenanceFailure } from "../check-matrix-provenance";
 import { matrixBindings, matrixInputs } from "../conformance/matrix-inputs";
 import {
-  componentPath, matrixIndexPath, matrixJson, readComponentRecords, readMatrixIndex, writeMatrixFile,
-  type ComponentRecord, type MatrixIndex, type MatrixRowId,
+  componentPath, composeMatrix, matrixIndexPath, matrixJson, readComponentRecords, readMatrixIndex, writeMatrixFile,
+  type ComponentRecord, type Matrix, type MatrixIndex, type MatrixRowId,
 } from "../conformance/matrix-store";
-import { canonicalJson } from "../conformance/matrix-hash";
+import { canonicalJson, sha256, sourceFiles, sourceHash } from "../conformance/matrix-hash";
+import { generateCoverage } from "../conformance/coverage";
+import { entries } from "../conformance/entries";
+import { engines, generateMatrix, readFixture } from "../conformance/matrix";
+import type { CaseResult } from "../conformance/measure";
+import type { ComposeReference } from "../conformance/matrix-types";
 import { planMatrixInputs } from "./case-plan";
 import {
-  planComponentMerge, sealComparisonComponent, type ComponentExpectation, type EnginePin, type ParentComponent,
+  planComponentMerge, sealComparisonComponent, verifyComparisonComponent,
+  type ComponentExpectation, type EnginePin, type ParentComponent,
 } from "./merge-plan";
 
 function git(root: string, ...args: string[]) {
@@ -131,15 +138,139 @@ export async function compareParentSnapshots(root: string, parentRoots: readonly
     planComponentMerge(input, parentData.flatMap(parent => parent.get(input.id) ?? [])));
 }
 
+/** Run every planned batch, then hand the legacy row assembler its usual per-engine readings. */
+async function readFreshComponent(expected: ComponentExpectation, entry: string) {
+  const plan = planComponentMerge(expected, []);
+  const byEngine = new Map(expected.engines.map(({ name }) => [name, new Map<string, CaseResult>()]));
+  for (const { engine, cases, themeCases, metricCases } of plan.batches) {
+    const measured = await readFixture(entry, cases, engine, themeCases, metricCases);
+    for (const [id, row] of measured) byEngine.get(engine)!.set(id, row);
+  }
+  return [...byEngine].map(([engine, measurements]) => ({ engine, measurements }));
+}
+
+async function buildWitness(root: string) {
+  const stamp = await readFile(join(root, "dist", "source-hash"), "utf8")
+    .catch(cause => { throw new Error("Run bun run build on the comparison checkout before --live-export", { cause }); });
+  if (stamp.trim() !== await sourceHash(root)) {
+    throw new Error("dist/source-hash differs from the comparison checkout. Run bun run build on this revision.");
+  }
+  const paths = await sourceFiles(root, "dist");
+  if (!paths.includes("dist/index.js") || !paths.includes("dist/styles.css")) {
+    throw new Error("The comparison build is missing dist/index.js or dist/styles.css");
+  }
+  const digests = [];
+  for (const path of paths) digests.push([path, sha256(await readFile(join(root, path)))]);
+  return sha256(canonicalJson(digests));
+}
+
+async function verifyEngines(index: MatrixIndex) {
+  if (canonicalJson(index.method.browsers) !== canonicalJson(engines)) {
+    throw new Error("Live export requires the published Chromium and WebKit roster in order");
+  }
+  const playwright = await import("playwright");
+  const versions: Record<string, string> = {};
+  for (const engine of engines) {
+    const browser = await playwright[engine].launch({ headless: true });
+    try {
+      const version = browser.version();
+      if (version !== index.method.engines[engine]) {
+        throw new Error(`${engine} reported version ${version}, expected ${index.method.engines[engine]}`);
+      }
+      versions[engine] = version;
+      console.error(`Live export engine: ${engine} ${version}`);
+    } finally {
+      await browser.close();
+    }
+  }
+  return versions;
+}
+
+type LiveRow = MatrixRowId & { compose: ComposeReference };
+
+async function liveExport(root: string, out: string) {
+  if (await realpath(root) !== await realpath(resolve(import.meta.dir, "../.."))) {
+    throw new Error("Run --live-export from the root of the comparison runner's checkout");
+  }
+  const { revision } = checkout(root);
+  if (await lstat(out).then(() => true, error => {
+    if (error.code !== "ENOENT") throw error;
+    return false;
+  })) throw new Error(`Live export requires a new output directory: ${out}`);
+  const witness = await buildWitness(root);
+  const index = await readMatrixIndex(root);
+  const expected = await expectations(root, index);
+  const versions = await verifyEngines(index);
+  const temporary = await mkdtemp(join(tmpdir(), "material-matrix-live-"));
+  const matrixFile = join(temporary, "matrix.json");
+  try {
+    await generateMatrix(entries, false, {
+      out: matrixFile,
+      readComponent: (binding, entry) => readFreshComponent(expected.get(binding.id)!, entry),
+    });
+    const matrix = await Bun.file(matrixFile).json() as Matrix<LiveRow>;
+    const afterIndex = await readMatrixIndex(root);
+    const fresh = await expectations(root, afterIndex);
+    if (await buildWitness(root) !== witness || checkout(root).revision !== revision) {
+      throw new Error("The comparison revision or its build moved during live export");
+    }
+    if (matrixJson(index) !== matrixJson(afterIndex) || canonicalJson([...expected]) !== canonicalJson([...fresh])) {
+      throw new Error("Matrix inputs moved during live export");
+    }
+    return await publishLiveExport(out, afterIndex, matrix, fresh, revision, versions);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+/** Verify the serialized component proofs before publishing the two aggregate files. */
+async function publishLiveExport(
+  out: string, index: MatrixIndex, matrix: Matrix<LiveRow>, expected: ReadonlyMap<string, ComponentExpectation>,
+  revision: string, versions: Record<string, string>,
+) {
+  if (matrixJson(composeMatrix(index, matrix.components, matrix.sourceHash)) !== matrixJson(matrix) ||
+      canonicalJson(index.components) !== canonicalJson(matrix.components.map(({ id }) => id)) ||
+      canonicalJson(versions) !== canonicalJson(index.method.engines)) {
+    throw new Error("The live matrix differs from the ordered index or published engine pins");
+  }
+  const sealed = matrix.components.map(component => sealComparisonComponent(expected.get(component.id)!, component.properties));
+  await mkdir(dirname(out), { recursive: true });
+  await mkdir(out);
+  try {
+    for (const record of sealed) await writeMatrixFile(out, componentPath(record.component.id), record);
+    await writeMatrixFile(out, matrixIndexPath, index);
+    const records = await readComponentRecords<LiveRow>(out, index);
+    let rows = 0;
+    let reusedRows = 0;
+    for (const record of records) {
+      verifyComparisonComponent(record, expected.get(record.component.id)!, []);
+      rows += record.component.properties.length;
+      reusedRows += Object.keys(record.provenance.rowReceipts.reusedFrom).length;
+    }
+    if (reusedRows) throw new Error("Live export cannot reuse rows");
+    const verified = composeMatrix(index, records.map(record => record.component), matrix.sourceHash);
+    if (matrixJson(verified) !== matrixJson(matrix)) throw new Error("The serialized proofs changed the live matrix");
+    const coverage = await generateCoverage(verified);
+    await writeMatrixFile(out, "matrix.json", verified);
+    await Bun.write(join(out, "coverage.json"), coverage);
+    return { revision, out, components: records.length, rows, engines: versions, reusedRows };
+  } catch (error) {
+    await rm(out, { recursive: true, force: true });
+    throw error;
+  }
+}
+
 if (import.meta.main) {
-  const [mode, ...parentPaths] = process.argv.slice(2);
+  const [mode, ...paths] = process.argv.slice(2);
   const root = process.cwd();
-  if (mode === "--snapshot" && !parentPaths.length) {
+  if (mode === "--snapshot" && !paths.length) {
     console.log(JSON.stringify(await writeComparisonSnapshot(root), null, 2));
   } else if (mode === "--compare") {
-    const plan = await compareParentSnapshots(root, parentPaths.map(path => resolve(path)));
+    const plan = await compareParentSnapshots(root, paths.map(path => resolve(path)));
     console.log(matrixJson(plan));
+  } else if (mode === "--live-export" && paths.length === 1 && paths[0] && !paths[0].startsWith("--")) {
+    console.log(JSON.stringify(await liveExport(root, resolve(paths[0])), null, 2));
   } else {
-    throw new Error("Use --snapshot, or --compare followed by the direct parent checkouts");
+    throw new Error("Use --snapshot, --compare <direct parent checkouts>, or --live-export <output-directory>");
   }
 }
