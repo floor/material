@@ -1,0 +1,221 @@
+// src/styles/components/_segmented-button.scss
+@use "../../styles/abstract/base" as base;
+@use "../../styles/abstract/variables" as v;
+@use "../../styles/abstract/functions" as f;
+@use "../../styles/abstract/mixins" as m;
+@use "../../styles/abstract/theme" as t;
+
+$component: "#{base.$prefix}-segmented-button";
+$button: "#{base.$prefix}-button";
+$segment: "#{$component}__segment";
+$shape: "--#{base.$prefix}-button-shape";
+
+// =============================================================================
+// SEGMENTED BUTTON
+// =============================================================================
+// Deprecated: Material 3 Expressive replaces segmented buttons with connected
+// button groups. This is the Material 3 outlined segmented button
+// (m3.material.io/components/segmented-buttons/specs; Compose SegmentedButton
+// and OutlinedSegmentedButtonTokens):
+//
+// - two to five segments of equal width, each a button with its own 1dp
+//   outline; neighbours overlap by the outline width (SegmentedButtonRow's
+//   spacedBy(-BorderWidth))
+// - 40dp high; density lowers the height only, 4dp a step: 36, 32 and 28dp
+//   at -1, -2 and -3, where it stops; the button keeps its 48dp target
+// - full corners on the outer ends, square inner corners
+// - 12dp start and end padding, 8dp between the icon or checkmark and the
+//   label, 18dp icons, label large
+// - a selected segment takes secondary-container and shows a checkmark: before
+//   the label of a text-only segment, in place of the icon when it has one
+// - the button keeps its own state layer, ripple, focus ring and 48dp target
+//
+// Segment shapes are handed to the button through its shape hooks, so no
+// state rule of the button stylesheet has to be fought.
+// =============================================================================
+
+.#{$component} {
+  // OutlinedSegmentedButtonTokens.ContainerHeight
+  --#{base.$prefix}-segmented-button-height: 40px;
+  // The shared density scale lowers the height 4dp a step, to 28dp at -3
+  --#{base.$prefix}-segmented-button-height-scale: #{f.density(var(--#{base.$prefix}-segmented-button-height), 28px)};
+  // Shape: CornerFull at the outer ends, half the scaled height
+  --#{base.$prefix}-segmented-button-radius: calc(var(--#{base.$prefix}-segmented-button-height-scale) / 2);
+  // OutlinedSegmentedButtonTokens.OutlineWidth and IconSize
+  --#{base.$prefix}-segmented-button-outline-width: 1px;
+  --#{base.$prefix}-segmented-button-icon-size: 18px;
+
+  // Equal columns as wide as the widest segment, as the row's weight(1f)
+  // under an intrinsic minimum width gives
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
+  vertical-align: middle;
+
+  .#{$button}.#{$segment} {
+    margin: 0;
+    height: var(--#{base.$prefix}-segmented-button-height-scale);
+    // SegmentedButtonDefaults.ContentPadding and the icon spacing
+    padding: 0 12px;
+    gap: 8px;
+    border: var(--#{base.$prefix}-segmented-button-outline-width) solid t.color("outline");
+    background-color: transparent;
+    color: t.color("on-surface");
+    box-shadow: none;
+
+    #{$shape}: 0;
+    #{$shape}-pressed: 0;
+    #{$shape}-selected: 0;
+
+    // The outer ends round off, in every state
+    $round: var(--#{base.$prefix}-segmented-button-radius);
+
+    &:first-child {
+      #{$shape}: #{$round} 0 0 #{$round};
+      #{$shape}-pressed: #{$round} 0 0 #{$round};
+      #{$shape}-selected: #{$round} 0 0 #{$round};
+    }
+
+    &:last-child {
+      #{$shape}: 0 #{$round} #{$round} 0;
+      #{$shape}-pressed: 0 #{$round} #{$round} 0;
+      #{$shape}-selected: 0 #{$round} #{$round} 0;
+    }
+
+    &:only-child {
+      #{$shape}: #{$round};
+      #{$shape}-pressed: #{$round};
+      #{$shape}-selected: #{$round};
+    }
+
+    @include m.rtl {
+      &:first-child {
+        #{$shape}: 0 #{$round} #{$round} 0;
+        #{$shape}-pressed: 0 #{$round} #{$round} 0;
+        #{$shape}-selected: 0 #{$round} #{$round} 0;
+      }
+
+      &:last-child {
+        #{$shape}: #{$round} 0 0 #{$round};
+        #{$shape}-pressed: #{$round} 0 0 #{$round};
+        #{$shape}-selected: #{$round} 0 0 #{$round};
+      }
+
+      &:only-child {
+        #{$shape}: #{$round};
+        #{$shape}-pressed: #{$round};
+        #{$shape}-selected: #{$round};
+      }
+    }
+
+    // Neighbouring outlines overlap into one line
+    & + .#{$segment} {
+      margin-inline-start: calc(-1 * var(--#{base.$prefix}-segmented-button-outline-width));
+    }
+
+    .#{$button}__icon {
+      width: var(--#{base.$prefix}-segmented-button-icon-size);
+      height: var(--#{base.$prefix}-segmented-button-icon-size);
+      color: inherit;
+    }
+
+    .#{$button}__text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    // Disabled: content on-surface 38%, outline on-surface 12%
+    // (OutlinedSegmentedButtonTokens.Disabled*)
+    &:disabled {
+      background-color: transparent;
+      color: t.alpha("on-surface", 0.38);
+      border-color: t.alpha("on-surface", 0.12);
+    }
+  }
+
+  // Selected: secondary-container, on-secondary-container content. A
+  // disabled selected segment keeps its container.
+  .#{$button}.#{$segment}--selected {
+    color: t.color("on-secondary-container");
+
+    &,
+    &:disabled {
+      background-color: t.color("secondary-container");
+    }
+
+    &:disabled {
+      color: t.alpha("on-surface", 0.38);
+    }
+  }
+
+  // The checkmark before a text-only segment's label. Its slot is always
+  // reserved, as SegmentedButtonContent measures the icon slot whether or not
+  // it shows, so selecting a segment never resizes the row. Unselected, the
+  // label moves back by half the slot to sit centred; selected, the checkmark
+  // scales in from its bottom start corner and fades in
+  // (SegmentedButtonDefaults.Icon) while the label slides to its place.
+  &__checkmark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--#{base.$prefix}-segmented-button-icon-size);
+    height: var(--#{base.$prefix}-segmented-button-icon-size);
+    visibility: hidden;
+    transform-origin: 0 100%;
+
+    @include m.rtl {
+      transform-origin: 100% 100%;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+  }
+
+  // Half the icon slot (icon and spacing), toward the start
+  $half-slot: calc((var(--#{base.$prefix}-segmented-button-icon-size) + 8px) / 2);
+
+  .#{$component}__checkmark + .#{$button}__text {
+    translate: calc(-1 * #{$half-slot}) 0;
+    transition: translate v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  // Declared before the selected rule, which outranks it on every arm
+  @include m.rtl-selector(".#{$component} .#{$component}__checkmark + .#{$button}__text") {
+    translate: #{$half-slot} 0;
+  }
+
+  .#{$segment}--selected .#{$component}__checkmark {
+    visibility: visible;
+    animation: #{$component}-checkmark-in v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+
+    + .#{$button}__text {
+      translate: none;
+    }
+  }
+}
+
+@keyframes #{$component}-checkmark-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

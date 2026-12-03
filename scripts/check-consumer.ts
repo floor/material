@@ -26,6 +26,7 @@ const scenarios = [
   { name: "select-open", component: "select", state: "open" },
   { name: "select-error", component: "select", state: "error" },
   { name: "checkbox", component: "checkbox" },
+  { name: "segmented-button", component: "segmented-button" },
   { name: "button-group", component: "button-group" },
   { name: "split-button", component: "split-button" },
   { name: "split-button-open", component: "split-button", state: "open" },

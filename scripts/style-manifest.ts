@@ -48,6 +48,7 @@ export const componentStyles: Record<
   "fab-menu": { source: "components/fab-menu", dependencies: ["button", "fab", "menu"] },
   "extended-fab": { source: "components/extended-fab", dependencies: [] },
   "icon-button": { source: "components/icon-button", dependencies: [] },
+  "segmented-button": { source: "components/segmented-button", dependencies: ["button"] },
   card: { source: "components/card", dependencies: ["button"] },
   carousel: { source: "components/carousel", dependencies: [] },
   checkbox: { source: "components/checkbox", dependencies: [] },
