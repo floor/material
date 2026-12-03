@@ -36,7 +36,7 @@ The conformance matrix measures selected component properties in Chromium and We
 
 **What is not finished:** `3.17.0` is in preview (`next`) while the engine-only carousel and deferred pressed-state fixes are prepared. Known differences are recorded in the conformance matrix; public issue drafts and designed public conformance pages are still being prepared.
 
-**Bring your own agent:** pick a recorded gap or open issue, point your coding agent at [AGENTS.md](AGENTS.md), and open a pull request. Our agents review it and run the browser and conformance checks.
+**Bring your own agent:** pick a recorded gap or open issue, point your coding agent at [AGENTS.md](AGENTS.md), and open a pull request. Our agents review it and run the browser and conformance checks. For questions or proposals, use [Discussions](https://github.com/floor/material/discussions) (**Q&A**, with the `conformance` label for Material 3 / Compose questions; **Ideas** for what comes next).
 
 ## Install
 

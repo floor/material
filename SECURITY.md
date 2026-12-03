@@ -14,7 +14,7 @@ Security fixes go to the **`3.17` line** (`3.17.0-next.*` preview today; once `3
 
 ## Reporting a vulnerability
 
-Please do not report security vulnerabilities in public GitHub issues, pull requests, or discussions.
+Please do not report security vulnerabilities in public GitHub issues, pull requests, or [Discussions](https://github.com/floor/material/discussions) (use Discussions **Q&A** for general usage questions, never for security reports).
 
 Report them privately through GitHub Security Advisories:
 
