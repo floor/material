@@ -369,6 +369,15 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const slop = down.pointerType === "mouse" ? 4 : 8;
     let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
+    // When the pointer last moved: a stop held longer than the base window's
+    // 100 ms settles instead of throwing once the hand lets go.
+    let movedAt = down.timeStamp;
+    const pushSample = (when: number, y: number): void => {
+      const last = trail[trail.length - 1];
+      if (last[0] === when && last[1] === y) return;
+      if (last[1] !== y) movedAt = when;
+      trail.push([when, y]);
+    };
     // An id is not enough: an engine can give a mouse and a touch the same one.
     const mine = (event: PointerEvent): boolean => event.pointerId === down.pointerId && event.pointerType === down.pointerType;
     const onMove = (event: PointerEvent): void => {
@@ -384,12 +393,9 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         element.setAttribute("data-dragging", "");
       }
       for (const sample of event.getCoalescedEvents?.() ?? []) {
-        trail.push([sample.timeStamp, sample.clientY]);
+        pushSample(sample.timeStamp, sample.clientY);
       }
-      const last = trail[trail.length - 1];
-      if (last[0] !== event.timeStamp || last[1] !== event.clientY) {
-        trail.push([event.timeStamp, event.clientY]);
-      }
+      pushSample(event.timeStamp, event.clientY);
       track(origin - (event.clientY - from) / size);
     };
     const onUp = (event: PointerEvent): void => {
@@ -405,26 +411,33 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       if (event.type === "pointerup") {
         const { timeStamp, clientY } = event;
         // An up at the last move's position ends the gesture without slowing
-        // down that move. A moved up adds its own position and time.
-        if (trail[trail.length - 1][1] !== clientY) trail.push([timeStamp, clientY]);
+        // down that move: it is not a sample, and the last move stays the
+        // endpoint. A moved up adds its own position and time.
+        if (clientY !== trail[trail.length - 1][1]) pushSample(timeStamp, clientY);
         const [lastTime, lastY] = trail[trail.length - 1];
-        const recent = trail.filter(([when]) => timeStamp - when <= 100);
-        let start: (typeof trail)[number] | undefined = recent[0];
-        // Look farther back when a move arrived alone or timestamps tied.
-        if (recent.length < 2 || start[0] >= lastTime) {
-          start = undefined;
-          for (let i = trail.length - 2; i >= 0; i--) {
-            const sample = trail[i];
-            if (timeStamp - sample[0] > 150) break;
-            if (sample[0] < lastTime && sample[1] !== lastY) {
-              start = sample;
-              break;
+        // A stop held past the base window never throws: the hand had already
+        // come to rest, and only its release arrives late.
+        if (timeStamp - movedAt > 100) {
+          hand = 0;
+        } else {
+          const recent = trail.filter(([when]) => timeStamp - when <= 100);
+          let start: (typeof trail)[number] | undefined = recent[0];
+          // Look farther back when a move arrived alone or timestamps tied.
+          if (recent.length < 2 || start[0] >= lastTime) {
+            start = undefined;
+            for (let i = trail.length - 2; i >= 0; i--) {
+              const sample = trail[i];
+              if (timeStamp - sample[0] > 150) break;
+              if (sample[0] < lastTime && sample[1] !== lastY) {
+                start = sample;
+                break;
+              }
             }
           }
-        }
-        if (start) {
-          const velocity = (start[1] - lastY) / Math.max(MIN_THROW_SPAN, lastTime - start[0]);
-          hand = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, velocity)) / size;
+          if (start) {
+            const velocity = (start[1] - lastY) / Math.max(MIN_THROW_SPAN, lastTime - start[0]);
+            hand = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, velocity)) / size;
+          }
         }
       }
       const target = nearest(Math.round(at + hand * THROW));

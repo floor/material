@@ -271,6 +271,7 @@ try {
           ["release sample", [["pointerdown", 0, 250], ["pointermove", 162, 202], ["pointerup", 186, 168]]],
           ["coalesced moves", [["pointerdown", 0, 250], ["pointermove", 180, 90, [[148, 166], [164, 130], [180, 90]]], ["pointerup", 188, 90]]],
           ["stop then release", [["pointerdown", 0, 250], ["pointermove", 16, 222], ["pointermove", 32, 110], ["pointerup", 212, 110]], false],
+          ["stationary up after 125 ms", [["pointerdown", 0, 250], ["pointermove", 16, 110], ["pointerup", 141, 110]], false],
         ];
         for (const [label, events, shouldGlide] of controls) {
           await check(label, async () => { await mount(page, api); return replay(page, events); }, shouldGlide);
