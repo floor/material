@@ -13,7 +13,7 @@ async function runBrowserGroup(group: Group) {
     try {
       await withRunnerRetry(runnerRetryBudget, async attempt => {
         const result = Bun.spawnSync(["bun", "run", script, ...args], {
-          stdout: "inherit", stderr: "inherit", stdin: "inherit",
+          stdout: "inherit", stderr: "inherit",
           env: { ...process.env, CI_SCREENSHOT_RETRY: "1" },
         });
         if (result.exitCode === 0) return;
@@ -38,7 +38,7 @@ async function runShard(groups: Group[]) {
   for (const group of groups) {
     await mkdir("analysis", { recursive: true });
     const child = Bun.spawnSync(["timeout", "--kill-after=15s", "8m", "bun", import.meta.path, JSON.stringify(group)], {
-      stdout: "inherit", stderr: "inherit", stdin: "inherit",
+      stdout: "inherit", stderr: "inherit",
     });
     if (child.exitCode !== 0) {
       console.error(`::error::${group.group} failed (exit ${child.exitCode})`);
