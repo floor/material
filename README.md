@@ -34,7 +34,7 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 
 The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit.
 
-**What is not finished:** `3.17.0` is in preview (`next`) while the engine-only carousel and deferred pressed-state fixes are prepared. Known differences are recorded in the conformance matrix; public issue drafts and designed public conformance pages are still being prepared.
+**What is not finished:** `3.17.0` is in preview (`next`) while the engine-only carousel and deferred pressed-state fixes are prepared. Known differences are recorded in the conformance matrix and tracked in public issues; designed public conformance pages are still being prepared.
 
 ## How to help
 
