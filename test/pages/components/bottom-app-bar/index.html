@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bottom app bar</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/styles/bottom-app-bar-toolbar.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
   .bar-frame { position: relative; max-inline-size: 360px; }
@@ -28,10 +29,28 @@
 import { initPage, section, scenario } from "../../shared/harness.js";
 import "../../../../dist/elements/css/bottom-app-bar.js";
 import { defineBottomAppBar } from "../../../../dist/elements/index.js";
+import { createBottomAppBarToolbar } from "../../../../dist/components/bottom-app-bar-toolbar/index.js";
 
+const loadCompat = new URLSearchParams(location.search).get("compat") !== "off";
+if (loadCompat) {
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = "../../../../dist/compat/3.16.css";
+  await new Promise((resolve, reject) => {
+    sheet.onload = resolve;
+    sheet.onerror = reject;
+    document.head.append(sheet);
+  });
+  await import("../../../../dist/compat/3.16-elements.js");
+}
 defineBottomAppBar();
 await initPage({ name: "bottom-app-bar" });
 const main = document.getElementById("tp-main");
+const control = document.createElement("a");
+control.href = loadCompat ? "?compat=off" : "?compat=on";
+control.textContent = loadCompat ? "Open the core-only control" : "Open with the compatibility stylesheet";
+main.append(control);
+const appearances = loadCompat ? ["Compat loaded, flag off", "3.16"] : ["Core only"];
 const states = section(main, "States");
 let bar, action, onSurface, clicks = 0;
 
@@ -79,6 +98,53 @@ scenario(states, {
 });
 
 const edges = section(main, "Edge cases");
+const insets = [];
+scenario(edges, {
+  title: "End inset with and without a FAB",
+  lookFor: "Compare the trailing insets with the compatibility flag off and on, in both reading directions.",
+  expected: "Plain bars have a 4 px end inset by default and 16 px in 3.16. Bars with a FAB and toolbar hosts keep 16 px in both appearances.",
+  mount(body) {
+    for (const mode of appearances) {
+      const group = document.createElement("section");
+      if (mode === "3.16") group.dataset.materialCompat = "3.16";
+      const heading = document.createElement("h4");
+      heading.textContent = mode;
+      group.append(heading);
+      for (const dir of ["ltr", "rtl"]) {
+        for (const variant of ["plain", "with FAB", "toolbar host", "toolbar host with FAB"]) {
+          const frame = document.createElement("div");
+          frame.className = "bar-frame bottom-frame";
+          frame.dir = dir;
+          const action = document.createElement("button");
+          action.textContent = "Menu";
+          const toolbar = variant.startsWith("toolbar host") ? createBottomAppBarToolbar({ autoHide: false }) : null;
+          const bar = toolbar?.element ?? document.createElement("m-bottom-app-bar");
+          bar.setAttribute("aria-label", `${mode} ${dir} ${variant} actions`);
+          if (toolbar) toolbar.addAction(action);
+          else bar.append(action);
+          if (variant.endsWith("with FAB")) {
+            const fab = document.createElement("button");
+            fab.textContent = "Add";
+            if (toolbar) toolbar.addFab(fab);
+            else {
+              fab.slot = "fab";
+              bar.append(fab);
+            }
+          }
+          insets.push({ bar, mode, dir, variant, toolbar });
+          frame.append(bar);
+          group.append(frame);
+        }
+      }
+      body.append(group);
+    }
+  },
+  measure: () => insets.map(({ bar, mode, dir, variant, toolbar }) => {
+    const surface = toolbar ? bar : bar.shadowRoot?.querySelector('[part~="bottom-app-bar"]');
+    return surface ? `${mode} ${dir} ${variant}: ${getComputedStyle(surface).paddingInlineEnd}` : "Waiting for the bottom app bar";
+  }).join(" · "),
+});
+
 let topBar;
 scenario(edges, {
   title: "Top app bar without a leading icon",

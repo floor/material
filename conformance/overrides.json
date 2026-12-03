@@ -74,7 +74,7 @@
     }
   },
   "bottom-app-bar/end-padding/no-fab/rest": {
-    "reason": "Compose applies 4 dp end padding when there is no FAB. The diagram states 16 dp beside the FAB and nothing for the no-FAB end; the measured 16 px is the target edge.",
+    "reason": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
     "compose": {
       "value": "4dp",
       "file": "AppBar.kt",

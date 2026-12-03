@@ -29,10 +29,13 @@ const bundle = await Bun.build({
           import createBottomAppBar from "./src/components/bottom-app-bar";
           registerStyles({ "bottom-app-bar": ${JSON.stringify(css)} });
           defineBottomAppBar();
-          const bar = createBottomAppBar();
-          const fixture = document.querySelector("#factory");
-          bar.addAction(fixture.querySelector(".action")).addFab(fixture.querySelector(".fab"));
-          fixture.append(bar.element);
+          for (const fixture of document.querySelectorAll(".factory")) {
+            const bar = createBottomAppBar();
+            bar.addAction(fixture.querySelector(".action"));
+            const fab = fixture.querySelector(".fab");
+            if (fab) bar.addFab(fab);
+            fixture.append(bar.element);
+          }
         `,
         loader: "ts",
       }));
@@ -47,23 +50,26 @@ const options = { viewport: { width: 420, height: 240 }, reducedMotion: "reduce"
 let failures = 0;
 
 async function check(page: Page, engine: string) {
-  const buttons = `
-    <button class="action" aria-label="Menu" type="button">☰</button>
-    <button class="fab" slot="fab" aria-label="Add" type="button">+</button>
-  `;
-  await page.setContent(`<!doctype html>
-    <html lang="en" data-theme="baseline">
+  const action = '<button class="action" aria-label="Menu" type="button">☰</button>';
+  const fab = '<button class="fab" slot="fab" aria-label="Add" type="button">+</button>';
+  const mount = async (direction: "ltr" | "rtl") => {
+    await page.setContent(`<!doctype html>
+    <html lang="en" dir="${direction}" data-theme="baseline">
       <style>
         body { margin: 0; }
         .fixture { position: relative; display: block; height: 112px; }
         button { width: 24px; height: 24px; padding: 0; border: 0;
           border-radius: 50%; background: transparent; font: 20px/1 sans-serif; }
       </style>
-      <m-bottom-app-bar class="fixture" id="element">${buttons}</m-bottom-app-bar>
-      <div class="fixture" id="factory">${buttons}</div>
+      <m-bottom-app-bar class="fixture" id="element">${action}${fab}</m-bottom-app-bar>
+      <div class="fixture factory" id="factory">${action}${fab}</div>
+      <m-bottom-app-bar class="fixture" id="element-plain">${action}</m-bottom-app-bar>
+      <div class="fixture factory" id="factory-plain">${action}</div>
     </html>`);
-  await page.addStyleTag({ content: baseElementsStyles.map(compile).join("\n") + css });
-  await page.addScriptTag({ content: await bundle.outputs[0]!.text() });
+    await page.addStyleTag({ content: baseElementsStyles.map(compile).join("\n") + css });
+    await page.addScriptTag({ content: await bundle.outputs[0]!.text() });
+  };
+  await mount("ltr");
 
   for (const kind of ["element", "factory"]) {
     for (const slot of ["action", "fab"]) {
@@ -117,6 +123,24 @@ async function check(page: Page, engine: string) {
         if (!pass) failures++;
       } finally {
         await page.mouse.up();
+      }
+    }
+  }
+
+  for (const direction of ["ltr", "rtl"] as const) {
+    if (direction === "rtl") {
+      await page.goto("about:blank");
+      await mount(direction);
+    }
+    for (const kind of ["element", "factory"]) {
+      for (const [suffix, expected] of [["-plain", "4px"], ["", "16px"]] as const) {
+        const padding = await page.locator(`#${kind}${suffix} .mtrl-bottom-app-bar`).evaluate((surface, dir) => {
+          const style = getComputedStyle(surface);
+          return dir === "rtl" ? [style.paddingRight, style.paddingLeft] : [style.paddingLeft, style.paddingRight];
+        }, direction);
+        const pass = padding[0] === "4px" && padding[1] === expected;
+        console.log(`${engine} ${kind}${suffix} ${direction}: ${pass ? "PASS" : "FAIL"} | start/end ${padding.join("/")}, expected 4px/${expected}`);
+        if (!pass) failures++;
       }
     }
   }
