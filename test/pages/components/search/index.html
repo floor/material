@@ -273,6 +273,37 @@ scenario(bounds, {
   },
 });
 
+let compactSearches = [];
+scenario(bounds, {
+  title: "Compact full screen with the compat sheet loaded",
+  lookFor: "two contained docked searches with twenty results at phone width (open this page at 390×600): one plain, one inside a data-material-compat=\"3.16\" wrapper",
+  expected: "with the compat sheet loaded the content keeps no bounds either way, like the default compact: min-height 0 px and max-height none for both, so the search fills the window",
+  measure: () => compactSearches.length ? compactSearches.map(({ search, label }) => {
+    const content = search.element.querySelector(".mtrl-search__content");
+    const style = getComputedStyle(content);
+    return `${label}: min-height ${style.minHeight} · max-height ${style.maxHeight}`;
+  }).join(" · ") : "Mount the searches to measure the content bounds.",
+  mount: (body) => {
+    compactSearches = [];
+    for (const [label, compat] of [["compat flag off", false], ["compat flag on", true]]) {
+      const frame = document.createElement("div");
+      if (compat) frame.setAttribute("data-material-compat", "3.16");
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: 20 }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      frame.append(wrapper);
+      body.append(frame);
+      search.expand();
+      compactSearches.push({ search, label });
+    }
+  },
+});
+
 let compatSearches = [];
 scenario(bounds, {
   title: "3.16 compat restores the results-only bounds",
