@@ -126,12 +126,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L36"
         },
         "material": {
-          "value": "56px",
+          "value": "64px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -201,7 +201,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "46f6d3942ffaed4ee41106d9b3650efc9349527c711be666aa74e8a6d8287345",
-    "measurementHash": "75b492dbdd21f7f434b845b69d75e283ce3de677049a55c974660d17575ef4b7"
+    "inputHash": "6c710af2ef1c9879a1bd8e6cb6152c13170264efc5f5868294c9e75f64c8a0f7",
+    "measurementHash": "a23898bf318d037d359385df29897cf0de3e9908346206f7b9f873c62579c0b0"
   }
 }
