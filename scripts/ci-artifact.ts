@@ -1,5 +1,6 @@
 // Download exactly the artifact emitted by this run's build job.
 import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { get } from "node:https";
 import { createRequire } from "node:module";
@@ -94,8 +95,15 @@ async function download() {
     !tree || !run || !api || !repo || !token || !destination) {
     throw new Error("Missing or invalid build artifact receipt");
   }
-  const actualTree = Bun.spawnSync(["git", "rev-parse", "HEAD^{tree}"]);
-  if (actualTree.exitCode !== 0 || actualTree.stdout.toString().trim() !== tree) {
+  // Checkout's temporary safe-directory setting does not carry into this step.
+  const workspace = realpathSync(process.env.GITHUB_WORKSPACE ?? process.cwd());
+  const actualTree = Bun.spawnSync([
+    "git", "-c", `safe.directory=${workspace}`, "-C", workspace, "rev-parse", "--verify", "HEAD^{tree}",
+  ], { stderr: "pipe" });
+  if (actualTree.exitCode !== 0) {
+    throw new Error(`Could not resolve the consumer checkout tree: ${actualTree.stderr.toString().trim()}`);
+  }
+  if (actualTree.stdout.toString().trim() !== tree) {
     throw new Error("Build artifact tree does not match the consumer checkout");
   }
   const artifact = `${api}/repos/${repo}/actions/artifacts/${id}`;

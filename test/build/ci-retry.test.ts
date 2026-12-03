@@ -116,3 +116,42 @@ test("the shard runner retries a labelled command and preserves both attempts", 
   expect(await readFile(join(evidence, "tooltip-hide-delay/analysis/tooltip-colours/after.txt"), "utf8")).toBe("--fixture-arg");
   expect(await readFile(join(evidence, "other/analysis/other.txt"), "utf8")).toBe("second group");
 });
+
+test("verifies the exact build tree even when Git sees a different workspace owner", async () => {
+  const git = (...args: string[]) => {
+    const result = Bun.spawnSync(["git", ...args], { cwd: directory, stderr: "pipe" });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return result.stdout.toString().trim();
+  };
+  git("init", "--quiet");
+  git("-c", "user.name=CI fixture", "-c", "user.email=ci@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "Build");
+  const tree = git("rev-parse", "HEAD^{tree}");
+  const env = {
+    ...process.env,
+    GITHUB_WORKSPACE: directory,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_TEST_ASSUME_DIFFERENT_OWNER: "1",
+    CI_ARTIFACT_ID: "1",
+    CI_ARTIFACT_DIGEST: "a".repeat(64),
+    GITHUB_RUN_ID: "2",
+    GITHUB_API_URL: "http://example.invalid",
+    GITHUB_REPOSITORY: "test/material",
+    CI_ARTIFACT_TOKEN: "offline-test",
+  };
+  const untrusted = Bun.spawnSync(["git", "rev-parse", "HEAD^{tree}"], { cwd: directory, env, stderr: "pipe" });
+  expect(untrusted.exitCode).not.toBe(0);
+  expect(untrusted.stderr.toString()).toContain("detected dubious ownership");
+
+  const download = (receipt: string) => Bun.spawnSync(
+    [process.execPath, resolve("scripts/ci-artifact.ts"), "dist"],
+    { cwd: directory, env: { ...env, CI_ARTIFACT_TREE: receipt }, stderr: "pipe" },
+  );
+  // The HTTP URL acts as an offline sentinel that is reached only after tree verification.
+  expect(download(tree).stderr.toString()).toContain("Artifact requests require HTTPS");
+  expect(download("0".repeat(40)).stderr.toString()).toContain("Build artifact tree does not match the consumer checkout");
+  await rm(join(directory, ".git"), { recursive: true, force: true });
+  const missing = download(tree).stderr.toString();
+  expect(missing).toContain("Could not resolve the consumer checkout tree");
+  expect(missing).toContain("not a git repository");
+});
