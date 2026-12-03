@@ -12,7 +12,11 @@
  *
  * At 900px, six multi-browse slides share a final focal group. The three
  * slides in that group are separately selectable by keyboard at the same
- * reachable scroll position.
+ * reachable position.
+ *
+ * The strip has no scroll position: a probe bundled beside the source reports
+ * where it is and where each slide's stop is.
+ *   MUTATE=nopadding: the strip loses its inline padding, and the check must fail.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -22,6 +26,7 @@ import { compileString } from "sass";
 
 import type { CarouselComponent, CarouselConfig } from "../src/components/carousel/types";
 import { launchChromium } from "./browser-profile";
+import { plantFault } from "./carousel-faults";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const css = compileString(`@use "themes/baseline"; @use "base/reset"; @use "components/carousel";`, {
@@ -33,7 +38,7 @@ const bundle = await Bun.build({
   entrypoints: ["carousel-reference-entry.ts"],
   target: "browser",
   format: "iife",
-  plugins: [{
+  plugins: [...plantFault({ nopadding: [/carousel\/engine\/windowed\.ts$/, "createLayout({ config, variant, gap, padding, size,", "createLayout({ config, variant, gap, padding: 0, size,"] }, { probe: true }), {
     name: "virtual-entry",
     setup(build) {
       build.onResolve({ filter: /^carousel-reference-entry\.ts$/ }, () => ({ path: "carousel-reference-entry.ts", namespace: "carousel-reference" }));
@@ -96,9 +101,9 @@ const read = (): Reading[] => {
     const host = document.querySelector(`[data-case="${variant}"]`)!;
     const root = host.querySelector(".mtrl-carousel")!;
     const scroller = root.querySelector(".mtrl-carousel__scroller")!;
-    const item = (label: string) => root.querySelector<HTMLElement>(`.mtrl-carousel__item[aria-label="${label}"]`)!;
-    const first = item("Slide 1");
-    const second = item("Slide 2");
+    const item = (index: number) => root.querySelector<HTMLElement>(`.mtrl-carousel__item[data-index="${index}"]`)!;
+    const first = item(0);
+    const second = item(1);
     const box = (el: HTMLElement) => {
       const rect = el.getBoundingClientRect();
       const clip = getComputedStyle(el).clipPath;
@@ -128,55 +133,49 @@ const near = (actual: number, expected: number, label: string) => {
 
 const failures: string[] = [];
 const checkWideSnap = async (page: Page, engine: string) => {
-  const track = page.locator("[data-case='multi-browse'] .mtrl-carousel__track");
-  const previousWidth = await track.evaluate(el => (el as HTMLElement).style.width);
+  type Probed = { __strip: () => { position: number; stop: (index: number) => number } };
+  const strip = () => (document.querySelector("[data-case='multi-browse'] .mtrl-carousel") as unknown as Probed).__strip();
+  const previousEnd = await page.evaluate(`(${strip})().stop(5)`);
   await page.locator("[data-case='multi-browse']").evaluate(el => { (el as HTMLElement).style.width = "900px"; });
-  await page.waitForFunction(width => {
-    const track = document.querySelector<HTMLElement>("[data-case='multi-browse'] .mtrl-carousel__track");
-    return track && track.style.width !== width;
-  }, previousWidth);
+  // Its end moves with the width once the carousel has laid itself out again.
+  await page.waitForFunction(`(${strip})().stop(5) !== ${previousEnd}`);
 
   const readPosition = async () => page.evaluate(async () => {
     const fixture = window as unknown as FixtureWindow;
     const carousel = fixture.multiBrowse;
-    const scroller = carousel.element.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
-    let last = scroller.scrollLeft;
+    const position = () => (carousel.element as unknown as Probed).__strip().position;
+    let last = position();
     let quietSince = performance.now();
     const start = quietSince;
     await new Promise<void>((resolve, reject) => {
       const sample = (now: number) => {
-        if (scroller.scrollLeft !== last) {
-          last = scroller.scrollLeft;
+        if (position() !== last) {
+          last = position();
           quietSince = now;
         }
         if (now - quietSince >= 180) resolve();
-        else if (now - start >= 3000) reject(new Error("Carousel scroll did not settle"));
+        else if (now - start >= 3000) reject(new Error("Carousel did not settle"));
         else requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
     });
-    // A scroll update at the current position must retain the chosen member
-    // of the focal group after the pending navigation has settled.
-    scroller.dispatchEvent(new Event("scroll"));
-    scroller.dispatchEvent(new Event("scroll"));
+    const focused = (document.activeElement as HTMLElement | null)?.dataset.index;
     return {
-      left: scroller.scrollLeft,
+      left: position(),
       selection: carousel.getCurrentSlide() + 1,
-      focus: document.activeElement?.getAttribute("aria-label"),
+      focus: focused === undefined ? null : `Slide ${Number(focused) + 1}`,
     };
   });
 
   const { targets, extent } = await page.evaluate(() => {
     const fixture = window as unknown as FixtureWindow;
     const carousel = fixture.multiBrowse;
-    const scroller = carousel.element.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
     fixture.changes = [];
     carousel.on("change", ({ value }) => fixture.changes.push(value + 1));
-    carousel.slides.getElements()[2]!.focus({ preventScroll: true });
-    return {
-      targets: [...scroller.querySelectorAll<HTMLElement>(".mtrl-carousel__snap")].map(point => Number.parseFloat(point.style.left)),
-      extent: scroller.scrollWidth - scroller.clientWidth,
-    };
+    carousel.slides.getElements().find((el) => el.dataset.index === "2")!.focus({ preventScroll: true });
+    const probed = (carousel.element as unknown as Probed).__strip();
+    const targets = Array.from({ length: 6 }, (_, i) => probed.stop(i));
+    return { targets, extent: Math.max(...targets) };
   });
   const positions = [await readPosition()];
   for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "ArrowLeft"]) {

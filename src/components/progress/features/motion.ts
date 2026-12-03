@@ -169,24 +169,23 @@ export const shapeWave = (s: number, power: number): number =>
 
 /**
  * How tall the wave is for a determinate value: flat at both ends of the
- * range, full in between (WavyProgressIndicatorDefaults.indicatorAmplitude).
+ * range and full in between, with the height following the value through a
+ * smoothstep on each ramp (the owner's look choice, 2026-12-03: the wave
+ * appears progressively over the first ramp and disappears over the last).
+ * A change in value eases through the value's own tween, so the amplitude
+ * never needs a fade of its own.
  */
-export const waveAmplitudeTarget = (progress: number): number =>
-  progress <= PROGRESS_WAVE.AMPLITUDE_START || progress >= PROGRESS_WAVE.AMPLITUDE_END
-    ? 0
-    : 1;
-
-/**
- * The wave's height part way through a change: standard easing on the way in,
- * emphasized accelerate on the way out, over 500ms either way.
- */
-export const waveAmplitudeAt = (
-  from: number,
-  target: number,
-  elapsed: number
+export const waveAmplitudeTarget = (
+  progress: number,
+  rampStart: number = PROGRESS_WAVE.RAMP_START,
+  rampEnd: number = PROGRESS_WAVE.RAMP_END
 ): number => {
-  if (from === target) return target;
-  const fraction = Math.min(1, Math.max(0, elapsed / PROGRESS_WAVE.AMPLITUDE_DURATION));
-  const ease = target > from ? standardEasing : emphasizedAccelerate;
-  return from + (target - from) * ease(fraction);
+  const smoothstep = (t: number): number => {
+    const clamped = Math.min(1, Math.max(0, t));
+    return clamped * clamped * (3 - 2 * clamped);
+  };
+  if (progress <= 0 || progress >= 1) return 0;
+  if (progress <= rampStart) return smoothstep(progress / rampStart);
+  if (progress >= rampEnd) return smoothstep((1 - progress) / (1 - rampEnd));
+  return 1;
 };

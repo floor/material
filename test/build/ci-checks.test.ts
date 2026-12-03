@@ -63,14 +63,16 @@ describe("what each check covers", () => {
 
 describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
-    const result = pick(["src/components/carousel/features/scroll.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
+    const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-keyboard:check", "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
-    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-keyboard", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check",
+      "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
+      "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
-    expect(result.matrix.find((group) => group.group === "carousel-keyboard")).toMatchObject({
-      browsers: "chromium firefox webkit", checks: ["carousel-keyboard:check"],
+    expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
+      browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"],
     });
   });
 
@@ -128,7 +130,7 @@ describe("the fast tier", () => {
   });
 
   test("a changed check script runs the checks that use it", () => {
-    const result = pick(["scripts/check-carousel.ts"]);
+    const result = pick(["scripts/check-carousel-click-drag.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
   });

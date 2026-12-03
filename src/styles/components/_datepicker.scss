@@ -128,6 +128,7 @@ $calendar-width: 360px;
   &__headline { @include m.typography('headline-large'); overflow-wrap: anywhere; }
   &__mode-toggle {
     position: absolute; @include d.end(16px); bottom: 16px;
+    .#{base.$prefix}-ripple { color: t.color('on-surface'); }
   }
   // The arms above need the marker on an ancestor, and dir="rtl" may sit on
   // this root instead — the runtime resolves the factory root from the
@@ -233,17 +234,18 @@ $calendar-width: 360px;
     background: transparent; color: t.color('on-surface'); cursor: pointer;
     @include m.typography('body-large');
     // ::before is the 40dp selection (fill, today's ring); ::after is the state layer
-    // above it: on-surface-variant, on-primary on the selected day, at 0.08 hover and
-    // 0.10 focus and pressed, with md.comp.focus-ring 2dp outside it.
+    // above it. The press follows the Compose Surface content colour, with
+    // OnSurface on unselected days and OnPrimary on the selected day.
     &::before, &::after { content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; box-sizing: border-box; }
     --#{$component}-day-layer: #{t.color('on-surface-variant')};
     &:hover:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('hover-state-layer-opacity') * 100%}, transparent); }
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
-    &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
+    &:active:not(:disabled)::after { background: t.alpha('on-surface', v.state('pressed-state-layer-opacity')); }
     &--outside { color: t.alpha('on-surface', 0.38); }
     &--today { color: t.color('primary'); &::before { border: 1px solid t.color('primary'); } }
     &--highlight { text-decoration: underline; }
     &--selected, &--selected:hover:not(:disabled) { color: t.color('on-primary'); --#{$component}-day-layer: #{t.color('on-primary')}; &::before { background: t.color('primary'); } }
+    &--selected:active:not(:disabled)::after { background: t.alpha('on-primary', v.state('pressed-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
   }
   &__months, &__years {

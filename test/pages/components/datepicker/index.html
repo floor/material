@@ -14,6 +14,10 @@ import { readOutline } from "../../shared/forced-colors.js";
 import { createDatePicker } from "../../../../dist/components/datepicker/index.js";
 
 const main = await initPage({ name: "datepicker" });
+const pressedStates = document.createElement("a");
+pressedStates.href = "./pressed-state.html";
+pressedStates.textContent = "Try the pressed-state demo";
+main.append(pressedStates);
 const pickers = new Map();
 scenario(section(main, "States"), {
   title: "Calendar edge in forced colours",
