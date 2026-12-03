@@ -183,6 +183,12 @@ $default-radius: calc(#{$default-size} / 2);
         z-index: 1;
     }
 
+    @include m.high-contrast {
+        &:is(.#{$component}--filled, .#{$component}--tonal):not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
+            @include m.high-contrast-edge;
+        }
+    }
+
     // State layer
     &::before {
         content: "";
