@@ -36,7 +36,7 @@ const COMMANDS = [
   "solid-ssr:floor", "vue-ssr:floor",
   "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
   "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "conformance", "references:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-keyboard:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check",
+"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "matrix:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-keyboard:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check",
   "timepicker-element-motion:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check", "chip-hit-target:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-group-coupled:check",
@@ -49,8 +49,8 @@ const COMMANDS = [
 ];
 
 interface Step {
-  id?: string; name?: string; run?: string; if?: string; env?: Record<string, string>;
-  with?: { name?: string; path?: string; "if-no-files-found"?: string };
+  id?: string; name?: string; uses?: string; run?: string; if?: string; env?: Record<string, string>;
+  with?: { name?: string; path?: string; ref?: string; "if-no-files-found"?: string };
   "continue-on-error"?: unknown; "timeout-minutes"?: unknown;
 }
 interface Job {
@@ -126,6 +126,21 @@ async function runFirefoxCollector(outcome: string, payload?: string, container 
 }
 
 describe("CI (.github/workflows/ci.yml)", () => {
+  test("builds the nightly matrix on the pinned next revision", () => {
+    const { changes, browser } = workflow.jobs;
+    expect(changes!.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
+    const pin = changes!.steps.find(step => step.id === "nightly_next");
+    expect(pin?.if).toBe("github.event_name == 'schedule'");
+    expect(pin?.run).toContain("refs/heads/next");
+
+    const checkout = browser!.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.ref).toContain("needs.changes.outputs.nightly_next_revision");
+    const build = browser!.steps.find(step => step.name === "Build the pinned next revision for conformance");
+    expect(build?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(build?.run).toContain('test "$(git rev-parse HEAD)" = "$MATRIX_NEXT_REVISION"');
+    expect(build?.run).toContain("bun run build");
+  });
+
   test("fails the browser job when the nightly Firefox run is missing", async () => {
     expect(await runFirefoxCollector("skipped")).toEqual({
       code: 1, output: expect.stringContaining("Firefox twin did not run"), artifact: null,
@@ -162,8 +177,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
   });
 
-  test("runs every command of the list, each once", () => {
-    expect([...ran].sort()).toEqual([...COMMANDS].sort());
+  test("runs each required command once, with a separate build for nightly next", () => {
+    expect([...ran].sort()).toEqual([...COMMANDS, "build"].sort());
   });
 
   // A floor run is the check's own script on another version of the peer, by a
@@ -220,6 +235,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:Build the pinned next revision for conformance": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];

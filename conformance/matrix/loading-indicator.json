@@ -1,0 +1,72 @@
+{
+  "component": {
+    "id": "loading-indicator",
+    "name": "Loading indicator",
+    "properties": [
+      {
+        "id": "loading-indicator/container-height",
+        "property": "Container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L36"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "loading-indicator/container-width",
+        "property": "Container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L42"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "d7a66c6d65fa5756d6ad0c93fa8057ac228a0c94155d2b3c64936582da031ade",
+    "measurementHash": "f4aab96f2f32792689d35e282e8e3a8440088f67d0e669d5c1b241b3568f1df8"
+  }
+}

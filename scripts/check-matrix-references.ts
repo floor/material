@@ -11,6 +11,7 @@
  * checked against reference.json. Compose source citations use pinned downloads.
  */
 import { join, resolve } from "node:path";
+import { readMatrix } from "./conformance/matrix-store";
 
 import reference from "../conformance/reference.json";
 import { matrixTokens } from "./conformance/matrix-reference";
@@ -136,10 +137,49 @@ async function fetchSource(path: string): Promise<string[]> {
 export type ReferenceProblem = { row: string; problem: string };
 export type ReferenceCoverage = { token: number; tokenValues: number; shapeRadii: number; source: number; sourceValues: number };
 
+type SpecCitation = Matrix["components"][number]["properties"][number]["spec"];
+
+function specCitationProblems(id: string, spec: SpecCitation, pages: Record<string, string[]>): ReferenceProblem[] {
+  const problems: ReferenceProblem[] = [];
+  const slug = componentUrl.exec(spec.url)?.[1];
+  if (slug && !componentSlugs.has(slug)) {
+    problems.push({ row: id, problem: `spec.url names an unknown Material component: ${slug}` });
+  } else if (!slug && !otherMaterialUrls.has(spec.url)) {
+    problems.push({ row: id, problem: `spec.url is not a canonical m3.material.io URL: ${spec.url}` });
+  }
+  if (!spec.section.trim()) problems.push({ row: id, problem: "spec.section is empty" });
+  const accepted = pages[spec.url];
+  if (!accepted) problems.push({ row: id, problem: `spec.url has no canonical section index: ${spec.url}` });
+  else if (!accepted.includes(spec.section.trim())) {
+    problems.push({ row: id, problem: `spec.section is not on the canonical page: ${JSON.stringify(spec.section)}` });
+  }
+  if (!isCalendarDate(spec.read)) problems.push({ row: id, problem: `spec.read is not a real YYYY-MM-DD date: ${spec.read}` });
+  return problems;
+}
+
+/** Plant an invalid canonical section on a copy of one row from each live component. */
+export async function runReferencePlants(components?: readonly string[]): Promise<void> {
+  const { pages } = await Bun.file(join(root, "conformance", "spec-sections.json")).json() as {
+    pages: Record<string, string[]>;
+  };
+  const matrix = await readMatrix<Matrix["components"][number]["properties"][number]>(root);
+  const selected = matrix.components.filter(component => !components || components.includes(component.id));
+  for (const component of selected) {
+    const row = component.properties[0]!;
+    if (specCitationProblems(row.id, row.spec, pages).length) throw new Error(`${row.id}: clean reference plant failed`);
+    const changed = { ...row.spec, section: `${row.spec.section} (invalid plant)` };
+    const problems = specCitationProblems(row.id, changed, pages);
+    if (!problems.some(problem => problem.problem.includes("not on the canonical page"))) {
+      throw new Error(`${row.id}: bad section plant escaped the reference verifier`);
+    }
+  }
+  console.log(`Reference plants: ${selected.length} invalid sections refused, ${selected.length} clean restores`);
+}
+
 /** Check the released token references and the cited lines in Compose source. */
-export async function checkMatrixReferences(): Promise<{ problems: ReferenceProblem[]; coverage: ReferenceCoverage }> {
-  const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
-  const rows = matrix.components.flatMap(component => component.properties);
+export async function checkMatrixReferences(components?: readonly string[]): Promise<{ problems: ReferenceProblem[]; coverage: ReferenceCoverage; rows: Matrix["components"][number]["properties"] }> {
+  const matrix = await readMatrix<Matrix["components"][number]["properties"][number]>(root);
+  const rows = matrix.components.filter(component => !components || components.includes(component.id)).flatMap(component => component.properties);
   const tokenFiles = new Set(Object.keys(reference.tokenHashes));
   const files = [...new Set(rows.flatMap(row =>
     row.compose.file && tokenFiles.has(row.compose.file) ? [row.compose.file] : [],
@@ -154,19 +194,7 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
   };
 
   for (const row of rows) {
-    const slug = componentUrl.exec(row.spec.url)?.[1];
-    if (slug && !componentSlugs.has(slug)) {
-      problems.push({ row: row.id, problem: `spec.url names an unknown Material component: ${slug}` });
-    } else if (!slug && !otherMaterialUrls.has(row.spec.url)) {
-      problems.push({ row: row.id, problem: `spec.url is not a canonical m3.material.io URL: ${row.spec.url}` });
-    }
-    if (!row.spec.section.trim()) problems.push({ row: row.id, problem: "spec.section is empty" });
-    const accepted = sections.pages[row.spec.url];
-    if (!accepted) problems.push({ row: row.id, problem: `spec.url has no canonical section index: ${row.spec.url}` });
-    else if (!accepted.includes(row.spec.section.trim())) {
-      problems.push({ row: row.id, problem: `spec.section is not on the canonical page: ${JSON.stringify(row.spec.section)}` });
-    }
-    if (!isCalendarDate(row.spec.read)) problems.push({ row: row.id, problem: `spec.read is not a real YYYY-MM-DD date: ${row.spec.read}` });
+    problems.push(...specCitationProblems(row.id, row.spec, sections.pages));
     const { file, symbol, line, value, url } = row.compose;
     if (!file) {
       // A cleared citation must clear its value too: a kept value with no source is unsourced.
@@ -298,13 +326,11 @@ export async function checkMatrixReferences(): Promise<{ problems: ReferenceProb
     if (fixedShapeRadius(radius) === expectedRadius) coverage.shapeRadii += 1;
     else problems.push({ row: row.id, problem: `${file}:${symbol} resolves to radius ${expectedRadius}, not ${radius}` });
   }
-  return { problems, coverage };
+  return { problems, coverage, rows };
 }
 
-if (import.meta.main) {
-  const { problems, coverage } = await checkMatrixReferences();
-  const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
-  const rows = matrix.components.flatMap(component => component.properties);
+export async function runReferenceChecks(components?: readonly string[]): Promise<number> {
+  const { problems, coverage, rows } = await checkMatrixReferences(components);
   const unclean = new Set(problems.map(problem => problem.row));
   const drifting = rows.filter(row => row.status.spec === "drift" || row.status.compose === "drift");
   const unlinked = drifting.filter(row => row.issue === null);
@@ -313,5 +339,7 @@ if (import.meta.main) {
   console.log(`references: token citations ${coverage.token} (URL and line checked, ${coverage.tokenValues} values and ${coverage.shapeRadii} fixed radii checked), source citations ${coverage.source} (anchor and symbol checked at the cited line, ${coverage.sourceValues} dp literals checked)`);
   console.log(`references: ${rows.length} rows checked, ${rows.length - unclean.size} clean`);
   console.log(`references: ${drifting.length} drifting rows, ${unlinked.length} without an issue link`);
-  if (problems.length) process.exitCode = 1;
+  return problems.length ? 1 : 0;
 }
+
+if (import.meta.main) process.exitCode = await runReferenceChecks();

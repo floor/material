@@ -1,5 +1,6 @@
 // test/scripts/coverage-totals.test.ts
 import { describe, expect, test } from "bun:test";
+import { generateCoverage } from "../../scripts/conformance/coverage";
 
 type CoverageReport = {
   totals: { tokens: number; measured: number; unmeasured: number; notApplicable: number; coveragePercent: number };
@@ -7,7 +8,7 @@ type CoverageReport = {
   foundation: { files: number; tokens: number; coveragePercent: number };
 };
 
-const { totals, entries, foundation } = await Bun.file(new URL("../../conformance/coverage.json", import.meta.url)).json() as CoverageReport;
+const { totals, entries, foundation } = JSON.parse(await generateCoverage()) as CoverageReport;
 
 describe("conformance coverage totals", () => {
   test("computes component coverage from the applicable token counts", () => {

@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { entries } from "./entries";
 
 const start = (entry: string, args: string[], stdout: "inherit" | "pipe") => Bun.spawn({
@@ -7,20 +7,39 @@ const start = (entry: string, args: string[], stdout: "inherit" | "pipe") => Bun
   stderr: "inherit",
 });
 
+const root = resolve(import.meta.dir, "../..");
 const [command, ...args] = process.argv.slice(2);
 if (!command || command === "--help") {
   console.log(`Usage:
   bun run conformance --list
-  bun run conformance --matrix [--check]
+  bun run conformance --matrix [--check] [--components=id,id]
+  bun run conformance --matrix --export
+  bun run conformance --matrix --migrate
+  bun run conformance --matrix --verify-cutover BASE_SHA
   bun run conformance <component> [--webkit] [--case=<substring>]
   bun run conformance all [--webkit]
   bun run conformance tokens <component> [--json | --files] [--only=TokenFile,...]
 
 See scripts/conformance/README.md for setup and component-specific probes.`);
 } else if (command === "--matrix") {
-  if (args.some(arg => arg !== "--check")) throw new Error("The matrix command accepts only --check");
-  const { generateMatrix } = await import("./matrix");
-  await generateMatrix(entries, args.includes("--check"));
+  if (args.length === 1 && args[0] === "--migrate") {
+    const { migrateMatrix } = await import("./matrix-migrate");
+    await migrateMatrix(root);
+  } else if (args.length === 2 && args[0] === "--verify-cutover") {
+    const { verifyMatrixCutover } = await import("./matrix-migrate");
+    await verifyMatrixCutover(root, args[1]);
+  } else if (args.length === 1 && args[0] === "--export") {
+    const { matrixJson, readMatrix } = await import("./matrix-store");
+    await Bun.write(Bun.stdout, matrixJson(await readMatrix(root)));
+  } else {
+    const selections = args.filter(arg => arg.startsWith("--components="));
+    if (selections.length > 1 || args.some(arg => arg !== "--check" && !arg.startsWith("--components="))) {
+      throw new Error("The matrix command accepts --check and --components=id,id");
+    }
+    const components = selections[0]?.slice("--components=".length).split(",");
+    const { generateMatrix } = await import("./matrix");
+    await generateMatrix(entries, args.includes("--check"), { components });
+  }
 } else if (command === "--list") {
   console.log([...entries.keys()].join("\n"));
 } else if (command === "tokens") {

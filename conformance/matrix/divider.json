@@ -1,0 +1,120 @@
+{
+  "component": {
+    "id": "divider",
+    "name": "Divider",
+    "properties": [
+      {
+        "id": "divider/colour/horizontal",
+        "property": "Divider tone",
+        "aspect": "colour",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "DividerTokens.kt",
+          "symbol": "Color",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L24",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "divider/thickness/horizontal",
+        "property": "Divider thickness",
+        "aspect": "size",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "DividerTokens.kt",
+          "symbol": "Thickness",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L27"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "divider/thickness/vertical",
+        "property": "Divider thickness",
+        "aspect": "size",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "DividerTokens.kt",
+          "symbol": "Thickness",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L27"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "24f74695ca9c6f809e6c2de9d6a618768d85a76a425969b3ad9848e6160469ab",
+    "measurementHash": "ca71a6317d5fd09138bf863662108b7743508693be907c29db7c6f8e7b9ed845"
+  }
+}
