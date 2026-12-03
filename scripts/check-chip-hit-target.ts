@@ -37,7 +37,7 @@ async function checkSelectedChipShape(page: Page, engine: string): Promise<void>
       has: page.getByRole("heading", { name: `Selected chip shape · ${api}`, exact: true }),
     });
     for (const kind of ["filter", "input"]) {
-      const chip = demo.locator(`.mtrl-chip--${kind}`);
+      const chip = demo.locator('[data-chip-appearance="standard"]').locator(`.mtrl-chip--${kind}`);
       const action = chip.locator(".mtrl-chip__action");
       const label = `${engine} ${api} ${kind}`;
       const isSelected = () => chip.evaluate(element => element.classList.contains("mtrl-chip--selected"));

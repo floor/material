@@ -163,20 +163,20 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2651"
         },
         "material": {
-          "value": "16px",
+          "value": "4px",
           "engines": null
         },
         "status": {
           "spec": "no-value",
-          "compose": "drift"
+          "compose": "match"
         },
-        "note": "Compose applies 4 dp end padding when there is no FAB. The diagram states 16 dp beside the FAB and nothing for the no-FAB end; the measured 16 px is the target edge.",
+        "note": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
         "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "9f900594f68f5e066f4eb0336c4c11cbf758b7f4b8f96d59bbac8d67bb1f0359",
-    "measurementHash": "bb8c264700957958a6fa002ab4d5e6157aa11b492dd6d94d0fe7c2b5dc7cb2ec"
+    "inputHash": "5b5450967d91c4f54123820427157942fe61b57c8e8e4ae7c876cf321db3f9fa",
+    "measurementHash": "297dc34856fe0861bf7702073d22361fcfe3727fb264c6229f1bfbabf5a35381"
   }
 }
