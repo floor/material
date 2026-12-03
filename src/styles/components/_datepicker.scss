@@ -280,7 +280,10 @@ $calendar-width: 360px;
     &::after { content: none; position: static; }
     &[aria-pressed='true'] { color: t.color('on-surface'); background: t.color('surface-variant'); }
     &[aria-pressed='false']::after { content: ''; width: 24px; height: 24px; flex: 0 0 24px; order: -1; }
-    &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); }
+    &:focus-visible {
+      // Inset the ring so the scrolling list cannot clip it on full-bleed rows.
+      @include m.focus-ring($offset: -3px, $wrap: false);
+    }
   }
   &__fields { display: grid; gap: 16px; padding: 24px; }
   &__field { display: flex; flex-direction: column; }
