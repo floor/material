@@ -226,6 +226,8 @@ Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
 appearance for app bars, clickable cards, drawer labels, segmented lists,
 select popups, snackbars, split buttons, tabs, the time picker dial, the search
 docked surface bounds, and tooltips.
+It also restores 32 px icons in large FABs and large extended FABs, and 16 px
+and 20 px icon-to-label gaps in medium and large extended FABs, respectively.
 
 Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
 
