@@ -69,7 +69,7 @@ export interface DisabledComponent extends BaseComponent {
  * @returns Function that enhances a component with disabled state management
  */
 // `& object` lets a component config that shares no key with DisabledConfig through.
-export const withDisabled = <T extends DisabledConfig & object>(config: T) => 
+export const withDisabled = <T extends DisabledConfig & object>(config: T, preserveNativeAttribute = false) =>
   <C extends ElementComponent>(component: C): C & DisabledComponent => {
     // Get the disabled class based on component name
     const disabledClass = `${component.getClass(config.componentName || component.componentName || 'component')}--disabled`;
@@ -99,8 +99,16 @@ export const withDisabled = <T extends DisabledConfig & object>(config: T) =>
           component.input.disabled = true;
           component.input.setAttribute('disabled', 'true');
         } else if (isFormControl(component.element)) {
-          component.element.disabled = true;
-          component.element.setAttribute('disabled', 'true');
+          if (preserveNativeAttribute) {
+            // The button writes this before attachment. The attribute also
+            // reflects the native property for later enable/disable calls.
+            if (component.element.getAttribute('disabled') !== 'true') {
+              component.element.setAttribute('disabled', 'true');
+            }
+          } else {
+            component.element.disabled = true;
+            component.element.setAttribute('disabled', 'true');
+          }
         } else {
           // A root that is not a form control has no `disabled`: the bare
           // attribute is not valid there and tells assistive technology
