@@ -1,24 +1,21 @@
 // src/components/segmented-button/segment.ts
 
-import createButton from "../button";
+import { createRipple } from "../../core/compose/features/ripple";
+import { setHTML } from "../../core/dom/html";
 import { SegmentConfig, Segment, SegmentedButtonConfig } from "./types";
 import { DEFAULT_CHECKMARK_ICON } from "./constants";
-import { setHTML } from "../../core/dom/html";
 
-/**
- * Creates the checkmark a selected text-only segment shows before its label
- * @internal
- */
-const createCheckmarkElement = (prefix: string, icon: string): HTMLElement => {
-  const checkmark = document.createElement("span");
-  checkmark.className = `${prefix}-segmented-button__checkmark`;
-  checkmark.setAttribute("aria-hidden", "true");
-  setHTML(checkmark, icon);
-  return checkmark;
+/** A span of the segment, with its BEM element class */
+const part = (prefix: string, name: string): HTMLSpanElement => {
+  const span = document.createElement("span");
+  span.className = `${prefix}-segmented-button__${name}`;
+  return span;
 };
 
 /**
- * Creates a segment for the segmented button from the button component.
+ * Creates a segment for the segmented button: a native `<button>` that
+ * carries only the segmented button's own classes, so its look never depends
+ * on another component's stylesheet.
  *
  * Per Material 3:
  * - Text-only segments show a checkmark before the label when selected
@@ -43,7 +40,6 @@ export const createSegment = (
     rippleConfig: {},
   },
 ): Segment => {
-  const isDisabled = groupDisabled || Boolean(config.disabled);
   const originalIcon = config.icon;
   const hasText = Boolean(config.text);
   const hasIcon = Boolean(originalIcon);
@@ -52,51 +48,57 @@ export const createSegment = (
   const checkmarkIcon = config.checkmarkIcon || DEFAULT_CHECKMARK_ICON;
   const value = config.value || config.text || "";
   const selectedClass = `${prefix}-segmented-button__segment--selected`;
-
-  const button = createButton({
-    variant: "text",
-    text: config.text,
-    // Icon and text: the checkmark takes the icon's place while selected.
-    icon: hasIcon && !isIconOnly && config.selected ? checkmarkIcon : originalIcon,
-    value,
-    disabled: isDisabled,
-    ripple: options.ripple,
-    rippleConfig: options.rippleConfig,
-    class: [`${prefix}-segmented-button__segment`, config.class].filter(Boolean).join(" "),
-    // The text names a segment that has it; an icon-only one needs a label.
-    ariaLabel: config.ariaLabel ?? (isIconOnly ? value : undefined),
-  });
-
-  // Text-only segments carry the checkmark before the label; the stylesheet
-  // shows it while selected.
-  let checkmarkElement: HTMLElement | null = null;
-  if (isTextOnly) {
-    checkmarkElement = createCheckmarkElement(prefix, checkmarkIcon);
-    const textElement = button.element.querySelector(`.${prefix}-button__text`);
-    if (textElement) {
-      textElement.parentNode?.insertBefore(checkmarkElement, textElement);
-    } else {
-      button.element.prepend(checkmarkElement);
-    }
-  }
-
   let isSelected = Boolean(config.selected);
 
-  const applySelected = (selected: boolean) => {
-    button.element.classList.toggle(selectedClass, selected);
-    button.element.setAttribute("aria-pressed", selected ? "true" : "false");
-    if (hasIcon && hasText) {
-      button.setIcon(selected ? checkmarkIcon : originalIcon!);
-    }
+  const element = document.createElement("button");
+  element.type = "button";
+  // `__button` keeps the element's `button` part name; `__segment` is styled.
+  element.className = [`${prefix}-segmented-button__button`, `${prefix}-segmented-button__segment`, config.class]
+    .filter(Boolean)
+    .join(" ");
+  element.value = value;
+  element.disabled = groupDisabled || Boolean(config.disabled);
+  // The text names a segment that has it; an icon-only one needs a label.
+  const ariaLabel = config.ariaLabel ?? (isIconOnly ? value : undefined);
+  if (ariaLabel) element.setAttribute("aria-label", ariaLabel);
+
+  const content = part(prefix, "content");
+  // Text-only segments carry the checkmark before the label; the stylesheet
+  // shows it while selected and keeps its room either way.
+  if (isTextOnly) {
+    const checkmark = part(prefix, "checkmark");
+    checkmark.setAttribute("aria-hidden", "true");
+    setHTML(checkmark, checkmarkIcon);
+    content.append(checkmark);
+  }
+  // Icon and text: the checkmark takes the icon's place while selected.
+  let iconElement: HTMLSpanElement | null = null;
+  const showIcon = (selected: boolean) => {
+    if (iconElement) setHTML(iconElement, selected && hasText ? checkmarkIcon : originalIcon!);
   };
+  if (hasIcon) {
+    iconElement = part(prefix, "icon");
+    iconElement.setAttribute("aria-hidden", "true");
+    showIcon(isSelected);
+    content.append(iconElement);
+  }
+  if (hasText) {
+    const label = part(prefix, "text");
+    label.textContent = config.text!;
+    content.append(label);
+  }
+  element.append(content);
 
-  button.element.classList.toggle(selectedClass, isSelected);
-  button.element.setAttribute("aria-pressed", isSelected ? "true" : "false");
+  element.classList.toggle(selectedClass, isSelected);
+  element.setAttribute("aria-pressed", isSelected ? "true" : "false");
 
-  container.appendChild(button.element);
+  const ripple = options.ripple === false ? null : createRipple(options.rippleConfig);
+  ripple?.mount(element);
+
+  container.appendChild(element);
 
   return {
-    element: button.element,
+    element,
     value,
 
     isSelected() {
@@ -106,24 +108,22 @@ export const createSegment = (
     setSelected(selected: boolean) {
       if (selected === isSelected) return;
       isSelected = selected;
-      applySelected(selected);
+      element.classList.toggle(selectedClass, selected);
+      element.setAttribute("aria-pressed", selected ? "true" : "false");
+      showIcon(selected);
     },
 
     isDisabled() {
-      return button.isDisabled();
+      return element.disabled;
     },
 
     setDisabled(disabled: boolean) {
-      if (disabled) {
-        button.disable();
-      } else {
-        button.enable();
-      }
+      element.disabled = disabled;
     },
 
     destroy() {
-      checkmarkElement?.remove();
-      button.destroy();
+      ripple?.unmount(element);
+      element.remove();
     },
   };
 };

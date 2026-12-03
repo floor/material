@@ -26,7 +26,8 @@
  *
  * An opt-in entry, outside `material/elements` and its registry: import it
  * from `material/components/segmented-button/element` with the element CSS
- * `material/elements/css/segmented-button` (and `button`, which it uses).
+ * `material/elements/css/segmented-button` and the shadow base
+ * `material/elements/css/ripple`, which every element's shadow root adopts.
  *
  * @module components/segmented-button/element
  */
@@ -183,7 +184,7 @@ const segmentedButtonSpec = {
     };
     return element;
   },
-  styles: ["progress", "button", "segmented-button"],
+  styles: ["segmented-button"],
   hostStyles: ":host{display:inline-flex;vertical-align:middle}",
   attributes: {
     mode: { type: "string", config: "mode" },

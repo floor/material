@@ -110,11 +110,11 @@ test("a <button> opener that is not an mtrl button gets the menu's own opener cl
   expect(opener.classList.contains("mtrl-menu__opener--active")).toBe(true);
 });
 
-test("segmented buttons retain their independent button block and expose BEM segment classes", () => {
+test("segmented buttons expose only their own BEM segment classes", () => {
   const group = createSegmentedButton({ segments: [{ value: "day", text: "Day" }, { value: "week", text: "Week" }] });
   cleanup.push(() => group.destroy());
   for (const segment of group.segments) {
-    expect(segment.element.classList.contains("mtrl-button")).toBe(true);
+    expect(segment.element.classList.contains("mtrl-button")).toBe(false);
     expect(segment.element.classList.contains("mtrl-segmented-button__segment")).toBe(true);
     expect(segment.element.classList.contains("mtrl-segmented-button-segment")).toBe(false);
   }

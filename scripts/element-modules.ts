@@ -4,7 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { elements, declarations } from "../src/elements";
+import { elements, declarations, SHADOW_BASE_STYLES } from "../src/elements";
 import { componentStyles } from "./style-manifest";
 
 const index = readFileSync(resolve(import.meta.dir, "../src/elements/index.ts"), "utf8");
@@ -81,7 +81,11 @@ export interface OptInElement {
   generated: boolean;
   /** Declaration children, registry-style names (`segment`). */
   declarations: string[];
-  /** The element's CSS modules, as `material/elements/css/<style>`. */
+  /**
+   * The CSS modules its adapters import, as `material/elements/css/<style>`:
+   * the shadow base, then the element's own. A registry module imports the
+   * base itself; an opt-in entry's module holds its own CSS only.
+   */
   styles: string[];
   /** The element's live properties, for the Svelte component. */
   live: string[];
@@ -100,7 +104,7 @@ export const optInElements: OptInElement[] = await Promise.all(
         name,
         generated,
         declarations: generated ? Object.keys(module).filter((key) => key.endsWith("Declaration")).map((key) => key.slice(0, -"Declaration".length)) : [],
-        styles: generated ? [...element.spec.styles] : [],
+        styles: generated ? [...SHADOW_BASE_STYLES, ...element.spec.styles] : [],
         live: generated ? Object.keys(element.spec.properties ?? {}) : [],
       };
     }),

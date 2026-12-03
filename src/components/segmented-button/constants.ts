@@ -71,10 +71,18 @@ export const SEGMENTED_BUTTON_ICONS = {
 export const SEGMENTED_BUTTON_CLASSES = {
   /** Container element */
   CONTAINER: "segmented-button",
-  /** Individual segment (also a button) */
+  /** Individual segment, a native button */
   SEGMENT: "segmented-button__segment",
+  /** Also on each segment: names it as the button */
+  BUTTON: "segmented-button__button",
   /** Selected segment */
   SELECTED: "segmented-button__segment--selected",
+  /** The segment's content: icon or checkmark, and label */
+  CONTENT: "segmented-button__content",
+  /** The segment's icon */
+  ICON: "segmented-button__icon",
+  /** The segment's label */
+  TEXT: "segmented-button__text",
   /** Checkmark before the label of a selected text-only segment */
   CHECKMARK: "segmented-button__checkmark",
   /** Whole group disabled */

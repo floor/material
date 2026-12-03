@@ -172,7 +172,7 @@ test('setDensity replaces the previous density', () => {
 test('text-only segments insert a checkmark before the label', () => {
   const group = make({ mode: SelectionMode.MULTI }); const element = group.segments[0].element;
   const mark = element.querySelector('.mtrl-segmented-button__checkmark')!;
-  const label = element.querySelector('.mtrl-button__text')!;
+  const label = element.querySelector('.mtrl-segmented-button__text')!;
   expect(mark.querySelector('svg')).not.toBeNull(); expect(mark.nextElementSibling).toBe(label);
   group.select('day'); expect(element.classList.contains('mtrl-segmented-button__segment--selected')).toBe(true);
   group.deselect('day'); expect(element.classList.contains('mtrl-segmented-button__segment--selected')).toBe(false);
@@ -231,14 +231,36 @@ test('isDisabled follows the whole group, and enable keeps a segment disabled by
   expect(group.segments.map(segment => segment.isDisabled())).toEqual([false, true, false]);
 });
 
-test('segments are BEM elements of the group and keep their own button block', () => {
-  const group = make();
-  for (const segment of group.segments) {
-    expect(segment.element.classList.contains('mtrl-button')).toBe(true);
-    expect(segment.element.classList.contains('mtrl-segmented-button__segment')).toBe(true);
-    expect(segment.element.getAttribute('type')).toBe('button');
-  }
+// The opt-in sheet stands alone: a segment carries only the segmented
+// button's own classes, so no other component's stylesheet can restyle it.
+test('segments are native buttons with only the segmented button classes', () => {
+  const group = make({ segments: [{ text: 'Day', value: 'day' }, { text: 'Week', value: 'week', icon }, { value: 'month', icon }] });
   expect(group.element.classList.contains('mtrl-segmented-button')).toBe(true);
+  for (const segment of group.segments) {
+    expect(segment.element).toBeInstanceOf(HTMLButtonElement);
+    expect(segment.element.getAttribute('type')).toBe('button');
+    expect(segment.element.getAttribute('aria-pressed')).toMatch(/^(true|false)$/);
+    expect(Array.from(segment.element.classList)).toEqual(['mtrl-segmented-button__button', 'mtrl-segmented-button__segment', ...(segment.isSelected() ? ['mtrl-segmented-button__segment--selected'] : [])]);
+    expect((segment.element as HTMLButtonElement).value).toBe(segment.value);
+  }
+  const classes = Array.from(group.element.querySelectorAll('*'), node => Array.from(node.classList)).flat();
+  expect(classes.length).toBeGreaterThan(0);
+  expect(classes.filter(name => !name.startsWith('mtrl-segmented-button__'))).toEqual([]);
+  expect(group.segments.map(segment => Array.from(segment.element.querySelectorAll('[class]'), node => node.className.replace('mtrl-segmented-button__', '')))).toEqual([
+    ['content', 'checkmark', 'text'],
+    ['content', 'icon', 'text'],
+    ['content', 'icon'],
+  ]);
+});
+
+test('the ripple mounts on each segment unless ripple is false, and leaves on destroy', () => {
+  const rippled = make({ ripple: true });
+  expect(rippled.segments.every(segment => segment.element.querySelector(':scope > .mtrl-ripple'))).toBe(true);
+  const plain = make({ ripple: false });
+  expect(plain.segments.some(segment => segment.element.querySelector('.mtrl-ripple'))).toBe(false);
+  const element = rippled.segments[0].element;
+  rippled.destroy(); groups.splice(groups.indexOf(rippled), 1);
+  expect(element.querySelector('.mtrl-ripple')).toBeNull();
 });
 
 test('off removes a change subscription', () => {
@@ -255,7 +277,7 @@ test('destroy releases segment click listeners and emitter subscriptions', () =>
   group.select('month'); expect(events).toHaveLength(0);
   expect(group.element.querySelector('.mtrl-segmented-button__checkmark')).toBeNull();
   // Nothing of it is left in the document
-  expect(document.body.querySelector('.mtrl-segmented-button, .mtrl-button, .mtrl-segmented-button__checkmark')).toBeNull();
+  expect(document.body.querySelector('.mtrl-segmented-button, .mtrl-segmented-button__segment, .mtrl-segmented-button__checkmark, .mtrl-ripple')).toBeNull();
   expect(document.body.children).toHaveLength(0);
 });
 

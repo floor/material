@@ -4,13 +4,17 @@
 //
 //   - the entry defines its two tags and no other, and the default element
 //     registry does not carry it;
-//   - the declared segments upgrade to buttons in the shadow root, with the
+//   - the declared segments upgrade to buttons in the shadow root, under the
+//     public part names (segmented-button; button and segment on each segment;
+//     checkmark; text), with the
 //     element sheet applied (40px tall, a 1px outline, full outer and square inner corners);
 //   - the host's `value` attribute picks the selection over `selected`; the
 //     `value` property and `change` carry a string in single mode and an
 //     array in multi mode; a press changes the selection and the host's value;
 //   - `disabled` on the host disables every segment, and on a segment that
-//     segment only.
+//     segment only;
+//   - scripts/check-segmented-button-loadings.ts: the opt-in sheet beside the
+//     all-in-one sheet and beside base gives every matrix row the same value.
 //
 //   bun run scripts/check-segmented-button.ts
 import assert from "node:assert/strict";
@@ -27,8 +31,7 @@ const registry = await Bun.file(join(root, "dist/elements/index.js")).text();
 assert(!/segmented-button|defineSegmentedButton/.test(registry), "the default element registry does not carry the opt-in element");
 
 await Bun.write(join(dir, "client.ts"), `
-  import "material/elements/css/progress";
-  import "material/elements/css/button";
+  import "material/elements/css/ripple";
   import "material/elements/css/segmented-button";
   import { defineSegmentedButton } from "material/components/segmented-button/element";
   const before = new Set(["m-segmented-button", "m-segment", "m-button", "m-button-group"].filter((tag) => customElements.get(tag)));
@@ -100,6 +103,17 @@ try {
     assert.equal(box.outer, "20px", "full corners on the outer ends");
     assert.equal(box.inner, "0px", "square inner corners");
   });
+  await check("the public CSS part names", async () => {
+    // Each name a published page can address; a node may carry more.
+    const parts = await page.evaluate(() => [...document.getElementById("single")!.shadowRoot!.querySelectorAll("[part]")]
+      .map((node) => ({ tag: node.localName, names: node.getAttribute("part")!.split(" ") })));
+    const named = (name: string) => parts.filter((part) => part.names.includes(name));
+    assert.equal(named("segmented-button").length, 1, "the row");
+    assert.deepEqual(named("button").map((part) => part.tag), ["button", "button", "button"], "each segment is the button part");
+    assert.deepEqual(named("segment").map((part) => part.tag), ["button", "button", "button"], "each segment is the segment part");
+    assert.equal(named("text").length, 3, "each label is the text part");
+    assert(named("checkmark").length > 0, "the checkmark part");
+  });
   await check("the host's value picks the selection over selected", async () => {
     assert.deepEqual(await pressed("single"), ["true", "false", "false"]);
     assert.equal(await page.evaluate(() => (document.getElementById("single") as Probe).value), "day");
@@ -140,6 +154,14 @@ try {
   server.stop(true);
   await rm(dir, { recursive: true, force: true });
 }
+
+// The opt-in sheet beside each loading (the all-in-one sheet and base): every
+// matrix row reads the same. Its own script, run here so the entry keeps one
+// check of its own.
+const loadings = Bun.spawnSync(["bun", "run", join(root, "scripts/check-segmented-button-loadings.ts")], {
+  cwd: root, stdio: ["ignore", "inherit", "inherit"],
+});
+if (loadings.exitCode !== 0) failures.push("the opt-in sheet reads differently over the all-in-one sheet and over base");
 
 for (const failure of failures) console.error(failure);
 if (failures.length) process.exit(1);

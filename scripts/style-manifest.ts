@@ -78,10 +78,11 @@ export const componentStyles: Record<
   // the flow, and depends on no other sheet.
   scaffold: { source: "components/scaffold", dependencies: [], optIn: true, shadow: true },
   // Deprecated from the start: `material/styles/segmented-button` is the only
-  // sheet that carries it, so no default asset pays for it. Its segments are
-  // buttons, so it depends on the button sheet; its element is outside the
-  // registry and registers this sheet for its shadow root.
-  "segmented-button": { source: "components/segmented-button", dependencies: ["button"], optIn: true, shadow: true },
+  // sheet that carries it, so no default asset pays for it. It draws its
+  // segments itself and overrides no other component's classes, so it
+  // depends on no other sheet; its element is outside the registry and
+  // registers this sheet for its shadow root.
+  "segmented-button": { source: "components/segmented-button", dependencies: [], optIn: true, shadow: true },
 };
 
 // All shipped components have selective CSS entries.

@@ -124,8 +124,7 @@ for (const dir of ["ltr", "rtl"]) {
 assert.equal(cases.length, 18);
 
 await Bun.write(join(dir, "client.ts"), `
-  import "material/elements/css/progress";
-  import "material/elements/css/button";
+  import "material/elements/css/ripple";
   import "material/elements/css/segmented-button";
   import { defineSegmentedButton } from "material/components/segmented-button/element";
   window.upgrade = () => defineSegmentedButton();
