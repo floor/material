@@ -30,6 +30,43 @@ export interface Group {
   args?: string;
 }
 
+// Preserve the original group definitions and selector. Shards only change scheduling.
+const SHARDS: Readonly<Record<string, readonly string[]>> = {
+  "components-a": ["components-a"],
+  "container-07": ["menu-drifts", "search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
+  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
+  "container-03": ["components-b", "ssr-b", "datepicker-menu-buttons"],
+  "container-02": ["scaffold", "chip-hit-target", "shadow-host"],
+  "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
+  "container-04": ["select-opening-keys", "slider", "listbox"],
+  "container-01": ["forced-colors-edges", "form-control-state"],
+  "host-01": ["elements-a", "ssr-a", "button-profile"],
+  "host-02": ["elements-b", "styles", "divider-sheet-conformance"],
+  "conformance-matrix": ["conformance-matrix"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
+  "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple"],
+  "adapters": ["adapters"],
+  "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
+};
+
+export function browserShards(selected: readonly Group[]) {
+  const groups = new Map(selected.map(group => [group.group, group]));
+  const shards = Object.entries(SHARDS).flatMap(([group, members]) => {
+    const active: Group[] = [];
+    for (const member of members) {
+      const match = groups.get(member);
+      if (!match) continue;
+      active.push(match);
+      groups.delete(member);
+    }
+    if (!active.length) return [];
+    const browsers = [...new Set(active.flatMap(member => member.browsers.split(" ")))].sort().join(" ");
+    return [{ group, groups: active, browsers }];
+  });
+  if (groups.size) throw new Error(`Browser groups without a shard: ${[...groups.keys()].join(", ")}`);
+  return shards;
+}
+
 // A run takes as long as its slowest group, so a check that grows moves to a
 // group of its own rather than making one group longer. Every check is in
 // exactly one group. The `:floor` commands run a check again on the lowest
@@ -436,7 +473,7 @@ if (import.meta.main && process.argv[2] === "select") {
   console.log(result.reason);
   for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
-  const matrix = result.matrix.map((group) => ({ group: group.group, browsers: group.browsers, checks: group.checks.join(" "), args: group.args ?? "" }));
+  const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nforced=${result.forced}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
   }
