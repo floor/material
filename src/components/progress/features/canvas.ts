@@ -184,19 +184,25 @@ export const withCanvas =
       draw(animationTime);
     });
 
-    // Linear bitmap width in CSS pixels. The layout width is the container's,
-    // unknown until layout and on a server, so the bitmap stays fixed and
-    // drawing scales it onto the border box. Same attributes either side.
+    // Linear bitmap width in CSS pixels before the box is measured. The layout
+    // width is the container's, unknown until layout and on a server, so the
+    // first paint stays fixed — the same attributes either side — and measure()
+    // replaces it with the box's own width once one is known. A bitmap much
+    // wider than its box is shrunk by the compositor, which iOS samples without
+    // mipmaps and shows as blocky edges.
     const LINEAR_BITMAP = 2048;
     const ratioOf = (): number => view?.devicePixelRatio || 1;
     const boxHeight = (): number =>
       isCircular ? currentSize : getLinearHeight(strokeWidth(), isWavy(), fullAmplitude());
 
-    /** Token box, with no layout read: a server canvas has no context to size it. */
-    const paintBox = (): void => {
+    /**
+     * Token box, with no layout read: a server canvas has no context to size
+     * it. A measured width makes a linear bitmap the box's own pixels.
+     */
+    const paintBox = (width = 0): void => {
       const ratio = ratioOf();
       const height = boxHeight();
-      const bitmapW = Math.round((isCircular ? currentSize : LINEAR_BITMAP) * ratio);
+      const bitmapW = Math.round((isCircular ? currentSize : width > 0 ? width : LINEAR_BITMAP) * ratio);
       const bitmapH = Math.round(height * ratio);
       canvas.style.width = isCircular ? `${currentSize}px` : "100%";
       canvas.style.height = `${height}px`;
@@ -208,12 +214,12 @@ export const withCanvas =
     /** Points the drawing at the element's box and the device's pixel ratio */
     const measure = (): void => {
       if (!waveTokensRead) refreshWaveTokens();
-      paintBox();
-      if (!context) return;
       const height = boxHeight();
       const width = isCircular
         ? currentSize
         : Math.max(component.element.getBoundingClientRect?.().width || component.element.offsetWidth || 0, 0);
+      paintBox(isCircular ? 0 : width);
+      if (!context) return;
       context.width = width;
       context.height = height;
       if (width <= 0 || height <= 0) return;

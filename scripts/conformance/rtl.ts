@@ -1,5 +1,6 @@
 // scripts/conformance/rtl.ts
 import { mkdir } from "node:fs/promises";
+import { readMatrix } from "./matrix-store";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { engines, readFixture, readProbe } from "./matrix";
@@ -73,7 +74,7 @@ async function checkRtl(): Promise<number> {
   const root = resolve(import.meta.dir, "../..");
   const analysis = join(root, "analysis");
   const artifact = "analysis/conformance-rtl.json";
-  const matrix = await Bun.file(join(root, "conformance/matrix.json")).json() as Matrix;
+  const matrix = await readMatrix<Matrix["components"][number]["properties"][number]>(root);
   const materials = new Map(matrix.components.flatMap(component =>
     component.properties.map(row => [row.id, row.material] as const),
   ));

@@ -122,12 +122,13 @@ try {
       cssHeight: window.progress.canvas.style.height,
     }));
 
-  // The linear wave: a 10 CSS px tall canvas, a 2048-wide bitmap at DPR 1.
+  // The linear wave: a 10 CSS px tall canvas in a 360 px host, and a bitmap as
+  // wide as the host at the ratio — not a fixed 2048.
   const linear1 = await create({ variant: "linear", shape: "wavy", indeterminate: true });
   assert.deepEqual(
     { ratio: linear1.ratio, width: linear1.width, height: linear1.height },
-    { ratio: 1, width: 2048, height: 10 },
-    `the linear canvas starts at DPR 1 size: ${JSON.stringify(linear1)}`,
+    { ratio: 1, width: 360, height: 10 },
+    `the linear canvas matches the host at DPR 1: ${JSON.stringify(linear1)}`,
   );
   await setDpr(2);
   // The width observer debounces by 100 ms; the ratio change has to land the same way.
@@ -135,8 +136,8 @@ try {
   const linear2 = await read();
   assert.deepEqual(
     { ratio: linear2.ratio, width: linear2.width, height: linear2.height },
-    { ratio: 2, width: 4096, height: 20 },
-    `the linear canvas keeps its DPR 1 backing store after the DPR change: ${JSON.stringify(linear2)}`,
+    { ratio: 2, width: 720, height: 20 },
+    `the linear canvas follows the ratio after the DPR change: ${JSON.stringify(linear2)}`,
   );
 
   // The circular wave shares the same canvas path: 48 CSS px, both ways.
