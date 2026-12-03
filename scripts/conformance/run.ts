@@ -29,7 +29,10 @@ See scripts/conformance/README.md for setup and component-specific probes.`);
     const { verifyMatrixCutover } = await import("./matrix-migrate");
     await verifyMatrixCutover(root, args[1]);
   } else if (args.length === 1 && args[0] === "--export") {
+    const { checkMatrixProvenance, provenanceFailure } = await import("../check-matrix-provenance");
     const { matrixJson, readMatrix } = await import("./matrix-store");
+    const provenance = await checkMatrixProvenance(root);
+    if (provenance.ok === false) throw new Error(provenanceFailure(provenance.reason));
     await Bun.write(Bun.stdout, matrixJson(await readMatrix(root)));
   } else {
     const selections = args.filter(arg => arg.startsWith("--components="));

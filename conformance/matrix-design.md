@@ -2,7 +2,7 @@
 
 [The index](matrix/index.json) lists component IDs in publication order and holds the publication metadata. Each component file contains its ordered rows and two SHA-256 digests. The index changes for a new component, a removal or a publication metadata update. A measurement update for an existing component changes its own file.
 
-`bun run conformance --matrix --export` composes the indexed records into the published schema 1 JSON. It computes the whole-source hash and the aggregate measurement digest from the checkout and the ordered records. The browser comparison artifact includes this JSON as `conformance-matrix.json` and the derived token coverage as `conformance-coverage.json`. Release tags carry the inputs for both reports.
+`bun run conformance --matrix --export` checks provenance and composes the indexed records into the published schema 1 JSON. It computes the whole-source hash and the aggregate measurement digest from the checkout and the ordered records. The browser comparison artifact includes this JSON as `conformance-matrix.json` and the derived token coverage as `conformance-coverage.json`. Release tags carry the inputs for both reports.
 
 ## What each record proves
 
