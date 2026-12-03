@@ -13,10 +13,10 @@ The carousel moves its slides itself, and native scrolling is removed. Only the 
 - Find in page and printing reach the placed slides alone.
 - The scroller has no scroll position. It fires no `scroll` or `scrollend` events, and CSS scroll snapping is gone.
 - `slides.getElements()` returns the placed slides.
-- The slides are placed on the first frame after the carousel is in the page and has a size. Code that reads them right after adding the carousel reads them a frame later.
+- The slides are placed on the first sized layout after the carousel is in the page. The first animation frame can still find none, so read them after that layout.
 - Listen to the `change` event for where the carousel is.
-- Adding or removing a slide before the current one no longer changes the slide on screen. The current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current.
-- `engine="native"` gives the same carousel as any other value. The `engine` option and attribute are accepted and ignored, without warnings. `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+- Adding or removing a slide before the current one no longer changes the slide on screen. The current slide stays current wherever it moves. If the current slide is removed, the slide that takes its place becomes current; removing the last slide selects its predecessor.
+- `engine="native"` gives the same carousel as any other value. The `engine` option and attribute are accepted and ignored, without warnings. The next.8 opt-in registered the factory as `registerCarouselEngine("windowed", windowedEngine)` and selected it with `engine: "windowed"`; both are deprecated and change nothing.
 
 ### Tooltip
 
@@ -30,15 +30,21 @@ The segmented button is back as an opt-in entry, deprecated from the start.
 
 Import the factory from `material/components/segmented-button`, and its styles from `material/styles/segmented-button`. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
 
+The element's shadow root imports `material/elements/css/segmented-button` and the shadow base `material/elements/css/ripple`. In a server render, import `material/components/segmented-button/server` once: the default framework renderer throws for the tag without it.
+
 Nothing joins the root export, the default stylesheets or the element registry, so a page that does not import it pays nothing. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client.
 
-The options `mode` and `segments` stay. `density` and `checkmarkIcon` stay too. The `change` event stays as well. Every export is deprecated toward the connected button group, `createButtonGroup({ kind: 'connected' })` or `<m-button-group kind="connected">`, and it logs no warning.
+The options `mode` and `segments` stay. The `density` option stays too. Each segment takes its own `checkmarkIcon`. The `change` event stays as well. Every export is deprecated toward the connected button group, `createButtonGroup({ kind: 'connected' })` or `<m-button-group kind="connected">`, and it logs no warning.
 
 Material 3 Expressive no longer recommends segmented buttons. Prefer the connected button group for new code, as the table in section 4 maps it; keep a segmented button only while an app still depends on it.
 
 ### 3.16 appearance
 
-For the 3.16 appearance, import `material/compat/3.16.css` and `material/compat/3.16`, then set `data-material-compat="3.16"` on the page or section.
+Load `material/compat/3.16.css` after the component styles, then import `material/compat/3.16`. Set `data-material-compat="3.16"` on the page or a section.
+
+For custom elements, import `material/compat/3.16-elements` before defining elements or rendering their shadow roots on the server.
+
+It restores only the 3.16 visuals it covers: app bars, clickable cards, drawer labels, segmented lists, select popups, snackbars, split buttons, tabs, the time picker dial and tooltips. Explicit component settings still win.
 
 ## FAB placement in 3.3.0
 
