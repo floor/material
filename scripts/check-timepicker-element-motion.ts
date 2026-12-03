@@ -115,31 +115,46 @@ async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12"
   assert(box);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const probe = await face.evaluateHandle((element, property) => {
-    const reading: { sample?: DialReading } = {};
+    const reading: { sample?: DialReading; pending?: Promise<DialReading> } = {};
     const css = () => parseFloat(getComputedStyle(element).getPropertyValue(property));
     const start = css();
 
-    // The dial has already installed its handler. Flush the new transition and
-    // pause it in the same event dispatch, before a frame or pointer release.
+    // The dial has already installed its handler. The transition starts on the
+    // next style recalc, which a loaded engine can run after this dispatch, so
+    // poll for it (bounded) before pausing and sampling rather than sampling a
+    // transition that has not started.
     element.addEventListener("pointerdown", () => {
       const immediate = css();
-      const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
-      const motion = element.getAnimations().find(animation =>
-        animation instanceof CSSTransition && animation.transitionProperty === property);
-      const duration = motion?.effect?.getTiming().duration;
-      motion?.pause();
-      const times = [0, 50, 100, 150, 200, 250, 300, 375];
-      const values = times.map(time => {
-        if (motion) motion.currentTime = time;
-        return css();
-      });
-      reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+      let settle!: (value: DialReading) => void;
+      reading.pending = new Promise<DialReading>(resolve => { settle = resolve; });
+      const begin = performance.now();
+      const take = () => {
+        const motion = element.getAnimations().find(animation =>
+          animation instanceof CSSTransition && animation.transitionProperty === property);
+        if (!motion && performance.now() - begin < 500) {
+          requestAnimationFrame(take);
+          return;
+        }
+        // The dial applies the new target in or after this dispatch, so read it
+        // with the transition, not at the pointerdown.
+        const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
+        const duration = motion?.effect?.getTiming().duration;
+        motion?.pause();
+        const times = [0, 50, 100, 150, 200, 250, 300, 375];
+        const values = times.map(time => {
+          if (motion) motion.currentTime = time;
+          return css();
+        });
+        reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+        settle(reading.sample);
+      };
+      take();
     }, { once: true });
     return reading;
   }, property);
   try {
     await page.mouse.down();
-    const result = await probe.evaluate(reading => reading.sample);
+    const result = await probe.evaluate(reading => reading.pending ?? reading.sample);
     assert(result, "Pointer did not reach the dial");
     return result;
   } finally {
