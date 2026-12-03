@@ -47,6 +47,10 @@ const CLICK_REST = 160;
 const OMEGA = 0.02;
 /** How far a throw goes: the time it would take at the hand's speed, in ms. */
 const THROW = 150;
+/** A coalesced burst can have timestamps much closer than a mouse sample. */
+const MIN_THROW_SPAN = 4;
+/** Bound the hand speed in px/ms before converting to rows/ms. */
+const MAX_THROW_SPEED = 8;
 /** How closely a fast trackpad is followed, in ms. */
 const FOLLOW = 40;
 
@@ -400,24 +404,28 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       let hand = 0;
       if (event.type === "pointerup") {
         const { timeStamp, clientY } = event;
-        trail.push([timeStamp, clientY]);
+        // An up at the last move's position ends the gesture without slowing
+        // down that move. A moved up adds its own position and time.
+        if (trail[trail.length - 1][1] !== clientY) trail.push([timeStamp, clientY]);
+        const [lastTime, lastY] = trail[trail.length - 1];
         const recent = trail.filter(([when]) => timeStamp - when <= 100);
         let start: (typeof trail)[number] | undefined = recent[0];
-        // A single delivered move and its matching release contain no distance.
-        // Look back a little further for a move with a distinct time and position.
-        if (recent.length < 2 || start[0] >= timeStamp || (recent.length === 2 && start[1] === clientY)) {
+        // Look farther back when a move arrived alone or timestamps tied.
+        if (recent.length < 2 || start[0] >= lastTime) {
           start = undefined;
           for (let i = trail.length - 2; i >= 0; i--) {
             const sample = trail[i];
-            const elapsed = timeStamp - sample[0];
-            if (elapsed > 150) break;
-            if (elapsed > 0 && sample[1] !== clientY) {
+            if (timeStamp - sample[0] > 150) break;
+            if (sample[0] < lastTime && sample[1] !== lastY) {
               start = sample;
               break;
             }
           }
         }
-        if (start) hand = (start[1] - clientY) / (timeStamp - start[0]) / size;
+        if (start) {
+          const velocity = (start[1] - lastY) / Math.max(MIN_THROW_SPAN, lastTime - start[0]);
+          hand = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, velocity)) / size;
+        }
       }
       const target = nearest(Math.round(at + hand * THROW));
       // The decay whose first speed is the hand's. Too short or too long a one

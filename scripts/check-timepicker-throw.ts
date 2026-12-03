@@ -13,9 +13,9 @@ import { createTimePicker } from "/dist/components/timepicker/index.js";
 import { defineTimepicker } from "/dist/elements/timepicker.js";
 defineTimepicker();
 const host = document.querySelector("#picker");
-window.mount = (api) => {
+window.mount = (api, format = "12h") => {
   if (api === "factory") {
-    const picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
+    const picker = createTimePicker({ type: "scroll", inline: true, format, value: format === "24h" ? "19:07" : "07:46" });
     host.replaceChildren(picker.element);
   } else {
     host.innerHTML = '<m-timepicker type="scroll" inline value="07:46"></m-timepicker>';
@@ -29,6 +29,14 @@ const server = Bun.serve({
     const path = new URL(request.url).pathname;
     if (path === "/") return new Response(html, { headers: { "content-type": "text/html" } });
     if (path.startsWith("/dist/")) {
+      if (path === "/dist/components/timepicker/scroll.js") {
+        const source = await Bun.file(root + path).text();
+        const release = "const target = nearest(Math.round(at + hand * THROW));";
+        assert.equal(source.split(release).length, 2, "locate the built release calculation");
+        return new Response(source.replace(release, release + "\nwindow.throwRelease = { at, target, speed: hand * size * 1000 };"), {
+          headers: { "content-type": "text/javascript" },
+        });
+      }
       for (const name of [path, `${path}.js`, `${path}/index.js`]) {
         const file = Bun.file(root + name);
         if (await file.exists()) return new Response(file);
@@ -41,10 +49,15 @@ const server = Bun.serve({
 type API = "factory" | "element";
 type Sample = [time: number, y: number];
 type EventSample = [type: string, time: number, y: number, coalesced?: Sample[]];
+type Release = { at: number; target: number; speed: number };
+type ReplayRow = [engine: string, label: string, shouldThrow: boolean, samples: EventSample[]];
+const archived: ReplayRow[] = await Bun.file(resolve(root, "scripts/fixtures/timepicker-throw-replay.json")).json();
 type Trace = Array<{ type: string; timestamp: number; captured: boolean; y: number; coalesced: number }>;
 
 interface Fixture {
-  mount: (api: API) => void;
+  mount: (api: API, format?: "12h" | "24h") => void;
+  dispatch: (samples: EventSample[]) => number;
+  throwRelease?: Release;
   position: () => number;
   frames: (start: number) => Promise<number>;
   trace: Trace;
@@ -55,8 +68,8 @@ const field = ".mtrl-time-picker__hours";
 const motion = (page: Page, at: number) =>
   page.evaluate(at => (window as unknown as Fixture).frames(at), at);
 
-const mount = async (page: Page, api: API) => {
-  await page.evaluate(api => (window as unknown as Fixture).mount(api), api);
+const mount = async (page: Page, api: API, format?: "24h") => {
+  await page.evaluate(({ api, format }) => (window as unknown as Fixture).mount(api, format), { api, format });
   await page.locator(field).evaluate(hours => {
     const w = window as unknown as Fixture;
     const list = w.list = hours.querySelector<HTMLElement>(".mtrl-time-picker__scroll-list")!;
@@ -91,26 +104,40 @@ const mount = async (page: Page, api: API) => {
   return (await page.locator(field).boundingBox())!;
 };
 
-const replay = (page: Page, samples: EventSample[]) => page.evaluate(async samples => {
+const setupReplay = (page: Page) => page.evaluate(() => {
   const w = window as unknown as Fixture;
-  const event = (type: string, time: number, clientY: number) => {
-    const pointer = new PointerEvent(type, {
-      bubbles: true, cancelable: true, pointerId: 7, isPrimary: true,
-      pointerType: "mouse", button: 0, buttons: type === "pointerup" ? 0 : 1, clientY,
-    });
-    Object.defineProperty(pointer, "timeStamp", { value: time });
-    return pointer;
+  w.dispatch = samples => {
+    const event = (type: string, time: number, clientY: number) => {
+      const pointer = new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 7, isPrimary: true,
+        pointerType: "mouse", button: 0, buttons: type === "pointerup" ? 0 : 1, clientY,
+      });
+      Object.defineProperty(pointer, "timeStamp", { value: time });
+      return pointer;
+    };
+    let atRelease = 0;
+    for (const [type, time, y, coalesced] of samples) {
+      if (type === "pointerup") atRelease = w.position();
+      const pointer = event(type, time, y);
+      if (coalesced) Object.defineProperty(pointer, "getCoalescedEvents", { value: () =>
+        coalesced.map(([when, position]) => event("pointermove", when, position)),
+      });
+      w.list.dispatchEvent(pointer);
+    }
+    return atRelease;
   };
-  let atRelease = 0;
-  for (const [type, time, y, coalesced] of samples) {
-    if (type === "pointerup") atRelease = w.position();
-    const pointer = event(type, time, y);
-    if (coalesced) Object.defineProperty(pointer, "getCoalescedEvents", { value: () =>
-      coalesced.map(([when, position]) => event("pointermove", when, position)),
-    });
-    w.list.dispatchEvent(pointer);
-  }
-  return w.frames(atRelease);
+});
+const replay = (page: Page, samples: EventSample[]) => page.evaluate(samples => {
+  const w = window as unknown as Fixture;
+  return w.frames(w.dispatch(samples));
+}, samples);
+const replayArchived = (page: Page, samples: EventSample[]) => page.evaluate(samples => {
+  const w = window as unknown as Fixture;
+  // The instrumented release listener sets this during dispatch.
+  const readRelease = () => w.throwRelease;
+  w.throwRelease = undefined;
+  w.dispatch(samples);
+  return readRelease();
 }, samples);
 
 const pauseAndFlick = async (page: Page, box: Awaited<ReturnType<typeof mount>>) => {
@@ -197,6 +224,25 @@ try {
       const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
       await page.goto(`http://localhost:${server.port}/`);
       await page.waitForFunction(() => typeof (window as unknown as Fixture).mount === "function");
+      await setupReplay(page);
+      // Captured browser events from the original stalled and near-edge replays.
+      // Use the original 24-hour fixture and measure the release calculation
+      // itself, so a full revolution cannot be mistaken for a short settle.
+      for (const [source, label, shouldThrow, samples] of archived) {
+        if (source !== engine) continue;
+        try {
+          await mount(page, "factory", "24h");
+          const release = await replayArchived(page, samples);
+          assert.ok(release, "the release reached the scroll field");
+          assert.ok(Math.abs(release.speed) <= 8000.000001, `speed ${release.speed.toFixed(0)} px/s exceeds the cap`);
+          assert.equal(release.target !== Math.round(release.at), shouldThrow,
+            `speed ${release.speed.toFixed(0)} px/s, projected travel ${(release.target - release.at).toFixed(2)} rows`);
+          passed++;
+          console.log(`${engine} archived ${label}: ${release.speed.toFixed(0)} px/s`);
+        } catch (error) {
+          failures.push(`${engine} archived ${label}: ${(error as Error).message}`);
+        }
+      }
       for (const api of ["factory", "element"] as const) {
         const check = async (name: string, run: () => Promise<number>, shouldGlide = true) => {
           try {

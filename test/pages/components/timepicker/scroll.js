@@ -40,16 +40,20 @@ const diagnoseThrow = (list, write) => {
         if (last[0] !== event[0] || last[1] !== event[1]) trail.push(event);
       }
       const release = sample(ev);
-      trail.push(release);
+      if (trail.at(-1)[1] !== release[1]) trail.push(release);
+      const last = trail.at(-1);
       const recent = trail.filter(point => elapsed(point) <= 100);
       let start = recent[0];
-      if (recent.length < 2 || start[0] >= release[0] || (recent.length === 2 && start[1] === release[1])) {
+      if (recent.length < 2 || start[0] >= last[0]) {
         start = trail.slice(0, -1).reverse().find(point =>
-          elapsed(point) > 0 && elapsed(point) <= 150 && point[1] !== release[1],
+          point[0] < last[0] && elapsed(point) <= 150 && point[1] !== last[1],
         );
       }
-      const speed = (first, last) => ev.type === "pointerup" && first && last[0] > first[0]
-        ? Math.round((first[1] - last[1]) * 1000 / (last[0] - first[0])) : 0;
+      const speed = (first, last, minSpan = 0, cap = Infinity) => {
+        if (ev.type !== "pointerup" || !first || last[0] <= first[0]) return 0;
+        const velocity = (first[1] - last[1]) * 1000 / Math.max(minSpan, last[0] - first[0]);
+        return Math.round(Math.max(-cap, Math.min(cap, velocity)));
+      };
       const target = ev.target instanceof Element ? ev.target.localName + "." + [...ev.target.classList].join(".") : String(ev.target);
       const age = (point) => `${Math.round(elapsed(point))} ms ago at y=${Math.round(point[1])}`;
       const samples = recentMoves.flatMap(({ coalesced }) => coalesced);
@@ -57,7 +61,7 @@ const diagnoseThrow = (list, write) => {
         `${ev.type} → ${target} · capture: ${list.hasPointerCapture(ev.pointerId) ? "held" : "none"}`,
         `Moves in the last 100 ms: ${recentMoves.length} · ${recentMoves.map(({ event }) => age(event)).join(", ") || "none"}`,
         `Coalesced samples in those moves: ${samples.length} · ${samples.map(age).join(", ") || "none"}`,
-        `Estimated hand speed: ${speed(start, release)} px/s · previous estimate: ${speed(old[0], old.at(-1))} px/s`,
+        `Estimated hand speed: ${speed(start, last, 4, 8000)} px/s · previous estimate: ${speed(old[0], old.at(-1))} px/s`,
       ].join("\n"));
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
