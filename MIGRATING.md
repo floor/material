@@ -6,11 +6,27 @@ Changes below took effect in **3.0.0**, unless another version is stated. Canoni
 
 ## Upgrading to 3.17.0
 
+### Carousel
+
+The carousel moves its slides itself, and native scrolling is removed.
+
+- `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is.
+- Slides are placed on the first frame after the carousel is in the page and has a size, so code that reads the slides or their images right after adding the carousel reads them a frame later.
+- Adding or removing slides before the current one no longer changes the slide on screen: the current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current.
+- Find in page and printing reach the slides in the page alone.
+- Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+
 ### Tooltip
 
 Tooltips follow Material 3 with a 4 dp gap and no caret by default. Apps that relied on the 3.16 default lose the caret without a warning.
 
 Set `caret: true` in the factory options or add the `caret` attribute to `<m-tooltip>` to keep the 16 × 8 dp caret and 8 dp surface gap.
+
+### Segmented button
+
+`createSegmentedButton`, `createSegment` and their types are back as an opt-in entry, at `material/components/segmented-button`. Import its styles from `material/styles/segmented-button`. `<m-segmented-button>`, with `<m-segment>` children, is registered by `defineSegmentedButton` from `material/components/segmented-button/element`; the framework components are at `material/react/segmented-button` and its Vue, Solid and Svelte counterparts. Neither the root export nor the default stylesheets include it. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client. They keep the mtrl 0.10 options: `mode`, `segments`, `density`, `checkmarkIcon` and the `change` event. They are deprecated from the start and log no warning: Material 3 Expressive no longer recommends segmented buttons.
+
+Prefer the connected button group for new code, as the table in section 4 maps it. Keep a segmented button only while an app still depends on it.
 
 ### 3.16 appearance
 
@@ -151,7 +167,7 @@ These removals took effect in **3.0.0**, except the legacy navigation factories,
 | Removed name | Replacement or action |
 | --- | --- |
 | Icon-button event `toggle` | Factory: `button.on('change', ({ selected, value }) => …)`. On `<m-icon-button>`, listen for DOM `change` and read `event.detail`. Old listeners never fire. |
-| `createSegmentedButton`, `createSegment`; segmented-button component/style imports | `createButtonGroup({ kind: 'connected' })`. Map `mode` → `selection`, `segments` → `buttons`, `checkmarkIcon` → `selectedIcon`; selection can be `single`, `multi`, or `none`. |
+| `createSegmentedButton`, `createSegment`; segmented-button component/style imports | `createButtonGroup({ kind: 'connected' })`. Map `mode` → `selection`, `segments` → `buttons`, `checkmarkIcon` → `selectedIcon`; selection can be `single`, `multi`, or `none`. Back in **3.17.0**, deprecated: see [Segmented button](#segmented-button). |
 | Retired theme imports | Use the theme replacements in section 1. |
 | FAB / extended FAB `variant: 'surface'`, `FAB_VARIANTS.SURFACE`, `EXTENDED_FAB_VARIANTS.SURFACE` | Choose a current container or tone variant, such as `'primary-container'` or `'primary'`; the constants have matching keys. A leftover surface variant falls back to default styling. |
 | FAB `size: 'small'`, `FAB_SIZES.SMALL`, `FAB_CLASSES.SMALL`, `FAB_ICON_SIZES.SMALL` | Use `default`, `medium`, or `large`; `FAB_SIZES` and `FAB_ICON_SIZES` have `DEFAULT`, `MEDIUM`, `LARGE`. For size classes, use `FAB_CLASSES.MEDIUM` or `.LARGE`; default needs no size modifier. A leftover small FAB renders at the default 56px. **Extended FAB still supports `small`.** |

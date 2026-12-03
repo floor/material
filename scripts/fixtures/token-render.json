@@ -760,14 +760,7 @@
    true
   ],
   [
-   "9:div.mtrl-carousel__snap",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
-   true
-  ],
-  [
-   "10:div.mtrl-carousel__snap",
+   "9:div",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,

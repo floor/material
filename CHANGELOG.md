@@ -17,6 +17,30 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0-next.10] - 2026-12-03
+
+### Added
+
+- **Progress.** Hide the linear determinate stop indicator with the `hide-stop-indicator` attribute on `<m-progress>`. Toggle it at runtime through the element's `showStopIndicator` property or the factory's `setStopIndicator` method.
+- **Progress.** The wavy indicator's height follows the value: the wave appears progressively over the first tenth of the range and disappears progressively over the last tenth, instead of popping in at 10% after a fade. Two custom properties, `--mtrl-progress-wave-ramp-start` and `--mtrl-progress-wave-ramp-end` (fractions of the value, default 0.1 and 0.9), move the ramps.
+- **Segmented button, opt-in and deprecated from the start.** `createSegmentedButton` and `createSegment` return as an opt-in entry, at `material/components/segmented-button` with `material/styles/segmented-button`. `<m-segmented-button>` and its `<m-segment>` children are at `material/components/segmented-button/element`, with the React, Vue, Svelte and Solid components at their own `segmented-button` subpaths. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client. Nothing joins the root export, the default stylesheets or the element registry, so a page that does not import it pays nothing. A row of two to five segments selects one or several values, with an icon, a label or both, and a checkmark on the selected segments. It is 40 dp tall with a 1 dp outline, full corners at the outer ends, 12 dp side padding and a 48 dp target, and each density step takes 4 dp from the height. Material 3 Expressive no longer recommends segmented buttons, so every export is deprecated and points to the connected button group, `createButtonGroup({ kind: 'connected' })` or `<m-button-group kind="connected">`. It logs no warning.
+
+### Changed
+
+- **Button factory.** Share text and class updates across the public API, write the initial accessible label and disabled state once, and preserve the original error when construction fails.
+- **Carousel.** `createCarousel` and `<m-carousel>` move their slides themselves, as the windowed engine of 3.17.0-next.8 did, and native scrolling is removed. Only the slides near the position are in the page, and a slide's accessible name says its place and the total ("Alpha, 3 of 40"). Find in page and printing reach those slides alone, so a page that needs every slide gives its own list. The scroller has no scroll position, no `scroll` or `scrollend` events and no CSS scroll snapping. `loop` and `wheel` work on every carousel. Migration: `slides.getElements()` returns the slides in the page, and the scroller has no scroll position and fires no scroll events: listen to `change` for where the carousel is. Slides are placed on the first frame after the carousel is in the page and has a size, so code that reads the slides or their images right after adding the carousel reads them a frame later. Adding or removing slides before the current one no longer changes the slide on screen: the current slide stays current wherever it moves, and if it is removed, the slide that takes its place becomes current. Find in page and printing reach the slides in the page alone. Native scrolling is gone, so `engine="native"` gives the same carousel as any other value; the `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` are deprecated and change nothing.
+- **Switch supporting text.** The enumerable, configurable `supportingTextElement` getter is now a writable data property. Switch methods keep it current, with the same key order and helper identity.
+
+### Fixed
+
+- **Button ripple.** Remove its document release listeners once when the wave is released, including when the button is destroyed before the wave fades.
+- **Carousel.** A tap by a finger or a pen that stops a moving strip leaves it on the nearest slide, with one change at most, or where it stopped with `snap: false`. It no longer goes on to the tapped slide. When a strip that a press of any pointer has stopped comes to rest, a focused slide it has left out of view gives the focus to the slide it rests on, and a screen reader hears that slide's name once; otherwise the focus stays on the slide that was pressed, and the slide the strip rests on is announced. A tap on a strip at rest selects its slide as before, and the focus of someone who did not stop the strip is never moved.
+- **Progress.** Linear indicators size their bitmap to the laid-out width at the device pixel ratio, so a bar is no longer shrunk from a fixed 2048 px bitmap and looks blocky on iOS.
+- **Radio buttons.** Pressing an unselected radio now paints an OnSurface state layer at 10% opacity in light and dark themes. It previously painted Primary at the same opacity.
+- **Search.** Holding a suggestion now paints the OnSurface pressed layer at 10% opacity.
+- **Select.** Pressing an unselected option in a vibrant popup now uses the OnTertiaryContainer state layer colour at 10% opacity.
+- **Toolbar.** A selected tonal button in a vibrant floating toolbar uses OnSurface text on a SurfaceContainer fill.
+
 ## [3.17.0-next.9] - 2026-12-03
 
 ### Added
@@ -7906,7 +7930,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.9...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.10...HEAD
+[3.17.0-next.10]: https://github.com/floor/material/compare/v3.17.0-next.9...v3.17.0-next.10
 [3.17.0-next.9]: https://github.com/floor/material/compare/v3.17.0-next.8...v3.17.0-next.9
 [3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8
 [3.17.0-next.7]: https://github.com/floor/material/compare/v3.17.0-next.6...v3.17.0-next.7

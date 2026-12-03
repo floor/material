@@ -37,7 +37,8 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 
 const root = ".mtrl-carousel";
 const item = root+"__item";
-const slide = (i: number) => `${item}[aria-label='Slide ${i}']`;
+// By place: a slide's name says the place and the total too ("Slide 1, 1 of 6").
+const slide = (i: number) => `${item}[data-index='${i - 1}']`;
 const parts = [
   // No slide is disabled: the component has no such item. The probe records the marker as absent.
   part("disabled", `${slide(1)}[aria-disabled="true"]`),
