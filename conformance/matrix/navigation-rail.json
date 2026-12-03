@@ -113,27 +113,27 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "64dp",
+          "value": "56dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail item - Common · Nav rail item container height",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
+          "read": "2026-12-03"
         },
         "compose": {
-          "value": "64.0dp",
-          "file": "NavigationRailBaselineItemTokens.kt",
-          "symbol": "ContainerHeight",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L36"
+          "value": "56dp",
+          "file": "NavigationRail.kt",
+          "symbol": "NavigationRailItemHeight",
+          "line": 765,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/NavigationRail.kt#L765-L767"
         },
         "material": {
-          "value": "64px",
+          "value": "56px",
           "engines": null
         },
         "status": {
           "spec": "match",
           "compose": "match"
         },
-        "note": "",
+        "note": "The expanded rail's item floor is the vertical item's active indicator width, 56 dp, applied as the accessibility minimum (NavigationRail.kt:230). The 64 dp baseline container height belongs to the collapsed top-icon item.",
         "issue": null
       },
       {
@@ -201,7 +201,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6c710af2ef1c9879a1bd8e6cb6152c13170264efc5f5868294c9e75f64c8a0f7",
-    "measurementHash": "a23898bf318d037d359385df29897cf0de3e9908346206f7b9f873c62579c0b0"
+    "inputHash": "3c25ff9a566fcc8c88c85e53ffbac56b28e15ebf5b813fb1160e2ad3f78b11f5",
+    "measurementHash": "939da72da8a5c1e5f5bd99938324e83cdfd04cb4b68be32016b9f19e444bf917"
   }
 }
