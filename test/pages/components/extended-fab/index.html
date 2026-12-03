@@ -10,6 +10,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createExtendedFab } from "../../../../dist/components/extended-fab/index.js";
+import { createFab } from "../../../../dist/components/fab/index.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
 await initPage({ name: "extended-fab" });
 const main = document.getElementById("tp-main");
@@ -47,6 +48,30 @@ scenario(variants, {
     }
   },
   measure: () => spacing.map(({ dir, size, element }) => `${dir} ${size}: ${getComputedStyle(element).columnGap}`).join(" · "),
+});
+
+const largeIcons = [];
+scenario(variants, {
+  title: "Large FAB icon sizes",
+  lookFor: "Compare a large FAB with a large extended FAB and a caller-sized icon.",
+  expected: "Both default icons are 36 × 36 px. The caller-sized icon is 20 × 22 px.",
+  mount(body) {
+    const config = { size: "large", placement: "none", icon, ariaLabel: "Create" };
+    const fab = createFab(config);
+    const extended = createExtendedFab({ ...config, text: "Create" });
+    const callerSized = createFab({ ...config, ariaLabel: "Create with a custom icon size" });
+    const customIcon = callerSized.element.querySelector("svg");
+    customIcon.style.width = "20px";
+    customIcon.style.height = "22px";
+    for (const { element } of [fab, extended, callerSized]) {
+      largeIcons.push(element.querySelector("svg"));
+      body.append(element);
+    }
+  },
+  measure: () => largeIcons.map((svg) => {
+    const style = getComputedStyle(svg);
+    return `${style.width} × ${style.height}`;
+  }).join(" · "),
 });
 
 scenario(variants, {

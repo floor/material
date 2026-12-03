@@ -13,7 +13,7 @@ const value = (selector: string, property: string) =>
     .filter(([, name]) => name === property).map(([, , result]) => result.trim()).pop();
 beforeAll(() => { css = compileString("@use 'components/fab';", { loadPaths: ['src/styles'] }).css.replace(/\/\*[\s\S]*?\*\//g, ''); });
 for (const [size, container, icon, radius] of [
-  ['default', 56, 24, 16], ['medium', 80, 28, 20], ['large', 96, 32, 28],
+  ['default', 56, 24, 16], ['medium', 80, 28, 20], ['large', 96, 36, 28],
 ] as const) {
   test(`${size} FAB dimensions, icon, corner and constants`, () => {
     const root = size === 'default' ? '.mtrl-fab' : `.mtrl-fab--${size}`;

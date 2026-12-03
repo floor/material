@@ -16,7 +16,7 @@ beforeAll(() => { css = compileString("@use 'components/extended-fab';", { loadP
 for (const [size, height, icon, padding, gap, radius, fontSize, lineHeight, weight] of [
   ['small',56,24,16,8,16,16,24,500],
   ['medium',80,28,26,12,20,22,28,400],
-  ['large',96,32,28,16,28,24,32,400],
+  ['large',96,36,28,16,28,24,32,400],
 ] as const) {
   test(`${size}: expressive dimensions and label type`, () => {
     const selector = `${root}--${size}`;
