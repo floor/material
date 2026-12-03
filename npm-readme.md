@@ -39,6 +39,8 @@ document.body.append(name.element, save.element);
 
 `material/styles` is a stylesheet, so this needs a bundler that handles CSS imports (Vite, webpack, Bun, …). Each factory returns a DOM element and a small API; call `destroy()` when the view goes away.
 
+`material/styles/base` and the per-component stylesheets use ordered `mtrl.*` cascade layers. Normal unlayered application rules take precedence over those layered rules. The all-in-one `material/styles` stylesheet is unlayered, so normal application rules compete with it by specificity and source order.
+
 For a factory page whose buttons stay filled, small and round, use the optional fixed-profile sheet:
 
 ```typescript
@@ -161,14 +163,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
-| `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 144.2 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
+| `createButton`, without code splitting (the progress indicator included) | 15.9 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.4 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 150.6 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.5 kB |
-| `material/styles`, the full stylesheet | 64.2 kB |
+| `material/styles/base` and `material/styles/button` | 5.6 kB |
+| `material/styles`, the full stylesheet | 66.2 kB |
 <!-- /sizes -->
 
 `material` publishes ESM only, so bundlers drop what you do not import. Each component's page on [md3.io/components](https://md3.io/components/) gives its size.

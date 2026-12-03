@@ -41,7 +41,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import * as sass from "sass";
-import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
+import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 
 import { directionArmsPrelude, sassOptions } from "../build-styles";
 import { settle } from "../browser-settle";
@@ -184,8 +184,10 @@ export const assertFixture = (rows: CaseResult[]): void => {
 };
 
 /** Common CLI options. The positional filter remains supported for direct runs. */
-export const fixtureEngine = (): "chromium" | "webkit" =>
-  process.argv.includes("--webkit") ? "webkit" : "chromium";
+export function fixtureEngine(): Engine {
+  if (process.argv.includes("--firefox")) return "firefox";
+  return process.argv.includes("--webkit") ? "webkit" : "chromium";
+}
 
 export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] => {
   const args = process.argv.slice(2);
@@ -204,17 +206,31 @@ export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] =>
   return selected;
 };
 
+const browserTypes = { chromium, firefox, webkit };
+export type Engine = keyof typeof browserTypes;
+
 export type HarnessOptions = {
   /** The `src/components/<name>` folder and the `dist/components/<name>` entry. */
   component: string;
   /** Load the package entry when a case composes factories from several subpaths. */
   packageEntry?: boolean;
-  /** `chromium` (default), `webkit`, or both through `engines`. */
-  engine?: "chromium" | "webkit";
+  /** `chromium` (default), `webkit`, or `firefox`. */
+  engine?: Engine;
   /** Read every engine and return the rows of each, one block per engine. */
-  engines?: ("chromium" | "webkit")[];
+  engines?: Engine[];
   /** The viewport, 900×600 by default: enough for a dialog or a menu. */
   viewport?: { width: number; height: number };
+  /**
+   * Opt-in stylesheets the default sheet leaves out, by `material/styles/<name>`
+   * key: an opt-in component draws only with its own sheet loaded.
+   */
+  optInStyles?: string[];
+  /**
+   * The sheet under the opt-in ones: `full` (default) is `material/styles`, the
+   * all-in-one sheet; `base` is `material/styles/base`, the selective start.
+   * `base` needs a build.
+   */
+  baseSheet?: "full" | "base";
 };
 
 
@@ -229,11 +245,24 @@ const loadEntry = async (options: HarnessOptions): Promise<{ source: "dist" | "s
   return { source, code: await bundle.outputs[0]!.text() };
 };
 
-/** The stylesheet the component draws with: the built one, else a compiled source sheet. */
-const loadStyles = (): string => {
+/**
+ * The stylesheet the component draws with: the built one, else a compiled
+ * source sheet, followed by any opt-in sheets the component needs.
+ */
+const loadStyles = (optIn: readonly string[] = [], baseSheet: "full" | "base" = "full"): string => {
   const built = join(root, "dist", "styles.css");
-  if (existsSync(built)) return readFileSync(built, "utf8");
-  return sass.compileString(directionArmsPrelude() + readFileSync(join(root, "src/styles/main.scss"), "utf8"), sassOptions()).css;
+  if (baseSheet === "base") {
+    return [join(root, "dist", "styles", "base.css"), ...optIn.map(name => join(root, "dist", "styles", `${name}.css`))]
+      .map(path => readFileSync(path, "utf8")).join("\n");
+  }
+  if (existsSync(built)) {
+    return [built, ...optIn.map(name => join(root, "dist", "styles", `${name}.css`))]
+      .map(path => readFileSync(path, "utf8")).join("\n");
+  }
+  return [
+    sass.compileString(directionArmsPrelude() + readFileSync(join(root, "src/styles/main.scss"), "utf8"), sassOptions()).css,
+    ...optIn.map(name => sass.compile(join(root, "src/styles/components", `_${name}.scss`), sassOptions()).css),
+  ].join("\n");
 };
 
 /** The page: one mount root, the component's namespace on `window`. */
@@ -247,13 +276,13 @@ const PAGE = `<!doctype html><html data-theme="baseline"><head>
   window.__ready = true;
 </script></body></html>`;
 
-const serve = (entryCode: string, themeCode: string | undefined) =>
+const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly string[], baseSheet: "full" | "base") =>
   Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     fetch(request) {
       const path = new URL(request.url).pathname;
-      if (path === "/__styles.css") return new Response(loadStyles(), { headers: { "Content-Type": "text/css" } });
+      if (path === "/__styles.css") return new Response(loadStyles(optIn, baseSheet), { headers: { "Content-Type": "text/css" } });
       if (path === "/__component.js") return new Response(entryCode, { headers: { "Content-Type": "text/javascript" } });
       if (path === "/__theme.js" && themeCode) return new Response(themeCode, { headers: { "Content-Type": "text/javascript" } });
       return new Response(PAGE, { headers: { "Content-Type": "text/html" } });
@@ -321,11 +350,9 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
     if (!bundle.success) throw new Error(`bundling the runtime theme: ${bundle.logs.join("\n")}`);
     themeCode = await bundle.outputs[0]!.text();
   }
-  const server = serve(entry.code, themeCode);
+  const server = serve(entry.code, themeCode, options.optInStyles ?? [], options.baseSheet ?? "full");
   const url = `http://127.0.0.1:${server.port}`;
-  const engines: BrowserType[] = (options.engines ?? [options.engine ?? "chromium"]).map((engine) =>
-    engine === "webkit" ? webkit : chromium,
-  );
+  const engines = (options.engines ?? [options.engine ?? "chromium"]).map(engine => browserTypes[engine]);
   const browsers: Browser[] = [];
   const pages: Page[] = [];
   for (const engine of engines) {

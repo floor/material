@@ -1,7 +1,9 @@
 import { launchChromium } from "./browser-profile";
 /**
  * Initial loading and authored slide names, retaining the chip/card controls.
- * Authored carousel slide names take precedence over the positional fallback.
+ * Authored carousel slide names take precedence over the positional fallback:
+ * the author's label, then the title, lead a slide's name, and the place and
+ * the total follow it, as only the slides near the position are in the page.
  * Real shadow CSS is registered and asserted before CDP exposes the full subtrees.
  * Sources read 2026-11-08: https://m3.material.io/components/chips/accessibility
  * https://m3.material.io/components/cards/accessibility
@@ -161,12 +163,12 @@ try{
   check('button-element-authored-disabled',loadingTransitions.authoredDisabled.busy===null&&loadingTransitions.authoredDisabled.disabled);
   check('button-element-loading-label-preserved',Object.values(loadingTransitions).every(state=>state.label==='Submit element'));
   const slideNames = (id: string): string => report(id).tree.filter(node => node.role === 'group').map(node => node.name).join('|');
-  check('carousel-factory-authored', slideNames('carousel-factory') === 'Mountain|Ocean');
-  check('carousel-element-authored', slideNames('carousel-element') === 'Mountain|Ocean');
-  check('carousel-plain-names', slideNames('carousel-plain') === '1 of 3|2 of 3|Harbor');
+  check('carousel-factory-authored', slideNames('carousel-factory') === 'Mountain, 1 of 2|Ocean, 2 of 2');
+  check('carousel-element-authored', slideNames('carousel-element') === 'Mountain, 1 of 2|Ocean, 2 of 2');
+  check('carousel-plain-names', slideNames('carousel-plain') === '1 of 3|2 of 3|Harbor, 3 of 3');
   const elementTitle = slideNames('carousel-element-title').split('|');
-  check('carousel-element-title-only', elementTitle[0] === 'Harbor');
-  check('carousel-element-label-wins', elementTitle[1] === 'Mountain');
+  check('carousel-element-title-only', elementTitle[0] === 'Harbor, 1 of 3');
+  check('carousel-element-label-wins', elementTitle[1] === 'Mountain, 2 of 3');
   const carouselTitleUpdate=await page.evaluate(async()=>{
     const host=document.getElementById('carousel-element-title')!;
     const preserved=host.shadowRoot!.querySelectorAll('.mtrl-carousel__item')[2]?.querySelector('.mtrl-carousel__title')?.textContent;
@@ -175,7 +177,7 @@ try{
     return {preserved,name:host.shadowRoot!.querySelector('[role="group"]')!.getAttribute('aria-label')};
   });
   check('carousel-existing-label-text-preserved',carouselTitleUpdate.preserved==='  Cove  ');
-  check('carousel-element-title-update',carouselTitleUpdate.name==='Bay');
+  check('carousel-element-title-update',carouselTitleUpdate.name==='Bay, 1 of 3');
   check('card-header-name',report('card-header').tree[0].name==='Project Alpha');
   check('card-style-only',report('card-interactive').tree[0].role==='article'&&!report('card-interactive').tree[0].properties.focusable);
   check('card-primary-action',report('card-clickable').tree[0].role==='button'&&report('card-clickable').tree[0].properties.focusable===true);
