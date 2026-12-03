@@ -122,7 +122,7 @@ let single;
 let multiple;
 scenario(variants, {
   title: "Element, single and multi",
-  lookFor: "<m-segmented-button> with <m-segment> children; click to select",
+  lookFor: "<code>&lt;m-segmented-button&gt;</code> with <code>&lt;m-segment&gt;</code> children; click to select",
   expected: "the same look as the factory. The change event reports one value (single) or an array (multi), and the value property agrees",
   mount: (body) => {
     single = document.createElement("m-segmented-button");
