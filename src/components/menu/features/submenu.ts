@@ -28,6 +28,7 @@ const withSubmenu =
   const ownedElements = new Set<HTMLElement>();
   const removeSubmenu = (element: HTMLElement) => {
     component.keyboard?.removeKeyboardHandlers(element);
+    component.emit("remove-menu-items", { container: element });
     element.remove();
     ownedElements.delete(element);
   };
@@ -241,16 +242,7 @@ const withSubmenu =
     }
   };
 
-  /**
-   * Opens a submenu with proper animation and positioning
-   */
-  /**
-   * Marks which menu is the active one. While a submenu is open, the menu it
-   * came from steps back to a smaller corner and the submenu takes a larger
-   * one, which is the expressive active state the vertical menu describes
-   * (m3.material.io menu specs, "States"; SegmentedMenuTokens
-   * ActiveContainerShape and InactiveContainerShape).
-   */
+  /** Marks the active submenu and the menus behind it. */
   const markActiveMenu = (active: HTMLElement | null): void => {
     const activeClass = component.getClass("menu--active");
     const inactiveClass = component.getClass("menu--inactive");
@@ -263,8 +255,6 @@ const withSubmenu =
       if (!menu) continue;
       const isActive = menu === active;
       menu.classList.toggle(activeClass, isActive);
-      // Only the menus behind the active one step back; a menu on its own
-      // keeps the shape it started with
       menu.classList.toggle(inactiveClass, active !== null && !isActive);
     }
   };

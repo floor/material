@@ -1838,6 +1838,9 @@
   "menu/group-padding/segmented/rest": {
     "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
   },
+  "menu/inactive-container-radius/segmented/inactive": {
+    "reason": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall."
+  },
   "menu/item-height/baseline/rest": {
     "reason": "The baseline table gives a 48 dp item height. Compose uses the pinned value as the minimum item height.",
     "compose": {
