@@ -81,7 +81,6 @@ export const COMPONENTS = [
   { name: "radios", imports: ["createRadios"] },
   { name: "search", imports: ["createSearch"] },
   { name: "select", imports: ["createSelect"] },
-  { name: "segmented-button", imports: ["createSegmentedButton"] },
   { name: "slider", imports: ["createSlider"] },
   { name: "snackbar", imports: ["createSnackbar"] },
   { name: "switch", imports: ["createSwitch"] },
@@ -101,7 +100,6 @@ export type ComponentName = (typeof COMPONENTS)[number]["name"];
 // chunk, and button must not be in card's.
 export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>> = {
   "button-group": ["button", "icon-button"],
-  "segmented-button": ["button"],
   dialog: ["button", "divider"],
   snackbar: ["button", "icon-button"],
   select: ["text-field", "menu"],

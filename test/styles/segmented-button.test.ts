@@ -6,6 +6,9 @@
 // rather than declared over the top of it.
 import { describe, test, expect, beforeAll } from 'bun:test';
 import { compileString } from 'sass';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 let css = '';
 
@@ -125,3 +128,29 @@ describe('segmented button stylesheet', () => {
     expect(rtl).toBeLessThan(css.indexOf('.mtrl-segmented-button__segment--selected .mtrl-segmented-button__checkmark + .mtrl-button__text'));
   });
 });
+
+// The sheet is opt-in, outside the full stylesheet the shared prefix test
+// compiles, so it proves its own custom properties follow the prefix.
+for (const prefix of ['mtrl', 'custom']) {
+  test(`its custom properties are built from the ${prefix} prefix, declared and read`, () => {
+    const directory = mkdtempSync(join(tmpdir(), 'segmented-button-prefix-'));
+    let compiled: string;
+    try {
+      const styles = join(directory, 'styles');
+      cpSync('src/styles', styles, { recursive: true });
+      const base = join(styles, 'abstract/_base.scss');
+      writeFileSync(base, readFileSync(base, 'utf8').replace(/\$prefix:\s*'[^']+'/, `$prefix: '${prefix}'`));
+      compiled = compileString("@use 'components/segmented-button';", { loadPaths: [styles] }).css;
+    } finally { rmSync(directory, { recursive: true, force: true }); }
+    const text = compiled.replace(/\/\*[\s\S]*?\*\//g, '');
+    const names = [...new Set([
+      ...Array.from(text.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g), m => m[1]),
+      ...Array.from(text.matchAll(/var\(\s*(--[\w-]+)/g), m => m[1]),
+    ])];
+    expect(names.filter(name => !name.startsWith(`--${prefix}-`))).toEqual([]);
+    for (const name of ['segmented-button-height', 'segmented-button-radius', 'density', 'button-shape', 'sys-color-outline']) {
+      expect(names).toContain(`--${prefix}-${name}`);
+    }
+    expect(compiled).toContain(`.${prefix}-segmented-button`);
+  });
+}

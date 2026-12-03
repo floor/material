@@ -2,9 +2,10 @@
 // the registry's imports in src/elements/index.ts, so the generated adapters
 // can import one component without the registry.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { elements, declarations } from "../src/elements";
+import { componentStyles } from "./style-manifest";
 
 const index = readFileSync(resolve(import.meta.dir, "../src/elements/index.ts"), "utf8");
 const moduleOf = new Map<string, string>();
@@ -62,3 +63,45 @@ export const declarationDeprecations: Record<string, (component: (name: string) 
   segment: (component) =>
     `Use ${component("buttonGroupItem")} in a connected button group (${component("buttonGroup")} with kind="connected") instead; segmented buttons are no longer recommended in M3 Expressive.`,
 };
+
+/**
+ * Declared opt-in entries with an element (`src/components/<name>/element.ts`,
+ * shipped as `material/components/<name>/element`). They are outside the
+ * registry: each framework's adapter is its own subpath (`material/react/<name>`,
+ * one module per entry, its element and its declaration children) and joins no
+ * index or JSX map. An element module named as the registry's are
+ * (`<name>Element`, `define<Name>`, each child as `<child>Declaration`) has its
+ * adapters generated; any other (the scaffold's, whose server writer the
+ * adapters call) keeps hand-written ones at the same paths.
+ */
+export interface OptInElement {
+  /** The manifest key, kebab case: `segmented-button`. */
+  name: string;
+  /** The adapters are generated from the element module, not hand-written. */
+  generated: boolean;
+  /** Declaration children, registry-style names (`segment`). */
+  declarations: string[];
+  /** The element's CSS modules, as `material/elements/css/<style>`. */
+  styles: string[];
+  /** The element's live properties, for the Svelte component. */
+  live: string[];
+}
+
+export const optInElements: OptInElement[] = await Promise.all(
+  Object.entries(componentStyles)
+    .filter(([name, entry]) => entry.optIn && existsSync(resolve(import.meta.dir, `../src/components/${name}/element.ts`)))
+    .map(async ([name]) => {
+      const module = (await import(`../src/components/${name}/element`)) as Record<string, unknown>;
+      const element = module[`${camel(name)}Element`] as
+        | { spec: { styles: readonly string[]; properties?: object } }
+        | undefined;
+      const generated = element !== undefined && typeof module[`define${pascal(name)}`] === "function";
+      return {
+        name,
+        generated,
+        declarations: generated ? Object.keys(module).filter((key) => key.endsWith("Declaration")).map((key) => key.slice(0, -"Declaration".length)) : [],
+        styles: generated ? [...element.spec.styles] : [],
+        live: generated ? Object.keys(element.spec.properties ?? {}) : [],
+      };
+    }),
+);

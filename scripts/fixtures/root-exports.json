@@ -389,18 +389,6 @@
     "status": "public"
   },
   {
-    "name": "createSegment",
-    "kind": "value",
-    "status": "deprecated",
-    "where": "declaration"
-  },
-  {
-    "name": "createSegmentedButton",
-    "kind": "value",
-    "status": "deprecated",
-    "where": "declaration"
-  },
-  {
     "name": "createSelect",
     "kind": "value",
     "status": "public"
@@ -883,24 +871,6 @@
     "name": "SearchVariant",
     "kind": "type",
     "status": "public"
-  },
-  {
-    "name": "SegmentedButtonComponent",
-    "kind": "type",
-    "status": "deprecated",
-    "where": "declaration"
-  },
-  {
-    "name": "SegmentedButtonConfig",
-    "kind": "type",
-    "status": "deprecated",
-    "where": "declaration"
-  },
-  {
-    "name": "SegmentedButtonEvent",
-    "kind": "type",
-    "status": "deprecated",
-    "where": "declaration"
   },
   {
     "name": "SelectChangeEvent",

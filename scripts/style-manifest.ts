@@ -48,7 +48,6 @@ export const componentStyles: Record<
   "fab-menu": { source: "components/fab-menu", dependencies: ["button", "fab", "menu"] },
   "extended-fab": { source: "components/extended-fab", dependencies: [] },
   "icon-button": { source: "components/icon-button", dependencies: [] },
-  "segmented-button": { source: "components/segmented-button", dependencies: ["button"] },
   card: { source: "components/card", dependencies: ["button"] },
   carousel: { source: "components/carousel", dependencies: [] },
   checkbox: { source: "components/checkbox", dependencies: [] },
@@ -78,6 +77,11 @@ export const componentStyles: Record<
   // carries it. It names the app bar's class to put a bar in its top region in
   // the flow, and depends on no other sheet.
   scaffold: { source: "components/scaffold", dependencies: [], optIn: true, shadow: true },
+  // Deprecated from the start: `material/styles/segmented-button` is the only
+  // sheet that carries it, so no default asset pays for it. Its segments are
+  // buttons, so it depends on the button sheet; its element is outside the
+  // registry and registers this sheet for its shadow root.
+  "segmented-button": { source: "components/segmented-button", dependencies: ["button"], optIn: true, shadow: true },
 };
 
 // All shipped components have selective CSS entries.

@@ -216,10 +216,6 @@ export const cases: PreupgradeCase[] = [
   c("toolbar", "default", `<m-toolbar aria-label="Actions"><m-icon-button icon="${ICON}" aria-label="Archive"></m-icon-button><m-icon-button icon="${ICON}" aria-label="Delete"></m-icon-button><m-icon-button icon="${ICON}" aria-label="Label"></m-icon-button></m-toolbar>`),
   c("toolbar", "variant=floating", `<m-toolbar variant="floating" aria-label="Formatting"><m-icon-button icon="${ICON}" aria-label="Bold"></m-icon-button><m-icon-button icon="${ICON}" aria-label="Italic"></m-icon-button></m-toolbar>`),
   c("button-group", "default", `<m-button-group aria-label="Actions"><m-button-group-item value="a">One</m-button-group-item><m-button-group-item value="b">Two</m-button-group-item><m-button-group-item value="c">Three</m-button-group-item></m-button-group>`),
-  c("segmented-button", "default", `<m-segmented-button value="day" aria-label="View"><m-segment value="day">Day</m-segment><m-segment value="week">Week</m-segment><m-segment value="month">Month</m-segment></m-segmented-button>`),
-  { ...c("segmented-button", "selected segment", `<m-segmented-button aria-label="View"><m-segment value="day">Day</m-segment><m-segment value="week">Week</m-segment><m-segment value="month" selected>Month</m-segment></m-segmented-button>`), strictBox: true, hostHeight: 40 },
-  c("segmented-button", "density=compact", `<m-segmented-button density="compact" aria-label="View"><m-segment value="day">Day</m-segment><m-segment value="week">Week</m-segment></m-segmented-button>`),
-  c("segmented-button", "mode=multi icons", `<m-segmented-button mode="multi" aria-label="Format"><m-segment value="b" icon="${ICON}" selected></m-segment><m-segment value="i" icon="${ICON}"></m-segment><m-segment value="u" icon="${ICON}">Underline</m-segment></m-segmented-button>`),
   c("chips", "default", `<m-chips aria-label="Diet"><m-chip value="veg">Vegetarian</m-chip><m-chip value="gf">Gluten free</m-chip></m-chips>`),
   c("chips", "wrapping", `<m-chips aria-label="Diet"><m-chip value="veg">Vegetarian</m-chip><m-chip value="gf">Gluten free</m-chip><m-chip value="df">Dairy free</m-chip><m-chip value="nf">Nut free</m-chip><m-chip value="h">Halal</m-chip></m-chips>`),
   c("list", "default", `<m-list value="b" aria-label="Fruit"><m-list-item value="a">Apple</m-list-item><m-list-item value="b">Banana</m-list-item><m-list-item value="c">Cherry</m-list-item></m-list>`),
@@ -374,7 +370,7 @@ for (const dir of ["ltr", "rtl"]) {
 // box taller than the smallest control (24px/2); the other typographies stay
 // in ltr, where the defect and its mirror are visible.
 const ownBoxHosts: Record<string, number> = {
-  "icon-button": 40, "button-group": 40, "split-button": 40, "segmented-button": 40, datepicker: 96, checkbox: 48, select: 56,
+  "icon-button": 40, "button-group": 40, "split-button": 40, datepicker: 96, checkbox: 48, select: 56,
   // Three 48px rows: the default (vertical) group.
   radios: 144,
 };

@@ -45,14 +45,6 @@ export { default as createSplitButton } from "./split-button";
 export { default as createRadios } from "./radios";
 export { default as createSearch } from "./search";
 export { default as createSelect } from "./select";
-/**
- * @deprecated Use the connected button group (createButtonGroup with kind: "connected" / <m-button-group kind="connected">) instead; segmented buttons are no longer recommended in M3 Expressive.
- */
-export { default as createSegmentedButton } from "./segmented-button";
-/**
- * @deprecated Use the connected button group (createButtonGroup with kind: "connected" / <m-button-group kind="connected">) instead; segmented buttons are no longer recommended in M3 Expressive.
- */
-export { createSegment } from "./segmented-button/segment";
 export { default as createSlider } from "./slider";
 export { default as createSnackbar } from "./snackbar";
 export { clearSnackbars } from "./snackbar";
@@ -250,12 +242,6 @@ export type {
   SelectChangeEvent,
 } from "./select/types";
 
-// Segmented Button (deprecated: the declarations carry the tag)
-export type {
-  SegmentedButtonConfig,
-  SegmentedButtonComponent,
-  SegmentedButtonEvent,
-} from "./segmented-button/types";
 
 // Slider
 export type {

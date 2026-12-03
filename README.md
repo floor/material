@@ -142,7 +142,7 @@ Every component comes three ways:
 
 | Group | Components |
 |-------|------------|
-| Actions | Button, Icon button, Button group, Split button, FAB, Extended FAB, FAB menu, Toolbar, Segmented button (deprecated) |
+| Actions | Button, Icon button, Button group, Split button, FAB, Extended FAB, FAB menu, Toolbar |
 | Selection and input | Checkbox, Switch, Radio buttons, Chips, Slider, Text field, Select, Search, Date picker, Time picker |
 | Navigation | Navigation bar, Navigation rail, Navigation drawer, Tabs, Menu, App bar |
 | Containment | Card, Carousel, List, Divider, Dialog, Bottom sheet, Side sheet |
@@ -152,7 +152,7 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 
 | Group | Factories |
 |-------|-----------|
-| Actions | `createButton`, `createIconButton`, `createButtonGroup`, `createSplitButton`, `createFab`, `createExtendedFab`, `createFabMenu`, `createToolbar`, `createSegmentedButton` (deprecated) |
+| Actions | `createButton`, `createIconButton`, `createButtonGroup`, `createSplitButton`, `createFab`, `createExtendedFab`, `createFabMenu`, `createToolbar` |
 | Selection and input | `createCheckbox`, `createSwitch`, `createRadios`, `createChips`, `createSlider`, `createTextField`, `createSelect`, `createSearch`, `createDatePicker`, `createTimePicker` |
 | Chips, one at a time | `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip` |
 | Navigation | `createNavigationBar`, `createNavigationRail`, `createNavigationDrawer`, `createTabs`, `createTab`, `createMenu`, `createAppBar` |
@@ -172,7 +172,9 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
-The segmented button is deprecated from the start: Material 3 Expressive no longer recommends segmented buttons. Use the connected button group, `createButtonGroup({ kind: 'connected' })` or `<m-button-group kind="connected">`. `createSegmentedButton` and `<m-segmented-button>` are for apps that still need the earlier component. They log no warning.
+The segmented button is an opt-in entry, deprecated from the start: Material 3 Expressive no longer recommends segmented buttons. New code uses the connected button group, `<m-button-group kind="connected">`. The segmented button logs no warning.
+
+Import `createSegmentedButton` from `material/components/segmented-button`. Its styles are `material/styles/segmented-button`. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`.
 
 ### Flexible app bars
 
@@ -1007,8 +1009,6 @@ On a declaration child:
 - `icon` on `<m-navigation-rail-item>`
 - `selected-icon` on `<m-navigation-rail-item>` — while that destination is active
 - `icon` on `<m-search-suggestion>`
-- `icon` on `<m-segment>` — deprecated, as is its segmented button
-- `checkmark-icon` on `<m-segment>` — deprecated, while selected
 - `icon` on `<m-select-option>` — written into the menu
 - `icon` on `<m-tab>`
 

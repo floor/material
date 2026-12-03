@@ -1,4 +1,4 @@
-// src/elements/segmented-button.ts
+// src/components/segmented-button/element.ts
 /**
  * `<m-segmented-button>` with `<m-segment>` children.
  *
@@ -24,17 +24,21 @@
  * kind: "connected" / `<m-button-group kind="connected">`) instead; segmented
  * buttons are no longer recommended in M3 Expressive.
  *
- * @module elements
+ * An opt-in entry, outside `material/elements` and its registry: import it
+ * from `material/components/segmented-button/element` with the element CSS
+ * `material/elements/css/segmented-button` (and `button`, which it uses).
+ *
+ * @module components/segmented-button/element
  */
 
-import createSegmentedButton from "../components/segmented-button/segmented-button";
+import createSegmentedButton from "./segmented-button";
 import type {
   Density, SegmentConfig, SegmentedButtonComponent, SegmentedButtonConfig, SegmentedButtonEvent,
-} from "../components/segmented-button/types";
+} from "./types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
   type ElementHost, type ElementInstance, type ElementSpec,
-} from "./define";
+} from "../../elements/define";
 
 /**
  * The live selection: one value or none in a single element, several in a multi one.

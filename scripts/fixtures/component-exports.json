@@ -4926,6 +4926,44 @@
       "status": "deprecated"
     }
   ],
+  "segmented-button/element": [
+    {
+      "name": "defineSegmentedButton",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentAttributes",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "segmentDeclaration",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "segmentedButtonElement",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonElement",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonSpec",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonValue",
+      "kind": "type",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/server": [],
   "select": [
     {
       "name": "createSelect",

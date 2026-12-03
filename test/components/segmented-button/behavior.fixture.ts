@@ -254,6 +254,9 @@ test('destroy releases segment click listeners and emitter subscriptions', () =>
   expect(group.getValue()).toEqual(['day']); expect(events).toHaveLength(0);
   group.select('month'); expect(events).toHaveLength(0);
   expect(group.element.querySelector('.mtrl-segmented-button__checkmark')).toBeNull();
+  // Nothing of it is left in the document
+  expect(document.body.querySelector('.mtrl-segmented-button, .mtrl-button, .mtrl-segmented-button__checkmark')).toBeNull();
+  expect(document.body.children).toHaveLength(0);
 });
 
 test('event declaration accepts exactly the payload emitted by the real component', () => {

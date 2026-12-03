@@ -5,7 +5,7 @@
 import { expect, test } from "bun:test";
 import type { SegmentedButtonComponent } from "../../src/components/segmented-button/types";
 import type { ElementHost } from "../../src/elements/define";
-import { segmentedButtonElement } from "../../src/elements/segmented-button";
+import { segmentedButtonElement } from "../../src/components/segmented-button/element";
 import { callbacksFixture } from "../components/callbacks.fixture";
 
 const mount = callbacksFixture();

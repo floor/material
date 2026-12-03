@@ -14,7 +14,7 @@ Set `caret: true` in the factory options or add the `caret` attribute to `<m-too
 
 ### Segmented button
 
-`createSegmentedButton`, `createSegment` and their types are back, with `material/components/segmented-button`, `material/styles/segmented-button` and `<m-segmented-button>` with `<m-segment>` children. They keep the mtrl 0.10 options: `mode`, `segments`, `density`, `checkmarkIcon` and the `change` event. They are deprecated from the start and log no warning: Material 3 Expressive no longer recommends segmented buttons.
+`createSegmentedButton`, `createSegment` and their types are back as an opt-in entry, at `material/components/segmented-button`. Import its styles from `material/styles/segmented-button`. `<m-segmented-button>`, with `<m-segment>` children, is registered by `defineSegmentedButton` from `material/components/segmented-button/element`; the framework components are at `material/react/segmented-button` and its Vue, Solid and Svelte counterparts. Neither the root export nor the default stylesheets include it. On the server it renders the host and its light DOM, with no shadow DOM, and it upgrades on the client. They keep the mtrl 0.10 options: `mode`, `segments`, `density`, `checkmarkIcon` and the `change` event. They are deprecated from the start and log no warning: Material 3 Expressive no longer recommends segmented buttons.
 
 Prefer the connected button group for new code, as the table in section 4 maps it. Keep a segmented button only while an app still depends on it.
 

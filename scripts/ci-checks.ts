@@ -86,6 +86,7 @@ export const GROUPS: readonly Group[] = [
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "scaffold", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"] },
+  { group: "segmented-button", browsers: "chromium", checks: ["segmented-button:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
   { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
@@ -190,6 +191,9 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "scaffold:check": ["scaffold"],
   "scaffold-server:check": ["scaffold"],
   "scaffold-adapters:check": ["scaffold"],
+  "segmented-button:check": ["segmented-button"],
+  "segmented-button-server:check": ["segmented-button"],
+  "segmented-button-adapters:check": ["segmented-button"],
   "boolean-value-default:check": ["card", "snackbar", "tooltip"],
   "search-input-focus:check": ["search"],
   "search-zoom:check": ["search"],
@@ -206,7 +210,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
  * folder of src/components goes into COVERS (with its check) or here.
  */
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge", "extended-fab", "segmented-button",
+  "badge", "extended-fab",
 ];
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */

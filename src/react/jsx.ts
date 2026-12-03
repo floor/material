@@ -75,8 +75,6 @@ declare module "react" {
       "m-datepicker": Tag<import("../elements/datepicker").DatepickerSpec, import("../elements/datepicker").DatepickerElement>;
       "m-timepicker": Tag<import("../elements/timepicker").TimepickerSpec, import("../elements/timepicker").TimepickerElement>;
       "m-search": Tag<import("../elements/search").SearchSpec, import("../elements/search").SearchElement>;
-      /** @deprecated Use the connected button group (ButtonGroup with kind="connected") instead; segmented buttons are no longer recommended in M3 Expressive. */
-      "m-segmented-button": Tag<import("../elements/segmented-button").SegmentedButtonSpec, import("../elements/segmented-button").SegmentedButtonElement>;
       "m-tab": Tag<typeof import("../elements/tabs").tabDeclaration, HTMLElement>;
       "m-radio": Tag<typeof import("../elements/radios").radioDeclaration, HTMLElement>;
       "m-navigation-bar-item": Tag<typeof import("../elements/navigation-bar").navigationBarItemDeclaration, HTMLElement>;
@@ -92,8 +90,6 @@ declare module "react" {
       "m-fab-menu-item": Tag<typeof import("../elements/fab-menu").fabMenuItemDeclaration, HTMLElement>;
       "m-select-option": Tag<typeof import("../elements/select").selectOptionDeclaration, HTMLElement>;
       "m-search-suggestion": Tag<typeof import("../elements/search").searchSuggestionDeclaration, HTMLElement>;
-      /** @deprecated Use ButtonGroupItem in a connected button group (ButtonGroup with kind="connected") instead; segmented buttons are no longer recommended in M3 Expressive. */
-      "m-segment": Tag<typeof import("../elements/segmented-button").segmentDeclaration, HTMLElement>;
     }
   }
 }

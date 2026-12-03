@@ -50,7 +50,6 @@ import { sideSheetElement, defineSideSheet } from "./side-sheet";
 import { datepickerElement, defineDatepicker } from "./datepicker";
 import { timepickerElement, defineTimepicker } from "./timepicker";
 import { searchElement, searchSuggestionDeclaration, defineSearch } from "./search";
-import { segmentedButtonElement, segmentDeclaration, defineSegmentedButton } from "./segmented-button";
 
 export { defineElement, DEFAULT_PREFIX, SHADOW_BASE_STYLES } from "./define";
 export type {
@@ -157,17 +156,6 @@ export { timepickerElement, defineTimepicker } from "./timepicker";
 export type { TimepickerSpec, TimepickerElement, TimepickerElementComponent } from "./timepicker";
 export { searchElement, searchSuggestionDeclaration, defineSearch } from "./search";
 export type { SearchSpec, SearchElement, SearchSuggestionAttributes, SearchElementComponent, SearchElementEvents } from "./search";
-export {
-  /** @deprecated Use the connected button group (`<m-button-group kind="connected">`) instead; segmented buttons are no longer recommended in M3 Expressive. */ segmentedButtonElement,
-  /** @deprecated Use `<m-button-group-item>` in a connected button group instead; segmented buttons are no longer recommended in M3 Expressive. */ segmentDeclaration,
-  /** @deprecated Use defineButtonGroup and the connected button group (`<m-button-group kind="connected">`) instead; segmented buttons are no longer recommended in M3 Expressive. */ defineSegmentedButton,
-} from "./segmented-button";
-export type {
-  /** @deprecated Use `ButtonGroupSpec` with the connected button group instead; segmented buttons are no longer recommended in M3 Expressive. */ SegmentedButtonSpec,
-  /** @deprecated Use `ButtonGroupElement` with the connected button group instead; segmented buttons are no longer recommended in M3 Expressive. */ SegmentedButtonElement,
-  /** @deprecated Use `ButtonGroupItemAttributes` with the connected button group instead; segmented buttons are no longer recommended in M3 Expressive. */ SegmentAttributes,
-  /** @deprecated Use `ButtonGroupValue` with the connected button group instead; segmented buttons are no longer recommended in M3 Expressive. */ SegmentedButtonValue,
-} from "./segmented-button";
 
 /**
  * Every element, by name. Framework adapters are generated from this list and
@@ -213,7 +201,6 @@ export const elements = {
   datepicker: datepickerElement,
   timepicker: timepickerElement,
   search: searchElement,
-  segmentedButton: segmentedButtonElement,
 } as const;
 
 /** Declaration children, which render nothing and are read by their parent. */
@@ -232,7 +219,6 @@ export const declarations: {
   readonly fabMenuItem: typeof fabMenuItemDeclaration;
   readonly selectOption: typeof selectOptionDeclaration;
   readonly searchSuggestion: typeof searchSuggestionDeclaration;
-  readonly segment: typeof segmentDeclaration;
 } = {
   tab: tabDeclaration,
   radio: radioDeclaration,
@@ -248,7 +234,6 @@ export const declarations: {
   fabMenuItem: fabMenuItemDeclaration,
   selectOption: selectOptionDeclaration,
   searchSuggestion: searchSuggestionDeclaration,
-  segment: segmentDeclaration,
 };
 
 /** Registers every element. */
@@ -292,5 +277,4 @@ export const defineAll = (options?: DefineOptions): void => {
   defineDatepicker(options);
   defineTimepicker(options);
   defineSearch(options);
-  defineSegmentedButton(options);
 };

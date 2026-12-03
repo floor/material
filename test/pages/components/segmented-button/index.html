@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>segmented-button</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/styles/segmented-button.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
   .sb-deprecated {
@@ -24,7 +25,7 @@
 <p class="sb-deprecated" role="note"><b>Deprecated from the start.</b> Segmented buttons are no longer recommended in Material 3 Expressive. Use the connected button group instead: <code>createButtonGroup({ kind: "connected" })</code> or <code>&lt;m-button-group kind="connected"&gt;</code>. This page checks the segmented button for apps that still use it; it logs no runtime warning.</p>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
-import { defineSegmentedButton } from "../../../../dist/elements/segmented-button.js";
+import { defineSegmentedButton } from "../../../../dist/components/segmented-button/element.js";
 import "../../../../dist/elements/css/segmented-button.js";
 import { createSegmentedButton } from "../../../../dist/components/segmented-button/index.js";
 await initPage({ name: "segmented-button" });

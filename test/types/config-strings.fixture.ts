@@ -1,6 +1,7 @@
 // From md3.io's docs audit: configs the runtime takes and the types
 // refused.
-import { createButtonGroup, createDrawer, createSegmentedButton } from "../../src";
+import { createButtonGroup, createDrawer } from "../../src";
+import { createSegmentedButton } from "../../src/components/segmented-button";
 
 // The segmented button's mode and density as string values.
 export const segmented = createSegmentedButton({ mode: "multi", density: "compact", segments: [{ text: "A" }] });
