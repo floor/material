@@ -360,11 +360,11 @@ async function checkSuggestionScrolling(browser: Browser, engine: string) {
           assert.ok(wheel, `wheel scrolls the results (${before.resultsHeight}/${before.listHeight}, panel ${before.panelHeight})`);
           if (touch) assert.ok(swipe, "a Chromium touch swipe scrolls the results");
           assert.equal(before.listHeight, before.panelHeight, "results fit the panel below the header");
-          // The contained docked surface is capped at two-thirds of the
-          // viewport at every width, the 56px header and its 2px gap
-          // included. The divided docked surface keeps its own bounds: the
-          // cap at a desktop width, the full fill below it.
-          if (layout === "docked" && (viewport.width >= 600 || variant === "contained")) {
+          // The docked surface is capped at two-thirds of the viewport at a
+          // desktop width, the 56px header and (contained) its 2px gap
+          // included. Below 600 the docked search opens full screen and
+          // fills to the bottom inset in both variants.
+          if (layout === "docked" && viewport.width >= 600) {
             const header = 56;
             const gap = variant === "contained" ? 2 : 0;
             assert.ok(
