@@ -3,7 +3,7 @@
   "branch": "fix/app-bar-naming",
   "mainRevision": "e4cd894327c9cf9a4dda1c529d29315e9ff01fef",
   "ci": 45138405221,
-  "bun": "1.4.2",
+  "bun": "1.4.5",
   "sass": "dart-sass\t1.85.1\t(Sass Compiler)\t[Dart]\ndart2js\t3.7.0\t(Dart Compiler)\t[Dart]",
   "sourceOptions": {
     "style": "expanded",
