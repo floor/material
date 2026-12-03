@@ -20,11 +20,11 @@ scenario(variants, {
   lookFor: "the determinate bar at several values; the indeterminate sweep",
   expected: "the bar and track align on the same baseline",
   mount: (body) => {
-    for (const value of [0.25, 0.5, 0.75]) {
+    for (const value of [25, 50, 75]) {
       const p = createProgress({ value });
       body.append(p.element);
     }
-    const indeterminate = createProgress({});
+    const indeterminate = createProgress({ indeterminate: true });
     body.append(indeterminate.element);
   },
 });
@@ -197,7 +197,7 @@ scenario(states, {
     for (const [label, kind] of candidates) {
       const row = document.createElement("div");
       row.style.margin = "12px 0";
-      const p = createProgress({ value: 0.4, buffer: 0.7 });
+      const p = createProgress({ value: 40, buffer: 70 });
       row.innerHTML = `<p style="margin:4px 0;font-size:13px">${label}</p>`;
       row.append(p.element);
       body.append(row);
@@ -251,8 +251,8 @@ scenario(interaction, {
   mount: (body) => {
     const slider = document.createElement("input");
     slider.type = "range"; slider.min = "0"; slider.max = "100"; slider.value = "40";
-    const p = createProgress({ value: 0.4 });
-    slider.addEventListener("input", () => p.setValue(Number(slider.value) / 100));
+    const p = createProgress({ value: 40 });
+    slider.addEventListener("input", () => p.setValue(Number(slider.value)));
     body.append(slider, p.element);
   },
 });
@@ -276,7 +276,7 @@ scenario(resolution, {
       const caption = document.createElement("p");
       caption.style.cssText = "margin:2px 0 6px;font-size:12px";
       caption.textContent = `${width} px`;
-      const p = createProgress({ value: 0.4 });
+      const p = createProgress({ value: 40 });
       p.element.style.display = "block";
       p.element.style.width = `${width}px`;
       const readout = document.createElement("code");
@@ -301,8 +301,75 @@ scenario(edge, {
   lookFor: "the track and buffer remain distinguishable in dark mode",
   expected: "no banding against the container",
   mount: (body) => {
-    const p = createProgress({ value: 0.4, buffer: 0.7 });
+    const p = createProgress({ value: 40, buffer: 70 });
     body.append(p.element);
+  },
+});
+
+// ------------------------------------------------------------- Wave ramps
+const ramps = section(main, "Wave ramps");
+scenario(ramps, {
+  title: "The wave appears and disappears with the value",
+  lookFor: "a slider-driven bar from 0 to 100 %, then fixed rows at 0, 5, 10, 92, 97 and 100 %, thin and thick, linear and circular",
+  expected: "the wave is flat at 0 %, rises progressively to full by 10 %, stays full to 90 %, and falls progressively back to flat at 100 % — no pop at 10 %, no cliff at the end",
+  mount: (body) => {
+    const driven = createProgress({ shape: "wavy", thickness: "thick", value: 0 });
+    driven.element.style.width = "420px";
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.step = "0.5";
+    slider.value = "0";
+    slider.style.width = "420px";
+    const readout = document.createElement("span");
+    readout.textContent = "0 %";
+    readout.style.cssText = "margin-left:10px;font-variant-numeric:tabular-nums";
+    slider.addEventListener("input", () => {
+      driven.setValue(Number(slider.value));
+      readout.textContent = `${slider.value} %`;
+    });
+    const driverRow = document.createElement("p");
+    driverRow.style.cssText = "margin:6px 0 16px;display:flex;align-items:center";
+    driverRow.append(slider, readout);
+    body.append(driverRow, driven.element);
+    for (const shape of ["linear", "circular"]) {
+      const block = document.createElement("div");
+      block.style.margin = "10px 0 18px";
+      const label = document.createElement("p");
+      label.style.cssText = "margin:4px 0 8px;font-size:13px;font-weight:600";
+      label.textContent = shape === "linear" ? "Linear" : "Circular";
+      block.append(label);
+      for (const thickness of ["thin", "thick"]) {
+        for (const value of [0, 5, 10, 92, 97, 100]) {
+          const p = createProgress({ shape: "wavy", variant: shape === "circular" ? "circular" : "linear", thickness, value });
+          labelled(block, `${thickness}, ${value} %`, p.element);
+        }
+      }
+      body.append(block);
+    }
+  },
+});
+
+scenario(ramps, {
+  title: "The end today (measured) beside the new ramp",
+  lookFor: "fixed end rows 88 to 100 %, each annotated with today's measured canvas extent",
+  expected: "today the wave stayed full to 94 % and dropped to flat at 95 % (a cliff the 500 ms fade softened in time, not in value); the live rows ramp progressively from 90 %, so the end is at least as smooth",
+  mount: (body) => {
+    // Today's extents on the release the page replaces, measured settled
+    // (750 ms) in the ramp check: full to 94, flat from 95.
+    const today = { 88: 14, 90: 14, 92: 14, 94: 14, 95: 8, 96: 8, 97: 8, 100: 8 };
+    const block = document.createElement("div");
+    const note = document.createElement("p");
+    note.style.cssText = "margin:4px 0 10px;font-size:12px;max-width:520px";
+    note.textContent = "Live bars are the new value-based ramp. Each caption also gives today's measured canvas extent (settled): full 14 px to 94 %, flat 8 px from 95 % — the drop was a cliff in value, softened only by the old 500 ms fade. The new end falls progressively from 90 %.";
+    block.append(note);
+    for (const value of [88, 90, 92, 94, 95, 96, 97, 100]) {
+      const p = createProgress({ shape: "wavy", thickness: "thick", value });
+      p.element.style.width = "420px";
+      labelled(block, `${value} % — today ${today[value]} px`, p.element);
+    }
+    body.append(block);
   },
 });
 </script>

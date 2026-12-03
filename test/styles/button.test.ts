@@ -249,8 +249,8 @@ describe('button stylesheet: toggle buttons (ToggleButtonDefaults)', () => {
     expect(selected('filled', 'background-color')).toBe('var(--mtrl-sys-color-primary)');
     expect(selected('filled', 'color')).toBe('var(--mtrl-sys-color-on-primary)');
     expect(selected('elevated', 'background-color')).toBe('var(--mtrl-sys-color-primary)');
-    expect(selected('tonal', 'background-color')).toBe('var(--mtrl-sys-color-secondary)');
-    expect(selected('tonal', 'color')).toBe('var(--mtrl-sys-color-on-secondary)');
+    expect(selected('tonal', 'background-color')).toBe('var(--mtrl-toolbar-item-selected-tonal-container, var(--mtrl-sys-color-secondary))');
+    expect(selected('tonal', 'color')).toBe('var(--mtrl-toolbar-item-selected-tonal-color, var(--mtrl-sys-color-on-secondary))');
     expect(selected('outlined', 'background-color')).toBe('var(--mtrl-sys-color-inverse-surface)');
     expect(selected('outlined', 'color')).toBe('var(--mtrl-sys-color-inverse-on-surface)');
     expect(selected('outlined', 'border-color')).toBe('transparent');

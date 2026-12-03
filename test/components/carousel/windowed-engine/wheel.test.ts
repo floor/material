@@ -37,7 +37,7 @@ const turn = (events: readonly Wheel[], { sign = 1, axis = "x", fine = false, bo
   const core = createCore({ bounds: () => bounds, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   core.jump(start);
   const input = createInput({
-    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onDrag: () => {}, onRelease: () => { released.push(now); },
+    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {}, onDrag: () => {}, onRelease: () => { released.push(now); },
     onClicks: (way) => {
       ended.push([now, way, core.position]);
       core.jump((way > 0 ? Math.ceil(core.position / PITCH) : Math.floor(core.position / PITCH)) * PITCH);

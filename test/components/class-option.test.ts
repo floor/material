@@ -1,11 +1,11 @@
 // test/components/class-option.test.ts
 // Custom root classes survive component config normalization.
-// (next: segmented buttons are removed in 3.0.0, so their case is dropped.)
 import { describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createTopAppBar from "../../src/components/top-app-bar";
 import createBottomAppBar from "../../src/components/bottom-app-bar";
 import createButtonGroup from "../../src/components/button-group";
+import createSegmentedButton from "../../src/components/segmented-button";
 import createTabs from "../../src/components/tabs";
 import { createTab } from "../../src/components/tabs/tab";
 import createToolbar from "../../src/components/toolbar";
@@ -37,6 +37,7 @@ const factories = [
   ["top app bar", (className: string) => createTopAppBar({ class: className })],
   ["bottom app bar", (className: string) => createBottomAppBar({ class: className })],
   ["button group", (className: string) => createButtonGroup({ class: className })],
+  ["segmented button", (className: string) => createSegmentedButton({ class: className })],
   ["tabs", (className: string) => createTabs({ class: className })],
   ["tab", (className: string) => createTab({ text: "Tab", class: className })],
   ["toolbar", (className: string) => createToolbar({ class: className })],

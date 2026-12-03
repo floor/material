@@ -132,13 +132,13 @@ export const PROGRESS_WAVE = {
   /** The wave travels one wavelength per second (WavyProgressIndicatorDefaults) */
   SPEED: 1,
   /**
-   * The wave flattens at both ends of the range
-   * (WavyProgressIndicatorDefaults.indicatorAmplitude)
+   * Where the wave's height ramps with the value: flat at 0, full at the
+   * start fraction, full until the end fraction, flat at 1. The owner's
+   * look choice over Compose's indicatorAmplitude, 2026-12-03; overridable
+   * through the ramp-start and ramp-end wave tokens.
    */
-  AMPLITUDE_START: 0.1,
-  AMPLITUDE_END: 0.95,
-  /** How long the amplitude takes to appear or go (MotionTokens.DurationLong2) */
-  AMPLITUDE_DURATION: 500,
+  RAMP_START: 0.1,
+  RAMP_END: 0.9,
 } as const;
 
 /**
