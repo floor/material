@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>menu</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
   .tp-opener { inline-size: max-content; }
@@ -216,6 +217,44 @@
       });
     },
   });
+
+  const supportingText = section(main, "Supporting text in dense menus");
+  supportingText.id = "supporting-text";
+  for (const { title, expected, dense, compat, custom } of [
+    { title: "Regular", expected: "14 px / 20 px", dense: false },
+    { title: "Dense · compatibility sheet loaded, flag off", expected: "12 px / 16 px", dense: true },
+    { title: "Dense · 3.16 appearance", expected: "14 px / 20 px", dense: true, compat: true },
+    { title: "Dense · custom type", expected: "13 px / 18 px", dense: true, custom: true },
+  ]) {
+    let menu;
+    scenario(supportingText, {
+      title,
+      lookFor: "Open the menu and compare the supporting line with its label.",
+      expected: `Supporting text measures ${expected} (font size / line height).`,
+      mount: (body) => {
+        if (compat) body.dataset.materialCompat = "3.16";
+        if (custom) {
+          body.style.setProperty("--mtrl-menu-supporting-text-size", "13px");
+          body.style.setProperty("--mtrl-menu-supporting-text-line-height", "18px");
+        }
+        menu = menuOf(body, {
+          container: body,
+          variant: "vertical",
+          dense,
+          items: [{ id: "save", text: "Save a copy", supportingText: "Keep the original file" }],
+        });
+      },
+      measure: () => {
+        if (!menu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+        const label = getComputedStyle(menu.element.querySelector(".mtrl-menu__item-text"));
+        const supporting = getComputedStyle(menu.element.querySelector(".mtrl-menu__item-supporting"));
+        return json({
+          label: [label.fontSize, label.lineHeight],
+          supporting: [supporting.fontSize, supporting.lineHeight],
+        });
+      },
+    });
+  }
 
   // ----------------------------------------------------------------- States
   const states = section(main, "States");  scenario(states, {

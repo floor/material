@@ -1,4 +1,5 @@
 // src/styles/components/_menu.scss
+@use "sass:map";
 @use "../../styles/abstract/base" as base;
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/mixins" as m;
@@ -9,6 +10,18 @@
 $prefix: base.$prefix;
 
 $component: "#{$prefix}-menu";
+
+@mixin supporting-text-size($role, $compat: false) {
+    $type: v.typography($role);
+    $size: m.typography-value($role, "font-size", map.get($type, "font-size"));
+    $line: m.typography-value($role, "line-height", map.get($type, "line-height"));
+    @if $compat {
+        $size: var(--#{$prefix}-compat-menu-dense-supporting-text-size, #{$size});
+        $line: var(--#{$prefix}-compat-menu-dense-supporting-text-line-height, #{$line});
+    }
+    font-size: var(--#{$prefix}-menu-supporting-text-size, #{$size});
+    line-height: var(--#{$prefix}-menu-supporting-text-line-height, #{$line});
+}
 
 // Right to left. An ancestor's dir, which needs no script, and
 // --rtl, which position.ts sets from the computed direction, for a menu in
@@ -341,6 +354,7 @@ $component: "#{$prefix}-menu";
 
         &-supporting {
             @include m.typography("body-medium");
+            @include supporting-text-size("body-medium");
             color: t.color("on-surface-variant");
             white-space: nowrap;
             overflow: hidden;
@@ -582,11 +596,7 @@ $component: "#{$prefix}-menu";
             }
 
             &-supporting {
-                @include m.typography("body-medium"); // ItemSupportingTextFont
                 color: var(--#{$prefix}-menu-supporting);
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
             }
 
             &--selected {
@@ -713,6 +723,10 @@ $component: "#{$prefix}-menu";
 
             &--submenu {
                 padding-inline-end: 36px;
+            }
+
+            &-supporting {
+                @include supporting-text-size("body-small", $compat: true);
             }
 
             &-icon svg {

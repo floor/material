@@ -1283,6 +1283,7 @@
     ".mtrl-menu--dense .mtrl-menu__item",
     ".mtrl-menu--dense .mtrl-menu__item--submenu",
     ".mtrl-menu--dense .mtrl-menu__item-icon svg",
+    ".mtrl-menu--dense .mtrl-menu__item-supporting",
     ".mtrl-menu--position-top",
     ".mtrl-menu--submenu",
     ".mtrl-menu--vertical",

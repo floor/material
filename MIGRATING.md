@@ -50,6 +50,7 @@ The switch restores 32 px icons in large FABs and large extended FABs, and 16 px
 It restores the 16 px end inset on bottom app bars without a FAB.
 
 Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
+Dense menu supporting text in the 3.16 zone keeps a 14 px font size and 20 px line height.
 
 ## FAB placement in 3.3.0
 
