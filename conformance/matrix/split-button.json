@@ -1,0 +1,783 @@
+{
+  "component": {
+    "id": "split-button",
+    "name": "Split button",
+    "properties": [
+      {
+        "id": "split-button/container-height/l",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Large · Split button large container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L28"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/container-height/m",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Medium · Split button medium container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L28"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/container-height/s",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Small · Split button small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L28"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/container-height/xl",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Xlarge · Split button xlarge container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L28"
+        },
+        "material": {
+          "value": "136px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/container-height/xs",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Xsmall · Split button xsmall container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L28"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/gap/size-m",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Medium · Split button medium between space",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "2dp",
+          "file": "SplitButton.kt",
+          "symbol": "Spacing",
+          "line": 212,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L212"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released split layout uses the shared gap default.",
+        "issue": null
+      },
+      {
+        "id": "split-button/height/filled-m/density-minus-1",
+        "property": "Button height at negative density",
+        "aspect": "density",
+        "variant": "filled-m",
+        "state": "density-minus-1",
+        "density": -1,
+        "spec": {
+          "value": "52dp",
+          "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+          "section": "Density",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "52px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "An explicit density reduces the 56 dp default by 4 dp per step.",
+        "issue": null
+      },
+      {
+        "id": "split-button/height/filled-m/density-minus-2",
+        "property": "Button height at negative density",
+        "aspect": "density",
+        "variant": "filled-m",
+        "state": "density-minus-2",
+        "density": -2,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+          "section": "Density",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "An explicit density reduces the 56 dp default by 4 dp per step.",
+        "issue": null
+      },
+      {
+        "id": "split-button/height/filled-m/density-minus-3",
+        "property": "Button height at negative density",
+        "aspect": "density",
+        "variant": "filled-m",
+        "state": "density-minus-3",
+        "density": -3,
+        "spec": {
+          "value": "44dp",
+          "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+          "section": "Density",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "44px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "An explicit density reduces the 56 dp default by 4 dp per step.",
+        "issue": null
+      },
+      {
+        "id": "split-button/hit-target-height/filled-s-leading",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "variant": "filled, size s, leading",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Target areas",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+        "issue": null
+      },
+      {
+        "id": "split-button/hit-target-height/filled-s-trailing",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "variant": "filled, size s, trailing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Target areas",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+        "issue": null
+      },
+      {
+        "id": "split-button/hit-target-height/filled-xs-leading",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "variant": "filled, size xs, leading",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Target areas",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+        "issue": null
+      },
+      {
+        "id": "split-button/hit-target-height/filled-xs-trailing",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "variant": "filled, size xs, trailing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Target areas",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner/filled-l/rest",
+        "property": "Inner corner radius",
+        "aspect": "shape",
+        "variant": "filled-l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Large · Split button large inner corner size",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "InnerCornerCornerSize",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L34",
+          "resolved": {
+            "radius": "8.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner/filled-m/rest",
+        "property": "Inner corner radius",
+        "aspect": "shape",
+        "variant": "filled-m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Medium · Split button medium inner corner size",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "4dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraSmall",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "InnerCornerCornerSize",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L34",
+          "resolved": {
+            "radius": "4.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner/filled-xl/rest",
+        "property": "Inner corner radius",
+        "aspect": "shape",
+        "variant": "filled-xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Xlarge · Split button xlarge inner corner size",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "InnerCornerCornerSize",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L34",
+          "resolved": {
+            "radius": "12.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/menu-icon-offset/filled-l/rest",
+        "property": "Closed chevron inline offset",
+        "aspect": "spacing",
+        "variant": "filled-l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "-3dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The site moves the unselected icon slightly toward the leading half.",
+        "issue": null
+      },
+      {
+        "id": "split-button/menu-icon-offset/filled-m/rest",
+        "property": "Closed chevron inline offset",
+        "aspect": "spacing",
+        "variant": "filled-m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "-2dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The site moves the unselected icon slightly toward the leading half.",
+        "issue": null
+      },
+      {
+        "id": "split-button/menu-icon-offset/filled-s/rest",
+        "property": "Closed chevron inline offset",
+        "aspect": "spacing",
+        "variant": "filled-s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "-1dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The site moves the unselected icon slightly toward the leading half.",
+        "issue": null
+      },
+      {
+        "id": "split-button/menu-icon-offset/filled-xl/rest",
+        "property": "Closed chevron inline offset",
+        "aspect": "spacing",
+        "variant": "filled-xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "-6dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The site moves the unselected icon slightly toward the leading half.",
+        "issue": null
+      },
+      {
+        "id": "split-button/menu-icon-offset/filled-xs/rest",
+        "property": "Closed chevron inline offset",
+        "aspect": "spacing",
+        "variant": "filled-xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "-1dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The site moves the unselected icon slightly toward the leading half.",
+        "issue": null
+      },
+      {
+        "id": "split-button/pressed-opacity/size-m",
+        "property": "Press ripple opacity",
+        "aspect": "colour",
+        "variant": "filled, size m",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled pressed container state layer opacity (leading button)",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "PressedStateLayerOpacity",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L25"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/state-layer/filled-trailing/selected",
+        "property": "Selected trailing state layer opacity",
+        "aspect": "colour",
+        "variant": "filled-trailing",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Visible state layer",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "SplitButton.kt",
+          "symbol": "TrailingButtonStateLayerAlpha",
+          "line": 421,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L421"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The website specifies a selected layer over the unchanged container tone. Compose uses pressed opacity underneath the ripple.",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-icon/size-m",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "26dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button - Size - Medium · Split button medium trailing button icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "26.0dp",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "TrailingIconSize",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L43"
+        },
+        "material": {
+          "value": "26px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "b06907024eddd99a48849c24dd7d7f58d794e364876b3cc552d8755981645b6e",
+    "measurementHash": "0eaffe3a6d57b28d8dad200c7e578a5ab5bb747b9bc9f3206ad22e37456e182f"
+  }
+}

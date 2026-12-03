@@ -1767,6 +1767,7 @@
     ".mtrl-search__suggestion-item strong",
     ".mtrl-search__suggestion-item--selected,.mtrl-search__suggestion-item--selected:hover",
     ".mtrl-search__suggestion-item--two-line",
+    ".mtrl-search__suggestion-item:active",
     ".mtrl-search__suggestion-item:hover",
     ".mtrl-search__suggestion-list",
     ".mtrl-search__suggestion-supporting",

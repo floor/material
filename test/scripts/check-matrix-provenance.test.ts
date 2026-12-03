@@ -7,6 +7,9 @@ import { dirname, join, resolve } from "node:path";
 
 import { checkMatrixProvenance, matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
 
+import { migrateMatrix } from "../../scripts/conformance/matrix-migrate";
+import { componentPath, matrixJson, readMatrix } from "../../scripts/conformance/matrix-store";
+
 const roots: string[] = [];
 const reference = {
   materialCommit: "a".repeat(40),
@@ -143,12 +146,13 @@ test("generation refuses a 16px build after the source changes to 17px and proce
   const repo = resolve(import.meta.dir, "../..");
   // Use the real generator and a single probe that reads the built fixture module.
   // The fixture child and token loader keep this test independent of browsers and the network.
-  for (const name of ["matrix", "matrix-colours", "matrix-metrics"]) {
+  for (const name of ["matrix", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "entries"]) {
     const path = `scripts/conformance/${name}.ts`;
     write(root, path, await Bun.file(join(repo, path)).text());
   }
-  const provenance = "scripts/check-matrix-provenance.ts";
-  write(root, provenance, await Bun.file(join(repo, provenance)).text());
+  for (const path of ["scripts/check-matrix-provenance.ts", "scripts/style-manifest.ts"]) {
+    write(root, path, await Bun.file(join(repo, path)).text());
+  }
   write(root, "scripts/conformance/matrix-bindings.ts", `
     export const matrixRowId = (id, key) => id + "/" + key;
     export const bindings = [{ id: "bottom-app-bar", fixture: "bottom-app-bar", name: "Bottom app bar", rows: [
@@ -197,6 +201,28 @@ test("generation refuses a 16px build after the source changes to 17px and proce
   expect(measured.components[0].properties[0].material.value).toBe("17px");
   expect(measured.sourceHash).toBe(await sourceHash(root));
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: measured.sourceHash });
+
+  await migrateMatrix(root);
+  expect(matrixJson(await readMatrix(root))).toBe(matrixJson(measured));
+  await generateMatrix(entries, true, { components: ["bottom-app-bar"] });
+
+  write(root, "src/index.ts", 'export const padding = "18px";\n');
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({
+    ok: false, reason: "measurement inputs changed for: bottom-app-bar",
+  });
+  await expect(generateMatrix(entries, false, { components: ["bottom-app-bar"] })).rejects.toThrow("dist/source-hash differs");
+  await rebuild();
+  await generateMatrix(entries, false, { components: ["bottom-app-bar"] });
+  await generateMatrix(entries, true, { components: ["bottom-app-bar"] });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
+
+  const path = componentPath("bottom-app-bar");
+  const component = await Bun.file(join(root, path)).json();
+  component.component.properties[0].material.value = "19px";
+  write(root, path, matrixJson(component));
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({
+    ok: false, reason: "bottom-app-bar rows or inputHash differ from the measurement record",
+  });
 });
 
 function git(root: string, ...args: string[]): string {
