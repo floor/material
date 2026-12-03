@@ -9,8 +9,9 @@
 
 import { CanvasContext } from "./canvas";
 import { ProgressColors } from "./colors";
-import { linearIndeterminateFrame } from "./motion";
+import { linearIndeterminateFrame, shapeWave } from "./motion";
 import { PROGRESS_MEASUREMENTS, PROGRESS_WAVE } from "../constants";
+import { NO_WAVE_TOKENS, WaveTokens } from "./wave";
 
 /** What a frame of the linear indicator needs */
 export interface LinearFrame {
@@ -25,6 +26,8 @@ export interface LinearFrame {
   time: number;
   /** Wave height in pixels; 0 draws a flat indicator */
   waveAmplitude: number;
+  /** The wave's custom properties, where set */
+  waveTokens?: WaveTokens;
   /** Right to left, in which case the indicator runs from the right */
   rtl: boolean;
   colors: ProgressColors;
@@ -32,9 +35,24 @@ export interface LinearFrame {
   showStopIndicator: boolean;
 }
 
+/** The wave along the active indicator */
+interface Wave {
+  /** Height of a crest, in pixels */
+  amplitude: number;
+  wavelength: number;
+  /** How far the wave has travelled toward the start, from 0 to a wavelength */
+  shift: number;
+  /** Shape power: below 1 rounds the crests, 1 is a plain sine */
+  power: number;
+}
+
 /**
  * A bar between two fractions of the width. Round caps are kept inside the
  * canvas, as Compose does, so the ends are not clipped.
+ *
+ * The wave is laid out from the start of the track and moves toward it, as
+ * Compose moves its wave (LinearWavyProgressModifiers.kt, updateDrawPaths).
+ * Right to left, the bar is the left-to-right one mirrored.
  */
 const drawBar = (
   ctx: CanvasRenderingContext2D,
@@ -45,20 +63,19 @@ const drawBar = (
   to: number,
   color: string,
   rtl: boolean,
-  wave?: { amplitude: number; wavelength: number; phase: number }
+  wave?: Wave
 ): void => {
   const start = Math.min(from, to);
   const end = Math.max(from, to);
   if (end - start <= 0) return;
 
+  // The ends, measured from the start of the track
   const cap = strokeWidth / 2;
-  const toX = (fraction: number): number => {
-    const f = rtl ? 1 - fraction : fraction;
-    return Math.min(Math.max(f * width, cap), width - cap);
-  };
-  const x0 = toX(start);
-  const x1 = toX(end);
-  if (Math.abs(x1 - x0) < 1e-6 && start !== end) return;
+  const toX = (fraction: number): number => Math.min(Math.max(fraction * width, cap), width - cap);
+  const startAt = toX(start);
+  const endAt = toX(end);
+  if (Math.abs(endAt - startAt) < 1e-6 && start !== end) return;
+  const x = (along: number): number => (rtl ? width - along : along);
 
   ctx.strokeStyle = color;
   ctx.lineWidth = strokeWidth;
@@ -66,24 +83,26 @@ const drawBar = (
   ctx.lineJoin = "round";
   ctx.beginPath();
 
-  if (!wave || wave.amplitude <= 0) {
-    ctx.moveTo(Math.min(x0, x1), centerY);
-    ctx.lineTo(Math.max(x0, x1), centerY);
+  if (!wave || wave.amplitude <= 0 || wave.wavelength <= 0) {
+    ctx.moveTo(x(startAt), centerY);
+    ctx.lineTo(x(endAt), centerY);
     ctx.stroke();
     return;
   }
 
-  const left = Math.min(x0, x1);
-  const right = Math.max(x0, x1);
-  const step = Math.max(1, wave.wavelength / 24);
-  for (let x = left; x <= right; x += step) {
-    const y = centerY + wave.amplitude * Math.sin((2 * Math.PI * (x - wave.phase)) / wave.wavelength);
-    if (x === left) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  const y = (along: number): number =>
+    centerY +
+    wave.amplitude *
+      shapeWave(Math.sin((2 * Math.PI * (along + wave.shift)) / wave.wavelength), wave.power);
+  // Points on a grid that moves with the wave, so crests and crossings are
+  // always sampled and the line does not shimmer as it travels
+  const step = wave.wavelength / Math.max(24, 4 * Math.ceil(wave.wavelength / 4));
+  ctx.moveTo(x(startAt), y(startAt));
+  const first = (Math.floor((startAt + wave.shift) / step) + 1) * step - wave.shift;
+  for (let along = first; along < endAt; along += step) {
+    ctx.lineTo(x(along), y(along));
   }
-  const endY =
-    centerY + wave.amplitude * Math.sin((2 * Math.PI * (right - wave.phase)) / wave.wavelength);
-  ctx.lineTo(right, endY);
+  ctx.lineTo(x(endAt), y(endAt));
   ctx.stroke();
 };
 
@@ -126,15 +145,18 @@ export const drawLinearProgress = (
   const gapPx = PROGRESS_MEASUREMENTS.LINEAR.GAP + strokeWidth;
   const gap = width > 0 ? gapPx / width : 0;
 
+  const tokens = frame.waveTokens ?? NO_WAVE_TOKENS;
   const wavelength = indeterminate
-    ? PROGRESS_WAVE.LINEAR.INDETERMINATE_WAVELENGTH
-    : PROGRESS_WAVE.LINEAR.WAVELENGTH;
-  const wave =
+    ? tokens.indeterminateWavelength ?? PROGRESS_WAVE.LINEAR.INDETERMINATE_WAVELENGTH
+    : tokens.wavelength ?? PROGRESS_WAVE.LINEAR.WAVELENGTH;
+  const speed = tokens.speed ?? PROGRESS_WAVE.SPEED;
+  const wave: Wave | undefined =
     waveAmplitude > 0
       ? {
           amplitude: waveAmplitude,
           wavelength,
-          phase: ((frame.time / 1000) * PROGRESS_WAVE.SPEED * wavelength) % wavelength,
+          shift: ((frame.time / 1000) * speed * wavelength) % wavelength,
+          power: tokens.power ?? PROGRESS_WAVE.LINEAR.POWER,
         }
       : undefined;
 

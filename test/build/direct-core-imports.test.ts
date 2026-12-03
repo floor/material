@@ -20,13 +20,15 @@ function restrictedLines(file: string, lines: string[]): number[] {
 }
 
 describe("direct imports from core", () => {
+  // Each case starts a fresh linter process. The first one loads it, and a
+  // loaded runner exceeds the 5 second default before the process returns.
   test("component imports must name the defining module", () => {
     expect(restrictedLines("src/components/button/probe.ts", [
       'import { addClass } from "../../core";',
       'import { withTrack as withTrackCore } from "../../core/compose/features";',
       'import type { ForwardedEventPayload } from "../../core/dom";',
     ])).toEqual([1, 2, 3]);
-  });
+  }, 30_000);
 
   test("elements cannot reach a core barrel through another import spelling", () => {
     expect(restrictedLines("src/elements/probe.tsx", [
@@ -37,7 +39,7 @@ describe("direct imports from core", () => {
       'void import("../core/shapes");',
       'type EventPayload = import("../core/dom").ForwardedEventPayload;',
     ])).toEqual([1, 2, 3, 4, 5, 6]);
-  });
+  }, 30_000);
 
   test("leaves, component-local modules and consumer imports pass", () => {
     expect(restrictedLines("src/components/carousel/engine/probe.ts", [
@@ -51,5 +53,5 @@ describe("direct imports from core", () => {
     expect(restrictedLines("scripts/fixtures/consumer-probe.ts", [
       'import type { ForwardedEventPayload } from "material/core/dom";',
     ])).toEqual([]);
-  });
+  }, 30_000);
 });

@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
 import { buildReleaseTables, tableDiffs, tableRowDiffs } from "../../scripts/release-tables";
 import { README_SIZE_ROWS } from "../../scripts/readme-sizes";
 
@@ -27,6 +28,8 @@ const fixture = async (): Promise<string> => {
   await mkdir(join(root, ".changes"), { recursive: true });
   await mkdir(join(root, "conformance"), { recursive: true });
   await mkdir(join(root, "analysis"), { recursive: true });
+  await mkdir(join(root, "src"), { recursive: true });
+  await writeFile(join(root, "src/index.ts"), "export const fixture = true;\n");
   await writeFile(join(root, "package.json"), `${JSON.stringify({ name: "fixture", version: "1.0.0" }, null, 2)}\n`);
   await writeFile(join(root, "CHANGELOG.md"), [
     "# Changelog", "", "## [Unreleased]", "", "## [1.0.0] - 2026-01-01", "", "First.", "",
@@ -47,6 +50,27 @@ const fixture = async (): Promise<string> => {
     results: [{ name: "core", minBytes: 1024, gzBytes: 900, brBytes: 800, deferredGzBytes: 0, minKB: 1, gzKB: 0.9, deltaKB: 0 }],
   }));
   await writeFile(join(root, "analysis/package-size.json"), JSON.stringify({ rows: [], sizes, package: { size: 1000 } }));
+  // The release guard checks the fixture's recorded source content hash.
+  await git(root, "init", "-q");
+  await git(root, "config", "user.email", "fixture@example.com");
+  await git(root, "config", "user.name", "Fixture");
+  await git(root, "add", "-A");
+  await git(root, "commit", "-q", "-m", "fixture");
+  const measured = (await git(root, "rev-parse", "HEAD")).trim();
+  const hash = await sourceHash(root);
+  const components: unknown[] = [{ id: "fixture", properties: [{ id: "fixture/row", material: { value: "1px" } }] }];
+  const matrix = {
+    schema: 1, material: "1.0.0", commit: measured, sourceHash: hash,
+    measurementHash: matrixMeasurementHash(components, hash), components,
+  };
+  await writeFile(join(root, "conformance/matrix.json"), `${JSON.stringify(matrix, null, 2)}\n`);
+  await writeFile(join(root, "conformance/reference.json"), JSON.stringify({
+    materialCommit: measured, measured: "2026-11-27",
+    reference: { compose: { commit: "a".repeat(40), version: "1.5.0" } },
+    tokenHashes: { "FixtureTokens.kt": "b".repeat(64) },
+  }));
+  await git(root, "add", "-A");
+  await git(root, "commit", "-q", "-m", "matrix");
   return root;
 };
 
@@ -96,6 +120,24 @@ describe("release:prepare preview dry run", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+});
+
+test.each(["prepare", "dry run"])("an empty conformance reference refuses release %s", async (mode) => {
+  const root = await fixture();
+  try {
+    await writeFile(join(root, "conformance/reference.json"), "{}\n");
+    await git(root, "add", "conformance/reference.json");
+    await git(root, "commit", "-q", "-m", "empty reference");
+    const flags = mode === "dry run" ? ["--dry-run"] : ["--trailer", "Agent: fixture"];
+    const child = spawnPrepare(root, ["--version", "1.1.0", "--skip-measure", ...flags]);
+    const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+    expect(code).toBe(1);
+    expect(stderr).toContain("matrix-provenance: conformance/reference.json materialCommit must be a full 40-character hex SHA");
+    expect(stdout).toBe("");
+    expect(await git(root, "status", "--porcelain")).toBe("");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 describe("release:prepare dry run", () => {
@@ -288,11 +330,6 @@ describe("release:prepare refuses to write outside its own files", () => {
   test("a staged unrelated file refuses the release commit", async () => {
     const root = await fixture();
     try {
-      await git(root, "init", "-q");
-      await git(root, "config", "user.email", "fixture@example.com");
-      await git(root, "config", "user.name", "Fixture");
-      await git(root, "add", "-A");
-      await git(root, "commit", "-q", "-m", "fixture");
       await writeFile(join(root, "unrelated.txt"), "staged by mistake\n");
       await git(root, "add", "unrelated.txt");
 
@@ -302,7 +339,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).not.toBe(0);
       expect(stderr).toContain("needs a clean index and worktree");
       expect(stderr).toContain("unrelated.txt");
-      expect((await git(root, "log", "--oneline")).trim().split("\n")).toHaveLength(1);
+      expect((await git(root, "log", "--oneline")).trim().split("\n")).toHaveLength(2);
       expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version).toBe("1.0.0");
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -312,19 +349,13 @@ describe("release:prepare refuses to write outside its own files", () => {
   test("a clean tree warns about a missing recent nightly and writes one release commit", async () => {
     const root = await fixture();
     try {
-      await git(root, "init", "-q");
-      await git(root, "config", "user.email", "fixture@example.com");
-      await git(root, "config", "user.name", "Fixture");
-      await git(root, "add", "-A");
-      await git(root, "commit", "-q", "-m", "fixture");
-
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
         "--version", "1.1.0", "--date", "2026-11-28", "--skip-measure", "--trailer", "Agent: fixture"], "stale");
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(stderr).toContain("No successful scheduled combined stylesheet pin run on main in the last 36 hours");
       expect(code).toBe(0);
       expect(stdout).toContain("release:prepare wrote");
-      expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("2");
+      expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("3");
       const log = await git(root, "log", "-1", "--format=%s%n%b");
       expect(log).toContain("release: bump material to 1.1.0");
       expect(log).toContain("Agent: fixture");

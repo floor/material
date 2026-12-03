@@ -672,7 +672,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** Reads the host's direction where it stands, and follows it until teardown. */
     #followDirection(): void {
       this.#unfollow();
-      this.#unfollow = trackDirection(this);
+      this.#unfollow = trackDirection(this, true);
     }
 
     #build(): void {

@@ -6,7 +6,7 @@
  * The Button Group component provides a container for grouping related action buttons.
  * A standard group holds related actions, each button acting on its own; a
  * connected group (`kind: "connected"`, with `selection`) is M3's replacement for
- * the segmented button, which material 3.0.0 removed.
+ * the segmented button, which is deprecated.
  *
  * @packageDocumentation
  */

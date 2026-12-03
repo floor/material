@@ -65,16 +65,9 @@ import { ButtonConfig, ButtonComponent } from "./types";
  *
  * @category Components
  */
-const createButton = (config: ButtonConfig = {}): ButtonComponent => {
-  try {
-    // withProgress no-ops unless progress or loading is set, and its import()
-    // of the progress component stays on this module. composeButton is the
-    // same button without that edge.
-    return composeButton(config, withProgress as (config: ButtonConfig) => (component: ButtonComponent) => ButtonComponent);
-  } catch (error) {
-    console.error("Button creation error:", error);
-    throw new Error(`Failed to create button: ${(error as Error).message}`);
-  }
-};
+// withProgress no-ops unless configured. Keeping its import on this entry
+// lets the other composeButton callers build without reaching progress.
+const createButton = (config: ButtonConfig = {}): ButtonComponent =>
+  composeButton(config, withProgress as (config: ButtonConfig) => (component: ButtonComponent) => ButtonComponent);
 
 export default createButton;

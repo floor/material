@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Element direction</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import "../../../../dist/elements/css/divider.js";
+import { defineDivider } from "../../../../dist/elements/divider.js";
+import { initPage, scenario, section } from "../../shared/harness.js";
+
+await initPage({ name: "Element direction" });
+defineDivider();
+
+const cases = section(document.getElementById("tp-main"), "Direction at connect and after a DOM change");
+const marker = (host) => host.classList.contains("mtrl-rtl") ? "RTL"
+  : host.classList.contains("mtrl-ltr") ? "LTR island" : "none";
+
+let attributeHost;
+let stylesheetHost;
+let firstMarkers;
+scenario(cases, {
+  title: "Attribute direction at connect and stylesheet direction after the pass",
+  lookFor: "The stylesheet-only host gains its marker after connection.",
+  expected: "At connect: RTL, none. After the pass: RTL, RTL.",
+  mount(body) {
+    const attribute = document.createElement("div");
+    attribute.dir = "rtl";
+    const stylesheet = document.createElement("div");
+    stylesheet.style.direction = "rtl";
+    body.append(attribute, stylesheet);
+    attributeHost = attribute.appendChild(document.createElement("m-divider"));
+    stylesheetHost = stylesheet.appendChild(document.createElement("m-divider"));
+    firstMarkers = [marker(attributeHost), marker(stylesheetHost)];
+  },
+  measure() {
+    return `At connect: ${firstMarkers.join(", ")}. After the pass: ${marker(attributeHost)}, ${marker(stylesheetHost)}.`;
+  },
+});
+
+let parent;
+let moved;
+scenario(cases, {
+  title: "A moved divider follows its new direction boundary",
+  lookFor: "Move the divider below the left-to-right boundary inside the RTL parent.",
+  expected: "Before the move: RTL. After the move: LTR island.",
+  mount(body) {
+    parent = document.createElement("div");
+    parent.dir = "rtl";
+    body.append(parent);
+    moved = parent.appendChild(document.createElement("m-divider"));
+    const button = body.appendChild(document.createElement("button"));
+    button.textContent = "Move into an LTR island";
+    button.onclick = () => {
+      const island = parent.appendChild(document.createElement("div"));
+      island.dir = "ltr";
+      island.append(moved);
+      button.textContent = `Moved. Marker: ${marker(moved)}`;
+      button.disabled = true;
+    };
+  },
+  measure: () => marker(moved),
+});
+</script>
+</body>
+</html>

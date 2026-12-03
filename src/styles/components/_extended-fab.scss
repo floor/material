@@ -81,6 +81,12 @@ $sizes: (
   &:focus-visible {
     @include m.focus-ring($wrap: false);
   }
+
+  @include m.high-contrast {
+    &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
+      @include m.high-contrast-edge;
+    }
+  }
   
   // Icon styles
   &__icon {
