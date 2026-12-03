@@ -16,6 +16,7 @@ $mode: --#{$p}-compat-316;
   --#{$p}-drawer-section-child-indent: 12px;
   --#{$p}-drawer-section-reveal-scale: 1;
   --#{$p}-compat-app-bar-button-display: block;
+  --#{$p}-compat-bottom-app-bar-plain-end: 16px;
 }
 
 @function size($standard, $previous, $flag: $mode) {
@@ -24,10 +25,6 @@ $mode: --#{$p}-compat-316;
 
 @function tone($standard, $previous) {
   @return color-mix(in srgb, #{$standard}, #{$previous} calc(100% * var(#{$mode}, 0)));
-}
-
-.#{$p}-bottom-app-bar:not(.#{$p}-bottom-app-bar--with-fab, .#{$p}-bottom-app-bar-toolbar) {
-  padding-inline-end: size(4px, 16px);
 }
 
 // Explicit alignments and the open, symmetrical half keep the core geometry.
