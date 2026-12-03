@@ -2,6 +2,19 @@
 // Standalone per-instance and per-event heap budget check against the built
 // package (`dist/`) in headless Chromium. Runs nightly first to observe CI
 // variance before gating `src/` pull requests.
+//
+// Split heap gate rule:
+// - JS data (objects, closures, contexts, arrays, Set/Map/WeakMap backing,
+//   strings — everything non-native except code and metadata) keeps the
+//   written gates: live idle ceilings, factory sub-idle <= +160 B, zero
+//   surviving element hosts, per-event steady-state caps, and repeated-cycle
+//   r2 - r1 JS data <= 4,096 B.
+// - Code + metadata (V8 InstructionStream, BytecodeArray, FeedbackVector,
+//   TrustedByteArray, ScopeInfo, constant pool) is measured separately against
+//   its bounded, saturating allowance (16 KiB default over base at peaks and
+//   batches, saturating at 50,000 within 1 KiB of 10,000; single-page r2 - r1
+//   code tiering is bounded per component so CI runner tier-up timing does not
+//   mask or false-fail JS data leaks).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -24,15 +37,20 @@ interface ComponentBudget {
   readonly n: number;
   readonly factoryIdleMaxB: number;
   readonly elementIdleMaxB: number;
-  readonly factoryR2R1MaxB: number | null;
-  readonly elementR2R1MaxB: number | null;
+  readonly factoryR2R1DataMaxB: number;
+  readonly elementR2R1DataMaxB: number;
+  readonly factoryR2R1CodeMaxB: number | null;
+  readonly elementR2R1CodeMaxB: number | null;
 }
 
 // Five leading components from the memory specification:
 // textField, carousel, button, switch, checkbox.
-// Ceilings = ceil(measured + max(100 B, 3%)) for live idle bytes/instance,
-// and max(mean_of_pass_medians, 0) + 4,096 B for repeated-cycle round2 - round1.
-// `null` marks cells recorded on nightly until their baseline is locked.
+// Live idle ceilings = ceil(measured + max(100 B, 3%)).
+// Repeated-cycle r2 - r1 JS data ceiling = 4,096 B (objects, closures,
+// contexts, arrays, Set/WeakMap backing; excludes V8 code/metadata).
+// Repeated-cycle r2 - r1 code+metadata ceiling = bounded allowance for V8
+// tier-up between round 1 and round 2 (null = record-only on nightly until
+// runner baseline is locked).
 const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
   {
     id: "textField",
@@ -43,8 +61,10 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     n: 1000,
     factoryIdleMaxB: 12864,
     elementIdleMaxB: 14505,
-    factoryR2R1MaxB: 4096,
-    elementR2R1MaxB: 10666,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: 32768,
+    elementR2R1CodeMaxB: 32768,
   },
   {
     id: "carousel",
@@ -55,8 +75,10 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     n: 200,
     factoryIdleMaxB: 10133,
     elementIdleMaxB: 11368,
-    factoryR2R1MaxB: null,
-    elementR2R1MaxB: null,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: null,
+    elementR2R1CodeMaxB: null,
   },
   {
     id: "button",
@@ -67,8 +89,10 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     n: 1000,
     factoryIdleMaxB: 5989,
     elementIdleMaxB: 7031,
-    factoryR2R1MaxB: 4096,
-    elementR2R1MaxB: 8878,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: 32768,
+    elementR2R1CodeMaxB: 32768,
   },
   {
     id: "switch",
@@ -79,8 +103,10 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     n: 1000,
     factoryIdleMaxB: 6157,
     elementIdleMaxB: 7116,
-    factoryR2R1MaxB: 4096,
-    elementR2R1MaxB: 8870,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: 32768,
+    elementR2R1CodeMaxB: 32768,
   },
   {
     id: "checkbox",
@@ -91,12 +117,20 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     n: 1000,
     factoryIdleMaxB: 5030,
     elementIdleMaxB: 5970,
-    factoryR2R1MaxB: null,
-    elementR2R1MaxB: null,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: 32768,
+    elementR2R1CodeMaxB: 32768,
   },
 ];
 
 const FACTORY_SUB_DELTA_MAX_B = 160;
+const BATCH_DATA_MAX_B = 4096;
+// Single-page batch code+metadata bound (16 KiB single-revision tier-up
+// baseline + 16 KiB default allowance over base), saturating within 1 KiB
+// between 10,000 and 50,000 disposed hosts.
+const BATCH_CODE_MAX_B = 32768;
+const BATCH_CODE_SATURATION_MAX_B = 1024;
 
 interface EventBudget {
   readonly kind: "ripple-press" | "row-setText" | "row-replace";
@@ -300,6 +334,80 @@ const gc = async (cdp: CDPSession): Promise<number> => {
   return (await cdp.send("Runtime.getHeapUsage")).usedSize;
 };
 
+interface RawHeapSnapshot {
+  snapshot: {
+    meta: {
+      node_fields: string[];
+      node_types: (string | string[])[];
+    };
+  };
+  nodes: number[];
+  strings: string[];
+}
+
+interface SnapshotSplit {
+  jsDataBytes: number;
+  codeBytes: number;
+}
+
+const takeSnapshot = async (cdp: CDPSession): Promise<string> => {
+  const chunks: string[] = [];
+  const onChunk = (params: { chunk: string }): void => {
+    chunks.push(params.chunk);
+  };
+  cdp.on("HeapProfiler.addHeapSnapshotChunk", onChunk);
+  try {
+    await cdp.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+  } finally {
+    cdp.off("HeapProfiler.addHeapSnapshotChunk", onChunk);
+  }
+  return chunks.join("");
+};
+
+// Split non-native, non-synthetic V8 heap nodes into:
+// - jsDataBytes: objects, closures, system / Context*, arrays, Set/Map/WeakMap
+//   backing, strings — everything except V8 code and internal metadata.
+// - codeBytes: type === "code", "(constant pool)", and "system / *" metadata
+//   (excluding "system / Context*" which holds JS closure scopes).
+const summarizeSnapshot = (raw: string): SnapshotSplit => {
+  const parsed = JSON.parse(raw) as RawHeapSnapshot;
+  const nodeFields = parsed.snapshot.meta.node_fields;
+  const stride = nodeFields.length;
+  const typeIdx = nodeFields.indexOf("type");
+  const nameIdx = nodeFields.indexOf("name");
+  const selfSizeIdx = nodeFields.indexOf("self_size");
+  const typeNames = parsed.snapshot.meta.node_types[typeIdx] as string[];
+  const { nodes, strings } = parsed;
+
+  let jsDataBytes = 0;
+  let codeBytes = 0;
+
+  for (let i = 0; i < nodes.length; i += stride) {
+    const selfSize = nodes[i + selfSizeIdx];
+    if (selfSize === 0) continue;
+    const type = typeNames[nodes[i + typeIdx]];
+    if (type === "native" || type === "synthetic") continue;
+    const name = strings[nodes[i + nameIdx]];
+    const isCodeOrMeta =
+      type === "code" ||
+      name === "(constant pool)" ||
+      (name.startsWith("system / ") && !name.startsWith("system / Context"));
+    if (isCodeOrMeta) {
+      codeBytes += selfSize;
+    } else {
+      jsDataBytes += selfSize;
+    }
+  }
+
+  return { jsDataBytes, codeBytes };
+};
+
+const gcAndSplit = async (cdp: CDPSession): Promise<{ cdpBytes: number; split: SnapshotSplit }> => {
+  const cdpBytes = await gc(cdp);
+  const split = summarizeSnapshot(await takeSnapshot(cdp));
+  return { cdpBytes, split };
+};
+
 const countElements = async (cdp: CDPSession, tag: string): Promise<number> => {
   const objectGroup = "heap-budget-survivors";
   try {
@@ -394,8 +502,12 @@ try {
     const facIdleLive: number[] = [];
     const facSubLive: number[] = [];
     const elIdleLive: number[] = [];
-    const facR2R1: number[] = [];
-    const elR2R1: number[] = [];
+    const facR2R1Cdp: number[] = [];
+    const facR2R1Data: number[] = [];
+    const facR2R1Code: number[] = [];
+    const elR2R1Cdp: number[] = [];
+    const elR2R1Data: number[] = [];
+    const elR2R1Code: number[] = [];
     let maxSurv = 0;
 
     for (let trial = 1; trial <= trials; trial++) {
@@ -414,14 +526,16 @@ try {
         const mounted = await gc(cdp);
         facIdleLive.push((mounted - before) / n);
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
-        const r1 = await gc(cdp);
+        const r1 = await gcAndSplit(cdp);
         await page.evaluate(
           ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
           [spec.id, n] as const,
         );
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
-        const r2 = await gc(cdp);
-        facR2R1.push(r2 - r1);
+        const r2 = await gcAndSplit(cdp);
+        facR2R1Cdp.push(r2.cdpBytes - r1.cdpBytes);
+        facR2R1Data.push(r2.split.jsDataBytes - r1.split.jsDataBytes);
+        facR2R1Code.push(r2.split.codeBytes - r1.split.codeBytes);
       });
 
       // Factory subscribed (live only)
@@ -455,14 +569,16 @@ try {
         const mounted = await gc(cdp);
         elIdleLive.push((mounted - before) / n);
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
-        const r1 = await gc(cdp);
+        const r1 = await gcAndSplit(cdp);
         await page.evaluate(
           ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
           [spec.id, n] as const,
         );
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
-        const r2 = await gc(cdp);
-        elR2R1.push(r2 - r1);
+        const r2 = await gcAndSplit(cdp);
+        elR2R1Cdp.push(r2.cdpBytes - r1.cdpBytes);
+        elR2R1Data.push(r2.split.jsDataBytes - r1.split.jsDataBytes);
+        elR2R1Code.push(r2.split.codeBytes - r1.split.codeBytes);
         const surv = await countElements(cdp, spec.tag);
         if (surv > maxSurv) maxSurv = surv;
       });
@@ -471,8 +587,12 @@ try {
     const medFacIdle = median(facIdleLive);
     const medFacSub = median(facSubLive);
     const medElIdle = median(elIdleLive);
-    const medFacR2R1 = median(facR2R1);
-    const medElR2R1 = median(elR2R1);
+    const medFacR2R1Cdp = median(facR2R1Cdp);
+    const medFacR2R1Data = median(facR2R1Data);
+    const medFacR2R1Code = median(facR2R1Code);
+    const medElR2R1Cdp = median(elR2R1Cdp);
+    const medElR2R1Data = median(elR2R1Data);
+    const medElR2R1Code = median(elR2R1Code);
     const facSubDelta = medFacSub - medFacIdle;
 
     console.log(
@@ -480,7 +600,9 @@ try {
         `fac=${medFacIdle.toFixed(1)}/${spec.factoryIdleMaxB} ` +
         `el=${medElIdle.toFixed(1)}/${spec.elementIdleMaxB} ` +
         `facSubΔ=${facSubDelta.toFixed(1)}/${FACTORY_SUB_DELTA_MAX_B} ` +
-        `r2-r1(F/E)=${medFacR2R1}/${medElR2R1} surv=${maxSurv}`,
+        `r2-r1[data(F/E)=${medFacR2R1Data}/${medElR2R1Data} ` +
+        `code(F/E)=${medFacR2R1Code}/${medElR2R1Code} ` +
+        `cdp(F/E)=${medFacR2R1Cdp}/${medElR2R1Cdp}] surv=${maxSurv}`,
     );
 
     if (!smoke && !reportOnly) {
@@ -496,11 +618,17 @@ try {
       if (maxSurv !== 0) {
         failures.push(`${spec.id} surviving elements ${maxSurv} !== 0`);
       }
-      if (spec.factoryR2R1MaxB !== null && medFacR2R1 > spec.factoryR2R1MaxB) {
-        failures.push(`${spec.id} factory r2-r1 ${medFacR2R1} B > ${spec.factoryR2R1MaxB} B`);
+      if (medFacR2R1Data > spec.factoryR2R1DataMaxB) {
+        failures.push(`${spec.id} factory r2-r1 data ${medFacR2R1Data} B > ${spec.factoryR2R1DataMaxB} B`);
       }
-      if (spec.elementR2R1MaxB !== null && medElR2R1 > spec.elementR2R1MaxB) {
-        failures.push(`${spec.id} element r2-r1 ${medElR2R1} B > ${spec.elementR2R1MaxB} B`);
+      if (medElR2R1Data > spec.elementR2R1DataMaxB) {
+        failures.push(`${spec.id} element r2-r1 data ${medElR2R1Data} B > ${spec.elementR2R1DataMaxB} B`);
+      }
+      if (spec.factoryR2R1CodeMaxB !== null && medFacR2R1Code > spec.factoryR2R1CodeMaxB) {
+        failures.push(`${spec.id} factory r2-r1 code ${medFacR2R1Code} B > ${spec.factoryR2R1CodeMaxB} B`);
+      }
+      if (spec.elementR2R1CodeMaxB !== null && medElR2R1Code > spec.elementR2R1CodeMaxB) {
+        failures.push(`${spec.id} element r2-r1 code ${medElR2R1Code} B > ${spec.elementR2R1CodeMaxB} B`);
       }
     } else if (maxSurv !== 0) {
       failures.push(`${spec.id} surviving elements ${maxSurv} !== 0`);
@@ -530,6 +658,97 @@ try {
     if (!smoke && !reportOnly && medEv > ev.maxBytesPerEvent) {
       failures.push(`${ev.kind} ${medEv.toFixed(1)} B/ev > ${ev.maxBytesPerEvent} B/ev`);
     }
+  }
+
+  // Part 3: Batch saturation gate (1,000 -> 10,000 -> 50,000 disposed <m-button>
+  // hosts). Measures JS data against the written 4,096 B gate and V8
+  // code+metadata against the bounded, saturating allowance (16 KiB default
+  // growth by 10,000; saturating within 1 KiB between 10,000 and 50,000).
+  const batchSize = smoke ? 20 : 1000;
+  const batchCheckpoints = smoke ? { b1: 1, b10: 3, b50: 5 } : { b1: 1, b10: 10, b50: 50 };
+  const batchB10Data: number[] = [];
+  const batchB10Code: number[] = [];
+  const batchB10Cdp: number[] = [];
+  const batchB50Data: number[] = [];
+  const batchB50Code: number[] = [];
+  const batchB50Cdp: number[] = [];
+  let maxBatchSurv = 0;
+
+  for (let trial = 1; trial <= trials; trial++) {
+    await withFreshPage("element", async (page, cdp) => {
+      await page.evaluate(
+        ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
+        ["button", smoke ? 10 : 200] as const,
+      );
+      await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
+
+      let b1!: { cdpBytes: number; split: SnapshotSplit };
+      let b10!: { cdpBytes: number; split: SnapshotSplit };
+      let b50!: { cdpBytes: number; split: SnapshotSplit };
+
+      for (let batch = 1; batch <= batchCheckpoints.b50; batch++) {
+        await page.evaluate(
+          ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
+          ["button", batchSize] as const,
+        );
+        const isCheckpoint =
+          batch === batchCheckpoints.b1 ||
+          batch === batchCheckpoints.b10 ||
+          batch === batchCheckpoints.b50;
+        await page.evaluate(
+          (ms) => (window as unknown as WindowBench).heapBench.teardown(ms),
+          isCheckpoint ? teardownWaitMs : 0,
+        );
+        if (batch === batchCheckpoints.b1) b1 = await gcAndSplit(cdp);
+        else if (batch === batchCheckpoints.b10) b10 = await gcAndSplit(cdp);
+        else if (batch === batchCheckpoints.b50) b50 = await gcAndSplit(cdp);
+        else await gc(cdp);
+      }
+
+      batchB10Data.push(b10.split.jsDataBytes - b1.split.jsDataBytes);
+      batchB10Code.push(b10.split.codeBytes - b1.split.codeBytes);
+      batchB10Cdp.push(b10.cdpBytes - b1.cdpBytes);
+      batchB50Data.push(b50.split.jsDataBytes - b10.split.jsDataBytes);
+      batchB50Code.push(b50.split.codeBytes - b10.split.codeBytes);
+      batchB50Cdp.push(b50.cdpBytes - b10.cdpBytes);
+
+      const surv = await countElements(cdp, "m-button");
+      if (surv > maxBatchSurv) maxBatchSurv = surv;
+    });
+  }
+
+  const medB10Data = median(batchB10Data);
+  const medB10Code = median(batchB10Code);
+  const medB10Cdp = median(batchB10Cdp);
+  const medB50Data = median(batchB50Data);
+  const medB50Code = median(batchB50Code);
+  const medB50Cdp = median(batchB50Cdp);
+
+  console.log(
+    `[batch]    button     ${batchCheckpoints.b1 * batchSize}->${batchCheckpoints.b10 * batchSize}->${batchCheckpoints.b50 * batchSize} ` +
+      `b10-b1[data=${medB10Data}/${BATCH_DATA_MAX_B} code=${medB10Code}/${BATCH_CODE_MAX_B} cdp=${medB10Cdp}] ` +
+      `b50-b10[data=${medB50Data}/${BATCH_DATA_MAX_B} code=${medB50Code}/${BATCH_CODE_SATURATION_MAX_B} cdp=${medB50Cdp}] ` +
+      `surv=${maxBatchSurv}`,
+  );
+
+  if (!smoke && !reportOnly) {
+    if (medB10Data > BATCH_DATA_MAX_B) {
+      failures.push(`batch 10k-1k data ${medB10Data} B > ${BATCH_DATA_MAX_B} B`);
+    }
+    if (medB50Data > BATCH_DATA_MAX_B) {
+      failures.push(`batch 50k-10k data ${medB50Data} B > ${BATCH_DATA_MAX_B} B`);
+    }
+    if (medB10Code > BATCH_CODE_MAX_B) {
+      failures.push(`batch 10k-1k code ${medB10Code} B > ${BATCH_CODE_MAX_B} B`);
+    }
+    if (medB50Code > BATCH_CODE_SATURATION_MAX_B) {
+      failures.push(`batch 50k-10k code saturation ${medB50Code} B > ${BATCH_CODE_SATURATION_MAX_B} B`);
+    }
+    if (maxBatchSurv !== 0) {
+      failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);
+    }
+  } else if (maxBatchSurv !== 0) {
+    failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);
   }
 
   assert.deepEqual(failures, [], `Heap budget violations:\n${failures.join("\n")}`);
