@@ -217,7 +217,7 @@
     "components/progress/api.js": "8198972689b34d2293e322687ab63a22346f81cef5b07d2b6cb6252d8d4b47d8",
     "components/progress/config.js": "8082a6a361f08868e4d20bf1b62f05cdbd41ccf7321c50bc5f2ff5f3f60f881a",
     "components/progress/constants.js": "ab82049efe9fd9fd57bf9dd3b27cd892e204a6c62ab494181383396de4800adc",
-    "components/progress/features/canvas.js": "8a53f24ed4d9152a199ce8ff0f09cae710e45c7f3570dac8e94e1c826be61378",
+    "components/progress/features/canvas.js": "37fbf188d51be5ec4fc41253166331abb49769a90a76904f27bf7e71e7e57ba9",
     "components/progress/features/circular.js": "cae822e738545528ab02b95cfc9bf14de9beaaf29a9ed259910384d4148745fd",
     "components/progress/features/colors.js": "c8527554e57600c8b7b6aaf5c96413a3a1645e57e108627c8ca8e614f23ec2c7",
     "components/progress/features/linear.js": "88928e762ca350050ff6a0acc112963e7fcb94550d7c3fa7750da7a7bd65b378",
