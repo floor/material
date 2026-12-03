@@ -45,6 +45,14 @@ $component: '#{base.$prefix}-fab';
   &:focus-visible {
     @include m.focus-ring($wrap: false);
   }
+
+  @include m.high-contrast {
+    // The open list menu trigger already paints an overlay with its own focus ring.
+    $menu: '#{base.$prefix}-fab-menu';
+    &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled, .#{$menu}--list.#{$menu}--open .#{$menu}__fab) {
+      @include m.high-contrast-edge;
+    }
+  }
   
   // Default FAB size (56dp)
   width: 56px;

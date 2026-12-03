@@ -95,13 +95,68 @@ window.checkProgress = async api => {
     return { draws, reads, directions };
   } finally { destroy(); }
 };
+
+window.checkStopIndicator = async () => {
+  const section = document.querySelector("section");
+  section.innerHTML = '<m-progress value="40" hide-stop-indicator="false"></m-progress>';
+  defineProgress();
+  const element = section.firstElementChild;
+  const canvas = element.shadowRoot.querySelector("canvas");
+  const progress = createProgress({ value: 40, showStopIndicator: false });
+  section.append(progress.element);
+  const control = createProgress({ value: 40 });
+  section.append(control.element);
+  const detached = document.createElement("m-progress");
+  detached.setAttribute("value", "40");
+  detached.showStopIndicator = false;
+  section.append(detached);
+  const dot = canvas => paintedSides(canvas)?.stop ?? null;
+  const canvases = [canvas, progress.canvas, control.canvas, detached.shadowRoot.querySelector("canvas")];
+  const painted = canvas => {
+    const { width, height } = canvas;
+    if (!width || !height) return false;
+    return canvas.getContext("2d").getImageData(0, Math.floor(height / 2), width, 1)
+      .data.some((value, i) => i % 4 === 3 && value === 255);
+  };
+  const deadline = performance.now() + 2000;
+  while (!canvases.every(painted) && performance.now() < deadline) await nextFrame();
+  if (!canvases.every(painted)) throw new Error("The stop-indicator canvases did not paint");
+  const initial = canvases.map(dot);
+  const ctx = progress.canvas.getContext("2d");
+  const clear = ctx.clearRect;
+  let draws = 0;
+  ctx.clearRect = function (...args) { draws++; return clear.apply(this, args); };
+  const supported = typeof progress.setStopIndicator === "function";
+  const factory = [true, true, false].map(show => {
+    const before = draws;
+    const chain = supported && progress.setStopIndicator(show) === progress;
+    return { dot: dot(progress.canvas), draws: draws - before, chain };
+  });
+  const visibility = () => ({
+    dot: dot(canvas),
+    shown: element.showStopIndicator ?? null,
+    sameCanvas: element.shadowRoot.querySelector("canvas") === canvas,
+  });
+  element.removeAttribute("hide-stop-indicator");
+  const removed = visibility();
+  element.setAttribute("hide-stop-indicator", "");
+  const added = visibility();
+  element.showStopIndicator = true;
+  const shown = visibility();
+  element.showStopIndicator = false;
+  const hidden = visibility();
+  return { initial, factory, removed, added, shown, hidden };
+};
 </script>`;
 
 type Side = "left" | "right";
 type Placement = { bar: Side; stop: Side };
 type Result = { draws: number; reads: number; directions: (Placement | null)[] };
 declare global {
-  interface Window { checkProgress: (api: "factory" | "element") => Promise<Result> }
+  interface Window {
+    checkProgress: (api: "factory" | "element") => Promise<Result>;
+    checkStopIndicator: () => Promise<Record<string, unknown>>;
+  }
 }
 
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
@@ -145,6 +200,26 @@ try {
           });
         } finally { await page.close(); }
       }
+      const page = await browser.newPage({ reducedMotion: "reduce", deviceScaleFactor: 1 });
+      try {
+        await page.goto(server.url.href);
+        const result = await page.evaluate(() => window.checkStopIndicator());
+        check(`${engine.name()} initial stop-indicator pixels (attribute, factory, default, pre-connect property)`, () => {
+          assert.deepEqual(result.initial, [null, null, "right", null]);
+        });
+        check(`${engine.name()} stop-indicator attribute and property repaint the same element canvas`, () => {
+          const visible = { dot: "right", shown: true, sameCanvas: true };
+          const hidden = { dot: null, shown: false, sameCanvas: true };
+          assert.deepEqual([result.removed, result.added, result.shown, result.hidden], [visible, hidden, visible, hidden]);
+        });
+        check(`${engine.name()} runtime factory setting draws once per change and chains`, () => {
+          assert.deepEqual(result.factory, [
+            { dot: "right", draws: 1, chain: true },
+            { dot: "right", draws: 0, chain: true },
+            { dot: null, draws: 1, chain: true },
+          ]);
+        });
+      } finally { await page.close(); }
     } finally { await browser.close(); }
   }
 } finally { await server.stop(true); }

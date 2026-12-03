@@ -1,6 +1,6 @@
 {
   "measured": "2026-12-03",
-  "materialCommit": "ac100e423037adbd3d88f51d5fae22928b463e87",
+  "materialCommit": "5a0bab382b55248ca62cc6ffe34ff605c6eedfb6",
   "reference": {
     "compose": {
       "artifact": "androidx.compose.material3:material3",
