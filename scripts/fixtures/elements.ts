@@ -86,6 +86,10 @@ import { setComponentDefaults, clearGlobalDefaults } from "../../dist/core/confi
 Object.assign((window as unknown as { mtrl: object }).mtrl, { setComponentDefaults, clearGlobalDefaults });
 (window as unknown as { setComponentDefaults: typeof setComponentDefaults }).setComponentDefaults = setComponentDefaults;
 
+// The segmented button factory, for the parity check of <m-segmented-button>.
+import createSegmentedButton from "../../dist/components/segmented-button/index.js";
+Object.assign((window as unknown as { mtrl: object }).mtrl, { createSegmentedButton });
+
 // The navigation bar factory, for the parity check of <m-navigation-bar>.
 import createNavigationBar from "../../dist/components/navigation-bar/index.js";
 Object.assign((window as unknown as { mtrl: object }).mtrl, { createNavigationBar });

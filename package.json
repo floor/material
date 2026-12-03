@@ -295,6 +295,14 @@
       "types": "./dist/components/search/constants.d.ts",
       "import": "./dist/components/search/constants.js"
     },
+    "./components/segmented-button": {
+      "types": "./dist/components/segmented-button/index.d.ts",
+      "import": "./dist/components/segmented-button/index.js"
+    },
+    "./components/segmented-button/constants": {
+      "types": "./dist/components/segmented-button/constants.d.ts",
+      "import": "./dist/components/segmented-button/constants.js"
+    },
     "./components/select": {
       "types": "./dist/components/select/index.d.ts",
       "import": "./dist/components/select/index.js"

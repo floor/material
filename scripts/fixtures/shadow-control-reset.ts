@@ -22,6 +22,7 @@ const markup: Partial<Record<Name, string>> = {
   select: '<m-select-option value="a">One</m-select-option><m-select-option value="b">Two</m-select-option>',
   splitButton: '<m-menu-item value="a">One</m-menu-item><m-menu-item value="b">Two</m-menu-item>',
   search: '<m-search-suggestion value="a">One</m-search-suggestion>',
+  segmentedButton: `<m-segment value="a" selected>One</m-segment><m-segment value="b" icon='${ICON}'>Two</m-segment><m-segment value="c" icon='${ICON}'></m-segment>`,
 };
 const variants: Array<{ name: Name; attributes: Record<string, string> }> = [
   { name: "textField", attributes: { type: "multiline" } },

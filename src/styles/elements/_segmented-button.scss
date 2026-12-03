@@ -1,0 +1,72 @@
+// src/styles/elements/_segmented-button.scss
+// <m-segmented-button> before upgrade: the outlined row at its height, with a
+// box per <m-segment>, which is drawn on upgrade.
+@use '../abstract/functions' as f;
+@use '../abstract/theme' as t;
+@use '../abstract/mixins' as m;
+@use 'config' as c;
+
+// As components/_segmented-button.scss: equal columns as wide as the widest
+// segment; 40px high, 4px less per density step down to 28px; each segment
+// outlined 1px and overlapping its neighbour by it; 12px beside the content,
+// an 18px icon or checkmark 8px before the label; the button's 58px minimum.
+$height: 40px;
+$floor: 28px;
+$densities: ('comfortable': 36px, 'compact': 32px);
+$outline: 1px;
+$padding: 12px;
+$gap: 8px;
+$icon: 18px;
+
+@include c.host('segmented-button') {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  vertical-align: middle;
+  height: f.density($height, $floor);
+  border-radius: $height * 0.5;
+  box-shadow: inset 0 0 0 $outline t.color('outline');
+  white-space: nowrap;
+
+  // The upgraded row's baseline is its first segment's: the bottom of the
+  // 18px checkmark or icon, laid out even while hidden, centred in the
+  // segment. A zero-width box in the first cell gives the same one; the
+  // segments are placed in their columns explicitly so it can share it.
+  &::before {
+    content: '';
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    width: 0;
+    height: calc(50% + #{$icon * 0.5});
+  }
+
+  // The alias attributes write out their steps, as the factory sets them on
+  // its own root after upgrade.
+  @each $density, $value in $densities {
+    &[density='#{$density}'] { height: $value; }
+  }
+}
+
+@include c.declarations('segmented-button') {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 58px;
+  border: $outline solid transparent;
+  padding-block: 0;
+  // Room for the icon or checkmark before the label, reserved whether or
+  // not the segment is selected.
+  padding-inline: $padding + $icon + $gap $padding;
+  @include m.typography('label-large');
+
+  & + * { margin-inline-start: -$outline; }
+
+  // Two to five segments; any further ones follow on the same row.
+  @for $column from 1 through 5 {
+    &:nth-child(#{$column}) { grid-row: 1; grid-column: $column; }
+  }
+
+  &[icon]:empty { padding-inline-start: $padding + $icon; }
+}

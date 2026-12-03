@@ -28,6 +28,7 @@ const parents: Record<string, string> = {
   "fab-menu-item": "fab-menu",
   "select-option": "select",
   "search-suggestion": "search",
+  segment: "segmented-button",
 };
 
 interface Spec {
