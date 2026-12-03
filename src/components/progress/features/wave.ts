@@ -8,6 +8,7 @@
 // them.
 
 import { PREFIX } from "../../../core/config";
+import { PROGRESS_WAVE } from "../constants";
 
 /** The wave as set by custom properties; null keeps the default */
 export interface WaveTokens {
@@ -21,6 +22,10 @@ export interface WaveTokens {
   speed: number | null;
   /** Shape power (`--mtrl-progress-wave-power`) */
   power: number | null;
+  /** Where the amplitude ramp starts, as a fraction of the value (`--mtrl-progress-wave-ramp-start`) */
+  rampStart: number | null;
+  /** Where the amplitude ramp ends, as a fraction of the value (`--mtrl-progress-wave-ramp-end`) */
+  rampEnd: number | null;
 }
 
 export const NO_WAVE_TOKENS: WaveTokens = Object.freeze({
@@ -29,6 +34,8 @@ export const NO_WAVE_TOKENS: WaveTokens = Object.freeze({
   amplitude: null,
   speed: null,
   power: null,
+  rampStart: null,
+  rampEnd: null,
 });
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
@@ -48,6 +55,10 @@ const length = (value: string): number | null => {
 
 const positive = (value: number | null): number | null =>
   value !== null && value > 0 ? value : null;
+
+/** A fraction of the value, between 0 and 1 */
+const fraction = (value: number | null): number | null =>
+  value !== null && value >= 0 && value <= 1 ? value : null;
 const nonNegative = (value: number | null): number | null =>
   value !== null && value >= 0 ? value : null;
 
@@ -59,12 +70,17 @@ export const readWaveTokens = (element: Element): WaveTokens => {
   const style = element.ownerDocument?.defaultView?.getComputedStyle?.(element);
   if (!style) return NO_WAVE_TOKENS;
   const get = (token: string): string => style.getPropertyValue(`--${PREFIX}-progress-wave-${token}`);
+  const rampStart = fraction(number(get("ramp-start")));
+  const rampEnd = fraction(number(get("ramp-end")));
+  const orderedRamps = (rampStart ?? PROGRESS_WAVE.RAMP_START) <= (rampEnd ?? PROGRESS_WAVE.RAMP_END);
   return {
     wavelength: positive(length(get("wavelength"))),
     indeterminateWavelength: positive(length(get("indeterminate-wavelength"))),
     amplitude: nonNegative(length(get("amplitude"))),
     speed: nonNegative(number(get("speed"))),
     power: positive(number(get("power"))),
+    rampStart: orderedRamps ? rampStart : null,
+    rampEnd: orderedRamps ? rampEnd : null,
   };
 };
 
@@ -74,4 +90,6 @@ export const waveTokensDiffer = (a: WaveTokens, b: WaveTokens): boolean =>
   a.indeterminateWavelength !== b.indeterminateWavelength ||
   a.amplitude !== b.amplitude ||
   a.speed !== b.speed ||
-  a.power !== b.power;
+  a.power !== b.power ||
+  a.rampStart !== b.rampStart ||
+  a.rampEnd !== b.rampEnd;
