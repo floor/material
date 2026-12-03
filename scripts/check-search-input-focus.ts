@@ -321,7 +321,7 @@ async function checkSuggestionScrolling(browser: Browser, engine: string) {
       el.addEventListener("scroll", onScroll, { once: true });
     }));
     let passed = 0;
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 500 }]) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 900, height: 300 }, { width: 390, height: 500 }]) {
       await page.setViewportSize(viewport);
       for (const layout of ["docked", "fullscreen"]) for (const variant of ["contained", "divided"]) for (const form of ["factory", "element"]) {
         const label = `${engine} ${form} ${variant} ${layout} ${viewport.width}×${viewport.height}`;
@@ -329,8 +329,10 @@ async function checkSuggestionScrolling(browser: Browser, engine: string) {
         await page.evaluate(expandSearch);
         await list.waitFor({ state: "visible" });
         const before = await geometry();
+        // Aim inside the list, inside the window: a short viewport can leave the
+        // list's top + 180 off-screen, where the wheel would miss it.
         const x = Math.round(before.x + before.width / 2);
-        const y = Math.round(before.y + 180);
+        const y = Math.max(1, Math.min(viewport.height - 1, Math.round(before.y + Math.min(180, before.height / 2))));
         await page.mouse.move(x, y);
         await page.mouse.wheel(0, 340);
         const wheel = await scrolls();
