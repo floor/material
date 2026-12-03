@@ -59,7 +59,7 @@ export const componentStyles: Record<
   "loading-indicator": { source: "components/loading-indicator", dependencies: [] },
   "split-button": { source: "components/split-button", dependencies: ["menu", "button"] },
   radios: { source: "components/radios", dependencies: [] },
-  datepicker: { source: "components/datepicker", dependencies: [] },
+  datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
   timepicker: { source: "components/timepicker", dependencies: [] },
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },

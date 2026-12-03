@@ -237,9 +237,32 @@ scenario(rtlSection, {
     const arrows = rtlPicker?.element.querySelectorAll('dialog[open] [data-action^="prev"], dialog[open] [data-action^="next"]');
     if (!arrows?.length) return "Return to the day view to measure the paging targets.";
     return Array.from(arrows, arrow => {
-      const { width, height } = arrow.getBoundingClientRect();
-      return `${arrow.ariaLabel}: ${width.toFixed(1)} × ${height.toFixed(1)} px`;
+      const target = getComputedStyle(arrow, "::after");
+      return `${arrow.ariaLabel}: ${target.width} × ${target.height}`;
     }).join(" · ");
+  },
+});
+
+const dateActions = section(main, "Material controls");
+for (const [title, variant, value, lookFor, expected] of [
+  ["Actions at rest", "modal", "2026-12-03", "Open the calendar and compare Cancel, OK and the edit pencil.", "Text actions and the icon toggle use the Material button shapes."],
+  ["Hover and press the header", "docked", "2026-12-03", "Hover, then hold an arrow or dropdown button.", "The layer appears on hover and the press shows a ripple. Opening a menu hides the arrows and disables its peer."],
+  ["Keyboard focus", "modal", "2026-12-03", "Open the calendar and Tab to the edit pencil and text actions.", "A visible focus ring follows the focused control."],
+  ["Disabled confirmation", "modal", undefined, "Open the calendar, then select a date.", "OK starts disabled and becomes available when the date can be accepted."],
+]) {
+  scenario(dateActions, {
+    title, lookFor, expected,
+    mount(body) {
+      body.append(createDatePicker({ variant, value, label: title }).element);
+    },
+  });
+}
+scenario(dateActions, {
+  title: "Month and year choice feedback",
+  lookFor: "Open the field's month grid, then move the pointer and keyboard focus between choices.",
+  expected: "Each choice keeps its selection pill and shows the shared state layer, ripple and focus ring.",
+  mount(body) {
+    body.append(createDatePicker({ variant: "modal", initialView: "month", value: "2026-12-03", label: "Choose month" }).element);
   },
 });
 </script>
