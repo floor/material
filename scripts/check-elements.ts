@@ -255,13 +255,13 @@ try {
       const hour = p.dialogElement.querySelector<HTMLInputElement>('[data-type="hour"]')!;
       hour.value = String((Number(hour.value) + 1) % 24);
       hour.dispatchEvent(new Event("change", { bubbles: true }));
-      p.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      p.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       const untouched = document.createElement("m-timepicker") as TimeHost;
       document.getElementById("host")!.append(untouched);
       untouched.addEventListener("change", (e) => result.timeEmptyChange.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.addEventListener("confirm", (e) => result.timeEmptyConfirm.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.component.picker.open();
-      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       // The select's listbox is a chunk it loads on the first open
       // (components/menu/on-demand.ts): press the field, wait for the listbox
       // the press began, then press the option without a value.
@@ -12469,7 +12469,7 @@ try {
         act: `const p = host.component.picker; p.setType("input"); p.open();
           const set = (type, v) => { const f = p.dialogElement.querySelector('[data-type="' + type + '"]'); f.value = v; f.dispatchEvent(new Event("change", { bubbles: true })); };
           set("hour", "10"); set("minute", "45");
-          p.dialogElement.querySelector('[class$="time-picker__confirm"]').click();`,
+          p.dialogElement.querySelector('[class~="mtrl-time-picker__confirm"]').click();`,
       }),
       { factory: ["10:45"], element: ["10:45"] }, "time picker",
     );

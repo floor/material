@@ -71,8 +71,10 @@ export const createTimePickerAPI = (
     options.events.emit(EVENTS.INPUT, event);
   };
   compat?.dialAnchor(dialogElement, baseComponent.element);
+  let clearActionRipples: (() => void) | undefined;
   const render = () => {
-    renderTimePicker(dialogElement, timeValue, config, notifyInput);
+    clearActionRipples?.();
+    clearActionRipples = renderTimePicker(dialogElement, timeValue, config, notifyInput);
     setFormValue(formValue, getValue());
   };
   const restoreDraft = () => {
@@ -357,6 +359,7 @@ export const createTimePickerAPI = (
     
     destroy() {
       if (isOpen) this.close();
+      clearActionRipples?.();
       modalElement?.remove();
       options.lifecycle.destroy();
     },
