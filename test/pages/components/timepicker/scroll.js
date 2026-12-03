@@ -14,6 +14,61 @@ const watch = (picker, write) => {
   picker.on("change", ({ value }) => write(`change: ${value}`));
 };
 
+// Listen before the picker releases capture and clears its dragging state.
+const diagnoseThrow = (list, write) => {
+  list.addEventListener("pointerdown", (down) => {
+    if (!down.isPrimary || down.button !== 0) return;
+    const owner = new AbortController();
+    const options = { capture: true, signal: owner.signal };
+    const samePointer = (ev) => ev.pointerId === down.pointerId && ev.pointerType === down.pointerType;
+    const moves = [];
+    const sample = (ev) => [ev.timeStamp, ev.clientY];
+    list.addEventListener("pointermove", (ev) => {
+      if (!samePointer(ev) || !list.closest("[data-dragging]") && Math.abs(ev.clientY - down.clientY) < (down.pointerType === "mouse" ? 4 : 8)) return;
+      moves.push({ event: sample(ev), coalesced: (ev.getCoalescedEvents?.() ?? []).map(sample) });
+    }, options);
+    const end = (ev) => {
+      if (!samePointer(ev)) return;
+      owner.abort();
+      const elapsed = ([time]) => ev.timeStamp - time;
+      const recentMoves = moves.filter(({ event }) => elapsed(event) <= 100);
+      const old = [sample(down), ...moves.map(({ event }) => event)].filter(point => elapsed(point) <= 100);
+      const trail = [sample(down)];
+      for (const { event, coalesced } of moves) {
+        trail.push(...coalesced);
+        const last = trail.at(-1);
+        if (last[0] !== event[0] || last[1] !== event[1]) trail.push(event);
+      }
+      const release = sample(ev);
+      trail.push(release);
+      const recent = trail.filter(point => elapsed(point) <= 100);
+      let start = recent[0];
+      if (recent.length < 2 || start[0] >= release[0] || (recent.length === 2 && start[1] === release[1])) {
+        start = trail.slice(0, -1).reverse().find(point =>
+          elapsed(point) > 0 && elapsed(point) <= 150 && point[1] !== release[1],
+        );
+      }
+      const speed = (first, last) => ev.type === "pointerup" && first && last[0] > first[0]
+        ? Math.round((first[1] - last[1]) * 1000 / (last[0] - first[0])) : 0;
+      const target = ev.target instanceof Element ? ev.target.localName + "." + [...ev.target.classList].join(".") : String(ev.target);
+      const age = (point) => `${Math.round(elapsed(point))} ms ago at y=${Math.round(point[1])}`;
+      const samples = recentMoves.flatMap(({ coalesced }) => coalesced);
+      write([
+        `${ev.type} → ${target} · capture: ${list.hasPointerCapture(ev.pointerId) ? "held" : "none"}`,
+        `Moves in the last 100 ms: ${recentMoves.length} · ${recentMoves.map(({ event }) => age(event)).join(", ") || "none"}`,
+        `Coalesced samples in those moves: ${samples.length} · ${samples.map(age).join(", ") || "none"}`,
+        `Estimated hand speed: ${speed(start, release)} px/s · previous estimate: ${speed(old[0], old.at(-1))} px/s`,
+      ].join("\n"));
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      list.ownerDocument.addEventListener(type, end, options);
+    }
+    list.addEventListener("pointerleave", (ev) => {
+      if (!list.closest("[data-dragging]")) end(ev);
+    }, options);
+  }, { capture: true });
+};
+
 /** Inline and modal scroll pickers, in the given section. */
 export const mountScroll = (parent) => {
   for (const format of ["12h", "24h"]) {
@@ -29,6 +84,25 @@ export const mountScroll = (parent) => {
       },
     });
   }
+  scenario(parent, {
+    title: "Scroll, mouse-throw diagnostics",
+    lookFor: "Flick the hour field up and release the mouse outside it. Then drag, stop, and release.",
+    expected: "A flick keeps moving after release. A stopped drag settles on the nearest value. The readout shows which samples reached the field.",
+    mount: (body) => {
+      body.id = "mouse-throw-diagnostics";
+      const picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
+      picker.element.style.maxWidth = "320px";
+      body.append(picker.element);
+      const readout = document.createElement("pre");
+      readout.style.whiteSpace = "pre-wrap";
+      readout.setAttribute("aria-live", "polite");
+      readout.textContent = "Release a drag to see the pointer samples.";
+      body.append(readout);
+      diagnoseThrow(picker.element.querySelector(".mtrl-time-picker__hours .mtrl-time-picker__scroll-list"), (text) => {
+        readout.textContent = text;
+      });
+    },
+  });
   scenario(parent, {
     title: "Scroll, inline, wide",
     lookFor: "The two fields in a wide pane.",
