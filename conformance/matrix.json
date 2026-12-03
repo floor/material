@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "material": "3.17.0-next.9",
-  "commit": "d5e7647defb13cdd09012c9d2ce08273f35123d1",
+  "commit": "339ddcb10f26242f9bc886ad02a52f637eccdc2c",
   "measured": "2026-12-03",
   "sourceHash": "f8dec4fb56cf67aadcbf68ae82d231d0f1712194fc637100cde635f9152ece4a",
   "measurementHash": "b58a21db29e71dcdff600b49bd06035134737e88ecd93fa2d2fcfc4a2014cf27",
