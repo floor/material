@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, webkit, type Page } from "playwright";
+import { chromium, firefox, webkit, type Page } from "playwright";
 
 const root = resolve(import.meta.dir, "..");
 
@@ -131,7 +131,7 @@ const drag = async (page: Page, box: { x: number; y: number; width: number; heig
 
 const failures: string[] = [];
 let passed = 0;
-for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
+for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) {
   const browser = await launcher.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 600, height: 500 } });
