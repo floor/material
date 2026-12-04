@@ -28,3 +28,26 @@ export const restoreGlobals = (snapshot: readonly GlobalSnapshot[]): void => {
     }
   }
 };
+
+/** Installs a test environment and returns its teardown. */
+export const installGlobals = (values: Record<string, unknown>, cleanup?: () => void): (() => void) => {
+  const snapshot = snapshotGlobals(Object.keys(values));
+  try {
+    for (const { name, descriptor } of snapshot) {
+      // Replace configurable accessors without invoking their setters.
+      Object.defineProperty(globalThis, name, descriptor?.configurable === false
+        ? { value: values[name] }
+        : { configurable: true, enumerable: descriptor?.enumerable ?? true, writable: true, value: values[name] });
+    }
+  } catch (error) {
+    restoreGlobals(snapshot);
+    throw error;
+  }
+  return () => {
+    try {
+      cleanup?.();
+    } finally {
+      restoreGlobals(snapshot);
+    }
+  };
+};

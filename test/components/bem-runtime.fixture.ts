@@ -1,3 +1,4 @@
+import { installGlobals } from "../dom-globals";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createButton from "../../src/components/button";
@@ -11,17 +12,36 @@ import createSegmentedButton from "../../src/components/segmented-button";
 
 let dom: JSDOM;
 let cleanup: (() => void)[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
-  for (const name of ["window", "document", "HTMLElement", "HTMLInputElement", "HTMLButtonElement", "HTMLTextAreaElement", "Element", "Node", "Event", "CustomEvent", "MouseEvent", "KeyboardEvent", "MutationObserver"]) {
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === "window" ? dom.window : Reflect.get(dom.window, name) });
-  }
-  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
-  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-  globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    HTMLInputElement: dom.window.HTMLInputElement,
+    HTMLButtonElement: dom.window.HTMLButtonElement,
+    HTMLTextAreaElement: dom.window.HTMLTextAreaElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    MutationObserver: dom.window.MutationObserver,
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  }, () => dom.window.close());
   cleanup = [];
 });
-afterEach(() => { cleanup.reverse().forEach(destroy => destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    cleanup.reverse().forEach(destroy => destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 
 test("shared inputs expose the BEM classes their styles target", () => {
   const controls = [createCheckbox({ label: "Agree" }), createSwitch({ label: "Wi-Fi" }), createTextField({ label: "Email" })];
