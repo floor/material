@@ -47,6 +47,10 @@ const mount = async (page: Page, variant: string, dir: "ltr" | "rtl") => {
   await page.setContent(`<!doctype html><html lang="en" dir="${dir}" data-theme="baseline">
     <meta charset="utf-8">
     <button id="before">Before</button>
+    <button class="spacer" style="visibility: hidden">Hidden before</button>
+    <button class="spacer" style="display: none">Gone before</button>
+    <button class="spacer" tabindex="-1">Untabbable before</button>
+    <button class="spacer" inert>Inert before</button>
     <button disabled>Unavailable before</button>
     <m-carousel aria-label="Places to explore" variant="${variant}" style="width: 760px; height: 240px">
       <m-carousel-item label="First place"></m-carousel-item>
@@ -54,6 +58,10 @@ const mount = async (page: Page, variant: string, dir: "ltr" | "rtl") => {
       <m-carousel-item label="Third place"></m-carousel-item>
     </m-carousel>
     <button disabled>Unavailable after</button>
+    <button class="spacer" inert>Inert after</button>
+    <button class="spacer" tabindex="-1">Untabbable after</button>
+    <button class="spacer" style="display: none">Gone after</button>
+    <button class="spacer" style="visibility: hidden">Hidden after</button>
     <button id="after">Show all</button>
   </html>`);
   await page.addStyleTag({ content: theme });
