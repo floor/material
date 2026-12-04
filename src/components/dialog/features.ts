@@ -419,6 +419,18 @@ const addButton = (
   });
 };
 
+const adoptingOpenDialogs = new WeakSet<HTMLElement>();
+
+/** Adopt the open state already painted by a declarative dialog. @internal */
+export const adoptOpenDialog = (component: DialogComponent): void => {
+  adoptingOpenDialogs.add(component.element);
+  try {
+    component.open();
+  } finally {
+    adoptingOpenDialogs.delete(component.element);
+  }
+};
+
 /**
  * Add visibility control to dialog
  * @returns Component enhancer with visibility features
@@ -759,8 +771,9 @@ export const withVisibility =
       // Store the currently focused element
       previouslyFocusedElement = deepActiveElement() as HTMLElement;
 
-      // Trigger before open event; if prevented, don't open
-      if (ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
+      // An already painted server dialog is adopting state, not opening again.
+      const adopting = top && adoptingOpenDialogs.delete(component.element);
+      if (!adopting && ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
 
       // Open from here on. A close still on its way out is abandoned: the
       // dialog stays in the document, and that close has no `afterclose`.
@@ -771,14 +784,17 @@ export const withVisibility =
       afterOpenWaiting = false;
       focusPending = false;
 
-      // In the top layer everything happens now: the dialog is styled in its
-      // hidden state before it is made visible, which is what it animates from
       if (top) {
+        if (adopting) addClass(component.element, dialogVisibleClass);
         showModal();
-        void component.element.offsetWidth;
-        addClass(component.element, dialogVisibleClass);
+        if (!adopting) {
+          // A new opening animates from the hidden state.
+          void component.element.offsetWidth;
+          addClass(component.element, dialogVisibleClass);
+        }
         trapFocus();
         setupEvents();
+        if (adopting) return;
         emit(DIALOG_EVENTS.OPEN);
         // An `open` listener may have closed it again
         if (!opened) return;

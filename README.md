@@ -736,7 +736,7 @@ A server-rendered page sends each element as its tag and light DOM, and the elem
 <link rel="stylesheet" href="/node_modules/material/dist/elements/preupgrade.css">
 ```
 
-With a bundler, import `material/elements/preupgrade.css`. What the stylesheet does, its per-element files and its limits are in the [Server rendering guide](https://md3.io/docs/server-rendering/#avoiding-layout-shift); attributes, events, slots and forms are in the [Web Components guide](https://md3.io/docs/web-components/).
+With a bundler, import `material/elements/preupgrade.css`. For an opt-in component such as segmented-button, also load its own stylesheet (`material/styles/segmented-button`) before first paint. What the stylesheet does, its per-element files and its limits are in the [Server rendering guide](https://md3.io/docs/server-rendering/#avoiding-layout-shift); attributes, events, slots and forms are in the [Web Components guide](https://md3.io/docs/web-components/).
 
 The API for writing elements of your own is experimental and may change in a minor release. The elements material defines, and their attributes, properties and events, are not.
 
@@ -1029,6 +1029,8 @@ Trust is the page's `trustedTypes.isHTML` check, read at each call: a `TrustedHT
 These attributes are markup. With no policy set they are written as HTML, in the browser and when the server entry or one of the four bridges renders the element. An avatar attribute is not a person's name or an image URL.
 
 Use `renderScaffold` from `material/components/scaffold/server` to render a scaffold. The `children` string goes through the same policy. The renderer reads only the options object's own keys.
+
+Once that entry is imported in the server process, call `renderElement` from `material/ssr`. It renders a scaffold on its own or inside another element's children, with the same root and page rule. Its children are rendered like any other element's, so an app bar or a list inside the scaffold gets its own declarative root. Without the import, `renderElement('m-scaffold')` throws and names the entry.
 
 The scaffold adapters have their own entry points. React uses `material/react/scaffold` and Vue uses `material/vue/scaffold`. Solid uses `material/solid/scaffold` and Svelte uses `material/svelte/scaffold`.
 
