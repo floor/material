@@ -12,6 +12,9 @@ let window: any;  // Use any type to avoid TypeScript errors
 let document: Document;
 let originalGlobalDocument: any;
 let originalGlobalWindow: any;
+let originalGlobalElement: any;
+let originalGlobalHTMLElement: any;
+let originalGlobalEvent: any;
 
 beforeAll(() => {
   // Create a new JSDOM instance
@@ -27,7 +30,10 @@ beforeAll(() => {
   // Store original globals
   originalGlobalDocument = global.document;
   originalGlobalWindow = global.window;
-  
+  originalGlobalElement = global.Element;
+  originalGlobalHTMLElement = global.HTMLElement;
+  originalGlobalEvent = global.Event;
+
   // Set globals to use jsdom
   (global as any).document = document;
   (global as any).window = window;
@@ -40,7 +46,10 @@ afterAll(() => {
   // Restore original globals
   global.document = originalGlobalDocument;
   global.window = originalGlobalWindow;
-  
+  global.Element = originalGlobalElement;
+  global.HTMLElement = originalGlobalHTMLElement;
+  global.Event = originalGlobalEvent;
+
   // Clean up jsdom
   window.close();
 });

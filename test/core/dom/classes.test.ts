@@ -16,6 +16,8 @@ let window: JSDOM['window'];
 let document: Document;
 let originalGlobalDocument: any;
 let originalGlobalWindow: any;
+let originalGlobalElement: any;
+let originalGlobalHTMLElement: any;
 
 beforeAll(() => {
   // Create a new JSDOM instance
@@ -31,7 +33,9 @@ beforeAll(() => {
   // Store original globals
   originalGlobalDocument = global.document;
   originalGlobalWindow = global.window;
-  
+  originalGlobalElement = global.Element;
+  originalGlobalHTMLElement = global.HTMLElement;
+
   // Set globals to use jsdom
   global.document = document;
   global.window = window as unknown as Window & typeof globalThis;
@@ -43,7 +47,9 @@ afterAll(() => {
   // Restore original globals
   global.document = originalGlobalDocument;
   global.window = originalGlobalWindow;
-  
+  global.Element = originalGlobalElement;
+  global.HTMLElement = originalGlobalHTMLElement;
+
   // Clean up jsdom
   window.close();
 });

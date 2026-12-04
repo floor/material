@@ -8,6 +8,9 @@ let window: JSDOM['window'];
 let document: Document;
 let originalGlobalDocument: any;
 let originalGlobalWindow: any;
+let originalGlobalElement: any;
+let originalGlobalHTMLElement: any;
+let originalGlobalEvent: any;
 
 // We need to mock the modules before importing the code to test
 const mockNormalizeEvent = mock((event) => ({
@@ -146,7 +149,10 @@ beforeAll(() => {
   // Store original globals
   originalGlobalDocument = global.document;
   originalGlobalWindow = global.window;
-  
+  originalGlobalElement = global.Element;
+  originalGlobalHTMLElement = global.HTMLElement;
+  originalGlobalEvent = global.Event;
+
   // Set globals to use jsdom
   global.document = document;
   global.window = window as unknown as Window & typeof globalThis;
@@ -159,7 +165,10 @@ afterAll(() => {
   // Restore original globals
   global.document = originalGlobalDocument;
   global.window = originalGlobalWindow;
-  
+  global.Element = originalGlobalElement;
+  global.HTMLElement = originalGlobalHTMLElement;
+  global.Event = originalGlobalEvent;
+
   // Clean up jsdom
   window.close();
   
