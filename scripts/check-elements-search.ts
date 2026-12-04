@@ -569,16 +569,37 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
         surface: scope.querySelector("dialog") as HTMLElement,
       };
     };
-    const move = async (host: HTMLElement, toFullscreen: () => void): Promise<{ text: string; inside: boolean; writes: string[] }> => {
+    const move = async (host: HTMLElement, act: () => void): Promise<{ text: string; inside: boolean; writes: string[] }> => {
       const { status, surface } = read(host);
       const writes: string[] = [];
       const observer = new MutationObserver(() => writes.push(status.textContent ?? ""));
       observer.observe(status, { childList: true, characterData: true, subtree: true });
-      toFullscreen();
+      act();
       await frame();
       await frame();
       observer.disconnect();
       return { text: status.textContent ?? "", inside: surface.contains(status), writes };
+    };
+    type Mode = "docked" | "fullscreen";
+    const rapid: Record<string, { text: string; inside: boolean }> = {};
+    const reverse = async (
+      host: HTMLElement,
+      setMode: (mode: Mode) => void,
+      setSuggestions: (suggestions: string[]) => void,
+      name: string,
+    ): Promise<void> => {
+      for (const [finalMode, update] of [["docked", false], ["fullscreen", false], ["fullscreen", true]] as const) {
+        setMode("docked");
+        setSuggestions(["Inbox", "Drafts"]);
+        await frame();
+        const { text, inside } = await move(host, () => {
+          setMode("fullscreen");
+          if (update) setSuggestions(["Inbox"]);
+          setMode("docked");
+          if (finalMode === "fullscreen") setMode("fullscreen");
+        });
+        rapid[`${name} ends ${finalMode}${update ? " with a newer count" : ""}`] = { text, inside };
+      }
     };
     const element = document.getElementById("sw") as SearchHost;
     const results: Array<{ name: string; text: string; inside: boolean; writes: string[] }> = [];
@@ -592,9 +613,11 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
     results.push({ name: "element 2 suggestions", ...await move(element, () => element.setAttribute("view-mode", "fullscreen")) });
     await elementCase("element 1 suggestion", () => element.querySelector('[value="drafts"]')?.remove());
     await elementCase("element No suggestions", () => element.querySelectorAll("m-search-suggestion").forEach((node) => node.remove()));
+    await reverse(element, mode => element.setAttribute("view-mode", mode),
+      suggestions => element.component!.setSuggestions(suggestions), "element");
     element.close();
     const w = window as unknown as {
-      mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; setSuggestions: (suggestions: string[]) => void; setViewMode: (mode: string) => void } };
+      mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; collapse: () => void; destroy: () => void; setSuggestions: (suggestions: string[]) => void; setViewMode: (mode: string) => void } };
     };
     const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", suggestions: ["Inbox", "Drafts"] });
     factory.element.id = "switch-factory";
@@ -611,13 +634,38 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
     await factoryCase("factory 2 suggestions", null);
     await factoryCase("factory 1 suggestion", ["Inbox"]);
     await factoryCase("factory No suggestions", []);
-    return results;
+    await reverse(factory.element, mode => factory.setViewMode(mode),
+      suggestions => factory.setSuggestions(suggestions), "factory");
+    for (const action of ["collapse", "destroy"] as const) {
+      factory.expand();
+      factory.setViewMode("docked");
+      factory.setSuggestions(["Inbox", "Drafts"]);
+      await frame();
+      const { text, inside } = await move(factory.element, () => {
+        factory.setViewMode("fullscreen");
+        factory[action]();
+      });
+      rapid[`factory ${action}`] = { text, inside };
+    }
+    return { results, rapid };
   });
-  for (const item of switched) {
+  for (const item of switched.results) {
     const expected = item.name.endsWith("No suggestions") ? "No suggestions" : item.name.endsWith("1 suggestion") ? "1 suggestion" : "2 suggestions";
     assert.deepEqual(item, { name: item.name, text: expected, inside: true, writes: ["", expected] }, item.name);
     check(`search: switching an open docked view to full screen rewrites ${item.name}`);
   }
+
+  assert.deepEqual(switched.rapid, {
+    "element ends docked": { text: "2 suggestions", inside: false },
+    "element ends fullscreen": { text: "2 suggestions", inside: true },
+    "element ends fullscreen with a newer count": { text: "1 suggestion", inside: true },
+    "factory ends docked": { text: "2 suggestions", inside: false },
+    "factory ends fullscreen": { text: "2 suggestions", inside: true },
+    "factory ends fullscreen with a newer count": { text: "1 suggestion", inside: true },
+    "factory collapse": { text: "", inside: false },
+    "factory destroy": { text: "", inside: false },
+  }, "rapid view-mode changes keep the current status until the view closes");
+  check("search: same-frame view reversals keep the latest announcement in the final view");
 
   // ------------------------------------------------------------ #263 attributes
   await fresh(

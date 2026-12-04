@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Search.** An open view with no suggestions announces "No suggestions" once, and announces the count again when suggestions return.
+**Search.** An open search view announces "No suggestions" when the list is empty and the count when suggestions return. Full-screen search announces the current count from inside the dialog, including when an open docked view switches to full screen.
