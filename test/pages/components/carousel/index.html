@@ -331,6 +331,33 @@ scenario(keyboard, {
   },
 });
 
+scenario(edge, {
+  title: "Teardown during a press",
+  lookFor: "Activate the teardown check, then reset to repeat.",
+  expected: "The carousel detaches and the retained strip ignores wheel input.",
+  mount: (body) => {
+    const carousel = createCarousel({ slides });
+    const check = document.createElement("button");
+    const result = document.createElement("output");
+    check.textContent = "Check carousel teardown";
+    body.append(carousel.element, check, result);
+    check.onclick = () => {
+      const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+      scroller.dispatchEvent(new PointerEvent("pointerdown", {
+        pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, bubbles: true,
+      }));
+      carousel.destroy();
+      carousel.destroy();
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, pointerType: "mouse" }));
+      const wheel = new WheelEvent("wheel", { deltaX: 80, cancelable: true });
+      scroller.dispatchEvent(wheel);
+      if (carousel.element.isConnected || wheel.defaultPrevented) throw new Error("Carousel teardown left the strip active");
+      result.textContent = "Carousel teardown passed";
+      check.disabled = true;
+    };
+  },
+});
+
 // --------------------------------------------------------- Zoom fallback
 mountCarouselZoomFallback(section(main, "Zoom fallback"));
 </script>
