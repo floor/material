@@ -87,7 +87,7 @@ const run = async (page: Page, engine: string, variant: "multi-browse" | "full-s
         // Only the selected slide lies within the viewport, so a pointer
         // cannot reach the unselected one: its own click event is the
         // baseline, the same event a pointer would raise.
-        await slide.evaluate(element => element.click());
+        await slide.evaluate(element => (element as HTMLElement).click());
       } else {
         await slide.click();
       }
