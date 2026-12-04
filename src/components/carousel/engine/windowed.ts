@@ -311,6 +311,11 @@ export const windowed: CarouselEngine = (config) => (host) => {
     if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
     const from = slides.recordOf(e.target);
     if (!from) return;
+    if (!vertical && from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      from.element.click();
+      return;
+    }
     // M3: a horizontal carousel yields Up and Down to the page around it,
     // while a full-screen (vertical) one keeps them for its items.
     if (!vertical && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
