@@ -40,6 +40,10 @@ const steps = [
     values: ["day", "week", "monthly"], focus: "week" },
   { title: "change the focused icon", previousFocus: "week", change: "week", attribute: "icon", value: icon,
     values: ["day", "week", "monthly"], focus: "week" },
+  { title: "disable another segment", previousFocus: "week", change: "monthly", attribute: "disabled", value: "",
+    values: ["day", "week", "monthly"], focus: "week" },
+  { title: "re-enable another segment", previousFocus: "week", change: "monthly", attribute: "disabled", value: null,
+    values: ["day", "week", "monthly"], focus: "week" },
   { title: "change the focused value", previousFocus: "week", change: "week", attribute: "value", value: "weekly",
     values: ["day", "weekly", "monthly"], focus: "weekly" },
   { title: "remove the focused segment", previousFocus: "weekly", change: "weekly", attribute: null, value: null,
@@ -62,9 +66,11 @@ async function check(page: Page, engine: string, failures: string[]) {
     if (!(await button(step.previousFocus).evaluate(node => node.matches(":focus")))) {
       await button(step.previousFocus).focus();
     }
+    const focusedButton = step.attribute === "disabled" ? await button(step.previousFocus).elementHandle() : null;
     await page.evaluate(({ change, attribute, value }) => {
       const segment = document.querySelector(`m-segment[value="${change}"]`)!;
-      if (value === null || attribute === null) segment.remove();
+      if (attribute === null) segment.remove();
+      else if (value === null) segment.removeAttribute(attribute);
       else if (attribute === "text") segment.textContent = value;
       else segment.setAttribute(attribute, value);
     }, step);
@@ -74,6 +80,7 @@ async function check(page: Page, engine: string, failures: string[]) {
       const changed = buttons.find(button => button.value === change);
       if (attribute === "text") return changed?.textContent?.trim() === value;
       if (attribute === "icon") return !!changed?.querySelector('[data-focus-probe="week"]');
+      if (attribute === "disabled") return changed?.disabled === (value !== null);
       return true;
     }, step);
     const measured = await page.evaluate(() => {
@@ -88,6 +95,13 @@ async function check(page: Page, engine: string, failures: string[]) {
     });
     const label = `${engine} ${step.title}`;
     console.log(`${label}: focus ${measured.focus}, value ${measured.value}, pressed ${measured.pressed.join("/")}`);
+    if (focusedButton) {
+      try {
+        assert(await focusedButton.evaluate(node => node.isConnected), `${label}: focused button stays mounted`);
+      } finally {
+        await focusedButton.dispose();
+      }
+    }
     assert.equal(measured.value, "day", label);
     assert.deepEqual(measured.pressed, step.values.map(value => String(value === "day")), label);
     if (measured.focus !== step.focus) failures.push(`${label}: expected focus on ${step.focus}, got ${measured.focus}`);
