@@ -62,11 +62,13 @@ interface Job {
   "timeout-minutes"?: string | number;
   "continue-on-error"?: unknown;
   outputs?: Record<string, string>;
+  permissions?: Record<string, string>;
   steps: Step[];
   strategy?: { matrix?: { include?: Record<string, string>[] | string } };
 }
 interface Workflow {
   jobs: Record<string, Job>;
+  permissions?: Record<string, string>;
   concurrency?: { group?: string; "cancel-in-progress"?: string };
 }
 
@@ -132,19 +134,74 @@ async function runFirefoxCollector(outcome: string, payload?: string, container 
 }
 
 describe("CI (.github/workflows/ci.yml)", () => {
-  test("builds the nightly matrix on the pinned next revision", () => {
+  test("pins all nightly checkouts and their shared build to the resolved next revision", () => {
     const { changes, browser } = workflow.jobs;
-    expect(changes!.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
-    const pin = changes!.steps.find(step => step.id === "nightly_next");
-    expect(pin?.if).toBe("github.event_name == 'schedule'");
-    expect(pin?.run).toContain("refs/heads/next");
+    const pin = changes.steps.find(step => step.id === "nightly_next")!;
+    expect(changes.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
+    expect(pin.if).toBe("github.event_name == 'schedule'");
+    expect(pin.run).toContain("refs/heads/next");
 
-    const checkout = browser!.steps.find(step => step.uses?.startsWith("actions/checkout@"));
-    expect(checkout?.with?.ref).toContain("needs.changes.outputs.nightly_next_revision");
-    const build = browser!.steps.find(step => step.name === "Build the pinned next revision for conformance");
-    expect(build?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
-    expect(build?.run).toContain('test "$(git rev-parse HEAD)" = "$MATRIX_NEXT_REVISION"');
-    expect(build?.run).toContain("bun run build");
+    const next = "${{ needs.changes.outputs.nightly_next_revision }}";
+    for (const [name, job] of Object.entries(workflow.jobs)) {
+      const checkout = job.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+      if (!checkout) continue;
+      if (name === "changes") {
+        expect(job.steps.indexOf(pin)).toBeLessThan(job.steps.indexOf(checkout));
+        expect(checkout.with?.ref).toBe("${{ steps.nightly_next.outputs.sha }}");
+      } else {
+        expect([job.needs].flat()).toContain("changes");
+        expect(checkout.with?.ref).toBe(name === "browser"
+          ? "${{ needs.changes.outputs.nightly_next_revision || github.sha }}"
+          : next);
+      }
+    }
+    const rootJobs = [workflow.jobs.static, workflow.jobs.tests, workflow.jobs.build];
+    for (const job of rootJobs) {
+      expect(job.if).toContain("github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != ''");
+    }
+    const fetch = browser.steps.find(step => step.name === "Fetch verified dist")!;
+    expect(fetch.if).toBeUndefined();
+    expect(fetch.env?.CI_ARTIFACT_TREE).toBe("${{ needs.build.outputs.tree }}");
+    const baseline = browser.steps.find(step => step.name === "Base revision for the opt-in bar prototype");
+    expect(baseline?.with?.ref).toStartWith("${{ needs.changes.outputs.nightly_next_revision ||");
+    const run = browser.steps.find(step => step.name === "Run browser shard");
+    expect(run?.env?.PROTOTYPE_BASE_SHA).toBe(baseline?.with?.ref);
+  });
+
+  test("publishes the nightly verdict on the pinned SHA with a link to the run", () => {
+    const check = workflow.jobs.check;
+    expect(workflow.permissions?.statuses).toBeUndefined();
+    for (const [name, job] of Object.entries(workflow.jobs)) {
+      expect(job.permissions?.statuses).toBe(name === "check" ? "write" : undefined);
+    }
+    expect(check.permissions).toEqual({ statuses: "write" });
+    const status = check.steps.find(step => step.name === "Publish nightly status")!;
+    expect(status.if).toBe("github.event_name == 'schedule'");
+    expect(status.env).toEqual({
+      GH_TOKEN: "${{ github.token }}",
+      NIGHTLY_NEXT_REVISION: "${{ needs.changes.outputs.nightly_next_revision }}",
+      CI_RESULT: "${{ needs.ci-ok.result }}",
+    });
+    const revision = "a".repeat(40);
+    const publish = (result: string, pin = revision) => Bun.spawnSync(
+      ["bash", "-c", 'gh() { printf "%s\n" "$@"; }\n' + status.run],
+      { env: {
+        ...process.env, NIGHTLY_NEXT_REVISION: pin, CI_RESULT: result,
+        GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example", GITHUB_RUN_ID: "42",
+      }, stdout: "pipe", stderr: "pipe" },
+    );
+    for (const result of ["success", "failure", "cancelled", "skipped"]) {
+      const published = publish(result);
+      expect(published.exitCode).toBe(0);
+      expect(published.stdout.toString().trim().split("\n")).toEqual([
+        "api", "--method", "POST", `repos/test/repo/statuses/${revision}`,
+        "-f", "context=nightly", "-f", `state=${result === "success" ? "success" : "failure"}`,
+        "-f", "target_url=https://github.example/test/repo/actions/runs/42", "--silent",
+      ]);
+    }
+    const missing = publish("success", "");
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stdout.toString()).not.toContain("statuses/");
   });
 
   test("fails the browser job when the nightly Firefox run is missing", async () => {
@@ -183,8 +240,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
   });
 
-  test("runs each required command once, with a separate build for nightly next", () => {
-    expect([...ran].sort()).toEqual([...COMMANDS, "build"].sort());
+  test("runs each required command once across the workload", () => {
+    expect([...ran].sort()).toEqual([...COMMANDS].sort());
   });
 
   // A floor run is the check's own script on another version of the peer, by a
@@ -212,7 +269,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
   // The changes job gates entry into CI and can prove that main is covered.
-  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
     const browser = workflow.jobs.browser;
     const nightlySteps = ["conformance-firefox:check"].map(command =>
@@ -241,7 +298,6 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
-      "browser:Build the pinned next revision for conformance": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];
@@ -292,7 +348,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const body = gate.steps.map(step => step.run ?? "").join("\n");
     expect(body).toContain("success|skipped");
     for (const job of jobs) expect(body).toContain(`needs.${job}.result`);
-    expect([check.needs].flat()).toEqual(["ci-ok"]);
+    expect([check.needs].flat()).toEqual(["ci-ok", "changes"]);
     expect(check.if).toBe("always()");
     const mirror = check.steps.map(step => step.run ?? "").join("\n");
     expect(mirror).toContain("[ '${{ needs.ci-ok.result }}' = success ]");
@@ -325,7 +381,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       expect(root.needs).toBe("changes");
       expect(root.if).toBe(fullCi);
     }
-    const size = pack.steps.findIndex(step => step.run === "bun run size:report");
+    const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
@@ -413,7 +469,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(release?.env?.MERGE_GROUP_REF).toBe("${{ github.event.merge_group.head_ref }}");
     expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \'.title // ""\'');
     const pins = pack.steps.findIndex(step => step.run === "bun run combined-stylesheet-pins:check");
-    const size = pack.steps.findIndex(step => step.run === "bun run size:report");
+    const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
     expect(pins).toBeGreaterThan(size);
     expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
     expect(pack.steps.find(step => step.name === "Matrix provenance on a release candidate")).toEqual({
