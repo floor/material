@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import { compile } from "svelte/compiler";
+import type { CarouselElement } from "../src/elements/carousel";
 
 const entry = await Bun.build({
   entrypoints: ["scripts/fixtures/carousel-snap-client.ts"],
@@ -103,6 +104,13 @@ try {
       await page.goto(server.url.href);
       await page.waitForFunction(() => typeof (window as unknown as Fixture).mountCarousel === "function", null, { timeout: 7500 });
       const read = () => page.evaluate(() => (window as unknown as Fixture).snapPosition());
+      const settledFlick = async () => {
+        const start = await read();
+        const released = await flick(page);
+        assert.ok(released - start.position > 100, "flick moves the carousel");
+        await page.waitForFunction(() => !(window as unknown as Fixture).snapPosition().moving);
+        return { released, ...(await read()) };
+      };
       for (const surface of ["element", "react", "vue", "solid", "svelte"] as const) {
         const check = async (label: string, run: () => Promise<void>) => {
           try { await run(); passed++; }
@@ -110,11 +118,7 @@ try {
         };
         for (const [label, settings, snap] of cases) await check(label, async () => {
           await mount(page, surface, settings);
-          const start = await read();
-          const released = await flick(page);
-          assert.ok(released - start.position > 100, "flick moves the carousel");
-          await page.waitForFunction(() => !(window as unknown as Fixture).snapPosition().moving);
-          const { position, nearest } = await read();
+          const { position, nearest, released } = await settledFlick();
           console.log(`${engine} ${surface} ${label}: final ${position.toFixed(2)}, nearest ${nearest.toFixed(2)}`);
           if (snap) assert.ok(Math.abs(position - nearest) < 0.1, "lands on a stop");
           else {
@@ -126,6 +130,25 @@ try {
           await mount(page, surface, { loop: true });
           assert.equal(await page.locator("m-carousel").getAttribute("loop"), "");
           assert.equal((await read()).bounded, false);
+        });
+        if (surface === "element") await check("removing no-snap rebuilds at the selected index and restores snapping", async () => {
+          await mount(page, surface, { noSnap: true });
+          const coast = await settledFlick();
+          assert.ok(coast.position - coast.released > 40, "coasts before removal");
+          assert.ok(Math.abs(coast.position - coast.nearest) > 5, "settles between stops before removal");
+          const kept = await page.locator("m-carousel").evaluate(raw => {
+            const host = raw as CarouselElement;
+            const previous = host.component;
+            const index = host.index;
+            host.removeAttribute("no-snap");
+            return { index, after: host.index, rebuilt: host.component !== previous };
+          });
+          assert.equal(kept.rebuilt, true);
+          assert.equal(kept.after, kept.index);
+          await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item").first().waitFor();
+          const snapped = await settledFlick();
+          assert.ok(Math.abs(snapped.position - snapped.nearest) < 0.1, "lands on a stop after removal");
+          console.log(`${engine} element removal: index ${kept.index} retained, final ${snapped.position.toFixed(2)}, nearest ${snapped.nearest.toFixed(2)}`);
         });
       }
     } finally { await browser.close(); }
