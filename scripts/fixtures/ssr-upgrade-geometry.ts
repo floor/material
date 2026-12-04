@@ -275,6 +275,9 @@ const settle = (page: Page) => page.evaluate(async () => {
   await frame();
 });
 
+// Hand-written markup reserves page space. Shadow parts start existing only
+// once the browser defines the element, so they cannot gate this path.
+const pageBoxes = new Set(["host", "after-subject", "after-block"]);
 type Geometry = { worst: number; part: string; moved: number; missing: string[]; vanished: string[] };
 const compare = (before: Reading, after: Reading): Geometry => {
   const result: Geometry = { worst: 0, part: "—", moved: 0, missing: [], vanished: [] };
@@ -284,6 +287,7 @@ const compare = (before: Reading, after: Reading): Geometry => {
       result.missing.push(key);
       continue;
     }
+    if (preupgrade && !pageBoxes.has(key)) continue;
     const dimensions = ["x", "y", "width", "height"] as const;
     const deltas = dimensions.map((dimension) => Math.abs(part.box[dimension] - earlier.box[dimension]));
     const delta = Math.max(...deltas);
@@ -389,8 +393,11 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
           row.geometry = compare(firstPaint, upgraded);
           const { moved, missing, vanished } = row.geometry;
           if (moved) row.issues.push(`${moved} parts moved > ${limit} px`);
-          if (missing.length) row.issues.push(`${missing.length} boxes missing before (${missing[0]})`);
-          if (vanished.length) row.issues.push(`${vanished.length} boxes disappeared (${vanished[0]})`);
+          const required = (key: string) => !preupgrade || pageBoxes.has(key);
+          const missingRequired = missing.filter(required);
+          const vanishedRequired = vanished.filter(required);
+          if (missingRequired.length) row.issues.push(`${missingRequired.length} boxes missing before (${missingRequired[0]})`);
+          if (vanishedRequired.length) row.issues.push(`${vanishedRequired.length} boxes disappeared (${vanishedRequired[0]})`);
         }
       } catch (upgradeError) {
         row.issues.push(`upgrade probe: ${String(upgradeError)}`);
@@ -426,9 +433,9 @@ try {
 
 assert.equal(report.length, cases.length * 2);
 const safe = (value: string) => value.replaceAll("|", "\\|").replace(/\s+/g, " ");
-const clsColumn = preupgrade ? " CLS score |" : "";
-console.log(`| Component | Case | Engine | Result | Worst delta and part |${clsColumn}`);
-console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- |" : ""}`);
+const extraColumns = preupgrade ? " CLS score | Other box changes (info) |" : "";
+console.log(`| Component | Case | Engine | Result | Worst delta and part |${extraColumns}`);
+console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- | --- |" : ""}`);
 for (const { component, case: name, engine, issues, geometry, cls } of report) {
   const outcome = issues.length ? `FAIL (${issues.join("; ")})` : "pass";
   const delta = geometry ? `${geometry.worst.toFixed(2)} px ${geometry.part}` : "—";
@@ -437,10 +444,16 @@ for (const { component, case: name, engine, issues, geometry, cls } of report) {
     clsVerdict = `${cls.toFixed(6)} ${cls < THRESHOLD ? "pass" : "fail"}`;
     if (cls < THRESHOLD && geometry) {
       if (geometry.moved) clsVerdict += ", box movement fails";
-      else if (geometry.missing.length || geometry.vanished.length) clsVerdict += ", box set differs";
     }
   }
-  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} |` : ""}`);
+  const info: string[] = [];
+  if (preupgrade && geometry) {
+    const appeared = geometry.missing.filter((key) => !pageBoxes.has(key));
+    const disappeared = geometry.vanished.filter((key) => !pageBoxes.has(key));
+    if (appeared.length) info.push(`${appeared.length} appeared (${appeared[0]})`);
+    if (disappeared.length) info.push(`${disappeared.length} disappeared (${disappeared[0]})`);
+  }
+  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} | ${safe(info.join("; ") || "—")} |` : ""}`);
 }
 const output = process.argv.find((arg) => arg.startsWith("--geometry-report="))?.slice("--geometry-report=".length);
 if (output) await Bun.write(output, JSON.stringify(report, null, 2));
