@@ -1,6 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { segmentedButtonElement } from "../components/segmented-button/element";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -155,8 +156,15 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
     showProgress?: boolean; buttons?: readonly unknown[];
   } | undefined;
   const asyncDefaults = !!(defaultsFor("button")?.showProgress || defaultsFor("card")?.buttons?.length);
-  const resolve = (name: string): ElementSpec<ElementComponent> | undefined =>
-    name.startsWith(`${prefix}-`) ? specs.get(name.slice(prefix.length + 1)) : undefined;
+  const resolve = (name: string): ElementSpec<ElementComponent> | undefined => {
+    if (!name.startsWith(`${prefix}-`)) return undefined;
+    const component = name.slice(prefix.length + 1);
+    // The general renderer supports the segmented button independently of
+    // the default client registry and the framework adapters.
+    return !shadowOnly && component === segmentedButtonElement.spec.name
+      ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
+      : specs.get(component);
+  };
   const spec = typeof tag === "string" ? resolve(tag) : undefined;
   if (!spec) throw new TypeError(`Unknown renderable tag: ${String(tag)}`);
   const attrs = validateAttributes(attributes, spec, shadowOnly);

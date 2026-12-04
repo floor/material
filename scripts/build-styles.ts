@@ -349,7 +349,10 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     }
   }
 
-  for (const element of Object.values(elements)) {
+  // The segmented button also renders a declarative root in link mode. Its
+  // host sheet is independent of the default client registry and CSS index.
+  const { segmentedButtonElement } = await import("../src/components/segmented-button/element");
+  for (const element of [...specs, segmentedButtonElement]) {
     const hostCss = hostStyleText(element.spec);
     await writeFile(`${dir}/hosts/${element.spec.name}.css`, hostCss);
   }

@@ -184,6 +184,8 @@ The segmented button's stylesheet sits on top of the theme. Load the theme from 
 Each segment is a native button: Tab moves between segments, and Space or Enter selects.
 Register the optional element with `defineSegmentedButton` from `material/components/segmented-button/element`.
 
+The general server renderer draws a declarative shadow root for the segmented button. Load the base theme in the page and register the component’s shadow stylesheet from `material/elements/css/segmented-button` in the browser. Framework adapters that emit light DOM use the standalone stylesheet from the example above.
+
 ### Flexible app bars
 
 Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.

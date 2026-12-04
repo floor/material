@@ -298,6 +298,12 @@ $segment: "#{$component}__segment";
   }
 }
 
+// A checkmark already painted by SSR keeps its size when the client rebuilds
+// the selected segment. Later selection changes use the ordinary animation.
+:host([data-mtrl-ssr]) .#{$segment}--selected:not([data-mtrl-selection-changed]) .#{$component}__checkmark {
+  animation: none;
+}
+
 @keyframes #{$component}-checkmark-in {
   from {
     opacity: 0;
@@ -314,10 +320,9 @@ $segment: "#{$component}__segment";
 // BEFORE UPGRADE: <m-segmented-button>:not(:defined)
 // =============================================================================
 // The element is an opt-in entry: the default `elements/preupgrade.css` does
-// not carry it, so its server markup (the host and its <m-segment> children,
-// with no shadow root) gets its final box from this sheet. Every rule is
-// scoped to `:not(:defined)` and reaches no upgraded element; in the
-// element's shadow root, which compiles this same sheet, none matches.
+// not carry it, so light-DOM markup gets its final box from this sheet.
+// The declarative root has its own layout. Keep these rules off its host
+// even while the element is undefined.
 //
 // As above: equal columns as wide as the widest segment; 40px high, 4px less
 // per density step down to 28px; each segment overlapping its neighbour by
@@ -332,7 +337,9 @@ $pre-padding: 12px;
 $pre-gap: 8px;
 $pre-icon: 18px;
 
-@include c.host('segmented-button') {
+$pre-host: "#{c.tag('segmented-button')}:not(:defined, [data-mtrl-ssr])";
+
+#{$pre-host} {
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -362,7 +369,8 @@ $pre-icon: 18px;
   }
 }
 
-@include c.declarations('segmented-button') {
+#{$pre-host} > * {
+  visibility: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;

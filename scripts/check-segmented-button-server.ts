@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { mkdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { chromium, type Page } from "playwright";
+import { parseHTML } from "linkedom";
 import { compile } from "svelte/compiler";
 
 const root = resolve(import.meta.dir, "..");
@@ -40,6 +41,25 @@ const expectHost = (framework: string, html: string) => {
   assert.match(html, /<m-segment [^>]*value="day"[^>]*>Day<\/m-segment>/, `${framework}: the segments as light DOM`);
   assert.doesNotMatch(html, /shadowrootmode/, `${framework}: no shadow root on the server`);
 };
+
+// The general renderer uses the element specification directly. Its built
+// entry includes the shadow stylesheet even before any adapter opts in.
+const { renderElement } = await shipped("ssr");
+const general = renderElement("m-segmented-button", { value: "week", "aria-label": "View" }, ROW);
+const host = parseHTML(general).document.querySelector("m-segmented-button")!;
+const rootTemplate = host.querySelector("template[shadowrootmode='open']") as HTMLTemplateElement;
+assert(rootTemplate, "the general renderer writes a declarative shadow root");
+const selected = rootTemplate.content.querySelector('button[aria-pressed="true"]');
+assert.equal(selected?.textContent?.trim(), "Week");
+assert(selected?.querySelector(".mtrl-segmented-button__checkmark svg"), "the selected segment includes its checkmark");
+assert.equal(host.querySelector('m-segment[value="day"]')?.textContent, "Day");
+assert.match(rootTemplate.content.querySelector("style")?.textContent ?? "", /mtrl-segmented-button__checkmark/);
+const linked = renderElement("x-segmented-button", { value: "week" },
+  ROW.replaceAll("m-segment", "x-segment"), { prefix: "x", styles: "link", cssBase: "/css" });
+assert.match(linked, /<x-segmented-button[\s>]/);
+assert.match(linked, /href="\/css\/hosts\/segmented-button.css"/);
+assert.match(linked, /href="\/css\/segmented-button.css"/);
+assert(await Bun.file(join(root, "dist/elements/css/hosts/segmented-button.css")).exists());
 
 const React = await import("react");
 const { renderToString } = await import("react-dom/server");
