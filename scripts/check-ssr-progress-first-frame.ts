@@ -126,20 +126,23 @@ const compare = async (
     // The wave's centre line: the mean row of the indicator's pixels in a column
     let waveMax: number | null = null;
     if (waveRange) {
+      // The intensity-weighted centre of the stroke in a column: antialiased
+      // edges weigh by their coverage, so the centre resolves below a pixel
       const centre = (image: ImageData, x: number): number | null => {
         let sum = 0;
-        let count = 0;
+        let weight = 0;
         for (let y = 0; y < height; y++) {
           const index = (y * width + x) * 4;
           const r = image.data[index]!;
           const g = image.data[index + 1]!;
           const b = image.data[index + 2]!;
-          if (r < 140 && g < 130 && b > 140) {
-            sum += y;
-            count++;
+          const ink = (255 - r) + (255 - g) + (255 - b);
+          if (ink > 0) {
+            sum += y * ink;
+            weight += ink;
           }
         }
-        return count ? sum / count : null;
+        return weight ? sum / weight : null;
       };
       const [from, to] = waveRange;
       waveMax = 0;
