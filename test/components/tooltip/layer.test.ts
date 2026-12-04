@@ -6,7 +6,8 @@
 // window's prototype, a flag per element. The browser half, stacking, styles
 // and the element, is in scripts/check-elements.ts.
 
-import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { describe, test, expect, afterAll, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import createTooltip from "../../../src/components/tooltip";
 import type { TooltipComponent } from "../../../src/components/tooltip";
@@ -15,7 +16,7 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
-const g = globalThis as unknown as Record<string, unknown>;
+const nativeComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 const globals: Record<string, unknown> = {
   window: dom.window,
   document: dom.window.document,
@@ -24,8 +25,8 @@ const globals: Record<string, unknown> = {
   Node: dom.window.Node,
   Event: dom.window.Event,
   KeyboardEvent: dom.window.KeyboardEvent,
+  getComputedStyle: nativeComputedStyle,
 };
-const previous: Record<string, unknown> = {};
 
 type Proto = Record<string, unknown>;
 const proto = dom.window.HTMLElement.prototype as unknown as Proto;
@@ -56,30 +57,23 @@ const removePopover = (): void => {
 const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let tooltips: TooltipComponent[];
 
-beforeAll(() => {
-  for (const [name, value] of Object.entries(globals)) {
-    previous[name] = g[name];
-    g[name] = value;
-  }
-});
-afterAll(() => {
-  for (const name of Object.keys(globals)) g[name] = previous[name];
-});
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
   tooltips = [];
   popoverCalls.length = 0;
   installPopover();
 });
 afterEach(() => {
-  tooltips.forEach((tooltip) => tooltip.destroy());
-  removePopover();
-  document.body.replaceChildren();
-  Reflect.deleteProperty(dom.window, "scrollY");
-  Reflect.deleteProperty(dom.window, "scrollX");
-  if (sized.length) {
-    sized.length = 0;
-    if (nativeComputedStyle) g.getComputedStyle = nativeComputedStyle;
-    else Reflect.deleteProperty(g, "getComputedStyle");
+  try {
+    tooltips.forEach((tooltip) => tooltip.destroy());
+    removePopover();
+    document.body.replaceChildren();
+    Reflect.deleteProperty(dom.window, "scrollY");
+    Reflect.deleteProperty(dom.window, "scrollX");
+  } finally {
+    restoreDOM?.();
   }
 });
 
@@ -104,16 +98,11 @@ const make = (config: Record<string, unknown>): TooltipComponent => {
 // The api sizes the surface from its computed style. JSDOM computes nothing,
 // so each test hands its element a size and every other element stays on the
 // native path (restored in afterEach).
-const nativeComputedStyle = g.getComputedStyle as
-  | ((element: Element, pseudoElt?: string | null) => CSSStyleDeclaration)
-  | undefined;
-const sized: HTMLElement[] = [];
 const sizeSurface = (element: HTMLElement, width: string, height: string): void => {
-  sized.push(element);
-  g.getComputedStyle = (el: Element): CSSStyleDeclaration =>
+  globalThis.getComputedStyle = (el, pseudoElement) =>
     el === element
       ? ({ width, height } as CSSStyleDeclaration)
-      : nativeComputedStyle!(el);
+      : nativeComputedStyle(el, pseudoElement);
 };
 
 describe("tooltip layer: top", () => {

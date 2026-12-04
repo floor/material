@@ -1,5 +1,6 @@
 // test/components/button-group/button-group.test.ts
 
+import { installGlobals } from "../../dom-globals";
 import { corner } from "../../utils/corner";
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
@@ -8,33 +9,29 @@ import { JSDOM } from "jsdom";
 let dom: JSDOM;
 let document: Document;
 
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
     url: "http://localhost",
     pretendToBeVisual: true,
   });
   document = dom.window.document;
-  (global as any).document = document;
-  (global as any).window = dom.window;
-  (global as any).HTMLElement = dom.window.HTMLElement;
-  (global as any).Element = dom.window.Element;
-  (global as any).Node = dom.window.Node;
-  (global as any).Event = dom.window.Event;
-  (global as any).MouseEvent = dom.window.MouseEvent;
-  (global as any).CustomEvent = dom.window.CustomEvent;
-
-  // Mock requestAnimationFrame for JSDOM
-  (global as any).requestAnimationFrame = (callback: FrameRequestCallback) => {
-    return setTimeout(() => callback(Date.now()), 0);
-  };
-  (global as any).cancelAnimationFrame = (id: number) => {
-    clearTimeout(id);
-  };
+  restoreDOM = installGlobals({
+    document: document,
+    window: dom.window,
+    HTMLElement: dom.window.HTMLElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    MouseEvent: dom.window.MouseEvent,
+    CustomEvent: dom.window.CustomEvent,
+    // Mock requestAnimationFrame for JSDOM.
+    requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 0),
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
+  }, () => dom.window.close());
 });
 
-afterEach(() => {
-  dom.window.close();
-});
+afterEach(() => restoreDOM?.());
 
 // Import after setting up JSDOM
 import createButtonGroup from "../../../src/components/button-group/button-group";
