@@ -5,6 +5,30 @@
     "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
     "read": "2026-11-26"
   },
+  "badge/container-corner/small/rest": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/badges/specs",
+    "section": "Tokens & specs · Badges · Badge shape",
+    "read": "2026-11-26",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "badge/container-corner/large/rest": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/badges/specs",
+    "section": "Tokens & specs · Badges · Badge large shape",
+    "read": "2026-11-26",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "badge/label-colour/large/rest": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/badges/specs",
+    "section": "Tokens & specs · Badges · Badge large label text color",
+    "read": "2026-11-26"
+  },
   "badge/container-colour/large": {
     "value": "Error",
     "url": "https://m3.material.io/components/badges/specs",
@@ -2765,6 +2789,60 @@
     "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
     "read": "2026-12-02"
   },
+  "snackbar/supporting-text-colour/default/rest": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar supporting text color",
+    "read": "2026-11-26"
+  },
+  "snackbar/action-label-colour/default/rest": {
+    "value": "InversePrimary",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar label text color",
+    "read": "2026-11-26"
+  },
+  "snackbar/close-icon-colour/default/rest": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar icon color",
+    "read": "2026-11-26"
+  },
+  "snackbar/action-label-colour/default/hover": {
+    "value": "InversePrimary",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar hover label text color",
+    "read": "2026-11-26"
+  },
+  "snackbar/close-icon-colour/default/hover": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar icon hover icon color",
+    "read": "2026-11-26"
+  },
+  "snackbar/action-label-colour/default/focus": {
+    "value": "InversePrimary",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar focus label text color",
+    "read": "2026-11-26"
+  },
+  "snackbar/close-icon-colour/default/focus": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar icon focus icon color",
+    "read": "2026-11-26"
+  },
+  "snackbar/action-label-colour/default/pressed": {
+    "value": "InversePrimary",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar pressed label text color",
+    "read": "2026-11-26"
+  },
+  "snackbar/close-icon-colour/default/pressed": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/snackbar/specs",
+    "section": "Tokens & specs · Snackbars · Snackbar icon pressed icon color",
+    "read": "2026-11-26"
+  },
   "snackbar/container-colour": {
     "value": "InverseSurface",
     "url": "https://m3.material.io/components/snackbar/specs",
@@ -2883,6 +2961,54 @@
     "value": "Surface",
     "url": "https://m3.material.io/components/switch/specs",
     "section": "Tokens & specs · Switch · Switch disabled selected handle color",
+    "read": "2026-11-26"
+  },
+  "switch/handle-height/selected/rest": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch selected handle height",
+    "read": "2026-11-26"
+  },
+  "switch/handle-height/unselected/rest": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch unselected handle height",
+    "read": "2026-11-26"
+  },
+  "switch/handle-width/unselected/rest": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch unselected handle width",
+    "read": "2026-11-26"
+  },
+  "switch/handle-corner/selected/rest": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch handle shape",
+    "read": "2026-11-26",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "switch/handle-corner/unselected/rest": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch handle shape",
+    "read": "2026-11-26",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "switch/handle-colour/selected/rest": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch selected handle color",
+    "read": "2026-11-26"
+  },
+  "switch/handle-colour/unselected/rest": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · Switch · Switch unselected handle color",
     "read": "2026-11-26"
   },
   "switch/selected-handle-width": {

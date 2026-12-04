@@ -96,6 +96,86 @@
         "issue": null
       },
       {
+        "id": "badge/container-corner/large/rest",
+        "property": "Large badge corner shape",
+        "aspect": "shape",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · Badges · Badge large shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "BadgeTokens.kt",
+          "symbol": "LargeShape",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L36",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "badge/container-corner/small/rest",
+        "property": "Small badge corner shape",
+        "aspect": "shape",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · Badges · Badge shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "BadgeTokens.kt",
+          "symbol": "Shape",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L42",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "badge/container-height/large",
         "property": "Container height",
         "aspect": "size",
@@ -187,11 +267,57 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "badge/label-colour/large/rest",
+        "property": "Large badge label colour",
+        "aspect": "colour",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnError",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · Badges · Badge large label text color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnError",
+          "file": "BadgeTokens.kt",
+          "symbol": "LargeLabelTextColor",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L30",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnError",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "7e452c1b6f420d8f69f14117fd91c48182d26d0df03564c2276273f8a3c10332",
-    "measurementHash": "c59964919ae58c809d572966581b0983170a54d5537df5d18c501a3877a3b0d3"
+    "inputHash": "6e9ff3bb1416b6a7e2ef8aa6a91fbba336027d2124e033da3665615ee284344d",
+    "measurementHash": "86a2ae494b7198e0afc2cae6a48aebede8e9eb4665a61bdbc58f00a374b29380"
   }
 }
