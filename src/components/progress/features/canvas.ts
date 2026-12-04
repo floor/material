@@ -481,6 +481,17 @@ export const withCanvas =
       }
     }
 
+    // A factory builds its element detached, so the creation measure read no
+    // box. The host appends it in the same task; one measure here, before the
+    // frame's paint, paints the first bitmap that the resize observer would
+    // only paint after its debounce.
+    queueMicrotask(() => {
+      if (!component.element.isConnected || !context) return;
+      if (context.width > 0 || canvas.getBoundingClientRect().width <= 0) return;
+      measure();
+      draw();
+    });
+
     const resizeCleanup = observeCanvasResize(component.element, canvas, resize);
 
     // A first frame now, and the loop if it is called for
