@@ -3,42 +3,28 @@
 /**
  * Scroll time picker ARIA bounds (`aria-valuemin`, `aria-valuemax`,
  * `aria-valuenow`, `aria-valuetext`) with `minTime` / `maxTime` limits across
- * Chromium and WebKit.
+ * Chromium, Firefox, and WebKit, against the built `./dist` package.
  *
- * M3 time picker accessibility (https://m3.material.io/components/time-pickers/accessibility):
- * scroll time picker fields act as rotors (exposed on the web as spinbuttons).
- * When time limits restrict which values can be reached, `aria-valuemin` and
- * `aria-valuemax` must reflect the reachable values for each field and update
- * as the other fields or AM/PM period change.
+ * - M3 time picker accessibility (https://m3.material.io/components/time-pickers/accessibility):
+ *   scroll time picker hour and minute fields act as rotors (exposed on the web as spinbuttons).
+ * - W3C ARIA Authoring Practices Guide — Spinbutton Pattern
+ *   (https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/):
+ *   `aria-valuemin` and `aria-valuemax` declare the selectable minimum and maximum
+ *   values; when time limits restrict which values can be reached, they must reflect
+ *   the reachable values for each field and update as other fields or AM/PM change.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, webkit, type Page } from "playwright";
-import * as sass from "sass";
+import { chromium, firefox, webkit, type Page } from "playwright";
 
 const repoRoot = resolve(import.meta.dir, "..");
-const sheet = (source: string) =>
-  sass.compileString(source, { loadPaths: [resolve(repoRoot, "src/styles")], style: "compressed", logger: sass.Logger.silent }).css;
-
-const css = [
-  sheet(`@use "themes/baseline";`),
-  sheet(`@use "base/reset";`),
-  sheet(`@use "components/timepicker";`),
-].join("\n");
-
-const bundle = await Bun.build({
-  entrypoints: [resolve(repoRoot, "src/components/timepicker/index.ts")],
-  target: "browser",
-  format: "esm",
-});
-assert(bundle.success, "timepicker entry must bundle");
-const js = await bundle.outputs[0]!.text();
+const dist = resolve(repoRoot, "dist");
 
 const html = `<!doctype html><html lang="en" data-theme="baseline"><meta charset="utf-8">
-<style>${css}</style>
+<link rel="stylesheet" href="/dist/styles.css">
 <body style="margin:24px"><div id="host" style="width:280px"></div>
 <script type="module">
-import { createTimePicker } from "/timepicker.js";
+import { createTimePicker } from "/dist/components/timepicker/index.js";
 window.mount = (options) => {
   const host = document.getElementById("host");
   if (window.picker) window.picker.destroy();
@@ -63,11 +49,17 @@ window.ready = true;
 </script>`;
 
 const server = Bun.serve({
+  hostname: "127.0.0.1",
   port: 0,
-  fetch(req) {
+  async fetch(req) {
     const p = new URL(req.url).pathname;
     if (p === "/") return new Response(html, { headers: { "content-type": "text/html" } });
-    if (p === "/timepicker.js") return new Response(js, { headers: { "content-type": "text/javascript" } });
+    if (p.startsWith("/dist/")) {
+      const filename = resolve(dist, p.slice(6));
+      if (!filename.startsWith(dist + "/")) return new Response("", { status: 404 });
+      const file = Bun.file(filename);
+      if (await file.exists()) return new Response(file);
+    }
     return new Response("", { status: 404 });
   },
 });
@@ -178,11 +170,11 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
 };
 
 try {
-  for (const [name, launcher] of Object.entries({ chromium, webkit })) {
+  for (const [name, launcher] of Object.entries({ chromium, firefox, webkit })) {
     const browser = await launcher.launch();
     const page = await browser.newPage({ viewport: { width: 400, height: 500 } });
     page.on("pageerror", error => failures.push(`${name}: ${error.message}`));
-    await page.goto(`http://localhost:${server.port}/`);
+    await page.goto(`http://127.0.0.1:${server.port}/`);
     await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
     await runEngine(name, page);
     await browser.close();
