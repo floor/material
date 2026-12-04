@@ -3,7 +3,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { entries } from "../conformance/entries";
 import { canonicalJson, sha256, sourceFiles } from "../conformance/matrix-hash";
-import { matrixBindings, matrixFixtureInputs } from "../conformance/matrix-inputs";
+import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "../conformance/matrix-inputs";
 import { metricProbe } from "../conformance/matrix-metrics";
 import type { FixtureBinding, RowBinding } from "../conformance/matrix-types";
 import { projectStylesheet, resolveRelativeImport, verifyNamespaces, type StylesheetProof, type StylesheetRequest } from "./stylesheet-proof";
@@ -85,8 +85,7 @@ function runtimeImports(path: string, bytes: Buffer) {
 
 const resolutionFields = ["exports", "imports", "main", "module", "type", "sideEffects", "browser", "workspaces"];
 const toolingFiles = [
-  "bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/build-compat.ts", "scripts/build-modules.ts",
-  "scripts/build-styles.ts", "scripts/style-manifest.ts", "scripts/dist-modules.ts", "scripts/browser-settle.ts",
+  "scripts/browser-settle.ts",
   "scripts/catalogue-input-graph.ts",
   ...["case-plan", "comparison", "merge-plan", "stylesheet-proof"].map(name => `scripts/conformance-plan/${name}.ts`),
   ...["measure", "field-fixture", "navigation-fixture", "matrix", "matrix-colours", "matrix-metrics", "matrix-reference", "compose-tokens"]
@@ -158,7 +157,8 @@ export async function planMatrixInputs(
   const resolution = Object.fromEntries(resolutionFields.map(key => [key, manifest[key]]));
   leafHashes.set("conformance/reference.json", digest(reference));
   leafHashes.set("package.json#resolution", digest(resolution));
-  const shared = await hashFiles([...toolingFiles, ...await matrixFixtureInputs(root, reader)]);
+  const build = await matrixBuildInputs(bytes);
+  const shared = await hashFiles([...toolingFiles, ...build.map(([path]) => path), ...await matrixFixtureInputs(root, reader)]);
   const hashedLeaves = (leaves: string[]) => leaves.map(path => [path, leafHashes.get(path)] as const);
   const sharedSources = new Map<string, Digest>();
   const stylesheetEntry = stylesheet && styles.includes(stylesheet.entry) && stylesheet.entry.endsWith(".css")

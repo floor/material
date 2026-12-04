@@ -152,6 +152,20 @@ test("a paired reading includes the second case even without its own row", () =>
   expect(await changed()).toEqual(["button/expands"]);
 }));
 
+test("transitive build scripts invalidate every measurement they can affect", () => withCasePlan(async ({ edit, plan }) => {
+  await edit("scripts/build.ts", 'import "./build-styles";');
+  await edit("scripts/build-styles.ts", 'import "./optional-style-profiles";');
+  const leaf = "scripts/optional-style-profiles.ts";
+  await edit(leaf, "export const pattern = 1;");
+  const baseline = await plan();
+  const ids = [...baseline.rows.keys()];
+  expect(baseline.leafToRows.get(leaf)).toEqual(ids);
+
+  await edit(leaf, "export const pattern = 2;");
+  const next = await plan();
+  expect(ids.filter(id => baseline.rows.get(id)?.hash !== next.rows.get(id)?.hash)).toEqual(ids);
+}));
+
 test("fixture support files remain shared planner inputs", () => withCasePlan(async ({ edit, changed, plan }) => {
   const file = "scripts/conformance/fixture-cases.ts";
   const baseline = await plan();

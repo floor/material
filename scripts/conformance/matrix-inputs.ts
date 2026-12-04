@@ -24,6 +24,26 @@ export async function matrixBindings(root: string): Promise<BindingReader> {
   return import(join(root, "scripts/conformance/matrix-bindings.ts")) as Promise<BindingReader>;
 }
 
+/** The build inputs and their local imports, in shared hashing order. */
+export async function matrixBuildInputs(read: (path: string) => Promise<Buffer | null>): Promise<[string, Buffer][]> {
+  const buildFiles = new Set(buildInputs);
+  const files: [string, Buffer][] = [];
+  for (const path of buildFiles) {
+    const bytes = await read(path);
+    if (!bytes) continue;
+    files.push([path, bytes]);
+    if (!path.endsWith(".ts")) continue;
+    for (const [, target] of bytes.toString("utf8").matchAll(imports)) {
+      if (!target!.startsWith(".")) continue;
+      const dependency = posix.normalize(posix.join(posix.dirname(path), target!));
+      if (dependency.startsWith("scripts/")) {
+        buildFiles.add(dependency.endsWith(".ts") ? dependency : `${dependency}.ts`);
+      }
+    }
+  }
+  return files;
+}
+
 /** The fixture support files shared by the component guard and case planner. */
 export async function matrixFixtureInputs(root: string, reader: BindingReader): Promise<string[]> {
   const fixtures = new Set(reader.bindings.map(binding => `${entries.get(binding.fixture) ?? binding.fixture}.ts`));
@@ -104,21 +124,11 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
     }
   }
 
-  const buildFiles = new Set(buildInputs);
-  for (const path of buildFiles) {
+  const build = await matrixBuildInputs(async path => {
     const file = Bun.file(join(root, path));
-    if (!await file.exists()) continue;
-    const bytes = Buffer.from(await file.arrayBuffer());
-    shared.push([path, sha256(bytes)]);
-    if (!path.endsWith(".ts")) continue;
-    for (const [, target] of bytes.toString("utf8").matchAll(imports)) {
-      if (!target!.startsWith(".")) continue;
-      const dependency = posix.normalize(posix.join(posix.dirname(path), target!));
-      if (dependency.startsWith("scripts/")) {
-        buildFiles.add(dependency.endsWith(".ts") ? dependency : `${dependency}.ts`);
-      }
-    }
-  }
+    return await file.exists() ? Buffer.from(await file.arrayBuffer()) : null;
+  });
+  for (const [path, bytes] of build) shared.push([path, sha256(bytes)]);
 
   for (const path of await matrixFixtureInputs(root, reader)) {
     shared.push([path, sha256(await readFile(join(root, path)))]);
