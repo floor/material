@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM, type DOMWindow } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 
 type Direction = typeof import("../../../src/core/dom/direction");
 type Read = { element: Element; direction: string };
@@ -17,7 +18,7 @@ const marked = (element: Element): boolean => element.classList.contains("mtrl-r
 const withPages = async (run: (fixture: Fixture) => Promise<void>): Promise<void> => {
   const source = new JSDOM(undefined, { pretendToBeVisual: true }).window;
   const destination = new JSDOM(undefined, { pretendToBeVisual: true }).window;
-  const previous = { MutationObserver: globalThis.MutationObserver, getComputedStyle: globalThis.getComputedStyle };
+  const saved = snapshotGlobals(["MutationObserver", "getComputedStyle"]);
   const reads: Read[] = [];
   globalThis.MutationObserver = source.MutationObserver;
   const nativeComputed = source.getComputedStyle.bind(source);
@@ -40,7 +41,7 @@ const withPages = async (run: (fixture: Fixture) => Promise<void>): Promise<void
   } finally {
     source.close();
     destination.close();
-    Object.assign(globalThis, previous);
+    restoreGlobals(saved);
   }
 };
 
