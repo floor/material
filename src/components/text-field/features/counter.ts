@@ -30,6 +30,17 @@ export interface CounterConfig {
   componentName?: string;
 }
 
+const maxLengthOf = (input: HTMLInputElement | HTMLTextAreaElement): number => {
+  const prop = input.maxLength;
+  if (typeof prop === "number" && prop >= 0) return prop;
+  // Server DOM (linkedom) does not reflect maxlength onto input.maxLength and
+  // preserves the camelCase attribute name that withTextInput writes.
+  const attr = input.getAttribute("maxlength") ?? input.getAttribute("maxLength");
+  if (attr === null) return -1;
+  const trimmed = attr.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : -1;
+};
+
 export const withCounter =
   // `& object` lets a component config that shares no key with CounterConfig through.
   <T extends CounterConfig & object>(config: T) =>
@@ -43,7 +54,7 @@ export const withCounter =
     let counter: HTMLElement | null = null;
 
     const update = (): void => {
-      const max = input.maxLength;
+      const max = maxLengthOf(input);
       if (max > 0) {
         if (!counter) {
           counter = document.createElement("div");
