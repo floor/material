@@ -34,6 +34,7 @@
  */
 
 import createDialog from "../components/dialog";
+import { adoptOpenDialog } from "../components/dialog/features";
 import type { DialogComponent, DialogConfig } from "../components/dialog/types";
 import { createDivider } from "../components/divider";
 import { PREFIX } from "../core/config";
@@ -149,9 +150,18 @@ const setOpen = (component: DialogElementComponent, open: boolean): void => {
   else component.close();
 };
 
+const openServerDialogs = new WeakSet<Element>();
+
 const dialogSpec = {
   name: "dialog",
   slots: ["headline", "actions"] as const,
+  keep: {
+    capture(root) {
+      // The declarative root is cleared before the new component is built.
+      if (root.querySelector("dialog[open][data-mtrl-ssr-open]")) openServerDialogs.add(root.host);
+      return null;
+    },
+  },
   create: (config) => create(config as DialogElementConfig),
   // Its actions are mtrl buttons and its dividers mtrl dividers, drawn in this
   // shadow root: their sheets come with it
@@ -212,9 +222,12 @@ const dialogSpec = {
       event.stopImmediatePropagation();
     };
     element.addEventListener("cancel", onCancel, true);
+    const wasOpen = openServerDialogs.delete(host);
     if (host.hasAttribute("open")) {
-      if (host.isConnected) component.open();
-      else {
+      if (host.isConnected) {
+        if (wasOpen) adoptOpenDialog(component);
+        else component.open();
+      } else {
         // SSR mounts a detached host. Opening it via the factory would move
         // its surface to the temporary document body, outside the shadow root.
         element.setAttribute("open", "");
