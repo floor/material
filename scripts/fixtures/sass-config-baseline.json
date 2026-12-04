@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "f47b0be6ad509354f8bbd08a0ba5ab5df45c091117d17d7ed8e9e7a9f61c9b98",
-    "length": 606972
+    "sha256": "f2aab6db9ac9d9937e3a3d984438e3a27101a4fca47d6ee1a01af630e10d5a44",
+    "length": 606981
   },
   "sources": {
-    "main": "08f5c76c0e36d208ce815ac8a259ed6dc125e0cefbbfb06c9d1fca3c136483b0",
+    "main": "0cd70f43c1bcafdaee09b5ea84783218d6b1910f1f29bf54c7742757bc74d53c",
     "themes": "87e58249637b431a6c3aff0488b6d447abfd88686bb857b9c7384336e5e0280c",
     "elements": "9b0f4f14ef6ee35f816dc4618105fff57b0b1ce2816143b91bed04107a3e7bba",
     "themes/neutral": "7260a3aa568672a5dd208884bc17e773e601215e8e1075b4a053c48bd6b31cf6",

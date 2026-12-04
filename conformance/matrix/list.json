@@ -914,27 +914,27 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "12dp",
-          "url": "https://m3.material.io/components/lists/specs",
-          "section": "Tokens & specs · md.comp.list.list-item.between-space",
-          "read": "2026-11-27"
+          "value": "16dp",
+          "url": "https://m3.material.io/m3/pages/lists/specs",
+          "section": "Baseline Layout",
+          "read": "2026-12-04"
         },
         "compose": {
-          "value": "12.0dp",
-          "file": "ListTokens.kt",
-          "symbol": "ItemBetweenSpace",
-          "line": 42,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L42"
+          "value": "16.0dp",
+          "file": "ListItem.kt",
+          "symbol": "LeadingContentEndPadding",
+          "line": 1287,
+          "url": "https://github.com/androidx/androidx/blob/08ec699d5ada44a374a61c892f3701e941916a0f/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1287"
         },
         "material": {
           "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "Classic ListItem pads the leading content with LeadingContentEndPadding, 16dp (ListItem.kt:1287, applied at :183). The between-space token stays 12dp, and segmented keeps that.",
+        "note": "TrailingContentStartPadding at ListItem.kt:1291 is the same 16dp on the trailing side. A segmented row uses the expressive ListItem, whose between-space is 12dp.",
         "issue": null
       },
       {
@@ -4727,7 +4727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "048ffe784243e4b93829cf94761f97eda0614c88d7839ec3d27c0854d8b78e26",
-    "measurementHash": "e5123b258529b2b0691daf47a85225635badcb6ed73d5ff42ab0370ff1ad731d"
+    "inputHash": "18da2f903b78523aafb16cf824abe30add2ae9a6a624fc88b10b65491baf59e5",
+    "measurementHash": "c9f1b5a6e843a138c3ac36599e3c48e28376c6d5a9aea5ad727d9da0d63e5653"
   }
 }

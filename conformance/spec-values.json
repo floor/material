@@ -1095,10 +1095,10 @@
     "read": "2026-11-27"
   },
   "list/item-content-gap/standard/rest": {
-    "value": "12dp",
-    "url": "https://m3.material.io/components/lists/specs",
-    "section": "Tokens & specs · md.comp.list.list-item.between-space",
-    "read": "2026-11-27"
+    "value": "16dp",
+    "url": "https://m3.material.io/m3/pages/lists/specs",
+    "section": "Baseline Layout",
+    "read": "2026-12-04"
   },
   "list/item-corner-radius/segmented/disabled": {
     "value": "CornerExtraSmall",

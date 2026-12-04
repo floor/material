@@ -37,7 +37,7 @@ const js = await bundle.outputs[0]!.text();
 
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2 4 20h16z"/></svg>';
 
-const run = async (page: Page, engine: string): Promise<void> => {
+const run = async (page: Page, engine: string): Promise<string[]> => {
   await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body style="margin:0;padding:16px"></body></html>');
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: js });

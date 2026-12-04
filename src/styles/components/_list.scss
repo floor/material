@@ -37,11 +37,11 @@ $component: "#{base.$prefix}-list";
     position: relative;
     display: flex;
     align-items: center;
-    // md.comp.list.list-item.between-space is 12dp (ListTokens.ItemBetweenSpace).
+    // Baseline layout: 16dp between the content and each slot
+    // (ListItem.kt LeadingContentEndPadding :1287 and TrailingContentStartPadding :1291).
+    // https://m3.material.io/m3/pages/lists/specs Baseline Layout, read 2026-12-04.
     // The 16dp inset on either side of the row is leading-space and stays.
-    // Specs read 2026-11-27: https://m3.material.io/components/lists/specs
-    --#{base.$prefix}-list-content-gap: 12px;
-    gap: var(--#{base.$prefix}-list-content-gap);
+    gap: 16px;
     box-sizing: border-box;
     min-width: 0;
     // Density takes 4dp a step off the row and 2dp a side off its vertical
@@ -74,17 +74,6 @@ $component: "#{base.$prefix}-list";
   }
   &__item--three-line &__supporting { -webkit-line-clamp: 2; }
   &__item--three-line:has(.#{$component}__overline) &__supporting { -webkit-line-clamp: 1; }
-  // Classic ListItem pads the leading slot by LeadingContentEndPadding, 16dp
-  // (ListItem.kt:1287, applied at :183) and the trailing slot by
-  // TrailingContentStartPadding, 16dp (:1291, applied at :198), at 08ec699d.
-  // The flex gap stays the 12dp between-space. Segmented uses
-  // InteractiveListInternalSpacing (ItemBetweenSpace) and does not add these.
-  &:not(&--segmented) > &__content > &__item > &__leading {
-    margin-inline-end: calc(var(--#{base.$prefix}-list-leading-content-gap, 16px) - var(--#{base.$prefix}-list-content-gap));
-  }
-  &:not(&--segmented) > &__content > &__item > &__trailing {
-    margin-inline-start: calc(var(--#{base.$prefix}-list-trailing-content-gap, 16px) - var(--#{base.$prefix}-list-content-gap));
-  }
   &__leading, &__trailing {
     display: flex;
     align-items: center;
@@ -200,7 +189,10 @@ $component: "#{base.$prefix}-list";
   // A segmented row has 10dp of its own top and bottom space whatever its lines
   // (ListTokens ItemTopSpace and ItemBottomSpace). `rowSpacing: 'lines'` keeps
   // the row's earlier space: 8dp, and 12dp on a three-line row.
+  // Expressive ListItem uses ItemBetweenSpace, 12dp, on both slots.
+  // https://m3.material.io/m3/pages/lists/specs Expressive Measurements, read 2026-12-04.
   &--segmented > &__content > &__item {
+    gap: 12px;
     padding-block: f.density(10px, 0px, 2px);
   }
   &--segmented.#{$component}--row-spacing-lines > &__content > &__item {

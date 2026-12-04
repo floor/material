@@ -1219,6 +1219,7 @@
     },
     "ListTokens.kt": {
       "unmeasured": [
+        "ItemBetweenSpace",
         "ItemDraggedContainerElevation",
         "ItemDraggedContainerExpressiveShape",
         "ItemDraggedLabelTextColor",
@@ -1230,6 +1231,7 @@
         "ItemSelectedDraggedTrailingIconColor"
       ],
       "unmeasuredNotes": {
+        "ItemBetweenSpace": "The standard row follows classic ListItem LeadingContentEndPadding and TrailingContentStartPadding, both 16dp, measured as list/item-content-gap/standard/rest. A segmented row uses the expressive ListItem between-space, 12dp.",
         "ItemDraggedContainerElevation": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
         "ItemDraggedContainerExpressiveShape": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
         "ItemDraggedLabelTextColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
