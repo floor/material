@@ -5,6 +5,10 @@ import { expect, test } from "bun:test";
 import "./css.fixture";
 import { renderElement } from "../../src/ssr";
 import { parseHTML } from "linkedom";
+import { carouselElement } from "../../src/elements/carousel";
+import { createElementClass } from "../../src/elements/define";
+import { disposeElement } from "../../src/elements/lifecycle";
+import { withServerScope } from "../../src/ssr/server-dom";
 import { registerCarouselEngine, windowedEngine } from "../../src/components/carousel/windowed-engine";
 
 const children = '<m-carousel-item src="a.jpg" label="Alpha"></m-carousel-item><m-carousel-item src="b.jpg" label="Beta"></m-carousel-item>';
@@ -47,4 +51,19 @@ test("the server window is bounded and includes the initial slide", () => {
   expect(slides).toHaveLength(18);
   expect(new Set(slides.map(slide => slide.getAttribute("data-index"))).size).toBe(slides.length);
   expect(slides.find(slide => slide.getAttribute("data-index") === "30")?.getAttribute("aria-label")).toBe("Slide 30, 31 of 60");
+});
+
+
+test("the carousel preview starts no browser work", () => {
+  withServerScope(scope => {
+    customElements.define("m-carousel", createElementClass(carouselElement.spec));
+    const host = scope.document.createElement("m-carousel");
+    host.setAttribute("style", "width:600px;height:200px");
+    host.innerHTML = children;
+    scope.mount(host);
+    expect(host.shadowRoot?.querySelectorAll('[part="layer"] > [part="item"]')).toHaveLength(2);
+    expect(scope.resources.snapshot()).toEqual({ tasks: 0, observers: 0, listeners: 0 });
+    disposeElement(host);
+    expect(scope.resources.snapshot()).toEqual({ tasks: 0, observers: 0, listeners: 0 });
+  });
 });

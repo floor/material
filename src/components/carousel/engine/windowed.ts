@@ -140,7 +140,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       caught = false;
       if (handOver()) told = true;
     }
-    if (told) return;
+    if (told || previewSize !== undefined) return;
     told = true;
     // What comes to rest at once does so before its slide is selected.
     queueMicrotask(() => {
@@ -261,7 +261,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     epoch++;
     turn.time = -Infinity;
     // It takes the strip from a hand that is dragging it.
-    input.end();
+    input?.end();
     const count = slides.records.length;
     if (!count) return;
     resize();
@@ -393,7 +393,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     // At either end the page scrolls.
     if (stops.bounds && (way < 0 ? position <= stops.bounds[0] + 1 : position >= stops.bounds[1] - 1)) return;
     e.preventDefault();
-    input.end();
+    input?.end();
     const fresh = e.timeStamp - turn.time >= WHEEL_QUIET || way !== turn.way;
     if (way !== turn.way) core.cancel();
     if (fresh) turn = { time: 0, way, start: position, delta: 0, target: position };
@@ -418,7 +418,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     }
   };
 
-  const input = createInput({
+  const input = previewSize === undefined ? createInput({
     viewport: scroller,
     core,
     axis: vertical ? "y" : "x",
@@ -484,7 +484,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!gap) settled();
     },
     onCross: turnWheel,
-  });
+  }) : undefined;
 
   // ── Wiring ──────────────────────────────────────────────────
 
@@ -492,37 +492,39 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const resources = getCleanup(component);
   const clickOptions = { capture: true };
   const keyOptions = { capture: true };
-  scroller.addEventListener("keydown", handleKeyDown);
-  scroller.addEventListener("focusin", handleFocusIn);
-  scroller.addEventListener("focusout", handleFocusOut);
-  // After the input's: a drag's click does not get here.
-  scroller.addEventListener("click", handleClick, clickOptions);
-  // A Tab into the carousel has its keydown elsewhere.
-  const keyboardWindow = window;
-  const resetPointerFocus = (): void => { ignorePointerFocus = false; };
-  keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
-  const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
-  motionTarget?.addEventListener("change", rebuild);
+  if (input) {
+    scroller.addEventListener("keydown", handleKeyDown);
+    scroller.addEventListener("focusin", handleFocusIn);
+    scroller.addEventListener("focusout", handleFocusOut);
+    // After the input's: a drag's click does not get here.
+    scroller.addEventListener("click", handleClick, clickOptions);
+    // A Tab into the carousel has its keydown elsewhere.
+    const keyboardWindow = window;
+    const resetPointerFocus = (): void => { ignorePointerFocus = false; };
+    keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
+    const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
+    motionTarget?.addEventListener("change", rebuild);
 
-  resources.add(() => {
-    scroller.removeEventListener("keydown", handleKeyDown);
-    scroller.removeEventListener("focusin", handleFocusIn);
-    scroller.removeEventListener("focusout", handleFocusOut);
-    scroller.removeEventListener("click", handleClick, clickOptions);
-    keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
-    motionTarget?.removeEventListener("change", rebuild);
-  });
+    resources.add(() => {
+      scroller.removeEventListener("keydown", handleKeyDown);
+      scroller.removeEventListener("focusin", handleFocusIn);
+      scroller.removeEventListener("focusout", handleFocusOut);
+      scroller.removeEventListener("click", handleClick, clickOptions);
+      keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
+      motionTarget?.removeEventListener("change", rebuild);
+    });
 
-  const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
-  resizeObserver?.observe(scroller);
-  const directionObserver = typeof MutationObserver === "function" ? new MutationObserver(resize) : null;
-  directionObserver?.observe(document.documentElement, { attributeFilter: ["dir"], subtree: true });
-  resources.add(() => {
-    resizeObserver?.disconnect();
-    directionObserver?.disconnect();
-    input.destroy();
-    core.cancel();
-  });
+    const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(scroller);
+    const directionObserver = typeof MutationObserver === "function" ? new MutationObserver(resize) : null;
+    directionObserver?.observe(document.documentElement, { attributeFilter: ["dir"], subtree: true });
+    resources.add(() => {
+      resizeObserver?.disconnect();
+      directionObserver?.disconnect();
+      input.destroy();
+      core.cancel();
+    });
+  }
 
   rebuild();
   if (previewSize !== undefined && layout && variant !== CAROUSEL_VARIANTS.UNCONTAINED) {
