@@ -907,6 +907,37 @@
         "issue": null
       },
       {
+        "id": "list/item-content-gap/segmented/rest",
+        "property": "Spacing from leading icon to text",
+        "aspect": "spacing",
+        "variant": "segmented",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.between-space",
+          "read": "2026-12-04"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "ListTokens.kt",
+          "symbol": "ItemBetweenSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L42"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "list/item-content-gap/standard/rest",
         "property": "Spacing from leading icon to text",
         "aspect": "spacing",
@@ -4727,7 +4758,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2fac483f89f180576061e6ebd4dd345c3a7e3174410d48419a6c18ae11a1d890",
-    "measurementHash": "ce89796d30a8699149caf9ab8c04540f2b5f54e2f788057d66ce6960048a363e"
+    "inputHash": "a387e14a12d7f187311a049a2d328a3bc1335ba2cf6362f2dcc470d9fd715d62",
+    "measurementHash": "72567fe0b5f65632ebcd9e9dc24b3e830c51141eb1c56cd9b7e776b7c6bd9d71"
   }
 }

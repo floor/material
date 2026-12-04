@@ -23,6 +23,7 @@ export const listCoverageSpecs: RowSpec[] = [
   ["divider-bottom-space/standard/rest", "Divider bottom spacing", "spacing", "standard/lines-3/density-0", css("divider", "marginBlockEnd"), "ListTokens.DividerBottomSpace", "standard"],
   ["divider-leading-space/standard/rest", "Inset divider start spacing", "spacing", "standard/lines-3/density-0", { part: "divider", relativeTo: "content", inset: "left" }, "ListTokens.DividerLeadingSpace", "standard"],
   ["divider-top-space/standard/rest", "Divider top spacing", "spacing", "standard/lines-3/density-0", css("divider", "marginBlockStart"), "ListTokens.DividerTopSpace", "standard"],
+  ["item-content-gap/segmented/rest", "Spacing from leading icon to text", "spacing", "segmented/lines-1/density-0", { part: "leading", relativeTo: "text", gap: "right" }, "ListTokens.ItemBetweenSpace", "segmented"],
   ["item-content-gap/standard/rest", "Spacing from leading icon to text", "spacing", "standard/lines-1/density-0", { part: "leading", relativeTo: "text", gap: "right" }, undefined, "standard"],
   ["large-video-height/standard/rest", "Large video height", "size", "standard/video-tall", { part: "leading", box: "height" }, "ListTokens.ItemLargeLeadingVideoHeight", "standard"],
   ["large-video-width/standard/rest", "Large video width", "size", "standard/video-tall", { part: "leading", box: "width" }, "ListTokens.ItemLargeLeadingVideoWidth", "standard"],
