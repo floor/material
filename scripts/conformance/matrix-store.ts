@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { matrixMeasurementHash, sourceHash } from "./matrix-hash";
+import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 
 export const matrixDirectory = "conformance/matrix";
 export const matrixIndexPath = `${matrixDirectory}/index.json`;
@@ -28,6 +28,13 @@ export type Matrix<Row = MatrixRowId> = MatrixHeader & {
   components: MatrixComponent<Row>[];
 };
 export type MatrixIndex = MatrixHeader & { components: string[] };
+/** Compare the roster and publication settings independently of the last measurement stamp. */
+export function sameMatrixIndexContent(first: MatrixIndex, second: MatrixIndex): boolean {
+  const { commit: _firstCommit, measured: _firstMeasured, ...firstContent } = first;
+  const { commit: _secondCommit, measured: _secondMeasured, ...secondContent } = second;
+  return canonicalJson(firstContent) === canonicalJson(secondContent);
+}
+
 export type ComponentRecord<Row = MatrixRowId> = {
   component: MatrixComponent<Row>;
   provenance: { inputHash: string; measurementHash: string };
