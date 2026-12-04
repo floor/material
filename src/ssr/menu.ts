@@ -45,6 +45,6 @@ export const renderOpenMenu = (host: HTMLElement): string => {
         : `top:max(48px,anchor(${align === "start" ? "top" : "center"},48px));${align ? "" : "translate:0 -50%;"}`);
 
   return `<style data-mtrl-ssr-menu>#${selector}{anchor-name:--${name}}${part}{top:48px;left:16px}` +
-    `@supports(position-anchor:--mtrl){${part}{inset:auto;position-anchor:--${name};` +
+    `@supports(position-anchor:--anchor){${part}{inset:auto;position-anchor:--${name};` +
     `${placement}position-try-fallbacks:${vertical ? "flip-block" : "flip-inline"}}}</style>`;
 };
