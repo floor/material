@@ -14,8 +14,7 @@
 # `next` was left behind `latest` or the version just published; nothing needs
 # it, so its failure is loud but blocks neither the publish nor the GitHub
 # Release.
-# Stable tags must be on main. A preview tag may be on main or next. The
-# version must match package.json. A v* tag ruleset is recommended.
+# Release tags must be on main and match package.json. A v* tag ruleset is recommended.
 # The step "A material release is 3.0.0 or later" refuses a `material` version
 # below 3: this same file is the `material` repository's release workflow, and
 # npm's trusted publisher cannot tell the two lines apart (it knows the
@@ -60,17 +59,9 @@ jobs:
             exit 1
           fi
 
-      - name: The tagged commit must be on a release branch
+      - name: The tagged commit must be on main
         run: |
-          if git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
-            exit 0
-          fi
-          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-next\.[0-9]+$ ]]; then
-            git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/next 2>/dev/null || {
-              echo "::error::the preview tag is not on main or next"
-              exit 1
-            }
-          else
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
             echo "::error::the tag is not on main"
             exit 1
           fi

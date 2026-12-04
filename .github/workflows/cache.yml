@@ -4,7 +4,7 @@
 # A pull request can restore a cache saved on its own ref, on its base branch or
 # on the default branch, and nothing else. Without this, pull request caches
 # would be saved on their own refs, where no other pull request could read them.
-# Saving them on main and next lets every pull request start warm.
+# Saving them on main lets every pull request start warm.
 #
 # The keys hold the runner image version, which changes about weekly, and GitHub
 # drops a cache nobody read for seven days. The daily run refills them without
@@ -17,7 +17,7 @@ name: Cache
 
 on:
   push:
-    branches: [main, next]
+    branches: [main]
   schedule:
     - cron: "47 2 * * *"
   workflow_dispatch:
