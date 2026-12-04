@@ -27,10 +27,25 @@ const parts = [
   { name: "action ::before", selector: ".mtrl-chip__action", pseudo: "::before" as const },
 ];
 
-type MountOptions = { kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean; avatar?: boolean };
+type MountOptions = { kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean; avatar?: boolean; compat?: boolean; compatCss?: string; grid?: boolean };
+
+const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
+const compatCss = await compatFile.exists() ? await compatFile.text() : undefined;
 
 const mount: Case["mount"] = (mtrl, host, config) => {
-  const { kind = "assist", selected, disabled, icon, trailing, avatar } = (config ?? {}) as MountOptions;
+  const { kind = "assist", selected, disabled, icon, trailing, avatar, compat, compatCss, grid } = (config ?? {}) as MountOptions;
+  host.removeAttribute("data-material-compat");
+  if (compat) {
+    if (!compatCss) throw new Error("Build the 3.16 compatibility stylesheet before measuring chips");
+    const sheet = document.createElement("style");
+    sheet.textContent = compatCss;
+    host.dataset.materialCompat = "3.16";
+    host.append(sheet);
+  }
+  if (grid) {
+    host.append(mtrl.createChips({ chips: [{ type: "filter", label: "Filter", selected: true }] }).element);
+    return;
+  }
   const iconSvg = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
   const creators: Record<string, string> = {
     assist: "createAssistChip",
@@ -66,6 +81,16 @@ for (const kind of ["filter", "input"] as const) {
   cases.push({ id: `${kind}/selected/rest`, mount, config: { kind, selected: true }, parts });
   cases.push({ id: `${kind}/selected/disabled`, state: "disabled", mount, config: { kind, selected: true, disabled: true }, parts });
   cases.push({ id: `${kind}/selected/rest/dark`, scheme: "dark", mount, config: { kind, selected: true }, parts });
+  cases.push({ id: `${kind}/selected/compat-3.16`, mount, config: { kind, selected: true, compat: true, compatCss }, parts });
+}
+for (const compat of [false, true]) {
+  const focusTarget = ".mtrl-chip[role=gridcell]";
+  cases.push({
+    id: compat ? "filter/selected/focus/compat-3.16" : "filter/selected/focus",
+    state: "focus", focusTarget, mount,
+    config: { grid: true, compat, ...(compat ? { compatCss } : {}) },
+    parts: [...parts, { name: "focus ring", selector: `${focusTarget}:focus-visible`, pseudo: "::before" }],
+  });
 }
 
 // The icon rows: leading icon, trailing icon/remove (input), avatar (input).
