@@ -59,7 +59,7 @@ export const createSegment = (
   element.value = value;
   element.disabled = groupDisabled || Boolean(config.disabled);
   // The text names a segment that has it; an icon-only one needs a label.
-  const ariaLabel = config.ariaLabel ?? (isIconOnly ? value : undefined);
+  const ariaLabel = config.ariaLabel?.trim() || (isIconOnly ? value : undefined);
   if (ariaLabel) element.setAttribute("aria-label", ariaLabel);
 
   const content = part(prefix, "content");

@@ -44,10 +44,31 @@ test("segments read their value, label and selection; the host's value wins over
   expect(multi.segments.map((segment) => segment.selected)).toEqual([true, false, true]);
 });
 
-test("an icon-only segment keeps a value to be named by", () => {
-  const config = spec.config(host({}, '<m-segment icon="<svg></svg>"></m-segment><m-segment icon="<svg></svg>" value="b"></m-segment>'));
-  expect(config).toMatchObject({ segments: [{ value: "0", icon: "<svg></svg>" }, { value: "b" }] });
+test("an icon-only segment forwards aria-label and falls back to its value when absent or blank", () => {
+  const el = host(
+    { "aria-label": "Price" },
+    '<m-segment icon="<svg></svg>" value="p1" aria-label="Inexpensive"></m-segment>'
+    + '<m-segment icon="<svg></svg>"></m-segment>'
+    + '<m-segment icon="<svg></svg>" value="b" aria-label="   "></m-segment>',
+  );
+  const config = spec.config(el);
+  expect(config).toMatchObject({
+    segments: [
+      { value: "p1", icon: "<svg></svg>", ariaLabel: "Inexpensive" },
+      { value: "1", icon: "<svg></svg>" },
+      { value: "b", icon: "<svg></svg>" },
+    ],
+  });
   expect((config as { segments: object[] }).segments[0]).not.toHaveProperty("text");
+  expect((config as { segments: object[] }).segments[1]).not.toHaveProperty("ariaLabel");
+  expect((config as { segments: object[] }).segments[2]).not.toHaveProperty("ariaLabel");
+
+  const component = create(el);
+  expect(component.segments.map((s) => s.element.getAttribute("aria-label"))).toEqual(["Inexpensive", "1", "b"]);
+
+  const update = spec.observeChildren as (host: Host, component: SegmentedButtonComponent) => boolean;
+  el.querySelector('m-segment[value="p1"]')!.setAttribute("aria-label", "Budget");
+  expect(update(el, component)).toBe(false);
 });
 
 test("the value is a string in single mode and an array in multi mode, in the property and in change", () => {

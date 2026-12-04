@@ -76,11 +76,13 @@ const declaredSegments = (host: HTMLElement): Item[] => {
     if (child.localName !== tag) continue;
     const text = child.getAttribute("label") ?? (child.textContent ?? "").trim();
     const icon = child.getAttribute("icon") ?? undefined;
+    const ariaLabel = child.getAttribute("aria-label")?.trim() || undefined;
     items.push({
-      // An icon-only segment is named by its value: keep one.
+      // An icon-only segment is named by its aria-label, falling back to its value: keep one.
       value: child.getAttribute("value") ?? (text || String(items.length)),
       ...(text ? { text } : {}),
       ...(icon === undefined ? {} : { icon }),
+      ...(ariaLabel ? { ariaLabel } : {}),
       ...(child.hasAttribute("checkmark-icon") ? { checkmarkIcon: child.getAttribute("checkmark-icon") ?? undefined } : {}),
       disabled: child.hasAttribute("disabled"),
       selected: child.hasAttribute("selected"),
@@ -147,6 +149,7 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
   for (const [index, item] of items.entries()) {
     const before = previous[index];
     if (item.value !== before.value || item.text !== before.text || item.icon !== before.icon) return false;
+    if (item.ariaLabel !== before.ariaLabel) return false;
     if (item.checkmarkIcon !== before.checkmarkIcon) return false;
     if (item.selected !== before.selected && !host.hasAttribute("value")) return false;
   }
