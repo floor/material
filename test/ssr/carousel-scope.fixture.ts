@@ -170,6 +170,13 @@ test("the carousel factory leaves no observers pending after its server mount", 
   });
 });
 
+test("a mounted server carousel leaves the scope resource snapshot empty", () => {
+  withServerScope(scope => {
+    mount(scope);
+    empty(scope.resources);
+  });
+});
+
 test("disposing a server carousel leaves no live component or scope resources", () => {
   const resources = withServerScope(scope => {
     const host = mount(scope);
