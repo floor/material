@@ -834,6 +834,21 @@ element to draw a 16 × 8 dp caret with an 8 dp gap. To enable it for every
 tooltip in the app, call `setComponentDefaults("tooltip", { caret: true })`
 before creating the tooltips.
 
+<!-- example: run, shows "Save" -->
+```typescript
+import 'material/styles';
+import { createButton, createTooltip } from 'material';
+
+const button = createButton({ text: 'Save' });
+document.body.append(button.element);
+
+createTooltip({
+  text: 'Save changes',
+  target: button.element,
+  caret: true,
+});
+```
+
 ## Imports and tree-shaking
 
 material publishes ESM only, with type declarations, so bundlers drop unused exports and split dynamic imports. From CommonJS, load it with a dynamic `import('material')`.
