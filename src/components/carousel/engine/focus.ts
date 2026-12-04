@@ -3,6 +3,7 @@
 // Leaving the carousel: the tab stop before or after it in the page around.
 
 import { tabStops } from "../../../core/dom/focus";
+import { shadowHost } from "../../../core/dom/shadow-host";
 
 /**
  * The nearest tab stop before or after a container, in the page's tab order,
@@ -18,8 +19,8 @@ import { tabStops } from "../../../core/dom/focus";
  */
 export const tabNeighbor = (container: Element, direction: -1 | 1): HTMLElement | null => {
   // Up the hosts to the page, which the tab order runs through.
-  let root = container.getRootNode() as Node & Partial<ShadowRoot>;
-  while (root.host) root = root.host.getRootNode() as Node & Partial<ShadowRoot>;
+  let root: Node = container.getRootNode();
+  for (let host = shadowHost(root); host; host = shadowHost(root)) root = host.getRootNode();
   // 9 is Document: checked by shape. A detached tree has no page.
   const page = root.nodeType === 9 ? root as unknown as Document : null;
   const tree = page ? page.body ?? page.documentElement : null;
@@ -31,7 +32,7 @@ export const tabNeighbor = (container: Element, direction: -1 | 1): HTMLElement 
     let current: Node | null = node;
     while (current) {
       if (current === container) return true;
-      current = current.parentNode ?? (current as Partial<ShadowRoot>).host ?? null;
+      current = current.parentNode ?? shadowHost(current);
     }
     return false;
   };
