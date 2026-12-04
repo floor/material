@@ -66,7 +66,10 @@ const mount = async (page: Page, settings: Settings) => {
   await face(page).waitFor();
 };
 
-const targets = (page: Page) => face(page).getByRole("option").evaluateAll(options => options.map(option => {
+// Count only the numbered tap targets; the keyboard-only off-mark fine option
+// carries role="option" for listbox accessibility, has pointer-events: none,
+// and is not a numbered tap target.
+const targets = (page: Page) => face(page).locator('[role="option"]:not(.mtrl-time-picker__dial-number--fine)').evaluateAll(options => options.map(option => {
   const { x, y, width, height } = option.getBoundingClientRect();
   return { x: x + width / 2, y: y + height / 2, width, height, value: Number((option as HTMLElement).dataset.value) };
 }));
@@ -95,6 +98,18 @@ async function check(page: Page, engine: string) {
       await mount(page, settings);
       const numbers = await targets(page);
       assert.equal(numbers.length, format === "24h" && unit === "hour" ? 24 : 12, scope);
+      if (unit === "minute") {
+        // The off-mark fine option for 07:17 sits between 15 and 20; verify it
+        // stays pointer-events: none so it never steals taps from neighbours.
+        const finePointerEvents = await face(page).locator(".mtrl-time-picker__dial-number--fine").evaluate(el => {
+          const rest = getComputedStyle(el).pointerEvents;
+          (el as HTMLElement).focus();
+          const focused = getComputedStyle(el).pointerEvents;
+          (el as HTMLElement).blur();
+          return { rest, focused };
+        });
+        assert.deepEqual(finePointerEvents, { rest: "none", focused: "none" }, `${scope} fine option pointer-events`);
+      }
       for (const number of numbers) {
         assert.deepEqual([number.width, number.height], [48, 48], `${scope} target ${number.value}`);
         // The two rings overlap. Test the portion of a number's circle that

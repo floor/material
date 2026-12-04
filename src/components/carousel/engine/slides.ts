@@ -6,7 +6,7 @@
 // slide that comes back soon has its picture decoded and its content alive.
 
 import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
-import { withSlides } from "../features/slides";
+import { createSlideElement } from "../features/slides";
 import { getHTMLPolicy } from "../../../core/dom/html";
 import type { Layout, Placement } from "./geometry";
 
@@ -40,11 +40,19 @@ export interface SlidesOptions {
 }
 
 export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions) => {
-  // The carousel's own slides feature draws the wrappers, and one more of it
-  // off the page draws each slide: markup, names and URL rules are one.
-  const empty = { ...config, slides: [] };
-  const { scroller, layer } = withSlides(empty)({ element: host.element, getClass: host.getClass });
-  const maker = withSlides(empty)({ element: document.createElement("div"), getClass: host.getClass });
+  // The wrappers are the scroller, the track and the layer. A slide's markup
+  // comes from one renderer; the index, the name and the image loading are
+  // written again at mount.
+  const prefix = host.getClass("carousel");
+  const scroller = document.createElement("div");
+  scroller.className = `${prefix}__scroller`;
+  const track = document.createElement("div");
+  track.className = `${prefix}__track`;
+  const layer = document.createElement("div");
+  layer.className = `${prefix}__layer`;
+  track.appendChild(layer);
+  scroller.appendChild(track);
+  host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
   const fadeProperty = `--${config.prefix}-carousel-fade`;
 
@@ -57,12 +65,8 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
 
   const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
-  const make = (record: SlideRecord): HTMLElement => {
-    maker.slides.addSlide({ ...record.slide, loading: loadingOf(record) });
-    const element = maker.slideElements[0]!;
-    maker.slides.removeSlide(0);
-    return element;
-  };
+  const make = (record: SlideRecord): HTMLElement =>
+    createSlideElement(prefix, { ...record.slide, loading: loadingOf(record) }, record.index);
   /**
    * The author's name of a slide, its place and the total: most of the slides
    * are not in the page to be counted. Native scrolling, whose slides all are,
@@ -249,7 +253,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     scroller,
     layer,
     nameOf,
-    get records() { return records; },
+    records,
     /** The slide an event happened on */
     recordOf(target: EventTarget | null | undefined): SlideRecord | null {
       return mounted.find(({ element }) => element!.contains(target as Node | null)) ?? null;

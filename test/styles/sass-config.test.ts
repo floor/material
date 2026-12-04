@@ -25,7 +25,11 @@ describe("public configure-once Sass", () => {
   // and release verifier owns the combined hash for main, refreshed for
   // the date picker and text field pressed layers.
   // The selected chip shape, chip outline and top app bar action gap move that combined hash.
-  // The dialog AM/PM targets and Standard dial spring in components/_timepicker.scss also move it.
+  // The dialog and inline control targets and Standard dial spring in
+  // components/_timepicker.scss also move it.
+  // The dense section targets and their adjacent-row bounds in
+  // components/_drawer.scss also move it.
+  // The fine minute focus ring in components/_timepicker.scss moves it too.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
