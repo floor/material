@@ -1,4 +1,4 @@
-# Runs full checks for fork pull requests, pushes to main, the merge queue,
+# Runs CI for fork pull requests, pushes to main, the merge queue,
 # and the nightly. Same-repository pull requests use local gates. Without it a version tag publishes whatever is on that commit having run
 # nothing: `prepublishOnly` builds, so a broken build fails the release, but the
 # tests were never run in CI.
