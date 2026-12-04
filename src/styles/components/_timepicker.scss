@@ -8,6 +8,7 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+$minimum-target: v.button('touch-target');
 $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 // Compose StandardMotionTokens.kt:24–25 at 08ec699d: damping 0.9, stiffness 700.
 // The unit-mass step response settles within 0.1% by 317 ms. Sample it at
@@ -50,15 +51,12 @@ $_standard-default-spatial: 325ms v.spring-linear((
       max-width: calc(100vw - 48px);
     }
 
-    // Below 488px the viewport cap is narrower than the seconds row — 312px
-    // of dialog at 360 — so the row shrinks to fit rather than clip: the same
-    // 72dp boxes with 12dp separators and a 44dp AM/PM column hold three
-    // fields at 284dp, inside 312. Only a dialog with seconds: the
-    // hours-and-minutes dialog keeps its M3 sizes at every width.
+    // Fit three fields beside two separators and the period target at
+    // compact widths, including the space outside the period outline.
     @media (max-width: 487.98px) {
       &:has(.#{$component}__seconds) {
         :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
-          width: 72px;
+          width: min(72px, calc((max(280px, 100vw - 48px) - 38px - #{$minimum-target}) / 3));
         }
 
         .#{$component}__separator {
@@ -104,7 +102,12 @@ $_standard-default-spatial: 325ms v.spring-linear((
         flex-direction: row;
         width: 216px;
         height: 38px;
-        margin: 12px 0 0;
+        margin: 18px 0 6px;
+      }
+
+      :is(.#{$component}__period-am, .#{$component}__period-pm)::before {
+        inset-block: 50% auto;
+        transform: translate(-50%, -50%);
       }
 
       .#{$component}__period-am {
@@ -262,6 +265,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     flex-shrink: 0;
     width: 52px;
     height: 80px;
+    // Leave room for the hit area outside the 80dp painted column.
+    margin: 9px 0;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
@@ -269,6 +274,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
     &-am,
     &-pm {
+      position: relative;
       display: flex;
       flex: 1;
       align-items: center;
@@ -278,6 +284,16 @@ $_standard-default-spatial: 325ms v.spring-linear((
       // PeriodSelectorUnselectedLabelTextColor. It was inherited before, so an
       // unselected period took the dialog's on-surface.
       color: t.color('on-surface-variant');
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block-start: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        inline-size: max(100%, #{$minimum-target});
+        block-size: max(100%, #{$minimum-target});
+      }
 
       &:focus-visible {
         @include m.focus-ring($wrap: false);
@@ -301,7 +317,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
     }
 
     // Round the fills inside the group border and let the focus ring extend outside it.
-    &-am { border-radius: $period-inner-radius $period-inner-radius 0 0; }
+    &-am {
+      border-radius: $period-inner-radius $period-inner-radius 0 0;
+      &::before { inset-block: auto 0; }
+    }
 
     &-pm {
       border-radius: 0 0 $period-inner-radius $period-inner-radius;
@@ -497,7 +516,12 @@ $_standard-default-spatial: 325ms v.spring-linear((
 // Input mode: fields and AM/PM are 72dp tall.
 .#{$component}__dialog--input {
   .#{$component}__separator { height: 72px; }
-  .#{$component}__period { height: 72px; }
+  .#{$component}__period {
+    height: 72px;
+    margin-block: 13px;
+  }
+
+  &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }
 }
 
 // 24-hour dial, vertical: the two boxes widen to 114dp (Compose), there being no
@@ -560,6 +584,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     width: var(--#{$component}-period-size);
     height: auto;
     gap: 8px;
+    margin-block: 0;
     margin-inline-start: 8px;
     border: 0;
     border-radius: 0;
@@ -579,6 +604,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-surface') 10%, t.color('surface-container-lowest')); }
     &:active { border-radius: var(--#{$component}-period-corner); }
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
+
+    &::before { content: none; }
 
     // The 48dp target of the 40dp inline buttons. Above and below, the gap is
     // shared: neither target covers the other button.
