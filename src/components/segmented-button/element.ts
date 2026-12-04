@@ -76,11 +76,13 @@ const declaredSegments = (host: HTMLElement): Item[] => {
     if (child.localName !== tag) continue;
     const text = child.getAttribute("label") ?? (child.textContent ?? "").trim();
     const icon = child.getAttribute("icon") ?? undefined;
+    const ariaLabel = child.getAttribute("aria-label")?.trim() || undefined;
     items.push({
-      // An icon-only segment is named by its value: keep one.
+      // An icon-only segment is named by its aria-label, falling back to its value: keep one.
       value: child.getAttribute("value") ?? (text || String(items.length)),
       ...(text ? { text } : {}),
       ...(icon === undefined ? {} : { icon }),
+      ...(ariaLabel ? { ariaLabel } : {}),
       ...(child.hasAttribute("checkmark-icon") ? { checkmarkIcon: child.getAttribute("checkmark-icon") ?? undefined } : {}),
       disabled: child.hasAttribute("disabled"),
       selected: child.hasAttribute("selected"),
@@ -133,12 +135,23 @@ const applyDisabled = (host: HTMLElement, c: SegmentedButtonComponent, items: It
   }
 };
 
+const applyAriaLabels = (c: SegmentedButtonComponent, items: Item[]): void => {
+  for (const [index, item] of items.entries()) {
+    const button = c.segments[index]?.element;
+    if (!button) continue;
+    const label = item.ariaLabel ?? (item.icon && !item.text ? item.value : undefined);
+    if (label) button.setAttribute("aria-label", label);
+    else button.removeAttribute("aria-label");
+  }
+};
+
 /**
- * Applies a change of the segments' `disabled` in place. The factory has no
- * API to change a segment's text, icon or value, or to add, remove or reorder
- * segments, so any other change returns false and the element rebuilds,
- * keeping the live selection. A changed `selected` rebuilds too while the
- * host has no `value`: the default selection is read again while it is clean.
+ * Applies a change of the segments' `disabled` or `aria-label` in place, so
+ * focus stays on the segment button. The factory has no API to change a
+ * segment's text, icon or value, or to add, remove or reorder segments, so any
+ * other change returns false and the element rebuilds, keeping the live
+ * selection. A changed `selected` rebuilds too while the host has no `value`:
+ * the default selection is read again while it is clean.
  */
 const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: SegmentedButtonComponent): boolean => {
   const items = declaredSegments(host);
@@ -152,6 +165,7 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
   }
   applied.set(host, items);
   applyDisabled(host, component, items);
+  applyAriaLabels(component, items);
   return true;
 };
 
