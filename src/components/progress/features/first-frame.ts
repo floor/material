@@ -80,7 +80,11 @@ const container = (doc: Document, declarations: string): HTMLDivElement => {
 const waveTile = (strokeWidth: number, height: number, amplitude: number, wavelength: number, mirrored: boolean): string => {
   const step = wavelength / Math.max(24, 4 * Math.ceil(wavelength / 4));
   const points: string[] = [];
-  for (let along = 0; along <= wavelength + 1e-9; along += step) {
+  // Sample past both tile edges: the end caps land outside the viewport and
+  // are clipped, so the stroke runs on through a tile boundary as one line,
+  // the way the drawing's single path does.
+  const overshoot = Math.max(2, Math.ceil(strokeWidth));
+  for (let along = -overshoot; along <= wavelength + overshoot + 1e-9; along += step) {
     const x = mirrored ? wavelength - along : along;
     const y = height / 2 + amplitude * shapeWave(Math.sin((2 * Math.PI * along) / wavelength), PROGRESS_WAVE.LINEAR.POWER);
     points.push(`${points.length === 0 ? "M" : "L"}${x.toFixed(3)} ${y.toFixed(3)}`);

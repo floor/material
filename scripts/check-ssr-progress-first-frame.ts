@@ -144,8 +144,11 @@ const compare = async (
       const [from, to] = waveRange;
       waveMax = 0;
       const samples = 10;
+      // Inside the bar, clear of the round cap at either end
+      const start = Math.min(width - 5, Math.max(4, Math.round(width * from) + 4));
+      const end = Math.min(width - 5, Math.max(start + 1, Math.round(width * to) - 4));
       for (let i = 0; i <= samples; i++) {
-        const x = Math.round(width * (from + ((to - from) * i) / samples));
+        const x = Math.round(start + ((end - start) * i) / samples);
         const clamped = Math.min(width - 1, Math.max(0, x));
         const beforeY = centre(A, clamped);
         const afterY = centre(B, clamped);
