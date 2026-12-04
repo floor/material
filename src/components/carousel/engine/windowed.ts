@@ -18,7 +18,7 @@ import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
 import { ahead as landingAhead } from "./landing";
 import { FLING_SPEED, flingDistance, release } from "./release";
-import { type SlideRecord, createSlides, reducedPreview } from "./slides";
+import { type SlideRecord, createSlides, openingPreview } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
 const WHEEL_REACH = 1;
@@ -30,14 +30,14 @@ const NOTCH_GLIDE = 0.3;
 const WHEEL_RATE = 12;
 
 export type InitialCarouselRender =
-  | { size: number; rtl: boolean; elements?: never; style?: never }
-  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never; rtl?: never };
+  | { size: number; elements?: never; style?: never }
+  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never };
 
 const SERVER_WINDOW = 18;
 
 /** Moves a carousel's slides itself, with only those near the position in the page. */
 export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender): ReturnType<CarouselEngine> => (host) => {
-  const { size: previewSize, rtl: previewRtl } = initial ?? {};
+  const { size: previewSize } = initial ?? {};
   const { variant, gap, padding, snap } = resolveLayoutDefaults(config);
   const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
   // Hero and full-screen show one slide at a time: a throw goes one stop.
@@ -65,7 +65,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   const activeElement = (): Element | null =>
     (scroller.getRootNode?.() as Document | ShadowRoot | undefined)?.activeElement ?? null;
-  const readRtl = (): boolean => !vertical && (previewRtl ?? window.getComputedStyle?.(scroller).direction === "rtl");
+  const readRtl = (): boolean => !vertical && previewSize === undefined && window.getComputedStyle?.(scroller).direction === "rtl";
 
   let rtl = readRtl();
   let size = 0;
@@ -527,10 +527,13 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   }
 
   rebuild();
-  if (previewSize !== undefined && layout && variant !== CAROUSEL_VARIANTS.UNCONTAINED) {
-    const alternate = createLayout({ config, variant, gap, padding, size: previewSize,
-      count: slides.records.length, reduced: true, loop: config.loop });
-    if (alternate) element.append(reducedPreview(alternate, slides.records, index, sign(), vertical, config.prefix));
+  if (previewSize !== undefined && layout) {
+    // The detached server host cannot see the direction of the eventual document.
+    const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
+      : createLayout({ config, variant, gap, padding, size: previewSize,
+        count: slides.records.length, reduced: true, loop: config.loop });
+    const preview = openingPreview(alternate, slides.records, index, vertical, config.prefix);
+    if (preview) element.append(preview);
   }
 
   // The public API is the carousel's own; only what it calls is different.

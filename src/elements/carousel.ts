@@ -117,7 +117,7 @@ const readCarousel = (host: HTMLElement): Config => {
     // The server realm has no layout. An authored pixel dimension gives an
     // opening size; a fluid host uses the server viewport as an estimate.
     const size = pixels ? Math.max(1, Math.round(Number(pixels))) : vertical ? innerHeight : innerWidth;
-    initialRender = { size, rtl: host.closest("[dir]")?.getAttribute("dir")?.toLowerCase() === "rtl" };
+    initialRender = { size };
   }
   return {
     slides: declaredItems(host),
