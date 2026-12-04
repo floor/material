@@ -32,6 +32,7 @@
  * @module components/segmented-button/element
  */
 
+import { activeElementOf } from "../../core/dom/focus";
 import createSegmentedButton from "./segmented-button";
 import type {
   Density, SegmentConfig, SegmentedButtonComponent, SegmentedButtonConfig, SegmentedButtonEvent,
@@ -169,6 +170,29 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
   return true;
 };
 
+/** Preserve the focused position when a declaration change needs a rebuild. */
+const observeSegments = (host: ElementHost<SegmentedButtonComponent>, component: SegmentedButtonComponent): boolean => {
+  if (updateSegments(host, component)) return true;
+
+  const focused = host.shadowRoot?.activeElement;
+  const index = component.segments.findIndex(({ element }) => element === focused);
+  if (index >= 0) {
+    const document = host.ownerDocument;
+    // A false return rebuilds synchronously. Restore after it, provided
+    // focus did not move to a control elsewhere during teardown.
+    queueMicrotask(() => {
+      if (host.ownerDocument !== document || host.shadowRoot?.activeElement ||
+          (document.activeElement !== document.body && activeElementOf(host) !== host)) return;
+      const replacement = host.component;
+      if (!replacement || replacement === component) return;
+      const next = replacement.segments.find((segment, at) => at >= index && !segment.isDisabled())
+        ?? replacement.segments.slice(0, index).reverse().find(segment => !segment.isDisabled());
+      next?.element.focus({ preventScroll: true });
+    });
+  }
+  return false;
+};
+
 /** The factory names an unnamed element "Segmented button". */
 const DEFAULT_LABEL = "Segmented button";
 
@@ -228,7 +252,7 @@ const segmentedButtonSpec = {
     },
   },
   config: readSegments,
-  observeChildren: updateSegments,
+  observeChildren: observeSegments,
 } satisfies ElementSpec<SegmentedButtonComponent>;
 
 /**
