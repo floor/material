@@ -30,6 +30,7 @@ const COMMANDS = [
   "conformance-rtl:check",
   // the browser checks
   "matrix:variants:check",
+  "timepicker-dial-targets:check",
   "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
   "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
   "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",
@@ -40,7 +41,7 @@ const COMMANDS = [
 "consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "search-pressed-state:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "matrix:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "segmented-button:check", "segmented-button-server:check", "segmented-button-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "navigation-rail-pressed-state:check", "carousel:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check", "carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-engine:check", "carousel-compare:check",
   "timepicker-element-motion:check", "timepicker-scroll:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check", "chip-hit-target:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
-  "button-group-coupled:check",
+  "button-group-coupled:check", "button-group-equal-width:check",
   "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "tabs-fixed-row:check",
   "radio-pressed-state:check",
   "ripple-zoom:check", "progress-updates:check",
@@ -131,19 +132,23 @@ async function runFirefoxCollector(outcome: string, payload?: string, container 
 }
 
 describe("CI (.github/workflows/ci.yml)", () => {
-  test("builds the nightly matrix on the pinned next revision", () => {
-    const { changes, browser } = workflow.jobs;
-    expect(changes!.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
-    const pin = changes!.steps.find(step => step.id === "nightly_next");
-    expect(pin?.if).toBe("github.event_name == 'schedule'");
-    expect(pin?.run).toContain("refs/heads/next");
+  test("the nightly matrix uses the verified dist for the workflow commit", () => {
+    const { build, browser } = workflow.jobs;
+    expect(browser.needs).toContain("build");
+    expect(build.outputs?.tree).toBe("${{ steps.tree.outputs.tree }}");
 
-    const checkout = browser!.steps.find(step => step.uses?.startsWith("actions/checkout@"));
-    expect(checkout?.with?.ref).toContain("needs.changes.outputs.nightly_next_revision");
-    const build = browser!.steps.find(step => step.name === "Build the pinned next revision for conformance");
-    expect(build?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
-    expect(build?.run).toContain('test "$(git rev-parse HEAD)" = "$MATRIX_NEXT_REVISION"');
-    expect(build?.run).toContain("bun run build");
+    const checkout = browser.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.ref).toBe("${{ github.sha }}");
+    const artifact = browser.steps.find(step => step.name === "Fetch verified dist");
+    expect(artifact?.if).toBeUndefined();
+    expect(artifact?.run).toBe("bun scripts/ci-artifact.ts dist");
+    expect(artifact?.env).toMatchObject({
+      CI_ARTIFACT_ID: "${{ needs.build.outputs.dist-id }}",
+      CI_ARTIFACT_DIGEST: "${{ needs.build.outputs.dist-digest }}",
+      CI_ARTIFACT_TREE: "${{ needs.build.outputs.tree }}",
+    });
+    const determinism = browser.steps.findIndex(step => step.run === "bun run matrix:determinism");
+    expect(determinism).toBeGreaterThan(browser.steps.indexOf(artifact!));
   });
 
   test("fails the browser job when the nightly Firefox run is missing", async () => {
@@ -182,8 +187,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
   });
 
-  test("runs each required command once, with a separate build for nightly next", () => {
-    expect([...ran].sort()).toEqual([...COMMANDS, "build"].sort());
+  test("runs each required command once", () => {
+    expect([...ran].sort()).toEqual([...COMMANDS].sort());
   });
 
   // A floor run is the check's own script on another version of the peer, by a
@@ -240,7 +245,6 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
-      "browser:Build the pinned next revision for conformance": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];
