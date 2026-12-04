@@ -43,6 +43,8 @@ const bundle = await Bun.build({
                 { id: "href", label: "Frameworks", href: "#frameworks",
                   items: [{ id: "frameworks-child", label: "React" }] },
                 divider,
+                { id: "header", label: "Resources", items: [{ id: "resource-child", label: "Guides" }] },
+                divider,
               ] });
               fixture.append(drawer.element);
               return;
@@ -60,6 +62,10 @@ const bundle = await Bun.build({
               <m-navigation-drawer-item type="divider"></m-navigation-drawer-item>
               <m-navigation-drawer-item value="href" label="Frameworks" href="#frameworks">
                 <m-navigation-drawer-item value="frameworks-child">React</m-navigation-drawer-item>
+              </m-navigation-drawer-item>
+              <m-navigation-drawer-item type="divider"></m-navigation-drawer-item>
+              <m-navigation-drawer-item value="header" label="Resources">
+                <m-navigation-drawer-item value="resource-child">Guides</m-navigation-drawer-item>
               </m-navigation-drawer-item>
               <m-navigation-drawer-item type="divider"></m-navigation-drawer-item>\`;
             fixture.append(drawer);
@@ -90,7 +96,7 @@ const check = async (context: BrowserContext, engine: string) => {
           <main id="fixture" style="position:relative;height:560px"></main></body></html>`);
         await page.addStyleTag({ content: css });
         await page.addScriptTag({ content: client });
-        await page.evaluate(surface => (window as Fixture).mountDenseDrawer(surface), surface);
+        await page.evaluate(surface => (window as unknown as Fixture).mountDenseDrawer(surface), surface);
         const item = (id: string) => page.locator(`.mtrl-drawer__item[data-id="${id}"]`);
         await item("href").waitFor();
         await settle(page);
@@ -135,6 +141,11 @@ const check = async (context: BrowserContext, engine: string) => {
             failures.push(`${label}: ${reading.lostToggleHits} lost toggle hits and ${reading.labelOutsetHitsInToggleLane} label hits in the toggle lane`);
           }
         }
+        const header = await item("header").evaluate(row => ({
+          height: row.getBoundingClientRect().height,
+          after: getComputedStyle(row, "::after").content,
+        }));
+        assert.deepEqual(header, { height: 36, after: "none" }, `${engine} ${surface} ${dir}: header keeps its dense row and hit area`);
         assert.deepEqual(pageErrors, []);
       } finally { await page.close(); }
     }
