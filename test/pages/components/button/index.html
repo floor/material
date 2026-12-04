@@ -8,6 +8,7 @@
 </head>
 <body>
 <script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { defineExtendedFab, defineFab, defineIconButton } from "../../../../dist/elements/index.js";
 import "../../../../dist/elements/css/extended-fab.js";
@@ -183,6 +184,41 @@ scenario(section(main, "Interaction"), {
   measure: () => `${zoomSelect.value}× · ${lastRipple}`,
 });
 
+scenario(section(main, "Interaction"), {
+  title: "Ending a ripple before destroying the button",
+  lookFor: "the check confirms that the three release listeners are removed once",
+  expected: "all three listeners are removed before the wave fades",
+  mount: (body) => {
+    const button = createButton({ text: "Ripple release" });
+    body.append(button.element);
+    const doc = button.element.ownerDocument;
+    const types = ["pointerup", "pointercancel", "mouseleave"];
+    const removals = [];
+    const remove = doc.removeEventListener;
+    const ownRemove = Object.getOwnPropertyDescriptor(doc, "removeEventListener");
+    doc.removeEventListener = function (type, handler, options) {
+      if (types.includes(type)) removals.push(type);
+      return remove.call(this, type, handler, options);
+    };
+    try {
+      button.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      if (!button.element.querySelector(".mtrl-ripple-wave")) throw new Error("Missing ripple wave");
+      doc.dispatchEvent(new PointerEvent("pointerup"));
+      button.destroy();
+      button.destroy();
+      if (removals.join() !== types.join()) throw new Error("Unexpected removals: " + removals.join());
+      const status = document.createElement("output");
+      status.textContent = "Each release listener was removed once.";
+      body.append(status);
+      document.documentElement.dataset.rippleReleaseCleanup = "passed";
+    } finally {
+      if (ownRemove) Object.defineProperty(doc, "removeEventListener", ownRemove);
+      else delete doc.removeEventListener;
+      button.destroy();
+    }
+  },
+});
+
 const formReadouts = [];
 scenario(section(main, "Edge cases"), {
   title: "Form buttons named after form methods",
@@ -232,6 +268,7 @@ scenario(section(main, "Edge cases"), {
     `${label} · field ${input.value} · submits ${submits} (last ${submitted}) · resets ${resets}`,
   ).join(" / "),
 });
+upgradeControlScenario(main, "button");
 </script>
 </body>
 </html>

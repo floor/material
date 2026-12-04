@@ -1,4 +1,5 @@
 // src/components/select/features.ts
+import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
@@ -524,6 +525,11 @@ export const withMenu =
     // listbox, so such a select stays a menu button.
     const listbox = !state.options.some((option) => option && option.hasSubmenu);
 
+    const menuClass = `${config.prefix || "mtrl"}-select__menu`;
+    const configuredMenuStyle = config.menu?.variant !== undefined || config.menu?.color !== undefined;
+    const baselineSurface = config.popupSurface === "baseline" ||
+      (config.popupSurface !== "expressive" && !configuredMenuStyle);
+
     const menu = createOnDemandMenu(
       {
         opener: component.textField,
@@ -532,9 +538,7 @@ export const withMenu =
         positionTarget: component.textField.field,
         position: (config.placement || "bottom-start") as MenuPosition,
         width: "100%",
-        // Prefixed: `class` is not, so the menu carried a bare
-        // `select__menu` and `.mtrl-select__menu` matched nothing.
-        class: `${config.prefix || "mtrl"}-select__menu`,
+        class: baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
         closeOnSelect: true,
         closeOnClickOutside: true,
         closeOnEscape: true,
@@ -544,6 +548,7 @@ export const withMenu =
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
         ...(config.menu ?? {}),
+        prepareSurface: compat?.select(component.element, config),
       },
       initialItems,
     );

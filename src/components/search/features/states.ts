@@ -49,6 +49,7 @@ export const withStates =
     config.viewMode || SEARCH_VIEW_MODES.DOCKED;
   let currentVariant: SearchVariant = config.variant === "divided" ? "divided" : "contained";
   let isDisabled = config.disabled === true;
+  let dockedExpansion = 0;
   const resources = getCleanup(component);
   let focusFrame: number | null = null;
   const cancelPendingFocus = (): void => {
@@ -161,9 +162,11 @@ export const withStates =
    * Transitions from bar state to view state
    */
   const expandToView = (): void => {
-    if (currentState === SEARCH_STATES.VIEW || isDisabled || refocusing) {
-      return;
-    }
+    if (isDisabled || refocusing) return;
+    // An explicit docked expand supersedes a pending focus-exit close, even
+    // when the view is still open and needs no transition or event.
+    if (currentViewMode === SEARCH_VIEW_MODES.DOCKED) dockedExpansion++;
+    if (currentState === SEARCH_STATES.VIEW) return;
 
     const element = component.element;
     const structure = component.structure;
@@ -394,6 +397,7 @@ export const withStates =
        * Checks if currently expanded (in view state)
        */
       isExpanded: (): boolean => currentState === SEARCH_STATES.VIEW,
+      getDockedExpansion: (): number => dockedExpansion,
 
       /**
        * Sets the view mode

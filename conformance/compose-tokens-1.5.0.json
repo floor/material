@@ -1088,6 +1088,588 @@
         "value": 48
       }
     },
+    "ColorDarkTokens.kt": {
+      "Background": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral6"
+      },
+      "Error": {
+        "kind": "other",
+        "value": "PaletteTokens.Error80"
+      },
+      "ErrorContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Error30"
+      },
+      "InverseOnSurface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral20"
+      },
+      "InversePrimary": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary40"
+      },
+      "InverseSurface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral90"
+      },
+      "OnBackground": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral90"
+      },
+      "OnError": {
+        "kind": "other",
+        "value": "PaletteTokens.Error20"
+      },
+      "OnErrorContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Error90"
+      },
+      "OnPrimary": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary20"
+      },
+      "OnPrimaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary90"
+      },
+      "OnPrimaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary10"
+      },
+      "OnPrimaryFixedVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary30"
+      },
+      "OnSecondary": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary20"
+      },
+      "OnSecondaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary90"
+      },
+      "OnSecondaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary10"
+      },
+      "OnSecondaryFixedVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary30"
+      },
+      "OnSurface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral90"
+      },
+      "OnSurfaceVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant80"
+      },
+      "OnTertiary": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary20"
+      },
+      "OnTertiaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary90"
+      },
+      "OnTertiaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary10"
+      },
+      "OnTertiaryFixedVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary30"
+      },
+      "Outline": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant60"
+      },
+      "OutlineVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant30"
+      },
+      "Primary": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary80"
+      },
+      "PrimaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary30"
+      },
+      "PrimaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary90"
+      },
+      "PrimaryFixedDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary80"
+      },
+      "Scrim": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral0"
+      },
+      "Secondary": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary80"
+      },
+      "SecondaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary30"
+      },
+      "SecondaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary90"
+      },
+      "SecondaryFixedDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary80"
+      },
+      "Surface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral6"
+      },
+      "SurfaceBright": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral24"
+      },
+      "SurfaceContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral12"
+      },
+      "SurfaceContainerHigh": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral17"
+      },
+      "SurfaceContainerHighest": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral22"
+      },
+      "SurfaceContainerLow": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral10"
+      },
+      "SurfaceContainerLowest": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral4"
+      },
+      "SurfaceDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral6"
+      },
+      "SurfaceTint": {
+        "kind": "other",
+        "value": "Primary"
+      },
+      "SurfaceVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant30"
+      },
+      "Tertiary": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary80"
+      },
+      "TertiaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary30"
+      },
+      "TertiaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary90"
+      },
+      "TertiaryFixedDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary80"
+      }
+    },
+    "ColorLightTokens.kt": {
+      "Background": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral98"
+      },
+      "Error": {
+        "kind": "other",
+        "value": "PaletteTokens.Error40"
+      },
+      "ErrorContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Error90"
+      },
+      "InverseOnSurface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral95"
+      },
+      "InversePrimary": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary80"
+      },
+      "InverseSurface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral20"
+      },
+      "OnBackground": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral10"
+      },
+      "OnError": {
+        "kind": "other",
+        "value": "PaletteTokens.Error100"
+      },
+      "OnErrorContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Error10"
+      },
+      "OnPrimary": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary100"
+      },
+      "OnPrimaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary10"
+      },
+      "OnPrimaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary10"
+      },
+      "OnPrimaryFixedVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary30"
+      },
+      "OnSecondary": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary100"
+      },
+      "OnSecondaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary10"
+      },
+      "OnSecondaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary10"
+      },
+      "OnSecondaryFixedVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary30"
+      },
+      "OnSurface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral10"
+      },
+      "OnSurfaceVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant30"
+      },
+      "OnTertiary": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary100"
+      },
+      "OnTertiaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary10"
+      },
+      "OnTertiaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary10"
+      },
+      "OnTertiaryFixedVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary30"
+      },
+      "Outline": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant50"
+      },
+      "OutlineVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant80"
+      },
+      "Primary": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary40"
+      },
+      "PrimaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary90"
+      },
+      "PrimaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary90"
+      },
+      "PrimaryFixedDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Primary80"
+      },
+      "Scrim": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral0"
+      },
+      "Secondary": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary40"
+      },
+      "SecondaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary90"
+      },
+      "SecondaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary90"
+      },
+      "SecondaryFixedDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Secondary80"
+      },
+      "Surface": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral98"
+      },
+      "SurfaceBright": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral98"
+      },
+      "SurfaceContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral94"
+      },
+      "SurfaceContainerHigh": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral92"
+      },
+      "SurfaceContainerHighest": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral90"
+      },
+      "SurfaceContainerLow": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral96"
+      },
+      "SurfaceContainerLowest": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral100"
+      },
+      "SurfaceDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Neutral87"
+      },
+      "SurfaceTint": {
+        "kind": "other",
+        "value": "Primary"
+      },
+      "SurfaceVariant": {
+        "kind": "other",
+        "value": "PaletteTokens.NeutralVariant90"
+      },
+      "Tertiary": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary40"
+      },
+      "TertiaryContainer": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary90"
+      },
+      "TertiaryFixed": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary90"
+      },
+      "TertiaryFixedDim": {
+        "kind": "other",
+        "value": "PaletteTokens.Tertiary80"
+      }
+    },
+    "ColorSchemeKeyTokens.kt": {
+      "Background": {
+        "kind": "other",
+        "value": "ColorToken(0)"
+      },
+      "Error": {
+        "kind": "other",
+        "value": "ColorToken(1)"
+      },
+      "ErrorContainer": {
+        "kind": "other",
+        "value": "ColorToken(2)"
+      },
+      "InverseOnSurface": {
+        "kind": "other",
+        "value": "ColorToken(3)"
+      },
+      "InversePrimary": {
+        "kind": "other",
+        "value": "ColorToken(4)"
+      },
+      "InverseSurface": {
+        "kind": "other",
+        "value": "ColorToken(5)"
+      },
+      "OnBackground": {
+        "kind": "other",
+        "value": "ColorToken(6)"
+      },
+      "OnError": {
+        "kind": "other",
+        "value": "ColorToken(7)"
+      },
+      "OnErrorContainer": {
+        "kind": "other",
+        "value": "ColorToken(8)"
+      },
+      "OnPrimary": {
+        "kind": "other",
+        "value": "ColorToken(9)"
+      },
+      "OnPrimaryContainer": {
+        "kind": "other",
+        "value": "ColorToken(10)"
+      },
+      "OnPrimaryFixed": {
+        "kind": "other",
+        "value": "ColorToken(11)"
+      },
+      "OnPrimaryFixedVariant": {
+        "kind": "other",
+        "value": "ColorToken(12)"
+      },
+      "OnSecondary": {
+        "kind": "other",
+        "value": "ColorToken(13)"
+      },
+      "OnSecondaryContainer": {
+        "kind": "other",
+        "value": "ColorToken(14)"
+      },
+      "OnSecondaryFixed": {
+        "kind": "other",
+        "value": "ColorToken(15)"
+      },
+      "OnSecondaryFixedVariant": {
+        "kind": "other",
+        "value": "ColorToken(16)"
+      },
+      "OnSurface": {
+        "kind": "other",
+        "value": "ColorToken(17)"
+      },
+      "OnSurfaceVariant": {
+        "kind": "other",
+        "value": "ColorToken(18)"
+      },
+      "OnTertiary": {
+        "kind": "other",
+        "value": "ColorToken(19)"
+      },
+      "OnTertiaryContainer": {
+        "kind": "other",
+        "value": "ColorToken(20)"
+      },
+      "OnTertiaryFixed": {
+        "kind": "other",
+        "value": "ColorToken(21)"
+      },
+      "OnTertiaryFixedVariant": {
+        "kind": "other",
+        "value": "ColorToken(22)"
+      },
+      "Outline": {
+        "kind": "other",
+        "value": "ColorToken(23)"
+      },
+      "OutlineVariant": {
+        "kind": "other",
+        "value": "ColorToken(24)"
+      },
+      "Primary": {
+        "kind": "other",
+        "value": "ColorToken(25)"
+      },
+      "PrimaryContainer": {
+        "kind": "other",
+        "value": "ColorToken(26)"
+      },
+      "PrimaryFixed": {
+        "kind": "other",
+        "value": "ColorToken(27)"
+      },
+      "PrimaryFixedDim": {
+        "kind": "other",
+        "value": "ColorToken(28)"
+      },
+      "Scrim": {
+        "kind": "other",
+        "value": "ColorToken(29)"
+      },
+      "Secondary": {
+        "kind": "other",
+        "value": "ColorToken(30)"
+      },
+      "SecondaryContainer": {
+        "kind": "other",
+        "value": "ColorToken(31)"
+      },
+      "SecondaryFixed": {
+        "kind": "other",
+        "value": "ColorToken(32)"
+      },
+      "SecondaryFixedDim": {
+        "kind": "other",
+        "value": "ColorToken(33)"
+      },
+      "Surface": {
+        "kind": "other",
+        "value": "ColorToken(34)"
+      },
+      "SurfaceBright": {
+        "kind": "other",
+        "value": "ColorToken(35)"
+      },
+      "SurfaceContainer": {
+        "kind": "other",
+        "value": "ColorToken(36)"
+      },
+      "SurfaceContainerHigh": {
+        "kind": "other",
+        "value": "ColorToken(37)"
+      },
+      "SurfaceContainerHighest": {
+        "kind": "other",
+        "value": "ColorToken(38)"
+      },
+      "SurfaceContainerLow": {
+        "kind": "other",
+        "value": "ColorToken(39)"
+      },
+      "SurfaceContainerLowest": {
+        "kind": "other",
+        "value": "ColorToken(40)"
+      },
+      "SurfaceDim": {
+        "kind": "other",
+        "value": "ColorToken(41)"
+      },
+      "SurfaceTint": {
+        "kind": "other",
+        "value": "ColorToken(42)"
+      },
+      "SurfaceVariant": {
+        "kind": "other",
+        "value": "ColorToken(43)"
+      },
+      "Tertiary": {
+        "kind": "other",
+        "value": "ColorToken(44)"
+      },
+      "TertiaryContainer": {
+        "kind": "other",
+        "value": "ColorToken(45)"
+      },
+      "TertiaryFixed": {
+        "kind": "other",
+        "value": "ColorToken(46)"
+      },
+      "TertiaryFixedDim": {
+        "kind": "other",
+        "value": "ColorToken(47)"
+      }
+    },
     "ConnectedButtonGroupSmallTokens.kt": {
       "BetweenSpace": {
         "kind": "dp",
@@ -1444,6 +2026,72 @@
         "value": 16
       }
     },
+    "DragHandleTokens.kt": {
+      "Color": {
+        "kind": "colour-role",
+        "value": "Outline"
+      },
+      "ContainerWidth": {
+        "kind": "dp",
+        "value": 24
+      },
+      "DraggedColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "DraggedElevation": {
+        "kind": "elevation",
+        "value": "Level0"
+      },
+      "DraggedHeight": {
+        "kind": "dp",
+        "value": 52
+      },
+      "DraggedShape": {
+        "kind": "shape",
+        "value": "CornerMedium"
+      },
+      "DraggedWidth": {
+        "kind": "dp",
+        "value": 12
+      },
+      "Elevation": {
+        "kind": "elevation",
+        "value": "Level0"
+      },
+      "Height": {
+        "kind": "dp",
+        "value": 48
+      },
+      "PressedColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "PressedElevation": {
+        "kind": "elevation",
+        "value": "Level0"
+      },
+      "PressedHeight": {
+        "kind": "dp",
+        "value": 52
+      },
+      "PressedShape": {
+        "kind": "shape",
+        "value": "CornerMedium"
+      },
+      "PressedWidth": {
+        "kind": "dp",
+        "value": 12
+      },
+      "Shape": {
+        "kind": "shape",
+        "value": "CornerFull"
+      },
+      "Width": {
+        "kind": "dp",
+        "value": 4
+      }
+    },
     "ElevatedButtonTokens.kt": {
       "ContainerColor": {
         "kind": "colour-role",
@@ -1652,6 +2300,32 @@
         "value": "Level1"
       }
     },
+    "ElevationTokens.kt": {
+      "Level0": {
+        "kind": "dp",
+        "value": 0
+      },
+      "Level1": {
+        "kind": "dp",
+        "value": 1
+      },
+      "Level2": {
+        "kind": "dp",
+        "value": 3
+      },
+      "Level3": {
+        "kind": "dp",
+        "value": 6
+      },
+      "Level4": {
+        "kind": "dp",
+        "value": 8
+      },
+      "Level5": {
+        "kind": "dp",
+        "value": 12
+      }
+    },
     "ExpandedListTokens.kt": {
       "CollapsedItemTrailingIconContainerColor": {
         "kind": "colour-role",
@@ -1684,6 +2358,56 @@
       "TrailingIconShape": {
         "kind": "shape",
         "value": "CornerFull"
+      }
+    },
+    "ExpressiveMotionTokens.kt": {
+      "SpringDefaultSpatialDamping": {
+        "kind": "other",
+        "value": 0.8
+      },
+      "SpringDefaultSpatialStiffness": {
+        "kind": "other",
+        "value": 380
+      },
+      "SpringDefaultEffectsDamping": {
+        "kind": "other",
+        "value": 1
+      },
+      "SpringDefaultEffectsStiffness": {
+        "kind": "other",
+        "value": 1600
+      },
+      "SpringFastSpatialDamping": {
+        "kind": "other",
+        "value": 0.6
+      },
+      "SpringFastSpatialStiffness": {
+        "kind": "other",
+        "value": 800
+      },
+      "SpringFastEffectsDamping": {
+        "kind": "other",
+        "value": 1
+      },
+      "SpringFastEffectsStiffness": {
+        "kind": "other",
+        "value": 3800
+      },
+      "SpringSlowSpatialDamping": {
+        "kind": "other",
+        "value": 0.8
+      },
+      "SpringSlowSpatialStiffness": {
+        "kind": "other",
+        "value": 200
+      },
+      "SpringSlowEffectsDamping": {
+        "kind": "other",
+        "value": 1
+      },
+      "SpringSlowEffectsStiffness": {
+        "kind": "other",
+        "value": 800
       }
     },
     "ExtendedFabLargeTokens.kt": {
@@ -4354,6 +5078,138 @@
         "value": "OnSecondaryContainer"
       }
     },
+    "MotionSchemeKeyTokens.kt": {
+      "DefaultSpatial": {
+        "kind": "other",
+        "value": "MotionSchemeToken(0)"
+      },
+      "FastSpatial": {
+        "kind": "other",
+        "value": "MotionSchemeToken(1)"
+      },
+      "SlowSpatial": {
+        "kind": "other",
+        "value": "MotionSchemeToken(2)"
+      },
+      "DefaultEffects": {
+        "kind": "other",
+        "value": "MotionSchemeToken(3)"
+      },
+      "FastEffects": {
+        "kind": "other",
+        "value": "MotionSchemeToken(4)"
+      },
+      "SlowEffects": {
+        "kind": "other",
+        "value": "MotionSchemeToken(5)"
+      }
+    },
+    "MotionTokens.kt": {
+      "DurationExtraLong1": {
+        "kind": "duration",
+        "value": 700
+      },
+      "DurationExtraLong2": {
+        "kind": "duration",
+        "value": 800
+      },
+      "DurationExtraLong3": {
+        "kind": "duration",
+        "value": 900
+      },
+      "DurationExtraLong4": {
+        "kind": "duration",
+        "value": 1000
+      },
+      "DurationLong1": {
+        "kind": "duration",
+        "value": 450
+      },
+      "DurationLong2": {
+        "kind": "duration",
+        "value": 500
+      },
+      "DurationLong3": {
+        "kind": "duration",
+        "value": 550
+      },
+      "DurationLong4": {
+        "kind": "duration",
+        "value": 600
+      },
+      "DurationMedium1": {
+        "kind": "duration",
+        "value": 250
+      },
+      "DurationMedium2": {
+        "kind": "duration",
+        "value": 300
+      },
+      "DurationMedium3": {
+        "kind": "duration",
+        "value": 350
+      },
+      "DurationMedium4": {
+        "kind": "duration",
+        "value": 400
+      },
+      "DurationShort1": {
+        "kind": "duration",
+        "value": 50
+      },
+      "DurationShort2": {
+        "kind": "duration",
+        "value": 100
+      },
+      "DurationShort3": {
+        "kind": "duration",
+        "value": 150
+      },
+      "DurationShort4": {
+        "kind": "duration",
+        "value": 200
+      },
+      "EasingEmphasizedCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)"
+      },
+      "EasingEmphasizedAccelerateCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)"
+      },
+      "EasingEmphasizedDecelerateCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)"
+      },
+      "EasingLegacyCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)"
+      },
+      "EasingLegacyAccelerateCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.4f, 0.0f, 1.0f, 1.0f)"
+      },
+      "EasingLegacyDecelerateCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.0f, 0.0f, 0.2f, 1.0f)"
+      },
+      "EasingLinearCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.0f, 0.0f, 1.0f, 1.0f)"
+      },
+      "EasingStandardCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)"
+      },
+      "EasingStandardAccelerateCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f)"
+      },
+      "EasingStandardDecelerateCubicBezier": {
+        "kind": "easing",
+        "value": "CubicBezierEasing(0.0f, 0.0f, 0.0f, 1.0f)"
+      }
+    },
     "NavigationBarHorizontalItemTokens.kt": {
       "ActiveIndicatorHeight": {
         "kind": "dp",
@@ -5370,6 +6226,124 @@
         "value": "OnSurfaceVariant"
       }
     },
+    "OutlinedSegmentedButtonTokens.kt": {
+      "ContainerHeight": {
+        "kind": "dp",
+        "value": 40
+      },
+      "DisabledIconColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "DisabledIconOpacity": {
+        "kind": "opacity",
+        "value": 0.38
+      },
+      "DisabledLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "DisabledLabelTextOpacity": {
+        "kind": "opacity",
+        "value": 0.38
+      },
+      "DisabledOutlineColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "DisabledOutlineOpacity": {
+        "kind": "opacity",
+        "value": 0.12
+      },
+      "LabelTextFont": {
+        "kind": "typography-role",
+        "value": "LabelLarge"
+      },
+      "OutlineColor": {
+        "kind": "colour-role",
+        "value": "Outline"
+      },
+      "OutlineWidth": {
+        "kind": "dp",
+        "value": 1
+      },
+      "SelectedContainerColor": {
+        "kind": "colour-role",
+        "value": "SecondaryContainer"
+      },
+      "SelectedFocusIconColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedFocusLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedHoverIconColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedHoverLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedPressedIconColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedPressedLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "SelectedIconColor": {
+        "kind": "colour-role",
+        "value": "OnSecondaryContainer"
+      },
+      "Shape": {
+        "kind": "shape",
+        "value": "CornerFull"
+      },
+      "UnselectedFocusIconColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedFocusLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedHoverIconColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedHoverLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedPressedIconColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedPressedLabelTextColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "UnselectedIconColor": {
+        "kind": "colour-role",
+        "value": "OnSurface"
+      },
+      "IconSize": {
+        "kind": "dp",
+        "value": 18
+      }
+    },
     "OutlinedTextFieldTokens.kt": {
       "CaretColor": {
         "kind": "colour-role",
@@ -5626,6 +6600,372 @@
       "TrailingIconSize": {
         "kind": "dp",
         "value": 24
+      }
+    },
+    "PaletteTokens.kt": {
+      "Black": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "Error0": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "Error10": {
+        "kind": "other",
+        "value": "Color(red = 65, green = 14, blue = 11)"
+      },
+      "Error100": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
+      },
+      "Error20": {
+        "kind": "other",
+        "value": "Color(red = 96, green = 20, blue = 16)"
+      },
+      "Error30": {
+        "kind": "other",
+        "value": "Color(red = 140, green = 29, blue = 24)"
+      },
+      "Error40": {
+        "kind": "other",
+        "value": "Color(red = 179, green = 38, blue = 30)"
+      },
+      "Error50": {
+        "kind": "other",
+        "value": "Color(red = 220, green = 54, blue = 46)"
+      },
+      "Error60": {
+        "kind": "other",
+        "value": "Color(red = 228, green = 105, blue = 98)"
+      },
+      "Error70": {
+        "kind": "other",
+        "value": "Color(red = 236, green = 146, blue = 142)"
+      },
+      "Error80": {
+        "kind": "other",
+        "value": "Color(red = 242, green = 184, blue = 181)"
+      },
+      "Error90": {
+        "kind": "other",
+        "value": "Color(red = 249, green = 222, blue = 220)"
+      },
+      "Error95": {
+        "kind": "other",
+        "value": "Color(red = 252, green = 238, blue = 238)"
+      },
+      "Error99": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 251, blue = 249)"
+      },
+      "Neutral0": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "Neutral10": {
+        "kind": "other",
+        "value": "Color(red = 29, green = 27, blue = 32)"
+      },
+      "Neutral100": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
+      },
+      "Neutral12": {
+        "kind": "other",
+        "value": "Color(red = 33, green = 31, blue = 38)"
+      },
+      "Neutral17": {
+        "kind": "other",
+        "value": "Color(red = 43, green = 41, blue = 48)"
+      },
+      "Neutral20": {
+        "kind": "other",
+        "value": "Color(red = 50, green = 47, blue = 53)"
+      },
+      "Neutral22": {
+        "kind": "other",
+        "value": "Color(red = 54, green = 52, blue = 59)"
+      },
+      "Neutral24": {
+        "kind": "other",
+        "value": "Color(red = 59, green = 56, blue = 62)"
+      },
+      "Neutral30": {
+        "kind": "other",
+        "value": "Color(red = 72, green = 70, blue = 76)"
+      },
+      "Neutral4": {
+        "kind": "other",
+        "value": "Color(red = 15, green = 13, blue = 19)"
+      },
+      "Neutral40": {
+        "kind": "other",
+        "value": "Color(red = 96, green = 93, blue = 100)"
+      },
+      "Neutral50": {
+        "kind": "other",
+        "value": "Color(red = 121, green = 118, blue = 125)"
+      },
+      "Neutral6": {
+        "kind": "other",
+        "value": "Color(red = 20, green = 18, blue = 24)"
+      },
+      "Neutral60": {
+        "kind": "other",
+        "value": "Color(red = 147, green = 143, blue = 150)"
+      },
+      "Neutral70": {
+        "kind": "other",
+        "value": "Color(red = 174, green = 169, blue = 177)"
+      },
+      "Neutral80": {
+        "kind": "other",
+        "value": "Color(red = 202, green = 197, blue = 205)"
+      },
+      "Neutral87": {
+        "kind": "other",
+        "value": "Color(red = 222, green = 216, blue = 225)"
+      },
+      "Neutral90": {
+        "kind": "other",
+        "value": "Color(red = 230, green = 224, blue = 233)"
+      },
+      "Neutral92": {
+        "kind": "other",
+        "value": "Color(red = 236, green = 230, blue = 240)"
+      },
+      "Neutral94": {
+        "kind": "other",
+        "value": "Color(red = 243, green = 237, blue = 247)"
+      },
+      "Neutral95": {
+        "kind": "other",
+        "value": "Color(red = 245, green = 239, blue = 247)"
+      },
+      "Neutral96": {
+        "kind": "other",
+        "value": "Color(red = 247, green = 242, blue = 250)"
+      },
+      "Neutral98": {
+        "kind": "other",
+        "value": "Color(red = 254, green = 247, blue = 255)"
+      },
+      "Neutral99": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 251, blue = 255)"
+      },
+      "NeutralVariant0": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "NeutralVariant10": {
+        "kind": "other",
+        "value": "Color(red = 29, green = 26, blue = 34)"
+      },
+      "NeutralVariant100": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
+      },
+      "NeutralVariant20": {
+        "kind": "other",
+        "value": "Color(red = 50, green = 47, blue = 55)"
+      },
+      "NeutralVariant30": {
+        "kind": "other",
+        "value": "Color(red = 73, green = 69, blue = 79)"
+      },
+      "NeutralVariant40": {
+        "kind": "other",
+        "value": "Color(red = 96, green = 93, blue = 102)"
+      },
+      "NeutralVariant50": {
+        "kind": "other",
+        "value": "Color(red = 121, green = 116, blue = 126)"
+      },
+      "NeutralVariant60": {
+        "kind": "other",
+        "value": "Color(red = 147, green = 143, blue = 153)"
+      },
+      "NeutralVariant70": {
+        "kind": "other",
+        "value": "Color(red = 174, green = 169, blue = 180)"
+      },
+      "NeutralVariant80": {
+        "kind": "other",
+        "value": "Color(red = 202, green = 196, blue = 208)"
+      },
+      "NeutralVariant90": {
+        "kind": "other",
+        "value": "Color(red = 231, green = 224, blue = 236)"
+      },
+      "NeutralVariant95": {
+        "kind": "other",
+        "value": "Color(red = 245, green = 238, blue = 250)"
+      },
+      "NeutralVariant99": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 251, blue = 254)"
+      },
+      "Primary0": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "Primary10": {
+        "kind": "other",
+        "value": "Color(red = 33, green = 0, blue = 93)"
+      },
+      "Primary100": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
+      },
+      "Primary20": {
+        "kind": "other",
+        "value": "Color(red = 56, green = 30, blue = 114)"
+      },
+      "Primary30": {
+        "kind": "other",
+        "value": "Color(red = 79, green = 55, blue = 139)"
+      },
+      "Primary40": {
+        "kind": "other",
+        "value": "Color(red = 103, green = 80, blue = 164)"
+      },
+      "Primary50": {
+        "kind": "other",
+        "value": "Color(red = 127, green = 103, blue = 190)"
+      },
+      "Primary60": {
+        "kind": "other",
+        "value": "Color(red = 154, green = 130, blue = 219)"
+      },
+      "Primary70": {
+        "kind": "other",
+        "value": "Color(red = 182, green = 157, blue = 248)"
+      },
+      "Primary80": {
+        "kind": "other",
+        "value": "Color(red = 208, green = 188, blue = 255)"
+      },
+      "Primary90": {
+        "kind": "other",
+        "value": "Color(red = 234, green = 221, blue = 255)"
+      },
+      "Primary95": {
+        "kind": "other",
+        "value": "Color(red = 246, green = 237, blue = 255)"
+      },
+      "Primary99": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 251, blue = 254)"
+      },
+      "Secondary0": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "Secondary10": {
+        "kind": "other",
+        "value": "Color(red = 29, green = 25, blue = 43)"
+      },
+      "Secondary100": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
+      },
+      "Secondary20": {
+        "kind": "other",
+        "value": "Color(red = 51, green = 45, blue = 65)"
+      },
+      "Secondary30": {
+        "kind": "other",
+        "value": "Color(red = 74, green = 68, blue = 88)"
+      },
+      "Secondary40": {
+        "kind": "other",
+        "value": "Color(red = 98, green = 91, blue = 113)"
+      },
+      "Secondary50": {
+        "kind": "other",
+        "value": "Color(red = 122, green = 114, blue = 137)"
+      },
+      "Secondary60": {
+        "kind": "other",
+        "value": "Color(red = 149, green = 141, blue = 165)"
+      },
+      "Secondary70": {
+        "kind": "other",
+        "value": "Color(red = 176, green = 167, blue = 192)"
+      },
+      "Secondary80": {
+        "kind": "other",
+        "value": "Color(red = 204, green = 194, blue = 220)"
+      },
+      "Secondary90": {
+        "kind": "other",
+        "value": "Color(red = 232, green = 222, blue = 248)"
+      },
+      "Secondary95": {
+        "kind": "other",
+        "value": "Color(red = 246, green = 237, blue = 255)"
+      },
+      "Secondary99": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 251, blue = 254)"
+      },
+      "Tertiary0": {
+        "kind": "other",
+        "value": "Color(red = 0, green = 0, blue = 0)"
+      },
+      "Tertiary10": {
+        "kind": "other",
+        "value": "Color(red = 49, green = 17, blue = 29)"
+      },
+      "Tertiary100": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
+      },
+      "Tertiary20": {
+        "kind": "other",
+        "value": "Color(red = 73, green = 37, blue = 50)"
+      },
+      "Tertiary30": {
+        "kind": "other",
+        "value": "Color(red = 99, green = 59, blue = 72)"
+      },
+      "Tertiary40": {
+        "kind": "other",
+        "value": "Color(red = 125, green = 82, blue = 96)"
+      },
+      "Tertiary50": {
+        "kind": "other",
+        "value": "Color(red = 152, green = 105, blue = 119)"
+      },
+      "Tertiary60": {
+        "kind": "other",
+        "value": "Color(red = 181, green = 131, blue = 146)"
+      },
+      "Tertiary70": {
+        "kind": "other",
+        "value": "Color(red = 210, green = 157, blue = 172)"
+      },
+      "Tertiary80": {
+        "kind": "other",
+        "value": "Color(red = 239, green = 184, blue = 200)"
+      },
+      "Tertiary90": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 216, blue = 228)"
+      },
+      "Tertiary95": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 236, blue = 241)"
+      },
+      "Tertiary99": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 251, blue = 250)"
+      },
+      "White": {
+        "kind": "other",
+        "value": "Color(red = 255, green = 255, blue = 255)"
       }
     },
     "PlainTooltipTokens.kt": {
@@ -5960,6 +7300,16 @@
       "SupportingTextFont": {
         "kind": "typography-role",
         "value": "BodyMedium"
+      }
+    },
+    "ScrimTokens.kt": {
+      "ContainerColor": {
+        "kind": "colour-role",
+        "value": "Scrim"
+      },
+      "ContainerOpacity": {
+        "kind": "opacity",
+        "value": 0.32
       }
     },
     "SearchBarTokens.kt": {
@@ -6336,6 +7686,166 @@
       "SegmentedGap": {
         "kind": "dp",
         "value": 2
+      }
+    },
+    "ShapeKeyTokens.kt": {
+      "CornerExtraExtraLarge": {
+        "kind": "other",
+        "value": "ShapeToken(0)"
+      },
+      "CornerExtraLarge": {
+        "kind": "other",
+        "value": "ShapeToken(1)"
+      },
+      "CornerExtraLargeIncreased": {
+        "kind": "other",
+        "value": "ShapeToken(2)"
+      },
+      "CornerExtraLargeTop": {
+        "kind": "other",
+        "value": "ShapeToken(3)"
+      },
+      "CornerExtraSmall": {
+        "kind": "other",
+        "value": "ShapeToken(4)"
+      },
+      "CornerExtraSmallTop": {
+        "kind": "other",
+        "value": "ShapeToken(5)"
+      },
+      "CornerFull": {
+        "kind": "other",
+        "value": "ShapeToken(6)"
+      },
+      "CornerLarge": {
+        "kind": "other",
+        "value": "ShapeToken(7)"
+      },
+      "CornerLargeEnd": {
+        "kind": "other",
+        "value": "ShapeToken(8)"
+      },
+      "CornerLargeIncreased": {
+        "kind": "other",
+        "value": "ShapeToken(9)"
+      },
+      "CornerLargeStart": {
+        "kind": "other",
+        "value": "ShapeToken(10)"
+      },
+      "CornerLargeTop": {
+        "kind": "other",
+        "value": "ShapeToken(11)"
+      },
+      "CornerMedium": {
+        "kind": "other",
+        "value": "ShapeToken(12)"
+      },
+      "CornerNone": {
+        "kind": "other",
+        "value": "ShapeToken(13)"
+      },
+      "CornerSmall": {
+        "kind": "other",
+        "value": "ShapeToken(14)"
+      }
+    },
+    "ShapeTokens.kt": {
+      "CornerExtraExtraLarge": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(48.0.dp)"
+      },
+      "CornerExtraLarge": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(28.0.dp)"
+      },
+      "CornerExtraLargeIncreased": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(32.0.dp)"
+      },
+      "CornerExtraLargeTop": {
+        "kind": "shape",
+        "value": "RoundedCornerShape( topStart = 28.0.dp, topEnd = 28.0.dp, bottomEnd = 0.0.dp, bottomStart = 0.0.dp, )"
+      },
+      "CornerExtraSmall": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(4.0.dp)"
+      },
+      "CornerExtraSmallTop": {
+        "kind": "shape",
+        "value": "RoundedCornerShape( topStart = 4.0.dp, topEnd = 4.0.dp, bottomEnd = 0.0.dp, bottomStart = 0.0.dp, )"
+      },
+      "CornerFull": {
+        "kind": "other",
+        "value": "CircleShape"
+      },
+      "CornerLarge": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(16.0.dp)"
+      },
+      "CornerLargeEnd": {
+        "kind": "shape",
+        "value": "RoundedCornerShape( topStart = 0.0.dp, topEnd = 16.0.dp, bottomEnd = 16.0.dp, bottomStart = 0.0.dp, )"
+      },
+      "CornerLargeIncreased": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(20.0.dp)"
+      },
+      "CornerLargeStart": {
+        "kind": "shape",
+        "value": "RoundedCornerShape( topStart = 16.0.dp, topEnd = 0.0.dp, bottomEnd = 0.0.dp, bottomStart = 16.0.dp, )"
+      },
+      "CornerLargeTop": {
+        "kind": "shape",
+        "value": "RoundedCornerShape( topStart = 16.0.dp, topEnd = 16.0.dp, bottomEnd = 0.0.dp, bottomStart = 0.0.dp, )"
+      },
+      "CornerMedium": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(12.0.dp)"
+      },
+      "CornerNone": {
+        "kind": "other",
+        "value": "RectangleShape"
+      },
+      "CornerSmall": {
+        "kind": "shape",
+        "value": "RoundedCornerShape(8.0.dp)"
+      },
+      "CornerValueExtraExtraLarge": {
+        "kind": "shape",
+        "value": "CornerSize(48.0.dp)"
+      },
+      "CornerValueExtraLarge": {
+        "kind": "shape",
+        "value": "CornerSize(28.0.dp)"
+      },
+      "CornerValueExtraLargeIncreased": {
+        "kind": "shape",
+        "value": "CornerSize(32.0.dp)"
+      },
+      "CornerValueExtraSmall": {
+        "kind": "shape",
+        "value": "CornerSize(4.0.dp)"
+      },
+      "CornerValueLarge": {
+        "kind": "shape",
+        "value": "CornerSize(16.0.dp)"
+      },
+      "CornerValueLargeIncreased": {
+        "kind": "shape",
+        "value": "CornerSize(20.0.dp)"
+      },
+      "CornerValueMedium": {
+        "kind": "shape",
+        "value": "CornerSize(12.0.dp)"
+      },
+      "CornerValueNone": {
+        "kind": "shape",
+        "value": "CornerSize(0.0.dp)"
+      },
+      "CornerValueSmall": {
+        "kind": "shape",
+        "value": "CornerSize(8.0.dp)"
       }
     },
     "SheetBottomTokens.kt": {
@@ -7212,6 +8722,74 @@
       "ItemTrailingSupportingTextColor": {
         "kind": "colour-role",
         "value": "OnSurfaceVariant"
+      }
+    },
+    "StandardMotionTokens.kt": {
+      "SpringDefaultSpatialDamping": {
+        "kind": "other",
+        "value": 0.9
+      },
+      "SpringDefaultSpatialStiffness": {
+        "kind": "other",
+        "value": 700
+      },
+      "SpringDefaultEffectsDamping": {
+        "kind": "other",
+        "value": 1
+      },
+      "SpringDefaultEffectsStiffness": {
+        "kind": "other",
+        "value": 1600
+      },
+      "SpringFastSpatialDamping": {
+        "kind": "other",
+        "value": 0.9
+      },
+      "SpringFastSpatialStiffness": {
+        "kind": "other",
+        "value": 1400
+      },
+      "SpringFastEffectsDamping": {
+        "kind": "other",
+        "value": 1
+      },
+      "SpringFastEffectsStiffness": {
+        "kind": "other",
+        "value": 3800
+      },
+      "SpringSlowSpatialDamping": {
+        "kind": "other",
+        "value": 0.9
+      },
+      "SpringSlowSpatialStiffness": {
+        "kind": "other",
+        "value": 300
+      },
+      "SpringSlowEffectsDamping": {
+        "kind": "other",
+        "value": 1
+      },
+      "SpringSlowEffectsStiffness": {
+        "kind": "other",
+        "value": 800
+      }
+    },
+    "StateTokens.kt": {
+      "DraggedStateLayerOpacity": {
+        "kind": "opacity",
+        "value": 0.16
+      },
+      "FocusStateLayerOpacity": {
+        "kind": "opacity",
+        "value": 0.1
+      },
+      "HoverStateLayerOpacity": {
+        "kind": "opacity",
+        "value": 0.08
+      },
+      "PressedStateLayerOpacity": {
+        "kind": "opacity",
+        "value": 0.1
       }
     },
     "SuggestionChipTokens.kt": {
@@ -8156,6 +9734,874 @@
       "UnselectedPressedLabelTextColor": {
         "kind": "colour-role",
         "value": "OnSecondaryContainer"
+      }
+    },
+    "TypeScaleTokens.kt": {
+      "BodyLargeFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "BodyLargeLineHeight": {
+        "kind": "other",
+        "value": "24.0.sp"
+      },
+      "BodyLargeSize": {
+        "kind": "other",
+        "value": "16.sp"
+      },
+      "BodyLargeTracking": {
+        "kind": "other",
+        "value": "0.5.sp"
+      },
+      "BodyLargeWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "BodyMediumFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "BodyMediumLineHeight": {
+        "kind": "other",
+        "value": "20.0.sp"
+      },
+      "BodyMediumSize": {
+        "kind": "other",
+        "value": "14.sp"
+      },
+      "BodyMediumTracking": {
+        "kind": "other",
+        "value": "0.2.sp"
+      },
+      "BodyMediumWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "BodySmallFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "BodySmallLineHeight": {
+        "kind": "other",
+        "value": "16.0.sp"
+      },
+      "BodySmallSize": {
+        "kind": "other",
+        "value": "12.sp"
+      },
+      "BodySmallTracking": {
+        "kind": "other",
+        "value": "0.4.sp"
+      },
+      "BodySmallWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "DisplayLargeFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "DisplayLargeLineHeight": {
+        "kind": "other",
+        "value": "64.0.sp"
+      },
+      "DisplayLargeSize": {
+        "kind": "other",
+        "value": "57.sp"
+      },
+      "DisplayLargeTracking": {
+        "kind": "other",
+        "value": "-0.2.sp"
+      },
+      "DisplayLargeWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "DisplayMediumFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "DisplayMediumLineHeight": {
+        "kind": "other",
+        "value": "52.0.sp"
+      },
+      "DisplayMediumSize": {
+        "kind": "other",
+        "value": "45.sp"
+      },
+      "DisplayMediumTracking": {
+        "kind": "other",
+        "value": "0.0.sp"
+      },
+      "DisplayMediumWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "DisplaySmallFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "DisplaySmallLineHeight": {
+        "kind": "other",
+        "value": "44.0.sp"
+      },
+      "DisplaySmallSize": {
+        "kind": "other",
+        "value": "36.sp"
+      },
+      "DisplaySmallTracking": {
+        "kind": "other",
+        "value": "0.0.sp"
+      },
+      "DisplaySmallWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "HeadlineLargeFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "HeadlineLargeLineHeight": {
+        "kind": "other",
+        "value": "40.0.sp"
+      },
+      "HeadlineLargeSize": {
+        "kind": "other",
+        "value": "32.sp"
+      },
+      "HeadlineLargeTracking": {
+        "kind": "other",
+        "value": "0.0.sp"
+      },
+      "HeadlineLargeWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "HeadlineMediumFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "HeadlineMediumLineHeight": {
+        "kind": "other",
+        "value": "36.0.sp"
+      },
+      "HeadlineMediumSize": {
+        "kind": "other",
+        "value": "28.sp"
+      },
+      "HeadlineMediumTracking": {
+        "kind": "other",
+        "value": "0.0.sp"
+      },
+      "HeadlineMediumWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "HeadlineSmallFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "HeadlineSmallLineHeight": {
+        "kind": "other",
+        "value": "32.0.sp"
+      },
+      "HeadlineSmallSize": {
+        "kind": "other",
+        "value": "24.sp"
+      },
+      "HeadlineSmallTracking": {
+        "kind": "other",
+        "value": "0.0.sp"
+      },
+      "HeadlineSmallWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "LabelLargeFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "LabelLargeLineHeight": {
+        "kind": "other",
+        "value": "20.0.sp"
+      },
+      "LabelLargeSize": {
+        "kind": "other",
+        "value": "14.sp"
+      },
+      "LabelLargeTracking": {
+        "kind": "other",
+        "value": "0.1.sp"
+      },
+      "LabelLargeWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "LabelMediumFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "LabelMediumLineHeight": {
+        "kind": "other",
+        "value": "16.0.sp"
+      },
+      "LabelMediumSize": {
+        "kind": "other",
+        "value": "12.sp"
+      },
+      "LabelMediumTracking": {
+        "kind": "other",
+        "value": "0.5.sp"
+      },
+      "LabelMediumWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "LabelSmallFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "LabelSmallLineHeight": {
+        "kind": "other",
+        "value": "16.0.sp"
+      },
+      "LabelSmallSize": {
+        "kind": "other",
+        "value": "11.sp"
+      },
+      "LabelSmallTracking": {
+        "kind": "other",
+        "value": "0.5.sp"
+      },
+      "LabelSmallWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "TitleLargeFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "TitleLargeLineHeight": {
+        "kind": "other",
+        "value": "28.0.sp"
+      },
+      "TitleLargeSize": {
+        "kind": "other",
+        "value": "22.sp"
+      },
+      "TitleLargeTracking": {
+        "kind": "other",
+        "value": "0.0.sp"
+      },
+      "TitleLargeWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightRegular"
+      },
+      "TitleMediumFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "TitleMediumLineHeight": {
+        "kind": "other",
+        "value": "24.0.sp"
+      },
+      "TitleMediumSize": {
+        "kind": "other",
+        "value": "16.sp"
+      },
+      "TitleMediumTracking": {
+        "kind": "other",
+        "value": "0.2.sp"
+      },
+      "TitleMediumWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "TitleSmallFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "TitleSmallLineHeight": {
+        "kind": "other",
+        "value": "20.0.sp"
+      },
+      "TitleSmallSize": {
+        "kind": "other",
+        "value": "14.sp"
+      },
+      "TitleSmallTracking": {
+        "kind": "other",
+        "value": "0.1.sp"
+      },
+      "TitleSmallWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "BodyLargeEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "BodyLargeEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "24.0.sp"
+      },
+      "BodyLargeEmphasizedSize": {
+        "kind": "other",
+        "value": "16.sp"
+      },
+      "BodyLargeEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.15.sp"
+      },
+      "BodyLargeEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "BodyMediumEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "BodyMediumEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "20.0.sp"
+      },
+      "BodyMediumEmphasizedSize": {
+        "kind": "other",
+        "value": "14.sp"
+      },
+      "BodyMediumEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.25.sp"
+      },
+      "BodyMediumEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "BodySmallEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "BodySmallEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "16.0.sp"
+      },
+      "BodySmallEmphasizedSize": {
+        "kind": "other",
+        "value": "12.sp"
+      },
+      "BodySmallEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.4.sp"
+      },
+      "BodySmallEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "DisplayLargeEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "DisplayLargeEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "64.0.sp"
+      },
+      "DisplayLargeEmphasizedSize": {
+        "kind": "other",
+        "value": "57.sp"
+      },
+      "DisplayLargeEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "DisplayLargeEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "DisplayMediumEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "DisplayMediumEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "52.0.sp"
+      },
+      "DisplayMediumEmphasizedSize": {
+        "kind": "other",
+        "value": "45.sp"
+      },
+      "DisplayMediumEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "DisplayMediumEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "DisplaySmallEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "DisplaySmallEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "44.0.sp"
+      },
+      "DisplaySmallEmphasizedSize": {
+        "kind": "other",
+        "value": "36.sp"
+      },
+      "DisplaySmallEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "DisplaySmallEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "HeadlineLargeEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "HeadlineLargeEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "40.0.sp"
+      },
+      "HeadlineLargeEmphasizedSize": {
+        "kind": "other",
+        "value": "32.sp"
+      },
+      "HeadlineLargeEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "HeadlineLargeEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "HeadlineMediumEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "HeadlineMediumEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "36.0.sp"
+      },
+      "HeadlineMediumEmphasizedSize": {
+        "kind": "other",
+        "value": "28.sp"
+      },
+      "HeadlineMediumEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "HeadlineMediumEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "HeadlineSmallEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "HeadlineSmallEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "32.0.sp"
+      },
+      "HeadlineSmallEmphasizedSize": {
+        "kind": "other",
+        "value": "24.sp"
+      },
+      "HeadlineSmallEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "HeadlineSmallEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "LabelLargeEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "LabelLargeEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "20.0.sp"
+      },
+      "LabelLargeEmphasizedSize": {
+        "kind": "other",
+        "value": "14.sp"
+      },
+      "LabelLargeEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.1.sp"
+      },
+      "LabelLargeEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightBold"
+      },
+      "LabelMediumEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "LabelMediumEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "16.0.sp"
+      },
+      "LabelMediumEmphasizedSize": {
+        "kind": "other",
+        "value": "12.sp"
+      },
+      "LabelMediumEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.5.sp"
+      },
+      "LabelMediumEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightBold"
+      },
+      "LabelSmallEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "LabelSmallEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "16.0.sp"
+      },
+      "LabelSmallEmphasizedSize": {
+        "kind": "other",
+        "value": "11.sp"
+      },
+      "LabelSmallEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.5.sp"
+      },
+      "LabelSmallEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightBold"
+      },
+      "TitleLargeEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Brand"
+      },
+      "TitleLargeEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "28.0.sp"
+      },
+      "TitleLargeEmphasizedSize": {
+        "kind": "other",
+        "value": "22.sp"
+      },
+      "TitleLargeEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.sp"
+      },
+      "TitleLargeEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightMedium"
+      },
+      "TitleMediumEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "TitleMediumEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "24.0.sp"
+      },
+      "TitleMediumEmphasizedSize": {
+        "kind": "other",
+        "value": "16.sp"
+      },
+      "TitleMediumEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.15.sp"
+      },
+      "TitleMediumEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightBold"
+      },
+      "TitleSmallEmphasizedFont": {
+        "kind": "other",
+        "value": "TypefaceTokens.Plain"
+      },
+      "TitleSmallEmphasizedLineHeight": {
+        "kind": "other",
+        "value": "20.0.sp"
+      },
+      "TitleSmallEmphasizedSize": {
+        "kind": "other",
+        "value": "14.sp"
+      },
+      "TitleSmallEmphasizedTracking": {
+        "kind": "other",
+        "value": "0.1.sp"
+      },
+      "TitleSmallEmphasizedWeight": {
+        "kind": "other",
+        "value": "TypefaceTokens.WeightBold"
+      }
+    },
+    "TypefaceTokens.kt": {
+      "Brand": {
+        "kind": "other",
+        "value": "FontFamily.SansSerif"
+      },
+      "Plain": {
+        "kind": "other",
+        "value": "FontFamily.SansSerif"
+      },
+      "WeightBold": {
+        "kind": "other",
+        "value": "FontWeight.Bold"
+      },
+      "WeightMedium": {
+        "kind": "other",
+        "value": "FontWeight.Medium"
+      },
+      "WeightRegular": {
+        "kind": "other",
+        "value": "FontWeight.Normal"
+      }
+    },
+    "TypographyKeyTokens.kt": {
+      "BodyLarge": {
+        "kind": "other",
+        "value": "TypographyToken(0)"
+      },
+      "BodyMedium": {
+        "kind": "other",
+        "value": "TypographyToken(1)"
+      },
+      "BodySmall": {
+        "kind": "other",
+        "value": "TypographyToken(2)"
+      },
+      "DisplayLarge": {
+        "kind": "other",
+        "value": "TypographyToken(3)"
+      },
+      "DisplayMedium": {
+        "kind": "other",
+        "value": "TypographyToken(4)"
+      },
+      "DisplaySmall": {
+        "kind": "other",
+        "value": "TypographyToken(5)"
+      },
+      "HeadlineLarge": {
+        "kind": "other",
+        "value": "TypographyToken(6)"
+      },
+      "HeadlineMedium": {
+        "kind": "other",
+        "value": "TypographyToken(7)"
+      },
+      "HeadlineSmall": {
+        "kind": "other",
+        "value": "TypographyToken(8)"
+      },
+      "LabelLarge": {
+        "kind": "other",
+        "value": "TypographyToken(9)"
+      },
+      "LabelMedium": {
+        "kind": "other",
+        "value": "TypographyToken(10)"
+      },
+      "LabelSmall": {
+        "kind": "other",
+        "value": "TypographyToken(11)"
+      },
+      "TitleLarge": {
+        "kind": "other",
+        "value": "TypographyToken(12)"
+      },
+      "TitleMedium": {
+        "kind": "other",
+        "value": "TypographyToken(13)"
+      },
+      "TitleSmall": {
+        "kind": "other",
+        "value": "TypographyToken(14)"
+      },
+      "BodyLargeEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(15)"
+      },
+      "BodyMediumEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(16)"
+      },
+      "BodySmallEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(17)"
+      },
+      "DisplayLargeEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(18)"
+      },
+      "DisplayMediumEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(19)"
+      },
+      "DisplaySmallEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(20)"
+      },
+      "HeadlineLargeEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(21)"
+      },
+      "HeadlineMediumEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(22)"
+      },
+      "HeadlineSmallEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(23)"
+      },
+      "LabelLargeEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(24)"
+      },
+      "LabelMediumEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(25)"
+      },
+      "LabelSmallEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(26)"
+      },
+      "TitleLargeEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(27)"
+      },
+      "TitleMediumEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(28)"
+      },
+      "TitleSmallEmphasized": {
+        "kind": "other",
+        "value": "TypographyToken(29)"
+      }
+    },
+    "TypographyTokens.kt": {
+      "BodyLarge": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.BodyLargeFont, fontWeight = TypeScaleTokens.BodyLargeWeight, fontSize = TypeScaleTokens.BodyLargeSize, lineHeight = TypeScaleTokens.BodyLargeLineHeight, letterSpacing = TypeScaleTokens.BodyLargeTracking, )"
+      },
+      "BodyMedium": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.BodyMediumFont, fontWeight = TypeScaleTokens.BodyMediumWeight, fontSize = TypeScaleTokens.BodyMediumSize, lineHeight = TypeScaleTokens.BodyMediumLineHeight, letterSpacing = TypeScaleTokens.BodyMediumTracking, )"
+      },
+      "BodySmall": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.BodySmallFont, fontWeight = TypeScaleTokens.BodySmallWeight, fontSize = TypeScaleTokens.BodySmallSize, lineHeight = TypeScaleTokens.BodySmallLineHeight, letterSpacing = TypeScaleTokens.BodySmallTracking, )"
+      },
+      "DisplayLarge": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.DisplayLargeFont, fontWeight = TypeScaleTokens.DisplayLargeWeight, fontSize = TypeScaleTokens.DisplayLargeSize, lineHeight = TypeScaleTokens.DisplayLargeLineHeight, letterSpacing = TypeScaleTokens.DisplayLargeTracking, )"
+      },
+      "DisplayMedium": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.DisplayMediumFont, fontWeight = TypeScaleTokens.DisplayMediumWeight, fontSize = TypeScaleTokens.DisplayMediumSize, lineHeight = TypeScaleTokens.DisplayMediumLineHeight, letterSpacing = TypeScaleTokens.DisplayMediumTracking, )"
+      },
+      "DisplaySmall": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.DisplaySmallFont, fontWeight = TypeScaleTokens.DisplaySmallWeight, fontSize = TypeScaleTokens.DisplaySmallSize, lineHeight = TypeScaleTokens.DisplaySmallLineHeight, letterSpacing = TypeScaleTokens.DisplaySmallTracking, )"
+      },
+      "HeadlineLarge": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.HeadlineLargeFont, fontWeight = TypeScaleTokens.HeadlineLargeWeight, fontSize = TypeScaleTokens.HeadlineLargeSize, lineHeight = TypeScaleTokens.HeadlineLargeLineHeight, letterSpacing = TypeScaleTokens.HeadlineLargeTracking, )"
+      },
+      "HeadlineMedium": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.HeadlineMediumFont, fontWeight = TypeScaleTokens.HeadlineMediumWeight, fontSize = TypeScaleTokens.HeadlineMediumSize, lineHeight = TypeScaleTokens.HeadlineMediumLineHeight, letterSpacing = TypeScaleTokens.HeadlineMediumTracking, )"
+      },
+      "HeadlineSmall": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.HeadlineSmallFont, fontWeight = TypeScaleTokens.HeadlineSmallWeight, fontSize = TypeScaleTokens.HeadlineSmallSize, lineHeight = TypeScaleTokens.HeadlineSmallLineHeight, letterSpacing = TypeScaleTokens.HeadlineSmallTracking, )"
+      },
+      "LabelLarge": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.LabelLargeFont, fontWeight = TypeScaleTokens.LabelLargeWeight, fontSize = TypeScaleTokens.LabelLargeSize, lineHeight = TypeScaleTokens.LabelLargeLineHeight, letterSpacing = TypeScaleTokens.LabelLargeTracking, )"
+      },
+      "LabelMedium": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.LabelMediumFont, fontWeight = TypeScaleTokens.LabelMediumWeight, fontSize = TypeScaleTokens.LabelMediumSize, lineHeight = TypeScaleTokens.LabelMediumLineHeight, letterSpacing = TypeScaleTokens.LabelMediumTracking, )"
+      },
+      "LabelSmall": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.LabelSmallFont, fontWeight = TypeScaleTokens.LabelSmallWeight, fontSize = TypeScaleTokens.LabelSmallSize, lineHeight = TypeScaleTokens.LabelSmallLineHeight, letterSpacing = TypeScaleTokens.LabelSmallTracking, )"
+      },
+      "TitleLarge": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.TitleLargeFont, fontWeight = TypeScaleTokens.TitleLargeWeight, fontSize = TypeScaleTokens.TitleLargeSize, lineHeight = TypeScaleTokens.TitleLargeLineHeight, letterSpacing = TypeScaleTokens.TitleLargeTracking, )"
+      },
+      "TitleMedium": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.TitleMediumFont, fontWeight = TypeScaleTokens.TitleMediumWeight, fontSize = TypeScaleTokens.TitleMediumSize, lineHeight = TypeScaleTokens.TitleMediumLineHeight, letterSpacing = TypeScaleTokens.TitleMediumTracking, )"
+      },
+      "TitleSmall": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.TitleSmallFont, fontWeight = TypeScaleTokens.TitleSmallWeight, fontSize = TypeScaleTokens.TitleSmallSize, lineHeight = TypeScaleTokens.TitleSmallLineHeight, letterSpacing = TypeScaleTokens.TitleSmallTracking, ) // TODO update with the generated tokens once available"
+      },
+      "BodyLargeEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.BodyLargeEmphasizedFont, fontWeight = TypeScaleTokens.BodyLargeEmphasizedWeight, fontSize = TypeScaleTokens.BodyLargeEmphasizedSize, lineHeight = TypeScaleTokens.BodyLargeEmphasizedLineHeight, letterSpacing = TypeScaleTokens.BodyLargeEmphasizedTracking, )"
+      },
+      "BodyMediumEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.BodyMediumEmphasizedFont, fontWeight = TypeScaleTokens.BodyMediumEmphasizedWeight, fontSize = TypeScaleTokens.BodyMediumEmphasizedSize, lineHeight = TypeScaleTokens.BodyMediumEmphasizedLineHeight, letterSpacing = TypeScaleTokens.BodyMediumEmphasizedTracking, )"
+      },
+      "BodySmallEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.BodySmallEmphasizedFont, fontWeight = TypeScaleTokens.BodySmallEmphasizedWeight, fontSize = TypeScaleTokens.BodySmallEmphasizedSize, lineHeight = TypeScaleTokens.BodySmallEmphasizedLineHeight, letterSpacing = TypeScaleTokens.BodySmallEmphasizedTracking, )"
+      },
+      "DisplayLargeEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.DisplayLargeEmphasizedFont, fontWeight = TypeScaleTokens.DisplayLargeEmphasizedWeight, fontSize = TypeScaleTokens.DisplayLargeEmphasizedSize, lineHeight = TypeScaleTokens.DisplayLargeEmphasizedLineHeight, letterSpacing = TypeScaleTokens.DisplayLargeEmphasizedTracking, )"
+      },
+      "DisplayMediumEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.DisplayMediumEmphasizedFont, fontWeight = TypeScaleTokens.DisplayMediumEmphasizedWeight, fontSize = TypeScaleTokens.DisplayMediumEmphasizedSize, lineHeight = TypeScaleTokens.DisplayMediumEmphasizedLineHeight, letterSpacing = TypeScaleTokens.DisplayMediumEmphasizedTracking, )"
+      },
+      "DisplaySmallEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.DisplaySmallEmphasizedFont, fontWeight = TypeScaleTokens.DisplaySmallEmphasizedWeight, fontSize = TypeScaleTokens.DisplaySmallEmphasizedSize, lineHeight = TypeScaleTokens.DisplaySmallEmphasizedLineHeight, letterSpacing = TypeScaleTokens.DisplaySmallEmphasizedTracking, )"
+      },
+      "HeadlineLargeEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.HeadlineLargeEmphasizedFont, fontWeight = TypeScaleTokens.HeadlineLargeEmphasizedWeight, fontSize = TypeScaleTokens.HeadlineLargeEmphasizedSize, lineHeight = TypeScaleTokens.HeadlineLargeEmphasizedLineHeight, letterSpacing = TypeScaleTokens.HeadlineLargeEmphasizedTracking, )"
+      },
+      "HeadlineMediumEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.HeadlineMediumEmphasizedFont, fontWeight = TypeScaleTokens.HeadlineMediumEmphasizedWeight, fontSize = TypeScaleTokens.HeadlineMediumEmphasizedSize, lineHeight = TypeScaleTokens.HeadlineMediumEmphasizedLineHeight, letterSpacing = TypeScaleTokens.HeadlineMediumEmphasizedTracking, )"
+      },
+      "HeadlineSmallEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.HeadlineSmallEmphasizedFont, fontWeight = TypeScaleTokens.HeadlineSmallEmphasizedWeight, fontSize = TypeScaleTokens.HeadlineSmallEmphasizedSize, lineHeight = TypeScaleTokens.HeadlineSmallEmphasizedLineHeight, letterSpacing = TypeScaleTokens.HeadlineSmallEmphasizedTracking, )"
+      },
+      "LabelLargeEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.LabelLargeEmphasizedFont, fontWeight = TypeScaleTokens.LabelLargeEmphasizedWeight, fontSize = TypeScaleTokens.LabelLargeEmphasizedSize, lineHeight = TypeScaleTokens.LabelLargeEmphasizedLineHeight, letterSpacing = TypeScaleTokens.LabelLargeEmphasizedTracking, )"
+      },
+      "LabelMediumEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.LabelMediumEmphasizedFont, fontWeight = TypeScaleTokens.LabelMediumEmphasizedWeight, fontSize = TypeScaleTokens.LabelMediumEmphasizedSize, lineHeight = TypeScaleTokens.LabelMediumEmphasizedLineHeight, letterSpacing = TypeScaleTokens.LabelMediumEmphasizedTracking, )"
+      },
+      "LabelSmallEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.LabelSmallEmphasizedFont, fontWeight = TypeScaleTokens.LabelSmallEmphasizedWeight, fontSize = TypeScaleTokens.LabelSmallEmphasizedSize, lineHeight = TypeScaleTokens.LabelSmallEmphasizedLineHeight, letterSpacing = TypeScaleTokens.LabelSmallEmphasizedTracking, )"
+      },
+      "TitleLargeEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.TitleLargeEmphasizedFont, fontWeight = TypeScaleTokens.TitleLargeEmphasizedWeight, fontSize = TypeScaleTokens.TitleLargeEmphasizedSize, lineHeight = TypeScaleTokens.TitleLargeEmphasizedLineHeight, letterSpacing = TypeScaleTokens.TitleLargeEmphasizedTracking, )"
+      },
+      "TitleMediumEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.TitleMediumEmphasizedFont, fontWeight = TypeScaleTokens.TitleMediumEmphasizedWeight, fontSize = TypeScaleTokens.TitleMediumEmphasizedSize, lineHeight = TypeScaleTokens.TitleMediumEmphasizedLineHeight, letterSpacing = TypeScaleTokens.TitleMediumEmphasizedTracking, )"
+      },
+      "TitleSmallEmphasized": {
+        "kind": "other",
+        "value": "inline get() = DefaultTextStyle.copy( fontFamily = fontFamily ?: TypeScaleTokens.TitleSmallEmphasizedFont, fontWeight = TypeScaleTokens.TitleSmallEmphasizedWeight, fontSize = TypeScaleTokens.TitleSmallEmphasizedSize, lineHeight = TypeScaleTokens.TitleSmallEmphasizedLineHeight, letterSpacing = TypeScaleTokens.TitleSmallEmphasizedTracking, )"
       }
     },
     "VibrantMenuTokens.kt": {

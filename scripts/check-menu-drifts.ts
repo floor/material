@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 /**
- * The menu's two drifts against the M3 menu specs (read 2026-11-27):
+ * Menu geometry and interaction regressions. The first two use M3 menu specs
+ * read 2026-11-27:
  *
  * 1. The vibrant menu's leading icon is Tertiary as the item is hovered,
  *    focused or pressed (owner decision; the vibrant mapping is
@@ -11,6 +12,8 @@
  *    (m3.material.io/components/menus/specs, "Baseline menu padding and size
  *    measurements": left/right padding 12dp, with-icon too, padding between
  *    elements 12dp).
+ * 3. Dense supporting text is smaller than the label, with size and line
+ *    height overrides and the 3.16 appearance as controls.
  *
  * Run from a checkout whose src/ is the version under test:
  *   bun run scripts/check-menu-drifts.ts [repoRoot]
@@ -22,7 +25,7 @@ import { chromium, webkit } from "playwright";
 import * as sass from "sass";
 
 const repoRoot = resolve(process.argv[2] ?? resolve(import.meta.dir, ".."));
-const compile = (source: string): string => sass.compileString(`@use "${source}";`, {
+const compile = (source: string): string => sass.compileString(`@use "${source}" as sheet;`, {
   loadPaths: [resolve(repoRoot, "src/styles"), repoRoot],
   style: "compressed",
   logger: sass.Logger.silent,
@@ -46,7 +49,7 @@ const stylesheet = compile("main");
 const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
 
 interface Lab {
-  mtrl: { createMenu: (config: Record<string, unknown>) => { element: HTMLElement; open: () => void; close: () => void; setSelected: (id: string | null) => void } };
+  mtrl: { createMenu: (config: Record<string, unknown>) => { element: HTMLElement; open: () => void; close: () => void; destroy: () => void; setSelected: (id: string | null) => void } };
   vibrant?: { element: HTMLElement; open: () => void; close: () => void };
   baseline?: { element: HTMLElement; open: () => void; close: () => void; setSelected: (id: string | null) => void };
   vertical?: { element: HTMLElement; open: () => void; close: () => void; setSelected: (id: string | null) => void };
@@ -312,6 +315,57 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       failures.push(`${name} disabled vibrant unchanged on hover: ${error instanceof Error ? error.message : String(error)}`);
     }
     await page.mouse.move(1, 1);
+    const supportingType = (variant: string, dense: boolean, compat: boolean, custom: boolean) =>
+      page.evaluate(({ variant, dense, compat, custom }) => {
+        const fixture = document.createElement("section");
+        if (compat) fixture.dataset.materialCompat = "3.16";
+        if (custom) {
+          fixture.style.setProperty("--mtrl-menu-supporting-text-size", "13px");
+          fixture.style.setProperty("--mtrl-menu-supporting-text-line-height", "18px");
+        }
+        const opener = document.createElement("button");
+        fixture.append(opener);
+        document.body.append(fixture);
+        const menu = (window as unknown as Lab).mtrl.createMenu({
+          opener, variant, dense, items: [{ id: "type", text: "Label", supportingText: "Supporting text" }],
+        });
+        fixture.append(menu.element);
+        const metrics = (selector: string) => {
+          const style = getComputedStyle(menu.element.querySelector(selector)!);
+          return [style.fontSize, style.lineHeight].join("/");
+        };
+        const reading = {
+          label: metrics(".mtrl-menu__item-text"),
+          supporting: metrics(".mtrl-menu__item-supporting"),
+        };
+        menu.destroy();
+        fixture.remove();
+        return reading;
+      }, { variant, dense, compat, custom });
+    for (const withCompatSheet of [false, true]) {
+      if (withCompatSheet) await page.addStyleTag({ content: compile("compat/3.16") });
+      for (const variant of ["baseline", "vertical"]) {
+        const cases = [
+          { label: "regular", dense: false, compat: false, custom: false, expected: "14px/20px" },
+          { label: "dense", dense: true, compat: false, custom: false, expected: "12px/16px" },
+          { label: "dense custom", dense: true, compat: false, custom: true, expected: "13px/18px" },
+          ...(withCompatSheet ? [
+            { label: "dense 3.16", dense: true, compat: true, custom: false, expected: "14px/20px" },
+            { label: "dense 3.16 custom", dense: true, compat: true, custom: true, expected: "13px/18px" },
+          ] : []),
+        ];
+        for (const { label, dense, compat, custom, expected } of cases) {
+          const reading = await supportingType(variant, dense, compat, custom);
+          const description = `${name} ${variant} ${label} (compat sheet ${withCompatSheet ? "on" : "off"})`;
+          console.log(`${description}: label ${reading.label}, supporting ${reading.supporting}`);
+          if (reading.supporting === expected && (!dense || reading.label === "14px/20px")) {
+            passed.push(description);
+          } else {
+            failures.push(`${description}: label ${reading.label}, supporting ${reading.supporting} (expected ${expected})`);
+          }
+        }
+      }
+    }
     assert.deepEqual(errors, [], `${name}: no page errors`);
   } finally {
     await browser.close();

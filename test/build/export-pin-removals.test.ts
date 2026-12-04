@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import {
   readPinned as readPinnedComponents,
+  readComponentExports,
   type ComponentExports,
 } from "../../scripts/component-exports";
 import {
@@ -65,6 +66,35 @@ describe("unannounced removals from a component pin", () => {
   });
 });
 
+describe("core subpaths in the export pins", () => {
+  test("the same generator and fixture record all public core entry points", async () => {
+    const paths = [
+      "core", "core/canvas", "core/compose", "core/dom", "core/icons",
+      "core/shapes", "core/state", "core/theme", "core/utils",
+    ];
+    const now = readComponentExports();
+    const pinned = await readPinnedComponents();
+    const corePaths = (entries: ComponentExports) =>
+      Object.keys(entries).filter(name => name === "core" || name.startsWith("core/")).sort();
+    expect(corePaths(now)).toEqual(paths);
+    expect(corePaths(pinned)).toEqual(paths);
+    for (const path of paths) expect(pinned[path]).toEqual(now[path]);
+  });
+
+  test("the release pin distinguishes announced and unannounced core removals", async () => {
+    const pinned = await readPinnedComponents();
+    const { "core/utils": released = [] } = pinned;
+    expect(released.find(entry => entry.name === "once")).toMatchObject({
+      status: "deprecated", note: expect.stringMatching(/Removal in 4\.0\.$/),
+    });
+    expect(released.find(entry => entry.name === "throttle")?.status).toBe("public");
+    const now = released.filter(entry => entry.name !== "once" && entry.name !== "throttle");
+    expect(componentRemovals({ "core/utils": released }, { "core/utils": now })).toEqual([
+      `core/utils: throttle (value) ${NOTE}: deprecate it first, then remove it in a later release`,
+    ]);
+  });
+});
+
 describe("the pins against the latest release tag", () => {
   const tag = releaseTag();
 
@@ -83,7 +113,7 @@ describe("the pins against the latest release tag", () => {
     expect(rootRemovals(released, await readPinnedRoot())).toEqual([]);
   });
 
-  test("no component name left the surface without a deprecation in the release pin", async () => {
+  test("no component or core name left the surface without a deprecation in the release pin", async () => {
     if (!tag) return;
     const released = pinnedAt<ComponentExports>(tag, "scripts/fixtures/component-exports.json");
     expect(componentRemovals(released, await readPinnedComponents())).toEqual([]);

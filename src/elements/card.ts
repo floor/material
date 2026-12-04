@@ -17,7 +17,9 @@
  * A region is built only when it has content, and the card is recreated when
  * a region appears or goes away; content changes inside a region are the
  * slot's. `clickable` makes the card a button (Enter and Space click it) and
- * its activation is the native `click`. `promote-child-actions` opts a
+ * its activation is the native `click`; its press is a ripple, and
+ * `no-ripple` keeps the static pressed layer, and `ripple` explicitly enables
+ * the wave in a compatibility zone. `promote-child-actions` opts a
  * clickable card that holds child actions into an article container.
  *
  * Parts: `card`, `content`.
@@ -25,6 +27,7 @@
  * @module elements
  */
 
+import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
 import { syncCardHeadline } from "../components/card/api";
 import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
@@ -58,7 +61,9 @@ const regionsOf = (host: HTMLElement): Region[] =>
     return Array.from(host.children).some((child) => child.getAttribute("slot") === region);
   });
 
-const readCard = (host: HTMLElement): Config => ({ regions: regionsOf(host) }) satisfies CardElementConfig;
+const readCard = (host: HTMLElement): Config =>
+  // The shorthand takes precedence when both attributes appear.
+  ({ regions: regionsOf(host), ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}) }) satisfies CardElementConfig;
 
 const slot = (name?: string, fallback?: string): HTMLSlotElement => {
   const element = document.createElement("slot");
@@ -152,6 +157,7 @@ const setAriaLabel = (component: CardComponent, label: string | null): void => {
 
 const cardSpec = {
   name: "card",
+  keep: keepingSingleControl(`.${PREFIX}-card[role="button"]`),
   slots: ["avatar", "header-action", "headline", "subhead", "media", "actions"] as const,
   create: (config) => create(config as CardElementConfig),
   styles: ["card"],
@@ -159,6 +165,8 @@ const cardSpec = {
   attributes: {
     variant: { type: "string", config: "variant" },
     clickable: { type: "boolean", config: "clickable" },
+    ripple: { type: "boolean-value", config: "ripple", default: true },
+    "no-ripple": { type: "boolean" },
     "promote-child-actions": { type: "boolean", config: "promoteChildActions" },
     "full-width": {
       type: "boolean",

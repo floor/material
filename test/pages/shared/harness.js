@@ -16,7 +16,7 @@
 /**
  * @typedef {Object} PageOptions
  * @property {string} name The component's src/components folder name.
- * @property {{density?: boolean, forms?: {label: string, render: () => void}[]}} [toolbar]
+ * @property {{density?: boolean, forms?: {label: string, render: () => void}[], switches?: {label: string, on?: boolean, change: (checked: boolean) => void}[]}} [toolbar]
  *   Toolbar switches the page opts into.
  */
 
@@ -25,6 +25,8 @@ const state = { slow: false, measures: [] };
 
 /** The human names the header and the drawer rows carry. */
 const HUMAN = {
+  "app-bar": "App bar",
+  "bottom-app-bar": "Bottom app bar",
   button: "Button",
   card: "Card",
   toolbar: "Toolbar",
@@ -33,6 +35,7 @@ const HUMAN = {
   drawer: "Navigation drawer",
   "navigation-bar": "Navigation bar",
   "navigation-rail": "Navigation rail",
+  "segmented-button": "Segmented button",
   "split-button": "Split button",
   "fab-menu": "FAB menu",
   carousel: "Carousel",
@@ -53,8 +56,8 @@ const HUMAN = {
 
 /** The component pages, grouped the way the rail groups them. */
 const GROUPS = [
-  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "split-button", "fab-menu", "radios", "select", "datepicker", "timepicker", "search", "extended-fab", "list", "chips", "toolbar", "tooltip", "tabs"] },
-  { label: "Surfaces", icon: "layers", pages: ["bottom-sheet", "side-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
+  { label: "Controls", icon: "tune", pages: ["slider", "button", "button-group", "segmented-button", "split-button", "fab-menu", "radios", "search", "select", "datepicker", "timepicker", "extended-fab", "list", "chips", "tabs", "toolbar", "tooltip"] },
+  { label: "Surfaces", icon: "layers", pages: ["app-bar", "bottom-app-bar", "bottom-sheet", "side-sheet", "dialog", "drawer", "card", "navigation-bar", "navigation-rail"] },
   { label: "Media", icon: "image", pages: ["carousel"] },
   { label: "Status", icon: "stacked_line_chart", pages: ["progress"] },
 ];
@@ -132,11 +135,19 @@ const buildShell = (options, commit) => {
   });
   toolbar.append(darkSwitch, rtlSwitch);
   if (options.toolbar?.density) {
-    const select = document.createElement("select");
+    // A Material select, outlined and compact so it sits on the bar beside
+    // the switches. It keeps its own density: the page density it sets must
+    // not resize the control that sets it.
+    const select = document.createElement("m-select");
+    select.setAttribute("variant", "outlined");
+    select.setAttribute("density", "compact");
+    select.setAttribute("label", "Density");
+    select.setAttribute("value", "0");
+    select.style.cssText = "width:120px;--mtrl-density:0";
     for (const density of [0, -1, -2, -3, -4, -5]) {
-      const option = document.createElement("option");
-      option.value = String(density);
-      option.textContent = `density ${density}`;
+      const option = document.createElement("m-select-option");
+      option.setAttribute("value", String(density));
+      option.textContent = String(density).replace("-", "−");
       select.append(option);
     }
     select.addEventListener("change", () => {
@@ -146,6 +157,11 @@ const buildShell = (options, commit) => {
     toolbar.append(select);
   }
   toolbar.append(slowSwitch);
+  for (const extra of options.toolbar?.switches ?? []) {
+    const el = switch_(extra.label, extra.on);
+    el.addEventListener("change", () => extra.change(el.checked));
+    toolbar.append(el);
+  }
   if (options.toolbar?.forms) {
     for (const form of options.toolbar.forms) {
       const el = document.createElement("m-button");
@@ -248,12 +264,14 @@ export async function initPage(options) {
   await import("../../../dist/elements/css/top-app-bar.js");
   await import("../../../dist/elements/css/switch.js");
   await import("../../../dist/elements/css/button.js");
-  const { defineDrawer, defineNavigationRail, defineAppBar, defineSwitch, defineButton } = await import("../../../dist/elements/index.js");
+  await import("../../../dist/elements/css/select.js");
+  const { defineDrawer, defineNavigationRail, defineAppBar, defineSwitch, defineButton, defineSelect } = await import("../../../dist/elements/index.js");
   defineDrawer();
   defineNavigationRail();
   defineAppBar();
   defineSwitch();
   defineButton();
+  defineSelect();
 
   const commit = await fetch("/__commit").then((r) => r.text()).catch(() => "unknown");
   const { content } = buildShell(options, commit);
@@ -297,7 +315,7 @@ export function section(parent, title) {
 export function scenario(parent, spec) {
   const el = document.createElement("article");
   el.className = "tp-scenario";
-  el.innerHTML = `<h3>${spec.title}</h3><p class="tp-look"><b>Look for</b> ${spec.lookFor}</p><p class="tp-expected"><b>Expected</b> ${spec.expected}</p><div class="tp-body"></div><p class="tp-measure"></p>`;
+  el.innerHTML = `<h3>${spec.title}</h3><div class="tp-look"><b>Look for</b> ${spec.lookFor}</div><div class="tp-expected"><b>Expected</b> ${spec.expected}</div><div class="tp-body"></div><p class="tp-measure"></p>`;
   parent.append(el);
   const body = el.querySelector(".tp-body");
   spec.mount(body);

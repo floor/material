@@ -5,8 +5,7 @@
  * A page created at DPR 1 that moves to DPR 2 (browser zoom, or a window
  * moved between a 1x display and a Retina one) keeps the same CSS width. The
  * canvas backing store, though, is sized in physical pixels: the linear wave
- * is 360 x height at DPR 1 in this check's host and needs 720 x (height x 2)
- * at DPR 2. The
+ * is 2048 x height at DPR 1 and needs 4096 x (height x 2) at DPR 2. The
  * shared resize path watched the element's width only, so a DPR-only change
  * left the old bitmap in place and the wave was drawn twice its intended
  * size: soft and blocky. This check creates each indicator at DPR 1, changes

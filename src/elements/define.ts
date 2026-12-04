@@ -40,12 +40,14 @@ interface Subscribable {
   off?: (event: string, handler: (payload: never) => void) => unknown;
 }
 
-export type AttributeType = "string" | "boolean" | "number";
+export type AttributeType = "string" | "boolean" | "boolean-value" | "number";
 export type AttributeValue = string | boolean | number | null;
 export type Config = Record<string, unknown>;
 
 export interface AttributeSpec<C> {
   type: AttributeType;
+  /** @internal Value the reflecting getter reports while the attribute is absent. */
+  default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
   /** Applies a change after creation. Omitted: the component is recreated. */
@@ -71,7 +73,7 @@ export interface EventSpec {
   listen?: (host: HTMLElement) => void;
 }
 
-export interface SlotSpec {
+export interface SlotSpec<C = unknown> {
   /** Attribute whose text is the slot's fallback content. */
   attribute: string;
   /**
@@ -79,6 +81,12 @@ export interface SlotSpec {
    * element passes its `<slot>` there and the factory places it.
    */
   config: string;
+  /**
+   * Places a slot into an already-built component without recreating it.
+   * Omitted: the element recreates the component when late content or a
+   * first fallback attribute arrives.
+   */
+  place?: (component: C, slot: HTMLSlotElement) => void;
 }
 
 export interface FormSpec<C> {
@@ -169,7 +177,7 @@ export interface ElementSpec<C extends ElementComponent> {
    */
   defaults?: readonly string[];
   events?: Record<string, EventSpec>;
-  slot?: SlotSpec;
+  slot?: SlotSpec<C>;
   /**
    * The named slots the element reads: a child with `slot="<name>"` goes
    * there. Declared `as const`, so the adapters type them (a Svelte snippet,
@@ -290,7 +298,7 @@ export const hostStyleText = (spec: { hostStyles?: string }): string => {
 // Types derived from a spec, for the elements and the framework adapters.
 
 type Camel<S extends string> = S extends `${infer H}-${infer T}` ? `${H}${Capitalize<Camel<T>>}` : S;
-type ValueOf<T> = T extends "boolean" ? boolean : T extends "number" ? number : string;
+type ValueOf<T> = T extends "boolean" | "boolean-value" ? boolean : T extends "number" ? number : string;
 type Get<S, K extends string> = S extends { [P in K]: infer V } ? V : Record<never, never>;
 
 /** Attributes as properties, camelCased: `supporting-text` is `supportingText`. */
@@ -363,6 +371,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
   const raw = host.getAttribute(name);
   if (type === "boolean") return raw !== null;
   if (raw === null) return null;
+  if (type === "boolean-value") return raw !== "false";
   if (type === "number") {
     const n = Number(raw);
     return Number.isNaN(n) ? null : n;
@@ -378,6 +387,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 const write = (host: HTMLElement, name: string, type: AttributeType, value: unknown): void => {
   if (type === "boolean") host.toggleAttribute(name, value !== false && value !== null && value !== undefined);
   else if (value === null || value === undefined) host.removeAttribute(name);
+  else if (type === "boolean-value") host.setAttribute(name, value === false || value === "false" ? "false" : "");
   else host.setAttribute(name, String(value));
 };
 
@@ -503,11 +513,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     attributeChangedCallback(name: string, previous: string | null, next: string | null): void {
       if (!this.component || previous === next) return;
       if (spec.slot && name === spec.slot.attribute) {
-        // The slot's fallback text; a component built without a slot is rebuilt to place one.
+        // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
           this.#slot.textContent = next ?? "";
           this.#syncIcon();
-        } else if (next) this.#rebuild(true);
+        } else if (next && !this.#placeSlot(next)) this.#rebuild(true);
         return;
       }
       const attribute = spec.attributes?.[name];
@@ -610,18 +620,16 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
         if (!attribute.config) continue;
         const value = read(this, name, attribute.type);
-        if (value !== null && value !== false) config[attribute.config] = value;
+        if (value !== null && (value !== false || attribute.type === "boolean-value")) {
+          config[attribute.config] = value;
+        }
       }
       if (spec.slot) {
         // The factory places the slot where its text goes; the attribute is
         // the slot's fallback, shown when the element has no content.
         const text = this.getAttribute(spec.slot.attribute);
         if (text || hasContent(this)) {
-          const slot = document.createElement("slot");
-          slot.textContent = text ?? "";
-          // The factory reads the icon before this slot is in the shadow root.
-          // The host's light DOM is what the slot will show.
-          bindSlotHost(slot, this);
+          const slot = this.#createSlot(text ?? "");
           config[spec.slot.config] = slot;
           this.#slot = slot;
         }
@@ -636,6 +644,26 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       return config;
     }
 
+    #createSlot(fallback: string): HTMLSlotElement {
+      const slot = document.createElement("slot");
+      slot.textContent = fallback;
+      // The factory reads the icon before this slot is in the shadow root.
+      // The host's light DOM is what the slot will show.
+      bindSlotHost(slot, this);
+      return slot;
+    }
+
+    #placeSlot(fallback: string): boolean {
+      if (!spec.slot?.place || !this.component || this.#slot) return false;
+      const slot = this.#createSlot(fallback);
+      spec.slot.place(this.component, slot);
+      if (!this.component.element.contains(slot)) return false;
+      this.#slot = slot;
+      this.#syncIcon();
+      if (slot.parentElement) this.#namePart(slot.parentElement);
+      return true;
+    }
+
     /** The icon decoration, once a placed slot can see the host's light DOM. */
     #syncIcon(): void {
       if (this.component) syncSlottedIcon(this.component.element);
@@ -644,7 +672,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** Reads the host's direction where it stands, and follows it until teardown. */
     #followDirection(): void {
       this.#unfollow();
-      this.#unfollow = trackDirection(this);
+      this.#unfollow = trackDirection(this, true);
     }
 
     #build(): void {
@@ -731,16 +759,19 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
             this.#syncForm(); // an in-place update can change the form value (a removed selection)
             return;
           }
-          if (observe || (spec.slot && !this.#slot && hasContent(this))) this.#rebuild(true);
+          if (observe) this.#rebuild(true);
+          else if (spec.slot && !this.#slot && hasContent(this)) {
+            if (!this.#placeSlot(this.getAttribute(spec.slot.attribute) ?? "")) this.#rebuild(true);
+          }
           // A slot that already exists is not rebuilt. Light DOM added or
           // removed still changes whether the icon is the control's only name.
           else if (this.#slot) this.#syncIcon();
         });
         this.#observer.observe(this, {
           childList: true,
-          subtree: !!spec.observeChildren,
+          subtree: !!(spec.observeChildren || spec.slot),
           attributes: !!spec.observeChildren,
-          characterData: !!spec.observeChildren,
+          characterData: !!(spec.observeChildren || spec.slot),
         });
       }
 
@@ -759,20 +790,21 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
      * ripple, `--selected`) cost no callback; parts come from block and
      * element classes, which no component swaps on a node it has inserted.
      */
+    #namePart(node: Element): void {
+      const names = partNames(node);
+      if (spec.slot && this.#slot?.parentElement === node && !names.includes(spec.slot.attribute)) {
+        names.push(spec.slot.attribute);
+      }
+      const value = names.join(" ");
+      if ((node.getAttribute("part") ?? "") === value) return;
+      if (value) node.setAttribute("part", value);
+      else node.removeAttribute("part");
+    }
+
     #exposeParts(root: ShadowRoot): void {
-      const name = (node: Element): void => {
-        const names = partNames(node);
-        if (spec.slot && this.#slot?.parentElement === node && !names.includes(spec.slot.attribute)) {
-          names.push(spec.slot.attribute);
-        }
-        const value = names.join(" ");
-        if ((node.getAttribute("part") ?? "") === value) return;
-        if (value) node.setAttribute("part", value);
-        else node.removeAttribute("part");
-      };
       const nameAll = (node: Element): void => {
-        name(node);
-        for (const child of Array.from(node.querySelectorAll("*"))) name(child);
+        this.#namePart(node);
+        for (const child of Array.from(node.querySelectorAll("*"))) this.#namePart(child);
       };
       for (const child of Array.from(root.children)) nameAll(child);
       this.#parts ??= new MutationObserver((records) => {
@@ -860,7 +892,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     Object.defineProperty(proto, property, {
       configurable: true,
       get(this: HTMLElement) {
-        return read(this, name, attribute.type);
+        return read(this, name, attribute.type) ?? attribute.default ?? null;
       },
       set(this: HTMLElement, value: unknown) {
         write(this, name, attribute.type, value);

@@ -76,7 +76,8 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
   // The DOM dial. Its hand, handle and on-primary labels sit where the
   // value is, the 24h rings are right at noon and midnight, the keyboard selects,
   // a drag picks and moves on to minutes, and the spring takes the short way.
-  const hand = () => dialog.locator(".mtrl-time-picker__dial-face").evaluate(face => {
+  const dialFace = dialog.locator(".mtrl-time-picker__dial-face");
+  const hand = () => dialFace.evaluate(face => {
     const f = face.getBoundingClientRect(), h = face.querySelector(".mtrl-time-picker__dial-handle")!.getBoundingClientRect();
     const dx = h.left + h.width / 2 - (f.left + f.width / 2), dy = h.top + h.height / 2 - (f.top + f.height / 2);
     return { angle: Math.round((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360), radius: Math.round(Math.hypot(dx, dy)), label: face.getAttribute("aria-label"), selected: face.querySelector('[aria-selected="true"]')?.getAttribute("aria-label") ?? null };
@@ -130,13 +131,25 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setValue("00:00"));
   assert.deepEqual(await hand(), { angle: 0, radius: 101, label: "Hour", selected: "Hour 0" }, "midnight is on the outer ring, at the top");
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setFormat("12h" as never).setValue("11:00"));
+  const startAngle = (await hand()).angle;
+  assert.equal(startAngle, 330, "the hand starts at eleven");
+  const targetAngle = 30;
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const easing = await dialFace.evaluate(face => getComputedStyle(face).transitionTimingFunction);
+  const stops = /^linear\(([^)]+)\)/.exec(easing)?.[1];
+  assert.ok(stops, `the hand uses a sampled spatial spring (${easing})`);
+  // A piecewise-linear curve peaks at one of its stops. Round the peak
+  // angle the same way as the handle's measured angle.
+  const peak = Math.max(...stops.split(",").map(Number.parseFloat));
+  const forwardArc = 360 - startAngle + targetAngle;
+  const limit = Math.round(startAngle + forwardArc * peak) - 360;
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setValue("13:00"));
   const path: number[] = [];
   for (let i = 0; i < 6; i++) { path.push((await hand()).angle); await page.waitForTimeout(40); } // stays: sampling the hand over frames: the motion is under test
-  assert.ok(path.every(angle => angle >= 330 || angle <= 31), `11 to 1 springs forward through 12, not back round the dial (${path.join(", ")})`);
+  assert.ok(path.every(angle => angle >= startAngle || angle <= limit), `11 to 1 stays on the forward arc through 12 (${path.join(", ")}), up to ${limit}° after 12 at the spring peak ${peak}`);
   assert.ok(new Set(path).size > 1, "the hand moves rather than jumping");
   await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal((await hand()).angle, targetAngle, "the hand finishes at one");
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setFormat("12h" as never).setValue("09:35"));
   // The dial section's own changes are asserted above; the log below is the input
   // path's, from 09:35.

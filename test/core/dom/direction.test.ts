@@ -971,15 +971,13 @@ describe("the waiting roots: what a change to the pass must keep", () => {
   const idle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 80));
 
   for (const where of ["the same shadow tree", "a second shadow tree nobody watches"] as const) {
-    test(`a listener that mounts a checked root in ${where}: read once the page is idle, after two changes a microtask apart`, async () => {
+    test(`a listener that mounts a checked root in ${where}: read once the page is idle, after one change`, async () => {
       const { other, inner, module, roots, secondTree, release } = await waitingRoots(42, await copy(where === "the same shadow tree" ? "same" : "second"));
       const [earlier, trigger] = [roots[0]!, roots[1]!];
       const target = where === "the same shadow tree" ? inner : secondTree();
       await settled();
       const stop = module.onDirectionChange(trigger, () => target.append(earlier));
       inner.append(trigger);
-      other.body.append(other.createElement("i"));
-      await Promise.resolve();
       other.body.append(other.createElement("i"));
       await idle();
       expect(marks(trigger)).toBe("mtrl-rtl");

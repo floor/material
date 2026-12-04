@@ -1,5 +1,5 @@
 // src/components/divider/types.ts
-import { BaseComponent, ElementComponent } from '../../core/compose';
+import type { BaseComponent, ElementComponent } from '../../core/compose/component';
 
 /**
  * The three slices of a divider, one per enhancer in features.ts.

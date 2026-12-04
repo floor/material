@@ -25,14 +25,14 @@ try {
   await page.addStyleTag({ content: css });
   await page.evaluate(async entry => { (window as unknown as MotionWindow).factory = (await import(entry)).default; },
     `data:text/javascript;base64,${Buffer.from(await built.outputs[0].text()).toString("base64")}`);
-  const mount = async () => {
-    await page.evaluate(() => {
+  const mount = async (dialSpring?: "default-spatial") => {
+    await page.evaluate(dialSpring => {
       const state = window as unknown as MotionWindow;
       state.picker?.destroy();
-      state.picker = state.factory({ type: "dial", value: "09:30", format: "12h" });
+      state.picker = state.factory({ type: "dial", value: "09:30", format: "12h", dialSpring });
       document.body.append(state.picker.element);
       state.picker.open();
-    });
+    }, dialSpring);
     await page.waitForTimeout(600); // stays: the transition's own timing is what this check asserts
   };
   const snapshot = async (mode?: string) => page.evaluate(mode => {
@@ -59,6 +59,20 @@ try {
       all: face.getAnimations({ subtree: true }).length,
     };
   }, mode);
+  const dialTiming = () => page.locator(".mtrl-time-picker__dial-face").evaluate(el => {
+    const style = getComputedStyle(el);
+    return { duration: style.transitionDuration, easing: style.transitionTimingFunction };
+  });
+  await mount();
+  const fastSpring = await dialTiming();
+  assert.equal(fastSpring.duration, "0.425s", "the dial defaults to the fast spatial spring");
+  await mount("default-spatial");
+  const legacySpring = await dialTiming();
+  assert.equal(legacySpring.duration, "0.45s", "the previous dial spring remains available");
+  assert.notEqual(legacySpring.easing, fastSpring.easing, "the option restores the previous easing as well as duration");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal((await dialTiming()).duration, "0s", "reduced motion suppresses the selected spring");
+
   const failures: string[] = [];
   const markup: string[] = [];
   let checks = 0;

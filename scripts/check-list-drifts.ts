@@ -132,6 +132,46 @@ const mount = () => {
   const frozenRow = frozen.element.querySelector("[data-id='frozen']");
   if (frozenRow) frozenRow.append(chill.element);
   document.body.append(standard.element, segmented.element, dense.element, outer.element, held.element, frozen.element);
+  // A segmented row has 10dp of its own space whatever its lines; rowSpacing
+  // lines keeps the earlier 8dp, and 12dp on a three-line row.
+  const spacing = (id: string, rowSpacing?: "lines") => {
+    const list = createList({
+      ariaLabel: `Segmented spacing ${id}`,
+      variant: "segmented",
+      ...(rowSpacing ? { rowSpacing } : {}),
+      items: [
+        { id: "one", headline: "One" },
+        { id: "three", headline: "Three", overline: "Over", supportingText: "Support" },
+      ],
+    });
+    list.element.id = `seg-spacing-${id}`;
+    document.body.append(list.element);
+  };
+  spacing("uniform");
+  spacing("lines", "lines");
+  // An unselected segmented row takes the surface role (ListTokens
+  // ItemSegmentedContainerColor; md.comp.list.list-item.segmented.container.color).
+  const toneRows = createList({
+    ariaLabel: "Segmented tone",
+    variant: "segmented",
+    items: [{ id: "one", headline: "One" }, { id: "two", headline: "Two" }],
+  });
+  toneRows.element.id = "seg-tone";
+  document.body.append(toneRows.element);
+  // Both options together: the earlier tone and the earlier row space.
+  const both = createList({
+    ariaLabel: "Segmented combined",
+    variant: "segmented",
+    tone: "surface-container",
+    rowSpacing: "lines",
+    items: [
+      { id: "one", headline: "One" },
+      { id: "three", headline: "Three", overline: "Over", supportingText: "Support" },
+    ],
+  });
+  both.element.id = "seg-combined";
+  document.body.append(both.element);
+
   // A list inside a flex row fills the row: its own root has no width or
   // growth, so a row lays it out at its content width unless the sheet gives
   // it one.
@@ -159,6 +199,8 @@ const snapshot = (page: Page) => page.evaluate(() => {
     OnSurface: token("on-surface"),
     OnSecondaryContainer: token("on-secondary-container"),
     OnSurfaceVariant: token("on-surface-variant"),
+    Surface: token("surface"),
+    SurfaceContainer: token("surface-container"),
   };
   const roleOf = (color: string) => Object.entries(roles).find(([, value]) => value === color)?.[0] ?? color;
   const item = (root: string, id: string) => document.querySelector(`#${root} [data-id="${id}"]`) as HTMLElement;
@@ -178,6 +220,7 @@ const snapshot = (page: Page) => page.evaluate(() => {
   const chill = item("chill", "chill");
   const paint = (row: HTMLElement, part: string) => roleOf(getComputedStyle(row.querySelector(`.mtrl-list__${part}`) as HTMLElement).color);
   const opacityOf = (row: HTMLElement, part: string) => getComputedStyle(row.querySelector(`.mtrl-list__${part}`) as HTMLElement).opacity;
+  const pad = (row: HTMLElement) => `${Math.round(parseFloat(getComputedStyle(row).paddingTop))}/${Math.round(parseFloat(getComputedStyle(row).paddingBottom))}`;
   const textOf = (row: HTMLElement, line: string) => {
     const text = row.querySelector(".mtrl-list__text") as HTMLElement;
     return roleOf(getComputedStyle(text.querySelector(`.mtrl-list__${line}`) as HTMLElement).color);
@@ -225,6 +268,14 @@ const snapshot = (page: Page) => page.evaluate(() => {
     chillHeadline: textOf(chill, "headline"),
     chillSupporting: textOf(chill, "supporting"),
     chillTextOpacity: opacityOf(chill, "text"),
+    spacingUniformOne: pad(item("seg-spacing-uniform", "one")),
+    spacingUniformThree: pad(item("seg-spacing-uniform", "three")),
+    spacingLinesOne: pad(item("seg-spacing-lines", "one")),
+    spacingLinesThree: pad(item("seg-spacing-lines", "three")),
+    segRowRole: roleOf(getComputedStyle(item("seg-tone", "one")).backgroundColor),
+    combinedRole: roleOf(getComputedStyle(item("seg-combined", "one")).backgroundColor),
+    combinedOne: pad(item("seg-combined", "one")),
+    combinedThree: pad(item("seg-combined", "three")),
     flexStandard: Math.round((document.getElementById("flex-standard-list") as HTMLElement).getBoundingClientRect().width),
     flexSegmented: Math.round((document.getElementById("flex-segmented-list") as HTMLElement).getBoundingClientRect().width),
     pickRadioBorder: roleOf(getComputedStyle(item("chooser", "pick").querySelector(".mtrl-list__radio") as HTMLElement).borderTopColor),
@@ -273,6 +324,14 @@ const run = async (page: Page, engine: string) => {
   assert.equal(rest.chillHeadline, "OnSurface", `${engine}: a standard list nested in a disabled row keeps its headline OnSurface`);
   assert.equal(rest.chillSupporting, "OnSurfaceVariant", `${engine}: a standard list nested in a disabled row keeps its supporting text OnSurfaceVariant`);
   assert.equal(rest.chillTextOpacity, "1", `${engine}: a standard list nested in a disabled row keeps its text at full opacity`);
+  assert.equal(rest.spacingUniformOne, "10/10", `${engine}: a one-line segmented row has 10dp above and below`);
+  assert.equal(rest.spacingUniformThree, "10/10", `${engine}: a three-line segmented row has 10dp above and below`);
+  assert.equal(rest.spacingLinesOne, "8/8", `${engine}: row-spacing lines keeps 8dp on a one-line row`);
+  assert.equal(rest.spacingLinesThree, "12/12", `${engine}: row-spacing lines keeps 12dp on a three-line row`);
+  assert.equal(rest.segRowRole, "Surface", `${engine}: an unselected segmented row takes the surface role`);
+  assert.equal(rest.combinedRole, "SurfaceContainer", `${engine}: with both options, the row keeps SurfaceContainer`);
+  assert.equal(rest.combinedOne, "8/8", `${engine}: with both options, a one-line row keeps 8dp`);
+  assert.equal(rest.combinedThree, "12/12", `${engine}: with both options, a three-line row keeps 12dp`);
   assert.equal(rest.pickRadioBorder, "OnSurfaceVariant", `${engine}: an unselected listbox radio nested in a selected row keeps the OnSurfaceVariant ring`);
   assert.equal(rest.pickRadioDot.startsWith("matrix(0,"), true, `${engine}: an unselected listbox radio nested in a selected row keeps its dot at scale 0 (${rest.pickRadioDot})`);
   // The inner action's layer is what its hover paints; the selected row's own

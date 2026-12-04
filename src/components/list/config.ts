@@ -7,12 +7,14 @@ import {
   createElementConfig as coreCreateElementConfig,
 } from "../../core/config/component";
 import { LIST_VARIANTS } from "./constants";
+import { LIST_TONES } from "./tone";
 import type {
   ListConfig,
   ListFeatureHost,
   ListItem,
   ListRenderer,
   ListSelection,
+  ListTone,
   ListVariant,
 } from "./types";
 
@@ -52,7 +54,13 @@ export const createBaseConfig = (
   const variant = Object.values(LIST_VARIANTS).includes(merged.variant as ListVariant)
     ? (merged.variant as ListVariant)
     : LIST_VARIANTS.STANDARD;
-  return { ...merged, variant, items: merged.items ?? [] };
+  const rowSpacing = merged.rowSpacing === 'lines' || merged.rowSpacing === 'uniform'
+    ? merged.rowSpacing : undefined;
+  // An omitted or invalid tone falls back to the current appearance.
+  const tone = Object.values(LIST_TONES).includes(merged.tone as ListTone)
+    ? (merged.tone as ListTone)
+    : undefined;
+  return { ...merged, variant, rowSpacing, tone, items: merged.items ?? [] };
 };
 
 /**

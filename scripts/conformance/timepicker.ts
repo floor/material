@@ -34,9 +34,10 @@ const period = piece("period");
 const selectedPeriod = `${period} [aria-checked='true']`;
 const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
-  part("inline", ".mtrl-time-picker input:not(dialog input)"),
-  part("scroll", ".mtrl-time-picker__wheel"),
+  part("inline", ".mtrl-time-picker__inline input"),
+  part("scroll", piece("scroll-field")),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
+  part("content", piece("content")), part("actions", piece("actions")),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
   part("inputLabel", piece("input-label")), part("separator", piece("separator")),
   part("period", period), part("selectedPeriod", selectedPeriod), part("restPeriod", restPeriod),
@@ -85,7 +86,7 @@ for (const type of ["dial", "input"] as const) {
   add("seconds", { ...setup, seconds: true, format: "24h" });
 }
 
-await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface"] : [
+await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface", "scroll"] : id === "input/inline" ? ["inline"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest"] : ["inputLabel"]),

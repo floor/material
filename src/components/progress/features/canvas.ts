@@ -18,9 +18,10 @@ import {
 } from "../constants";
 import { observeCanvasResize } from "../../../core/canvas/resize";
 import { createColors } from "./colors";
+import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./wave";
 import { drawCircularProgress } from "./circular";
 import { drawLinearProgress } from "./linear";
-import { waveAmplitudeAt, waveAmplitudeTarget } from "./motion";
+import { waveAmplitudeTarget } from "./motion";
 
 /** Internal host sizing; absent from the public ProgressConfig. */
 interface CanvasConfig extends ProgressConfig {
@@ -66,6 +67,8 @@ interface BaseComponent {
 export interface CanvasComponent extends BaseComponent {
   canvas: HTMLCanvasElement;
   draw: () => void;
+  getStopIndicator: () => boolean;
+  setStopIndicator: (show: boolean) => void;
   resize: () => void;
 }
 
@@ -104,8 +107,11 @@ export const getCircularSize = (config: CanvasConfig, size = config.size): numbe
 };
 
 /** The height of a linear indicator: the track, plus the wave on both sides */
-export const getLinearHeight = (strokeWidth: number, isWavy: boolean): number =>
-  isWavy ? strokeWidth + 2 * getWaveAmplitude(false, strokeWidth, 0) : strokeWidth;
+export const getLinearHeight = (
+  strokeWidth: number,
+  isWavy: boolean,
+  amplitude: number = getWaveAmplitude(false, strokeWidth, 0)
+): number => (isWavy ? strokeWidth + 2 * amplitude : strokeWidth);
 
 /**
  * Adds the canvas, the drawing routine and the animation loop
@@ -127,17 +133,13 @@ export const withCanvas =
     let currentThickness: ProgressThickness = config.thickness ?? "thin";
     let currentShape: ProgressShape = config.shape ?? PROGRESS_SHAPES.FLAT;
     let currentSize = getCircularSize(config);
+    let showStopIndicator = config.showStopIndicator !== false;
 
     // The value the indicator is drawn at, which follows the state's value
     let animatedValue = config.value ?? 0;
     let targetValue = animatedValue;
     let valueAnimationId: number | null = null;
     let lastSetValueTime = 0;
-
-    // The wave's height, which fades in and out with the value
-    let amplitudeFrom = 0;
-    let amplitudeTarget = 0;
-    let amplitudeStarted = 0;
 
     let animationId: number | null = null;
     let animationTime = 0;
@@ -150,7 +152,32 @@ export const withCanvas =
     const isIndeterminate = (): boolean =>
       (component.state?.indeterminate as boolean) ?? config.indeterminate ?? false;
 
-    const colors = createColors(component.element, () => draw(animationTime));
+    // The wave's custom properties, read with the colours: once the element
+    // is in a document, then on a theme change or a move, never per frame
+    let waveTokens: WaveTokens = NO_WAVE_TOKENS;
+    let waveTokensRead = false;
+    /** Reads them again; true when they changed */
+    const refreshWaveTokens = (): boolean => {
+      if (!component.element.isConnected) return false;
+      let next: WaveTokens;
+      try {
+        next = readWaveTokens(component.element);
+      } catch {
+        return false; // No document to read from: the defaults stand
+      }
+      waveTokensRead = true;
+      const changed = waveTokensDiffer(next, waveTokens);
+      waveTokens = next;
+      return changed;
+    };
+    /** The wave's full height in pixels: the token as set, or the default for this size */
+    const fullAmplitude = (): number =>
+      waveTokens.amplitude ?? getWaveAmplitude(isCircular, strokeWidth(), currentSize);
+
+    const colors = createColors(component.element, () => {
+      if (refreshWaveTokens()) measure();
+      draw(animationTime);
+    });
 
     // Linear bitmap width in CSS pixels before the box is measured. The layout
     // width is the container's, unknown until layout and on a server, so the
@@ -161,7 +188,7 @@ export const withCanvas =
     const LINEAR_BITMAP = 2048;
     const ratioOf = (): number => view?.devicePixelRatio || 1;
     const boxHeight = (): number =>
-      isCircular ? currentSize : getLinearHeight(strokeWidth(), isWavy());
+      isCircular ? currentSize : getLinearHeight(strokeWidth(), isWavy(), fullAmplitude());
 
     /**
      * Token box, with no layout read: a server canvas has no context to size
@@ -181,6 +208,7 @@ export const withCanvas =
 
     /** Points the drawing at the element's box and the device's pixel ratio */
     const measure = (): void => {
+      if (!waveTokensRead) refreshWaveTokens();
       const height = boxHeight();
       const width = isCircular
         ? currentSize
@@ -204,20 +232,24 @@ export const withCanvas =
       return true;
     };
 
-    /** The wave's height right now, in pixels */
+    /** The wave's height right now, in pixels: the fraction follows the
+     * (tweened) value through its ramps, so a jump eases with the value and
+     * the amplitude has no fade of its own. */
     const currentAmplitude = (): number => {
       if (!isWavy()) return 0;
-      const full = getWaveAmplitude(isCircular, strokeWidth(), currentSize);
+      const full = fullAmplitude();
       if (isIndeterminate()) return full;
-      const fraction = waveAmplitudeAt(
-        amplitudeFrom,
-        amplitudeTarget,
-        (view?.performance ?? performance).now() - amplitudeStarted
+      const fraction = waveAmplitudeTarget(
+        animatedValue / max(),
+        waveTokens.rampStart ?? undefined,
+        waveTokens.rampEnd ?? undefined
       );
       return full * fraction;
     };
 
     const draw = (time: number = animationTime): void => {
+      // First drawn in a document: a set amplitude can change the height
+      if (!waveTokensRead && refreshWaveTokens()) measure();
       if (!context || context.width <= 0 || context.height <= 0) return;
       const indeterminate = isIndeterminate();
       const value = indeterminate ? 0 : animatedValue / max();
@@ -229,6 +261,7 @@ export const withCanvas =
           strokeWidth: strokeWidth(),
           time,
           waveAmplitude: currentAmplitude(),
+          waveTokens,
           colors: colors.get(),
         });
       } else {
@@ -241,9 +274,10 @@ export const withCanvas =
           strokeWidth: strokeWidth(),
           time,
           waveAmplitude: currentAmplitude(),
+          waveTokens,
           rtl,
           colors: colors.get(),
-          showStopIndicator: !indeterminate && config.showStopIndicator !== false,
+          showStopIndicator: !indeterminate && showStopIndicator,
         });
       }
     };
@@ -286,19 +320,6 @@ export const withCanvas =
       }
     };
 
-    /** Points the wave at the height this value calls for */
-    const retargetAmplitude = (progress: number): void => {
-      const next = waveAmplitudeTarget(progress);
-      if (next === amplitudeTarget) return;
-      amplitudeFrom = waveAmplitudeAt(
-        amplitudeFrom,
-        amplitudeTarget,
-        (view?.performance ?? performance).now() - amplitudeStarted
-      );
-      amplitudeTarget = next;
-      amplitudeStarted = (view?.performance ?? performance).now();
-    };
-
     const complete = (value: number): void => {
       // The emitter's `complete`, with `{ value, max }`.
       component.emit?.("complete", { value, max: max() });
@@ -310,7 +331,6 @@ export const withCanvas =
 
     component.setValue = (value: number, animate = true): void => {
       targetValue = Math.max(0, Math.min(max(), value));
-      retargetAmplitude(targetValue / max());
 
       if (valueAnimationId !== null && animate) return; // the running animation picks it up
       stopValueAnimation();
@@ -354,7 +374,6 @@ export const withCanvas =
       if (component.state) component.state.indeterminate = indeterminate;
       stopValueAnimation();
       animatedValue = (component.state?.value as number) ?? animatedValue;
-      if (!indeterminate) retargetAmplitude(animatedValue / max());
       startAnimation();
     };
 
@@ -370,13 +389,8 @@ export const withCanvas =
       component.currentShape = shape;
       if (component.state) component.state.shape = shape;
       if (isCircular && config.size === undefined) currentSize = getCircularSize({ ...config, shape });
-      // A wave that has just appeared starts from nothing
-      if (shape === PROGRESS_SHAPES.WAVY) {
-        amplitudeFrom = 0;
-        amplitudeTarget = 0;
-        amplitudeStarted = (view?.performance ?? performance).now();
-        retargetAmplitude(animatedValue / max());
-      }
+      // A wave that has just appeared starts at the height its value calls
+      // for: the ramps carry small values in and large values out.
       measure();
       startAnimation(animationTime);
     };
@@ -432,11 +446,6 @@ export const withCanvas =
 
     const resizeCleanup = observeCanvasResize(component.element, canvas, resize);
 
-    if (isWavy() && !isIndeterminate()) {
-      amplitudeStarted = (view?.performance ?? performance).now();
-      retargetAmplitude(animatedValue / max());
-    }
-
     // A first frame now, and the loop if it is called for
     draw();
     startAnimation();
@@ -463,6 +472,12 @@ export const withCanvas =
       ...component,
       canvas,
       draw,
+      getStopIndicator: () => showStopIndicator,
+      setStopIndicator(show) {
+        if (show === showStopIndicator) return;
+        showStopIndicator = show;
+        draw();
+      },
       resize,
     };
   };

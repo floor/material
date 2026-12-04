@@ -16,7 +16,6 @@ const gap = (part: string, relativeTo: string, edge: "right" | "bottom"): Probe 
 const present = (part: string): Probe => ({ part, read: "present" });
 const opacity = (part: string): Probe => ({ part, read: "opacity" });
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
-const translateX = (part: string): Probe => ({ part, read: "translateX" });
 const sideInsets = (part: string, relativeTo: string): Probe => ({ part, sideInsets: relativeTo });
 const different = (part: string, relativeTo: string, axis: "width" | "height" | "aspectRatio"): Probe =>
   ({ part, relativeTo, different: axis });
@@ -60,6 +59,18 @@ const iconHeights = buttonSizes.map(([size, token]): Spec => [
   `container-height/${size}`, "Container height", "size", `filled/${size}/rest`, height("root"),
   `${token}IconButtonTokens.ContainerHeight`, `filled, size ${size}`,
 ]);
+const iconShapes = buttonSizes.flatMap(([size, token]): Spec[] => [
+  [`corner/round-${size}`, "Round container corner radius", "shape", `filled/${size}/rest`,
+    corner("root"), `${token}IconButtonTokens.ContainerShapeRound`, `filled, round, size ${size}`],
+  [`corner/square-${size}`, "Square container corner radius", "shape", `filled/${size}/square rest`,
+    corner("root"), `${token}IconButtonTokens.ContainerShapeSquare`, `filled, square, size ${size}`],
+  [`corner/pressed-${size}`, "Pressed container corner radius", "shape", `filled/${size}/square pressed`,
+    corner("root"), `${token}IconButtonTokens.PressedContainerShape`, `filled, square, size ${size}`],
+]);
+const iconTargets = ["xs", "s"].flatMap(size => (["Height", "Width"] as const).map((axis): Spec =>
+  [`hit-target-${axis.toLowerCase()}/${size}`, `Centred pointer target ${axis.toLowerCase()}`, "size", `filled/${size}/touch target`,
+    css("root", `centredHit${axis}`), undefined, `filled, size ${size}`],
+));
 const splitHeights = buttonSizes.map(([size, token]): Spec => [
   `container-height/${size}`, "Container height", "size", `filled/${size}/rest`, height("root"),
   `SplitButton${token}Tokens.ContainerHeight`, `filled, size ${size}`,
@@ -73,6 +84,16 @@ const chips = [["assist", "Assist"], ["filter", "Filter"], ["input", "Input"], [
 const chipSizes = chips.flatMap(([variant, token]): Spec[] => [
   [`container-height/${variant}`, "Container height", "size", `${variant}/rest`, height("chip"), `${token}ChipTokens.ContainerHeight`, variant],
   [`container-corner/${variant}`, "Container corner radius", "shape", `${variant}/rest`, corner("chip"), `${token}ChipTokens.ContainerShape`, variant],
+]);
+const chipSpacing = (["assist", "filter", "suggestion"] as const).flatMap((variant): Spec[] => [
+  [`leading-padding/${variant}`, "Leading padding without an icon", "spacing", `${variant}/rest`, css("action", "paddingLeft"), undefined, variant],
+  [`leading-padding-with-icon/${variant}`, "Leading padding with an icon", "spacing", `${variant}/icon/rest`, css("action", "paddingLeft"), undefined, variant],
+  [variant === "filter" ? "element-gap/filter-with-icons" : `element-gap/${variant}`, "Leading icon to label gap", "spacing",
+    variant === "filter" ? "filter/icons/rest" : `${variant}/icon/rest`, gap("leading icon", "label", "right"), undefined, variant],
+]);
+const chipGlyphs = chips.map(([variant]): Spec => [
+  variant === "assist" ? "leading-icon-glyph-size/assist" : `icon-size/${variant}`,
+  "Leading icon glyph width", "size", `${variant}/icon/rest`, width("leading glyph"), "ChipsTokens.LeadingIconSize", variant,
 ]);
 const fabSizes = [["default", "Baseline"], ["medium", "Medium"], ["large", "Large"]] as const;
 const fabGeometry = fabSizes.flatMap(([size, token]): Spec[] => [
@@ -107,6 +128,8 @@ export const bindings: FixtureBinding[] = [
   fixture("bottom-sheet", "Bottom sheet", [
     ["side-clearance/standard/above-640", "Side clearance at 700px", "spacing", "standard/wide-700", inset("surface", "viewport", "left")],
     ["side-clearance/modal/above-640", "Side clearance at 700px", "spacing", "modal/wide-700", inset("surface", "viewport", "left")],
+    ["side-clearance/standard/both-references", "Side clearance at 752px", "spacing", "standard/wide-752", inset("surface", "viewport", "left")],
+    ["side-clearance/modal/both-references", "Side clearance at 752px", "spacing", "modal/wide-752", inset("surface", "viewport", "left")],
     ["top-clearance/standard/expanded", "Top clearance", "spacing", "standard/full/light", inset("surface", "viewport", "top")],
     ["corner/modal-partial", "Top corner radius", "shape", "modal/partial/light", corner("surface"), undefined, "modal, partial"],
     ["container-colour/modal", "Container tone", "colour", "modal/partial/light", colour("surface"), "SheetBottomTokens.DockedContainerColor", "modal"],
@@ -142,6 +165,8 @@ export const bindings: FixtureBinding[] = [
     ]),
   ]),
   fixture("card", "Card", [
+    ["outline-colour/outlined", "Outline colour", "colour", "outlined/light/rest", css("card", "borderTopColor"), "OutlinedCardTokens.OutlineColor", "outlined"],
+    ["outline-width/outlined", "Outline width", "size", "outlined/light/rest", css("card", "borderTopWidth"), "OutlinedCardTokens.OutlineWidth", "outlined"],
     ["focus-elevation/filled/focus", "Keyboard focus elevation", "elevation", "filled/light/focus", elevation("card")],
     ["focus-ring/filled/focus", "Keyboard focus indicator", "focus", "filled/light/focus", outline("card")],
     ["state-layer-opacity/filled/dragged", "Dragged state layer opacity", "colour", "filled/light/dragged", opacity("layer"), "StateTokens.DraggedStateLayerOpacity"],
@@ -177,14 +202,26 @@ export const bindings: FixtureBinding[] = [
   fixture("checkbox", "Checkbox", [
     ["box-height/default", "Box height", "size", "unselected/rest", height("icon"), "CheckboxTokens.ContainerSize"],
     ["box-width/default", "Box width", "size", "unselected/rest", width("icon")],
+    ["box-corner/default", "Box corner radius", "shape", "unselected/rest", corner("icon"), "CheckboxTokens.ContainerShape"],
+    ["icon-size/selected", "Checkmark glyph box width", "size", "selected/rest", width("icon svg"), "CheckboxTokens.IconSize"],
+    ["state-layer-size/selected", "State layer diameter", "size", "selected/hover", css("state layer", "width"), "CheckboxTokens.StateLayerSize"],
+    ["hit-target-height/default", "Centred pointer target height", "size", "unselected/rest", css("root", "centredHitHeight")],
+    ["hit-target-width/default", "Centred pointer target width", "size", "unselected/rest", css("root", "centredHitWidth")],
     ["checked-colour", "Selected box tone", "colour", "selected/rest", colour("icon"), "CheckboxTokens.SelectedContainerColor"],
     ["focus-ring/default/focus", "Focus indicator", "focus", "unselected/focus", outline("state layer")],
     ["density/minus-one", "Box height", "density", "unselected/rest/density -1", height("icon")],
   ]),
   fixture("chips", "Chips", [
     ...chipSizes,
+    ...chipSpacing,
+    ...chipGlyphs,
     ["selected-colour/filter", "Selected container tone", "colour", "filter/selected/rest", colour("chip"), "FilterChipTokens.FlatSelectedContainerColor", "filter"],
     ["icon-size/assist", "Leading icon size", "size", "assist/icon/rest", width("leading icon"), "AssistChipTokens.IconSize", "assist"],
+    ["avatar-size/input", "Avatar size", "size", "input/avatar/rest", width("avatar"), "InputChipTokens.AvatarSize", "input"],
+    ["avatar-corner/input", "Avatar corner radius", "shape", "input/avatar/rest",
+      { part: "avatar", style: "borderTopLeftRadius", resolveRadiusPercent: true }, "InputChipTokens.AvatarShape", "input"],
+    ["leading-padding-avatar/input", "Leading padding with an avatar", "spacing", "input/avatar/rest", css("action", "paddingLeft"), undefined, "input"],
+    ["trailing-icon-size/input", "Trailing icon glyph width", "size", "input/trailing/rest", width("trailing icon"), "ChipsTokens.TrailingIconSize", "input"],
   ]),
   fixture("date-picker", "Date picker", [
     ["confirmation-footer/docked-day/rest", "Built-in confirmation footer", "other", "docked/single/day/light", present("confirm")],
@@ -201,6 +238,13 @@ export const bindings: FixtureBinding[] = [
     ["colour/basic", "Container tone", "colour", "900/medium/light/rest", colour("dialog"), "DialogTokens.ContainerColor", "basic"],
     ["body-tracking/basic", "Body letter spacing", "typography", "900/medium/light/rest", css("body", "letterSpacing"), "TypeScaleTokens.BodyMediumTracking", "basic"],
     ["close-focus/basic", "Close button focus indicator", "focus", "900/medium/light/close-focus", outline("close"), undefined, "basic"],
+    ["min-width/basic", "Container width at 320px", "size", "320/medium/light/basic-geometry", width("dialog"), undefined, "basic"],
+    ["max-width/basic", "Container width at 900px", "size", "900/medium/light/basic-geometry", width("dialog"), undefined, "basic"],
+    ["container-padding/basic", "Container padding at the title's leading edge", "spacing", "900/medium/light/basic-geometry", inset("title", "dialog", "left"), undefined, "basic"],
+    ["title-body-spacing/basic", "Title to body spacing", "spacing", "900/medium/light/basic-geometry", gap("title", "body", "bottom"), undefined, "basic"],
+    ["body-actions-spacing/basic", "Body to actions spacing", "spacing", "900/medium/light/basic-geometry", gap("body", "action", "bottom"), undefined, "basic"],
+    ["button-spacing/basic", "Horizontal button spacing", "spacing", "900/medium/light/basic-geometry", gap("action", "action2", "right"), undefined, "basic"],
+    ["divider-height/basic", "Divider height", "spacing", "900/medium/light/rest", height("divider"), "DividerTokens.Thickness", "basic"],
   ]),
   fixture("divider", "Divider", [
     ["thickness/horizontal", "Divider thickness", "size", "full-width/horizontal/ltr/light", height("divider"), "DividerTokens.Thickness", "horizontal"],
@@ -225,6 +269,9 @@ export const bindings: FixtureBinding[] = [
   fixture("icon-button", "Icon button", [
     ["focus-ring/standard/focus", "Keyboard focus indicator", "focus", "standard/m/focus", outline("root")],
     ...iconHeights,
+    ...iconShapes,
+    ...iconTargets,
+    ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],
     ["focus-ring/filled/focus", "Focus indicator", "focus", "filled/m/focus", outline("root"), undefined, "filled"],
   ]),
@@ -233,6 +280,9 @@ export const bindings: FixtureBinding[] = [
     ["container-colour/segmented/rest", "Segmented row tone", "colour", "segmented/light/unselected/rest", colour("row")],
     ["between-space/segmented-one-line/rest", "Segmented item gap", "spacing", "segmented/lines-1/density-0", gap("row", "second", "bottom"), "ListTokens.SegmentedGap"],
     ["divider-trailing-space/inset/rest", "Inset divider end spacing", "spacing", "standard/lines-3/density-0", inset("divider", "content", "right")],
+    ["label-left-padding", "Label start inset without leading content", "spacing", "standard/no-leading", inset("headline", "row", "left"), "ListTokens.ItemLeadingSpace"],
+    ["leading-icon-top-padding", "Leading icon top inset", "spacing", "standard/lines-1/density-0", inset("leadingChild", "row", "top")],
+    ["trailing-element-left-padding", "Gap before trailing content", "spacing", "standard/lines-1/density-0", gap("text", "trailing", "right")],
     ["vertical-padding/segmented-two-line/rest", "Segmented vertical padding", "spacing", "segmented/lines-2/density-0", css("row", "paddingTop")],
     ["vertical-padding/segmented-three-line/rest", "Segmented vertical padding", "spacing", "segmented/lines-3/density-0", css("row", "paddingTop")],
     ["selected-colour/standard", "Selected container tone", "colour", "standard/light/selected/rest", colour("row"), "ListTokens.ItemSelectedContainerColor", "standard"],
@@ -297,11 +347,39 @@ export const bindings: FixtureBinding[] = [
   ], "radios"),
   fixture("search", "Search", [
     ["bar-height/contained", "Bar height", "size", "contained/bar/light/rest", height("header"), "SearchBarTokens.ContainerHeight", "contained"],
+    ["bar-min-width/contained", "Minimum bar width", "size", "contained/bar/light/intrinsic", css("root", "minWidth"), undefined, "contained"],
+    ["bar-max-width/contained", "Maximum bar width", "size", "contained/bar/light/intrinsic", css("root", "maxWidth"), undefined, "contained"],
+    ["avatar-size/contained", "Avatar width", "size", "contained/bar/light/avatar", width("avatarGlyph"), "SearchBarTokens.AvatarSize", "contained"],
+    ["docked-header-height/contained", "Docked header height", "size", "contained/docked/light/rest", height("header"), "SearchViewTokens.DockedHeaderContainerHeight", "contained, docked"],
+    ["docked-min-height/contained", "Docked surface minimum height", "size", "contained/docked/light/short-content", height("surface"), undefined, "contained, docked"],
+    ["docked-max-height/contained", "Docked surface maximum height", "size", "contained/docked/light/tall-content", height("surface"), undefined, "contained, docked"],
     ["bar-colour/contained", "Bar tone", "colour", "contained/bar/light/rest", colour("header"), "SearchBarTokens.ContainerColor", "contained"],
     ["trailing-space/contained-no-actions/enabled", "End padding without actions", "spacing", "contained/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "contained"],
     ["trailing-space/divided-no-actions/enabled", "End padding without actions", "spacing", "divided/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "divided"],
     ["trailing-icon/contained", "Trailing icon size", "size", "contained/bar/light/rest", width("trailingGlyph"), undefined, "contained"],
     ["focus/contained", "Bar focus indicator", "focus", "contained/bar/light/focus", outline("header"), undefined, "contained"],
+  ]),
+  fixture("segmented-button", "Segmented button", [
+    ["container-height", "Container height", "size", "single/rest", height("root"), "OutlinedSegmentedButtonTokens.ContainerHeight"],
+    ...[-1, -2, -3].map((density): Spec => [`height/density-minus-${-density}`, "Container height at negative density", "density",
+      `single/density ${density}`, height("root")]),
+    ["outline-width", "Outline width", "shape", "single/rest", css("middle paint", "borderTopWidth"), "OutlinedSegmentedButtonTokens.OutlineWidth"],
+    ["outline-colour", "Outline tone", "colour", "single/rest", css("middle paint", "borderTopColor"), "OutlinedSegmentedButtonTokens.OutlineColor"],
+    ["corner", "Container corner radius", "shape", "single/one segment", corner("first paint"), "OutlinedSegmentedButtonTokens.Shape", "one segment"],
+    ["padding-start", "Content start inset from the segment edge", "spacing", "single/longest label selected",
+      inset("checkmark", "last", "left")],
+    ["checkmark-label-gap", "Checkmark to label space", "spacing", "single/rest", gap("checkmark", "selected label", "right")],
+    ["hit-target-height", "Centred pointer target height", "size", "single/target", css("middle", "centredHitHeight")],
+    ["checkmark-size", "Checkmark size", "size", "single/rest", width("checkmark"), "OutlinedSegmentedButtonTokens.IconSize"],
+    ["icon-size", "Icon size", "size", "single/icons", width("icon"), "OutlinedSegmentedButtonTokens.IconSize"],
+    ["selected-container-colour/single", "Selected container tone", "colour", "single/rest", colour("first paint"),
+      "OutlinedSegmentedButtonTokens.SelectedContainerColor", "single-select"],
+    ["selected-container-colour/multi", "Selected container tone", "colour", "multi/rest", colour("first paint"),
+      "OutlinedSegmentedButtonTokens.SelectedContainerColor", "multi-select"],
+    ["selected-label-colour", "Selected label tone", "colour", "single/rest", css("selected label", "color"),
+      "OutlinedSegmentedButtonTokens.SelectedLabelTextColor"],
+    ["unselected-label-colour", "Unselected label tone", "colour", "single/rest", css("label", "color"),
+      "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor"],
   ]),
   fixture("select", "Select", [
     ["option-height/filled/popup-inline", "Inline popup option height", "size", "filled/light/popup", height("option")],
@@ -316,6 +394,8 @@ export const bindings: FixtureBinding[] = [
     ["trailing-icon-colour/outlined/error-focus", "Error focus trailing icon tone", "colour", "outlined/light/error-focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
     ["menu-container-colour/filled/popup", "Popup tone", "colour", "filled/light/popup", colour("popup"), "FilledAutocompleteTokens.MenuContainerColor"],
     ["label-colour/outlined/hover", "Hovered outlined label tone", "colour", "outlined/light/hover", css("label", "color"), "OutlinedAutocompleteTokens.FieldHoverLabelTextColor"],
+    ["field-height/filled", "Field height", "size", "filled/light/rest", height("field"), undefined, "filled"],
+    ["trailing-icon/filled", "Trailing icon size", "size", "filled/light/rest", width("indicatorIcon"), "FilledAutocompleteTokens.TextFieldTrailingIconSize", "filled"],
     ["field-height/outlined", "Field height", "size", "outlined/light/rest", height("field"), undefined, "outlined"],
     ["field-colour/outlined", "Field tone", "colour", "outlined/light/rest", colour("field"), undefined, "outlined"],
     ["trailing-icon/outlined", "Trailing icon size", "size", "outlined/light/rest", width("indicatorIcon"), "OutlinedAutocompleteTokens.TextFieldTrailingIconSize", "outlined"],
@@ -334,6 +414,10 @@ export const bindings: FixtureBinding[] = [
     ["close-target/standard", "Close hit target width", "size", "standard/ltr/start/light", css("target", "width"), undefined, "standard"],
   ]),
   fixture("slider", "Slider", [
+    ["active-track-height/xs", "Active track height", "size", "xs/discrete/light", height("active"), "SliderTokens.ActiveTrackHeight", "size xs"],
+    ["inactive-track-height/xs", "Inactive track height", "size", "xs/discrete/light", height("rest"), "SliderTokens.InactiveTrackHeight", "size xs"],
+    ["handle-inactive-gap/xs", "Gap from handle to inactive track", "spacing", "xs/discrete/light", gap("paintedHandle", "rest", "right"), "SliderTokens.ActiveHandleLeadingSpace", "size xs"],
+    ["track-outer-radius/xs", "Inactive track outer corner radius", "shape", "xs/discrete/light", css("rest", "borderTopRightRadius"), undefined, "size xs"],
     ["handle-width/xs", "Handle width", "size", "xs/discrete/light", css("handleInk", "width"), "SliderTokens.HandleWidth", "size xs"],
     ["handle-height/xs", "Handle height", "size", "xs/discrete/light", css("handleInk", "height"), "SliderTokens.HandleHeight", "size xs"],
     ["active-colour/xs", "Active track tone", "colour", "xs/discrete/light", colour("active"), "SliderTokens.ActiveTrackColor", "size xs"],
@@ -351,18 +435,18 @@ export const bindings: FixtureBinding[] = [
     ["corner", "Container corner radius", "shape", "light/message", corner("container"), "SnackbarTokens.ContainerShape"],
   ]),
   fixture("split-button", "Split button", [
-    ["menu-icon-offset/filled-xs/rest", "Chevron horizontal translation", "spacing", "chevron offset/xs", translateX("chevron")],
-    ["menu-icon-offset/filled-s/rest", "Chevron horizontal translation", "spacing", "chevron offset/s", translateX("chevron")],
-    ["menu-icon-offset/filled-m/rest", "Chevron horizontal translation", "spacing", "chevron offset/m", translateX("chevron")],
-    ["menu-icon-offset/filled-l/rest", "Chevron horizontal translation", "spacing", "chevron offset/l", translateX("chevron")],
-    ["menu-icon-offset/filled-xl/rest", "Chevron horizontal translation", "spacing", "chevron offset/xl", translateX("chevron")],
+    ["menu-icon-offset/filled-xs/rest", "Closed chevron inline offset", "spacing", "chevron offset/xs", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-s/rest", "Closed chevron inline offset", "spacing", "chevron offset/s", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-m/rest", "Closed chevron inline offset", "spacing", "chevron offset/m", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-l/rest", "Closed chevron inline offset", "spacing", "chevron offset/l", css("chevron", "insetInlineStart")],
+    ["menu-icon-offset/filled-xl/rest", "Closed chevron inline offset", "spacing", "chevron offset/xl", css("chevron", "insetInlineStart")],
     ["inner-corner/filled-m/rest", "Inner corner radius", "shape", "filled/m/rest", css("leading", "borderTopRightRadius"), "SplitButtonMediumTokens.InnerCornerCornerSize"],
     ["inner-corner/filled-l/rest", "Inner corner radius", "shape", "filled/l/rest", css("leading", "borderTopRightRadius"), "SplitButtonLargeTokens.InnerCornerCornerSize"],
     ["inner-corner/filled-xl/rest", "Inner corner radius", "shape", "filled/xl/rest", css("leading", "borderTopRightRadius"), "SplitButtonXLargeTokens.InnerCornerCornerSize"],
     ["height/filled-m/density-minus-1", "Button height at negative density", "density", "filled/m/density -1", height("root")],
     ["height/filled-m/density-minus-2", "Button height at negative density", "density", "filled/m/density -2", height("root")],
     ["height/filled-m/density-minus-3", "Button height at negative density", "density", "filled/m/density -3", height("root")],
-    ["state-layer/filled-trailing/selected", "Selected trailing state layer opacity", "colour", "selected layer/m", opacity("trailing layer")],
+    ["state-layer/filled-trailing/selected", "Selected trailing state layer opacity", "colour", "selected layer/m", css("trailing layer", "--mtrl-split-button-selected-opacity")],
     ...["xs", "s"].flatMap(size => ["leading", "trailing"].map((half): Spec =>
       [`hit-target-height/filled-${size}-${half}`, "Centred pointer target height", "size", `filled/${size}/hit target`,
         css(half, "centredHitHeight"), undefined, `filled, size ${size}, ${half}`],
@@ -398,6 +482,7 @@ export const bindings: FixtureBinding[] = [
     ["trailing-action-focus-ring/outlined/focus", "Trailing action focus ring", "focus", "outlined/trailing-focus", outline("trailing")],
     ["height/filled", "Container height", "size", "filled/light/rest", height("field"), undefined, "filled"],
     ["height/outlined", "Container height", "size", "outlined/light/rest", height("field"), "OutlinedTextFieldTokens.ContainerHeight", "outlined"],
+    ["target-height/filled", "Centred input pointer target height", "size", "filled/target/no-icons", css("input", "centredHitHeight"), undefined, "filled"],
     ["corner/outlined", "Container corner radius", "shape", "outlined/light/rest", corner("outline"), "OutlinedTextFieldTokens.ContainerShape", "outlined"],
     ["outline-width/outlined-focus", "Focus outline width", "focus", "outlined/light/focus", css("outline", "borderTopWidth"), "OutlinedTextFieldTokens.FocusOutlineWidth", "outlined"],
     ["leading-icon/filled", "Leading icon size", "size", "filled/light/rest", width("leadingIcon"), "FilledTextFieldTokens.LeadingIconSize", "filled"],
@@ -411,6 +496,23 @@ export const bindings: FixtureBinding[] = [
     ["dial-diameter", "Dial diameter", "size", "dial/base/light", width("dial"), "TimePickerTokens.ClockDialContainerSize"],
     ["period-tracking/dial", "Period label letter spacing", "typography", "dial/base/light", css("selectedPeriod", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking", "dial"],
     ["dialog-corner/input", "Dialog corner radius", "shape", "input/base/light", corner("surface"), "TimeInputTokens.ContainerShape", "input"],
+    ["time-field-width/input", "Time input field width", "size", "input/base/light", width("hours"), "TimeInputTokens.TimeFieldContainerWidth", "input"],
+    ["time-field-height/input", "Time input field height", "size", "input/base/light", height("hours"), "TimeInputTokens.TimeFieldContainerHeight", "input"],
+    ["period-width/input", "Period selector width", "size", "input/base/light", width("period"), "TimeInputTokens.PeriodSelectorContainerWidth", "input"],
+    ["period-height/input", "Period selector height", "size", "input/base/light", height("period"), "TimeInputTokens.PeriodSelectorContainerHeight", "input"],
+    ["time-selector-width/dial-vertical", "Time selector width", "size", "dial/base/light", width("hours"), "TimePickerTokens.TimeSelectorContainerWidth", "dial, vertical"],
+    ["time-selector-height/dial-vertical", "Time selector height", "size", "dial/base/light", height("hours"), "TimePickerTokens.TimeSelectorContainerHeight", "dial, vertical"],
+    ["time-selector-width/dial-vertical-24h", "Time selector width", "size", "dial/24h/light", width("hours"), "TimePickerTokens.TimeSelector24HVerticalContainerWidth", "dial, vertical, 24-hour"],
+    ["period-width/dial-vertical", "Period selector width", "size", "dial/base/light", width("period"), "TimePickerTokens.PeriodSelectorVerticalContainerWidth", "dial, vertical"],
+    ["period-height/dial-vertical", "Period selector height", "size", "dial/base/light", height("period"), "TimePickerTokens.PeriodSelectorVerticalContainerHeight", "dial, vertical"],
+    ["period-width/dial-horizontal", "Period selector width", "size", "dial/horizontal/light", width("period"), "TimePickerTokens.PeriodSelectorHorizontalContainerWidth", "dial, horizontal"],
+    ["period-height/dial-horizontal", "Period selector height", "size", "dial/horizontal/light", height("period"), "TimePickerTokens.PeriodSelectorHorizontalContainerHeight", "dial, horizontal"],
+    ["dial-handle-size", "Dial selector handle diameter", "size", "dial/base/light", width("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerSize", "dial"],
+    ["dial-centre-size", "Dial selector centre diameter", "size", "dial/base/light", width("center"), "TimePickerTokens.ClockDialSelectorCenterContainerSize", "dial"],
+    ["dial-track-width", "Dial selector track width", "size", "dial/base/light", css("track", "width"), "TimePickerTokens.ClockDialSelectorTrackContainerWidth", "dial"],
+    ["dialog-content-side-padding/input", "Dialog content start padding", "spacing", "input/base/light", css("content", "paddingInlineStart"), undefined, "input"],
+    ["dialog-top-padding/dial-vertical", "Dialog title top padding", "spacing", "dial/base/light", css("title", "paddingTop"), undefined, "dial, vertical"],
+    ["dialog-bottom-padding/dial-vertical", "Dialog actions bottom padding", "spacing", "dial/base/light", css("actions", "paddingBottom"), undefined, "dial, vertical"],
   ], "timepicker"),
   fixture("toolbar", "Toolbar", [
     ["container-elevation/floating-horizontal-no-fab/rest", "Floating toolbar default elevation without FAB", "elevation", "floating/standard/base/light", elevation("bar")],
@@ -422,6 +524,10 @@ export const bindings: FixtureBinding[] = [
     ["docked/height", "Docked container height", "size", "docked/standard/base/light", height("bar"), "DockedToolbarTokens.ContainerHeight"],
   ]),
   fixture("tooltip", "Tooltip", [
+    ["container-height/plain", "Container height", "size", "plain/short/light", height("surface"), undefined, "plain"],
+    ["padding-horizontal/plain", "Horizontal padding", "spacing", "plain/short/light", css("surface", "paddingLeft"), undefined, "plain"],
+    ["padding-vertical/plain", "Vertical padding", "spacing", "plain/short/light", css("surface", "paddingTop"), undefined, "plain"],
+    ["padding-horizontal/rich", "Horizontal padding", "spacing", "rich/short/light", css("surface", "paddingLeft"), undefined, "rich"],
     ["persistent/rich/click-triggered", "Persistent click-triggered tooltip", "other", "rich/persistent", present("surface")],
     ["caret-shape/rich/custom", "Custom caret shape", "shape", "rich/custom-caret", present("customCaret")],
     ["gap-trigger/plain/above", "Trigger gap above anchor", "spacing", "plain/top-layer/light", gap("surface", "target", "bottom")],

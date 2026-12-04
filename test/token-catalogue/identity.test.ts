@@ -15,11 +15,12 @@ import {
   catalogueInputReceipt, createCatalogueGraph, recordCatalogueSourceOutput,
   type CatalogueInputReceipt,
 } from "../../scripts/catalogue-input-graph";
+import { optInElementStyleModule } from "../../scripts/build-styles";
 
 const script = join(import.meta.dir, "..", "..", "scripts", "check-catalogue-identity.ts");
 
 /** An npm-style tarball of the files: every member under package/, as npm pack writes. */
-const pack = (root: string, name: string, files: Record<string, string>): string => {
+const pack = (root: string, name: string, files: Record<string, string | Buffer>): string => {
   const source = join(root, `${name}-src`);
   for (const [member, body] of Object.entries(files)) {
     const target = join(source, "package", member);
@@ -79,6 +80,54 @@ const optionalPair = { "dist/styles/button-filled-small-round.css": filledSmallR
   "dist/styles/button-filled-small-round.js": profileStyleModule("button-filled-small-round", ["progress"]) };
 
 describe("catalogue identity gate", () => {
+  test("the published compatibility entry permits only its exact additions", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const sideEffects = ["**/*.css"];
+      const compatEffects = [...sideEffects, "**/compat/3.16.js", "**/compat/3.16-elements.js"];
+      const exports = {
+        ".": "./index.js",
+        "./compat/3.16": { types: "./dist/compat/3.16.d.ts", import: "./dist/compat/3.16.js" },
+        "./compat/3.16.css": { types: "./dist/compat/3.16.css.d.ts", default: "./dist/compat/3.16.css" },
+        "./compat/3.16-elements": { types: "./dist/compat/3.16-elements.d.ts", import: "./dist/compat/3.16-elements.js" },
+      };
+      const base = pack(root, "base", { ...defaults, "package.json": manifest({ sideEffects }) });
+      const prepareScript = "bun run scripts/check-material-compat.ts";
+      const script = [prepareScript, prepareScript + " --webkit", prepareScript + " --core",
+        prepareScript + " --core --webkit"].join(" && ");
+      const valid = {
+        ...defaults,
+        "package.json": manifest({ exports, sideEffects: compatEffects, scripts: { "material-compat:check": script } }),
+        "dist/compat/3.16.js": "export {};",
+        "dist/compat/3.16.d.ts": "export {};",
+        "dist/compat/3.16.css": ":root{}",
+        "dist/compat/3.16.css.d.ts": "export {};",
+        "dist/compat/3.16-elements.js": 'import "./3.16.js";',
+        "dist/compat/3.16-elements.d.ts": "export {};",
+        "src/styles/compat/_3.16.scss": ":root{}",
+      };
+      const published = pack(root, "compat", valid);
+      expect(runGate(published, base).code).toBe(0);
+      const cases: Array<[string, Record<string, string>, string]> = [
+        ["new-export", { "package.json": manifest({ exports: { ...exports, "./compat/other": "./dist/compat/other.js" }, sideEffects: compatEffects }) }, "new export key ./compat/other"],
+        ["wrong-target", { "package.json": manifest({ exports: { ...exports, "./compat/3.16.css": "./different.css" }, sideEffects: compatEffects }) }, "new export key ./compat/3.16.css"],
+        ["extra-side-effect", { "package.json": manifest({ exports, sideEffects: [...compatEffects, "**/other.js"] }) }, "package.json field sideEffects changed"],
+        ["missing-side-effect", { "package.json": manifest({ exports, sideEffects: compatEffects.slice(0, -1) }) }, "package.json field sideEffects changed"],
+        ["wrong-script", { "package.json": manifest({ exports, sideEffects: compatEffects, scripts: { "material-compat:check": "bun run unrelated.ts" } }) }, "new script material-compat:check"],
+        ["extra-file", { "dist/compat/other.css": ":root{}" }, "added member dist/compat/other.css"],
+        ["default-file", { "dist/module.js": "export const changed = true;" }, "changed member dist/module.js"],
+      ];
+      for (const [name, files, expected] of cases) {
+        const gate = runGate(pack(root, name, { ...valid, ...files }), base);
+        expect(gate.code).toBe(1);
+        expect(gate.out).toContain(expected);
+      }
+      const existing = runGate(pack(root, "after-release", { ...valid, "dist/compat/3.16.css": ":root{color:red}" }), published);
+      expect(existing.code).toBe(1);
+      expect(existing.out).toContain("changed member dist/compat/3.16.css");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("only the new validated profile may add its exact build parser and check script", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -142,6 +191,252 @@ describe("catalogue identity gate", () => {
       expect(changedProfile.out).toContain("changed member dist/styles/button-filled-small-round.css");
       expect(changedProfile.out).toContain("changed member dist/styles/button.css");
     } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  // A newly declared opt-in entry may add its element's export key and, when the
+  // manifest marks it `shadow`, its shadow stylesheet pair. The scaffold is the
+  // manifest's entry of that kind; the listbox is opt-in without `shadow`.
+  describe("a new opt-in entry with an element", () => {
+    const shadowCss = ".mtrl-scaffold{display:grid}";
+    const entry = (name: string): Record<string, unknown> => ({
+      [`./components/${name}`]: { types: `./dist/components/${name}/index.d.ts`, import: `./dist/components/${name}/index.js` },
+    });
+    const element = (name: string): Record<string, unknown> => ({
+      [`./components/${name}/element`]: { types: `./dist/components/${name}/element.d.ts`, import: `./dist/components/${name}/element.js` },
+    });
+    const files = (name: string): Record<string, string> => ({
+      [`dist/components/${name}/index.js`]: "export {};\n",
+      [`dist/components/${name}/index.d.ts`]: "export {};\n",
+      [`dist/components/${name}/element.js`]: "export {};\n",
+      [`dist/components/${name}/element.d.ts`]: "export {};\n",
+      [`dist/styles/${name}.js`]: `\nimport "./${name}.css";\n`,
+      [`dist/styles/${name}.css`]: `@layer mtrl.${name}{${shadowCss}}`,
+      [`src/styles/components/_${name}.scss`]: "// the partial\n",
+    });
+    const shadowPair = (name: string, text = optInElementStyleModule(name, shadowCss)): Record<string, string> => ({
+      [`dist/elements/css/${name}.css`]: shadowCss,
+      [`dist/elements/css/${name}.js`]: text,
+    });
+    const tarballs = (exports: Record<string, unknown>, added: Record<string, string | Buffer>, script = "scaffold"): { code: number; out: string } => {
+      const root = mkdtempSync(join(tmpdir(), "identity-opt-in-"));
+      try {
+        const base = pack(root, "base", defaults);
+        const branch = pack(root, "branch", {
+          ...defaults,
+          "package.json": manifest({ exports: { ".": "./index.js", ...exports }, scripts: { [`${script}:check`]: `bun run scripts/check-${script}.ts` } }),
+          ...added,
+        });
+        return runGate(branch, base);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    test("the entry, its element key and its shadow pair pass", () => {
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), ...shadowPair("scaffold") });
+      expect(verdict.out).not.toContain("outside");
+      expect(verdict.code).toBe(0);
+    });
+
+    test("a stray key beside the element's fails", () => {
+      const verdict = tarballs(
+        { ...entry("scaffold"), ...element("scaffold"), "./components/scaffold/extra": { import: "./dist/components/scaffold/extra.js" } },
+        { ...files("scaffold"), ...shadowPair("scaffold"), "dist/components/scaffold/extra.js": "export {};\n" });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("new export key ./components/scaffold/extra outside");
+    });
+
+    test("the element key with another target fails", () => {
+      const verdict = tarballs(
+        { ...entry("scaffold"), "./components/scaffold/element": { types: "./dist/components/scaffold/element.d.ts", import: "./dist/index.js" } },
+        { ...files("scaffold"), ...shadowPair("scaffold") });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("new export key ./components/scaffold/element outside");
+    });
+
+    test("the element key without a new opt-in entry of the manifest fails", () => {
+      // "button" is in the manifest and is not opt-in.
+      const named = tarballs({ ...element("button") }, { "dist/components/button/element.js": "export {};\n" }, "button");
+      expect(named.code).not.toBe(0);
+      expect(named.out).toContain("new export key ./components/button/element outside");
+      // The scaffold's key without the entry's own key: the entry is not new, so nothing is admitted.
+      const alone = tarballs({ ...element("scaffold") }, { "dist/components/scaffold/element.js": "export {};\n" });
+      expect(alone.code).not.toBe(0);
+      expect(alone.out).toContain("new export key ./components/scaffold/element outside");
+    });
+
+    test("a shadow module that differs from its stylesheet fails", () => {
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") },
+        { ...files("scaffold"), ...shadowPair("scaffold", optInElementStyleModule("scaffold", `${shadowCss}.extra{}`)) });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("opt-in shadow stylesheet scaffold");
+    });
+
+    test("a shadow module that imports anything else fails", () => {
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") },
+        { ...files("scaffold"), ...shadowPair("scaffold", `import "./ripple.js";\n${optInElementStyleModule("scaffold", shadowCss)}`) });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("opt-in shadow stylesheet scaffold");
+    });
+
+    test("the shadow pair for an opt-in entry the manifest does not mark shadow fails", () => {
+      const verdict = tarballs({ ...entry("listbox") }, { ...files("listbox"), ...shadowPair("listbox") }, "listbox");
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("added member dist/elements/css/listbox.css outside the allowlist");
+      expect(verdict.out).toContain("added member dist/elements/css/listbox.js outside the allowlist");
+    });
+
+    test("an entry marked shadow that ships half the pair fails", () => {
+      const half = shadowPair("scaffold");
+      delete half["dist/elements/css/scaffold.css"];
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), ...half });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("does not ship dist/elements/css/scaffold.css");
+    });
+
+    test("a key without either file it names fails: the module or the declaration", () => {
+      for (const missing of ["element.js", "element.d.ts", "index.d.ts"]) {
+        const without = files("scaffold");
+        delete without[`dist/components/scaffold/${missing}`];
+        const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...without, ...shadowPair("scaffold") });
+        expect(verdict.code).not.toBe(0);
+        expect(verdict.out).toContain(`does not ship dist/components/scaffold/${missing}`);
+      }
+    });
+
+    test("the shadow module is compared as bytes: one that only reads the same as text fails", () => {
+      // CSS that holds U+FFFD, and a module whose bytes carry one invalid byte in its place:
+      // decoded as text, the two are the same string.
+      const css = `${shadowCss}.mark::after{content:"\uFFFD"}`;
+      const canonical = Buffer.from(optInElementStyleModule("scaffold", css), "utf8");
+      const mark = canonical.indexOf(Buffer.from("\uFFFD", "utf8"));
+      expect(mark).toBeGreaterThan(0);
+      const malformed = Buffer.concat([canonical.subarray(0, mark), Buffer.from([0xff]), canonical.subarray(mark + 3)]);
+      expect(malformed.toString()).toBe(canonical.toString());
+      const pair = { "dist/elements/css/scaffold.css": css, "dist/elements/css/scaffold.js": malformed };
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), ...pair });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("opt-in shadow stylesheet scaffold");
+      // The same CSS with the module the build writes passes: the character itself is not the fault.
+      const sound = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), "dist/elements/css/scaffold.css": css, "dist/elements/css/scaffold.js": canonical });
+      expect(sound.code).toBe(0);
+    });
+
+    test("a shadow stylesheet that is not valid UTF-8 fails", () => {
+      const css = Buffer.concat([Buffer.from(shadowCss, "utf8"), Buffer.from([0xff])]);
+      const pair = { "dist/elements/css/scaffold.css": css, "dist/elements/css/scaffold.js": optInElementStyleModule("scaffold", css.toString()) };
+      const verdict = tarballs({ ...entry("scaffold"), ...element("scaffold") }, { ...files("scaffold"), ...pair });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("is not valid UTF-8");
+    });
+  });
+
+  // A declared opt-in entry's server subpath, `./components/<name>/server`:
+  // the module a page imports on the server. The allowance is for a key new
+  // over the base, requires the entry's module, its declaration and its own
+  // check script, and ends once the key is on the base.
+  describe("an opt-in entry's server subpath", () => {
+    const css = ".mtrl-scaffold{display:grid}";
+    const entryFiles = {
+      "dist/components/scaffold/index.js": "export {};\n",
+      "dist/components/scaffold/index.d.ts": "export {};\n",
+      "dist/components/scaffold/element.js": "export {};\n",
+      "dist/components/scaffold/element.d.ts": "export {};\n",
+      "dist/styles/scaffold.js": '\nimport "./scaffold.css";\n',
+      "dist/styles/scaffold.css": `@layer mtrl.scaffold{${css}}`,
+      "src/styles/components/_scaffold.scss": "// the partial\n",
+      "dist/elements/css/scaffold.css": css,
+      "dist/elements/css/scaffold.js": optInElementStyleModule("scaffold", css),
+    };
+    const entryExports = {
+      "./components/scaffold": { types: "./dist/components/scaffold/index.d.ts", import: "./dist/components/scaffold/index.js" },
+      "./components/scaffold/element": { types: "./dist/components/scaffold/element.d.ts", import: "./dist/components/scaffold/element.js" },
+    };
+    const serverExports = {
+      "./components/scaffold/server": { types: "./dist/components/scaffold/server.d.ts", import: "./dist/components/scaffold/server.js" },
+    };
+    const serverFiles = {
+      "dist/components/scaffold/server.js": "export {};\n",
+      "dist/components/scaffold/server.d.ts": "export {};\n",
+    };
+    const check = { "scaffold-server:check": "bun run scripts/check-scaffold-server.ts" };
+    const gate = (branch: { exports?: Record<string, unknown>; files?: Record<string, string>; scripts?: Record<string, string>; omit?: string[] } = {}): { code: number; out: string } => {
+      const root = mkdtempSync(join(tmpdir(), "identity-server-"));
+      try {
+        const baseExports = { ".": "./index.js", ...entryExports };
+        const base = pack(root, "base", { ...defaults, "package.json": manifest({ exports: baseExports }), ...entryFiles });
+        const shipped = Object.fromEntries(Object.entries({ ...serverFiles, ...branch.files }).filter(([path]) => !branch.omit?.includes(path)));
+        const built = pack(root, "branch", {
+          ...defaults, ...entryFiles, ...shipped,
+          "package.json": manifest({ exports: { ...baseExports, ...serverExports, ...branch.exports }, scripts: { ...check, ...branch.scripts } }),
+        });
+        return runGate(built, base);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    test("the key with both files and the entry's own check script passes", () => {
+      const verdict = gate();
+      expect(verdict.out).not.toContain("server subpath");
+      expect(verdict.code).toBe(0);
+    });
+
+    test("the key without its module fails", () => {
+      const verdict = gate({ omit: ["dist/components/scaffold/server.js"] });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.js");
+    });
+
+    test("the key without its declaration fails", () => {
+      const verdict = gate({ omit: ["dist/components/scaffold/server.d.ts"] });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.d.ts");
+    });
+
+    test("the key without either file fails with both named", () => {
+      const verdict = gate({ omit: ["dist/components/scaffold/server.js", "dist/components/scaffold/server.d.ts"] });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.js");
+      expect(verdict.out).toContain("ships without dist/components/scaffold/server.d.ts");
+    });
+
+    test("the key without its own check script fails", () => {
+      const verdict = gate({ scripts: { "scaffold-server:check": "bun run scripts/check-scaffold.ts" } });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("scaffold-server:check");
+    });
+
+    test("the key on a component that is not a declared opt-in entry fails", () => {
+      const verdict = gate({
+        exports: { "./components/button/server": { types: "./dist/components/button/server.d.ts", import: "./dist/components/button/server.js" } },
+        files: { "dist/components/button/server.js": "export {};\n", "dist/components/button/server.d.ts": "export {};\n" },
+        scripts: { "button-server:check": "bun run scripts/check-button-server.ts" },
+      });
+      expect(verdict.code).not.toBe(0);
+      expect(verdict.out).toContain("not a declared opt-in entry");
+    });
+
+    test("the allowance ends once the key is on the base", () => {
+      const root = mkdtempSync(join(tmpdir(), "identity-server-"));
+      try {
+        const exports = { ".": "./index.js", ...entryExports, ...serverExports };
+        const pkg = manifest({ exports, scripts: check });
+        const base = pack(root, "base", { ...defaults, ...entryFiles, ...serverFiles, "package.json": pkg });
+        const same = pack(root, "same", { ...defaults, ...entryFiles, ...serverFiles, "package.json": pkg });
+        expect(runGate(same, base).code).toBe(0);
+        const moved = pack(root, "moved", {
+          ...defaults, ...entryFiles, "package.json": pkg,
+          "dist/components/scaffold/server.js": "export const moved = true;\n",
+          "dist/components/scaffold/server.d.ts": "export {};\n",
+        });
+        const verdict = runGate(moved, base);
+        expect(verdict.code).not.toBe(0);
+        expect(verdict.out).toContain("changed member dist/components/scaffold/server.js");
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
   });
 
   test("identical tarballs pass", () => {

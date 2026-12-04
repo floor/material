@@ -20,9 +20,7 @@
  * 7. the divider spans the whole row at 320px.
  * 8. the scrollable row is unchanged: its tabs keep the 90px minimum and the
  *    row still scrolls sideways.
- * 9. the label: cut exactly as today — one line, an ellipsis, clipped at the
- *    tab's edge — asserted to the pixel against 75816ad8. The wrap Compose's
- *    Text gives (no maxLines, no overflow) is 3.17.0's change, not this one.
+ * 9. the label keeps one line with an ellipsis at the TitleSmall line height.
  *
  *   bun run build && bun run scripts/check-tabs-fixed-row.ts
  */
@@ -214,16 +212,14 @@ for (const [engine, launch] of [["chromium", chromium], ["firefox", firefox], ["
       assert.ok(scrolling.scroll.overflowX > 0, `scrollable at 320px: the row scrolls, overflow ${scrolling.scroll.overflowX}`);
       await scroll.tab.close();
 
-      // 9. The label is cut exactly as today; the wrap is 3.17.0's change, not
-      // this patch's. At 320px with three long-label tabs (106.7px each) the
-      // text keeps one line with an ellipsis and is clipped at the tab's edge:
-      // the readings 75816ad8 gives, asserted to the pixel.
+      // 9. Long labels remain on one line. The tab uses Material 3 TitleSmall
+      // (20px line height), recorded in conformance/spec-values.json.
       const cut = await open("width=320&count=3&labels=long");
       const labels = await read(cut.tab);
       assert.deepEqual(labels.widths, [106.7, 106.7, 106.7], `label: equal thirds, widths ${labels.widths}`);
       assert.ok(labels.textOverflow.every((value) => value === "ellipsis"), `label: the ellipsis is kept, text-overflow ${labels.textOverflow}`);
       assert.ok(labels.whiteSpace.every((value) => value === "nowrap"), `label: one line, white-space ${labels.whiteSpace}`);
-      assert.deepEqual(labels.textHeights, [17, 17, 17], `label: one line of 17px, heights ${labels.textHeights}`);
+      assert.deepEqual(labels.textHeights, [20, 20, 20], `label: one line of 20px, heights ${labels.textHeights}`);
       assert.deepEqual(labels.heights, [48, 48, 48], "label: the tab stays 48px");
       assert.ok(labels.clipped.every(Boolean), `label: the text is clipped at the tab's edge, clipped ${labels.clipped}`);
       await cut.tab.close();

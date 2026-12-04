@@ -1,6 +1,7 @@
 // src/core/compose/features/icon.ts
 
 import { BaseComponent, ElementComponent } from "../component";
+import { PREFIX as LIB_PREFIX } from "../../config";
 
 import { setHTML } from "../../dom/html";
 /**
@@ -63,6 +64,20 @@ export interface IconConfig {
 }
 
 /**
+ * The manager `withIcon` gives a component: an `IconManager` that can also
+ * remove its element. `IconManager` itself keeps its three methods, so a
+ * manager written against it still satisfies `IconComponent`.
+ */
+export interface RemovableIconManager extends IconManager {
+  /**
+   * Removes the icon element. The next `setIcon` creates it again, with the
+   * configured classes and at the configured position.
+   * @returns The manager, for chaining
+   */
+  removeIcon: () => RemovableIconManager;
+}
+
+/**
  * Component with icon capabilities
  */
 export interface IconComponent extends BaseComponent {
@@ -83,7 +98,7 @@ export interface IconComponent extends BaseComponent {
 const createIcon = (
   element: HTMLElement,
   config: IconConfig = {},
-): IconManager => {
+): RemovableIconManager => {
   let iconElement: HTMLElement | null = null;
   const PREFIX = config.prefix || "mtrl";
 
@@ -124,13 +139,20 @@ const createIcon = (
      * @returns IconManager instance for chaining
      */
     setIcon(html: string): IconManager {
+      // An element the page took out of the document is not the icon any
+      // more: writing to it would show nothing. It is built again below.
+      if (iconElement && !iconElement.parentNode) iconElement = null;
       if (!iconElement && html) {
         // Create new icon element
         iconElement = createIconElement(html);
 
         // Insert at the appropriate position
         if (config.iconPosition === "end") {
-          element.appendChild(iconElement);
+          const ripple = Array.from(element.children).find((child) =>
+            child.classList.contains(`${LIB_PREFIX}-ripple`),
+          );
+          if (ripple) element.insertBefore(iconElement, ripple);
+          else element.appendChild(iconElement);
         } else {
           // For 'start' position, insert after any existing label. The label
           // class is built from the configured componentName and prefix,
@@ -141,15 +163,17 @@ const createIcon = (
           const labelElement = element.getElementsByClassName(
             `${PREFIX}-${config.componentName || "component"}__label`,
           )[0];
-          if (labelElement) {
+          const next = labelElement?.nextSibling;
+          if (labelElement && !next) {
+            // A label with nothing after it: the icon goes last.
+            element.appendChild(iconElement);
+          } else if (next && next.parentNode === element) {
             // Insert after the label
-            if (labelElement.nextSibling) {
-              element.insertBefore(iconElement, labelElement.nextSibling);
-            } else {
-              element.appendChild(iconElement);
-            }
+            element.insertBefore(iconElement, next);
           } else {
-            // No label found, insert as first child
+            // No label, or one nested in another child with a sibling of its
+            // own (the node after it is not a child of the element, and
+            // inserting before it threw): insert as first child.
             element.insertBefore(iconElement, element.firstChild);
           }
         }
@@ -157,6 +181,17 @@ const createIcon = (
         // Update existing icon
         setHTML(iconElement, html);
       }
+      return this;
+    },
+
+    /**
+     * Removes the icon element; the manager forgets it, so `getElement`
+     * returns null and `getIcon` an empty string until an icon is set again.
+     * @returns IconManager instance for chaining
+     */
+    removeIcon(): RemovableIconManager {
+      iconElement?.remove();
+      iconElement = null;
       return this;
     },
 
@@ -186,7 +221,7 @@ const createIcon = (
  */
 export const withIcon =
   <T extends IconConfig & object>(config: T) =>
-  <C extends ElementComponent>(component: C): C & IconComponent => {
+  <C extends ElementComponent>(component: C): C & IconComponent & { icon: RemovableIconManager } => {
     // Create the icon with configuration settings
     const icon = createIcon(component.element, {
       prefix: config.prefix,

@@ -1,6 +1,6 @@
 // src/components/chips/types.ts
 import type { EventCallback } from "../../core/state/emitter";
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 export type ChipType = "assist" | "filter" | "input" | "suggestion";
 
@@ -14,6 +14,8 @@ export interface ChipConfig {
   disabled?: boolean;
   /** In a single-select set, selecting this chip replaces the previous selection; the last selected config wins. */
   selected?: boolean;
+  /** Input chips only. Set false to keep the primary action without selection. Defaults to true. */
+  selectable?: boolean;
   /** Elevated styling is supported by assist, filter and suggestion chips. */
   elevated?: boolean;
   /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
@@ -92,12 +94,12 @@ export interface ChipOptions extends ChipConfig {
   cell?: boolean;
 }
 
-type NamedChipConfig = Omit<ChipConfig, "type" | "text" | "selected" | "avatar" | "onRemove" | "removeLabel" | "onChange" | "onSelect" | "onTrailingClick" | "trailingLabel" | "trailingMenu"> & { label: string };
+type NamedChipConfig = Omit<ChipConfig, "type" | "text" | "selected" | "selectable" | "avatar" | "onRemove" | "removeLabel" | "onChange" | "onSelect" | "onTrailingClick" | "trailingLabel" | "trailingMenu"> & { label: string };
 export type AssistChipConfig = NamedChipConfig;
 export type SuggestionChipConfig = Omit<NamedChipConfig, "trailingIcon">;
 export type FilterChipConfig = NamedChipConfig & Pick<ChipConfig, "selected" | "onChange" | "onSelect" | "onTrailingClick" | "trailingLabel" | "trailingMenu">;
 // An input chip's trailing button is its remove button, so it takes no trailing action.
-export type InputChipConfig = Omit<FilterChipConfig, "elevated" | "onTrailingClick" | "trailingLabel" | "trailingMenu"> & Pick<ChipConfig, "avatar" | "onRemove" | "removeLabel">;
+export type InputChipConfig = Omit<FilterChipConfig, "elevated" | "onTrailingClick" | "trailingLabel" | "trailingMenu"> & Pick<ChipConfig, "avatar" | "onRemove" | "removeLabel" | "selectable">;
 
 export interface ChipChangePayload {
   selected: boolean;
@@ -116,7 +118,7 @@ export interface ChipEvents {
   trailing: (chip: ChipComponent) => void;
 }
 
-/** Shared API. Selection setters are inert on assist and suggestion chips. */
+/** Shared API. Selection setters are inert on non-selectable chips. */
 export interface ChipComponent {
   element: HTMLElement;
   /** Native primary action. Removal is a sibling button, never nested inside it. */

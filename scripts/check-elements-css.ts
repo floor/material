@@ -10,18 +10,21 @@ import { pathToFileURL } from "node:url";
 import { createServer } from "vite";
 import { elements } from "../src/elements";
 import { hostStyleText } from "../src/elements/define";
-import { cascadeLayerOrder, styleIdentifier } from "./build-styles";
+import { cascadeLayerOrder, optInElementStyleModule, shadowOptIns, styleIdentifier } from "./build-styles";
 import { assertRollbackBeats, repeatedAttributeBytes, specificityText, type Specificity } from "./preupgrade-specificity";
 import { preupgradeRollback } from "../src/elements/styles";
 import { componentStyles, resolveStyleDependencies, typographyDependencies } from "./style-manifest";
 
 const dir = "dist/elements/css";
 const names = ["ripple", ...resolveStyleDependencies(Object.values(elements).flatMap(element => [...element.spec.styles]))];
+// The manifest's opt-in entries that ask for a shadow stylesheet module: written
+// by the build for an element outside the registry.
+const optIns = shadowOptIns(componentStyles);
 const files = await readdir(dir);
 assert.deepEqual(
   files.filter(file => file.endsWith(".js") && file !== "index.js").sort(),
-  names.map(name => `${name}.js`).sort(),
-  "Every element style and dependency must have a JS module",
+  [...names, ...optIns].map(name => `${name}.js`).sort(),
+  "Every element style and dependency must have a JS module, and the only others are the manifest's shadow opt-ins",
 );
 
 const stylesJs = await readFile("dist/elements/styles.js", "utf8");
@@ -48,6 +51,28 @@ for (const name of names) {
     import.meta.resolve(`material/elements/css/${name}`),
     pathToFileURL(resolve(dir, `${name}.js`)).href,
     `${name} must keep resolving to the JS registration module`,
+  );
+}
+
+// An opt-in module is the opposite of the others: it holds its own CSS text,
+// so nothing an app does not import carries it.
+const indexJs = await readFile(join(dir, "index.js"), "utf8");
+for (const name of optIns) {
+  const js = await readFile(join(dir, `${name}.js`), "utf8");
+  const css = await readFile(join(dir, `${name}.css`), "utf8");
+  assert(css.length > 0, `${name}.css is empty`);
+  assert.equal(js, optInElementStyleModule(name, css), `${name}.js must register the text of ${name}.css, and do nothing else`);
+  assert(!stylesJs.includes(`export const ${styleIdentifier(name)} `), `styles.js exports the CSS of the opt-in ${name}`);
+  assert(!indexJs.includes(`"./${name}.js"`), `elements/css/index.js imports the opt-in ${name}`);
+  assert.equal(
+    import.meta.resolve(`material/elements/css/${name}.css`),
+    pathToFileURL(resolve(dir, `${name}.css`)).href,
+    `${name}.css export must resolve to the CSS file`,
+  );
+  assert.equal(
+    import.meta.resolve(`material/elements/css/${name}`),
+    pathToFileURL(resolve(dir, `${name}.js`)).href,
+    `${name} must resolve to the JS registration module`,
   );
 }
 

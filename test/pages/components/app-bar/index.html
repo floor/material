@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App bar</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import "../../../../dist/compat/3.16-elements.js";
+import "../../../../dist/elements/css/icon-button.js";
+import { defineIconButton } from "../../../../dist/elements/index.js";
+import { createAppBar } from "../../../../dist/components/top-app-bar/index.js";
+
+defineIconButton();
+await initPage({ name: "app-bar" });
+const main = document.getElementById("tp-main");
+const variants = section(main, "Variants & sizes");
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
+
+const mode = host => {
+  if (host.getAttribute("inset-layout") === "wide") return "Wide";
+  return host.closest('[data-material-compat="3.16"]') ? "3.16 opt-in" : "Standard";
+};
+const mountBar = (body, type, icons, appearance) => {
+  const frame = document.createElement("div");
+  frame.style.position = "relative";
+  frame.style.height = `${{ small: 64, medium: 112, large: 152 }[type]}px`;
+  if (appearance === "compat") frame.dataset.materialCompat = "3.16";
+  const host = document.createElement("m-app-bar");
+  host.setAttribute("type", type);
+  host.setAttribute("headline", "Trips");
+  host.setAttribute("no-scroll", "");
+  if (appearance === "wide") host.setAttribute("inset-layout", "wide");
+  if (icons) {
+    for (const slot of ["leading", "trailing"]) {
+      const button = document.createElement("m-icon-button");
+      button.slot = slot;
+      button.setAttribute("aria-label", slot === "leading" ? "Navigate" : "More");
+      button.setAttribute("icon", icon);
+      host.append(button);
+    }
+  }
+  frame.append(host);
+  const label = Object.assign(document.createElement("p"), { textContent: mode(host) });
+  body.append(label, frame);
+  return host;
+};
+const mountPair = (body, type, icons) => ["standard", "wide"].map(appearance => mountBar(body, type, icons, appearance));
+
+const inset = (bar, part, end = false) => {
+  const outer = bar.getBoundingClientRect();
+  const inner = part.getBoundingClientRect();
+  const rtl = getComputedStyle(bar).direction === "rtl";
+  return (end ? !rtl : rtl) ? outer.right - inner.right : inner.left - outer.left;
+};
+
+let edgeBars;
+scenario(variants, {
+  title: "Small bar edge actions",
+  lookFor: "compare the controls and their glyphs at both edges",
+  expected: "the default controls are 48 px wide and 4 px from each edge. Their glyphs are 16 px from the edges",
+  mount: (body) => { edgeBars = mountPair(body, "small", true); },
+  measure: () => edgeBars.map(host => {
+    const bar = host.shadowRoot?.querySelector(".mtrl-top-app-bar");
+    const leading = host.querySelector('[slot="leading"]')?.shadowRoot?.querySelector("button");
+    const trailing = host.querySelector('[slot="trailing"]')?.shadowRoot?.querySelector("button");
+    const firstGlyph = leading?.querySelector("svg");
+    const lastGlyph = trailing?.querySelector("svg");
+    if (!bar || !firstGlyph || !lastGlyph) return "Waiting for the controls";
+    return `${mode(host)} · ${leading.getBoundingClientRect().width} px controls · ${inset(bar, leading)}/${inset(bar, trailing, true)} px edge insets · ${inset(bar, firstGlyph)}/${inset(bar, lastGlyph, true)} px glyph insets`;
+  }).join(" / "),
+});
+
+let trailingBars;
+scenario(variants, {
+  title: "Trailing icon button spacing",
+  lookFor: "Compare the gap between the Search and More targets in each bar.",
+  expected: "Standard targets meet at their edges. The 3.16 opt-in and wide insets have 8 px between targets, or 4 px at narrow widths.",
+  mount(body) {
+    trailingBars = ["standard", "compat", "wide"].map(appearance => mountBar(body, "small", true, appearance));
+    for (const host of trailingBars) {
+      const more = host.querySelector('[slot="trailing"]');
+      const search = more.cloneNode(true);
+      search.setAttribute("aria-label", "Search");
+      search.setAttribute("icon", '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 1 0 4.9 12l5.1 5 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>');
+      host.insertBefore(search, more);
+    }
+  },
+  measure: () => trailingBars.map(host => {
+    const [search, more] = host.querySelectorAll('[slot="trailing"]');
+    const start = search.shadowRoot?.querySelector("button")?.getBoundingClientRect();
+    const end = more.shadowRoot?.querySelector("button")?.getBoundingClientRect();
+    if (!start || !end) return "Waiting for the controls";
+    const gap = getComputedStyle(host).direction === "rtl" ? start.left - end.right : end.left - start.right;
+    return `${mode(host)} · ${gap} px between targets`;
+  }).join(" / "),
+});
+
+for (const type of ["medium", "large"]) {
+  let titles;
+  scenario(variants, {
+    title: `${type === "medium" ? "Medium" : "Large"} bar without a leading action`,
+    lookFor: "compare the title against the leading edge",
+    expected: "the default title starts 16 px in",
+    mount: (body) => { titles = mountPair(body, type, false); },
+    measure: () => titles.map(host => {
+      const bar = host.shadowRoot?.querySelector(".mtrl-top-app-bar");
+      const title = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
+      return bar && title ? `${mode(host)} · ${inset(bar, title)} px` : "Waiting for the title";
+    }).join(" / "),
+  });
+}
+
+const bare = section(main, "Bare buttons and 3.16 compatibility");
+bare.id = "bare-edge-buttons";
+const bareIcon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
+const px = value => Math.round(value * 10) / 10;
+
+const mountBarePair = (body, type, form) => [false, true].map(compat => {
+  const label = compat ? "3.16 opt-in" : "Standard";
+  const frame = document.createElement("div");
+  frame.style.cssText = `position:relative;height:${{ small: 64, medium: 112, large: 152 }[type]}px`;
+  if (compat) frame.dataset.materialCompat = "3.16";
+
+  const factory = form === "factory" ? createAppBar({ type, title: "Trips", scrollable: false }) : null;
+  const host = factory ? factory.element : document.createElement("m-app-bar");
+  if (!factory) {
+    host.setAttribute("type", type);
+    host.setAttribute("headline", "Trips");
+    host.setAttribute("no-scroll", "");
+  }
+  const buttons = [];
+  if (type === "small") {
+    for (const slot of ["leading", "trailing"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", slot === "leading" ? "Back" : "More");
+      button.innerHTML = bareIcon;
+      if (factory) {
+        if (slot === "leading") factory.addLeadingElement(button);
+        else factory.addTrailingElement(button);
+      } else {
+        button.slot = slot;
+        host.append(button);
+      }
+      buttons.push(button);
+    }
+  }
+  frame.append(host);
+  body.append(Object.assign(document.createElement("p"), { textContent: label }), frame);
+  return { host, buttons, label };
+});
+
+for (const form of ["factory", "element"]) {
+  let bars;
+  scenario(bare, {
+    title: form === "factory" ? "Factory bare edge buttons" : "Slotted bare edge buttons",
+    lookFor: "Focus or press the native buttons and compare both edges.",
+    expected: "Standard gives each button a 48 × 48 px target at a 4 px inset, with the glyph at 16 px. The 3.16 opt-in keeps its published insets and button boxes, which vary with viewport width.",
+    mount: body => { bars = mountBarePair(body, "small", form); },
+    measure: () => bars.map(({ host, buttons, label }) => {
+      const bar = host.shadowRoot?.querySelector(".mtrl-top-app-bar") ?? host;
+      const edges = buttons.map((button, index) => {
+        const { width, height } = button.getBoundingClientRect();
+        const end = index === 1;
+        return `${end ? "End" : "Start"} ${px(width)} × ${px(height)} px · inset ${px(inset(bar, button, end))} px · glyph ${px(inset(bar, button.querySelector("svg"), end))} px`;
+      });
+      return `${label}: ${edges.join(", ")}`;
+    }).join(" / "),
+  });
+}
+
+for (const type of ["medium", "large"]) {
+  let bars;
+  scenario(bare, {
+    title: `${type === "medium" ? "Medium" : "Large"} title in both layouts`,
+    lookFor: "Compare the leading edge of each title with no leading action.",
+    expected: "The standard title starts 16 px in. The 3.16 opt-in retains the wider published inset.",
+    mount: body => { bars = mountBarePair(body, type, "element"); },
+    measure: () => bars.map(({ host, label }) => {
+      const bar = host.shadowRoot.querySelector(".mtrl-top-app-bar");
+      const title = bar.querySelector(".mtrl-top-app-bar__headline");
+      return `${label}: ${px(inset(bar, title))} px title inset`;
+    }).join(" / "),
+  });
+}
+
+const flexible = section(main, "Flexible app bars");
+flexible.id = "flexible-app-bars";
+const logo = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24" viewBox="0 0 40 24"><path fill="#6750a4" d="M0 24 11 4l9 15 8-11 12 16z"/></svg>';
+const heightOf = host => host.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getBoundingClientRect().height;
+const demo = (body, type, rich, centered) => {
+  const frame = document.createElement("div");
+  frame.style.cssText = "position:relative;max-width:320px;width:100%;margin-block:12px;background:var(--mtrl-sys-color-surface-container-low)";
+  const host = document.createElement("m-app-bar");
+  host.setAttribute("type", type);
+  host.setAttribute("headline", rich ? "Explore spectacular mountain destinations" : "Explore");
+  const scroller = document.createElement("div");
+  scroller.id = `scroll-${type}`;
+  scroller.style.cssText = "height:310px;overflow:auto";
+  host.setAttribute("scroll-target", scroller.id);
+  if (centered) host.setAttribute("headline-align", "center");
+  if (rich) {
+    host.setAttribute("subtitle", "Plan a trip");
+    const image = new Image();
+    image.alt = "";
+    image.slot = "image";
+    image.src = `data:image/svg+xml,${encodeURIComponent(logo)}`;
+    host.append(image);
+  }
+  for (const [slot, label] of [["leading", "Back"], ["trailing", "Save"]]) {
+    const button = document.createElement("m-icon-button");
+    button.slot = slot;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("icon", icon);
+    if (rich && slot === "trailing") {
+      button.setAttribute("variant", "filled");
+      button.setAttribute("width", "wide");
+    }
+    host.append(button);
+  }
+  const content = document.createElement("div");
+  content.style.cssText = "padding:235px 16px 16px";
+  for (const text of ["Mountain trips", "Routes", "Trail conditions", "Saved places", "Travel advice"]) {
+    content.append(Object.assign(document.createElement("p"), { textContent: text }));
+  }
+  scroller.append(content);
+  frame.append(host, scroller);
+  body.append(frame);
+  return host;
+};
+for (const [base, rich] of [["medium", false], ["large", true]]) {
+  let original, expressive;
+  scenario(flexible, {
+    title: base === "medium" ? "Medium flexible with a leading-aligned title" : "Large flexible with image and subtitle",
+    lookFor: "Scroll each frame and return to the top. Compare the baseline on the left with the flexible bar on the right.",
+    expected: rich
+      ? "The flexible bar fits the image and two-line title with subtitle. On scroll it becomes one small row with a surface fill."
+      : "The flexible bar starts at 112 px. On scroll it becomes a 64 px row with the navigation and action still available.",
+    mount: (body) => {
+      body.style.cssText = "display:flex;flex-wrap:wrap;gap:12px";
+      original = demo(body, base, false, false);
+      expressive = demo(body, `${base}-flexible`, rich, rich);
+    },
+    measure: () => `Baseline ${heightOf(original) ?? "…"} px · flexible ${heightOf(expressive) ?? "…"} px`,
+  });
+}
+</script>
+</body>
+</html>

@@ -147,7 +147,7 @@ describe("G4 — Search bar container keyboard focus", () => {
     }
   });
 
-  test("pointer focus keeps the state layer and the resting forced-colors edge", () => {
+  test("pointer focus keeps the state layer and the resting edge in forced-colors", () => {
     const { window } = new JSDOM(
       '<div class="mtrl-search--bar mtrl-search--focused mtrl-search--pointer-focus">' +
       '<div class="mtrl-search__container"></div></div>'
@@ -155,16 +155,19 @@ describe("G4 — Search bar container keyboard focus", () => {
     try {
       const container = window.document.querySelector(".mtrl-search__container")!;
       expect(container.matches(barFocusSelector)).toBe(true);
-      const outlineSelectors = (rules: string) =>
-        Array.from(rules.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-          .filter(([, , declarations]) => /\boutline(?:-[\w-]+)?\s*:/.test(declarations))
-          .flatMap(([, selectors]) => splitSelectors(selectors))
-          .filter(selector => container.matches(selector));
-      const forcedEdge = ".mtrl-search--bar .mtrl-search__container";
-      expect(outlineSelectors(top)).toEqual([]);
-      expect(outlineSelectors(hc)).toEqual([forcedEdge]);
-      expect(declValue(hc, forcedEdge, "outline")).toBe("1px solid CanvasText");
-      expect(declValue(hc, forcedEdge, "outline-offset")).toBe("-1px");
+      const matchingOutlines = (rules: string) => Array.from(rules.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+        .filter(([, selectors, declarations]) =>
+          /\boutline(?:-[\w-]+)?\s*:/.test(declarations) &&
+          container.matches(selectors.trim())
+        )
+        .map(([, selectors]) => selectors.trim());
+      expect(matchingOutlines(top)).toEqual([]);
+      const edges = matchingOutlines(hc);
+      const barEdge = ".mtrl-search--bar .mtrl-search__container";
+      expect(edges).toHaveLength(1);
+      expect(splitSelectors(edges[0]!)).toContain(barEdge);
+      expect(declValue(hc, barEdge, "outline")).toBe("1px solid CanvasText");
+      expect(declValue(hc, barEdge, "outline-offset")).toBe("-1px");
     } finally {
       window.close();
     }

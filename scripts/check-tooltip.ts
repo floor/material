@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 /** Browser coverage for the tooltip. Run after build. */
+import { RetryableRunnerError, screenshotError, screenshotFailureExit } from "./ci-retry";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -41,11 +42,11 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) 
   <script type="module">import { createTooltip } from '/tooltip.js';
   window.mountTooltip = (config) => {
     window.tooltip?.destroy();
-    window.tooltip = createTooltip({ target: document.querySelector('#target'), visible: true, ...config });
+    window.tooltip = createTooltip({ target: document.querySelector('#target'), visible: true, caret: true, ...config });
   };
   window.mountPanelTooltip = (config) => {
     window.tooltip?.destroy();
-    window.tooltip = createTooltip({ target: document.querySelector('#panel-target'), visible: true, ...config });
+    window.tooltip = createTooltip({ target: document.querySelector('#panel-target'), visible: true, caret: true, ...config });
   };window.ready=true;</script></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 
@@ -136,12 +137,17 @@ try {
         const r = Math.max(target.right, tip.right), b = Math.max(target.bottom, tip.bottom);
         return { x: x - 48, y: y - 48, width: r - x + 96, height: b - y + 96 };
       });
-      await page.screenshot({ path: `${artifacts}/${name}.png`, clip });
+      try {
+        await page.screenshot({ path: `${artifacts}/${name}.png`, clip });
+      } catch (error) {
+        if (failures.length || errors.length) throw new AggregateError([error, ...failures, ...errors], "Tooltip failures before screenshot");
+        throw screenshotError(error);
+      }
     }
   }
 
   // --------------------------------------------------------------- placements
-  // A tooltip sits DEFAULT_OFFSET (8px) from its target on the named side,
+  // A tooltip with a caret sits 8px from its target on the named side,
   // aligned along the shared edge as start/end says, and its arrow fills the
   // gap: the arrow's tip meets the target's edge and its body stays over the
   // target's span. m3.material.io's tooltip specs are silent on placements,
@@ -149,7 +155,7 @@ try {
   // the twelve TOOLTIP_POSITIONS values, and it must hold in a right-to-left
   // page exactly as in a left-to-right one: every placement path in api.ts
   // is physical.
-  const OFFSET = 8; // DEFAULT_OFFSET, src/components/tooltip/types.ts
+  const OFFSET = 8; // DEFAULT_ARROW_SIZE, src/components/tooltip/types.ts
   for (const dir of ["ltr", "rtl"] as const) {
     await page.goto(`http://127.0.0.1:${server.port}/?dir=${dir}`);
     await page.waitForFunction(() => window.ready);
@@ -519,4 +525,8 @@ try {
     touch,
     { quickTap: false, duringHold: true, afterRelease: true, afterExpiry: false, beforeOutside: true, afterOutside: false, explicitAfterOutside: true, afterEscape: false, hoverAfterTimeout: true },
   );
+} catch (error) {
+  if (!(error instanceof RetryableRunnerError) || process.env.CI_SCREENSHOT_RETRY !== "1") throw error;
+  console.error(error);
+  process.exitCode = screenshotFailureExit;
 } finally { await browser.close(); server.stop(true); }

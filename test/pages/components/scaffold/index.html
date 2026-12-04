@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>scaffold</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/styles/scaffold.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+/* The frame stands for the window: the scaffold answers to its width, not the page's.
+   Its width is the scaffold's own (the border is outside it), and the stage scrolls
+   sideways, so a frame wider than the page column is still that wide. */
+.stage { overflow-x: auto; }
+.frame { box-sizing: content-box; height: 420px; overflow: hidden; resize: horizontal; border: 1px dashed var(--mtrl-sys-color-outline, #999); }
+.frame > m-scaffold { height: 100%; }
+.navigation-frame { container-type: inline-size; position: relative; }
+.navigation-frame > m-scaffold { --mtrl-scaffold-frame-container-type: normal; }
+.navigation-frame > .rail-placeholder { display: none; }
+@container (width >= 600px) {
+  .navigation-frame > m-scaffold {
+    inline-size: calc(100% - 80px);
+    margin-inline-start: 80px;
+    --mtrl-scaffold-frame-leading-padding: 0px;
+    --mtrl-scaffold-frame-leading-display: none;
+  }
+  .navigation-frame > .rail-placeholder {
+    display: grid; position: absolute; inset-block: 0; inset-inline-start: 0;
+    inline-size: 80px; place-items: center; background: var(--mtrl-sys-color-surface-container);
+  }
+}
+.widths { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.message { padding: 16px; }
+.message > [hidden] { display: none; }
+.message h4 { margin: 0 0 8px; }
+.inner-frame { height: 260px; border: 1px dashed var(--mtrl-sys-color-outline-variant, #ccc); }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createList } from "../../../../dist/components/list/index.js";
+import { createButton } from "../../../../dist/components/button/index.js";
+import { createNavigationBar } from "../../../../dist/components/navigation-bar/index.js";
+import "../../../../dist/elements/css/scaffold.js";
+import { createScaffold } from "../../../../dist/components/scaffold/index.js";
+import { defineScaffold } from "../../../../dist/components/scaffold/element.js";
+import { renderScaffold } from "../../../../dist/components/scaffold/server.js";
+import { mount as mountSolid } from "./solid-example.js";
+
+defineScaffold();
+const main = await initPage({ name: "scaffold" });
+
+const MAIL = [
+  ["budget", "Budget review", "Maya: the figures for the third quarter are in the sheet."],
+  ["launch", "Launch checklist", "Noor: two items left before Thursday."],
+  ["lunch", "Lunch on Friday", "Ilya: the place by the canal, at one."],
+  ["travel", "Travel to Lyon", "Sam: trains are booked, seats 41 and 42."],
+];
+const button = (text, press) => {
+  const made = createButton({ size: "s", text });
+  made.element.addEventListener("click", press);
+  return made.element;
+};
+const stage = (frame) => {
+  const holder = document.createElement("div");
+  holder.className = "stage";
+  holder.append(frame);
+  return holder;
+};
+const round = (node) => (node && node.getClientRects().length ? `${Math.round(node.getBoundingClientRect().width)} px` : "not shown");
+
+// One mail scaffold in a frame, with buttons that set the frame's width.
+const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 900, 1300], messages = MAIL } = {}) => {
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  frame.style.width = `${width}px`;
+  const scaffold = document.createElement("m-scaffold");
+  scaffold.setAttribute("layout", layout);
+
+  const bar = document.createElement("m-app-bar");
+  bar.slot = "top";
+  bar.setAttribute("headline", "Inbox");
+
+  const [first, second] = layout === "supporting-pane" ? ["main", "supporting"] : ["list", "detail"];
+  const list = createList({ ariaLabel: "Messages", items: messages.map(([id, headline, supporting]) => ({ id, headline, supportingText: supporting })) });
+  list.element.slot = first;
+  const article = document.createElement("article");
+  article.slot = second;
+  article.className = "message";
+  let back;
+  const updateBack = () => { back.hidden = scaffold.visible.length > 1; };
+  scaffold.addEventListener("panechange", updateBack);
+  const open = ([, headline, text]) => {
+    article.replaceChildren();
+    const title = document.createElement("h4");
+    title.textContent = headline;
+    const copy = document.createElement("p");
+    copy.textContent = text;
+    back = button("Back to the list", () => scaffold.dismiss());
+    article.append(title, copy, back);
+    updateBack();
+  };
+  open(messages[0]);
+  list.element.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-id]");
+    const found = row && messages.find(([id]) => id === row.dataset.id);
+    if (!found) return;
+    open(found);
+    scaffold.show(second);
+  });
+
+  scaffold.append(bar, list.element, article);
+  frame.append(scaffold);
+  const row = document.createElement("div");
+  row.className = "widths";
+  row.append(...widths.map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
+  body.append(row, stage(frame));
+  requestAnimationFrame(updateBack);
+  return { scaffold, frame, row, panes: { [first]: list.element, [second]: article } };
+};
+
+let wide;
+scenario(section(main, "Variants & sizes"), {
+  title: "List and detail, by the frame's width",
+  lookFor: "Press each width, or drag the corner of the dashed frame. The frame stands for the window.",
+  expected: "Under 840 px one pane, with 16 px margins under 600 px and 24 px from 600 px. From 840 px the list is 360 px and the detail takes the rest, 24 px apart; from 1200 px the list is 412 px. The app bar is above the panes at every width, never over them.",
+  measure: () => {
+    const { scaffold, panes } = wide;
+    const top = scaffold.shadowRoot?.querySelector(".mtrl-scaffold__top");
+    return `Frame ${Math.round(scaffold.getBoundingClientRect().width)} px · ${scaffold.size} · shown: ${scaffold.visible.join(" + ") || "none"} · list ${round(panes.list)} · detail ${round(panes.detail)} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
+  },
+  mount: (body) => { wide = mail(body); },
+});
+
+let navigationFrame;
+scenario(section(main, "Variants & sizes"), {
+  title: "A navigation frame drives a narrower scaffold",
+  lookFor: "Switch between 599 and 600 px. The rail placeholder appears at 600 px.",
+  expected: "At 600 px the scaffold is 520 px wide and reports Medium, with 0 px leading and 24 px trailing padding.",
+  measure: () => {
+    const { frame, scaffold } = navigationFrame;
+    const area = scaffold.shadowRoot.querySelector(".mtrl-scaffold__area");
+    const inset = getComputedStyle(area);
+    return `Frame ${frame.clientWidth} px · scaffold ${scaffold.clientWidth} px · ${scaffold.size} · leading ${inset.paddingInlineStart} · trailing ${inset.paddingInlineEnd}`;
+  },
+  mount: (body) => {
+    navigationFrame = mail(body, { width: 599, widths: [599, 600, 840] });
+    navigationFrame.frame.classList.add("navigation-frame");
+    const rail = document.createElement("div");
+    rail.className = "rail-placeholder";
+    rail.textContent = "Rail";
+    navigationFrame.frame.append(rail);
+  },
+});
+
+let served;
+scenario(section(main, "Server rendering"), {
+  title: "The served scaffold: the server entry's own markup",
+  lookFor: "Press each width. This frame is renderScaffold's string, as a server writes it, not the factory's tree.",
+  expected: "The same layout as the first scenario at every width, with the entry's stylesheet inline in the declarative root, no delegated focus, and the app bar's page rule as the host's first light child.",
+  measure: () => {
+    const { frame, holder } = served;
+    const host = holder.firstElementChild;
+    const top = host?.shadowRoot?.querySelector(".mtrl-scaffold__top");
+    return `Frame ${Math.round(frame.getBoundingClientRect().width)} px · ${host?.getAttribute("size") ?? "no element"} · bar row ${top ? Math.round(top.getBoundingClientRect().height) : 0} px`;
+  },
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "900px";
+    const holder = document.createElement("div");
+    holder.style.height = "100%";
+    const rows = MAIL.map(([, headline, text]) => `<div class="message"><h4>${headline}</h4><p>${text}</p></div>`).join("");
+    const markup = renderScaffold({ layout: "list-detail" },
+      `<m-app-bar slot="top" headline="Inbox"></m-app-bar>` +
+      `<div slot="list" style="overflow:auto">${rows}</div>` +
+      `<article slot="detail" class="message"><h4>${MAIL[0][1]}</h4><p>${MAIL[0][2]}</p></article>`);
+    if (typeof holder.setHTMLUnsafe === "function") holder.setHTMLUnsafe(markup);
+    else holder.innerHTML = markup;
+    frame.append(holder);
+    const row = document.createElement("div");
+    row.className = "widths";
+    row.append(...[360, 700, 900, 1300].map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
+    body.append(row, stage(frame));
+    served = { frame, holder };
+  },
+});
+
+let supporting;
+scenario(section(main, "Variants & sizes"), {
+  title: "Supporting pane, and its side",
+  lookFor: "At 900 px press Move, then Tab through the frame. Narrow it to 700 px.",
+  expected: "The supporting pane is 360 px at the side the button names, and the Tab order follows the screen. Under 840 px only the main pane shows.",
+  measure: () => `${supporting.scaffold.size} · supporting at the ${supporting.scaffold.supportingPosition} side · shown: ${supporting.scaffold.visible.join(" + ") || "none"}`,
+  mount: (body) => {
+    supporting = mail(body, { layout: "supporting-pane", widths: [700, 900, 1300] });
+    supporting.row.append(button("Move the supporting pane", () => {
+      supporting.scaffold.supportingPosition = supporting.scaffold.supportingPosition === "leading" ? "trailing" : "leading";
+    }));
+  },
+});
+
+let card;
+const readPane = (host, pane) => host.shadowRoot.querySelector(`.mtrl-scaffold__pane--${pane}`);
+const range = (label, min, max, value, apply) => {
+  const field = document.createElement("label");
+  field.textContent = label + " ";
+  const input = document.createElement("input");
+  Object.assign(input, { type: "range", min, max, value });
+  const output = document.createElement("output");
+  output.value = `${value} px`;
+  input.addEventListener("input", () => {
+    output.value = `${input.value} px`;
+    apply(input.valueAsNumber);
+  });
+  field.append(input, output);
+  return field;
+};
+
+scenario(section(main, "Variants & sizes"), {
+  title: "Supporting panes in a 560 px card",
+  lookFor: "Drag the two sliders, then press Toggle RTL or Toggle 0.6× zoom. Use the list to open a pane when only one fits.",
+  expected: "At 560 px with zero margins, 320 px main, 24 px gap and 216 px supporting. A wider fixed pane or a threshold over 560 px leaves one pane. The size stays compact.",
+  measure: () => {
+    const { scaffold, frame } = card;
+    const width = pane => scaffold.visible.includes(pane) ? `${readPane(scaffold, pane).clientWidth} px` : "hidden";
+    return `${frame.clientWidth} px · ${scaffold.size} · main ${width("main")} · supporting ${width("supporting")} · ${scaffold.dir || "ltr"} · ${frame.style.zoom || 1}×`;
+  },
+  mount: (body) => {
+    card = mail(body, { layout: "supporting-pane", width: 560, widths: [559, 560, 600] });
+    const { scaffold, frame, row } = card;
+    scaffold.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+    scaffold.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+    scaffold.twoPaneMinWidth = 560;
+    scaffold.fixedPaneWidth = 216;
+    row.append(
+      range("Two-pane threshold", 480, 640, 560, width => scaffold.twoPaneMinWidth = width),
+      range("Fixed pane width", 140, 300, 216, width => scaffold.fixedPaneWidth = width),
+      button("Toggle RTL", () => scaffold.dir = scaffold.dir === "rtl" ? "ltr" : "rtl"),
+      button("Toggle 0.6× zoom", () => frame.style.zoom = frame.style.zoom === "0.6" ? "1" : "0.6"),
+    );
+  },
+});
+
+let smallApp;
+scenario(section(main, "Variants & sizes"), {
+  title: "Small app with top and bottom bars",
+  lookFor: "Scroll the message list in the 360 × 420 px box. Compare the 240 px width and toggle 0.6× zoom.",
+  expected: "One edge-to-edge scrollable pane between the bars, with no horizontal overflow.",
+  measure: () => {
+    const { scaffold, frame } = smallApp;
+    const pane = readPane(scaffold, "list");
+    return `${frame.clientWidth} × ${frame.clientHeight} px · ${scaffold.visible.join(" + ")} · scroll ${pane.scrollTop} px · inline overflow ${pane.scrollWidth - pane.clientWidth} px`;
+  },
+  mount: (body) => {
+    const messages = Array.from({ length: 16 }, (_, index) => [`message-${index}`, `Message ${index + 1}`, MAIL[index % MAIL.length][2]]);
+    smallApp = mail(body, { width: 360, widths: [240, 360], messages });
+    const { scaffold, frame, row } = smallApp;
+    scaffold.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+    scaffold.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
+    const navigation = createNavigationBar({ items: [{ id: "inbox", label: "Inbox", icon, active: true }, { id: "saved", label: "Saved", icon }] });
+    navigation.element.slot = "bottom";
+    scaffold.append(navigation.element);
+    row.append(button("Toggle 0.6× zoom", () => frame.style.zoom = frame.style.zoom === "0.6" ? "1" : "0.6"));
+  },
+});
+
+let single;
+scenario(section(main, "Variants & sizes"), {
+  title: "Single pane with an optional name",
+  lookFor: "Toggle the pane label and read the role and name.",
+  expected: "The same main pane stays visible. It starts without a role or name. An app label gives it a named group.",
+  measure: () => {
+    const pane = readPane(single, "main");
+    return `Shown ${single.visible.join(" + ")} · role ${pane.getAttribute("role") ?? "none"} · name ${pane.getAttribute("aria-label") ?? "none"}`;
+  },
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "360px";
+    single = document.createElement("m-scaffold");
+    single.layout = "single-pane";
+    const content = document.createElement("div");
+    content.slot = "main";
+    content.className = "message";
+    content.textContent = "A plain pane for a small piece of UI.";
+    single.append(content);
+    frame.append(single);
+    body.append(button("Toggle pane label", () => {
+      if (single.hasAttribute("main-label")) single.removeAttribute("main-label");
+      else single.setAttribute("main-label", "Account settings");
+    }), stage(frame));
+  },
+});
+
+let said = [];
+let refuse = false;
+let phone;
+scenario(section(main, "Interaction"), {
+  title: "Open a message and come back, with one pane",
+  lookFor: "Press a message, then Back to the list. Do it again with Refuse turned on. Use the keyboard too: Tab to a message, Enter, and watch where focus is.",
+  expected: "The detail slides in from the trailing side and the list is not shown; Back returns to the list where it was scrolled. Each change is asked first (panerequest), then reported once (panechange). With Refuse on, the request is refused and nothing changes. When the pane that had focus is hidden, focus goes to the pane now shown.",
+  measure: () => `shown: ${phone.scaffold.visible.join(" + ") || "none"} · pane="${phone.scaffold.getAttribute("pane") ?? ""}" · last: ${said.slice(-3).join("  →  ") || "nothing yet"}`,
+  mount: (body) => {
+    phone = mail(body, { width: 412, widths: [412, 900] });
+    phone.scaffold.addEventListener("panerequest", (event) => {
+      said.push(`panerequest ${event.detail.from} to ${event.detail.pane}${refuse ? " (refused)" : ""}`);
+      if (refuse) event.preventDefault();
+    });
+    phone.scaffold.addEventListener("panechange", (event) => said.push(`panechange ${event.detail.pane} [${event.detail.visible.join(" + ")}]`));
+    phone.scaffold.addEventListener("sizechange", (event) => said.push(`sizechange ${event.detail.size}`));
+    const toggle = button("Refuse: off", () => {
+      refuse = !refuse;
+      toggle.querySelector(".mtrl-button__text, span")?.replaceChildren(`Refuse: ${refuse ? "on" : "off"}`);
+    });
+    phone.row.append(toggle);
+  },
+});
+
+let solid;
+let lastSolidEvent = "none";
+let defaultChanges = 0;
+scenario(section(main, "Interaction"), {
+  title: "Scaffold mounted through Solid",
+  lookFor: "Open Detail, then press Change the default. Tab to Back to List and press Enter.",
+  expected: "Changing the default leaves Detail shown with no new pane event. Back returns to List and reports one pane change.",
+  measure: () => solid ? `Shown: ${solid.scaffold.pane} · pane attribute: ${solid.scaffold.getAttribute("pane")} · default changes: ${defaultChanges} · last event: ${lastSolidEvent}` : "Mounting",
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "412px";
+    body.append(button("Change the default", () => {
+      defaultChanges++;
+      solid.changeDefault();
+    }), stage(frame));
+    solid = mountSolid(frame, event => { lastSolidEvent = `${event.type} ${event.detail.pane}`; });
+  },
+});
+
+let removing;
+const removalReports = [];
+scenario(section(main, "Interaction"), {
+  title: "Clear the pane during focus handoff",
+  lookFor: "Choose Write detail or Request detail. As focus reaches Detail, its focus listener clears the pane attribute.",
+  expected: "Focus returns to List and the pane attribute stays absent. A request reports its Detail snapshot once. A direct write is silent.",
+  measure: () => {
+    const { scaffold } = removing;
+    const focus = scaffold.shadowRoot.activeElement?.getAttribute("aria-label") ?? "outside";
+    return `Pane ${scaffold.pane} · attribute ${scaffold.getAttribute("pane") ?? "absent"} · focus ${focus} · ${removalReports.join(" → ") || "no pane report"}`;
+  },
+  mount: (body) => {
+    removing = mail(body, { width: 412, widths: [] });
+    const { scaffold, row } = removing;
+    const list = scaffold.shadowRoot.querySelector(".mtrl-scaffold__pane--list");
+    const detail = scaffold.shadowRoot.querySelector(".mtrl-scaffold__pane--detail");
+    scaffold.addEventListener("panechange", (event) => removalReports.push(`panechange ${event.detail.pane}`));
+    const replay = (request) => {
+      removalReports.length = 0;
+      scaffold.removeAttribute("pane");
+      list.focus();
+      detail.addEventListener("focus", () => scaffold.removeAttribute("pane"), { once: true });
+      if (request) scaffold.show("detail");
+      else scaffold.setAttribute("pane", "detail");
+    };
+    row.append(button("Write detail", () => replay(false)), button("Request detail", () => replay(true)));
+  },
+});
+
+let nested;
+scenario(section(main, "Edge cases"), {
+  title: "A scaffold in a pane of another",
+  lookFor: "The inner scaffold is in the detail pane of the outer one, which has its detail selected.",
+  expected: "The inner one answers to its own width (compact, one pane, its list) whatever the outer one shows.",
+  measure: () => `outer: ${nested.outer.size}, ${nested.outer.visible.join(" + ")} · inner: ${nested.inner.size}, ${nested.inner.visible.join(" + ")}`,
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "900px";
+    const outer = document.createElement("m-scaffold");
+    outer.setAttribute("pane", "detail");
+    const list = document.createElement("div");
+    list.slot = "list";
+    list.className = "message";
+    list.textContent = "The outer list";
+    const holder = document.createElement("div");
+    holder.slot = "detail";
+    holder.className = "inner-frame";
+    holder.style.width = "400px";
+    const inner = document.createElement("m-scaffold");
+    for (const name of ["list", "detail"]) {
+      const pane = document.createElement("div");
+      pane.slot = name;
+      pane.className = "message";
+      pane.textContent = `The inner ${name}`;
+      inner.append(pane);
+    }
+    holder.append(inner);
+    outer.append(list, holder);
+    frame.append(outer);
+    body.append(stage(frame));
+    nested = { outer, inner };
+  },
+});
+
+let sizedNested;
+scenario(section(main, "Edge cases"), {
+  title: "Independent nested pane widths",
+  lookFor: "Toggle the inner widths. The outer scaffold uses 700 px and 216 px. The inner frame is 400 px wide.",
+  expected: "The inner scaffold shows one pane by default. Its own 400 px threshold and 56 px fixed pane let it show two. The outer layout stays the same.",
+  measure: () => `Outer: ${sizedNested.outer.visible.join(" + ")} · inner: ${sizedNested.inner.visible.join(" + ")}`,
+  mount: (body) => {
+    const { scaffold: outer, row, panes } = mail(body, { layout: "supporting-pane", width: 700, widths: [] });
+    outer.twoPaneMinWidth = 700;
+    outer.fixedPaneWidth = 216;
+    outer.style.setProperty("--mtrl-scaffold-margin-leading", "0px");
+    outer.style.setProperty("--mtrl-scaffold-margin-trailing", "0px");
+    const holder = document.createElement("div");
+    holder.className = "inner-frame";
+    holder.style.width = "400px";
+    const inner = document.createElement("m-scaffold");
+    inner.layout = "supporting-pane";
+    for (const [slot, value] of [["main", "Inner main"], ["supporting", "Info"]]) {
+      const content = document.createElement("div");
+      content.slot = slot;
+      content.textContent = value;
+      inner.append(content);
+    }
+    holder.append(inner);
+    panes.main.replaceChildren(holder);
+    row.append(button("Toggle inner widths", () => {
+      const active = inner.twoPaneMinWidth !== undefined;
+      inner.twoPaneMinWidth = active ? undefined : 400;
+      inner.fixedPaneWidth = active ? undefined : 56;
+    }));
+    sizedNested = { outer, inner };
+  },
+});
+
+let immediatePanes = [];
+scenario(section(main, "Edge cases"), {
+  title: "Read a factory scaffold immediately after attaching it",
+  lookFor: "Press Attach new scaffold. The readout lists the panes returned in the same task as the attach.",
+  expected: "The 560 px frame shows main and supporting in the first read.",
+  measure: () => `Immediately after attach: ${immediatePanes.join(" + ")}`,
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.cssText = "width:560px;--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px";
+    let scaffold;
+    const attach = () => {
+      scaffold?.destroy();
+      const text = (label) => Object.assign(document.createElement("div"), { textContent: label });
+      scaffold = createScaffold({
+        layout: "supporting-pane", twoPaneMinWidth: 560, fixedPaneWidth: 216,
+        panes: { main: text("Main pane"), supporting: text("Supporting pane") },
+      });
+      frame.append(scaffold.element);
+      immediatePanes = scaffold.getVisible();
+    };
+    body.append(button("Attach new scaffold", attach), stage(frame));
+    attach();
+  },
+});
+
+let feed;
+scenario(section(main, "Edge cases"), {
+  title: "Feed: one pane at every width",
+  lookFor: "Press each width.",
+  expected: "One pane across the frame inside the margins, at every width; the size word follows the width.",
+  measure: () => `${feed.scaffold.size} · shown: ${feed.scaffold.visible.join(" + ") || "none"} · feed ${round(feed.pane)}`,
+  mount: (body) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = "900px";
+    const scaffold = document.createElement("m-scaffold");
+    scaffold.setAttribute("layout", "feed");
+    const pane = document.createElement("div");
+    pane.slot = "feed";
+    pane.className = "message";
+    pane.textContent = "The feed";
+    scaffold.append(pane);
+    frame.append(scaffold);
+    const row = document.createElement("div");
+    row.className = "widths";
+    row.append(...[360, 700, 900, 1300].map((value) => button(`${value} px`, () => { frame.style.width = `${value}px`; })));
+    body.append(row, stage(frame));
+    feed = { scaffold, pane };
+  },
+});
+</script>
+</body>
+</html>

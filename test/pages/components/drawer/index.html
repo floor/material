@@ -336,6 +336,31 @@ const fractions = () => {
   return parts.join(" · ");
 };
 
+const headerBox = document.createElement("div");
+let headerClicks = 0;
+scenario(interaction, {
+  title: "Toggle a section from its header",
+  lookFor: "Click or tap Labels or its chevron. Tab to the chevron and use Enter or Space. Drag to select the label text.",
+  expected: "Each primary click opens or closes once and focus lands on the chevron after a label click. Selecting text leaves the section as it was.",
+  measure: () => {
+    const root = headerBox.querySelector("m-drawer")?.shadowRoot ?? headerBox;
+    const chevron = root.querySelector('.mtrl-drawer__item-toggle[data-id="labels"]');
+    if (!chevron) return "Loading the drawer.";
+    const active = root instanceof ShadowRoot ? root.activeElement : document.activeElement;
+    const expanded = chevron.getAttribute("aria-expanded") === "true";
+    return `Labels ${expanded ? "expanded" : "collapsed"} · focus ${active === chevron ? "chevron" : "elsewhere"} · clicks ${headerClicks}`;
+  },
+  mount: (body) => {
+    body.append(headerBox);
+    const paint = () => { headerClicks = 0; mountIn(headerBox); };
+    headerBox.addEventListener("click", (event) => {
+      if (event.composedPath().some(node => node instanceof HTMLElement && node.dataset.id === "labels")) headerClicks++;
+    });
+    painters.add(paint);
+    paint();
+  },
+});
+
 scenario(interaction, {
   title: "Section open/close next to the menu",
   lookFor: "the rows scale from their top edge with a fade, the same motion as the menu",

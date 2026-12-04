@@ -1,0 +1,268 @@
+{
+  "component": {
+    "id": "snackbar",
+    "name": "Snackbar",
+    "properties": [
+      {
+        "id": "snackbar/close-icon-inset-end/one-line-action-close/rest",
+        "property": "Close glyph end inset",
+        "aspect": "spacing",
+        "variant": "one-line-action-close",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "12dp",
+          "file": "Snackbar.kt",
+          "symbol": "IconButton",
+          "line": 260,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The 24 dp close icon is centered in a 48 dp Compose allocation.",
+        "issue": null
+      },
+      {
+        "id": "snackbar/close-icon-inset-start/one-line-action-close/rest",
+        "property": "Close glyph start inset",
+        "aspect": "spacing",
+        "variant": "one-line-action-close",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Measurements",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "12dp",
+          "file": "Snackbar.kt",
+          "symbol": "IconButton",
+          "line": 260,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Snackbar.kt#L260"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The 24 dp close icon is centered in a 48 dp Compose allocation.",
+        "issue": null
+      },
+      {
+        "id": "snackbar/container-colour",
+        "property": "Container tone",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "compose": {
+          "value": "InverseSurface",
+          "file": "SnackbarTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L39",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "material": {
+          "value": "InverseSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/corner",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar container shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "4dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraSmall",
+          "file": "SnackbarTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L45",
+          "resolved": {
+            "radius": "4.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/height/single-line",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "single line",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar container with single line height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "SnackbarTokens.kt",
+          "symbol": "SingleLineContainerHeight",
+          "line": 69,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L69"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/height/two-lines",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "two lines",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "68dp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar container with two lines height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "68.0dp",
+          "file": "SnackbarTokens.kt",
+          "symbol": "TwoLinesContainerHeight",
+          "line": 72,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L72"
+        },
+        "material": {
+          "value": "68px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/label-tracking",
+        "property": "Message letter spacing",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "BodyMedium",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar supporting text tracking",
+          "read": "2026-11-26",
+          "resolved": {
+            "size": "14pt",
+            "weight": "400",
+            "lineHeight": "20pt",
+            "tracking": "0.25pt"
+          }
+        },
+        "compose": {
+          "value": "BodyMedium",
+          "file": "TypeScaleTokens.kt",
+          "symbol": "BodyMediumTracking",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L48",
+          "resolved": {
+            "size": "14sp",
+            "weight": "400",
+            "lineHeight": "20.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "7b28b925984de8c93399a71947c062dadda99f0b9e6f9092335d0488906db8ec",
+    "measurementHash": "cb713c0cfdcdc53b440300555799614707fc342d0937a5f52325acbf01fa1b35"
+  }
+}

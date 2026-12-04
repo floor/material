@@ -18,6 +18,7 @@ const styles = {
   ripple: compile("utilities/ripple"),
   progress: compile("components/progress"),
   button: compile("components/button"),
+  "icon-button": compile("components/icon-button"),
   timepicker: compile("components/timepicker"),
 };
 registerStyles(styles);
@@ -79,7 +80,7 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
   if (options.csp) await page.goto(cspSite.url.href);
   else {
     await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
-    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + styles.timepicker : base });
+    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + Object.values(styles).join("") : base });
   }
   assert.equal(await page.locator("m-timepicker").count(), surface === "factory" ? 0 : 1);
   if (surface !== "factory") {
@@ -89,8 +90,7 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
   await page.evaluate(({ surface, spring, value, format }) => {
     const app = window as unknown as FixtureWindow;
     if (surface === "factory") {
-      const config = { value, format, dialSpring: spring === "default" ? "default-spatial" as const : undefined };
-      const picker = app.createTimePicker(config);
+      const picker = app.createTimePicker({ value, format, dialSpring: spring === "default" ? "default-spatial" : undefined });
       document.body.append(picker.element);
       picker.open();
     } else {
@@ -99,6 +99,16 @@ async function setUp(page: Page, surface: Surface, spring: Spring, options: { in
     }
   }, { surface, spring, value, format });
   await frame(page);
+  const actions = page.locator([
+    ".mtrl-time-picker__toggle-type.mtrl-icon-button",
+    ".mtrl-time-picker__cancel.mtrl-button--text",
+    ".mtrl-time-picker__confirm.mtrl-button--text",
+  ].join(","));
+  assert.equal(await actions.count(), 3, `${surface}: Material action markup`);
+  assert.equal(await actions.locator(".mtrl-ripple").count(), 3, `${surface}: action ripples`);
+  assert.deepEqual(await actions.evaluateAll(buttons => buttons.map(button =>
+    getComputedStyle(button, "::after").height)), ["48px", "48px", "48px"], `${surface}: action targets`);
+
 }
 
 interface DialReading {
@@ -116,31 +126,50 @@ async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12"
   assert(box);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const probe = await face.evaluateHandle((element, property) => {
-    const reading: { sample?: DialReading } = {};
+    const reading: { sample?: DialReading; pending?: Promise<DialReading> } = {};
     const css = () => parseFloat(getComputedStyle(element).getPropertyValue(property));
     const start = css();
 
-    // The dial has already installed its handler. Flush the new transition and
-    // pause it in the same event dispatch, before a frame or pointer release.
+    // The dial has already installed its handler. The transition starts on the
+    // next style recalc, which a loaded engine can run after this dispatch, so
+    // poll for it (bounded) before pausing and sampling rather than sampling a
+    // transition that has not started.
     element.addEventListener("pointerdown", () => {
       const immediate = css();
-      const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
-      const motion = element.getAnimations().find(animation =>
-        animation instanceof CSSTransition && animation.transitionProperty === property);
-      const duration = motion?.effect?.getTiming().duration;
-      motion?.pause();
-      const times = [0, 50, 100, 150, 200, 250, 300, 375];
-      const values = times.map(time => {
-        if (motion) motion.currentTime = time;
-        return css();
-      });
-      reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+      let settle!: (value: DialReading) => void;
+      reading.pending = new Promise<DialReading>(resolve => { settle = resolve; });
+      const begin = performance.now();
+      const take = () => {
+        // The press must have taken effect: the dial sets the target in or
+        // after this dispatch, and a loaded engine can delay it, so sample
+        // only once the target has moved and its transition exists.
+        const current = parseFloat((element as HTMLElement).style.getPropertyValue(property));
+        const motion = element.getAnimations().find(animation =>
+          animation instanceof CSSTransition && animation.transitionProperty === property);
+        if ((current === start || !motion) && performance.now() - begin < 500) {
+          requestAnimationFrame(take);
+          return;
+        }
+        // The dial applies the new target in or after this dispatch, so read it
+        // with the transition, not at the pointerdown.
+        const target = current;
+        const duration = motion?.effect?.getTiming().duration;
+        motion?.pause();
+        const times = [0, 50, 100, 150, 200, 250, 300, 375];
+        const values = times.map(time => {
+          if (motion) motion.currentTime = time;
+          return css();
+        });
+        reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+        settle(reading.sample);
+      };
+      take();
     }, { once: true });
     return reading;
   }, property);
   try {
     await page.mouse.down();
-    const result = await probe.evaluate(reading => reading.sample);
+    const result = await probe.evaluate(reading => reading.pending ?? reading.sample);
     assert(result, "Pointer did not reach the dial");
     return result;
   } finally {

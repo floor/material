@@ -22,8 +22,9 @@ describe("public configure-once Sass", () => {
   });
 
   // The configured gateway is neutral for every public entry. The nightly
-  // and release verifier owns the combined hash for main.
-  // components/_search.scss changes that hash by leaving the open results panel flex.
+  // and release verifier owns the combined hash for main, refreshed for
+  // the date picker and text field pressed layers.
+  // The selected chip shape, chip outline and top app bar action gap move that combined hash.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

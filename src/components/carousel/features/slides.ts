@@ -3,7 +3,7 @@
 // Builds and maintains the carousel items. Each item is a focusable group.
 // The author's label (the slide title, or alt text when there is no title)
 // is the accessible name. "n of total" is only for a slide with neither.
-// Sizes and positions are set by the scroll feature.
+// Sizes and positions are set by the engine.
 
 import { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
 import { safeUrl } from "../../../core/utils/url";
@@ -14,13 +14,13 @@ export interface SlidesComponent {
   getClass: (name: string) => string;
   /** Scroll container holding the track */
   scroller: HTMLElement;
-  /** Positioned parent of the items' viewport layer; holds the snap points */
+  /** Positioned parent of the items' viewport layer */
   track: HTMLElement;
   /** Viewport-sized layer the items live in, pinned by the stylesheet */
   layer: HTMLElement;
   slides: SlidesAPI;
   slideElements: HTMLElement[];
-  /** Registers the callback run when items are added or removed (the scroll feature rebuilds) */
+  /** Registers the callback run when items are added or removed */
   onSlidesChanged: (handler: () => void) => void;
   [key: string]: unknown;
 }
@@ -32,12 +32,8 @@ export const withSlides = (config: CarouselConfig) => <C extends { element: HTML
   scroller.className = `${prefix}__scroller`;
   const track = document.createElement("div");
   track.className = `${prefix}__track`;
-  // The items sit in a layer the stylesheet pins to the scroller's viewport
-  // (position: sticky, sized by the scroll feature). An item's transform is
-  // then its placement only: the scroll offset never enters it, so a painted
-  // offset the main thread has not read cannot move the strip against its
-  // keylines. The track keeps the width that gives the scroller its range and
-  // carries the snap points.
+  // The items sit in a layer the size of the scroller, which the engine
+  // positions: an item's transform is its placement.
   const layer = document.createElement("div");
   layer.className = `${prefix}__layer`;
   track.appendChild(layer);
@@ -136,6 +132,20 @@ export const withSlides = (config: CarouselConfig) => <C extends { element: HTML
         layer.appendChild(el);
         slideElements.push(el);
       }
+      changed();
+      return slides;
+    },
+    addSlides(added, index) {
+      if (!added.length) return slides;
+      const at = index !== undefined && index >= 0 && index <= slideData.length ? index : slideData.length;
+      const elements = added.map((slide, offset) => createSlideElement(slide, at + offset));
+      const fragment = document.createDocumentFragment();
+      fragment.append(...elements);
+      layer.insertBefore(fragment, slideElements[at] ?? null);
+      slideData.splice(at, 0, ...added);
+      slideElements.splice(at, 0, ...elements);
+      // Once for all of them: one at a time, each insertion relabels and
+      // lays out the whole collection again.
       changed();
       return slides;
     },

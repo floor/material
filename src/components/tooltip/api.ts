@@ -1,9 +1,11 @@
 // src/components/tooltip/api.ts
+import { compat } from "../../compat/hooks";
 import {
   TooltipComponent,
   TooltipConfig,
   TOOLTIP_POSITIONS,
   TooltipPosition,
+  DEFAULT_ARROW_SIZE,
   DEFAULT_OFFSET,
 } from "./types";
 import { TOOLTIP_DEFAULTS } from "./constants";
@@ -78,10 +80,12 @@ export const withAPI =
       else el.removeAttribute("aria-describedby");
     };
 
-    // Create arrow element
-    const arrowElement = document.createElement("div");
-    arrowElement.className = `${component.getClass("tooltip")}__arrow`;
-    component.element.appendChild(arrowElement);
+    let arrowElement = config.caret === true ? document.createElement("div") : null;
+    if (arrowElement) {
+      arrowElement.className = `${component.getClass("tooltip")}__arrow`;
+      component.element.appendChild(arrowElement);
+    }
+    let offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
 
     // Add to body (but hidden initially). A top-layer tooltip waits for its
     // target, and as a closed popover it renders nothing until shown.
@@ -135,9 +139,6 @@ export const withAPI =
         height: rect.height / zoom,
       };
 
-      // Default offset
-      const offset = DEFAULT_OFFSET;
-
       let top = 0;
       let left = 0;
 
@@ -185,6 +186,7 @@ export const withAPI =
       const clampedY = top < 0 || top + tooltipHeight > windowHeight;
       left = Math.max(0, Math.min(windowWidth - tooltipWidth, left));
       top = Math.max(0, Math.min(windowHeight - tooltipHeight, top));
+      if (!arrowElement) return { top, left };
 
       // Re-anchor: the arrow's 16px span sits 8px inside either edge of the
       // surface, or centred. When the cross axis clamped, the first anchor
@@ -360,7 +362,7 @@ export const withAPI =
         }
 
         // Add new content before the arrow
-        if (arrowElement.parentNode === component.element) {
+        if (arrowElement?.parentNode === component.element) {
           component.element.insertBefore(contentNode, arrowElement);
         } else {
           component.element.appendChild(contentNode);
@@ -466,6 +468,10 @@ export const withAPI =
 
         const showTooltip = () => {
           if (!target || menuOpen()) return this;
+          if (compat) {
+            arrowElement = compat.caret(target, component.element, arrowElement, config);
+            offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
+          }
 
           if (exitTimer !== null) window.clearTimeout(exitTimer);
           exitTimer = null;
@@ -571,13 +577,13 @@ export const withAPI =
 
         // Update tooltip position. The coordinates are written unrounded: an
         // auto-sized surface has a fractional width, and rounding its position
-        // shifts the 8px offset by up to half a pixel -- and can push a
+        // shifts the offset by up to half a pixel -- and can push a
         // clamped surface half a pixel past the viewport edge it was clamped to.
         component.element.style.top = `${top}px`;
         component.element.style.left = `${left}px`;
 
         // Update arrow position
-        if (arrowPosition) {
+        if (arrowElement && arrowPosition) {
           // Remove existing arrow position classes
           arrowElement.className = `${component.getClass("tooltip")}__arrow`;
           // Add new position class

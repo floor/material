@@ -134,6 +134,16 @@ A form that contains material controls, submitted before the script arrives, car
 
 Load the element code as early as possible; for a form that must work without script, use native controls until then.
 
+## Scaffold
+
+The opt-in scaffold also fits small sections. Use `twoPaneMinWidth` and `fixedPaneWidth` to
+set the two-pane threshold and the fixed width in whole pixels. The flexible pane keeps
+320 CSS px when both panes show. For one unnamed pane, use the `single-pane` layout with
+the `main` slot or factory pane.
+
+The [scaffold guide](https://github.com/floor/material/blob/next/README.md#scaffold-in-a-small-frame)
+has the imports, element attributes and server behavior.
+
 ## Themes
 
 The baseline theme applies by default and follows the system light or dark preference. Eleven more are in the full stylesheet, each in light and dark, with three contrast levels:
@@ -153,14 +163,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.5 kB |
-| `createButton`, without code splitting (the progress indicator included) | 15.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 21.7 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 140.5 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.6 kB |
+| `createButton`, without code splitting (the progress indicator included) | 15.9 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.4 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 155.3 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.6 kB |
-| `material/styles`, the full stylesheet | 62.5 kB |
+| `material/styles`, the full stylesheet | 68.4 kB |
 <!-- /sizes -->
 
 `material` publishes ESM only, so bundlers drop what you do not import. Each component's page on [md3.io/components](https://md3.io/components/) gives its size.

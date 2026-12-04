@@ -93,12 +93,13 @@ try {
   // The prototype's own invariants. Whole-payload byte identity between the
   // base and the candidate belongs to the pin gates; here the prototype must
   // not ride along in either root graph and must exist in its opt-in graph.
-  // Its shared direction reader dispatches owner changes for canvas themes.
-  // Keep the legacy entry’s measured bundle size separate from the opt-in entry.
+  // The legacy entry includes shared direction and location tracking and touch handling.
+  // The shared config merge also carries the isolated-defaults path.
+  // Keep the measured legacy size pinned separately from the opt-in entry.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 13_129, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_174, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
@@ -106,7 +107,10 @@ try {
     await symlink(installed, join(dir, "node_modules/material"), "dir");
     await writeFile(join(dir, "package.json"), '{"type":"module","sideEffects":true}');
     await writeFile(join(dir, "entry.js"), source);
-    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
+    // Fix the probe's inline margins alongside its button dimensions so the
+    // old-base comparison measures toolbar parity independently of the bare
+    // button target spacing covered by bottom-app-bar-slots:check.
+    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}:is(#subject,#legacy) button{margin-inline:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
     const result = await build({ root: dir, base: `/${name}/`, configFile: false, envFile: false, logLevel: "error", build: {
       write: false, minify: true, cssMinify: true, modulePreload: { polyfill: false },
     } });
@@ -160,7 +164,7 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
         const css = getComputedStyle(root);
         return { id, box: rect(root, parent), role: root.getAttribute("role"), name: root.getAttribute("aria-label"),
           roles: scope.querySelectorAll('[role="toolbar"]').length, inert: root.hasAttribute("inert"),
-          style: Object.fromEntries(["height", "min-height", "padding-top", "padding-right", "padding-bottom", "padding-left", "background-color", "box-shadow", "border-radius", "transition-duration", "transform"].map(p => [p, css.getPropertyValue(p)])),
+          style: Object.fromEntries(["height", "min-height", "padding-top", "padding-bottom", "padding-inline-start", "padding-inline-end", "background-color", "box-shadow", "border-radius", "transition-duration", "transform"].map(p => [p, css.getPropertyValue(p)])),
           actions: [...root.querySelectorAll("button")].map(el => ({ text: el.textContent, box: rect(el, parent), tab: el.getAttribute("tabindex") })),
         };
       });
@@ -181,8 +185,25 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
       pages.push(page);
       check(errors.length===0,`${label}: browser errors ${errors.join(';')}`);
     }
-    const compare=async(state:string)=>{try{assert.deepEqual(await sample(pages[1]),await sample(pages[0]));states.push(`${name}: ${state}`);}catch(error){failures.push(`${name}: ${state}: ${String(error)}`);}};
-    await compare('empty FAB and visible native Tab order');
+    const compare = async (state: string, toolbarEndInset?: string) => {
+      try {
+        const expected = await sample(pages[0]);
+        const legacy = expected.find(row => row.id === "legacy")!;
+        // Only the candidate's plain legacy control uses the new end inset.
+        legacy.style["padding-inline-start"] = "4px";
+        legacy.style["padding-inline-end"] = "4px";
+        // The empty-FAB toolbar retains its 16 px end inset across base revisions.
+        if (toolbarEndInset !== undefined) {
+          const subject = expected.find(row => row.id === "subject")!;
+          subject.style["padding-inline-end"] = toolbarEndInset;
+        }
+        assert.deepEqual(await sample(pages[1]), expected);
+        states.push(`${name}: ${state}`);
+      } catch (error) {
+        failures.push(`${name}: ${state}: ${String(error)}`);
+      }
+    };
+    await compare('empty FAB and visible native Tab order', '16px');
     for(const page of pages)await page.keyboard.press('Tab');
     check(await pages[0].evaluate(()=>document.activeElement?.textContent)===await pages[1].evaluate(()=>document.activeElement?.textContent),`${name}: Tab order`);
     const mutate=async(source:string)=>{for(const page of pages)await page.evaluate(source);};

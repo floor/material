@@ -185,6 +185,18 @@ $component: "#{base.$prefix}-list";
   // trailing-icon.expressive.size). Specs read 2026-11-27.
   &--segmented > &__content > &__item > &__leading--icon,
   &--segmented > &__content > &__item > &__trailing--icon { width: 20px; height: 20px; }
+  // A segmented row has 10dp of its own top and bottom space whatever its lines
+  // (ListTokens ItemTopSpace and ItemBottomSpace). `rowSpacing: 'lines'` keeps
+  // the row's earlier space: 8dp, and 12dp on a three-line row.
+  &--segmented > &__content > &__item {
+    padding-block: f.density(10px, 0px, 2px);
+  }
+  &--segmented.#{$component}--row-spacing-lines > &__content > &__item {
+    padding-block: f.density(8px, 0px, 2px);
+  }
+  &--segmented.#{$component}--row-spacing-lines > &__content > &__item--three-line {
+    padding-block: f.density(12px, 0px, 2px);
+  }
   &--segmented > &__content {
     gap: var(--#{base.$prefix}-list-segmented-gap, 2px);
     // Unselected trailing icon is on-surface. Leading stays on-surface-variant.
@@ -194,7 +206,7 @@ $component: "#{base.$prefix}-list";
     }
     // Rest shape: extra-small where a row meets another row.
     > .#{$component}__item { border-radius: var(--#{base.$prefix}-list-item-shape, v.shape('extra-small')); }
-    > .#{$component}__item:not(.#{$component}__item--selected) { background: var(--#{base.$prefix}-list-item-container-color, t.color("surface-container")); }
+    > .#{$component}__item:not(.#{$component}__item--selected) { background: var(--#{base.$prefix}-list-item-container-color, t.color("surface")); }
     // Outer corners of a group (the first row, the last, and a row beside a
     // divider or subheader) are large. Specs, 2026-10-02: 4dp inner, 16dp outer.
     // Block-edge pairs, which mirror to themselves: the arms form carries the
@@ -228,6 +240,12 @@ $component: "#{base.$prefix}-list";
     > .#{$component}__item.#{$component}__item--selected {
       border-radius: var(--#{base.$prefix}-list-item-shape-active, v.shape('large'));
     }
+  }
+  // A segmented row is surface (ItemSegmentedContainerColor). An app that styled
+  // around the 3.16 tone keeps it with `tone: 'surface-container'` on the
+  // factory, or `tone="surface-container"` on <m-list>.
+  &--segmented.#{$component}--tone-surface-container > &__content > &__item:not(&__item--selected) {
+    background: var(--#{base.$prefix}-list-item-container-color, t.color("surface-container"));
   }
   &__item--selected {
     background: t.color("secondary-container");

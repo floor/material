@@ -188,7 +188,6 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           btn.element.dataset.probe = "button";
 
           const card = m.createCard({ clickable: true, headline: "Card", subhead: "Subtitle" });
-          m.createRipple().mount(card.element);
           card.element.style.cssText = "width:220px;height:72px";
           card.element.dataset.probe = "card";
 

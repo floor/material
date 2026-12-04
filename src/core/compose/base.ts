@@ -33,6 +33,7 @@ export interface Component {
  * 
  * @param config - Component configuration
  * @returns Basic component structure
+ * @deprecated use `createBase()` to start a component composition. Removal in 4.0.
  */
 export const createComponent = (config: object = {}): Component => ({
   element: null,

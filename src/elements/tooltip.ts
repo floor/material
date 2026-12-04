@@ -21,15 +21,16 @@
  * `ariaDescribedByElements`; one in a tree above it, which can reference
  * neither, gets the text as its `aria-description`.
  *
- * Parts: `tooltip`, `arrow`.
+ * The `caret` attribute enables the optional arrow.
+ * Parts: `tooltip`, `arrow` (with `caret`).
  *
  * @module elements
  */
 
-import { shadowHost } from "../core/dom/shadow-host";
-import createTooltip from "../components/tooltip";
+import createTooltip, { TOOLTIP_DEFAULTS } from "../components/tooltip";
 import type { TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { shadowHost } from "../core/dom/shadow-host";
 
 const textOf = (host: HTMLElement): string => host.getAttribute("text") ?? (host.textContent ?? "").trim();
 
@@ -141,6 +142,7 @@ const tooltipSpec = {
       update: (c, v) => void c.setPosition((v ?? "bottom") as TooltipPosition),
     },
     variant: { type: "string", config: "variant" },
+    caret: { type: "boolean-value", config: "caret", default: TOOLTIP_DEFAULTS.CARET },
     "show-delay": { type: "number", config: "showDelay" },
     "hide-delay": { type: "number", config: "hideDelay" },
     "no-show-on-hover": { type: "boolean", config: "noShowOnHover" },

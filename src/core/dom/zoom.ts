@@ -1,5 +1,9 @@
 // src/core/dom/zoom.ts
 //
+// The shadow host is read through the shared reader (shadow-host.ts): it
+// resolves the root's own interface across realms and never a page's
+// element named "host" through document named access.
+//
 // The CSS `zoom` in effect where an element is laid out
 // (https://drafts.csswg.org/css-viewport/#zoom-property). A rect reports
 // zoomed viewport pixels while `style.left/top/width` inside a zoomed subtree
@@ -9,10 +13,13 @@
 //
 // `currentCSSZoom` is the engine's own answer — exactly 1 when nothing is
 // zoomed, which a rect-over-`offsetWidth` ratio is not, since `offsetWidth`
-// rounds to whole pixels. Where the property is missing (before Chromium
-// 128, Firefox 126 and Safari 26.4), the fallback multiplies the
-// computed `zoom` of the element and each ancestor. Transforms scale the
-// painted result separately.
+// rounds to whole pixels. Where the property is missing — Chromium before
+// 128, Firefox before 126, Safari before 26.4 (the MDN compatibility table at
+// https://developer.mozilla.org/en-US/docs/Web/API/Element/currentCSSZoom,
+// https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/126,
+// https://webkit.org/blog/17210/release-notes-for-safari-technology-preview-224)
+// — the computed `zoom` of the element and each ancestor multiply. A transform
+// scales the painted result but is not a zoom, so it never counts.
 
 import { shadowHost } from "./shadow-host";
 

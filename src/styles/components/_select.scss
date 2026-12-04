@@ -7,6 +7,7 @@
 
 $component: "#{base.$prefix}-select";
 $field: "#{base.$prefix}-text-field";
+$menu: "#{base.$prefix}-menu";
 
 .#{$component} {
     // Base styles - building on text field base. No width of its own: unsized,
@@ -93,11 +94,24 @@ $field: "#{base.$prefix}-text-field";
     }
 }
 
+// The select uses the baseline menu's container tone and corners in every layer.
+.#{base.$prefix}-menu.#{$component}__menu--baseline-surface {
+    background-color: t.color("surface-container");
+    @include m.shape("extra-small");
+}
+
 // The top layer mounts beside the field. The option minimum follows the
 // select popup in either layer, including grouped options.
 .#{$component}__menu > .#{base.$prefix}-menu__list {
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
         min-height: 3rem;
+    }
+}
+
+// The vibrant popup's unselected option uses its container's content colour.
+.#{$component}__menu.#{$menu}--vibrant {
+    .#{$menu}__item:not(.#{$menu}__item--selected, .#{$menu}__item--disabled):active {
+        @include m.state-layer(t.color("on-tertiary-container"), "pressed");
     }
 }

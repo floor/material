@@ -255,13 +255,13 @@ try {
       const hour = p.dialogElement.querySelector<HTMLInputElement>('[data-type="hour"]')!;
       hour.value = String((Number(hour.value) + 1) % 24);
       hour.dispatchEvent(new Event("change", { bubbles: true }));
-      p.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      p.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       const untouched = document.createElement("m-timepicker") as TimeHost;
       document.getElementById("host")!.append(untouched);
       untouched.addEventListener("change", (e) => result.timeEmptyChange.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.addEventListener("confirm", (e) => result.timeEmptyConfirm.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.component.picker.open();
-      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       // The select's listbox is a chunk it loads on the first open
       // (components/menu/on-demand.ts): press the field, wait for the listbox
       // the press began, then press the option without a value.
@@ -6831,7 +6831,6 @@ try {
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
           const failures: string[] = [];
           const surface = await role("surface");
-          const container = await role("surface-container");
           const selectedColor = await role("secondary-container");
           const expectLook = (state: string, got: Look, want: Record<string, string>, selected?: string): void => {
             for (const row of got.rows) {
@@ -6840,7 +6839,9 @@ try {
               if (row.row !== radius) failures.push(`${where} ${state} ${row.headline} row ${row.row} != ${radius}`);
               if (row.action !== radius) failures.push(`${where} ${state} ${row.headline} action ${row.action} != ${radius}`);
               if (row.layer !== radius) failures.push(`${where} ${state} ${row.headline} layer ${row.layer} != ${radius}`);
-              const color = row.headline === selected ? selectedColor : segmented ? container : surface;
+              // Both tones' default is surface; the surface-container opt-in has
+              // its own block below.
+              const color = row.headline === selected ? selectedColor : surface;
               if (row.background !== color) failures.push(`${where} ${state} ${row.headline} background ${row.background} != ${color}`);
             }
             const gap = segmented ? 2 : 0;
@@ -6887,7 +6888,7 @@ try {
           }
           assert.deepEqual(failures, [], `${where}: the rows' and state layers' corners, the gap and the colours`);
           check(segmented
-            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface-container; a divider and a subheader end a group; the list paints nothing`
+            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface; a divider and a subheader end a group; the list paints nothing`
             : `list: ${where}, square rows, a selected row 16px on every corner, no gap, and the list paints nothing`);
         }
       }
@@ -6921,6 +6922,38 @@ try {
         const tinted = (await look("Trio")).rows.map((row) => row.background);
         assert.deepEqual(tinted, ["rgb(1, 2, 3)", await role("secondary-container"), "rgb(1, 2, 3)"], `${variant} ${kind}: a colour on a wrapper`);
         check(`list: ${variant} ${kind}, --mtrl-list-item-container-color set to transparent on a wrapper paints no row background; the selected row keeps secondary-container`);
+      }
+    }
+
+    // A segmented row is surface; `tone: 'surface-container'` keeps the 3.16 tone.
+    // A standard list's rows are surface either way.
+    for (const kind of ["element", "factory"] as const) {
+      const tones = kind === "element"
+        ? [
+            ["surface", '<m-list variant="segmented" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+            ["surface-container", '<m-list variant="segmented" tone="surface-container" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+          ] as const
+        : [
+            ["surface", null],
+            ["surface-container", "surface-container"],
+          ] as const;
+      for (const [tone, markupOrTone] of tones) {
+        await fresh(page, `<div id="park" style="height:120px"></div>${kind === "element" ? markupOrTone as string : `<div id="factory"></div>`}`);
+        if (kind === "factory") {
+          await page.evaluate((tone) => {
+            const w = window as unknown as Win & { mtrl: { createList: (c: object) => { element: HTMLElement } } };
+            document.getElementById("factory")?.append(w.mtrl.createList({
+              variant: "segmented", ...(tone ? { tone } : {}), ariaLabel: "Trio", trackSelection: true,
+              items: [{ id: "a", headline: "First" }, { id: "b", headline: "Middle" }, { id: "c", headline: "Last" }],
+            }).element);
+          }, markupOrTone);
+        }
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        await park();
+        const want = tone === "surface" ? await role("surface") : await role("surface-container");
+        const rows = (await look("Trio")).rows.map((row) => row.background);
+        assert.deepEqual(rows, [want, want, want], `${kind} ${tone}: the unselected rows`);
+        check(`list: segmented ${kind}, tone ${tone}, the unselected rows paint ${tone}`);
       }
     }
 
@@ -7216,14 +7249,18 @@ try {
       const items = [...(r.shadowRoot?.querySelectorAll('[role="group"]') ?? [])] as HTMLElement[];
       return {
         same: r.component === before,
+        index: r.index,
         titles: items.map((el) => el.querySelector('[class*="carousel__title"]')?.textContent),
         labels: items.map((el) => el.getAttribute("aria-label")),
       };
     });
     assert.deepEqual(updated, {
       same: true,
+      // Beta was current: Gamma takes its place, and stays current as Epsilon goes before it.
+      index: 2,
       titles: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
-      labels: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
+      // A slide's name says its place and the total too.
+      labels: ["Epsilon, 1 of 5", "Alpha, 2 of 5", "Gamma ray, 3 of 5", "Delta, 4 of 5", "Zeta, 5 of 5"],
     });
     check("carousel: items added, removed, moved and changed update in place");
 
@@ -7243,6 +7280,11 @@ try {
       const third = item({ value: "c", src: "/photo-c", alt: "C", loading: "eager" }, "C");
       host.append(first, second, third);
       document.body.append(host);
+      // The carousel places its slides once it has a size, a frame later.
+      const placed = (): boolean => (host.shadowRoot?.querySelectorAll("img").length ?? 0) === 3;
+      for (let frame = 0; frame < 30 && !placed(); frame++) {
+        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      }
       const read = (): Array<{ width: string | null; height: string | null; loading: string | null; decoding: string | null }> =>
         [...(host.shadowRoot?.querySelectorAll("img") ?? [])].map((img) => ({
           width: img.getAttribute("width"),
@@ -7300,11 +7342,12 @@ try {
     const relaid = await page.evaluate(async () => {
       const r = document.getElementById("r") as Carousel;
       const before = r.component;
+      const kept = r.index;
       r.setAttribute("variant", "hero");
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), index: r.index };
+      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), kept: r.index === kept, index: r.index };
     });
-    assert.deepEqual(relaid, { rebuilt: true, hero: true, index: 1 });
+    assert.deepEqual(relaid, { rebuilt: true, hero: true, kept: true, index: 2 });
     check("carousel: variant recreates the carousel and keeps a dirty index");
 
     // Same layout as the factory in light DOM with the full stylesheet.
@@ -7351,20 +7394,18 @@ try {
   {
     const host = page.locator("#wheel-carousel");
     const scroller = host.locator('[part="scroller"]');
-    await page.waitForFunction(() => {
-      const el = document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="scroller"]');
-      return el && el.scrollWidth > el.clientWidth;
-    });
+    // The carousel moves its slides itself: once they are in the page, it can.
+    await page.waitForFunction(() => !!document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="item"]'));
     const wheel = () => scroller.evaluate(element => {
       const event = new WheelEvent("wheel", { deltaY: 160, cancelable: true, bubbles: true });
       element.dispatchEvent(event);
       return event.defaultPrevented;
     });
     assert.equal(await wheel(), true, "wheel attribute enables scrolling at creation");
-    // The wheel scroll runs on the carousel's own frames, which Web Animations
-    // cannot see: wait for it to reach its end, then for rest.
-    const scrollLeft = () => scroller.evaluate(el => el.scrollLeft);
-    const scrolled = await settle(page, { until: async () => (await scrollLeft()) > 0, read: scrollLeft });
+    // The wheel moves the strip on the carousel's own frames, which Web
+    // Animations cannot see: wait for the slide it goes to.
+    const current = () => host.evaluate(el => (el as HTMLElement & { index: number }).index);
+    const scrolled = await settle(page, { until: async () => (await current()) > 0, read: current });
     assert((scrolled ?? 0) > 0);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
@@ -7373,9 +7414,9 @@ try {
       return host.component === before;
     }), true, "removing wheel keeps the component");
     await settle(page);
-    const position = await scroller.evaluate(el => el.scrollLeft);
+    const position = await current();
     assert.equal(await wheel(), false, "removing wheel disables interception");
-    assert.equal(await scroller.evaluate(el => el.scrollLeft), position);
+    assert.equal(await current(), position);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
       const before = host.component;
@@ -7383,7 +7424,7 @@ try {
       return host.component === before;
     }), true, "adding wheel keeps the component");
     assert.equal(await wheel(), true, "adding wheel enables interception again");
-    const scrolledAgain = await settle(page, { until: async () => (await scrollLeft()) > position, read: scrollLeft });
+    const scrolledAgain = await settle(page, { until: async () => (await current()) > position, read: current });
     assert((scrolledAgain ?? 0) > position);
     check("carousel: wheel attribute scrolls horizontally and toggles in place");
   }
@@ -8832,7 +8873,8 @@ try {
             <button id="tl-opener" type="button" style="margin-left: 40px">Open</button></div>
           <div id="tl-cover" style="position: relative; z-index: 9999; height: 400px; background: rgb(255, 0, 0)"></div>
           <button id="tl-outside" type="button">Outside</button>`;
-        window.scrollTo(0, 300);
+        // Both geometry reads use the same viewport offset.
+        window.scrollTo({ top: 300, behavior: "instant" });
       }, { shadow, css: menuCss });
     };
 
@@ -8942,8 +8984,9 @@ try {
         const { element } = (window as unknown as TopWin).__tl.menu;
         const { top, left, width, height } = element.getBoundingClientRect();
         const style = getComputedStyle(element);
-        return { top, left, width, height, background: style.backgroundColor, shadow: style.boxShadow };
+        return { top, left, width, height, background: style.backgroundColor, shadow: style.boxShadow, scrolled: window.scrollY };
       });
+      assert.equal(expected.scrolled, 300, `${where}: the page is scrolled for the unlayered reading`);
       await page.evaluate(() => void (window as unknown as TopWin).__tl.menu.close());
       await wait(450);
 
@@ -8972,7 +9015,7 @@ try {
       assert.equal(shown.inRoot, true, `${where}: the surface is in the opener's root`);
       assert.equal(shown.besideOpener, true, `${where}: the surface is next to its opener`);
       assert.equal(shown.popoverOpen, true, `${where}: the surface is :popover-open`);
-      assert.equal(shown.scrolled, 300, "the page is scrolled");
+      assert.equal(shown.scrolled, 300, `${where}: the page is scrolled for the top-layer reading`);
       for (const key of ["top", "left", "width", "height"] as const) {
         assert.ok(Math.abs(shown.rect[key] - expected[key]) <= 1, `${where}: ${key} ${shown.rect[key]} is the unlayered menu's ${expected[key]}`);
       }
@@ -10513,7 +10556,7 @@ try {
       targetCenter: { x: number; y: number }; tooltipCenter: { x: number; y: number };
       target: { top: number; bottom: number; left: number; right: number };
       tooltip: { top: number; bottom: number; left: number; right: number };
-      arrowCenter: { x: number; y: number }; widthShown: number; widthReadWhenPlaced: number;
+      hasCaret: boolean; widthShown: number; widthReadWhenPlaced: number;
       layoutWidth: number; naturalWidth: number; lineCount: number; margin: number; reducedMotion: boolean; transitionDuration: string;
       popoverOpen: boolean;
     };
@@ -10570,7 +10613,6 @@ try {
         const target = document.getElementById("tooltip-geometry-target") as HTMLElement;
         const t = target.getBoundingClientRect();
         const r = surface.getBoundingClientRect();
-        const arrow = (surface.querySelector('[class*="__arrow"]') as HTMLElement).getBoundingClientRect();
         const style = getComputedStyle(surface);
         const lineCount = (surface.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight);
         const marginName = ({ top: "marginBottom", bottom: "marginTop", left: "marginRight", right: "marginLeft" } as const)[position];
@@ -10579,7 +10621,7 @@ try {
           tooltipCenter: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
           target: { top: t.top, bottom: t.bottom, left: t.left, right: t.right },
           tooltip: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
-          arrowCenter: { x: arrow.left + arrow.width / 2, y: arrow.top + arrow.height / 2 },
+          hasCaret: !!surface.querySelector(".mtrl-tooltip__arrow"),
           widthShown: r.width, widthReadWhenPlaced, layoutWidth: surface.offsetWidth, naturalWidth,
           lineCount, margin: parseFloat(style[marginName]),
           reducedMotion, transitionDuration: style.transitionDuration, popoverOpen: surface.matches(":popover-open"),
@@ -10588,12 +10630,11 @@ try {
         return result;
       }, { ...setup, position: scenario.position });
       console.log(`  tooltip geometry ${scenario.name}: ${JSON.stringify(measured)}`);
+      if (measured.hasCaret) failures.push(`${scenario.name}: a default tooltip rendered a caret`);
       const cross = scenario.position === "top" || scenario.position === "bottom" ? "x" : "y";
       if (!scenario.edge) {
         const delta = measured.tooltipCenter[cross] - measured.targetCenter[cross];
         if (Math.abs(delta) > 1) failures.push(`${scenario.name}: cross-axis centre delta ${delta.toFixed(2)} px`);
-        const arrowDelta = measured.arrowCenter[cross] - measured.targetCenter[cross];
-        if (Math.abs(arrowDelta) > 1) failures.push(`${scenario.name}: arrow delta ${arrowDelta.toFixed(2)} px`);
         const gap = ({
           top: measured.target.top - measured.tooltip.bottom,
           bottom: measured.tooltip.top - measured.target.bottom,
@@ -12428,7 +12469,7 @@ try {
         act: `const p = host.component.picker; p.setType("input"); p.open();
           const set = (type, v) => { const f = p.dialogElement.querySelector('[data-type="' + type + '"]'); f.value = v; f.dispatchEvent(new Event("change", { bubbles: true })); };
           set("hour", "10"); set("minute", "45");
-          p.dialogElement.querySelector('[class$="time-picker__confirm"]').click();`,
+          p.dialogElement.querySelector('[class~="mtrl-time-picker__confirm"]').click();`,
       }),
       { factory: ["10:45"], element: ["10:45"] }, "time picker",
     );

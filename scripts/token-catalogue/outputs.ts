@@ -11,6 +11,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { compatCssFile } from "../build-compat";
 import {
   componentStyles, themeStyles, standaloneThemes, contrastStyle, optionalStyleProfiles,
 } from "../style-manifest";
@@ -35,6 +36,7 @@ const cssNames = (directory: string): string[] => {
 export function declaredCssFiles(outdir: string): Array<{ export: string; path: string }> {
   const files: Array<{ export: string; path: string }> = [
     { export: "styles.css", path: "styles.css" },
+    { export: "compat/3.16.css", path: compatCssFile },
   ];
   for (const name of styleEntries) files.push({ export: `styles/${name}`, path: `styles/${name}.css` });
   for (const name of [...themeStyles, ...standaloneThemes]) {

@@ -18,6 +18,8 @@
  * @module elements
  */
 
+import { PREFIX } from "../core/config";
+import { keepingSingleControl } from "./keep";
 import createButton from "../components/button";
 import type { ButtonChangePayload, ButtonComponent, ButtonConfig } from "../components/button/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
@@ -25,6 +27,7 @@ import { buttonAria, buttonForm, setupFormButton, typeAttribute } from "./form-b
 
 const buttonSpec = {
   name: "button",
+  keep: keepingSingleControl(`button.${PREFIX}-button`),
   create: (config) => createButton({ ...(config as ButtonConfig), type: "button" }),
   styles: ["progress", "button"],
   // The host must be the button's own flex box, mirroring the pre-upgrade
@@ -63,6 +66,7 @@ const buttonSpec = {
   slot: {
     attribute: "label" as const,
     config: "text",
+    place: (c, slot) => void c.setText(slot as unknown as string),
   },
   events: {
     // A toggle button's `change`, with the button's value, from the

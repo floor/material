@@ -52,13 +52,14 @@ export interface BaseComponentConfig {
  * export const createBaseConfig = (config: ButtonConfig = {}) =>
  *   createComponentConfig(defaultConfig, config, 'button');
  */
-export const createComponentConfig = <T extends BaseComponentConfig & object>(
+export const mergeComponentConfig = function createComponentConfig<T extends BaseComponentConfig & object>(
   defaults: T,
   userConfig: Partial<T> = {},
   componentName: string,
-): T & { componentName: string; prefix: string } => {
-  // Get global defaults for this component (if any)
-  const globalDefaults = getComponentDefaults(
+  isolated = false,
+): T & { componentName: string; prefix: string } {
+  // Item builds use their own defaults without reading the public registry.
+  const globalDefaults = isolated ? undefined : getComponentDefaults(
     componentName as keyof ComponentConfigMap,
   );
 
@@ -92,6 +93,14 @@ export const createComponentConfig = <T extends BaseComponentConfig & object>(
 
   return config;
 };
+
+/** Merges component defaults, registry defaults and caller overrides. */
+export const createComponentConfig: <T extends BaseComponentConfig & object>(
+  defaults: T,
+  userConfig: Partial<T> | undefined,
+  componentName: string,
+) => T & { componentName: string; prefix: string } = mergeComponentConfig;
+
 
 
 /**

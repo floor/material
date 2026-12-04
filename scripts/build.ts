@@ -4,7 +4,9 @@ import { dirname } from "node:path";
 import { catalogueInputReceipt, createCatalogueGraph } from "./catalogue-input-graph";
 import { buildModules, buildSSR, stripShippedModules } from "./build-modules";
 import { buildStyles } from "./build-styles";
+import { buildCompat } from "./build-compat";
 import { compareDeclarationIdentity } from "./check-declaration-identity";
+import { sourceHash } from "./conformance/matrix-hash";
 import { consolidateDeclarations } from "./consolidate-declarations";
 import { pruneUnreachableModules } from "./dist-modules";
 import { pruneDeclarations } from "./prune-declarations";
@@ -19,6 +21,7 @@ const pkg = await Bun.file("package.json").json();
 const banner = `/*! ${pkg.name} v${pkg.version} | MIT */`;
 
 try {
+  const builtSourceHash = await sourceHash(".");
   // Type-check before removing the previous distribution.
   // buildModules also emits declarations and rejects any compiler errors.
   const staging = await mkdtemp("./.mtrl-build-");
@@ -30,6 +33,7 @@ try {
     await emitSvelte(staging, graph);
     console.log("Building full and optional stylesheets...");
     await buildStyles(staging, banner, graph);
+    await buildCompat(staging, banner, graph);
     // The versioned token catalogue is generated from the final CSS outputs
     // while packing, never committed: nothing generated enters git, and the
     // build supplies the implementation commit the data records (see
@@ -97,6 +101,8 @@ try {
     const stripped = await stripShippedModules(staging);
     console.log(`Stripped ${stripped.files} modules (${stripped.bytes} bytes)`);
 
+    if (await sourceHash(".") !== builtSourceHash) throw new Error("src/ changed during the build. Run bun run build again.");
+    await writeFile(`${staging}/source-hash`, `${builtSourceHash}\n`);
     await rm(outdir, { recursive: true, force: true });
     await rename(staging, outdir);
     if (graph && graphPath) {

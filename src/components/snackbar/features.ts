@@ -1,4 +1,5 @@
 // src/components/snackbar/features.ts
+import { compat } from '../../compat/hooks';
 import createButton from '../button';
 import createIconButton from '../icon-button';
 import { BaseComponent, SnackbarConfig, SnackbarTimer } from './types';
@@ -46,14 +47,16 @@ export const withCloseButton = (config: SnackbarConfig) =>
     if (!config.dismissible) return component;
 
     const prefix = config.prefix || 'mtrl';
+    const closeClass = `${prefix}-${SNACKBAR_CLASSES.CLOSE}`;
     const button = createIconButton({
       icon: SNACKBAR_CLOSE_ICON,
       variant: 'standard',
       size: 's',
       ariaLabel: config.closeLabel || 'Dismiss',
       prefix,
-      class: `${prefix}-${SNACKBAR_CLASSES.CLOSE}`,
+      class: config.compactClose ? `${closeClass} ${closeClass}--compact` : closeClass,
     });
+    compat?.snackbar(component.element, button.element, config);
 
     component.element.classList.add(`${prefix}-${SNACKBAR_CLASSES.DISMISSIBLE}`);
     component.element.appendChild(button.element);

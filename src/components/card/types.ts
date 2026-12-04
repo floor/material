@@ -1,7 +1,7 @@
 // src/components/card/types.ts
 import type { TouchEvents } from "../../core/utils/mobile";
 import type { ButtonConfig as BaseButtonConfig } from "../button/types";
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 /**
  * Card variant types following Material Design 3 guidelines.
@@ -83,6 +83,14 @@ export interface CardConfig {
    * @see https://m3.material.io/components/cards/accessibility
    */
   clickable?: boolean;
+  /**
+   * The press of a clickable card. By default the press is a ripple: a wave
+   * from the pointer, in the card's content colour at the pressed opacity.
+   * `false` keeps the static pressed state layer, with no wave. A card that is
+   * not clickable has no ripple either way.
+   * @default true
+   */
+  ripple?: boolean;
   /**
    * Opt in so a clickable card with nested actions is an article container,
    * not a button. The tab stop moves to the child controls, and Enter or

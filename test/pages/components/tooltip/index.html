@@ -10,10 +10,14 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { readOutline } from "../../shared/forced-colors.js";
+import { booleanOption } from "../../shared/boolean-option.js";
+import { defineTooltip } from "../../../../dist/elements/tooltip.js";
+import "../../../../dist/elements/css/tooltip.js";
 import { createTooltip } from "../../../../dist/components/tooltip/index.js";
 import { DEFAULT_OFFSET } from "../../../../dist/components/tooltip/types.js";
 import { setComponentDefaults } from "../../../../dist/core/config/global.js";
 import { mountTooltipZoomFallback } from "./zoom-fallback.js";
+defineTooltip();
 await initPage({ name: "tooltip" });
 const main = document.getElementById("tp-main");
 
@@ -32,6 +36,29 @@ const trigger = (label) => {
 };
 
 const variants = section(main, "Variants & sizes");
+const caretFixtures = [];
+scenario(variants, {
+  title: "Default gap and optional caret",
+  lookFor: "show each tooltip and compare the distance from its surface to the button",
+  expected: "the default has a 4 px gap, and the optional 16 × 8 px caret fits in an 8 px gap",
+  measure: () => caretFixtures.map(({ button, tooltip, caret }) => {
+    const label = caret ? "optional caret" : "default";
+    if (!tooltip.isVisible()) return `${label} hidden`;
+    const anchor = button.getBoundingClientRect();
+    const tip = tooltip.element.getBoundingClientRect();
+    const gap = Math.max(anchor.top - tip.bottom, tip.top - anchor.bottom);
+    const arrow = tooltip.element.querySelector(".mtrl-tooltip__arrow")?.getBoundingClientRect();
+    return `${label} ${gap.toFixed(1)} px gap · ${arrow ? `${arrow.width.toFixed(1)} × ${arrow.height.toFixed(1)} px caret` : "no caret"}`;
+  }).join(" | "),
+  mount: (body) => {
+    for (const caret of [false, true]) {
+      const button = trigger(caret ? "With caret" : "Default");
+      body.append(button);
+      const tooltip = createTooltip({ target: button, text: button.textContent, position: "top", ...(caret ? { caret } : {}) });
+      caretFixtures.push({ button, tooltip, caret });
+    }
+  },
+});
 scenario(variants, {
   title: "Plain label",
   lookFor: "a short label on the icon button",
@@ -316,6 +343,11 @@ scenario(edge, {
     const gap = above ? target.top - surface.bottom : surface.top - target.bottom;
     return `${zoom.value}× · ${above ? "above" : "below"} · gap ${gap.toFixed(2)} px · expected ${Number(zoom.value) * DEFAULT_OFFSET} px`;
   },
+});
+
+booleanOption(edge, {
+  tag: "m-tooltip", attribute: "caret", property: "caret", defaultValue: false,
+  attributes: { text: "Example tooltip" }, feature: ".mtrl-tooltip__arrow",
 });
 
 // --------------------------------------------------------- Zoom fallback

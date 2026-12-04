@@ -1,6 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { getComponentDefaults } from "../core/config/global";
@@ -60,7 +61,8 @@ const validateAttributes = (attributes: RenderAttributes, spec: ElementSpec<Elem
     }
     seen.add(name);
     const value = attributes[key];
-    if (value === false || value === null || value === undefined) continue;
+    if (value === null || value === undefined) continue;
+    if (value === false && spec.attributes?.[name]?.type !== "boolean-value") continue;
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {
       throw new TypeError(`Invalid value for attribute: ${key}`);
     }
@@ -235,6 +237,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
         scope.mount(element);
+        stampDeclaredFocus(element, entry.name);
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");

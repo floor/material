@@ -29,20 +29,23 @@ modules.
 - `components/side-sheet/` — standard and modal headline colours.
 - `components/datepicker/` — docked, modal, modal-input and fullscreen calendar edges.
 - `components/timepicker/` — dial names and AM/PM focus.
-- `components/search/` — contained and divided docked result edges.
+- `components/search/` — pointer and keyboard focus, docked zoom and forced-colours edges.
 - `components/drawer/` — diagram paddings, child indent, chevron ink vs badge, density, the section reveal next to the menu (5x slow motion), and the divider's 16 px gap and 28 px side insets.
 - `components/progress/` — buffer colour candidates; value scrubbing.
 - `components/slider/` — the handle on the tick scale, pressed handle, ends readout, and the Sound demo (media and alarm volume) whose checks read this page.
 - `components/radios/` — `ripple: false` still paints the keyboard focus ring and the focus layer.
 - `components/switch/` — disabled track fill, outline and handle in light and dark.
 - `components/solid-forms/` — live FormData for named Solid controls. The test server bundles this example from the local Solid peer and the built adapter.
+- `components/scaffold/` — `<m-scaffold>` in a dashed frame that stands for the window, with width buttons: one or two panes with live size, panes and widths; the supporting pane and its side; opening a message and coming back with the request refused or not; a scaffold in a pane of another; feed.
 - `components/select/` — the trailing arrow takes its colour with the field, and rotates 180° while the menu is open.
 - `components/extended-fab/` — undefined variant and width match omitted ones; a defined global variant wins.
-- `components/navigation-bar/` — the selected horizontal destination's colours; focus kept on a destination when the element is defined after the page was used (a countdown defines it).
-- `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths; focus and scroll kept when the element is defined late.
+- `components/navigation-bar/` — the selected horizontal destination's colours; focus kept on a destination when the element is defined after the page was used (a countdown defines it); an icon-less destination declaration omitted with one development warning per host.
+- `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths; focus and scroll kept when the element is defined late; an icon-less destination declaration omitted with one development warning per host.
 - `components/list/` — 12 px between the slots, 20 px segmented icons, the segmented trailing icon in on-surface, a selected icon that turns on-surface while hovered, focused, or pressed, and a list nested in a selected or disabled row that keeps its own unselected icon colour.
+- `components/tabs/` — surface and label tokens, the previous appearance, and wide and narrow fixed rows.
 - `components/toolbar/` — a collapsed icon item keeps its target, a shadow-wrapped item follows the toolbar, and an expanded nested toolbar keeps its label.
 - `components/tooltip/` — an undefined variant matches an omitted one and a global default wins; the plain label stays to 1,400 ms after the pointer leaves and is gone after 1,500 ms plus its exit, and Escape closes it at once.
+- `components/snackbar/` — default and compact close targets, with live glyph insets.
 
 The bottom sheet, side sheet, date picker, time picker, search, tooltip, FAB
 menu and card pages have live outline readouts under States. Enable forced

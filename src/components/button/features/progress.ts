@@ -1,6 +1,6 @@
 // src/components/button/features/progress.ts
 import type { ProgressConfig, ProgressComponent, ProgressEvents } from "../../progress/types";
-import { addClass, removeClass } from "../../../core/dom";
+import { addClass, removeClass } from "../../../core/dom/classes";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { ButtonConfig, IconAPI } from "../types";
 
