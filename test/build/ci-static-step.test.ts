@@ -6,7 +6,7 @@
 // step then stopped before printing anything: the log said "exit code 1" and
 // nothing else. This runs the step's own text, with `bun run` stubbed.
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -23,8 +23,14 @@ const step = workflow.jobs.static.steps.find(candidate => candidate.run?.include
 const promotion = workflow.jobs.changes.steps.find(candidate => candidate.id === "promotion")!;
 const identity = workflow.jobs.identity.steps.find(candidate => candidate.run?.includes("bun run catalogue:identity:check"))!;
 
-const runPromotion = (mergeTree: string, headTree: string, ancestry: "0" | "1") => Bun.spawnSync({
-  cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
+const runPromotion = async (mergeTree: string, headTree: string, ancestry: "0" | "1") => {
+  const directory = await mkdtemp(join(tmpdir(), "ci-promotion-"));
+  const output = join(directory, "github-output");
+  try {
+    // Actions provides a regular file for step outputs.
+    await Bun.write(output, "");
+    const result = Bun.spawnSync({
+      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
 git() {
   case "$*" in
     'fetch --quiet --depth=1 origin refs/heads/next'|'fetch --quiet --unshallow origin head') ;;
@@ -38,10 +44,24 @@ git() {
 }
 ${promotion.run}
 `],
-  env: { ...process.env, GITHUB_OUTPUT: "/dev/stdout", PR_HEAD_SHA: "head", MERGE_TREE: mergeTree, HEAD_TREE: headTree, ANCESTRY: ancestry },
-  stdout: "pipe",
-  stderr: "pipe",
-});
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: output,
+        PR_HEAD_SHA: "head",
+        MERGE_TREE: mergeTree,
+        HEAD_TREE: headTree,
+        ANCESTRY: ancestry,
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return await Bun.file(output).text();
+  } finally {
+    await rm(output, { force: true });
+    await rmdir(directory);
+  }
+};
 
 /** Runs the step as Actions does; the script named `failing` prints two lines and exits 3. */
 const runStep = async (failing: string): Promise<{ code: number; output: string }> => {
@@ -89,20 +109,16 @@ describe("CI's static step", () => {
     expect(workflow.jobs.changes.outputs?.promotion_base).toBe("${{ steps.promotion.outputs.sha }}");
   });
 
-  test("selects next when both trees match and the PR head carries next", () => {
-    const result = runPromotion("staged-tree", "staged-tree", "0");
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout.toString()).toBe("sha=next\n");
+  test("selects next when both trees match and the PR head carries next", async () => {
+    expect(await runPromotion("staged-tree", "staged-tree", "0")).toBe("sha=next\n");
   });
 
   test.each([
     ["ordinary merge", "different-tree", "different-tree", "0"],
     ["different PR head tree", "staged-tree", "different-tree", "0"],
     ["equal trees without ancestry", "staged-tree", "staged-tree", "1"],
-  ] as const)("uses the usual base for %s", (_name, mergeTree, headTree, ancestry) => {
-    const result = runPromotion(mergeTree, headTree, ancestry);
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout.toString()).toBe("");
+  ] as const)("uses the usual base for %s", async (_name, mergeTree, headTree, ancestry) => {
+    expect(await runPromotion(mergeTree, headTree, ancestry)).toBe("");
   });
 
   test.each([
