@@ -12,7 +12,7 @@ export type Fault = [file: RegExp, from: string, to: string];
 const ENGINE = /carousel\/engine\/windowed\.ts$/;
 /** `carousel.element.__strip()`: the strip's position, and the stop of a slide near it, in the strip's own pixels. */
 const PROBE: Fault = [ENGINE, "  const announce = createAnnouncer(element);",
-  "  (element as any).__strip = () => ({ position: core.position, stop: (index: number) => layout ? layout.stops.of(index, core.position) : 0 });\n  const announce = createAnnouncer(element);"];
+  "  (element as any).__strip = () => ({ position: core.position(), stop: (index: number) => layout ? layout.stops.of(index, core.position()) : 0 });\n  const announce = createAnnouncer(element);"];
 
 const edit = (text: string, [, from, to]: Fault, what: string, path: string): string => {
   if (text.split(from).length !== 2) throw new Error(`${what}: its text is not in ${path} once`);
