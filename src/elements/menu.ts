@@ -154,7 +154,7 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
   const opener = findAnchor(host, anchor) ?? findAnchor(host, host.getAttribute("anchor")) ?? standIn;
   let mountOpen: (() => void) | undefined;
   const configOpen: MenuInternalConfig["onInitialMount"] = mount => { mountOpen = mount; };
-  const resumeOpen = opener !== standIn && host.hasAttribute(RENDERED_HOST_ATTRIBUTE) && host.hasAttribute("open");
+  const resumeOpen = host.hasAttribute(RENDERED_HOST_ATTRIBUTE) && host.hasAttribute("open");
   const menu = createMenu({
     ...rest,
     items: rest.items ?? [],

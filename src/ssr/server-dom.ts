@@ -2,7 +2,7 @@
 // Load the graph before any global installation (adapter.ts caches isBrowser).
 import "../elements";
 import * as dom from "linkedom";
-import { serverDocuments } from "../core/dom/server-document";
+import { serverMenuDocuments } from "../components/menu/features/loader";
 import { disposeElement, mountElement } from "../elements/lifecycle";
 import { createServerResources, type ServerResources } from "./resources";
 
@@ -215,7 +215,7 @@ export const withServerScope = <T>(run: (scope: ServerScope) => T extends Promis
   try {
     const native = dom.parseHTML("<!doctype html><html><head></head><body></body></html>");
     const document = native.document as unknown as Document;
-    serverDocuments.add(document);
+    serverMenuDocuments.add(document);
     const target = new dom.EventTarget() as unknown as EventTarget;
     const window = Object.create(null) as Window;
     const globals: Record<string, unknown> = {

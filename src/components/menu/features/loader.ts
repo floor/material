@@ -1,7 +1,9 @@
 // src/components/menu/features/loader.ts
 
-import { serverDocuments } from "../../../core/dom/server-document";
 import type { MenuConfig, MenuContent, MenuFeatureHost } from "../types";
+
+/** Synchronous rendering draws the parent without loading the interactive submenu chunk. */
+export const serverMenuDocuments = new WeakSet<Document>();
 
 /** What the submenu feature installs, as the rest of the menu calls it. */
 export type MenuSubmenuApi = NonNullable<MenuFeatureHost["submenu"]>;
@@ -51,7 +53,7 @@ export const createSubmenuLoader = (
   const lifecycle = { destroy: (): void => {} };
 
   const load = (): void => {
-    if (feature || loading || destroyed || serverDocuments.has(component.element.ownerDocument)) return;
+    if (feature || loading || destroyed || serverMenuDocuments.has(component.element.ownerDocument)) return;
     loading = true;
     import("./submenu").then(
       ({ default: withSubmenu }) => {

@@ -832,7 +832,9 @@ const withController =
     const opener = getOpenerElement();
     if (!opener) return;
     const parent = component.element.parentNode ?? (topLayer ? opener.parentNode : config.container);
-    if (!opener.isConnected || (parent && !parent.isConnected)) {
+    // A server-rendered element already has its surface mounted. Its
+    // stand-in opener is detached when the author supplied no anchor.
+    if ((!config.onInitialMount && !opener.isConnected) || (parent && !parent.isConnected)) {
       if (!initialObserver && typeof MutationObserver !== "undefined") {
         // No layout reads while the opener or its mount is detached. Stop
         // watching as soon as it connects, or the caller closes the menu.
