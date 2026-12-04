@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// A focused horizontal carousel slide activates like a mouse click.
+// A focused carousel slide activates like a mouse click, in a horizontal
+// carousel and in a full-screen one.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
@@ -46,23 +47,23 @@ type FixtureWindow = Window & {
   fixture: Fixture;
 };
 
-const run = async (page: Page, engine: string): Promise<void> => {
+const run = async (page: Page, engine: string, variant: "multi-browse" | "full-screen"): Promise<void> => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><div id="host" style="width: 760px; height: 240px"></div></html>');
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: js });
-  await page.evaluate(() => {
+  await page.evaluate((variant) => {
     const win = window as unknown as FixtureWindow;
     const carousel = win.createCarousel({
-      variant: "multi-browse",
+      variant,
       itemWidth: 200,
       slides: Array.from({ length: 6 }, (_, index) => ({ title: `Slide ${index + 1}` })),
     });
     document.querySelector("#host")!.append(carousel.element);
     win.fixture = { carousel, clicks: 0, changes: [] };
     carousel.on("change", ({ value }) => win.fixture.changes.push(value));
-  });
+  }, variant);
   const slide = page.locator('.mtrl-carousel__item[data-index="1"]');
   await slide.evaluate((element) => {
     const fixture = (window as unknown as FixtureWindow).fixture;
@@ -81,8 +82,16 @@ const run = async (page: Page, engine: string): Promise<void> => {
     }, initial);
     assert.deepEqual(before, { focused: true, selected: initial }, `${engine} ${input}: fixture before activation`);
 
-    if (input === "click") await slide.click();
-    else await page.keyboard.press(input);
+    if (input === "click") {
+      if (variant === "full-screen") {
+        // Only the selected slide lies within the viewport, so a pointer
+        // cannot reach the unselected one: its own click event is the
+        // baseline, the same event a pointer would raise.
+        await slide.evaluate(element => element.click());
+      } else {
+        await slide.click();
+      }
+    } else await page.keyboard.press(input);
 
     const after = await page.evaluate(() => {
       const { carousel, clicks, changes } = (window as unknown as FixtureWindow).fixture;
@@ -153,6 +162,7 @@ const run = async (page: Page, engine: string): Promise<void> => {
 };
 
 const failures: string[] = [];
+const variants = ["multi-browse", "full-screen"] as const;
 for (const engine of ["chromium", firefox, webkit] as const) {
   const name = typeof engine === "string" ? engine : engine.name();
   try {
@@ -160,14 +170,16 @@ for (const engine of ["chromium", firefox, webkit] as const) {
     if (engine === "chromium") {
       const context = await launchChromium({ ...options, headless: true });
       try {
-        await run(await context.newPage(), name);
+        const page = await context.newPage();
+        for (const variant of variants) await run(page, `${name} ${variant}`, variant);
       } finally {
         await context.close();
       }
     } else {
       const browser = await engine.launch({ headless: true });
       try {
-        await run(await browser.newPage(options), name);
+        const page = await browser.newPage(options);
+        for (const variant of variants) await run(page, `${name} ${variant}`, variant);
       } finally {
         await browser.close();
       }
