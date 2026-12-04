@@ -167,7 +167,7 @@ for (const name of Object.keys(engines) as Array<keyof typeof engines>) {
   try {
     for (const entry of CASES) {
       const markup = renderElement("m-text-field", entry.attrs);
-      const ssrHasCounterHtml = markup.includes('part="counter"') || markup.includes("mtrl-text-field__counter");
+      const ssrHasCounterHtml = markup.includes('part="counter"');
       const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
