@@ -188,6 +188,20 @@ Register the optional element with `defineSegmentedButton` from `material/compon
 
 Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
 
+<!-- example: run, shows "Explore" -->
+```typescript
+import 'material/styles';
+import { createAppBar } from 'material';
+
+const appBar = createAppBar({
+  type: 'medium-flexible',
+  title: 'Explore',
+  subtitle: 'Find something new',
+  titleAlign: 'center',
+});
+document.body.append(appBar.element);
+```
+
 ### App bar insets
 
 Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
