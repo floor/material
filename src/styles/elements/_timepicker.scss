@@ -1,6 +1,30 @@
 // src/styles/elements/_timepicker.scss
-// <m-timepicker> before upgrade: nothing. It opens in the top layer once upgraded,
-// and reserves no space in the page.
+// <m-timepicker> before upgrade. A dialog picker opens in the top layer and
+// reserves no space. An inline one is already in the page, and the host is
+// display:contents once upgraded, so the reservation is a block in its place.
 @use 'config' as c;
 
 @include c.overlay('timepicker');
+
+// The inline row. The headline is label-medium (16px) with 8px under it.
+// A 12-hour row is the side column, taller than the 136px fields: two 48px
+// period options, an 8px gap and the 48px toggle. 16 + 8 + 152 = 176.
+// A 24-hour row has no period column, so the fields set the height.
+// 16 + 8 + 136 = 160. The format attribute is the same one the element reads.
+@include c.host('timepicker') {
+  &[inline] {
+    display: contents;
+
+    &::before {
+      content: "";
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      height: 176px;
+    }
+
+    &[format="24h"]::before {
+      height: 160px;
+    }
+  }
+}
