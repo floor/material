@@ -2,7 +2,8 @@
 //
 // The carousel against the native scrolling it replaced, at rest: the same
 // slides, the same boxes and visible bands, the same margins at both edges,
-// within a pixel; the same corners and fades; and names that say the place and
+// within a pixel, with the old uncontained end padding removed from the reference;
+// the same corners and fades; and names that say the place and
 // the total too. Native is recorded in native-geometry.<browser>.json, from the last
 // release that scrolled natively. Five layouts, six counts, two widths, both
 // directions, the first, second, middle, last but one and last slide; and widths
@@ -133,6 +134,20 @@ const unpack = ([value, limit, scrolled, stop, slides]: Case, count: number, cor
     label: index % 2 ? `Slide ${index + 1}` : `${index + 1} of ${count}`,
   }])),
 });
+/** Remove the old uncontained end padding from the recorded geometry. */
+const withoutUncontainedEndPadding = (native: Omit<Measured, "mounted">, rtl: boolean): Omit<Measured, "mounted"> => {
+  const last = native.boxes[native.count - 1];
+  if (!last) return native;
+  const trailing = rtl ? last.from : native.limit - last.to;
+  // A short strip can have empty space at the end even at scroll position zero.
+  const shift = Math.min(Math.max(0, trailing), Math.abs(native.scrolled)) * (rtl ? -1 : 1);
+  if (!shift) return native;
+  const boxes = Object.fromEntries(Object.entries(native.boxes).map(([index, box]) => [index, {
+    ...box, at: box.at + shift, from: box.from + shift, to: box.to + shift,
+  }]));
+  return { ...native, boxes };
+};
+
 /** One browser's file, one case to a line. */
 const write = (fixture: Fixture): string => `{"recorded":${JSON.stringify(fixture.recorded)},\n"corners":${JSON.stringify(fixture.corners)},\n"cases":{\n${
   Object.entries(fixture.cases).map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`).join(",\n")
@@ -251,7 +266,8 @@ try {
           }
           if (!recorded[key]) { faulty++; console.log(`FAIL ${name} ${key}: not recorded`); continue; }
           const native = unpack(recorded[key], row.count, fixture.corners);
-          const { faults, worst: off } = differences(native, row);
+          const reference = key.startsWith("uncontained ") ? withoutUncontainedEndPadding(native, key.includes(" rtl ")) : native;
+          const { faults, worst: off } = differences(reference, row);
           worst = Math.max(worst, off);
           mounted = Math.max(mounted, row.mounted);
           if (!Object.keys(row.boxes).length) faults.push("nothing shows");

@@ -36,7 +36,7 @@ await Bun.write(resolve(scratch, "behaviour-entry.ts"), `
 //   tapgoes     a catching tap's focus moves the strip ONLY="catch: a finger"
 const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   unclamped: [/carousel\/engine\/core\.ts$/, "position = clamp(at);", "position = at;"],
-  nobuttons: [/carousel\/engine\/input\.ts$/, "(e.buttons & 1 ? follow : leave)(e);", "follow(e);"],
+  nobuttons: [/core\/scroll\/input\.ts$/, "(held ? options.onMove : leave)(event);", "options.onMove(event);"],
   nodragstart: [/carousel\/engine\/input\.ts$/, "(e: DragEvent): void => e.preventDefault()", "(_: DragEvent): void => {}"],
   mouselock: [/carousel\/engine\/input\.ts$/, "e.timeStamp, e.pointerType !== \"mouse\");", "e.timeStamp, true);"],
   nothrow: [/carousel\/engine\/core\.ts$/, "return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));", "return speed * 0;"],
@@ -151,6 +151,11 @@ window.fixture = {
       hash: location.hash, pageY: scrollY, dragging: carousel.element.dataset.dragging ?? null, place: place(),
       box: { x, y, width, height }, held: held !== null && strip.hasPointerCapture(held), selection: String(getSelection()),
       inner: [strip.scrollLeft, strip.scrollTop, carousel.element.scrollLeft] };
+  },
+  blockInsets() {
+    const rootBox = carousel.element.getBoundingClientRect();
+    const itemBox = strip.querySelector(".mtrl-carousel__item").getBoundingClientRect();
+    return [itemBox.top - rootBox.top, rootBox.bottom - itemBox.bottom];
   },
   reset() { changes.length = 0; },
   // Every painted frame of a strip: no slide twice, no hole, and the DOM in the strip's order.
@@ -1764,6 +1769,29 @@ const run = async (name: string, page: Page) => {
     await page.mouse.up();
   });
 
+  for (const rtl of [false, true]) for (const padding of [undefined, 0, 24]) {
+    const direction = rtl ? "rtl" : "ltr";
+    await check(`uncontained end inset: ${direction}, padding ${padding ?? "default"}`, async () => {
+      const count = 12;
+      await mount({ variant: "uncontained", rtl, count, padding, width: 720 });
+      const first = await state();
+      const [a, b] = [first.bands["0"]!, first.bands["1"]!];
+      const leading = rtl ? first.box.width - a[1] : a[0];
+      const gap = rtl ? a[0] - b[1] : b[0] - a[1];
+      const block = await fixture<number[]>("blockInsets");
+      await fixture("call", "goTo", count - 1);
+      await rest();
+      const last = await state();
+      const edge = last.bands[count - 1]!;
+      const trailing = rtl ? edge[0] : last.box.width - edge[1];
+      const measured = [leading, trailing, gap, ...block].map(value => Math.round(value * 100) / 100);
+      console.log(`${name} uncontained end inset ${direction} ${padding ?? "default"}: ${JSON.stringify(measured)}`);
+      assert.equal(last.value, count - 1);
+      assert.deepEqual(measured, [padding ?? 16, padding ?? 0, 8, 8, 8],
+        "leading, trailing, gap, top, bottom (px)");
+    });
+  }
+
   // ── The ends are hard ─────────────────────────────────────
   for (const variant of ["multi-browse", "uncontained", "hero", "hero-center"]) for (const width of [560, 900]) for (const rtl of [false, true]) {
     await check(`bounds: no frame past an end, ${variant} ${width} ${rtl ? "rtl" : "ltr"}`, async () => {
@@ -1808,7 +1836,8 @@ const run = async (name: string, page: Page) => {
       }
       const seen = await fixture<{ first: number; last: number; frames: number }>("samples");
       assert.ok(seen.frames > 60, `${seen.frames} frames`);
-      assert.ok(Math.abs(inside.first - 16) < 0.6 && Math.abs(inside.last + 16) < 0.6, JSON.stringify(inside));
+      const trailing = variant === "uncontained" ? 0 : 16;
+      assert.ok(Math.abs(inside.first - 16) < 0.6 && Math.abs(inside.last + trailing) < 0.6, JSON.stringify(inside));
       assert.ok(seen.first <= inside.first + 0.1, `the first slide was ${seen.first} from its edge, ${inside.first} in the bounds`);
       assert.ok(seen.last >= inside.last - 0.1, `the last slide was ${-seen.last} from its edge, ${-inside.last} in the bounds`);
     });
