@@ -666,17 +666,19 @@ export const renderTimePicker = (
   }
 
   // Scroll mode: Left and Right move between the fields, which read left to
-  // right in any direction; Enter confirms one and moves on, as in the input mode.
+  // right in any direction; Enter and Space confirm one and move on.
   if (scrollMode) {
     const order = fields().map(([, field]) => field);
     order.forEach((field, index) => field.addEventListener("keydown", event => {
-      const key = (event as KeyboardEvent).key;
+      const e = event as KeyboardEvent;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const key = e.key;
       if (key === "ArrowLeft" || key === "ArrowRight") {
         event.preventDefault();
         order[index + (key === "ArrowRight" ? 1 : -1)]?.focus();
         return;
       }
-      if (key !== "Enter") return;
+      if (key !== "Enter" && key !== " " && key !== "Spacebar") return;
       event.preventDefault();
       (order[index + 1] ?? (config.inline ? field : confirmButton)).focus();
     }));

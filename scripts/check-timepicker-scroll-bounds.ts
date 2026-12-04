@@ -22,15 +22,17 @@ const dist = resolve(repoRoot, "dist");
 
 const html = `<!doctype html><html lang="en" data-theme="baseline"><meta charset="utf-8">
 <link rel="stylesheet" href="/dist/styles.css">
-<body style="margin:24px"><div id="host" style="width:280px"></div>
+<body style="margin:24px;min-height:1400px"><div id="host" style="width:280px"></div>
 <script type="module">
 import { createTimePicker } from "/dist/components/timepicker/index.js";
 window.mount = (options) => {
   const host = document.getElementById("host");
   if (window.picker) window.picker.destroy();
   host.replaceChildren();
-  window.picker = createTimePicker({ type: "scroll", inline: true, ...options });
+  const openAfterMount = options.inline === false && options.open === true;
+  window.picker = createTimePicker({ type: "scroll", inline: true, ...options, ...(openAfterMount ? { open: false } : {}) });
   host.append(window.picker.element);
+  if (openAfterMount) window.picker.open();
 };
 window.readFields = () => {
   const out = {};
@@ -166,6 +168,37 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     const f24 = await read();
     assert.equal(f24.hour.min, "0");
     assert.equal(f24.hour.max, "23");
+  });
+
+  await check("Space moves Hour to Minute to OK like Enter without scrolling the page", async () => {
+    await mount({ format: "12h", value: "07:20", inline: true });
+    const hourInline = page.locator('[role="spinbutton"][data-type="hour"]');
+    await hourInline.focus();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-type") === "hour");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-type")), "hour", "inline Hour must have focus before Space");
+    await page.keyboard.press("Space");
+    const afterInlineSpace = await page.evaluate(() => ({
+      activeType: document.activeElement?.getAttribute("data-type"),
+      scrollY: window.scrollY,
+    }));
+    assert.equal(afterInlineSpace.activeType, "minute", "inline Space should move Hour -> Minute");
+    assert.equal(afterInlineSpace.scrollY, 0, "Space on a scroll spinbutton must not scroll the page");
+
+    await mount({ format: "12h", value: "07:20", inline: false, open: true });
+    await page.locator("dialog[open]").waitFor();
+    const hourDialog = page.locator('dialog[open] [role="spinbutton"][data-type="hour"]');
+    await hourDialog.focus();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-type") === "hour");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-type")), "hour", "dialog Hour must have focus before Space");
+    await page.keyboard.press("Space");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-type")), "minute", "dialog Space should move Hour -> Minute");
+    await page.keyboard.press("Space");
+    const afterLastSpace = await page.evaluate(() => ({
+      isConfirm: document.activeElement?.classList.contains("mtrl-time-picker__confirm") ?? false,
+      dialogOpen: (window as unknown as { picker: { isOpen: () => boolean } }).picker.isOpen(),
+    }));
+    assert.equal(afterLastSpace.isConfirm, true, "dialog Space on last field should focus OK");
+    assert.equal(afterLastSpace.dialogOpen, true, "dialog Space moving focus to OK must not prematurely close the dialog");
   });
 };
 
