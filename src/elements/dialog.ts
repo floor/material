@@ -38,6 +38,7 @@ import { adoptOpenDialog } from "../components/dialog/features";
 import type { DialogComponent, DialogConfig } from "../components/dialog/types";
 import { createDivider } from "../components/divider";
 import { PREFIX } from "../core/config";
+import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 /** The dialog with the `show()` the element names after `<dialog>`'s. */
@@ -158,7 +159,8 @@ const dialogSpec = {
   keep: {
     capture(root) {
       // The declarative root is cleared before the new component is built.
-      if (root.querySelector("dialog[open][data-mtrl-ssr-open]")) openServerDialogs.add(root.host);
+      const host = shadowHost(root);
+      if (host && root.querySelector("dialog[open][data-mtrl-ssr-open]")) openServerDialogs.add(host);
       return null;
     },
   },
