@@ -104,6 +104,62 @@ const worstDelta = (before: Reading, after: Reading): { delta: number; label: st
   return worst;
 };
 
+const longText = "WWWWMMMM repeated to cross the field boundary ".repeat(20);
+const paintShell = (markup: string, rules = ""): string => `<!doctype html>
+<html lang="en" dir="ltr" data-theme="baseline">
+<head><meta charset="utf-8"><style>${baseCss}${preupgradeCss}
+body{margin:0;padding:32px;background:#fff}
+${rules}
+</style></head>
+<body><div id="subject">${markup}</div></body></html>`;
+
+type Strip = { x: number; y: number; width: number; height: number };
+const changedPixels = (page: Page, reference: Buffer, candidate: Buffer, strips: Strip[]): Promise<number[]> =>
+  page.evaluate(async ({ images, strips }) => {
+    const bitmaps = await Promise.all(images.map(async (encoded) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${encoded}`;
+      await img.decode();
+      return img;
+    }));
+    return strips.map((strip) => {
+      const [reference, candidate] = bitmaps.map((img) => {
+        const dpr = img.width / window.innerWidth;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(strip.width * dpr);
+        canvas.height = Math.ceil(strip.height * dpr);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(img, -Math.round(strip.x * dpr), -Math.round(strip.y * dpr));
+        return context.getImageData(0, 0, canvas.width, canvas.height).data;
+      });
+      let changed = 0;
+      for (let i = 0; i < reference!.length; i += 4) {
+        if ([0, 1, 2].some(channel => reference![i + channel] !== candidate![i + channel])) changed++;
+      }
+      return changed;
+    });
+  }, { images: [reference.toString("base64"), candidate.toString("base64")], strips });
+
+const checkOverflow = async (page: Page, html: string, tag: string, variant: string, attribute: "label" | "value") => {
+  await page.setContent(paintShell(html), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const field = page.locator(tag);
+  const box = await field.boundingBox();
+  assert(box, "missing pre-upgrade field");
+  const reference = await page.screenshot();
+  await field.evaluate((element, input) => element.setAttribute(input.attribute, input.text), { attribute, text: longText });
+  const candidate = await page.screenshot();
+  const edge = Math.ceil(box.x + box.width);
+  return changedPixels(page, reference, candidate, [
+    { x: edge + 1, y: box.y - 12, width: 256, height: box.height + 16 },
+    { x: box.x + 1, y: box.y - 12, width: edge - box.x - 2, height: box.height + 16 },
+  ]).then(([outside, inside]) => {
+    // The select surrogate reserves the value's space until options upgrade.
+    const expectedInside = attribute === "label" || tag === "m-text-field";
+    return { outside, inside, ok: outside === 0 && (expectedInside ? inside! > 0 : inside === 0), variant };
+  });
+};
+
 const runEngine = async (engine: "chromium" | "webkit") => {
   const context: BrowserContext | null = engine === "chromium" ? await launchChromium({ headless: true, viewport: { width: 800, height: 720 } }) : null;
   const browser: Browser | null = engine === "webkit" ? await webkit.launch({ headless: true }) : null;
@@ -126,6 +182,23 @@ const runEngine = async (engine: "chromium" | "webkit") => {
         if (worst.delta > LIMIT) failures.push(`${engine} ${entry.name}: ${worst.delta.toFixed(2)}px (${worst.label})`);
       } finally {
         await page.close();
+      }
+    }
+
+    for (const tag of ["m-text-field", "m-select"] as const) {
+      for (const variant of ["filled", "outlined"] as const) {
+        for (const attribute of ["label", "value"] as const) {
+          const label = `${tag} ${variant} long ${attribute}`;
+          const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+          try {
+            const html = `<${tag} variant="${variant}" label="" value="${attribute === "label" ? "a" : " "}"></${tag}>`;
+            const { outside, inside, ok } = await checkOverflow(page, html, tag, variant, attribute);
+            console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${label}  outside=${outside} inside=${inside}`);
+            if (!ok) failures.push(`${engine} ${label}: outside=${outside}, inside=${inside}`);
+          } finally {
+            await page.close();
+          }
+        }
       }
     }
 
