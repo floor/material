@@ -29,8 +29,10 @@ window.mount = (options) => {
   const host = document.getElementById("host");
   if (window.picker) window.picker.destroy();
   host.replaceChildren();
-  window.picker = createTimePicker({ type: "scroll", inline: true, ...options });
+  const openAfterMount = options.inline === false && options.open === true;
+  window.picker = createTimePicker({ type: "scroll", inline: true, ...options, ...(openAfterMount ? { open: false } : {}) });
   host.append(window.picker.element);
+  if (openAfterMount) window.picker.open();
 };
 window.readFields = () => {
   const out = {};
@@ -172,6 +174,8 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     await mount({ format: "12h", value: "07:20", inline: true });
     const hourInline = page.locator('[role="spinbutton"][data-type="hour"]');
     await hourInline.focus();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-type") === "hour");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-type")), "hour", "inline Hour must have focus before Space");
     await page.keyboard.press("Space");
     const afterInlineSpace = await page.evaluate(() => ({
       activeType: document.activeElement?.getAttribute("data-type"),
@@ -181,8 +185,11 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     assert.equal(afterInlineSpace.scrollY, 0, "Space on a scroll spinbutton must not scroll the page");
 
     await mount({ format: "12h", value: "07:20", inline: false, open: true });
-    const hourDialog = page.locator('[role="spinbutton"][data-type="hour"]');
+    await page.locator("dialog[open]").waitFor();
+    const hourDialog = page.locator('dialog[open] [role="spinbutton"][data-type="hour"]');
     await hourDialog.focus();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("data-type") === "hour");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-type")), "hour", "dialog Hour must have focus before Space");
     await page.keyboard.press("Space");
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-type")), "minute", "dialog Space should move Hour -> Minute");
     await page.keyboard.press("Space");
