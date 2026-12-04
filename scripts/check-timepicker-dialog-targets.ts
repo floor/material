@@ -111,7 +111,25 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 ? { width: parseFloat(outline.width), height: parseFloat(outline.height) }
                 : { width: bounds.width, height: bounds.height };
               const targets = [...element.querySelectorAll("[role=radio]")].map(option => {
-                const { width, height, left, right, top, bottom } = option.getBoundingClientRect();
+                const rect = option.getBoundingClientRect();
+                const area = getComputedStyle(option, "::before");
+                let { width, height, left, right, top, bottom } = rect;
+                if (area.content === '""') {
+                  // The extension is positioned against the radio's padding box.
+                  const style = getComputedStyle(option);
+                  const borderTop = parseFloat(style.borderTopWidth);
+                  const borderLeft = parseFloat(style.borderLeftWidth);
+                  const paddingHeight = height - borderTop - parseFloat(style.borderBottomWidth);
+                  const translate = new DOMMatrixReadOnly(area.transform);
+                  width = parseFloat(area.width);
+                  height = parseFloat(area.height);
+                  const blockStart = area.top === "auto"
+                    ? paddingHeight - parseFloat(area.bottom) - height : parseFloat(area.top);
+                  left += borderLeft + parseFloat(area.left) + translate.m41;
+                  top += borderTop + blockStart + translate.m42;
+                  right = left + width;
+                  bottom = top + height;
+                }
                 const middleX = left + width / 2;
                 const middleY = top + height / 2;
                 const root = option.getRootNode() as Document | ShadowRoot;

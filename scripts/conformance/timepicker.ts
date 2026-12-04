@@ -40,7 +40,7 @@ const parts = [
   part("content", piece("content")), part("actions", piece("actions")),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
   part("inputLabel", piece("input-label")), part("separator", piece("separator")),
-  part("selectedPeriod", selectedPeriod), part("restPeriod", restPeriod),
+  part("period", period), part("selectedPeriod", selectedPeriod), part("restPeriod", restPeriod),
   part("dial", piece("dial-face")), part("center", piece("dial-centre")),
   part("handle", piece("dial-handle")), part("track", piece("dial-track")),
   part("dialSelected", piece("dial-numbers--selected .mtrl-time-picker__dial-number:nth-child(2)")),
@@ -58,14 +58,10 @@ for (const type of ["dial", "input"] as const) {
     state: ReadState = "rest", target = piece("hours"),
   ) => {
     const check = interaction("verifiedState", target, state);
-    // Period geometry rows compare the painted outline with the container tokens.
-    const periodBox = config.experimental
-      ? part("period", period)
-      : { ...part("period", period, "::before"), centeredPseudoBox: true };
     cases.push({
       id: `${type}/${id}`, config, mount, scheme, density, properties, state, before: 180,
       focusTarget: state === "focus" ? target : undefined,
-      parts: [part("stateTarget", target), ...parts, periodBox, ...check],
+      parts: [part("stateTarget", target), ...parts, ...check],
     });
   };
   if (type === "input") {
