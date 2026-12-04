@@ -11,7 +11,10 @@ import { score, snapshot, type Snapshot } from "../preupgrade-score";
 import { generalScaffoldCase, geometryCases, type GeometryCase } from "./ssr-upgrade-geometry-cases";
 
 const limit = 0.5;
+const direction = process.argv.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "ltr";
+assert(direction === "ltr" || direction === "rtl", "--dir must be ltr or rtl");
 const preupgrade = process.argv.includes("--preupgrade");
+const sampleFirstFrame = !preupgrade || process.argv.includes("--first-frame");
 const only = process.argv.find((arg) => arg.startsWith("--element="))?.slice("--element=".length);
 const allCases = preupgrade ? geometryCases : [...geometryCases, generalScaffoldCase];
 const cases = allCases.filter(({ element }) => !only || element === only);
@@ -89,7 +92,7 @@ const server = Bun.serve({
     const siblings = preupgrade
       ? '<span id="after-subject">Next</span><div id="after-block">Following text</div>'
       : '<p id="after-subject">Following content</p>';
-    return new Response(`<!doctype html><html lang="en" dir="ltr" data-theme="baseline"><head>
+    return new Response(`<!doctype html><html lang="en" dir="${direction}" data-theme="baseline"><head>
 <meta charset="utf-8"><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/preupgrade.css">${extra}
 <style>${stage}</style></head>
 <body><main id="stage">${anchor}<div id="subject">${markup}</div>${siblings}</main></body></html>`, {
@@ -404,7 +407,7 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
   const active = await browser.newContext(options);
   const rows: Report[] = [];
   try {
-    console.log(`Measuring ${rendered.length} ${preupgrade ? "hand-written" : "SSR"} geometry cases in ${engine}`);
+    console.log(`Measuring ${rendered.length} ${preupgrade ? "hand-written" : "SSR"} geometry cases in ${engine}, dir=${direction}`);
     for (const [index, item] of rendered.entries()) {
       const { fixture, error } = item;
       const row: Report = { engine, component: fixture.element, case: fixture.name, issues: [] };
@@ -444,15 +447,17 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
       page.on("pageerror", (pageError) => row.issues.push(`client error: ${pageError.message}`));
       try {
         if (openOverlay) await page.emulateMedia({ reducedMotion: "no-preference" });
-        const { first, settled: upgraded } = await upgrade(page, url, fixture.graphic === "frame", !preupgrade && Boolean(firstPaint), openOverlay);
+        const { first, settled: upgraded } = await upgrade(page, url, fixture.graphic === "frame", sampleFirstFrame && Boolean(firstPaint), openOverlay);
         if (first && firstPaint) {
           row.first = compare(firstPaint, first);
-          const { moved, missing, vanished } = row.first;
+          const { moved } = row.first;
+          const missing = row.first.missing.filter((key) => !preupgrade || pageBoxes.has(key));
+          const vanished = row.first.vanished.filter((key) => !preupgrade || pageBoxes.has(key));
           if (!first.defined) row.issues.push("host undefined at first frame");
           if (moved) row.issues.push(`first frame: ${moved} parts moved > ${limit} px`);
           if (missing.length) row.issues.push(`first frame: ${missing.length} boxes appeared (${missing[0]})`);
           if (vanished.length) row.issues.push(`first frame: ${vanished.length} boxes disappeared (${vanished[0]})`);
-          row.issues.push(...painted(fixture, first).map((issue) => `first frame: ${issue}`));
+          if (!preupgrade) row.issues.push(...painted(fixture, first).map((issue) => `first frame: ${issue}`));
           if (first.animations?.length) row.issues.push(`opening animations: ${[...new Set(first.animations)].join(", ")}`);
         }
         if (firstCls) row.cls = score(firstCls, await clsSnapshot(page));
@@ -509,9 +514,10 @@ try {
 
 assert.equal(report.length, cases.length * 2);
 const safe = (value: string) => value.replaceAll("|", "\\|").replace(/\s+/g, " ");
-const extraColumns = preupgrade ? " CLS score | Other box changes (info) |" : " First-frame delta and part |";
-console.log(`| Component | Case | Engine | Result | Worst delta and part |${extraColumns}`);
-console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- | --- |" : " --- |"}`);
+const extraColumns = preupgrade ? " CLS score | Other box changes (info) |" : "";
+const firstColumn = sampleFirstFrame ? " First-frame delta and part |" : "";
+console.log(`| Component | Case | Engine | Result | Worst delta and part |${extraColumns}${firstColumn}`);
+console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- | --- |" : ""}${sampleFirstFrame ? " --- |" : ""}`);
 for (const { component, case: name, engine, issues, first, geometry, cls } of report) {
   const outcome = issues.length ? `FAIL (${issues.join("; ")})` : "pass";
   const delta = geometry ? `${geometry.worst.toFixed(2)} px ${geometry.part}` : "—";
@@ -530,7 +536,7 @@ for (const { component, case: name, engine, issues, first, geometry, cls } of re
     if (appeared.length) info.push(`${appeared.length} appeared (${appeared[0]})`);
     if (disappeared.length) info.push(`${disappeared.length} disappeared (${disappeared[0]})`);
   }
-  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} | ${safe(info.join("; ") || "—")} |` : ` ${safe(firstDelta)} |`}`);
+  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} | ${safe(info.join("; ") || "—")} |` : ""}${sampleFirstFrame ? ` ${safe(firstDelta)} |` : ""}`);
 }
 const output = process.argv.find((arg) => arg.startsWith("--geometry-report="))?.slice("--geometry-report=".length);
 if (output) await Bun.write(output, JSON.stringify(report, null, 2));

@@ -14,6 +14,7 @@ import allowed from "./fixtures/ssr-upgrade-exceptions.json";
 import type { UpgradeAPI } from "./fixtures/ssr-observe";
 // Strict geometry and painted-content coverage runs separately from pixel parity.
 //   bun run scripts/check-ssr-upgrade.ts --geometry
+//   bun run scripts/check-ssr-upgrade.ts --geometry --dir=rtl --first-frame
 //   bun run scripts/check-ssr-upgrade.ts --preupgrade
 if (process.argv.includes("--geometry") || process.argv.includes("--preupgrade")) {
   await import("./fixtures/ssr-upgrade-geometry");
