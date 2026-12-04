@@ -20,6 +20,7 @@
  * @module elements
  */
 
+import { getComponentDefaults } from "../core/config/global";
 import createFabMenu from "../components/fab-menu";
 import type { FabMenuComponent, FabMenuConfig, FabMenuItem } from "../components/fab-menu/types";
 import {
@@ -63,6 +64,42 @@ const create = (config: FabMenuConfig & { host: HTMLElement }): FabMenuElementCo
   });
 };
 
+const rendered = "data-mtrl-fab-menu-ssr";
+const visibleMenu = ".mtrl-menu--visible";
+const renderedMenus = new WeakMap<Element, { surface: HTMLElement; style: HTMLStyleElement }>();
+
+const keepRenderedMenu = (root: ShadowRoot): null => {
+  const surface = root.querySelector<HTMLElement>(`${visibleMenu}[${rendered}]`);
+  const style = root.querySelector<HTMLStyleElement>(`style[${rendered}]`);
+  if (surface && style) renderedMenus.set(root.host, { surface, style });
+  return null;
+};
+
+/** Keep the first paint in place while the browser loads and positions the live menu. */
+const handOffMenu = (host: HTMLElement, c: FabMenuElementComponent): (() => void) | undefined => {
+  const renderedMenu = renderedMenus.get(host);
+  renderedMenus.delete(host);
+  if (!renderedMenu || !c.isOpen() || c.getPresentation() !== "menu" || getComponentDefaults("fab-menu")?.menu) return;
+
+  const { surface, style } = renderedMenu;
+  surface.setAttribute("inert", "");
+  c.element.append(surface, style);
+  const remove = () => {
+    observer.disconnect();
+    surface.remove();
+    style.remove();
+  };
+  const observer = new MutationObserver(() => {
+    const live = c.element.querySelector(`${visibleMenu}:not([${rendered}])`);
+    // Commit the live surface's visible style before restoring its transitions.
+    if (live) void live.getBoundingClientRect();
+    if (live || !c.isOpen()) remove();
+  });
+  observer.observe(c.element, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  observer.observe(host, { attributes: true, attributeFilter: ["open"] });
+  return remove;
+};
+
 const fabMenuSpec = {
   name: "fab-menu",
   // `config` below supplies the host and the items
@@ -98,8 +135,10 @@ const fabMenuSpec = {
     select: { detail: (payload) => ({ value: (payload as { value: string }).value }) },
   },
   config: (host): Config => ({ host, items: declaredItems(host, `${host.localName}-item`) }),
+  keep: { capture: keepRenderedMenu },
   setup: (host, c) => {
     if (host.hasAttribute("open")) c.show();
+    return handOffMenu(host, c);
   },
   // The items are the factory's: a change of the declarations rebuilds it.
   // Anything else the observer sees -- the host's own `open` reflecting the

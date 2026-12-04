@@ -11,10 +11,13 @@ const anchor = `--${PREFIX}-fab-menu-anchor`;
 const gap = `${FAB_MENU_MENU_GAP}px`;
 const listGap = `${FAB_MENU_LIST_GAP}px`;
 const list = `${fabMenu}__list`;
+const rendered = "data-mtrl-fab-menu-ssr";
+const surface = `${menu}[${rendered}]`;
 
 /** The browser lays out the open surface from the FAB's actual position. */
 const menuPosition = `
-${fabMenu} > ${menu} {
+${fabMenu} > ${menu}:not([${rendered}]) { transition: none; }
+${fabMenu} > ${surface} {
   position: absolute;
   width: max-content;
   right: 0;
@@ -22,7 +25,7 @@ ${fabMenu} > ${menu} {
 }
 @supports (top: anchor(top)) {
   ${fabMenu}__fab { anchor-name: ${anchor}; }
-  ${fabMenu} > ${menu} {
+  ${fabMenu} > ${surface} {
     position: fixed;
     position-anchor: ${anchor};
     height: max-content;
@@ -87,7 +90,13 @@ export function renderFabMenu(host: HTMLElement, config: FabMenuConfig): FabMenu
   const component = composeFabMenu(config, { open: host.hasAttribute("open"), createMenu });
   if (!component.isOpen()) return component;
   const style = host.ownerDocument.createElement("style");
-  style.textContent = component.getPresentation() === "menu" ? menuPosition : listPosition;
+  if (component.getPresentation() === "menu") {
+    style.setAttribute(rendered, "");
+    component.element.querySelector(menu)?.setAttribute(rendered, "");
+    style.textContent = menuPosition;
+  } else {
+    style.textContent = listPosition;
+  }
   component.element.append(style);
   return component;
 }

@@ -15,7 +15,8 @@ assert(!requested || requested in engines, `Unknown engine: ${requested}`);
 const bundle = await Bun.build({ entrypoints: ["scripts/fixtures/ssr-parity.ts"], target: "browser" });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0].text();
-const fixtures = cases.filter(c => c.variant === "default").map(fixture => {
+type Fixture = { name: string; html: string; fallback: boolean; openFabMenu?: boolean };
+const fixtures: Fixture[] = cases.filter(c => c.variant === "default").map(fixture => {
   const source = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
   return {
     name: fixture.element,
@@ -25,6 +26,7 @@ const fixtures = cases.filter(c => c.variant === "default").map(fixture => {
 });
 for (const attributes of [{ open: true }, { open: true, presentation: "list" }]) fixtures.push({
   name: `fab-menu ${JSON.stringify(attributes)}`,
+  openFabMenu: attributes.presentation === undefined,
   html: renderElement("m-fab-menu", attributes, '<m-fab-menu-item>A</m-fab-menu-item><m-fab-menu-item>B</m-fab-menu-item>'),
   fallback: false,
 });
@@ -60,7 +62,37 @@ try {
         const before = await page.evaluate(() => document.body.firstElementChild!.innerHTML);
         await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
         await page.waitForFunction(() => !!window.ssrParity);
-        await page.evaluate(() => window.ssrParity.upgrade());
+        const fabPaint = await page.evaluate((openFabMenu) => {
+          const readFab = () => {
+            const root = document.body.firstElementChild!.shadowRoot!;
+            const surface = root.querySelector(".mtrl-menu--visible");
+            if (!surface || getComputedStyle(surface).visibility !== "visible") return null;
+            const labels = Array.from(surface.querySelectorAll(".mtrl-menu__item-text"));
+            const parts = [root.querySelector(".mtrl-fab-menu__fab")!, surface, ...labels];
+            return {
+              labels: labels.map(node => node.textContent),
+              boxes: parts.flatMap(part => {
+                const { x, y, width, height } = part.getBoundingClientRect();
+                return [x, y, width, height];
+              }),
+            };
+          };
+          const before = openFabMenu ? readFab() : null;
+          window.ssrParity.upgrade();
+          return openFabMenu ? [before, readFab()] as const : null;
+        }, fixture.openFabMenu);
+        if (fixture.openFabMenu) {
+          assert(fabPaint?.[0] && fabPaint[1], `${name}/fab-menu: actions draw through definition`);
+          const [beforePaint, afterPaint] = fabPaint;
+          assert.deepEqual(beforePaint.labels, ["A", "B"]);
+          assert.deepEqual(afterPaint.labels, beforePaint.labels);
+          const delta = Math.max(...afterPaint.boxes.map((value, index) => Math.abs(value - beforePaint.boxes[index]!)));
+          assert(delta <= 0.5, `${name}/fab-menu: first paint after definition moved by ${delta}px`);
+          await page.waitForFunction(() => {
+            const root = document.body.firstElementChild!.shadowRoot!;
+            return !!root.querySelector(".mtrl-menu--visible") && !root.querySelector("[data-mtrl-fab-menu-ssr]");
+          });
+        }
         await page.waitForFunction(() => !!(document.body.firstElementChild as HTMLElement & { component?: unknown }).component);
         await page.evaluate(async () => { for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame); });
         assert.equal(await page.evaluate(() => document.body.firstElementChild!.querySelectorAll(":scope > template[shadowrootmode]").length), 0, `${name}/${fixture.name}: leftover template`);
