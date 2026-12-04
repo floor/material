@@ -35,6 +35,8 @@ describe("public configure-once Sass", () => {
   // components/_list.scss also move it.
   // The dialog SSR merge refreshes the combined pin for the pre-upgrade
   // scrim in components/_dialog.scss.
+  // The inline time picker pre-upgrade reservation in
+  // elements/_timepicker.scss refreshes the pins for this merge.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
