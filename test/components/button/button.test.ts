@@ -562,13 +562,10 @@ describe('slim button API contract', () => {
         const descriptor = Object.getOwnPropertyDescriptor(button, key)!;
         expect(descriptor.enumerable).toBe(true);
         expect(descriptor.configurable).toBe(true);
-        if (key === 'progress') {
-          expect(descriptor.set).toBeUndefined();
-          expect(descriptor.get?.call(button)).toBe(button.progress);
-          expect(Object.getOwnPropertyDescriptor(button, key)?.get).toBe(descriptor.get);
-        } else {
-          expect(descriptor.writable).toBe(true);
-        }
+        expect(descriptor.writable).toBe(true);
+        expect(descriptor.get).toBeUndefined();
+        expect(descriptor.set).toBeUndefined();
+        if (key === 'progress') expect(descriptor.value).toBeUndefined();
       }
       const text = button.text;
       const icon = button.icon;
