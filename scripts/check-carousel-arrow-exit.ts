@@ -62,11 +62,26 @@ const mount = async (page: Page, variant: string, dir: "ltr" | "rtl") => {
 };
 
 const focused = (page: Page) => page.evaluate(() => {
-  const active = document.activeElement;
-  const item = active?.shadowRoot?.activeElement as HTMLElement | null | undefined;
-  return item?.dataset.index !== undefined
-    ? `item ${item.dataset.index}`
+  let active = document.activeElement as HTMLElement | null;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement as HTMLElement;
+  return active?.dataset.index !== undefined
+    ? `item ${active.dataset.index}`
     : active?.id || active?.localName || "none";
+});
+
+/** A control inside the first slide that uses Up and Down itself. */
+const addControls = (page: Page) => page.evaluate(() => {
+  const host = document.querySelector("m-carousel")!;
+  const item = host.shadowRoot!.querySelector('.mtrl-carousel__item[data-index="0"]')!;
+  const select = document.createElement("select");
+  select.id = "genre";
+  select.innerHTML = "<option>One</option><option>Two</option>";
+  const range = document.createElement("input");
+  range.id = "depth";
+  range.type = "range";
+  range.min = "0";
+  range.max = "10";
+  item.append(select, range);
 });
 
 const checkKey = async (page: Page, label: string, key: string, expected: string) => {
@@ -94,6 +109,13 @@ const check = async (context: BrowserContext, engine: string) => {
           await checkKey(page, label, "ArrowUp", "before");
           await page.locator(slide(0)).focus();
           await checkKey(page, label, "ArrowDown", "after");
+          await addControls(page);
+          await page.locator("#genre").focus();
+          await checkKey(page, label, "ArrowUp", "genre");
+          await checkKey(page, label, "ArrowDown", "genre");
+          await page.locator("#depth").focus();
+          await checkKey(page, label, "ArrowUp", "depth");
+          await checkKey(page, label, "ArrowDown", "depth");
         }
         assert.deepEqual(pageErrors, [], label);
       } finally { await page.close(); }
