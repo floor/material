@@ -228,10 +228,14 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       send("pointermove", 48, 188, 1);
       send("pointermove", 64, 164, 1);
       const beforeLeave = w.position();
-      // Chrome release order: lostpointercapture with nonzero coordinates, then
-      // a buttons=0 pointermove, then a late pointerup 280 ms later.
-      send("lostpointercapture", 80, 140, 0, 100);
+      // Chrome release order: lostpointercapture carrying a point that may not
+      // be the hand's (x 1196 against the hand's 100, off the track), then a
+      // buttons=0 pointermove, then a late pointerup 280 ms later. The loss
+      // must release from the last held sample and move nothing synchronously.
+      send("lostpointercapture", 80, 140, 0, 1196);
+      const afterLoss = w.position();
       send("pointermove", 82, 140, 0, 100);
+      const afterLateMove = w.position();
       let last = w.position();
       let distance = 0;
       const end = performance.now() + 800;
@@ -248,6 +252,8 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       } while (performance.now() < end);
       return {
         beforeLeave,
+        afterLoss,
+        afterLateMove,
         distance,
         value: w.picker.getValue(),
         changes: [...w.changes],
@@ -255,10 +261,40 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       };
     });
 
-    console.log(`${name} lost(nonzero)->buttons=0->late-up: beforeLeave=${result.beforeLeave.toFixed(2)} glide=${result.distance.toFixed(2)} rows value=${result.value}`);
+    console.log(`${name} lost(nonzero)->buttons=0->late-up: beforeLeave=${result.beforeLeave.toFixed(2)} afterLoss=${result.afterLoss.toFixed(2)} afterLateMove=${result.afterLateMove.toFixed(2)} glide=${result.distance.toFixed(2)} rows value=${result.value}`);
+    assert.equal(result.afterLoss, result.beforeLeave, "the loss event moves nothing synchronously (no jump before any frame)");
+    assert.equal(result.afterLateMove, result.beforeLeave, "a buttons=0 move after the session ended is ignored");
     assert.ok(result.distance >= 2.0, `expected lostpointercapture(nonzero) release to glide >= 2.0 rows, observed ${result.distance.toFixed(2)} rows (value ${result.value})`);
     assert.equal(result.dragging, false, "data-dragging must be cleared");
     assert.equal(result.changes.length, 1, `expected 1 change event, got ${JSON.stringify(result.changes)}`);
+
+    // A planted far tail on the capture-loss event must not move the field:
+    // the loss releases from the last held sample whatever coordinates it carries.
+    const planted = await page.evaluate(async () => {
+      const w = window as unknown as Fixture;
+      w.mount();
+      const list = w.list;
+      const base = performance.now();
+      const send = (type: string, offsetMs: number, clientY: number, buttons: number, clientX = 100) => {
+        const ev = new PointerEvent(type, {
+          bubbles: true, cancelable: true, composed: true,
+          pointerId: 13, isPrimary: true, pointerType: "mouse",
+          button: 0, buttons, clientX, clientY,
+        });
+        Object.defineProperty(ev, "timeStamp", { value: base + offsetMs });
+        list.dispatchEvent(ev);
+      };
+      send("pointerdown", 0, 260, 1);
+      send("pointermove", 16, 236, 1);
+      send("pointermove", 32, 212, 1);
+      send("pointermove", 48, 188, 1);
+      send("pointermove", 64, 164, 1);
+      const beforeLoss = w.position();
+      send("lostpointercapture", 80, -4096, 0, 100);
+      return { beforeLoss, afterLoss: w.position() };
+    });
+    console.log(`${name} planted -4096 at loss: beforeLoss=${planted.beforeLoss.toFixed(2)} afterLoss=${planted.afterLoss.toFixed(2)}`);
+    assert.equal(planted.afterLoss, planted.beforeLoss, "a planted far coordinate on lostpointercapture moves nothing");
   });
 
   await check("reversed order: buttons=0 move then lostpointercapture(0,0) then late pointerup glides", async () => {

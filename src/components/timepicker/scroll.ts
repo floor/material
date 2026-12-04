@@ -453,8 +453,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       pointerType: down.pointerType,
       capture: false,
       allowTouchWithoutButtons: true,
+      view: element.ownerDocument.defaultView ?? window,
       onMove,
-      shouldFollowLeave: (event) => dragging && event.timeStamp - movedAt <= 100 && event.clientY !== trail[trail.length - 1][1],
+      // A buttons=0 move before the release is real hand motion and is
+      // followed. A lost capture carries the pointer's latest coordinates,
+      // which can be off the hand (an off-track x, a planted tail); it
+      // releases from the last held sample instead.
+      shouldFollowLeave: (event) =>
+        event.type === "pointermove" && dragging && event.timeStamp - movedAt <= 100 && event.clientY !== trail[trail.length - 1][1],
       onLift: (event) => onEnd(event, true),
       onCancel: (event) => onEnd(event, false),
     });
