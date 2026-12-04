@@ -6,11 +6,8 @@
 
 @include c.overlay('timepicker');
 
-// The inline row. The headline is label-medium (16px) with 8px under it.
-// A 12-hour row is the side column, taller than the 136px fields: two 48px
-// period options, an 8px gap and the 48px toggle. 16 + 8 + 152 = 176.
-// A 24-hour row has no period column, so the fields set the height.
-// 16 + 8 + 136 = 160. The format attribute is the same one the element reads.
+// A 12-hour row is set by the 152px period column, a 24-hour row by the
+// 136px fields. A non-empty label adds the 16px headline and its 8px gap.
 @include c.host('timepicker') {
   &[inline] {
     display: contents;
@@ -20,11 +17,21 @@
       display: block;
       box-sizing: border-box;
       width: 100%;
+      height: 152px;
+    }
+
+    &[label]:not([label=""])::before {
       height: 176px;
     }
 
-    &[format="24h"]::before {
-      height: 160px;
+    &[format="24h"] {
+      &::before {
+        height: 136px;
+      }
+
+      &[label]:not([label=""])::before {
+        height: 160px;
+      }
     }
   }
 }
