@@ -148,9 +148,10 @@ const compare = async (
       const [from, to] = waveRange;
       waveMax = 0;
       const samples = 10;
-      // Inside the bar, clear of the round cap at either end
-      const start = Math.min(width - 5, Math.max(4, Math.round(width * from) + 4));
-      const end = Math.min(width - 5, Math.max(start + 1, Math.round(width * to) - 4));
+      // Inside the bar, clear of the round cap and its antialiasing at either
+      // end (the cap is a feature of its own; the wave's centre is the check)
+      const start = Math.min(width - 9, Math.max(8, Math.round(width * from) + 8));
+      const end = Math.min(width - 9, Math.max(start + 1, Math.round(width * to) - 8));
       const deltas: string[] = [];
       for (let i = 0; i <= samples; i++) {
         const x = Math.round(start + ((end - start) * i) / samples);
