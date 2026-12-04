@@ -1030,7 +1030,7 @@ These attributes are markup. With no policy set they are written as HTML, in the
 
 Use `renderScaffold` from `material/components/scaffold/server` to render a scaffold. The `children` string goes through the same policy. The renderer reads only the options object's own keys.
 
-Once that entry is imported in the server process, `renderElement` from `material/ssr` renders `<m-scaffold>` too, alone or inside another element's children, with the same root and page rule. Its children are rendered like any other element's, so an app bar or a list inside the scaffold gets its own declarative root. Without the import, `renderElement('m-scaffold')` throws and names the entry.
+Once that entry is imported in the server process, call `renderElement` from `material/ssr`. It renders a scaffold on its own or inside another element's children, with the same root and page rule. Its children are rendered like any other element's, so an app bar or a list inside the scaffold gets its own declarative root. Without the import, `renderElement('m-scaffold')` throws and names the entry.
 
 The scaffold adapters have their own entry points. React uses `material/react/scaffold` and Vue uses `material/vue/scaffold`. Solid uses `material/solid/scaffold` and Svelte uses `material/svelte/scaffold`.
 
