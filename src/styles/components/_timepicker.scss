@@ -8,6 +8,7 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+$minimum-target: v.button('touch-target');
 $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 
 .#{$component} {
@@ -676,15 +677,15 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
 }
 
-// Inline: no container, taller fields that share the width, and a column with
-// AM/PM and the toggle (40dp each, 8dp apart).
+// Inline: no container, taller fields that share the width, and a separate
+// layout column for the three touch targets.
 .#{$component}--inline { display: block; }
 
 .#{$component}__inline {
   --#{$component}-field-height: 136px;
   --#{$component}-pitch: 60px;
-  --#{$component}-period-size: 40px;
-  --#{$component}-period-corner: #{f.get-shape('medium')};
+  --#{$component}-period-size: #{$minimum-target};
+  --#{$component}-period-corner: calc(#{f.get-shape('medium')} + 4px);
   color: t.color('on-surface');
 
   .#{$component}__title { padding: 0 0 8px; }
@@ -705,24 +706,35 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
     flex-direction: column;
     justify-content: flex-end;
     gap: 8px;
-    width: 40px;
+    width: $minimum-target;
+    flex-shrink: 0;
     margin-inline-start: 8px;
   }
 
-  .#{$component}__period { margin: 0 0 auto; }
-  .#{$component}__period :is(.#{$component}__period-am, .#{$component}__period-pm) { @include m.typography('label-large'); }
+  .#{$component}__period {
+    gap: 0;
+    margin: 0 0 auto;
+  }
+
+  .#{$component}__period :is(.#{$component}__period-am, .#{$component}__period-pm) {
+    @include m.typography('label-large');
+    box-sizing: border-box;
+    // The 40dp visual sits inside its reserved 48dp target.
+    padding: 4px;
+    background-clip: content-box;
+
+    &::after { content: none; }
+  }
 
   .#{$component}__toggle-type {
     position: relative;
     display: grid;
     place-items: center;
-    min-width: 0;
-    width: 40px;
-    height: 40px;
-    min-height: 0;
-    padding: 0;
+    width: $minimum-target;
+    height: $minimum-target;
+    padding: 4px;
 
-    &::after { content: ''; position: absolute; inset: -4px; }
+    &::before { inset: 4px; }
     &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
   }
 
