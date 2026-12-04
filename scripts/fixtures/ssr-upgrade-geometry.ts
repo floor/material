@@ -1,4 +1,4 @@
-// Run through scripts/check-ssr-upgrade.ts --geometry after a package build.
+// Run through scripts/check-ssr-upgrade.ts with --geometry or --preupgrade after a build.
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { webkit, type Browser, type Page } from "playwright";
@@ -6,13 +6,15 @@ import { elements } from "../../dist/elements/index.js";
 import { renderElement } from "../../dist/ssr/index.js";
 import { renderScaffold } from "material/components/scaffold/server";
 import { launchChromium } from "../browser-profile";
-import { geometryCases, type GeometryCase } from "./ssr-upgrade-geometry-cases";
+import { THRESHOLD } from "../preupgrade-moves";
+import { score, snapshot, type Snapshot } from "../preupgrade-score";
+import { generalScaffoldCase, geometryCases, type GeometryCase } from "./ssr-upgrade-geometry-cases";
 
 const limit = 0.5;
-const cases = geometryCases.filter((item) => {
-  const name = process.argv.find((arg) => arg.startsWith("--element="))?.slice("--element=".length);
-  return !name || item.element === name;
-});
+const preupgrade = process.argv.includes("--preupgrade");
+const only = process.argv.find((arg) => arg.startsWith("--element="))?.slice("--element=".length);
+const allCases = preupgrade ? geometryCases : [...geometryCases, generalScaffoldCase];
+const cases = allCases.filter(({ element }) => !only || element === only);
 const names = Object.values(elements).map(({ spec }) => spec.name);
 const renderable = [...names, "scaffold", "segmented-button"];
 assert.deepEqual([...new Set(geometryCases.map(({ element }) => element))].sort(), [...renderable].sort());
@@ -27,11 +29,11 @@ assert(bundle.success, String(bundle.logs));
 const client = await bundle.outputs[0]!.text();
 
 const attributes = (host: Element) => Object.fromEntries([...host.attributes].map(({ name, value }) => [name, value]));
-const serverRender = ({ element, html }: GeometryCase): string => {
+const serverRender = ({ element, html, generalRenderer }: GeometryCase): string => {
   const document = parseHTML(`<html><body>${html}</body></html>`).document;
   const host = document.body.firstElementChild!;
   assert.equal(host.localName, `m-${element}`);
-  if (element === "scaffold") {
+  if (element === "scaffold" && !generalRenderer) {
     const bar = host.querySelector("m-top-app-bar")!;
     const barMarkup = renderElement(bar.localName, attributes(bar), bar.innerHTML);
     bar.remove();
@@ -42,6 +44,7 @@ const serverRender = ({ element, html }: GeometryCase): string => {
 
 type Rendered = { fixture: GeometryCase; markup: string; error?: string };
 const rendered: Rendered[] = cases.map((fixture) => {
+  if (preupgrade) return { fixture, markup: fixture.html };
   try {
     return { fixture, markup: serverRender(fixture) };
   } catch (error) {
@@ -65,7 +68,7 @@ const server = Bun.serve({
       });
     }
     const styles: Record<string, string> = {
-      "/base.css": "dist/styles.css",
+      "/base.css": preupgrade ? "dist/styles/base.css" : "dist/styles.css",
       "/preupgrade.css": "dist/elements/preupgrade.css",
       "/segments.css": "dist/styles/segmented-button.css",
     };
@@ -74,14 +77,21 @@ const server = Bun.serve({
     }
     const item = rendered[Number(url.searchParams.get("case"))];
     if (!item) return new Response("No fixture", { status: 404 });
-    const extra = item.fixture.element === "segmented-button" ? '<link rel="stylesheet" href="/segments.css">' : "";
+    const extra = !preupgrade && item.fixture.element === "segmented-button"
+      ? '<link rel="stylesheet" href="/segments.css">' : "";
     const width = item.fixture.element === "scaffold" ? 1024 : 760;
     const markup = url.searchParams.has("client-only") ? item.fixture.html : item.markup;
     const anchor = item.fixture.anchor ? '<button id="fixture-anchor">Edit actions</button>' : "";
+    const stage = preupgrade
+      ? 'body{margin:0;min-height:0}#stage{width:360px}#subject{display:contents}#fixture-anchor{display:block}'
+      : `body{margin:0}#stage{box-sizing:border-box;width:min(${width}px,100%);padding:32px}#fixture-anchor{display:block}`;
+    const siblings = preupgrade
+      ? '<span id="after-subject">Next</span><div id="after-block">Following text</div>'
+      : '<p id="after-subject">Following content</p>';
     return new Response(`<!doctype html><html lang="en" dir="ltr" data-theme="baseline"><head>
 <meta charset="utf-8"><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/preupgrade.css">${extra}
-<style>body{margin:0}#stage{box-sizing:border-box;width:min(${width}px,100%);padding:32px}#fixture-anchor{display:block}</style></head>
-<body><main id="stage">${anchor}<div id="subject">${markup}</div><p id="after-subject">Following content</p></main></body></html>`, {
+<style>${stage}</style></head>
+<body><main id="stage">${anchor}<div id="subject">${markup}</div>${siblings}</main></body></html>`, {
       headers: { "Content-Type": "text/html" },
     });
   },
@@ -103,11 +113,12 @@ type Reading = {
 // Playwright evaluates this probe even in the no-script context. The document
 // itself contains no scripts. Compare composed boxes so discarded declarations
 // and unassigned light children never count as a drawn part.
-const read = (page: Page): Promise<Reading> => page.evaluate((tags) => {
+const read = (page: Page): Promise<Reading> => page.evaluate(({ tags, plain }) => {
   const subject = document.querySelector("#subject")!.firstElementChild!;
   const parts: Reading["parts"] = {};
   const missingRoots: string[] = [];
   const text: string[] = [];
+  const textCounts = new Map<string, number>();
   const registered = new Set(tags.map((name) => `m-${name}`));
   let frame = false;
   let images = 0;
@@ -147,6 +158,20 @@ const read = (page: Page): Promise<Reading> => page.evaluate((tags) => {
     });
   };
 
+  // The slot wrapper is added on upgrade but the authored element is still
+  // a light child. Key it by its authored path to compare the same box.
+  const lightKey = (element: Element): string => {
+    const path: string[] = [];
+    for (let node: Element | null = element; node && node !== subject; node = node.parentElement) {
+      let index = 0;
+      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+        if (sibling.localName === node.localName) index++;
+      }
+      path.unshift(`${node.localName}[${index}]`);
+    }
+    return `light/${path.join("/")}`;
+  };
+
   const walk = (nodes: NodeListOf<ChildNode> | ChildNode[], parent: string): void => {
     const counts = new Map<string, number>();
     for (const node of Array.from(nodes)) {
@@ -158,15 +183,24 @@ const read = (page: Page): Promise<Reading> => page.evaluate((tags) => {
         const key = `#text:${counts.get("#text") ?? 0}`;
         counts.set("#text", (counts.get("#text") ?? 0) + 1);
         const boxes = range.getClientRects();
-        if (Array.from(boxes).some(({ width, height }) => width > 0 && height > 0)) text.push(value);
-        rects(`${parent}/${key}`, `${parent.split("/").at(-1)} text`, boxes);
+        if (!Array.from(boxes).some(({ width, height }) => width > 0 && height > 0)) continue;
+        text.push(value);
+        if (plain) {
+          // A declaration can become generated text instead of retaining a
+          // literal slot. Match visible text by its value and occurrence.
+          const index = textCounts.get(value) ?? 0;
+          textCounts.set(value, index + 1);
+          rects(`text/${JSON.stringify(value)}/${index}`, `text “${value}”`, boxes);
+        } else {
+          rects(`${parent}/${key}`, `${parent.split("/").at(-1)} text`, boxes);
+        }
         continue;
       }
       if (!(node instanceof Element) || node.matches("script,style,link,template")) continue;
       const name = nameOf(node);
       const index = counts.get(name) ?? 0;
       counts.set(name, index + 1);
-      const key = `${parent}/${name}[${index}]`;
+      const key = plain && subject.contains(node) ? lightKey(node) : `${parent}/${name}[${index}]`;
       if (registered.has(node.localName) && !node.shadowRoot) missingRoots.push(key);
       if (!visible(node)) continue;
       rects(key, `${name}[${index}]`, node.getClientRects());
@@ -195,7 +229,10 @@ const read = (page: Page): Promise<Reading> => page.evaluate((tags) => {
   };
 
   save("host", subject.localName, subject.getBoundingClientRect());
-  save("following", "following content", document.querySelector("#after-subject")!.getBoundingClientRect());
+  for (const id of ["after-subject", "after-block"]) {
+    const sibling = document.getElementById(id);
+    if (sibling) save(id, sibling.textContent ?? id, sibling.getBoundingClientRect());
+  }
   if (!subject.shadowRoot) missingRoots.push(subject.localName);
   walk(subject.shadowRoot?.childNodes ?? subject.childNodes, subject.shadowRoot ? "host/shadow" : "host");
   // Top-layer factories may briefly move a surface to a document sibling
@@ -203,7 +240,7 @@ const read = (page: Page): Promise<Reading> => page.evaluate((tags) => {
   walk([...document.body.children].filter((node) => node.id !== "stage"), "portal");
   return { parts, missingRoots, text, frame, images, mixed, defined: subject.matches(":defined"),
     shadowText: subject.shadowRoot?.textContent?.trim() ?? "" };
-}, renderable);
+}, { tags: renderable, plain: preupgrade });
 
 const settle = (page: Page) => page.evaluate(async () => {
   const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
@@ -274,7 +311,9 @@ const painted = (fixture: GeometryCase, reading: Reading): string[] => {
   return issues;
 };
 
-type Report = { engine: string; component: string; case: string; issues: string[]; geometry?: Geometry };
+type Report = { engine: string; component: string; case: string; issues: string[]; geometry?: Geometry; cls?: number };
+const clsSnapshot = (page: Page): Promise<Snapshot> =>
+  snapshot(page, "#subject > :first-child", "#after-subject, #after-block");
 const upgrade = async (page: Page, url: string, needsFrame: boolean): Promise<Reading> => {
   await page.goto(url);
   await page.addScriptTag({ url: new URL("/upgrade.js", server.url).href });
@@ -291,17 +330,20 @@ const upgrade = async (page: Page, url: string, needsFrame: boolean): Promise<Re
 };
 
 const run = async (browser: Browser, engine: string): Promise<Report[]> => {
-  const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+  const options = preupgrade
+    ? { viewport: { width: 400, height: 800 } }
+    : { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
   const inert = await browser.newContext({ ...options, javaScriptEnabled: false });
   const active = await browser.newContext(options);
   const rows: Report[] = [];
   try {
-    console.log(`Measuring ${rendered.length} SSR geometry cases in ${engine}`);
+    console.log(`Measuring ${rendered.length} ${preupgrade ? "hand-written" : "SSR"} geometry cases in ${engine}`);
     for (const [index, item] of rendered.entries()) {
       const { fixture, error } = item;
       const row: Report = { engine, component: fixture.element, case: fixture.name, issues: [] };
       const url = new URL(`/?case=${index}`, server.url).href;
       let firstPaint: Reading | undefined;
+      let firstCls: Snapshot | undefined;
       if (error) {
         row.issues.push(`renderElement threw: ${error}`);
       } else {
@@ -313,8 +355,15 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
           await page.evaluate(() => document.fonts.ready.then(() => undefined));
           firstPaint = await read(page);
           if (firstPaint.defined) row.issues.push("already defined on the server paint");
-          for (const host of firstPaint.missingRoots) row.issues.push(`no SSR shadow root: ${host}`);
-          row.issues.push(...painted(fixture, firstPaint));
+          if (preupgrade) {
+            if (!firstPaint.missingRoots.includes(`m-${fixture.element}`)) {
+              row.issues.push("plain markup unexpectedly had a shadow root");
+            }
+            firstCls = await clsSnapshot(page);
+          } else {
+            for (const host of firstPaint.missingRoots) row.issues.push(`no SSR shadow root: ${host}`);
+            row.issues.push(...painted(fixture, firstPaint));
+          }
         } catch (readError) {
           row.issues.push(`server paint probe: ${String(readError)}`);
         } finally {
@@ -326,12 +375,15 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
       page.on("pageerror", (pageError) => row.issues.push(`client error: ${pageError.message}`));
       try {
         const upgraded = await upgrade(page, url, fixture.graphic === "frame");
+        if (firstCls) row.cls = score(firstCls, await clsSnapshot(page));
         if (!upgraded.defined) row.issues.push("client did not define the host");
         for (const host of upgraded.missingRoots) row.issues.push(`no upgraded shadow root: ${host}`);
-        row.issues.push(...painted(fixture, upgraded).map((issue) => `after upgrade: ${issue}`));
-        if (!upgraded.frame && fixture.graphic === "frame" && firstPaint) {
-          const fresh = await upgrade(page, `${url}&client-only=1`, true);
-          row.issues.push(fresh.frame ? "fresh client draws the frame" : "fresh client frame also missing");
+        if (!preupgrade) {
+          row.issues.push(...painted(fixture, upgraded).map((issue) => `after upgrade: ${issue}`));
+          if (!upgraded.frame && fixture.graphic === "frame" && firstPaint) {
+            const fresh = await upgrade(page, `${url}&client-only=1`, true);
+            row.issues.push(fresh.frame ? "fresh client draws the frame" : "fresh client frame also missing");
+          }
         }
         if (firstPaint) {
           row.geometry = compare(firstPaint, upgraded);
@@ -374,17 +426,24 @@ try {
 
 assert.equal(report.length, cases.length * 2);
 const safe = (value: string) => value.replaceAll("|", "\\|").replace(/\s+/g, " ");
-console.log("| Component | Case | Result | Worst delta and part |");
-console.log("| --- | --- | --- | --- |");
-for (const item of rendered) {
-  const rows = report.filter(({ component, case: name }) => component === item.fixture.element && name === item.fixture.name);
-  const outcomes = rows.map(({ engine, issues }) => `${engine} ${issues.length ? `FAIL (${issues.join("; ")})` : "pass"}`);
-  const deltas = rows.map(({ engine, geometry }) =>
-    geometry ? `${engine} ${geometry.worst.toFixed(2)} px ${geometry.part}` : `${engine} —`);
-  console.log(`| ${item.fixture.element} | ${item.fixture.name} | ${safe(outcomes.join(" / "))} | ${safe(deltas.join(" / "))} |`);
+const clsColumn = preupgrade ? " CLS score |" : "";
+console.log(`| Component | Case | Engine | Result | Worst delta and part |${clsColumn}`);
+console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- |" : ""}`);
+for (const { component, case: name, engine, issues, geometry, cls } of report) {
+  const outcome = issues.length ? `FAIL (${issues.join("; ")})` : "pass";
+  const delta = geometry ? `${geometry.worst.toFixed(2)} px ${geometry.part}` : "—";
+  let clsVerdict = "—";
+  if (cls !== undefined) {
+    clsVerdict = `${cls.toFixed(6)} ${cls < THRESHOLD ? "pass" : "fail"}`;
+    if (cls < THRESHOLD && geometry) {
+      if (geometry.moved) clsVerdict += ", box movement fails";
+      else if (geometry.missing.length || geometry.vanished.length) clsVerdict += ", box set differs";
+    }
+  }
+  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} |` : ""}`);
 }
 const output = process.argv.find((arg) => arg.startsWith("--geometry-report="))?.slice("--geometry-report=".length);
 if (output) await Bun.write(output, JSON.stringify(report, null, 2));
 const failed = report.filter(({ issues }) => issues.length).length;
 assert.equal(failed, 0, `SSR upgrade geometry: ${failed}/${report.length} engine/cases failed`);
-console.log("SSR upgrade geometry and first-paint content passed.");
+console.log(preupgrade ? "Hand-written upgrade geometry passed." : "SSR upgrade geometry and first-paint content passed.");

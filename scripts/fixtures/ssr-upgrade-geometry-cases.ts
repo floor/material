@@ -5,6 +5,7 @@ export interface GeometryCase {
   name: string;
   html: string;
   anchor?: boolean;
+  generalRenderer?: boolean;
   text?: string[];
   images?: number;
   graphic?: "frame" | "mixed checkbox";
@@ -106,3 +107,12 @@ export const geometryCases: GeometryCase[] = [
     html: '<m-segmented-button value="week" aria-label="Calendar view"><m-segment value="day">Day</m-segment><m-segment value="week">Week</m-segment><m-segment value="month">Month</m-segment></m-segmented-button>',
   },
 ];
+
+// The opt-in writer and the general SSR registry are separate entry points.
+// Exercise the same list-detail layout through both on the SSR path only.
+const scaffold = geometryCases.find(({ element }) => element === "scaffold")!;
+export const generalScaffoldCase: GeometryCase = {
+  ...scaffold,
+  name: "list-detail via renderElement",
+  generalRenderer: true,
+};
