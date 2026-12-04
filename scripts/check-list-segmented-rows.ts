@@ -90,7 +90,7 @@ const measure = async (browser: BrowserContext, engine: Engine, dir: Direction) 
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: js });
     const cases = await page.evaluate(async ({ positions, controls, variants, surfaces }) => {
-      const probe = window as Window & {
+      const probe = window as unknown as Window & {
         createList: typeof createList;
         createCheckbox: typeof createCheckbox;
         createSwitch: typeof createSwitch;
