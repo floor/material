@@ -28,7 +28,7 @@ describe("the linear first frame", () => {
     const [track, indicator] = bodies(frame);
     expect(track!.getAttribute("style")).toContain("min(40%, 8px)");
     expect(track!.getAttribute("style")).toContain("var(--mtrl-sys-color-secondary-container");
-    expect(indicator!.getAttribute("style")).toContain("clamp(calc(40% - 2px)");
+    expect(indicator!.getAttribute("style")).toContain("clamp(0px, calc(40% - 2px)");
     expect(indicator!.getAttribute("style")).toContain("var(--mtrl-sys-color-primary");
     // Two round caps per bar and the stop dot, all circles
     expect(circles(frame)).toHaveLength(5);

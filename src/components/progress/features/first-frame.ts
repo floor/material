@@ -77,7 +77,7 @@ const circleElement = (
  * caps are placed from the start edge.
  */
 const capAt = (to: number, cap: number): string =>
-  `clamp(calc(${pct(to)} - ${cap}px), 0px, calc(100% - ${2 * cap}px))`;
+  `clamp(0px, calc(${pct(to)} - ${cap}px), calc(100% - ${2 * cap}px))`;
 
 /** A flat bar: the stroke's straight body and its two round caps */
 const appendFlatBar = (
@@ -170,7 +170,7 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
   const progress = Math.min(1, Math.max(0, frame.progress));
 
   // TrackActiveSpace: the track starts after the bar's round cap plus its gap
-  const trackLeft = `clamp(calc(${pct(progress)} + min(${pct(progress)}, ${gapPx}px) - ${cap}px), 0px, calc(100% - ${2 * cap}px))`;
+  const trackLeft = `clamp(0px, calc(${pct(progress)} + min(${pct(progress)}, ${gapPx}px) - ${cap}px), calc(100% - ${2 * cap}px))`;
 
   if (frame.indeterminate) {
     // At t = 0 every keyframe is at 0: the frame is the whole track
