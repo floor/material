@@ -107,12 +107,13 @@ $component: '#{base.$prefix}-checkbox';
   // Selected: checked or indeterminate, primary with on-primary content.
   .#{$component}__input:checked ~ .#{$component}__icon,
   &--indeterminate .#{$component}__icon {
+    $outline-width: var(--#{base.$prefix}-compat-checkbox-selected-outline-width, 0px);
     background-color: t.color('primary');
     border-color: t.color('primary');
-    border-width: 0;
+    border-width: $outline-width;
 
-    // The state layer stays 40px wide as the icon's padding box grows to 18px.
-    &::before { inset: -11px; }
+    // The state layer stays 40px wide with either outline width.
+    &::before { inset: calc(-11px - $outline-width); }
   }
 
   .#{$component}__input:checked ~ .#{$component}__icon svg {
