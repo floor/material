@@ -1,6 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { renderFabMenu } from "../components/fab-menu/server";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -34,6 +35,8 @@ export type RenderOptions = { prefix?: string } & (
   | { styles?: "inline" }
   | { styles: "link"; cssBase: string }
 );
+let renderingDocument: Document | undefined;
+
 const specs = new Map<string, ElementSpec<ElementComponent>>(
   Object.values(elements).map(({ spec }) => [spec.name, spec as unknown as ElementSpec<ElementComponent>]),
 );
@@ -117,7 +120,7 @@ const validateOptions = (options: RenderOptions): string => {
  * server already rendered or those children.
  * An opted-out host does not carry it, and the link still reserves its box.
  *
- * Carousel and FAB menu opt out; menu and split-button opt out when
+ * Carousel opts out; menu and split-button opt out when
  * they declare nested submenus. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.
@@ -236,7 +239,9 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           const content = light.map(node => serializeNode(node, expand, depth + 1)).join("");
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
-        scope.mount(element);
+        renderingDocument = scope.document;
+        try { scope.mount(element); }
+        finally { renderingDocument = undefined; }
         stampDeclaredFocus(element, entry.name);
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
@@ -261,4 +266,8 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
 }
 
 // Internal cross-bundle bridge, installed only when the server entry is loaded.
-Object.assign(globalThis, { [Symbol.for("mtrl.ssr")]: { shadow: renderShadow } });
+Object.assign(globalThis, { [Symbol.for("mtrl.ssr")]: {
+  shadow: renderShadow,
+  fabMenu: (host: HTMLElement, config: Parameters<typeof renderFabMenu>[1]) =>
+    host.ownerDocument === renderingDocument ? renderFabMenu(host, config) : undefined,
+} });

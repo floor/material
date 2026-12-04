@@ -20,13 +20,13 @@ const fixtures = cases.filter(c => c.variant === "default").map(fixture => {
   return {
     name: fixture.element,
     html: renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(source.attributes, a => [a.name, a.value])), source.innerHTML),
-    fallback: ["carousel", "fab-menu"].includes(fixture.element),
+    fallback: fixture.element === "carousel",
   };
 });
-for (const attributes of [{ open: true }, { presentation: "menu" }]) fixtures.push({
+for (const attributes of [{ open: true }, { open: true, presentation: "list" }]) fixtures.push({
   name: `fab-menu ${JSON.stringify(attributes)}`,
   html: renderElement("m-fab-menu", attributes, '<m-fab-menu-item>A</m-fab-menu-item><m-fab-menu-item>B</m-fab-menu-item>'),
-  fallback: true,
+  fallback: false,
 });
 for (const name of ["menu", "split-button"]) fixtures.push({
   name: `${name} nested submenu`,

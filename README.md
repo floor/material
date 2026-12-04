@@ -1042,6 +1042,7 @@ The `trustedChildren` option is markup the app composed and trusts: it is writte
 
 On the element:
 
+- `icon` on `<m-fab-menu>`
 - `icon` on `<m-button>`
 - `icon` on `<m-extended-fab>`
 - `icon` on `<m-fab>`
@@ -1070,6 +1071,7 @@ On a declaration child:
 - `icon` on `<m-navigation-drawer-item>`
 - `selected-icon` on `<m-navigation-drawer-item>` — while that destination is active
 - `icon` on `<m-drawer-item>` — the deprecated name of the same declaration
+- `icon` on `<m-fab-menu-item>`
 - `selected-icon` on `<m-drawer-item>` — the deprecated name, while that destination is active
 - `leading-icon` on `<m-list-item>`
 - `leading-avatar` on `<m-list-item>` — not a person's name or an image URL
@@ -1082,8 +1084,6 @@ On a declaration child:
 - `icon` on `<m-search-suggestion>`
 - `icon` on `<m-select-option>` — written into the menu
 - `icon` on `<m-tab>`
-
-The `icon` of the FAB menu and of its items is markup too. The menu opts out of server rendering, so the server leaves those attributes escaped, and the same policy applies when the component upgrades.
 
 <!-- /markup-attributes -->
 

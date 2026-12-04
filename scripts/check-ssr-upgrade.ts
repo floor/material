@@ -17,7 +17,7 @@ const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")
 assert(engine === "chromium" || engine === "firefox" || engine === "webkit");
 const fixtures = cases.filter(c => c.variant === "default");
 // Hosts that opt out of SSR: the server emits the authored host and light DOM.
-const FALLBACK = ["carousel", "fab-menu"];
+const FALLBACK = ["carousel"];
 // Light children that have their own declarative roots and are measured across
 // the upgrade. The toolbar renders its own root; its icon
 // buttons still do, and each must upgrade in place.

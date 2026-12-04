@@ -11,7 +11,7 @@ import { configureHTML } from "../../src/core/dom/html";
 const { renderElement } = await import("../../src/ssr");
 
 const containerSpec = cardElement.spec as ElementSpec<ElementComponent>;
-const optedOut = new Set(["carousel", "fab-menu"]);
+const optedOut = new Set(["carousel"]);
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
 test("initial loading renders busy and disabled without starting late progress work", async () => {
   const errors: unknown[] = [];
@@ -294,4 +294,33 @@ test("drawer links and initial disclosure state render in the declarative shadow
   expect(root.querySelector("#mtrl-drawer-sec-other-panel")?.hasAttribute("inert")).toBe(true);
   expect(host.querySelector('m-drawer-item[value="navigation"]')?.hasAttribute("expanded")).toBe(false);
   expect(html).toBe(renderElement("m-drawer", { open: true, value: "drawer" }, children));
+});
+
+test("the FAB menu renders its FAB and the settled open presentation", () => {
+  for (const [presentation, drawnMenu] of [["auto", "menu"], ["menu", "menu"], ["list", "list"]]) {
+    for (const open of [false, true]) {
+      const host = parsed(renderElement("ui-fab-menu", {
+        open, presentation, "aria-label": "Compose",
+        icon: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>',
+      }, '<ui-fab-menu-item value="reply">Reply</ui-fab-menu-item><ui-fab-menu-item label="Forward"></ui-fab-menu-item>', { prefix: "ui" }));
+      const shadow = host.querySelector("template[shadowrootmode=open]")!.content;
+      const button = shadow.querySelector("button.mtrl-fab-menu__fab")!;
+      expect(button.getAttribute("aria-label")).toBe("Compose");
+      expect(button.getAttribute("aria-expanded")).toBe(String(open));
+      expect(button.querySelector(".mtrl-fab__icon svg")).not.toBeNull();
+      const list = shadow.querySelector(".mtrl-fab-menu__list")!;
+      expect(list.hasAttribute("inert")).toBe(!open || drawnMenu === "menu");
+      expect(list.textContent).toBe("ReplyForward");
+      const surface = shadow.querySelector(".mtrl-menu--visible");
+      if (open && drawnMenu === "menu") {
+        expect(surface?.textContent).toBe("ReplyForward");
+        expect(surface?.id).toBe(button.getAttribute("aria-controls") ?? "");
+      } else {
+        expect(surface).toBeNull();
+        expect(shadow.querySelector(".mtrl-fab-menu--open") !== null).toBe(open);
+      }
+    }
+  }
+  expect(() => renderElement("m-fab-menu", { onclick: "bad" })).toThrow(TypeError);
+  expect(() => renderElement("m-fab-menu", { size: Infinity })).toThrow(TypeError);
 });

@@ -49,7 +49,10 @@ const built = new WeakMap<FabMenuComponent, string>();
 
 const create = (config: FabMenuConfig & { host: HTMLElement }): FabMenuElementComponent => {
   const { host, ...rest } = config;
-  const menu = createFabMenu(rest);
+  const bridge = Reflect.get(globalThis, Symbol.for("mtrl.ssr")) as {
+    fabMenu?: (host: HTMLElement, config: FabMenuConfig) => FabMenuComponent | undefined;
+  } | undefined;
+  const menu = bridge?.fabMenu?.(host, rest) ?? createFabMenu(rest);
   built.set(menu, JSON.stringify(rest.items));
   // Reflected before the element dispatches the events, so a listener reads the new state
   menu.on("open", () => host.toggleAttribute("open", true));
@@ -62,8 +65,6 @@ const create = (config: FabMenuConfig & { host: HTMLElement }): FabMenuElementCo
 
 const fabMenuSpec = {
   name: "fab-menu",
-  // Its presentation depends on the viewport and can import a menu asynchronously.
-  ssr: false,
   // `config` below supplies the host and the items
   create: (config) => create(config as unknown as FabMenuConfig & { host: HTMLElement }),
   // The menu presentation's menu renders in this shadow root, next to the FAB
@@ -77,8 +78,9 @@ const fabMenuSpec = {
         if (!!v !== c.isOpen()) (v ? c.show : c.hide)();
       },
     },
-    /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. The menu opts out of server rendering, so the server leaves this escaped until the component upgrades. */
+    /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string", config: "icon" },
+    /** Names the FAB and the actions it opens. */
     "aria-label": {
       type: "string",
       config: "ariaLabel",
@@ -116,7 +118,7 @@ export const fabMenuItemDeclaration = {
   attributes: {
     value: { type: "string" },
     label: { type: "string" },
-    /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. The menu opts out of server rendering, so the server leaves this escaped until the component upgrades. */
+    /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
   },
 } as const;

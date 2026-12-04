@@ -73,7 +73,13 @@ const matches = (query: string): boolean =>
  * menu.on('select', ({ id }) => run(id));
  * ```
  */
-const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
+const createFabMenu = (config: FabMenuConfig): FabMenuComponent => composeFabMenu(config);
+
+/** An internal synchronous composition used only while rendering on the server. */
+export const composeFabMenu = (
+  config: FabMenuConfig,
+  server?: { open: boolean; createMenu: typeof import("../menu").default },
+): FabMenuComponent => {
   const settings = createConfig(config);
   const { color, size, placement, items } = settings;
   const block = `${PREFIX}-fab-menu`;
@@ -170,7 +176,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   // Presentation: fixed, or by the window's width; never changed while open
   const resolve = (): "list" | "menu" =>
     settings.presentation === "auto"
-      ? matches(`(min-width: ${FAB_MENU_MENU_FROM}px)`) ? "menu" : "list"
+      ? (server ? window.innerWidth >= FAB_MENU_MENU_FROM : matches(`(min-width: ${FAB_MENU_MENU_FROM}px)`)) ? "menu" : "list"
       : settings.presentation;
   let presentation = resolve();
   const present = () => {
@@ -179,6 +185,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   };
   present();
 
+  let menu: FabMenuMenu | null = null;
   let opened = false;
   let destroyed = false;
   // What the last open() of the menu presentation was called with
@@ -190,6 +197,9 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     opened = next;
     if (!next) pendingKeys.take();
     button.setAttribute("aria-expanded", String(next));
+    if (!settings.menu) {
+      button.setAttribute("aria-controls", (next && presentation === "menu" && menu?.element.id) || list.id);
+    }
     component.emit(next ? FAB_MENU_EVENTS.OPEN : FAB_MENU_EVENTS.CLOSE);
     if (!next) {
       const now = resolve();
@@ -202,7 +212,6 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
 
   // ---- The menu presentation: the baseline menu, loaded when needed
 
-  let menu: FabMenuMenu | null = null;
   let loading: Promise<FabMenuMenu | null> | null = null;
   const wire = (created: FabMenuMenu): FabMenuMenu => {
     created.on("select", (event) => {
@@ -213,6 +222,18 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     resources.add(() => created.destroy());
     return created;
   };
+  const composeMenu = (createMenu: typeof import("../menu").default): FabMenuMenu => wire(
+    createMenu({
+      opener: button,
+      items: items.map(({ id, text, icon }) => ({ id, text, icon })),
+      position: "top-end",
+      offset: FAB_MENU_MENU_GAP,
+      manualOpen: true,
+      layer: "top",
+      takePendingKeys: pendingKeys.take,
+      ...(server && { visible: true }),
+    } as MenuInternalConfig) as unknown as FabMenuMenu
+  );
   const loadMenu = (): Promise<FabMenuMenu | null> => {
     if (menu) return Promise.resolve(menu);
     if (settings.menu) {
@@ -222,19 +243,11 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     loading ??= import("../menu").then(
       ({ default: createMenu }) => {
         if (destroyed) return null;
-        menu ??= wire(
-          createMenu({
-            opener: button,
-            items: items.map(({ id, text, icon }) => ({ id, text, icon })),
-            position: "top-end",
-            offset: FAB_MENU_MENU_GAP,
-            manualOpen: true,
-            // In the top layer, next to the FAB: above everything, and in the
-            // same tree, so <m-fab-menu>'s shadow root styles it
-            layer: "top",
-            takePendingKeys: pendingKeys.take,
-          } as MenuInternalConfig) as unknown as FabMenuMenu
-        );
+        if (!menu) {
+          menu = composeMenu(createMenu);
+          button.setAttribute("aria-expanded", String(opened));
+          if (!opened) button.setAttribute("aria-controls", list.id);
+        }
         return menu;
       },
       (error: unknown) => {
@@ -250,9 +263,11 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   const preload = () => {
     if (!destroyed && resolve() === "menu") void loadMenu();
   };
-  preload();
-  button.addEventListener("pointerenter", preload, { once: true });
-  button.addEventListener("focus", preload, { once: true });
+  if (!server) {
+    preload();
+    button.addEventListener("pointerenter", preload, { once: true });
+    button.addEventListener("focus", preload, { once: true });
+  }
 
   // ---- The list presentation
 
@@ -353,9 +368,11 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     }, 0);
 
   const openList = () => {
-    measure();
-    opensDownward = placeList();
-    stagger(true, opensDownward);
+    if (!server) {
+      measure();
+      opensDownward = placeList();
+      stagger(true, opensDownward);
+    }
     list.removeAttribute("inert");
     root.classList.add(`${block}--open`);
     document.addEventListener("pointerdown", onOutside, true);
@@ -532,6 +549,15 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     },
   };
 
+  if (server?.open) {
+    if (presentation === "list") openList();
+    else {
+      menu = composeMenu(server.createMenu);
+      menu.element.classList.replace("menu--visible", `${PREFIX}-menu--visible`);
+      root.append(menu.element);
+      setOpened(true);
+    }
+  }
   return fabMenu;
 };
 
