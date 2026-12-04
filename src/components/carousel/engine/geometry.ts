@@ -109,11 +109,21 @@ export const stopBefore = (stops: number[], position: number): number => {
 /** The stops of a strip with ends: one per slide, and slides at an end share one. */
 export const finiteStops = (snaps: number[], end: number, pitch: number): Stops => {
   const stops = [...new Set(snaps)].sort((a, b) => a - b);
-  const last = new Map(snaps.map((stop, i) => [stop, i]));
   return {
     bounds: [0, end],
     of: (index) => snaps[index]!,
-    indexAt: (stop, index) => snaps[index] === stop ? index : last.get(stop) ?? index,
+    indexAt: (stop, index) => {
+      if (snaps[index] === stop) return index;
+      // The former Map could match NaN, which lastIndexOf cannot.
+      if (Number.isNaN(stop)) {
+        for (let at = snaps.length - 1; at >= 0; at--) {
+          if (Number.isNaN(snaps[at])) return at;
+        }
+        return index;
+      }
+      const last = snaps.lastIndexOf(stop);
+      return last < 0 ? index : last;
+    },
     nearest: (position) => {
       const at = stopBefore(stops, position);
       const after = stops[at + 1];
