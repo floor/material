@@ -34,9 +34,9 @@ const clipOf = (inset: number, vertical: boolean, corner: string): string =>
 
 /** Write the alternate opening placement so the initial paint respects the media preference. */
 export const reducedPreview = (
-  layout: Layout, records: SlideRecord[], index: number, sign: number, vertical: boolean, prefix: string | undefined,
+  layout: Layout, records: SlideRecord[], index: number, sign: number, vertical: boolean, configuredPrefix: string | undefined,
 ): HTMLStyleElement => {
-  const name = prefix && /^[\w-]+$/.test(prefix) ? prefix : "mtrl";
+  const prefix = configuredPrefix && /^[\w-]+$/.test(configuredPrefix) ? configuredPrefix : "mtrl";
   const position = layout.stops.of(index, 0);
   const [first, last] = layout.range(position);
   const place = layout.place(position);
@@ -53,9 +53,9 @@ export const reducedPreview = (
       + `${vertical ? "height" : "width"}:${layout.itemSize}px!important;`
       + `visibility:${visible ? "visible" : "hidden"}!important;`
       + `transform:${transformOf(start, sign, vertical)}!important;`
-      + `clip-path:${clipOf(inset, vertical, `var(--${name}-carousel-corner)`) || "none"}!important;`
-      + `--${name}-carousel-inset:${insetOf(inset, vertical)}!important;`
-      + `--${name}-carousel-fade:${fade.toFixed(3)}!important}`);
+      + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
+      + `--${prefix}-carousel-inset:${insetOf(inset, vertical)}!important;`
+      + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
   }
   const style = document.createElement("style");
   style.setAttribute("media", "(prefers-reduced-motion: reduce)");

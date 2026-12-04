@@ -37,6 +37,7 @@
  * @module elements
  */
 
+import { shadowHost } from "../core/dom/shadow-host";
 import { buildCarousel } from "../components/carousel/carousel";
 import { CAROUSEL_VARIANTS } from "../components/carousel/constants";
 import { PREVIEW_STYLE } from "../components/carousel/engine/slides";
@@ -176,11 +177,12 @@ const carouselSpec = {
   name: "carousel",
   keep: {
     capture(root) {
-      if (!root.host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return null;
+      const host = shadowHost(root) as HTMLElement | null;
+      if (!host?.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return null;
       const layer = root.querySelector('[part="carousel"] > [part="scroller"] > [part="track"] > [part="layer"]');
       if (layer) {
         const style = root.querySelector<HTMLStyleElement>(`[part="carousel"] > style[${PREVIEW_STYLE}]`) ?? undefined;
-        previews.set(root.host as HTMLElement, { elements: Array.from(layer.children) as HTMLElement[], style });
+        previews.set(host, { elements: Array.from(layer.children) as HTMLElement[], style });
       }
       return null;
     },
