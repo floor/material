@@ -2645,6 +2645,7 @@
     "dialog.mtrl-dialog.mtrl-dialog--visible",
     "dialog.mtrl-dialog.mtrl-dialog--visible::backdrop",
     "dialog.mtrl-dialog::backdrop",
+    "dialog.mtrl-dialog[open][data-mtrl-ssr-open]:not(:modal)",
     "dialog.mtrl-drawer",
     "dialog.mtrl-drawer.mtrl-drawer--open::backdrop",
     "dialog.mtrl-drawer::backdrop",
