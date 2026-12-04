@@ -146,6 +146,23 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       return String(config?.value ?? config?.id ?? button._groupIndex);
     };
 
+    // Equal width gives every text button the widest one's natural width.
+    // The group lays out as a grid whose columns share one width: in an
+    // auto-sized grid the fr tracks resolve to the widest item's max-content,
+    // so no width is measured or written — labels can change and an
+    // ancestor's CSS zoom scales rendering without touching the share. Icon
+    // buttons take an auto track of their own, and a column is one width
+    // already, so the vertical orientation is left as it lays out.
+    const equalWidth = Boolean(baseConfig.equalWidth);
+    const applyEqualWidthTracks = () => {
+      if (!equalWidth) return;
+      // Written once per render from the item kinds: text buttons share the
+      // fr tracks, icon buttons keep their own width.
+      component.element.style.gridTemplateColumns = buttons
+        .map(button => button.element.classList.contains(`${baseConfig.prefix}-button`) ? "1fr" : "auto")
+        .join(" ");
+    };
+
     // The buttons carry the M3 toggle colours and shapes themselves; the group
     // only owns which of them is selected.
     const applySelectedState = (button: GroupButton, selected: boolean) => {
@@ -298,6 +315,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       component.element.appendChild(button.element);
       buttons.push(button);
     });
+    applyEqualWidthTracks();
 
     // Initial selection, without events
     if (selection !== 'none') {
@@ -503,6 +521,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
 
       destroy() {
         pressMotion?.cancel();
+
+        if (equalWidth) component.element.style.removeProperty("grid-template-columns");
 
         // Destroy all buttons
         buttons.forEach(button => {

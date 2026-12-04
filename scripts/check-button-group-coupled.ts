@@ -10,7 +10,7 @@ const fixture = `<!doctype html><html lang="en" data-theme="baseline">
 <link rel="stylesheet" href="/dist/styles.css"><main></main>
 <style>
   main { box-sizing: content-box; width: 850px; padding-inline: 22px }
-  main > .mtrl-button-group--equal-width { display: flex; width: 100% }
+  main > .mtrl-button-group--equal-width { width: 100% }
   main > .mtrl-button-group--equal-width[data-half] { width: 50%; min-width: 0 }
   main > m-button-group[equal-width] { display: block !important; box-sizing: content-box; padding-inline: 24px }
   main.delayed-font .mtrl-button__text { font-family: var(--fixture-font), sans-serif }
@@ -79,7 +79,7 @@ window.groupFixture = {
         main.append(host);
         if (options.equal) {
           const style = document.createElement("style");
-          style.textContent = ".mtrl-button-group--equal-width { display: flex; width: 100% }";
+          style.textContent = ".mtrl-button-group--equal-width { width: 100% }";
           host.shadowRoot.append(style);
         }
         return host.shadowRoot.querySelector(".mtrl-button-group");
