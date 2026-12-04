@@ -46,6 +46,7 @@ describe("public configure-once Sass", () => {
   // components/_top-app-bar.scss refresh the combined pins.
   // The opt-in pre-upgrade pane rules in components/_scaffold.scss
   // are included in the stylesheet pin check.
+  // The pre-upgrade app-bar partials in elements/ move the elements hash.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

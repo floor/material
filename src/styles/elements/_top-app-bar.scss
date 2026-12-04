@@ -1,9 +1,53 @@
 // src/styles/elements/_top-app-bar.scss
 // <m-top-app-bar> before upgrade: the bar's box, from the rules it shares
 // with <m-app-bar>, the element's name.
+@use '../abstract/theme' as t;
 @use 'config' as c;
 @use 'shared-app-bar' as s;
 
 @include c.host('top-app-bar') {
   @include s.bar;
+
+  // The upgraded host is a zero-height block. Keep its small bar's surface
+  // out of flow, while an overflowing flex line still lays out its headline.
+  &:is(:not([type]), [type='small']):not([inset-layout='wide']) {
+    position: static;
+    isolation: isolate;
+    height: 0;
+    overflow: visible;
+    background: transparent;
+    flex-wrap: wrap;
+    align-content: flex-start;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 64px;
+      z-index: -1;
+      background-color: t.color('surface');
+    }
+
+    &::after {
+      content: '';
+      display: flex;
+      align-items: center;
+      height: 64px;
+    }
+
+    &[headline]:not(:has(> :not([slot])))::after {
+      content: attr(headline);
+    }
+
+    > [slot='leading']:not(:has(~ [slot='leading'])) {
+      margin-inline-end: 16px;
+    }
+
+    &:not(:has(> [slot='trailing'] ~ [slot='trailing'])) > [slot='trailing'] {
+      position: absolute;
+      inset-block-start: 32px;
+      inset-inline-end: 4px;
+      translate: 0 -50%;
+    }
+  }
 }
