@@ -247,8 +247,6 @@ const START_ANGLE = -Math.PI / 2;
 
 /** An arc as one path: the SVG A command when flat, the canvas's sampling when waved */
 const flatArc = (cx: number, cy: number, radius: number, from: number, sweep: number): string => {
-  const x1 = cx + Math.cos(from) * radius;
-  const y1 = cy + Math.sin(from) * radius;
   const x2 = cx + Math.cos(from + sweep) * radius;
   const y2 = cy + Math.sin(from + sweep) * radius;
   const large = sweep > Math.PI ? 1 : 0;
