@@ -126,7 +126,7 @@ try {
           assert.deepEqual([current.available, current.stops, current.disabled], [1, [minute(5)], false]);
           await option(page, minute(5)).focus();
           await page.keyboard.press("ArrowRight");
-          assert.equal((await state(page)).active, minute(5), "the only available minute holds focus");
+          assert.equal((await state(page)).active, minute(6), "ArrowRight steps to the next allowed minute in range");
         });
         await check("a dial with no enabled minute labels has no dial tab stop", async () => {
           await mount(page, { api, value: "07:02", min: "07:02", max: "07:03" });
