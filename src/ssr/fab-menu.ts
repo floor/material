@@ -1,9 +1,9 @@
-// src/components/fab-menu/server.ts
-import { PREFIX } from "../../core/config";
-import createMenu from "../menu";
-import { FAB_MENU_LIST_GAP, FAB_MENU_MENU_GAP } from "./constants";
-import { composeFabMenu } from "./fab-menu";
-import type { FabMenuComponent, FabMenuConfig } from "./types";
+// src/ssr/fab-menu.ts
+import { PREFIX } from "../core/config";
+import createMenu from "../components/menu";
+import { FAB_MENU_LIST_GAP, FAB_MENU_MENU_GAP } from "../components/fab-menu/constants";
+import { composeFabMenu } from "../components/fab-menu/fab-menu";
+import type { FabMenuComponent, FabMenuConfig } from "../components/fab-menu/types";
 
 const fabMenu = `.${PREFIX}-fab-menu`;
 const menu = `.${PREFIX}-menu`;
