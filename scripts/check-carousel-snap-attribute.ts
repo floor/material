@@ -21,9 +21,9 @@ const entry = await Bun.build({
       assert.equal(original.split(anchor).length, 2);
       const snapshot = `rebuild();
 window.snapPosition = () => ({
-  position: core.position,
-  nearest: layout?.stops.nearest(core.position),
-  moving: core.moving,
+  position: core.position(),
+  nearest: layout?.stops.nearest(core.position()),
+  moving: core.moving(),
   bounded: !!layout?.stops.bounds,
 });
 return Object.assign(component, {`;

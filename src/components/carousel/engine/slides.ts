@@ -253,7 +253,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     scroller,
     layer,
     nameOf,
-    get records() { return records; },
+    records,
     /** The slide an event happened on */
     recordOf(target: EventTarget | null | undefined): SlideRecord | null {
       return mounted.find(({ element }) => element!.contains(target as Node | null)) ?? null;

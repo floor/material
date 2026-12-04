@@ -15,6 +15,7 @@ const root = resolve(import.meta.dir, "../../../../..");
 process.chdir(root);
 const scratch = resolve(root, "tmp/carousel-engine");
 // SOURCE is another commit's src, to see a case fail before its fix.
+// The silent fault's guard is a getter on an older tree and a method here.
 const source = resolve(process.env.SOURCE ?? "src");
 await Bun.write(resolve(scratch, "behaviour-entry.ts"), `
   import { createCarousel } from "${source}/components/carousel/index";
@@ -44,7 +45,7 @@ const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   tapgoes: [/carousel\/engine\/input\.ts$/, "if (moving) options.onCatch(e);", ""],
   eachdelta: [/carousel\/engine\/core\.ts$/, "        position = clamp(position + delta);\n        options.onFrame();\n        return null;", "        if (Math.abs(delta) < WHEEL_NOTCH) position = clamp(position + delta);\n        options.onFrame();\n        return null;"],
   noglide: [/carousel\/engine\/windowed\.ts$/, "if (gap) throwTo(stop,", "if (gap > 1e9) throwTo(stop,"],
-  silent: [/carousel\/engine\/input\.ts$/, "if (core.pressed || core.moving) return;", "if (core.pressed || core.moving || options.fine) return;"],
+  silent: [/carousel\/engine\/input\.ts$/, "if (core.pressed() || core.moving()) return;", "if (core.pressed() || core.moving() || options.fine) return;"],
   snapalways: [/carousel\/engine\/windowed\.ts$/, "if (!snap) {\n      pending = false;", "if (false as boolean) {\n      pending = false;"],
   clicksoff: [/carousel\/engine\/windowed\.ts$/, "fine: !snap,", "fine: false,"],
   nosnap: [/carousel\/engine\/windowed\.ts$/, "if (!snap) {\n      pending = false;", "if (true as boolean) {\n      pending = false;"],
@@ -55,7 +56,13 @@ const output = await Bun.build({
   plugins: fault ? [{ name: "fault", setup(build) {
     build.onLoad({ filter: fault[0] }, async ({ path }) => {
       const text = await Bun.file(path).text();
-      const changed = text.replace(fault[1], fault[2]);
+      // A guard written core.pressed() misses an older SOURCE tree's core.pressed.
+      let from = fault[1], to = fault[2];
+      if (!text.includes(from) && from.includes("()")) {
+        from = from.replaceAll("()", "");
+        to = to.replaceAll("()", "");
+      }
+      const changed = text.replace(from, to);
       assert.notEqual(changed, text, "nothing to change");
       return { contents: changed, loader: "ts" };
     });
