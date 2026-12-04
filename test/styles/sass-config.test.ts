@@ -31,6 +31,8 @@ describe("public configure-once Sass", () => {
   // components/_drawer.scss also move it.
   // The fine minute focus ring in components/_timepicker.scss moves it too.
   // The standard list slot gaps in components/_list.scss also move it.
+  // The segmented control minimum and the 80 dp top alignment in
+  // components/_list.scss also move it.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
