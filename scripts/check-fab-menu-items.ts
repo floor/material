@@ -18,9 +18,11 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Page } from "playwright";
+import { webkit, type BrowserContext, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
+import { registerStyles } from "../src/elements/styles";
+import { renderElement } from "../src/ssr";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const briefFlag = process.argv.indexOf("--brief");
@@ -44,17 +46,14 @@ const menuCss = compile("components/menu");
 const fabMenuCss = compile("components/fab-menu");
 const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75zM20.7 7.05a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>';
 
+const shadowStyles = { ripple: rippleCss, button: buttonCss, fab: fabCss, menu: menuCss, "fab-menu": fabMenuCss };
+registerStyles(shadowStyles);
+
 const entrySource = `
 import * as mtrl from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
 import { defineFabMenu } from ${JSON.stringify(resolve(repoRoot, "src/elements/fab-menu.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/styles.ts"))};
-registerStyles({
-  ripple: ${JSON.stringify(rippleCss)},
-  button: ${JSON.stringify(buttonCss)},
-  fab: ${JSON.stringify(fabCss)},
-  menu: ${JSON.stringify(menuCss)},
-  "fab-menu": ${JSON.stringify(fabMenuCss)},
-});
+registerStyles(${JSON.stringify(shadowStyles)});
 defineFabMenu();
 window.mtrl = mtrl;
 `;
@@ -92,6 +91,59 @@ const failures: string[] = [];
 const fail = (message: string) => {
   failures.push(message);
   console.log(`FAIL ${message}`);
+};
+
+type OpenListFrame = { widths: number[]; opacity: number[]; transitions: number };
+
+const checkAuthoredOpen = async (engine: string, browserContext: BrowserContext) => {
+  for (const presentation of ["list", "menu"] as const) {
+    const page = await browserContext.newPage();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const html = renderElement("m-fab-menu", { open: true, presentation, "aria-label": "Compose", icon },
+      "<m-fab-menu-item>Reply</m-fab-menu-item><m-fab-menu-item>Forward</m-fab-menu-item>");
+    await page.setContent(`<!doctype html><html data-theme="baseline"><head><style>${pageCss}</style></head>
+      <body><button id="outside">Outside</button><main style="padding:280px 80px 64px">${html}</main></body></html>`);
+    await page.locator("#outside").focus();
+    if (presentation === "list") {
+      const before = await page.evaluate(() => Array.from(
+        document.querySelector("m-fab-menu")!.shadowRoot!.querySelectorAll(".mtrl-fab-menu__item"),
+        item => item.getBoundingClientRect().width,
+      ));
+      await page.addScriptTag({ content: `${bundle}
+        window.liveFrames = (async () => {
+          const root = document.querySelector("m-fab-menu").shadowRoot;
+          const items = Array.from(root.querySelectorAll(".mtrl-fab-menu__item"));
+          const read = () => ({
+            widths: items.map(item => item.getBoundingClientRect().width),
+            opacity: items.map(item => +getComputedStyle(item).opacity),
+            transitions: root.getAnimations().length,
+          });
+          const frames = [read()];
+          for (let i = 0; i < 5; i++) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            frames.push(read());
+          }
+          return frames;
+        })();` });
+      const frames = await page.evaluate(() => (window as unknown as { liveFrames: Promise<OpenListFrame[]> }).liveFrames);
+      console.log(`MEASURE ${engine} authored-open list ${JSON.stringify({ before, ...frames[0], frames: frames.length })}`);
+      if (before.length !== 2 || before.some(width => width <= 0) || frames.some(frame =>
+        frame.widths.length !== before.length || frame.transitions !== 0 ||
+        before.some((width, i) => Math.abs(width - frame.widths[i]!) > 0.5 || frame.opacity[i] !== 1)
+      )) fail(`${engine} authored-open list replayed its entrance`);
+    } else {
+      await page.addScriptTag({ content: bundle });
+      await page.waitForFunction(() => document.querySelector("m-fab-menu")!.shadowRoot!
+        .querySelector(".mtrl-menu--visible:not([data-mtrl-fab-menu-ssr])"));
+      // The interactive menu defers moving focus; sample after that timer could run.
+      await page.waitForTimeout(200);
+      const focus = await page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.className ??
+        document.activeElement?.id);
+      console.log(`MEASURE ${engine} authored-open menu focus=${focus}`);
+      if (focus !== "outside") fail(`${engine} authored-open menu moved focus to ${focus}`);
+    }
+    await page.close();
+  }
 };
 
 try {
@@ -451,7 +503,11 @@ try {
 
     mtrl.setComponentDefaults("button", { disabled: true });
     const disabledMount = mount();
-    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    const items = [...disabledMount.factory, ...disabledMount.element];
+    const deadline = performance.now() + 1000;
+    while (items.some(item => getComputedStyle(item).visibility !== "visible") && performance.now() < deadline) {
+      await new Promise<void>(done => requestAnimationFrame(() => done()));
+    }
     const publicDisabled = mtrl.createButton();
     const disabled = {
       factoryDisabled: disabledMount.factory.map((item) => item.disabled),
@@ -595,6 +651,13 @@ try {
     }
   }
 
+  await checkAuthoredOpen("chromium", context);
+  const safari = await webkit.launch();
+  try {
+    await checkAuthoredOpen("webkit", await safari.newContext({ viewport: { width: 1100, height: 800 } }));
+  } finally {
+    await safari.close();
+  }
   assert.equal(errors.length, 0, errors.join("\n"));
   assert.equal(failures.length, 0, failures.join("\n"));
   console.log("fab menu items: ripple on the press, pill and keys unchanged, both directions, factory and element");

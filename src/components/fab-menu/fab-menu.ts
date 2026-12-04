@@ -75,11 +75,12 @@ const matches = (query: string): boolean =>
  */
 const createFabMenu = (config: FabMenuConfig): FabMenuComponent => composeFabMenu(config);
 
-/** An internal synchronous composition used only while rendering on the server. */
+/** Internal composition shared by the factory, the element and server rendering. */
 export const composeFabMenu = (
   config: FabMenuConfig,
-  server?: { open: boolean; createMenu: typeof import("../menu").default },
+  startup?: { open: boolean; createMenu?: typeof import("../menu").default },
 ): FabMenuComponent => {
+  const server = startup?.createMenu;
   const settings = createConfig(config);
   const { color, size, placement, items } = settings;
   const block = `${PREFIX}-fab-menu`;
@@ -188,6 +189,7 @@ export const composeFabMenu = (
   let menu: FabMenuMenu | null = null;
   let opened = false;
   let destroyed = false;
+  let startupOpen = startup?.open === true;
   // What the last open() of the menu presentation was called with
   let asked: [Event | undefined, "mouse" | "keyboard"] = [undefined, "keyboard"];
 
@@ -195,7 +197,10 @@ export const composeFabMenu = (
   const setOpened = (next: boolean) => {
     if (next === opened) return;
     opened = next;
-    if (!next) pendingKeys.take();
+    if (!next) {
+      startupOpen = false;
+      pendingKeys.take();
+    }
     button.setAttribute("aria-expanded", String(next));
     if (!settings.menu) {
       button.setAttribute("aria-controls", (next && presentation === "menu" && menu?.element.id) || list.id);
@@ -222,7 +227,7 @@ export const composeFabMenu = (
     resources.add(() => created.destroy());
     return created;
   };
-  const composeMenu = (createMenu: typeof import("../menu").default): FabMenuMenu => wire(
+  const composeMenu = (createMenu: typeof import("../menu").default, visible: boolean): FabMenuMenu => wire(
     createMenu({
       opener: button,
       items: items.map(({ id, text, icon }) => ({ id, text, icon })),
@@ -231,7 +236,7 @@ export const composeFabMenu = (
       manualOpen: true,
       layer: "top",
       takePendingKeys: pendingKeys.take,
-      ...(server && { visible: true }),
+      ...(visible && { visible: true }),
     } as MenuInternalConfig) as unknown as FabMenuMenu
   );
   const loadMenu = (): Promise<FabMenuMenu | null> => {
@@ -244,7 +249,9 @@ export const composeFabMenu = (
       ({ default: createMenu }) => {
         if (destroyed) return null;
         if (!menu) {
-          menu = composeMenu(createMenu);
+          // The import may have started on preload. Read the current request
+          // so closing or reopening before it arrives uses the latest intent.
+          menu = composeMenu(createMenu, opened && startupOpen);
           button.setAttribute("aria-expanded", String(opened));
           if (!opened) button.setAttribute("aria-controls", list.id);
         }
@@ -367,14 +374,17 @@ export const composeFabMenu = (
       return Math.max(widest, content?.offsetWidth ?? 0);
     }, 0);
 
-  const openList = () => {
+  const openList = (initial = false) => {
+    // Resolve the initial open styles on the first layout read, so the list
+    // and FAB start in their settled state without a closed frame or stagger.
+    if (initial) root.classList.add(`${block}--open`);
     if (!server) {
       measure();
       opensDownward = placeList();
-      stagger(true, opensDownward);
+      if (!initial) stagger(true, opensDownward);
     }
     list.removeAttribute("inert");
-    root.classList.add(`${block}--open`);
+    if (!initial) root.classList.add(`${block}--open`);
     document.addEventListener("pointerdown", onOutside, true);
     setOpened(true);
   };
@@ -405,7 +415,7 @@ export const composeFabMenu = (
   const open = (event?: Event) => {
     if (opened || destroyed) return;
     if (presentation === "list") {
-      openList();
+      openList(startupOpen);
       return;
     }
     // A key's click (detail 0) opens the baseline menu on its first item. Kept
@@ -415,7 +425,7 @@ export const composeFabMenu = (
     // Open from here on: the state and `open` are there when open() returns.
     // The menu is a lazy module, so its surface is shown when it has arrived.
     const loaded = loadMenu();
-    if (!settings.menu) pendingKeys.start();
+    if (!settings.menu && !startupOpen) pendingKeys.start();
     setOpened(true);
     void loaded.then((surface) => {
       // The module did not load: there is nothing to show
@@ -549,10 +559,10 @@ export const composeFabMenu = (
     },
   };
 
-  if (server?.open) {
+  if (server && startupOpen) {
     if (presentation === "list") openList();
     else {
-      menu = composeMenu(server.createMenu);
+      menu = composeMenu(server, true);
       menu.element.classList.replace("menu--visible", `${PREFIX}-menu--visible`);
       root.append(menu.element);
       setOpened(true);

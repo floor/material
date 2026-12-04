@@ -22,7 +22,7 @@
 
 import { getComponentDefaults } from "../core/config/global";
 import { shadowHost } from "../core/dom/shadow-host";
-import createFabMenu from "../components/fab-menu";
+import { composeFabMenu } from "../components/fab-menu/fab-menu";
 import type { FabMenuComponent, FabMenuConfig, FabMenuItem } from "../components/fab-menu/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -54,7 +54,7 @@ const create = (config: FabMenuConfig & { host: HTMLElement }): FabMenuElementCo
   const bridge = Reflect.get(globalThis, Symbol.for("mtrl.ssr")) as {
     fabMenu?: (host: HTMLElement, config: FabMenuConfig) => FabMenuComponent | undefined;
   } | undefined;
-  const menu = bridge?.fabMenu?.(host, rest) ?? createFabMenu(rest);
+  const menu = bridge?.fabMenu?.(host, rest) ?? composeFabMenu(rest, { open: host.hasAttribute("open") });
   built.set(menu, JSON.stringify(rest.items));
   // Reflected before the element dispatches the events, so a listener reads the new state
   menu.on("open", () => host.toggleAttribute("open", true));
