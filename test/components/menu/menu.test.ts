@@ -302,6 +302,29 @@ describe('menu', () => {
     expect(menu.isOpen()).toBe(false);
   });
 
+  test('closeOnResize: true closes an open menu when the window resizes', async () => {
+    const menu = createMenu({ opener, items, closeOnResize: true });
+    await opened(menu);
+    expect(menu.isOpen()).toBe(true);
+
+    window.dispatchEvent(new dom.window.Event('resize'));
+
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  test('a resize does not close the menu when closeOnResize is omitted', async () => {
+    const menu = createMenu({ opener, items });
+    await opened(menu);
+    expect(menu.isOpen()).toBe(true);
+
+    window.dispatchEvent(new dom.window.Event('resize'));
+
+    expect(menu.isOpen()).toBe(true);
+    menu.close();
+    await after(400);
+  });
+
   test('a letter moves focus to the next item that starts with it', async () => {
     const menu = createMenu({ opener, items });
     await opened(menu);
