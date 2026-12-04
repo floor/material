@@ -6,18 +6,18 @@
 // given; prefixing belongs to `getClass()`, which internal code uses at the
 // call site. The assertions below are written with bare names for that reason
 // -- they used to read `${PREFIX}-test` on both the seed and the assertion.
-import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { addClass, removeClass, toggleClass, hasClass } from '../../../src/core/dom/classes';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: JSDOM['window'];
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -29,9 +29,8 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement"]);
+
   // Set globals to use jsdom
   global.document = document;
   global.window = window as unknown as Window & typeof globalThis;
@@ -39,13 +38,12 @@ beforeAll(() => {
   global.HTMLElement = window.HTMLElement;
 });
 
-afterAll(() => {
-  // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 describe('DOM Classes Utilities', () => {

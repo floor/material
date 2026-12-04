@@ -1,12 +1,25 @@
 // test/core/utils.theme.test.ts
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../dom-globals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
+// The theme module captures its observer at import, so the swap has to happen
+// before the import below; snapshot immediately before the writes and put the
+// globals back when the file is done.
+const saved = snapshotGlobals(["window", "document", "MutationObserver", "getComputedStyle"]);
 (globalThis as any).window = dom.window;
 (globalThis as any).document = dom.window.document;
 (globalThis as any).MutationObserver = dom.window.MutationObserver;
 (globalThis as any).getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+
+afterAll(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 const { onThemeChange, getThemeColor } = await import("../../src/core/utils/theme");
 
