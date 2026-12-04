@@ -110,7 +110,7 @@ const appendWaveBar = (
     element,
     `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:${bar.left};` +
       `width:calc(${end} - ${bar.left});height:${bar.height}px;background-color:${COLORS.indicator};` +
-      `--mtrl-first-frame-wave-ltr:url("${bar.ltr}");--mtrl-first-frame-wave-rtl:url("${bar.rtl}")`
+      `--${PREFIX}-first-frame-wave-ltr:url("${bar.ltr}");--${PREFIX}-first-frame-wave-rtl:url("${bar.rtl}")`
   );
   element.setAttribute("data-mtrl-first-frame-wave", "");
   root.appendChild(element);

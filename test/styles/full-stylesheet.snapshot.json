@@ -1619,6 +1619,8 @@
     ".mtrl-pr-auto",
     ".mtrl-print-only",
     ".mtrl-progress",
+    ".mtrl-progress [data-mtrl-first-frame-wave]",
+    ".mtrl-progress [data-mtrl-first-frame-wave]:dir(rtl)",
     ".mtrl-progress--circular",
     ".mtrl-progress--circular .mtrl-progress__label",
     ".mtrl-progress--disabled,.mtrl-progress[aria-disabled=true]",
