@@ -326,4 +326,56 @@ describe("a press that ends without its pointerup", () => {
     press();
     expect(at.click()).toBe(false);
   });
+
+  test("an outside pointerup whose page handler stops propagation still releases the drag", () => {
+    const at = strip();
+    const outside = dom.window.document.createElement("div");
+    dom.window.document.body.append(outside);
+    outside.addEventListener("pointerup", (event) => event.stopPropagation());
+    at.drag(A1.samples);
+    at.fire("pointerup", A1.end, { buttons: 0 }, outside);
+    expect(at.core.pressed).toBe(false);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
+
+  test("an outside pointercancel whose page handler stops propagation still cancels the drag", () => {
+    const at = strip();
+    const outside = dom.window.document.createElement("div");
+    dom.window.document.body.append(outside);
+    outside.addEventListener("pointercancel", (event) => event.stopPropagation());
+    at.drag(A1.samples);
+    at.fire("pointercancel", A1.end, { buttons: 0 }, outside);
+    expect(at.core.pressed).toBe(false);
+    expect(at.released).toEqual([0]);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
+
+  test("onDrag(false) runs before releasePointerCapture on teardown", () => {
+    const at = strip();
+    const order: string[] = [];
+    let captured = false;
+    at.viewport.setPointerCapture = () => { captured = true; };
+    at.viewport.hasPointerCapture = () => captured;
+    at.viewport.releasePointerCapture = () => { captured = false; order.push("releasePointerCapture"); };
+    const wrapped = createInput({
+      viewport: at.viewport, core: at.core, axis: "x", sign: () => 1, takes: () => true,
+      onPress: () => {}, onCatch: () => {},
+      onDrag: (dragging) => order.push(dragging ? "onDrag(true)" : "onDrag(false)"),
+      onRelease: () => order.push("onRelease"),
+      onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+    });
+    at.input.destroy();
+    at.drag(A1.samples);
+    at.fire("pointerup", A1.end, { buttons: 0 });
+    expect(order).toEqual(["onDrag(true)", "onDrag(false)", "releasePointerCapture", "onRelease"]);
+    wrapped.destroy();
+  });
+
+  test("a touch pointermove with buttons=0 leaves like a mouse move with buttons=0", () => {
+    const at = strip();
+    at.drag(A1.samples, { pointerType: "touch" });
+    at.fire("pointermove", A1.end, { pointerType: "touch", buttons: 0 });
+    expect(at.core.pressed).toBe(false);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
 });

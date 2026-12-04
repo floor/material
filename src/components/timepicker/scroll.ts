@@ -451,8 +451,10 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       target: list,
       pointerId: down.pointerId,
       pointerType: down.pointerType,
+      capture: false,
+      allowTouchWithoutButtons: true,
       onMove,
-      shouldFollowLeave: (event) => dragging && event.type === "pointermove" && event.timeStamp - movedAt <= 100,
+      shouldFollowLeave: (event) => dragging && event.timeStamp - movedAt <= 100 && event.clientY !== trail[trail.length - 1][1],
       onLift: (event) => onEnd(event, true),
       onCancel: (event) => onEnd(event, false),
     });

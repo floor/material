@@ -2,8 +2,8 @@
 //
 // Shared pointer-press lifecycle for custom scroll surfaces (carousel, time
 // picker). Tracks the active pointer on the window while a press is held and
-// normalizes release across pointerup, lostpointercapture, a buttons=0 move
-// (Chrome on macOS), window blur, visibilitychange and pointercancel.
+// normalizes release across pointerup, lostpointercapture, a buttons=0 move,
+// window blur, visibilitychange and pointercancel.
 
 export interface DragSessionOptions {
   /** The element that holds pointer capture during a drag. */
@@ -12,10 +12,22 @@ export interface DragSessionOptions {
   pointerId: number;
   /** Optional pointerType guard (an engine can reuse a pointerId across mouse and touch). */
   pointerType?: string;
-  /** Called for a move while the primary button is held (or for a touch move). */
+  /**
+   * Listen in the capture phase on window/document/target (default `true`,
+   * matching the carousel engine). Set `false` when target-level bubble
+   * listeners are needed alongside window listeners (e.g. non-composed shadow
+   * events and capture-phase observers on the target).
+   */
+  capture?: boolean;
+  /**
+   * Treat `pointerType === "touch"` moves as held even when `buttons === 0`
+   * (for synthetic touch events that omit `buttons`). Default `false`.
+   */
+  allowTouchWithoutButtons?: boolean;
+  /** Called for a move while the primary button is held. */
   onMove: (event: PointerEvent) => void;
   /**
-   * Whether a leaving event (a buttons=0 move or lostpointercapture with
+   * Whether a leaving event (lostpointercapture or a buttons=0 move with
    * non-zero coordinates) carries a position that should still be followed
    * before lifting. Window blur and WebKit's lostpointercapture at (0, 0) are
    * already excluded.
@@ -23,26 +35,31 @@ export interface DragSessionOptions {
   shouldFollowLeave?: (event: PointerEvent) => boolean;
   /** Called when the press ends by release (pointerup, buttons=0 move, lost capture, blur, hidden). */
   onLift: (event: Event) => void;
-  /** Called when the press is cancelled (pointercancel). */
+  /** Called when the press was cancelled (pointercancel). */
   onCancel: (event: PointerEvent) => void;
+  /**
+   * Optional cleanup callback invoked after listeners are removed and before
+   * pointer capture is released, preserving exact teardown order.
+   */
+  onEnd?: () => void;
 }
 
 export interface DragSession {
-  /** Removes all press listeners and releases pointer capture if still held. */
+  /** Removes all press listeners, runs `onEnd`, and releases pointer capture if still held. */
   end: () => void;
 }
 
 /**
  * Starts a window-scoped pointer-press session for a custom scroll surface.
  *
- * Chrome on macOS can end a mouse throw with a `lostpointercapture` and a
- * `pointermove` with `buttons === 0` before its `pointerup` arrives late on a
- * busy page. Treating both as a release — while ignoring WebKit's `(0, 0)`
- * capture-loss coordinates and ending cleanly on `blur` or `visibilitychange`
- * — keeps flicks gliding and prevents stuck drags.
+ * Chrome can end a mouse throw with a `lostpointercapture` and a `pointermove`
+ * with `buttons === 0` before its `pointerup` arrives late on a busy page.
+ * Treating both as a release — while ignoring WebKit's `(0, 0)` capture-loss
+ * coordinates and ending cleanly on `blur` or `visibilitychange` — keeps
+ * flicks gliding and prevents stuck drags.
  */
 export const startDragSession = (options: DragSessionOptions): DragSession => {
-  const { target, pointerId, pointerType } = options;
+  const { target, pointerId, pointerType, capture = true, allowTouchWithoutButtons = false } = options;
   const doc = target.ownerDocument;
   const win = doc.defaultView ?? window;
   let active = true;
@@ -63,6 +80,7 @@ export const startDragSession = (options: DragSessionOptions): DragSession => {
     active = false;
     for (const off of unlisten) off();
     unlisten.length = 0;
+    options.onEnd?.();
     if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
   };
 
@@ -86,9 +104,8 @@ export const startDragSession = (options: DragSessionOptions): DragSession => {
     if (!matches(event) || !claim(event)) return;
     // The button is up: late as above, or its release went unseen, outside the
     // window, in a menu, or in a chord, whose release comes with its last button.
-    // Touch moves never hover with buttons=0 in browsers, and synthetic touch
-    // events in tests omit `buttons`.
-    ((event.buttons & 1) || event.pointerType === "touch" ? options.onMove : leave)(event);
+    const held = (event.buttons & 1) !== 0 || (allowTouchWithoutButtons && event.pointerType === "touch");
+    (held ? options.onMove : leave)(event);
   };
 
   const handleUp = (event: PointerEvent): void => {
@@ -108,21 +125,25 @@ export const startDragSession = (options: DragSessionOptions): DragSession => {
     leave(event);
   };
 
-  const on = (host: EventTarget, type: string, handler: (event: never) => void, capture = false): void => {
-    host.addEventListener(type, handler as EventListener, capture);
-    unlisten.push(() => host.removeEventListener(type, handler as EventListener, capture));
+  const on = (host: EventTarget, type: string, handler: (event: never) => void, useCapture: boolean): void => {
+    host.addEventListener(type, handler as EventListener, useCapture);
+    unlisten.push(() => host.removeEventListener(type, handler as EventListener, useCapture));
   };
 
-  // Listen on both the target (so non-composed events inside a shadow root
-  // still reach us, after capture-phase observers) and the window (for moves
-  // and releases outside the target).
-  on(target, "pointermove", handleMove);
-  on(target, "pointerup", handleUp);
-  on(target, "pointercancel", handleCancel);
-  on(target, "lostpointercapture", handleLost);
-  on(win, "pointermove", handleMove);
-  on(win, "pointerup", handleUp);
-  on(win, "pointercancel", handleCancel);
+  if (capture) {
+    on(win, "pointermove", handleMove, true);
+    on(win, "pointerup", handleUp, true);
+    on(win, "pointercancel", handleCancel, true);
+    on(target, "lostpointercapture", handleLost, true);
+  } else {
+    on(target, "pointermove", handleMove, false);
+    on(target, "pointerup", handleUp, false);
+    on(target, "pointercancel", handleCancel, false);
+    on(target, "lostpointercapture", handleLost, false);
+    on(win, "pointermove", handleMove, false);
+    on(win, "pointerup", handleUp, false);
+    on(win, "pointercancel", handleCancel, false);
+  }
   on(win, "blur", (event: Event) => { if (event.target === win && claim(event)) leave(event); }, true);
   on(doc, "visibilitychange", (event: Event) => { if (doc.visibilityState === "hidden" && claim(event)) leave(event); }, true);
 

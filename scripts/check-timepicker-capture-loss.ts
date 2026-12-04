@@ -117,9 +117,9 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     await page.mouse.down();
     let lastY = y + 60;
     for (let i = 1; i <= 6; i++) {
-      lastY = y + 60 - i * 18;
+      lastY = y + 60 - i * 24;
       await page.mouse.move(x, lastY);
-      await page.waitForTimeout(10);
+      await page.waitForTimeout(8);
     }
 
     const released = await page.evaluate(() => {
@@ -130,8 +130,9 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       return true;
     });
     assert.equal(released, true, "pointer capture must be active before releasePointerCapture");
-    // Flush pending pointer capture release across engines without lifting the pointer.
-    await page.mouse.move(x, lastY - 1);
+    // Flush pending pointer capture release across engines without lifting the pointer
+    // or adding a slow 1 px vertical stub.
+    await page.mouse.move(x + 1, lastY);
     await page.waitForFunction(() => (window as unknown as Fixture).atLost !== null, null, { timeout: 1000 });
 
     const measuring = page.evaluate(() => (window as unknown as Fixture).measureAfterLost());
@@ -206,7 +207,7 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     assert.equal(state.changes.length, 1, `expected 1 change event, got ${JSON.stringify(state.changes)}`);
   });
 
-  await check("buttons=0 move then lostpointercapture then late pointerup glides", async () => {
+  await check("lostpointercapture with nonzero coords then buttons=0 move then late pointerup glides", async () => {
     await page.evaluate(() => (window as unknown as Fixture).mount());
     const result = await page.evaluate(async () => {
       const w = window as unknown as Fixture;
@@ -227,9 +228,10 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       send("pointermove", 48, 188, 1);
       send("pointermove", 64, 164, 1);
       const beforeLeave = w.position();
-      // Chrome on macOS sequence: buttons=0 move, then lostpointercapture at (0,0), then late pointerup 280 ms later.
-      send("pointermove", 80, 140, 0);
-      send("lostpointercapture", 82, 0, 0, 0);
+      // Chrome release order: lostpointercapture with nonzero coordinates, then
+      // a buttons=0 pointermove, then a late pointerup 280 ms later.
+      send("lostpointercapture", 80, 140, 0, 100);
+      send("pointermove", 82, 140, 0, 100);
       let last = w.position();
       let distance = 0;
       const end = performance.now() + 800;
@@ -238,7 +240,7 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
         await new Promise(requestAnimationFrame);
         if (!sentLateUp && performance.now() - base >= 280) {
           sentLateUp = true;
-          send("pointerup", 360, 140, 0);
+          send("pointerup", 360, 140, 0, 100);
         }
         const next = w.position();
         distance += (next - last + 18) % 12 - 6;
@@ -253,7 +255,60 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       };
     });
 
-    console.log(`${name} buttons=0->lost->late-up: beforeLeave=${result.beforeLeave.toFixed(2)} glide=${result.distance.toFixed(2)} rows value=${result.value}`);
+    console.log(`${name} lost(nonzero)->buttons=0->late-up: beforeLeave=${result.beforeLeave.toFixed(2)} glide=${result.distance.toFixed(2)} rows value=${result.value}`);
+    assert.ok(result.distance >= 2.0, `expected lostpointercapture(nonzero) release to glide >= 2.0 rows, observed ${result.distance.toFixed(2)} rows (value ${result.value})`);
+    assert.equal(result.dragging, false, "data-dragging must be cleared");
+    assert.equal(result.changes.length, 1, `expected 1 change event, got ${JSON.stringify(result.changes)}`);
+  });
+
+  await check("reversed order: buttons=0 move then lostpointercapture(0,0) then late pointerup glides", async () => {
+    await page.evaluate(() => (window as unknown as Fixture).mount());
+    const result = await page.evaluate(async () => {
+      const w = window as unknown as Fixture;
+      const list = w.list;
+      const base = performance.now();
+      const send = (type: string, offsetMs: number, clientY: number, buttons: number, clientX = 100) => {
+        const ev = new PointerEvent(type, {
+          bubbles: true, cancelable: true, composed: true,
+          pointerId: 12, isPrimary: true, pointerType: "mouse",
+          button: 0, buttons, clientX, clientY,
+        });
+        Object.defineProperty(ev, "timeStamp", { value: base + offsetMs });
+        list.dispatchEvent(ev);
+      };
+      send("pointerdown", 0, 260, 1);
+      send("pointermove", 16, 236, 1);
+      send("pointermove", 32, 212, 1);
+      send("pointermove", 48, 188, 1);
+      send("pointermove", 64, 164, 1);
+      const beforeLeave = w.position();
+      // Reversed order: buttons=0 move first, then lostpointercapture at (0,0), then late pointerup 280 ms later.
+      send("pointermove", 80, 140, 0, 100);
+      send("lostpointercapture", 82, 0, 0, 0);
+      let last = w.position();
+      let distance = 0;
+      const end = performance.now() + 800;
+      let sentLateUp = false;
+      do {
+        await new Promise(requestAnimationFrame);
+        if (!sentLateUp && performance.now() - base >= 280) {
+          sentLateUp = true;
+          send("pointerup", 360, 140, 0, 100);
+        }
+        const next = w.position();
+        distance += (next - last + 18) % 12 - 6;
+        last = next;
+      } while (performance.now() < end);
+      return {
+        beforeLeave,
+        distance,
+        value: w.picker.getValue(),
+        changes: [...w.changes],
+        dragging: document.querySelector("[data-dragging]") !== null,
+      };
+    });
+
+    console.log(`${name} buttons=0->lost(0,0)->late-up: beforeLeave=${result.beforeLeave.toFixed(2)} glide=${result.distance.toFixed(2)} rows value=${result.value}`);
     assert.ok(result.distance >= 2.0, `expected buttons=0 release to glide >= 2.0 rows, observed ${result.distance.toFixed(2)} rows (value ${result.value})`);
     assert.equal(result.dragging, false, "data-dragging must be cleared");
     assert.equal(result.changes.length, 1, `expected 1 change event, got ${JSON.stringify(result.changes)}`);

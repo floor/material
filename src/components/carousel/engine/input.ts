@@ -82,9 +82,6 @@ export const createInput = (options: InputOptions) => {
     held = null;
     session?.end();
     session = undefined;
-    // Nor in the core, when nothing that follows moves it.
-    if (core.pressed) core.lift(0);
-    if (dragging) options.onDrag((dragging = false));
   };
   /** Lets go without a release. */
   const drop = (): void => {
@@ -126,6 +123,11 @@ export const createInput = (options: InputOptions) => {
       shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
       onLift: (event) => lift(event.timeStamp),
       onCancel: () => drop(),
+      onEnd: () => {
+        // Nor in the core, when nothing that follows moves it.
+        if (core.pressed) core.lift(0);
+        if (dragging) options.onDrag((dragging = false));
+      },
     });
   };
   /** The strip goes where the hand is, once the press is a drag. */
