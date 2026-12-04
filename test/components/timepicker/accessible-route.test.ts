@@ -222,19 +222,6 @@ describe("the dial is an accessible control", () => {
     min24.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(q(c, `.${PREFIX}-time-picker__minutes`).textContent?.trim()).toBe("24");
   });
-
-  test("input mode ArrowRight at end of Hour moves to Minute and ArrowLeft at start of Minute moves to Hour", () => {
-    const c = picker({ type: TIME_PICKER_TYPE.INPUT, format: TIME_FORMAT.MILITARY, value: "12:25" });
-    const hour = q(c, 'input[data-type="hour"]') as HTMLInputElement;
-    const minute = q(c, 'input[data-type="minute"]') as HTMLInputElement;
-    hour.focus();
-    hour.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-    hour.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(document.activeElement).toBe(minute);
-    minute.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
-    minute.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(document.activeElement).toBe(hour);
-  });
 });
 
 describe("the route to the input mode is a safe, labelled button", () => {

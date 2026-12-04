@@ -165,7 +165,7 @@ export const renderTimePicker = (
       field.tabIndex = active ? 0 : -1;
     } else {
       const input = document.createElement("input");
-      input.type = "text";
+      input.type = "number";
       input.min = String(min);
       input.max = String(max);
       // M3 names these fields "Hour" and "Minute" for assistive technology.
@@ -508,32 +508,8 @@ export const renderTimePicker = (
   }
 
   // Input mode: Enter moves on to the next field, then to OK.
-  // ArrowRight at the end of a field moves to the next field; ArrowLeft at the
-  // start moves to the previous field, reading live selectionStart/selectionEnd.
   if (isInput(hoursInput) && isInput(minutesInput)) {
     const hours = hoursInput, minutes = minutesInput;
-    const inputs = [hours, minutes, ...(isInput(secondsInput) ? [secondsInput] : [])];
-    inputs.forEach((input, index) => {
-      input.addEventListener("keydown", (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const { key } = event;
-        if (key !== "ArrowLeft" && key !== "ArrowRight") return;
-        const { selectionStart: start, selectionEnd: end } = input;
-        if (start === null || end === null || start !== end) return;
-        if (key === "ArrowLeft" && start === 0 && index > 0) {
-          event.preventDefault();
-          const prev = inputs[index - 1];
-          prev.focus();
-          prev.setSelectionRange(prev.value.length, prev.value.length);
-        } else if (key === "ArrowRight" && end === input.value.length && index < inputs.length - 1) {
-          event.preventDefault();
-          const next = inputs[index + 1];
-          next.focus();
-          next.setSelectionRange(0, 0);
-        }
-      });
-    });
-
     hours.addEventListener("keyup", (e) => {
       if (e.key === "Enter") {
         minutes.focus();

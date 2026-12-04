@@ -27,7 +27,7 @@ describe("public configure-once Sass", () => {
   // The selected chip shape, chip outline and top app bar action gap move that combined hash.
   // The dialog and inline control targets and Standard dial spring in
   // components/_timepicker.scss also move it.
-  // The text-input numeric selector and fine minute focus ring in components/_timepicker.scss move it too.
+  // The fine minute focus ring in components/_timepicker.scss moves it too.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

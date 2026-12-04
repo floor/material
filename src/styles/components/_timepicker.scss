@@ -193,7 +193,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     // on-surface label; focused, primary-container and on-primary-container.
     // The ring is the shared 3px Secondary stroke, inside the edge. The
     // selected colours never showed before: this rule overrode them.
-    &[inputmode="numeric"] {
+    &[type="number"] {
       height: 72px;
       @include m.typography('display-medium');
       background-color: t.color('surface-container-highest');
@@ -218,7 +218,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     // Dial mode: the boxes are radios. TimeSelector tokens: an 8dp
     // surface-container-highest container with an on-surface label, filled
     // primary-container when selected; state layers in the label colour.
-    &:not([inputmode="numeric"]) {
+    &:not([type="number"]) {
       --#{$component}-container: #{t.color('surface-container-highest')};
       --#{$component}-label: #{t.color('on-surface')};
       background-color: color-mix(in srgb, var(--#{$component}-label) var(--#{$component}-layer, 0%), var(--#{$component}-container));
@@ -562,7 +562,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__time-input-field { min-width: 0; }
 
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
-  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[inputmode="numeric"] {
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
     --#{$component}-container: #{t.color('surface-container-lowest')};
     --#{$component}-label: #{t.color('on-surface')};
     width: 100px;
@@ -579,7 +579,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 
   // Input: Display Large Emphasized; the field being typed in is outlined.
-  [inputmode="numeric"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+  [type="number"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
     @include m.typography('display-large');
     font-weight: 500;
 
@@ -724,7 +724,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
   // Three fields at 320px are narrower than two digits of Display Large.
   @media (max-width: 359.98px) {
-    &:has(.#{$component}__seconds) :is(.#{$component}__scroll-label, [inputmode="numeric"]) { font-size: 45px; }
+    &:has(.#{$component}__seconds) :is(.#{$component}__scroll-label, [type="number"]) { font-size: 45px; }
   }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
   :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
@@ -749,7 +749,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__time-input-field { flex: 1 1 100px; width: 100px; }
 
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
-  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[inputmode="numeric"] {
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
     width: 100%;
     min-width: 0;
   }
@@ -792,7 +792,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 
   .#{$component}__period[aria-disabled="true"] > * { opacity: 0.38; pointer-events: none; }
-  [inputmode="numeric"]:disabled { opacity: 0.38; }
+  [type="number"]:disabled { opacity: 0.38; }
 }
 
 @include m.high-contrast {
@@ -800,7 +800,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     border: 1px solid CanvasText;
   }
   .#{$component}--expressive .#{$component}__period--selected { border-width: 3px; }
-  .#{$component}--expressive [inputmode="numeric"]:focus { border: 2px solid Highlight; }
+  .#{$component}--expressive [type="number"]:focus { border: 2px solid Highlight; }
 }
 
 @keyframes #{$component}-appear {
