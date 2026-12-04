@@ -39,33 +39,78 @@ const setStyle = (element: Element, declarations: string): void =>
 
 const pct = (fraction: number): string => `${Math.round(fraction * 10000) / 100}%`;
 
-/** A bar spans from a left expression to a right fraction of the width */
-const extent = (left: string, to: number, cap: number): { left: string; width: string } => {
+/** A bar spans from a left expression to a right edge expression */
+const extent = (left: string, to: number, cap: number): { left: string; right: string } => {
   const right = `clamp(calc(${pct(to)} + ${cap}px), ${2 * cap}px, 100%)`;
-  return { left, width: `calc(${right} - ${left})` };
+  return { left, right };
 };
 
-interface Bar {
-  top: number;
-  height: number;
-  left: string;
-  width: string;
-  background?: string;
-  wave?: { ltr: string; rtl: string };
-}
+const SVG_NS = "http://www.w3.org/2000/svg";
 
-const barElement = (doc: Document, bar: Bar): HTMLDivElement => {
+/**
+ * A round cap or a dot as an SVG circle: the canvas draws these as arcs, and
+ * the same rasterizer draws both, which a CSS border-radius would not match
+ * at the antialiased edge.
+ */
+const circleElement = (
+  doc: Document,
+  options: { top: number; size: number; fill: string; start?: string; end?: string }
+): SVGSVGElement => {
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width", String(options.size));
+  svg.setAttribute("height", String(options.size));
+  svg.setAttribute("viewBox", `0 0 ${options.size} ${options.size}`);
+  svg.setAttribute("aria-hidden", "true");
+  const side =
+    options.start !== undefined
+      ? `inset-inline-start:${options.start}`
+      : `inset-inline-end:${options.end}`;
+  setStyle(svg, `position:absolute;inset-block-start:${options.top}px;${side};pointer-events:none`);
+  const circle = doc.createElementNS(SVG_NS, "circle");
+  const radius = options.size / 2;
+  circle.setAttribute("cx", String(radius));
+  circle.setAttribute("cy", String(radius));
+  circle.setAttribute("r", String(radius));
+  circle.setAttribute("fill", options.fill);
+  svg.appendChild(circle);
+  return svg;
+};
+
+/** A flat bar: the stroke's straight body and its two round caps */
+const appendFlatBar = (
+  doc: Document,
+  root: Element,
+  bar: { top: number; height: number; left: string; right: string; background: string }
+): void => {
+  const cap = bar.height / 2;
+  const body = doc.createElement("div");
+  setStyle(
+    body,
+    `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:calc(${bar.left} + ${cap}px);` +
+      `width:calc(${bar.right} - ${bar.left} - ${bar.height}px);height:${bar.height}px;background:${bar.background}`
+  );
+  root.appendChild(body);
+  root.appendChild(circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, start: bar.left }));
+  root.appendChild(
+    circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, end: `calc(100% - ${bar.right})` })
+  );
+};
+
+/** The wave's bar: one tiled wavelength, the cap added separately */
+const appendWaveBar = (
+  doc: Document,
+  root: Element,
+  bar: { top: number; height: number; left: string; right: string; ltr: string; rtl: string }
+): void => {
   const element = doc.createElement("div");
   setStyle(
     element,
     `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:${bar.left};` +
-      `width:${bar.width};height:${bar.height}px;` +
-      (bar.wave
-        ? `--mtrl-first-frame-wave-ltr:url("${bar.wave.ltr}");--mtrl-first-frame-wave-rtl:url("${bar.wave.rtl}")`
-        : `background:${bar.background};border-radius:${bar.height}px;`)
+      `width:calc(${bar.right} - ${bar.left});height:${bar.height}px;` +
+      `--mtrl-first-frame-wave-ltr:url("${bar.ltr}");--mtrl-first-frame-wave-rtl:url("${bar.rtl}")`
   );
-  if (bar.wave) element.setAttribute("data-mtrl-first-frame-wave", "");
-  return element;
+  element.setAttribute("data-mtrl-first-frame-wave", "");
+  root.appendChild(element);
 };
 
 const container = (doc: Document, declarations: string): HTMLDivElement => {
@@ -127,70 +172,51 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
 
   if (frame.indeterminate) {
     // At t = 0 every keyframe is at 0: the frame is the whole track
-    root.appendChild(barElement(doc, { ...track, background: COLORS.track, top, height: frame.strokeWidth }));
+    appendFlatBar(doc, root, { ...track, background: COLORS.track, top, height: frame.strokeWidth });
     return root;
   }
 
-  root.appendChild(barElement(doc, { ...track, background: COLORS.track, top, height: frame.strokeWidth }));
+  appendFlatBar(doc, root, { ...track, background: COLORS.track, top, height: frame.strokeWidth });
 
   if (frame.buffer > progress) {
-    root.appendChild(
-      barElement(doc, {
-        ...extent(trackLeft, Math.min(1, frame.buffer), cap),
-        background: COLORS.buffer,
-        top,
-        height: frame.strokeWidth,
-      })
-    );
+    appendFlatBar(doc, root, {
+      ...extent(trackLeft, Math.min(1, frame.buffer), cap),
+      background: COLORS.buffer,
+      top,
+      height: frame.strokeWidth,
+    });
   }
 
   // The active indicator; nothing is drawn at exactly 0
   if (progress > 0) {
     const amplitude = frame.wavy ? PROGRESS_WAVE.LINEAR.AMPLITUDE * waveAmplitudeTarget(progress) : 0;
-    const wave = amplitude > 0
-      ? {
-          ltr: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, false),
-          rtl: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, true),
-        }
-      : undefined;
-    root.appendChild(
-      barElement(doc, {
-        ...extent("0px", progress, cap),
-        background: COLORS.indicator,
-        // The tile carries the stroke inside the wave's full height
-        top: wave ? 0 : top,
-        height: wave ? frame.height : frame.strokeWidth,
-        wave,
-      })
-    );
-    if (wave) {
+    const bar = extent("0px", progress, cap);
+    if (amplitude > 0) {
+      appendWaveBar(doc, root, {
+        ...bar,
+        top: 0,
+        height: frame.height,
+        ltr: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, false),
+        rtl: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, true),
+      });
       // The drawing starts its path half a stroke in and puts a round cap
-      // there; the tile runs to the bar's edge, so the cap is its own disc.
-      const along = cap;
+      // there; the tile runs to the bar's edge, so the cap is its own circle.
       const y =
         frame.height / 2 +
         amplitude *
-          shapeWave(Math.sin((2 * Math.PI * along) / PROGRESS_WAVE.LINEAR.WAVELENGTH), PROGRESS_WAVE.LINEAR.POWER);
-      const capDot = doc.createElement("div");
-      setStyle(
-        capDot,
-        `position:absolute;inset-block-start:${y - cap}px;inset-inline-start:0;` +
-          `width:${frame.strokeWidth}px;height:${frame.strokeWidth}px;border-radius:50%;background:${COLORS.indicator}`
-      );
-      root.appendChild(capDot);
+          shapeWave((Math.sin((2 * Math.PI * cap) / PROGRESS_WAVE.LINEAR.WAVELENGTH)), PROGRESS_WAVE.LINEAR.POWER);
+      root.appendChild(circleElement(doc, { top: y - cap, size: frame.strokeWidth, fill: COLORS.indicator, start: "0px" }));
+    } else {
+      appendFlatBar(doc, root, { ...bar, background: COLORS.indicator, top, height: frame.strokeWidth });
     }
   }
 
   if (frame.showStop) {
     const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, frame.height);
     const offset = Math.min((frame.height - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
-    const dot = doc.createElement("div");
-    setStyle(
-      dot,
-      `position:absolute;inset-block-start:${(frame.height - size) / 2}px;inset-inline-end:${offset}px;` +
-        `width:${size}px;height:${size}px;border-radius:50%;background:${COLORS.stop}`
+    root.appendChild(
+      circleElement(doc, { top: (frame.height - size) / 2, size, fill: COLORS.stop, end: `${offset}px` })
     );
-    root.appendChild(dot);
   }
 
   return root;

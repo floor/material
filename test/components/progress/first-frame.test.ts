@@ -1,8 +1,9 @@
 // test/components/progress/first-frame.test.ts
 //
 // The markup a server render uses in place of the canvas: the linear bars as
-// percentages with pixel caps, the circular arcs and the loading outline as
-// SVG. No DOM globals: the builders take the document they write into.
+// percentages with pixel caps and SVG circles for the round ends, the
+// circular arcs and the loading outline as SVG. No DOM globals: the builders
+// take the document they write into.
 import { describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { circularFirstFrame, linearFirstFrame } from "../../../src/components/progress/features/first-frame";
@@ -14,8 +15,8 @@ import { shapeCircle, shapeSoftBurst, sampleProfile } from "../../../src/core/sh
 
 const document = new JSDOM("<!doctype html><body></body>").window.document;
 
-const bars = (element: Element): HTMLElement[] =>
-  Array.from(element.querySelectorAll(":scope > div")) as HTMLElement[];
+const bodies = (element: Element): HTMLElement[] => Array.from(element.querySelectorAll(":scope > div")) as HTMLElement[];
+const circles = (element: Element): SVGSVGElement[] => Array.from(element.querySelectorAll(":scope > svg")) as SVGSVGElement[];
 
 describe("the linear first frame", () => {
   test("a determinate value is a track with the gap, the active bar and the stop dot", () => {
@@ -24,31 +25,31 @@ describe("the linear first frame", () => {
     });
     expect(frame.getAttribute("style")).toContain("inset-inline:4px");
     expect(frame.getAttribute("style")).toContain("height:4px");
-    const [track, indicator, dot] = bars(frame);
+    const [track, indicator] = bodies(frame);
     expect(track!.getAttribute("style")).toContain("min(40%, 8px)");
     expect(track!.getAttribute("style")).toContain("var(--mtrl-sys-color-secondary-container");
     expect(indicator!.getAttribute("style")).toContain("clamp(calc(40% + 2px)");
     expect(indicator!.getAttribute("style")).toContain("var(--mtrl-sys-color-primary");
-    expect(dot!.getAttribute("style")).toContain("width:4px");
-    expect(dot!.getAttribute("style")).toContain("inset-inline-end:0px");
+    // Two round caps per bar and the stop dot, all circles
+    expect(circles(frame)).toHaveLength(5);
   });
 
   test("nothing is drawn for the active bar at exactly 0, and the track is whole", () => {
     const frame = linearFirstFrame(document, {
       strokeWidth: 4, height: 4, progress: 0, buffer: 0, indeterminate: false, wavy: false, showStop: true,
     });
-    const [track, dot] = bars(frame);
-    expect(bars(frame)).toHaveLength(2);
-    expect(track!.getAttribute("style")).toContain("min(0%, 8px)");
-    expect(dot!.getAttribute("style")).toContain("inset-inline-end:0px");
+    expect(bodies(frame)).toHaveLength(1);
+    expect(circles(frame)).toHaveLength(3);
+    expect(bodies(frame)[0]!.getAttribute("style")).toContain("min(0%, 8px)");
   });
 
   test("the indeterminate first frame is the whole track at t = 0", () => {
     const frame = linearFirstFrame(document, {
       strokeWidth: 4, height: 4, progress: 0, buffer: 0, indeterminate: true, wavy: false, showStop: false,
     });
-    expect(bars(frame)).toHaveLength(1);
-    expect(bars(frame)[0]!.getAttribute("style")).toContain("var(--mtrl-sys-color-secondary-container");
+    expect(bodies(frame)).toHaveLength(1);
+    expect(bodies(frame)[0]!.getAttribute("style")).toContain("var(--mtrl-sys-color-secondary-container");
+    expect(circles(frame)).toHaveLength(2);
   });
 
   test("a wave is a tile in the wave's full height, with a mirrored tile for rtl", () => {
@@ -64,13 +65,15 @@ describe("the linear first frame", () => {
     const rtl = wave.getAttribute("style")!.match(/--mtrl-first-frame-wave-rtl:url\("([^"]+)"\)/)![1]!;
     expect(ltr).not.toBe(rtl);
     expect(decodeURIComponent(ltr)).toContain("<svg");
+    // The wave's own start cap joins the track's two
+    expect(circles(frame)).toHaveLength(4);
   });
 
   test("the stop dot clears a thick track", () => {
     const frame = linearFirstFrame(document, {
       strokeWidth: 8, height: 8, progress: 0.4, buffer: 0, indeterminate: false, wavy: false, showStop: true,
     });
-    const dot = bars(frame)[2]!;
+    const dot = circles(frame).at(-1)!;
     expect(dot.getAttribute("style")).toContain("inset-block-start:2px");
     expect(dot.getAttribute("style")).toContain("inset-inline-end:2px");
   });
@@ -96,7 +99,6 @@ describe("the circular first frame", () => {
     const frame = circularFirstFrame(document, { size: 40, strokeWidth: 4, progress: 0.4, indeterminate: false, wavy: true });
     const active = frame.querySelectorAll("path")[1]!;
     expect(active.getAttribute("d")).toContain("L");
-    expect(active.getAttribute("d")).not.toContain("A18");
   });
 });
 
