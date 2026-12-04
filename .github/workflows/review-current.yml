@@ -1,0 +1,45 @@
+name: Review current
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  review-current:
+    name: review-current
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Reporting during rollout. It has no edge to required CI or branch protection.
+    continue-on-error: true
+    steps:
+      - name: Check out the trusted target
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Bun
+        if: ${{ hashFiles('scripts/check-review-current.ts') != '' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - name: Report review status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f scripts/check-review-current.ts ]]; then
+            printf '%s\n\n%s\n' '## Review current: unverifiable' 'The trusted target has not installed the verifier.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bun run scripts/check-review-current.ts
