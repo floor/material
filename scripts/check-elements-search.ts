@@ -547,6 +547,78 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   assert.deepEqual(docked, { inside: false, inert: false }, "a docked status stays on the root");
   check("search: a full-screen status is inside the dialog and exposed, for the element and the factory; docked stays outside");
 
+  // An in-place docked → full-screen switch moves a region that already holds
+  // text. The words have to be cleared and written again on the next frame,
+  // or the new modal context announces nothing until the count next changes.
+  await fresh(
+    page,
+    `<div id="factory"></div>
+     <m-search id="sw" aria-label="Switch">
+       <m-search-suggestion value="inbox">Inbox</m-search-suggestion>
+       <m-search-suggestion value="drafts">Drafts</m-search-suggestion>
+     </m-search>`
+  );
+  await page.getByRole("combobox", { name: "Switch", exact: true }).click();
+  await settle(page);
+  const switched = await page.evaluate(async () => {
+    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+    const read = (host: HTMLElement): { status: HTMLElement; surface: HTMLElement } => {
+      const scope = host.shadowRoot ?? host;
+      return {
+        status: scope.querySelector('[role="status"]') as HTMLElement,
+        surface: scope.querySelector("dialog") as HTMLElement,
+      };
+    };
+    const move = async (host: HTMLElement, toFullscreen: () => void): Promise<{ text: string; inside: boolean; writes: string[] }> => {
+      const { status, surface } = read(host);
+      const writes: string[] = [];
+      const observer = new MutationObserver(() => writes.push(status.textContent ?? ""));
+      observer.observe(status, { childList: true, characterData: true, subtree: true });
+      toFullscreen();
+      await frame();
+      await frame();
+      observer.disconnect();
+      return { text: status.textContent ?? "", inside: surface.contains(status), writes };
+    };
+    const element = document.getElementById("sw") as SearchHost;
+    const results: Array<{ name: string; text: string; inside: boolean; writes: string[] }> = [];
+    const elementCase = async (name: string, prepare: () => void): Promise<void> => {
+      element.setAttribute("view-mode", "docked");
+      prepare();
+      await frame();
+      const got = await move(element, () => element.setAttribute("view-mode", "fullscreen"));
+      results.push({ name, ...got });
+    };
+    results.push({ name: "element 2 suggestions", ...await move(element, () => element.setAttribute("view-mode", "fullscreen")) });
+    await elementCase("element 1 suggestion", () => element.querySelector('[value="drafts"]')?.remove());
+    await elementCase("element No suggestions", () => element.querySelectorAll("m-search-suggestion").forEach((node) => node.remove()));
+    element.close();
+    const w = window as unknown as {
+      mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; setSuggestions: (suggestions: string[]) => void; setViewMode: (mode: string) => void } };
+    };
+    const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", suggestions: ["Inbox", "Drafts"] });
+    factory.element.id = "switch-factory";
+    document.getElementById("factory")!.append(factory.element);
+    factory.expand();
+    await frame();
+    const factoryCase = async (name: string, suggestions: string[] | null): Promise<void> => {
+      factory.setViewMode("docked");
+      if (suggestions) factory.setSuggestions(suggestions);
+      await frame();
+      const got = await move(factory.element, () => factory.setViewMode("fullscreen"));
+      results.push({ name, ...got });
+    };
+    await factoryCase("factory 2 suggestions", null);
+    await factoryCase("factory 1 suggestion", ["Inbox"]);
+    await factoryCase("factory No suggestions", []);
+    return results;
+  });
+  for (const item of switched) {
+    const expected = item.name.endsWith("No suggestions") ? "No suggestions" : item.name.endsWith("1 suggestion") ? "1 suggestion" : "2 suggestions";
+    assert.deepEqual(item, { name: item.name, text: expected, inside: true, writes: ["", expected] }, item.name);
+    check(`search: switching an open docked view to full screen rewrites ${item.name}`);
+  }
+
   // ------------------------------------------------------------ #263 attributes
   await fresh(
     page,

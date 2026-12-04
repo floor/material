@@ -111,12 +111,28 @@ export const withStates =
   // A full-screen view is a modal dialog, which ignores and inerts everything
   // outside it. The live region has to sit in that dialog to be announced.
   // Docked and the closed bar keep it on the root, where it already was.
+  // Bumps when the region moves, so a frame that would repeat the old text
+  // does not land after a later move or a close.
+  let statusFrame = 0;
   const placeStatus = (insideModal: boolean): void => {
     const status = component.structure?.status;
     const surface = component.structure?.surface;
     if (!status || !surface) return;
     const parent = insideModal ? surface : component.element;
-    if (status.parentElement !== parent) parent.append(status);
+    if (status.parentElement === parent) return;
+    const text = status.textContent ?? "";
+    parent.append(status);
+    statusFrame += 1;
+    // Moving a region that already holds text does not announce: the words
+    // were set before the node joined the modal. Clear them, then put the
+    // same words back on the next frame, once the node is in place.
+    if (!insideModal || text === "") return;
+    const frame = statusFrame;
+    status.textContent = "";
+    requestAnimationFrame(() => {
+      if (frame !== statusFrame || status.textContent !== "") return;
+      status.textContent = text;
+    });
   };
   const openSurface = (): void => {
     const surface = component.structure?.surface;
