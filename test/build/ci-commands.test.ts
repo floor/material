@@ -211,8 +211,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
-  // The main tree proof gates the three entry points to full CI.
-  const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  // The changes job gates entry into CI and can prove that main is covered.
+  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
     const browser = workflow.jobs.browser;
     const nightlySteps = ["conformance-firefox:check"].map(command =>

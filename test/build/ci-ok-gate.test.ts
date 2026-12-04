@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
-const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as { jobs: Record<string, { needs: string[]; steps: { run?: string }[] }> };
+const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as { jobs: Record<string, { needs: string[]; if?: string; steps: { run?: string; env?: Record<string, string> }[] }> };
 const gate = workflow.jobs["ci-ok"];
 const script = gate.steps.map((step) => step.run ?? "").join("\n");
 const jobs = gate.needs;
@@ -16,6 +16,7 @@ const jobs = gate.needs;
 interface Run {
   results?: Record<string, string>;
   outputs?: Record<string, string>;
+  localGates?: boolean;
 }
 
 /** Fills the workflow expressions of the script in, as the runner would before bash sees it. */
@@ -31,7 +32,10 @@ const render = ({ results = {}, outputs = {} }: Run): string => {
 const passes = (run: Run): boolean => {
   const rendered = render(run);
   expect(rendered).not.toContain("${{");
-  return Bun.spawnSync(["bash", "-e", "-c", rendered], { stdout: "pipe", stderr: "pipe" }).exitCode === 0;
+  return Bun.spawnSync(["bash", "-e", "-c", rendered], {
+    env: { ...process.env, LOCAL_GATES: String(run.localGates ?? false) },
+    stdout: "pipe", stderr: "pipe",
+  }).exitCode === 0;
 };
 
 // What the changes job says for each kind of run.
@@ -41,6 +45,20 @@ const documents = { ...full, library: "false" };
 const skipped = (...names: string[]): Record<string, string> => Object.fromEntries(names.map((name) => [name, "skipped"]));
 
 describe("ci-ok", () => {
+  test("runs CI work on fork pull requests and all non-PR events", () => {
+    expect(workflow.jobs.changes.if).toBe("github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository");
+    expect(gate.steps[0]?.env?.LOCAL_GATES).toBe("${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}");
+    expect(gate.if).toBe("always()");
+    expect(workflow.jobs.check.if).toBe("always()");
+    expect(workflow.jobs.check.needs).toEqual(["ci-ok"]);
+  });
+
+  test("passes the required gate when a same-repository PR skips every CI job", () => {
+    const results = skipped(...jobs);
+    expect(passes({ results, localGates: true })).toBe(true);
+    expect(passes({ results, localGates: false })).toBe(false);
+  });
+
   test("reads every job it needs", () => {
     for (const job of jobs) expect(script).toContain(`needs.${job}.result`);
   });
