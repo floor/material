@@ -7,25 +7,3 @@
 @include c.host('top-app-bar') {
   @include s.bar;
 }
-
-// Scaffold is opt-in. The page-wide pre-upgrade sheet gets its compact
-// list-detail fallback alongside the top region's bar.
-@include c.host('scaffold') {
-  &:is(:not([layout]), [layout='list-detail']) {
-    display: block;
-    block-size: 100%;
-    min-block-size: 0;
-    container: mtrl-preupgrade-scaffold / inline-size;
-
-    @container mtrl-preupgrade-scaffold (width < 600px) {
-      > :is([slot='list'], [slot='detail']) {
-        margin-inline: 16px;
-      }
-
-      &:not([pane='detail']) > [slot='detail'],
-      &[pane='detail'] > [slot='list'] {
-        display: none;
-      }
-    }
-  }
-}

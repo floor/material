@@ -33,7 +33,6 @@ describe("public configure-once Sass", () => {
   // The standard list slot gaps in components/_list.scss also move it.
   // The segmented control minimum and the 80 dp top alignment in
   // components/_list.scss also move it.
-  // Compact scaffold rules in elements/_top-app-bar.scss move the elements hash.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
