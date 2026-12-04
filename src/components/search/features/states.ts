@@ -108,6 +108,16 @@ export const withStates =
   // Set while the surface moves in or out of the top layer, and focus is put
   // back, so that focus does not reopen the view.
   let refocusing = false;
+  // A full-screen view is a modal dialog, which ignores and inerts everything
+  // outside it. The live region has to sit in that dialog to be announced.
+  // Docked and the closed bar keep it on the root, where it already was.
+  const placeStatus = (insideModal: boolean): void => {
+    const status = component.structure?.status;
+    const surface = component.structure?.surface;
+    if (!status || !surface) return;
+    const parent = insideModal ? surface : component.element;
+    if (status.parentElement !== parent) parent.append(status);
+  };
   const openSurface = (): void => {
     const surface = component.structure?.surface;
     if (!surface) return;
@@ -116,12 +126,14 @@ export const withStates =
     refocusing = true;
     if (currentViewMode === SEARCH_VIEW_MODES.FULLSCREEN) {
       // A real modal: the page is inert, and Escape is the dialog's cancel.
+      placeStatus(true);
       surface.removeAttribute("role");
       surface.setAttribute("aria-label", component.structure?.input.getAttribute("aria-label") || "Search");
       showInTopLayer(surface, { kind: "modal" });
       escape?.stop();
       escape = onModalEscape(surface, () => collapseToBar());
     } else {
+      placeStatus(false);
       showInTopLayer(surface, { kind: "popover-manual" });
       document.addEventListener("pointerdown", onOutside, true);
     }
@@ -143,6 +155,7 @@ export const withStates =
     const hadFocus = focused instanceof HTMLElement && surface.contains(focused);
     refocusing = true;
     hideFromTopLayer(surface);
+    placeStatus(false);
     // A closed popover is hidden, and the bar must show in the page.
     surface.removeAttribute("popover");
     surface.removeAttribute("aria-label");

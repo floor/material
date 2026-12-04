@@ -481,6 +481,72 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   await settle(page);
   check("search: full screen opens :modal over an inert page; Escape closes it once, focus back on the combobox; view-mode switches in place");
 
+  // A modal dialog ignores and inerts the polite status when it sits outside.
+  // Chromium marks that node ignored; Firefox and WebKit make it inert.
+  const statusExposure = async (selector: string): Promise<{ inside: boolean; inert: boolean; ignored: boolean | null; text: string }> => {
+    const dom = await page.evaluate((selector) => {
+      const host = document.querySelector(selector) as HTMLElement;
+      const scope = host.shadowRoot ?? host;
+      const status = scope.querySelector('[role="status"]') as HTMLElement;
+      const surface = scope.querySelector("dialog") as HTMLElement;
+      return { inside: surface.contains(status), inert: status.inert, text: status.textContent ?? "" };
+    }, selector);
+    if (browser.browserType().name() !== "chromium") return { ...dom, ignored: null };
+    const client = await page.context().newCDPSession(page);
+    try {
+      const expression = `(() => { const host = document.querySelector(${JSON.stringify(selector)}); const scope = host.shadowRoot ?? host; return scope.querySelector('[role="status"]'); })()`;
+      const evaluated = await client.send("Runtime.evaluate", { expression }) as { result: { objectId?: string } };
+      if (!evaluated.result.objectId) return { ...dom, ignored: true };
+      const tree = await client.send("Accessibility.getPartialAXTree", { objectId: evaluated.result.objectId, fetchRelatives: false }) as {
+        nodes: Array<{ ignored?: boolean }>;
+      };
+      await client.send("Runtime.releaseObject", { objectId: evaluated.result.objectId });
+      return { ...dom, ignored: tree.nodes[0]?.ignored ?? true };
+    } finally {
+      await client.detach();
+    }
+  };
+  await fresh(
+    page,
+    `<div id="factory"></div>
+     <m-search id="fs" view-mode="fullscreen" aria-label="Find">
+       <m-search-suggestion>Inbox</m-search-suggestion><m-search-suggestion>Drafts</m-search-suggestion>
+     </m-search>`
+  );
+  await page.getByRole("combobox", { name: "Find", exact: true }).click();
+  await settle(page);
+  const elementStatus = await statusExposure("#fs");
+  await page.evaluate(() => void (document.getElementById("fs") as SearchHost).close());
+  await settle(page);
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; collapse: () => void; setViewMode: (mode: string) => void } };
+      __fsFactory?: { element: HTMLElement; expand: () => void; collapse: () => void; setViewMode: (mode: string) => void };
+    };
+    const search = w.mtrl.createSearch({ viewMode: "fullscreen", ariaLabel: "Find files", suggestions: ["Inbox", "Drafts"] });
+    search.element.id = "factory-search";
+    document.getElementById("factory")!.append(search.element);
+    w.__fsFactory = search;
+    search.expand();
+  });
+  await settle(page);
+  const factoryStatus = await statusExposure("#factory-search");
+  const exposed = { inside: true, inert: false, ignored: browser.browserType().name() === "chromium" ? false : null, text: "2 suggestions" };
+  assert.deepEqual(elementStatus, exposed, "the element's full-screen status");
+  assert.deepEqual(factoryStatus, exposed, "the factory's full-screen status");
+  const docked = await page.evaluate(() => {
+    const w = window as unknown as { __fsFactory: { collapse: () => void; setViewMode: (mode: string) => void; expand: () => void } };
+    w.__fsFactory.collapse();
+    w.__fsFactory.setViewMode("docked");
+    w.__fsFactory.expand();
+    const host = document.getElementById("factory-search") as HTMLElement;
+    const status = host.querySelector('[role="status"]') as HTMLElement;
+    const surface = host.querySelector("dialog") as HTMLElement;
+    return { inside: surface.contains(status), inert: status.inert };
+  });
+  assert.deepEqual(docked, { inside: false, inert: false }, "a docked status stays on the root");
+  check("search: a full-screen status is inside the dialog and exposed, for the element and the factory; docked stays outside");
+
   // ------------------------------------------------------------ #263 attributes
   await fresh(
     page,
