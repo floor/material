@@ -311,7 +311,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
     if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
     const from = slides.recordOf(e.target);
     if (!from) return;
-    if (!vertical && from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
+    if (from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
       from.element.click();
       return;
