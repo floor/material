@@ -194,6 +194,28 @@ $component: "#{base.$prefix}-list";
   &--segmented > &__content > &__item {
     gap: 12px;
     padding-block: f.density(10px, 0px, 2px);
+    // ListItem.kt:1306–1346 and 2087–2118 drop the control's 48 dp minimum
+    // inside the slot. The row action stays the 48 px target. A 48 px
+    // checkbox or switch plus this 10 dp padding is 68 px, over the 56 dp
+    // one-line floor (ListTokens.kt:320–321 at pin 08ec699d).
+    .#{base.$prefix}-checkbox:not(:has(> .#{base.$prefix}-checkbox__label)) {
+      min-width: 18px;
+      min-height: 18px;
+      padding: 0;
+    }
+    .#{base.$prefix}-switch:not(:has(.#{base.$prefix}-switch__label, .#{base.$prefix}-switch__helper)) {
+      width: auto;
+      padding: 0;
+      .#{base.$prefix}-switch__container {
+        width: auto;
+        min-height: 32px;
+      }
+    }
+  }
+  // ListItem.kt:2027–2054 and ListItemDefaults.kt:1180–1188 center a segmented
+  // row below 80 dp and top-align it at 80 dp, 10 dp from the top.
+  &--segmented > &__content > &__item--top-aligned {
+    align-items: flex-start;
   }
   &--segmented.#{$component}--row-spacing-lines > &__content > &__item {
     padding-block: f.density(8px, 0px, 2px);
