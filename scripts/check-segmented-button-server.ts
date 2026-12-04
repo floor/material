@@ -18,7 +18,7 @@
 import assert from "node:assert/strict";
 import { mkdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { chromium, type Page } from "playwright";
+import { chromium, webkit, type Page } from "playwright";
 import { parseHTML } from "linkedom";
 import { compile } from "svelte/compiler";
 
@@ -161,6 +161,13 @@ const server = Bun.serve({
     if (url.pathname === "/client.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
     if (url.pathname === "/base.css") return new Response(Bun.file(join(root, "dist/styles/base.css")));
     if (url.pathname === "/sheet.css") return new Response(Bun.file(join(root, "dist/styles/segmented-button.css")));
+    const direction = url.searchParams.get("corners");
+    if (direction === "ltr" || direction === "rtl") {
+      const markup = renderElement("m-segmented-button", { dir: direction, value: "week", "aria-label": "View" },
+        ROW + '<m-segment value="month">Month</m-segment>');
+      return new Response(`<!doctype html><link rel="stylesheet" href="/base.css">
+<script type="module" src="/client.js"></script>${markup}`, { headers: { "Content-Type": "text/html" } });
+    }
     const index = Number(url.searchParams.get("case"));
     const sheet = url.searchParams.has("no-sheet") ? "" : '<link rel="stylesheet" href="/sheet.css">';
     return new Response(`<!doctype html><html><head><link rel="stylesheet" href="/base.css">${sheet}
@@ -201,6 +208,42 @@ try {
   }
   // The mutation: without the opt-in sheet the markup must shift.
   if (unguarded < cases.length) failures.push(`without the opt-in sheet only ${unguarded} of ${cases.length} cases shift: the check is not measuring`);
+
+  const roundedLeft = "20px 0px 0px 20px";
+  const roundedRight = "0px 20px 20px 0px";
+  for (const engine of [chromium, webkit]) {
+    const cornersBrowser = await engine.launch();
+    try {
+      const cornersPage = await cornersBrowser.newPage();
+      for (const direction of ["ltr", "rtl"] as const) {
+        await cornersPage.goto(`${server.url}?corners=${direction}`);
+        const expected = direction === "rtl" ? [roundedRight, roundedLeft] : [roundedLeft, roundedRight];
+        for (const phase of ["before upgrade", "after upgrade"]) {
+          if (phase === "after upgrade") {
+            await cornersPage.evaluate(() => (window as unknown as { upgrade: () => void }).upgrade());
+          }
+          const reading = await cornersPage.locator("m-segmented-button").evaluate(host => {
+            const segments = host.shadowRoot!.querySelectorAll(".mtrl-segmented-button__segment");
+            const [first, last] = [segments[0]!, segments[segments.length - 1]!];
+            const radii = (segment: Element) => {
+              const style = getComputedStyle(segment, "::before");
+              return [style.borderTopLeftRadius, style.borderTopRightRadius,
+                style.borderBottomRightRadius, style.borderBottomLeftRadius].join(" ");
+            };
+            return { upgraded: host.matches(":defined"), radii: [radii(first), radii(last)] };
+          });
+          const label = `${engine.name()} ${direction} ${phase}`;
+          console.log(`corners ${label}: first ${reading.radii[0]}, last ${reading.radii[1]}`);
+          if (reading.upgraded !== (phase === "after upgrade") ||
+              reading.radii[0] !== expected[0] || reading.radii[1] !== expected[1]) {
+            failures.push(`corners ${label}: expected first ${expected[0]}, last ${expected[1]}`);
+          }
+        }
+      }
+    } finally {
+      await cornersBrowser.close();
+    }
+  }
 } finally {
   await browser.close();
   server.stop(true);

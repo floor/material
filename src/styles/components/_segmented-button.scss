@@ -96,29 +96,17 @@ $segment: "#{$component}__segment";
     border-radius: 0;
 
     &:first-child {
-      border-radius: #{$round} 0 0 #{$round};
+      border-start-start-radius: $round;
+      border-end-start-radius: $round;
     }
 
     &:last-child {
-      border-radius: 0 #{$round} #{$round} 0;
+      border-start-end-radius: $round;
+      border-end-end-radius: $round;
     }
 
     &:only-child {
-      border-radius: #{$round};
-    }
-
-    @include m.rtl {
-      &:first-child {
-        border-radius: 0 #{$round} #{$round} 0;
-      }
-
-      &:last-child {
-        border-radius: #{$round} 0 0 #{$round};
-      }
-
-      &:only-child {
-        border-radius: #{$round};
-      }
+      border-radius: $round;
     }
 
     // Neighbouring outlines overlap into one line
