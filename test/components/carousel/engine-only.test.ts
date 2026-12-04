@@ -9,7 +9,12 @@ import { JSDOM } from "jsdom";
 let dom: JSDOM;
 let frames: FrameRequestCallback[];
 
+const host = globalThis as Record<string, unknown>;
+const swapped = ["window", "document", "HTMLElement", "Element", "Node", "Event", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "ResizeObserver"] as const;
+let saved: Record<string, unknown> = {};
 beforeEach(() => {
+  saved = {};
+  for (const name of swapped) saved[name] = host[name];
   dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -22,7 +27,10 @@ beforeEach(() => {
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 360, configurable: true });
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientHeight", { get: () => 200, configurable: true });
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  dom.window.close();
+  for (const name of swapped) host[name] = saved[name];
+});
 
 import { createCarousel, type CarouselConfig } from "../../../src/components/carousel";
 import { registerCarouselEngine, windowedEngine } from "../../../src/components/carousel/windowed-engine";

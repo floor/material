@@ -11,9 +11,15 @@ let dom: JSDOM;
 let now = 0;
 let queue: Array<() => void> = [];
 let timers = new Map<number, [due: number, run: () => void]>();
+const host = globalThis as { window?: unknown; document?: unknown };
+let previousWindow: unknown;
+let previousDocument: unknown;
 beforeEach(() => {
+  previousWindow = host.window;
+  previousDocument = host.document;
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+  host.window = dom.window;
+  host.document = dom.window.document;
   now = 0;
   queue = [];
   timers = new Map();
@@ -24,7 +30,11 @@ beforeEach(() => {
   dom.window.requestAnimationFrame = (run) => queue.push(() => run(now));
   dom.window.cancelAnimationFrame = () => { queue = []; };
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  dom.window.close();
+  host.window = previousWindow;
+  host.document = previousDocument;
+});
 
 const PITCH = 287;
 type Wheel = [t: number, delta: number];

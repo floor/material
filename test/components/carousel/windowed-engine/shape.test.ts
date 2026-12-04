@@ -11,11 +11,21 @@ import type { CarouselConfig } from "../../../../src/components/carousel/types";
 const NAMES = ["position", "destination", "moving", "releaseSpeed", "pressed", "tracking", "notched", "lone"] as const;
 
 let dom: JSDOM;
+const host = globalThis as { window?: unknown; document?: unknown };
+let previousWindow: unknown;
+let previousDocument: unknown;
 beforeEach(() => {
+  previousWindow = host.window;
+  previousDocument = host.document;
   dom = new JSDOM("<!DOCTYPE html><div id=host></div>");
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+  host.window = dom.window;
+  host.document = dom.window.document;
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  dom.window.close();
+  host.window = previousWindow;
+  host.document = previousDocument;
+});
 
 test("the motion state is read through methods", () => {
   const object = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });

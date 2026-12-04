@@ -4,8 +4,13 @@ import { describe, test, expect, beforeEach, afterEach, mock, spyOn } from 'bun:
 import { JSDOM } from 'jsdom';
 
 let dom: JSDOM;
+const host = globalThis as Record<string, unknown>;
+const swapped = ["window", "document", "HTMLElement", "Element", "Node", "Event", "KeyboardEvent", "FocusEvent", "CustomEvent", "requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver"] as const;
+let saved: Record<string, unknown> = {};
 
 beforeEach(() => {
+  saved = {};
+  for (const name of swapped) saved[name] = host[name];
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -27,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
   dom.window.close();
+  for (const name of swapped) host[name] = saved[name];
 });
 
 import { createCarousel, type CarouselConfig, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';

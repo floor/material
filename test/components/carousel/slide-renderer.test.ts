@@ -8,7 +8,12 @@ import type { CarouselSlide } from "../../../src/components/carousel/types";
 
 let dom: JSDOM;
 
+const host = globalThis as Record<string, unknown>;
+const swapped = ["window", "document", "HTMLElement", "Element", "Node"] as const;
+let saved: Record<string, unknown> = {};
 beforeEach(() => {
+  saved = {};
+  for (const name of swapped) saved[name] = host[name];
   dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -22,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   dom.window.close();
+  for (const name of swapped) host[name] = saved[name];
 });
 
 const prefix = "mtrl-carousel";

@@ -10,13 +10,23 @@ import { createInput } from "../../../../src/components/carousel/engine/input";
 import { FLING_SPEED, flingDistance } from "../../../../src/components/carousel/engine/release";
 
 let dom: JSDOM;
+const host = globalThis as { window?: unknown; document?: unknown };
+let previousWindow: unknown;
+let previousDocument: unknown;
 beforeEach(() => {
+  previousWindow = host.window;
+  previousDocument = host.document;
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+  host.window = dom.window;
+  host.document = dom.window.document;
   dom.window.requestAnimationFrame = () => 1;
   dom.window.cancelAnimationFrame = () => {};
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  dom.window.close();
+  host.window = previousWindow;
+  host.document = previousDocument;
+});
 
 interface Init { buttons?: number; pointerType?: string; y?: number; button?: number }
 type Sample = readonly [time: number, x: number];
