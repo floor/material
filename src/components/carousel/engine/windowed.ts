@@ -468,18 +468,28 @@ export const windowed: CarouselEngine = (config) => (host) => {
 
   const component = withLifecycle()(host);
   const resources = getCleanup(component);
-  const listen = (target: EventTarget, type: string, handler: (e: never) => void, options?: AddEventListenerOptions): void => {
-    target.addEventListener(type, handler as EventListener, options);
-    resources.add(() => target.removeEventListener(type, handler as EventListener, options));
-  };
-  listen(scroller, "keydown", handleKeyDown);
-  listen(scroller, "focusin", handleFocusIn);
-  listen(scroller, "focusout", handleFocusOut);
+  const clickOptions = { capture: true };
+  const keyOptions = { capture: true };
+  scroller.addEventListener("keydown", handleKeyDown);
+  scroller.addEventListener("focusin", handleFocusIn);
+  scroller.addEventListener("focusout", handleFocusOut);
   // After the input's: a drag's click does not get here.
-  listen(scroller, "click", handleClick, { capture: true });
+  scroller.addEventListener("click", handleClick, clickOptions);
   // A Tab into the carousel has its keydown elsewhere.
-  listen(window, "keydown", () => { ignorePointerFocus = false; }, { capture: true });
-  if (reduceMotion?.addEventListener) listen(reduceMotion, "change", rebuild);
+  const keyboardWindow = window;
+  const resetPointerFocus = (): void => { ignorePointerFocus = false; };
+  keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
+  const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
+  motionTarget?.addEventListener("change", rebuild);
+
+  resources.add(() => {
+    scroller.removeEventListener("keydown", handleKeyDown);
+    scroller.removeEventListener("focusin", handleFocusIn);
+    scroller.removeEventListener("focusout", handleFocusOut);
+    scroller.removeEventListener("click", handleClick, clickOptions);
+    keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
+    motionTarget?.removeEventListener("change", rebuild);
+  });
 
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(scroller);
