@@ -124,9 +124,11 @@ const syncRegions = (host: HTMLElement, component: DialogElementComponent): void
   const headline = title?.querySelector<HTMLSlotElement>("slot");
   const footer = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer`);
   const actions = footer?.querySelector<HTMLSlotElement>("slot");
-  const named = !!headline && (headline.assignedNodes().some(hasContent) || (headline.textContent ?? "") !== "");
+  const declared = (name: string): boolean =>
+    !host.isConnected && Array.from(host.children).some(child => child.getAttribute("slot") === name);
+  const named = !!headline && (headline.assignedNodes().some(hasContent) || !!headline.textContent || declared("headline"));
   if (title) title.style.display = named ? "" : "none";
-  const shown = actions?.assignedElements().length ? "" : "none";
+  const shown = actions && (actions.assignedElements().length || declared("actions")) ? "" : "none";
   if (footer) footer.style.display = shown;
   const divider = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer-divider`);
   if (divider) divider.style.display = shown;
@@ -210,7 +212,18 @@ const dialogSpec = {
       event.stopImmediatePropagation();
     };
     element.addEventListener("cancel", onCancel, true);
-    if (host.hasAttribute("open")) component.open();
+    if (host.hasAttribute("open")) {
+      if (host.isConnected) component.open();
+      else {
+        // SSR mounts a detached host. Opening it via the factory would move
+        // its surface to the temporary document body, outside the shadow root.
+        element.setAttribute("open", "");
+        element.setAttribute("data-mtrl-ssr-open", "");
+        element.classList.add(`${PREFIX}-dialog--visible`);
+        element.inert = false;
+        element.removeAttribute("aria-hidden");
+      }
+    }
     return () => {
       slots.forEach((s) => s.removeEventListener("slotchange", sync));
       component.off("open", reflect);
