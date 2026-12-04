@@ -146,6 +146,41 @@ const check = async (context: BrowserContext, engine: string) => {
           after: getComputedStyle(row, "::after").content,
         }));
         assert.deepEqual(header, { height: 36, after: "none" }, `${engine} ${surface} ${dir}: header keeps its dense row and hit area`);
+
+        const removedDivider = await item("href").evaluate(row => {
+          const divider = row.closest(".mtrl-drawer__group")?.previousElementSibling;
+          if (!divider?.classList.contains("mtrl-drawer__divider")) return false;
+          divider.remove();
+          return true;
+        });
+        assert(removedDivider, "the adjacency fixture has a divider to remove");
+        await settle(page);
+        for (const id of ["selectable", "href"] as const) {
+          const reading = await item(id).evaluate(row => {
+            const root = row.getRootNode() as Document | ShadowRoot;
+            const rect = row.getBoundingClientRect();
+            const text = row.querySelector(".mtrl-drawer__item-label")!.getBoundingClientRect();
+            const x = text.left + text.width / 2;
+            let bandHits = 0;
+            let fractionalHits = 0;
+            let paintedHits = 0;
+            // Use whole CSS-pixel coordinates so a query on the last pixel
+            // of a row does not straddle the shared edge.
+            for (let dy = -24; dy < 24; dy++) {
+              const y = rect.top + rect.height / 2 + dy;
+              if (row.contains(root.elementFromPoint(x, y + 0.5))) fractionalHits++;
+              if (!row.contains(root.elementFromPoint(x, y))) continue;
+              bandHits++;
+              if (y >= rect.top && y < rect.bottom) paintedHits++;
+            }
+            return { bandHits, fractionalHits, paintedHits };
+          });
+          const label = `${engine} ${surface} ${dir} adjacent ${id}`;
+          console.log(`${label}: ${reading.paintedHits}/36 painted samples, ${reading.bandHits}/48 band samples, ${reading.fractionalHits}/48 fractional samples`);
+          if (reading.paintedHits !== 36 || reading.bandHits !== 42 || reading.fractionalHits < 41) {
+            failures.push(`${label}: expected 36 painted hits and the 6 clear pixels of the extension`);
+          }
+        }
         assert.deepEqual(pageErrors, []);
       } finally { await page.close(); }
     }

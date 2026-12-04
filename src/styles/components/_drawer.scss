@@ -706,8 +706,24 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         padding-inline-end: $toggle-inset;
 
         &::after {
+            $target-outset: min(0px, (#{f.density(56px, 36px)} - 48px) / 2);
             inset-inline-end: $toggle-inset;
+            top: var(--#{$component}-target-outset-start, #{$target-outset});
+            bottom: var(--#{$component}-target-outset-end, #{$target-outset});
+            height: auto;
+            transform: none;
         }
+    }
+
+    // A neighbouring painted row owns the space beyond the section edge.
+    // Keep the extension on an open side, such as next to a divider.
+    :is(&__item, &__group) + &__group > &__item-row > &__item--selectable {
+        --#{$component}-target-outset-start: 0px;
+    }
+
+    &__group:has(+ :is(.#{$component}__item, .#{$component}__group)) > &__item-row > &__item--selectable,
+    &__group--expanded > &__item-row > &__item--selectable {
+        --#{$component}-target-outset-end: 0px;
     }
 
     &__group--expanded > &__item-row {
