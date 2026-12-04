@@ -135,10 +135,14 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
   }
 
   const read = async (name: string) => Bun.file(join(root, "conformance", name)).json() as Promise<Record<string, unknown>>;
-  const [reference, overrides, specs] = await Promise.all([read("reference.json"), read("overrides.json"), read("spec-values.json")]);
+  const [{ materialCommit: _publication, measured: _date, ...reference }, overrides, specs] = await Promise.all([
+    read("reference.json"), read("overrides.json"), read("spec-values.json"),
+  ]);
   const manifest = await Bun.file(join(root, "package.json")).json() as Record<string, unknown>;
   const resolution = Object.fromEntries(["exports", "imports", "main", "module", "type", "sideEffects"].map(key => [key, manifest[key]]));
-  const common = sha256(canonicalJson({ schema: 1, files: shared, reference, resolution }));
+  // Publication metadata belongs to the matrix header. Shared reference pins
+  // and the row citations below still bind the measurements to their inputs.
+  const common = sha256(canonicalJson({ schema: 2, files: shared, reference, resolution }));
 
   return new Map(await Promise.all(reader.bindings.map(async binding => {
     const owner = componentName(binding.id);

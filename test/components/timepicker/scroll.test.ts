@@ -223,4 +223,37 @@ describe("the scroll time picker", () => {
     }
     expect(picker.getValue()).toBe("07:00");
   });
+
+  test("aria-valuemin and aria-valuemax reflect minTime/maxTime and update when another field changes", () => {
+    const picker = createTimePicker({ type: "scroll", inline: true, format: "24h", minTime: "07:15", maxTime: "09:30", value: "07:20" });
+    document.body.append(picker.element);
+    const [hour, minute] = fields(picker.element);
+    expect([hour.getAttribute("aria-valuemin"), hour.getAttribute("aria-valuemax")]).toEqual(["7", "9"]);
+    expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["15", "59"]);
+    key(hour, "ArrowDown");
+    expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["0", "59"]);
+    key(hour, "ArrowDown");
+    expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["0", "30"]);
+  });
+
+  test("Space moves focus from Hour to Minute and in a dialog to OK, matching Enter", () => {
+    const inline = createTimePicker({ type: "scroll", inline: true, value: "07:20" });
+    document.body.append(inline.element);
+    const [iHour, iMinute] = fields(inline.element);
+    iHour.focus();
+    key(iHour, " ");
+    expect(document.activeElement?.getAttribute("data-type")).toBe("minute");
+    key(iMinute, " ");
+    expect(document.activeElement?.getAttribute("data-type")).toBe("minute");
+
+    const dialog = createTimePicker({ type: "scroll", value: "07:20" });
+    document.body.append(dialog.element);
+    dialog.open();
+    const [dHour, dMinute] = fields(dialog.dialogElement);
+    dHour.focus();
+    key(dHour, " ");
+    expect(document.activeElement?.getAttribute("data-type")).toBe("minute");
+    key(dMinute, " ");
+    expect(document.activeElement?.classList.contains("mtrl-time-picker__confirm")).toBe(true);
+  });
 });

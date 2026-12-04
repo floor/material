@@ -345,6 +345,130 @@
         "issue": null
       },
       {
+        "id": "top-app-bar/trailing-icon-gap/small-compact-compat-3-16/rest",
+        "property": "Gap between small app bar trailing buttons at 480 px in 3.16 compatibility",
+        "aspect": "spacing",
+        "variant": "small-compact-compat-3-16",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Small top app bar",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 480 px viewport. The reading uses the published 3.16 compatibility sheet.",
+        "issue": null
+      },
+      {
+        "id": "top-app-bar/trailing-icon-gap/small-compact/rest",
+        "property": "Gap between small app bar trailing buttons at 480 px",
+        "aspect": "spacing",
+        "variant": "small-compact",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Small top app bar",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "AppBarTokens.kt",
+          "symbol": "IconButtonSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L37"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 480 px viewport.",
+        "issue": null
+      },
+      {
+        "id": "top-app-bar/trailing-icon-gap/small-compat-3-16/rest",
+        "property": "Gap between small app bar trailing buttons at 880 px in 3.16 compatibility",
+        "aspect": "spacing",
+        "variant": "small-compat-3-16",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Small top app bar",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport. The reading uses the published 3.16 compatibility sheet.",
+        "issue": null
+      },
+      {
+        "id": "top-app-bar/trailing-icon-gap/small/rest",
+        "property": "Gap between small app bar trailing buttons at 880 px",
+        "aspect": "spacing",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Small top app bar",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "AppBarTokens.kt",
+          "symbol": "IconButtonSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L37"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport.",
+        "issue": null
+      },
+      {
         "id": "top-app-bar/trailing-space/small/rest",
         "property": "Small bar trailing button inset",
         "aspect": "spacing",
@@ -378,7 +502,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5010c7095b936bf655c254de371f315d995d6b8b25eebd226644fda136172010",
-    "measurementHash": "8578341a6b207153a956f4391b7567357148ef7529481a99ea06b101db4c8d2c"
+    "inputHash": "b4835949fffbbc39fd43887384ca225c0ff3d81d108d4e4378a52d0b6f3d5744",
+    "measurementHash": "1771bd97023cab92ede65580b007cc8f3b37aab3d101c3a235c2e10458ea1c08"
   }
 }

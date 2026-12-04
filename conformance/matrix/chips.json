@@ -870,6 +870,210 @@
         "issue": null
       },
       {
+        "id": "chips/selected-corner/filter-compat-3-16/selected",
+        "property": "Selected filter chip corner radius in 3.16 compatibility",
+        "aspect": "shape",
+        "variant": "filter-compat-3-16",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The selected corner radius is not stated by part in text. The reading uses the published 3.16 compatibility sheet.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/filter/selected",
+        "property": "Selected filter chip corner radius",
+        "aspect": "shape",
+        "variant": "filter",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ChipsTokens.kt",
+          "symbol": "SelectedShape",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L76",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The selected corner radius is not stated by part in text.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/input-compat-3-16/selected",
+        "property": "Selected input chip corner radius in 3.16 compatibility",
+        "aspect": "shape",
+        "variant": "input-compat-3-16",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The selected corner radius is not stated by part in text. The reading uses the published 3.16 compatibility sheet.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/input/selected",
+        "property": "Selected input chip corner radius",
+        "aspect": "shape",
+        "variant": "input",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ChipsTokens.kt",
+          "symbol": "SelectedShape",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L76",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The selected corner radius is not stated by part in text.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-focus-ring-corner/filter-compat-3-16/focus",
+        "property": "Selected filter chip focus ring radius in 3.16 compatibility",
+        "aspect": "focus",
+        "variant": "filter-compat-3-16",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "13px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The keyboard focus ring radius is not stated by part in text. This is the computed CSS radius of the generated ring. The painted radius is bounded by the ring box.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-focus-ring-corner/filter/focus",
+        "property": "Selected filter chip focus ring radius",
+        "aspect": "focus",
+        "variant": "filter",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "10004px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The keyboard focus ring radius is not stated by part in text. This is the computed CSS radius of the generated ring. The painted radius is bounded by the ring box.",
+        "issue": null
+      },
+      {
         "id": "chips/trailing-icon-size/input",
         "property": "Trailing icon glyph width",
         "aspect": "size",
@@ -903,7 +1107,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "528be6ca999fa4e2d195ef793a424fe7d6c6d25420c09f9daea46b1c9716f5f9",
-    "measurementHash": "eb7783145abeffd58bae09e7f8868ac35f424d695fa9283a8e8dbd293ce77861"
+    "inputHash": "cd26cb88acb855a7f7e7b4cdfe59e8cc82d37e7a6e71905ec2a30c2b56e9d235",
+    "measurementHash": "39d82361f39824279dde523f1207752d2b761db92a7cf637b1cbca6d2de4a60a"
   }
 }

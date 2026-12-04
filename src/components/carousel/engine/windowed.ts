@@ -13,6 +13,7 @@ import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
 import { WHEEL_NOTCH, createCore } from "./core";
+import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
 import { ahead as landingAhead } from "./landing";
@@ -310,6 +311,20 @@ export const windowed: CarouselEngine = (config) => (host) => {
     if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
     const from = slides.recordOf(e.target);
     if (!from) return;
+    if (from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      from.element.click();
+      return;
+    }
+    // M3: a horizontal carousel yields Up and Down to the page around it,
+    // while a full-screen (vertical) one keeps them for its items.
+    if (!vertical && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      const target = tabNeighbor(element, e.key === "ArrowUp" ? -1 : 1);
+      if (!target) return;
+      e.preventDefault();
+      target.focus();
+      return;
+    }
     resize();
     // Arrows are physical: the next slide is to the left of an RTL one.
     const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
@@ -458,18 +473,28 @@ export const windowed: CarouselEngine = (config) => (host) => {
 
   const component = withLifecycle()(host);
   const resources = getCleanup(component);
-  const listen = (target: EventTarget, type: string, handler: (e: never) => void, options?: AddEventListenerOptions): void => {
-    target.addEventListener(type, handler as EventListener, options);
-    resources.add(() => target.removeEventListener(type, handler as EventListener, options));
-  };
-  listen(scroller, "keydown", handleKeyDown);
-  listen(scroller, "focusin", handleFocusIn);
-  listen(scroller, "focusout", handleFocusOut);
+  const clickOptions = { capture: true };
+  const keyOptions = { capture: true };
+  scroller.addEventListener("keydown", handleKeyDown);
+  scroller.addEventListener("focusin", handleFocusIn);
+  scroller.addEventListener("focusout", handleFocusOut);
   // After the input's: a drag's click does not get here.
-  listen(scroller, "click", handleClick, { capture: true });
+  scroller.addEventListener("click", handleClick, clickOptions);
   // A Tab into the carousel has its keydown elsewhere.
-  listen(window, "keydown", () => { ignorePointerFocus = false; }, { capture: true });
-  if (reduceMotion?.addEventListener) listen(reduceMotion, "change", rebuild);
+  const keyboardWindow = window;
+  const resetPointerFocus = (): void => { ignorePointerFocus = false; };
+  keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
+  const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
+  motionTarget?.addEventListener("change", rebuild);
+
+  resources.add(() => {
+    scroller.removeEventListener("keydown", handleKeyDown);
+    scroller.removeEventListener("focusin", handleFocusIn);
+    scroller.removeEventListener("focusout", handleFocusOut);
+    scroller.removeEventListener("click", handleClick, clickOptions);
+    keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
+    motionTarget?.removeEventListener("change", rebuild);
+  });
 
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(scroller);

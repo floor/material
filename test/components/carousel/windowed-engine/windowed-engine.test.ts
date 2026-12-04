@@ -848,6 +848,72 @@ describe("windowedEngine", () => {
     expect(carousel.slides.getElements()[0]).toBe(first);
   });
 
+  test("teardown pairs the idle and active-drag listeners in their original order", () => {
+    const prototype = dom.window.EventTarget.prototype;
+    const add = prototype.addEventListener;
+    const remove = prototype.removeEventListener;
+    const media = new dom.window.EventTarget();
+    Object.defineProperty(dom.window, "matchMedia", { value: () => media });
+    type Listener = Parameters<EventTarget["addEventListener"]>[1];
+    type Options = Parameters<EventTarget["addEventListener"]>[2];
+    type Call = [target: EventTarget, type: string, listener: Listener, options: Options];
+    const added: Call[] = [];
+    const removed: Call[] = [];
+    prototype.addEventListener = function (type, listener, options) {
+      added.push([this, type, listener, options]);
+      add.call(this, type, listener, options);
+    };
+    prototype.removeEventListener = function (type, listener, options) {
+      removed.push([this, type, listener, options]);
+      remove.call(this, type, listener, options);
+    };
+    try {
+      const carousel = create();
+      const scroller = carousel.element.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
+      const targets = new Set<EventTarget>([scroller, dom.window as unknown as Window, document, media]);
+      const types = new Set(["pointerdown", "click", "dragstart", "wheel", "keydown", "focusin", "focusout", "change",
+        "pointermove", "pointerup", "pointercancel", "lostpointercapture", "blur", "visibilitychange"]);
+      const relevant = ([target, type]: Call) => targets.has(target) && types.has(type);
+      const idle = added.filter(relevant);
+      const withoutCallback = ([target, type, , options]: Call) => [target, type, options];
+      expect(idle.map(withoutCallback)).toEqual([
+        [scroller, "pointerdown", undefined],
+        [scroller, "click", { capture: true }],
+        [scroller, "dragstart", undefined],
+        [scroller, "wheel", { passive: false }],
+        [dom.window, "keydown", { capture: true }],
+        [scroller, "keydown", undefined],
+        [scroller, "focusin", undefined],
+        [scroller, "focusout", undefined],
+        [scroller, "click", { capture: true }],
+        [dom.window, "keydown", { capture: true }],
+        [media, "change", undefined],
+      ]);
+
+      added.length = 0;
+      pointer("pointerdown", scroller, 100, now);
+      const drag = added.filter(relevant);
+      expect(drag.map(withoutCallback)).toEqual([
+        [dom.window, "pointermove", true],
+        [dom.window, "pointerup", true],
+        [dom.window, "pointercancel", true],
+        [scroller, "lostpointercapture", true],
+        [dom.window, "blur", true],
+        [document, "visibilitychange", true],
+      ]);
+
+      removed.length = 0;
+      carousel.destroy();
+      const expected = [...idle.slice(5), ...drag, ...idle.slice(0, 5)];
+      expect(removed.filter(relevant)).toEqual(expected);
+      carousel.destroy();
+      expect(removed.filter(relevant)).toEqual(expected);
+    } finally {
+      prototype.addEventListener = add;
+      prototype.removeEventListener = remove;
+    }
+  });
+
   test("destroy stops a movement and lets go of the window", () => {
     const carousel = create();
     carousel.goTo(20);
