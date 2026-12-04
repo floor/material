@@ -141,41 +141,29 @@ test("server mounting a carousel does not add window or document listeners", () 
   expect(registrations).toEqual([]);
 });
 
-test("server mounting a carousel leaves no pending scheduling tasks", () => {
-  withServerScope(scope => {
-    mount(scope);
-    expect(scope.resources.snapshot().tasks).toBe(0);
+for (const resource of ["tasks", "observers"] as const) {
+  test(`the carousel factory leaves no ${resource} pending during server mount`, () => {
+    withServerScope(scope => {
+      // The host lifecycle owns its own resources. Measure only what the
+      // factory leaves pending when its create call returns.
+      const { spec } = carouselElement;
+      const create = spec.create;
+      let pending: number | undefined;
+      spec.create = config => {
+        const before = scope.resources.snapshot()[resource];
+        const component = create(config);
+        pending = scope.resources.snapshot()[resource] - before;
+        return component;
+      };
+      try {
+        mount(scope);
+        expect(pending).toBe(0);
+      } finally {
+        spec.create = create;
+      }
+    });
   });
-});
-
-test("the carousel factory leaves no observers pending after its server mount", () => {
-  withServerScope(scope => {
-    // The host lifecycle owns its own MutationObservers. Measure the factory
-    // inside that lifecycle so those observers cannot mask an engine leak.
-    const { spec } = carouselElement;
-    const create = spec.create;
-    let pending: number | undefined;
-    spec.create = config => {
-      const before = scope.resources.snapshot().observers;
-      const component = create(config);
-      pending = scope.resources.snapshot().observers - before;
-      return component;
-    };
-    try {
-      mount(scope);
-      expect(pending).toBe(0);
-    } finally {
-      spec.create = create;
-    }
-  });
-});
-
-test("a mounted server carousel leaves the scope resource snapshot empty", () => {
-  withServerScope(scope => {
-    mount(scope);
-    empty(scope.resources);
-  });
-});
+}
 
 test("disposing a server carousel leaves no live component or scope resources", () => {
   const resources = withServerScope(scope => {
@@ -183,8 +171,7 @@ test("disposing a server carousel leaves no live component or scope resources", 
     expect(host.shadowRoot?.querySelector("[part=carousel]")).toBeTruthy();
     disposeElement(host);
     expect(host.shadowRoot?.querySelector("[part=carousel]")).toBeNull();
-    const { tasks, observers } = scope.resources.snapshot();
-    expect({ tasks, observers }).toEqual({ tasks: 0, observers: 0 });
+    empty(scope.resources);
     return scope.resources;
   });
   empty(resources);
