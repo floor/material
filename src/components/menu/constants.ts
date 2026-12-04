@@ -9,8 +9,8 @@
  * The baseline menu is the original M3 design: square-ish corners, a
  * surface-container container, and items that fill the width. The vertical
  * menu is the M3 expressive one: a 16dp container holding 44dp items that
- * sit 2dp apart and change shape as they are hovered, focused, pressed or
- * selected. New designs should take the vertical variant.
+ * sit 2dp apart, with rounded ends and 12dp corners on selected items.
+ * New designs should take the vertical variant.
  * @category Components
  */
 export const MENU_VARIANTS = {

@@ -1,5 +1,6 @@
 // src/components/timepicker/scroll.ts
 
+import { startDragSession } from "../../core/scroll/input";
 import { padZero } from "./utils";
 import type { DialSelector } from "./dial";
 
@@ -47,11 +48,12 @@ const CLICK_REST = 160;
 const OMEGA = 0.02;
 /** How far a throw goes: the time it would take at the hand's speed, in ms. */
 const THROW = 150;
+/** A coalesced burst can have timestamps much closer than a mouse sample. */
+const MIN_THROW_SPAN = 4;
+/** Bound the hand speed in px/ms before converting to rows/ms. */
+const MAX_THROW_SPEED = 8;
 /** How closely a fast trackpad is followed, in ms. */
 const FOLLOW = 40;
-
-/** The events that end a press. */
-const ENDS = ["pointerup", "pointercancel", "lostpointercapture"];
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
@@ -345,8 +347,8 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     }, coarse ? CLICK_REST : REST);
   }, { passive: false });
 
-  // The speed is that of the last 100 ms, so a pause before the release does
-  // not throw. `touch-action` leaves vertical movement to this code.
+  // Estimate speed from recent samples. A pause before release should settle
+  // on the nearest value. `touch-action` leaves vertical movement to this code.
   let swallow = false;
   list.addEventListener("pointerdown", (down: PointerEvent) => {
     // One press at a time: each kind of pointer has a primary of its own.
@@ -365,10 +367,17 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     const slop = down.pointerType === "mouse" ? 4 : 8;
     let from = down.clientY;
     const trail: Array<[number, number]> = [[down.timeStamp, down.clientY]];
-    // An id is not enough: an engine can give a mouse and a touch the same one.
-    const mine = (event: PointerEvent): boolean => event.pointerId === down.pointerId && event.pointerType === down.pointerType;
+    // When the pointer last moved: a stop held longer than the base window's
+    // 100 ms settles instead of throwing once the hand lets go.
+    let movedAt = down.timeStamp;
+    const pushSample = (when: number, y: number): void => {
+      const last = trail[trail.length - 1];
+      if (last[0] === when && last[1] === y) return;
+      if (last[1] !== y) movedAt = when;
+      trail.push([when, y]);
+    };
     const onMove = (event: PointerEvent): void => {
-      if (!mine(event)) return;
+      if (!here()) return;
       if (!dragging) {
         const by = event.clientY - down.clientY;
         if (Math.abs(by) < slop) return;
@@ -379,11 +388,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         try { list.setPointerCapture?.(down.pointerId); } catch { /* the drag goes on without it */ }
         element.setAttribute("data-dragging", "");
       }
-      trail.push([event.timeStamp, event.clientY]);
+      for (const sample of event.getCoalescedEvents?.() ?? []) {
+        pushSample(sample.timeStamp, sample.clientY);
+      }
+      pushSample(event.timeStamp, event.clientY);
       track(origin - (event.clientY - from) / size);
     };
-    const onUp = (event: PointerEvent): void => {
-      if (!mine(event)) return;
+    const onEnd = (event: Event, throwable: boolean): void => {
+      if (!here()) return;
       release?.();
       const dragged = dragging;
       pressed = dragging = false;
@@ -391,10 +403,43 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         if (stopped) glide(nearest(Math.round(at)));
         return;
       }
-      const recent = trail.filter(([when]) => event.timeStamp - when <= 100);
-      const [start, last] = [recent[0], recent[recent.length - 1]];
-      const hand = event.type === "pointerup" && start && last[0] > start[0]
-        ? (start[1] - last[1]) / (last[0] - start[0]) / size : 0;
+      let hand = 0;
+      if (throwable) {
+        const { timeStamp } = event;
+        // An up at the last move's position ends the gesture without slowing
+        // down that move: it is not a sample, and the last move stays the
+        // endpoint. A moved up adds its own position and time. A capture loss,
+        // blur or visibility change releases from the last held sample.
+        if (event.type === "pointerup") {
+          const { clientY } = event as PointerEvent;
+          if (clientY !== trail[trail.length - 1][1]) pushSample(timeStamp, clientY);
+        }
+        const [lastTime, lastY] = trail[trail.length - 1];
+        // A stop held past the base window never throws: the hand had already
+        // come to rest, and only its release arrives late.
+        if (timeStamp - movedAt > 100) {
+          hand = 0;
+        } else {
+          const recent = trail.filter(([when]) => timeStamp - when <= 100);
+          let start: (typeof trail)[number] | undefined = recent[0];
+          // Look farther back when a move arrived alone or timestamps tied.
+          if (recent.length < 2 || start[0] >= lastTime) {
+            start = undefined;
+            for (let i = trail.length - 2; i >= 0; i--) {
+              const sample = trail[i];
+              if (timeStamp - sample[0] > 150) break;
+              if (sample[0] < lastTime && sample[1] !== lastY) {
+                start = sample;
+                break;
+              }
+            }
+          }
+          if (start) {
+            const velocity = (start[1] - lastY) / Math.max(MIN_THROW_SPAN, lastTime - start[0]);
+            hand = Math.max(-MAX_THROW_SPEED, Math.min(MAX_THROW_SPEED, velocity)) / size;
+          }
+        }
+      }
       const target = nearest(Math.round(at + hand * THROW));
       // The decay whose first speed is the hand's. Too short or too long a one
       // is not one movement: the spring then, from the hand's speed.
@@ -402,25 +447,26 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       speed = hand;
       glide(target, decay > 60 && decay < 190 ? decay : undefined);
     };
-    // A press that leaves before it is a drag is over; its release is elsewhere.
-    const onLeave = (event: PointerEvent): void => { if (!dragging) onUp(event); };
-    const press: Array<[string, (event: PointerEvent) => void]> = [
-      ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp], ["lostpointercapture", onUp], ["pointerleave", onLeave],
-    ];
-    // A list that leaves the page during the press gets no event any more; the
-    // document does.
-    const page = element.ownerDocument;
-    const onPage = (event: Event): void => {
-      if (!mine(event as PointerEvent)) return;
-      if (here()) onUp(event as PointerEvent);
-    };
-    for (const [type, run] of press) list.addEventListener(type, run as EventListener);
-    for (const type of ENDS) page.addEventListener(type, onPage);
+    const session = startDragSession({
+      target: list,
+      pointerId: down.pointerId,
+      pointerType: down.pointerType,
+      capture: false,
+      allowTouchWithoutButtons: true,
+      view: element.ownerDocument.defaultView ?? window,
+      onMove,
+      // A buttons=0 move before the release is real hand motion and is
+      // followed. A lost capture carries the pointer's latest coordinates,
+      // which can be off the hand (an off-track x, a planted tail); it
+      // releases from the last held sample instead.
+      shouldFollowLeave: (event) =>
+        event.type === "pointermove" && dragging && event.timeStamp - movedAt <= 100 && event.clientY !== trail[trail.length - 1][1],
+      onLift: (event) => onEnd(event, true),
+      onCancel: (event) => onEnd(event, false),
+    });
     release = () => {
       release = undefined;
-      for (const [type, run] of press) list.removeEventListener(type, run as EventListener);
-      for (const type of ENDS) page.removeEventListener(type, onPage);
-      if (list.hasPointerCapture?.(down.pointerId)) list.releasePointerCapture(down.pointerId);
+      session.end();
       element.removeAttribute("data-dragging");
     };
   });

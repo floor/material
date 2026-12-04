@@ -53,6 +53,10 @@ Top app bars with default insets regain an 8 px gap between trailing actions, or
 Selected filter and input chips in the 3.16 zone keep their 8 px corners and the matching keyboard-focus ring.
 They also keep the 1 px outline when selected.
 
+Dense menu supporting text in the 3.16 zone keeps a 14 px font size and 20 px line height.
+A vertical parent menu in the 3.16 zone uses 8 px outer corners while its submenu is open.
+Unselected vertical menu items in the 3.16 zone keep 12 px corners at group edges and round to 12 px on hover, keyboard focus or press.
+
 ## FAB placement in 3.3.0
 
 FAB and extended FAB now accept `placement` in their factory configuration and on `<m-fab>` / `<m-extended-fab>`. Their framework adapters accept the same prop. The FAB menu already uses this name and keeps its existing `none`, `bottom-start` and `bottom-end` values.

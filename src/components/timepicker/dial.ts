@@ -186,11 +186,13 @@ export const createDial = (options: DialOptions): Dial => {
     element.style.setProperty(`--${prefix}-time-picker-angle`, `${angle}deg`);
     element.style.setProperty(`--${prefix}-time-picker-radius`, `${target.radius}px`);
     handle.classList.toggle(cls("dial-handle--between"), index < 0);
-    const stop = nearest(current);
+    const available = items.map(item => options.allowed?.(next, item.value) !== false);
+    const preferred = nearest(current);
+    const stop = available[preferred] ? preferred : available.findIndex(value => value);
     numbers.querySelectorAll<HTMLElement>("[role=option]").forEach((option, i) => {
       option.setAttribute("aria-selected", String(i === index));
-      if (options.allowed?.(next, items[i].value) === false) option.setAttribute("aria-disabled", "true");
-      else option.removeAttribute("aria-disabled");
+      if (available[i]) option.removeAttribute("aria-disabled");
+      else option.setAttribute("aria-disabled", "true");
       option.tabIndex = i === stop ? 0 : -1;
     });
     if (refocus) numbers.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
@@ -239,25 +241,30 @@ export const createDial = (options: DialOptions): Dial => {
     element.classList.remove(cls("dial-face--dragging"));
   });
 
-  // Keyboard, as Compose: the arrows move between the numbers and wrap, Enter or
-  // Space selects the focused one.
+  // Arrows wrap between available numbers. Enter or Space selects the focused one.
   element.addEventListener("keydown", event => {
     const options_ = Array.from(numbers.querySelectorAll<HTMLElement>("[role=option]"));
     const index = options_.indexOf(event.target as HTMLElement);
     if (index < 0) return;
-    let next = index;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % options_.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + options_.length) % options_.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = options_.length - 1;
-    else if (event.key === "Enter" || event.key === " ") {
+    const { key } = event;
+    if (key === "Enter" || key === " ") {
       event.preventDefault();
       options.onSelect(items[index].value, true, false);
       return;
-    } else return;
+    }
+    const step = key === "ArrowRight" || key === "ArrowDown" || key === "Home" ? 1
+      : key === "ArrowLeft" || key === "ArrowUp" || key === "End" ? -1 : 0;
+    if (!step) return;
     event.preventDefault();
-    options_.forEach((option, i) => { option.tabIndex = i === next ? 0 : -1; });
-    options_[next].focus();
+    const length = options_.length;
+    let next = key === "Home" ? length - 1 : key === "End" ? 0 : index;
+    for (let count = 0; count < length; count++) {
+      next = (next + step + length) % length;
+      if (options_[next].getAttribute("aria-disabled") === "true") continue;
+      options_.forEach((option, i) => { option.tabIndex = i === next ? 0 : -1; });
+      options_[next].focus();
+      return;
+    }
   });
 
   return { element, update };
