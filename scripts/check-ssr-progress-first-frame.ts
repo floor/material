@@ -72,6 +72,7 @@ interface Comparison {
   differing: number;
   over48: number;
   waveMax: number | null;
+  waveDeltas: string[];
   diffPng: string;
 }
 
@@ -150,19 +151,23 @@ const compare = async (
       // Inside the bar, clear of the round cap at either end
       const start = Math.min(width - 5, Math.max(4, Math.round(width * from) + 4));
       const end = Math.min(width - 5, Math.max(start + 1, Math.round(width * to) - 4));
+      const deltas: string[] = [];
       for (let i = 0; i <= samples; i++) {
         const x = Math.round(start + ((end - start) * i) / samples);
         const clamped = Math.min(width - 1, Math.max(0, x));
         const beforeY = centre(A, clamped);
         const afterY = centre(B, clamped);
         if (beforeY === null || afterY === null) continue;
+        deltas.push((afterY - beforeY).toFixed(2));
         waveMax = Math.max(waveMax, Math.abs(beforeY - afterY));
       }
+      (window as unknown as { __waveDeltas?: string[] }).__waveDeltas = deltas;
     }
     return {
       differing: differing / (width * height),
       over48: over48 / (width * height),
       waveMax,
+      waveDeltas: waveRange ? ((window as unknown as { __waveDeltas?: string[] }).__waveDeltas ?? []) : [],
       diffPng: diffCanvas.toDataURL("image/png").replace(/^data:image\/png;base64,/, ""),
     };
   }, { a: before, b: after, width, height, waveRange: waveRange ?? null });
@@ -211,7 +216,7 @@ try {
         console.log(
           `${name} ${verdict} ${fixture.name} [${width}x${height}] over48 ${(diff.over48 * 100).toFixed(2)}% ` +
             `any ${(diff.differing * 100).toFixed(2)}%` +
-            (diff.waveMax === null ? "" : ` wave max ${diff.waveMax.toFixed(2)}px`) +
+            (diff.waveMax === null ? "" : ` wave max ${diff.waveMax.toFixed(2)}px [${diff.waveDeltas.join(" ")}]`) +
             (errors.length ? ` page errors: ${errors.join("; ")}` : "")
         );
         if (!worst || diff.over48 > worst.over48) {
