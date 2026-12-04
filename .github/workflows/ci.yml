@@ -1030,6 +1030,7 @@ jobs:
   # nodejs_compat. Its separately locked tooling never enters the npm package.
   ssr-worker:
     needs: [build, changes]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

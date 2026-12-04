@@ -293,6 +293,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       comparators: `${ready} && needs.changes.outputs.full == 'true' && ${affected}`,
       // Reads the changes job's outputs, and still runs when that job failed and the build did not.
       package: "${{ !cancelled() && needs.build.result == 'success' }}",
+      "ssr-worker": "${{ !cancelled() && needs.build.result == 'success' }}",
     };
     const stepFilters: Record<string, string> = {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
