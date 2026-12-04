@@ -770,6 +770,7 @@
     "bottom-app-bar-slots:check": "bun run scripts/check-bottom-app-bar-slots.ts",
     "bottom-app-bar-toolbar:check": "bun run scripts/check-bottom-app-bar-toolbar.ts",
     "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
+    "timepicker-dialog-targets:check": "bun run scripts/check-timepicker-dialog-targets.ts",
     "timepicker-element-motion:check": "bun run scripts/check-timepicker-element-motion.ts && bun run scripts/check-timepicker-dial-focus.ts",
     "timepicker-dial-targets:check": "bun run scripts/check-timepicker-dial-targets.ts",
     "core:check": "bun run scripts/check-core.ts && bun run scripts/check-direction-late-mount.ts && bun run scripts/check-keyboard-focus.ts && bun run scripts/check-timepicker-transitions.ts && bun run scripts/check-timepicker-seconds-width.ts && bun run scripts/check-icon-button-shape-default.ts",
