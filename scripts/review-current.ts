@@ -195,6 +195,7 @@ interface Signature {
 
 export function reviewCandidate(record: ReviewRecord): boolean {
   return (record.source === "comment" || record.state === "COMMENTED")
+    && Number.isSafeInteger(record.id) && record.id > 0
     && typeof record.login === "string" && /^[a-z0-9][a-z0-9-]*$/i.test(record.login)
     && record.userType === "User" && ASSOCIATIONS.has(record.association ?? "");
 }

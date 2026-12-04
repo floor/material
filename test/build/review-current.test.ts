@@ -95,6 +95,7 @@ test("only eligible comment and COMMENTED review signatures with exact lines are
   expect(parseSignature(record(body, { association: "CONTRIBUTOR" }))).toBeNull();
   expect(parseSignature(record(body, { userType: "Bot" }))).toBeNull();
   expect(parseSignature(record(body, { permission: "read" }))).toBeNull();
+  expect(parseSignature(record(body, { id: 0 }))).toBeNull();
   expect(parseSignature(record(body.replace("v1", "v2")))).toBeNull();
   expect(parseSignature(record(`${body}\nReview-Patch: v1 empty`))).toBeNull();
   expect(parseSignature(record(`\`\`\`\n${body}\n\`\`\`\n${reviewer}`))).toBeNull();
@@ -208,6 +209,8 @@ test("the job prints its verdict, writes the step summary and exits successfully
   const signedBody = `Review-Patch: v1 ${digest} ${original} ${base}
 ${reviewer}`;
   let reviewBody = signedBody;
+  const unexpectedText = "UnexpectedIdentity";
+  let malformedResponse = false;
   let listedReviews = 0;
   let listedComments = 0;
   const server = Bun.serve({
@@ -216,7 +219,7 @@ ${reviewer}`;
     fetch(request) {
       const url = new URL(request.url);
       const path = url.pathname;
-      if (path === "/repos/example/project/pulls/42") return Response.json(pull);
+      if (path === "/repos/example/project/pulls/42") return malformedResponse ? new Response(unexpectedText) : Response.json(pull);
       if (path.endsWith("/reviews")) {
         listedReviews++;
         return Response.json([{ id: 8, body: reviewBody, author_association: "OWNER", user: { login: "fixture", type: "User" }, state: "COMMENTED", commit_id: original }]);
@@ -230,13 +233,15 @@ ${reviewer}`;
     },
   });
   try {
-    for (const [head, body, verdict] of [
+    for (const [head, body, verdict, malformed = false] of [
       [original, signedBody, "pass"],
       [changed, signedBody, "fail"],
       [changed, "Review-Patch: v1 broken", "unverifiable"],
+      [changed, signedBody, "unverifiable", true],
     ] as const) {
       pull.head.sha = head;
       reviewBody = body;
+      malformedResponse = malformed;
       const eventPath = join(repo, "event.json");
       const summaryPath = join(repo, "summary.md");
       writeFileSync(eventPath, JSON.stringify({ pull_request: pull }));
@@ -255,6 +260,8 @@ ${reviewer}`;
       const summary = await Bun.file(summaryPath).text();
       expect(summary).toStartWith(`## Review current: ${verdict}\n`);
       expect(output).toContain(summary);
+      expect(output).not.toContain(unexpectedText);
+      if (malformed) expect(summary).toContain("The GitHub API returned invalid review metadata.");
       if (process.env.REVIEW_CURRENT_FIXTURE_REPORTS === "1") console.log(summary);
     }
     expect(listedReviews).toBe(3);
