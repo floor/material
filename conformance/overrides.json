@@ -1710,6 +1710,16 @@
       "read": "2026-11-26"
     }
   },
+  "list/item-content-gap/standard/rest": {
+    "reason": "The baseline diagram gives 16 dp between the leading slot and text. The released Compose item applies the same padding after the leading slot and before the trailing slot.",
+    "compose": {
+      "value": "16dp",
+      "file": "ListItem.kt",
+      "symbol": "LeadingContentEndPadding",
+      "line": 1285,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1285"
+    }
+  },
   "list/leading-icon-top-padding": {
     "reason": "The baseline table and pinned Compose list item give 8 dp of top padding. The fixture measures the visible icon inset on a one-line row.",
     "compose": {
