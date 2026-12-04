@@ -186,10 +186,17 @@ export const withSuggestions =
     // The list is drawn anew with nothing highlighted.
     highlightedIndex = -1;
     component.structure?.input.removeAttribute("aria-activedescendant");
-    // The count is announced as it changes, while the list shows.
+    // The count is announced as it changes, while the list shows. Zero is
+    // "No suggestions", and only a change is written: assigning the same text
+    // makes a polite region speak again.
     const status = component.structure?.status;
     const count = suggestions.length;
-    if (status) status.textContent = count && component.states?.isExpanded() ? `${count} suggestion${count === 1 ? "" : "s"}` : "";
+    if (status) {
+      const next = component.states?.isExpanded()
+        ? (count === 0 ? "No suggestions" : `${count} suggestion${count === 1 ? "" : "s"}`)
+        : "";
+      if (status.textContent !== next) status.textContent = next;
+    }
 
     if (suggestions.length === 0) {
       return;
