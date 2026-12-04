@@ -303,7 +303,9 @@ test("the FAB menu renders its FAB and the settled open presentation", () => {
         open, presentation, "aria-label": "Compose",
         icon: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>',
       }, '<ui-fab-menu-item value="reply">Reply</ui-fab-menu-item><ui-fab-menu-item label="Forward"></ui-fab-menu-item>', { prefix: "ui" }));
-      const shadow = host.querySelector("template[shadowrootmode=open]")!.content;
+      const template = host.querySelector("template")!;
+      expect(template.getAttribute("shadowrootmode")).toBe("open");
+      const shadow = template.content;
       const button = shadow.querySelector("button.mtrl-fab-menu__fab")!;
       expect(button.getAttribute("aria-label")).toBe("Compose");
       expect(button.getAttribute("aria-expanded")).toBe(String(open));
