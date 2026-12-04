@@ -21,6 +21,7 @@
  */
 
 import { getComponentDefaults } from "../core/config/global";
+import { shadowHost } from "../core/dom/shadow-host";
 import createFabMenu from "../components/fab-menu";
 import type { FabMenuComponent, FabMenuConfig, FabMenuItem } from "../components/fab-menu/types";
 import {
@@ -71,7 +72,8 @@ const renderedMenus = new WeakMap<Element, { surface: HTMLElement; style: HTMLSt
 const keepRenderedMenu = (root: ShadowRoot): null => {
   const surface = root.querySelector<HTMLElement>(`${visibleMenu}[${rendered}]`);
   const style = root.querySelector<HTMLStyleElement>(`style[${rendered}]`);
-  if (surface && style) renderedMenus.set(root.host, { surface, style });
+  const host = shadowHost(root);
+  if (host && surface && style) renderedMenus.set(host, { surface, style });
   return null;
 };
 
