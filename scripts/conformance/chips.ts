@@ -11,6 +11,7 @@
  * Compose is the other column:
  *   COMPOSE_TOKENS_DIR=<pin> bun run scripts/conformance/compose-tokens.ts --only=AssistChipTokens,FilterChipTokens,InputChipTokens,SuggestionChipTokens
  */
+import type createChipsFactory from "../../src/components/chips/chips";
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
 // The chip element is first: the harness aims hover/press at parts[0].
@@ -43,7 +44,8 @@ const mount: Case["mount"] = (mtrl, host, config) => {
     host.append(sheet);
   }
   if (grid) {
-    host.append(mtrl.createChips({ chips: [{ type: "filter", label: "Filter", selected: true }] }).element);
+    const createChips = mtrl.createChips as typeof createChipsFactory;
+    host.append(createChips({ chips: [{ type: "filter", label: "Filter", selected: true }] }).element);
     return;
   }
   const iconSvg = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
