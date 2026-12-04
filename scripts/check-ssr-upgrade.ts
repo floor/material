@@ -117,7 +117,11 @@ try {
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
     if (mutation === "root") html = html.replace('shadowrootmode="open"', 'data-no-shadow="open"');
     if (mutation === "styles") html = html.replace(/<style>[\s\S]*?<\/style>/g, "");
-    const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+    const carousel = fixture.element === "carousel";
+    // The server cannot know the visitor's motion preference. The carousel's
+    // opening keylines use the default setting before the first measurement.
+    const options = { viewport: { width: 1024, height: 768 },
+      reducedMotion: carousel ? "no-preference" as const : "reduce" as const };
     preupgrade = false;
     const children = RENDERED_CHILDREN[fixture.element] ?? "";
     let roots: boolean[] = [];
@@ -192,7 +196,6 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(server.url.href);
-    const carousel = fixture.element === "carousel";
     const beforeSlides = carousel ? await page.evaluate(() => {
       const host = document.querySelector("m-carousel")!;
       const nodes = Array.from(host.shadowRoot!.querySelectorAll('[part="layer"] > [part="item"]'));
@@ -267,6 +270,42 @@ try {
     else failures++;
     report.push({ element: fixture.element, firstPaint, changedPixels, pixelDiff, ...state, tabs, issues, exception });
     console.log(`${engine}/${fixture.element}: pixels=${changedPixels}, CLS=${state.nativeSupported ? state.nativeCLS : "unsupported"}, geometry=${state.maxGeometryDelta}, ${exception ? "exception" : issues.length ? "FAIL" : "equal"}`);
+    if (carousel) {
+      // A client may edit the author declarations before the library loads.
+      // Keep the valid wrapper, replace its old content, and discard duplicate
+      // or malformed wrappers while rebuilding the measured window.
+      await page.reload();
+      await page.evaluate(() => {
+        const host = document.querySelector("m-carousel")!;
+        const layer = host.shadowRoot!.querySelector('[part="layer"]')!;
+        const [first, second] = Array.from(layer.children);
+        Object.assign(window, { ssrCarouselSlides: [first, second] });
+        layer.append(first!.cloneNode(true));
+        second!.removeAttribute("data-index");
+        host.querySelector("m-carousel-item")!.setAttribute("label", "Updated");
+      });
+      await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+      await page.waitForFunction(() => {
+        const host = document.querySelector("m-carousel");
+        return host?.matches(":defined") && host.shadowRoot!.querySelectorAll('[part="layer"] > [part="item"]').length === 3;
+      });
+      const mismatch = await page.evaluate(() => {
+        const { ssrCarouselSlides } = window as unknown as { ssrCarouselSlides: Element[] };
+        const root = document.querySelector("m-carousel")!.shadowRoot!;
+        const slides = Array.from(root.querySelectorAll('[part="layer"] > [part="item"]'));
+        return {
+          indices: slides.map(node => node.getAttribute("data-index")),
+          adopted: slides[0] === ssrCarouselSlides[0],
+          rebuilt: !slides.includes(ssrCarouselSlides[1]!),
+          title: slides[0]!.querySelector('[part="title"]')?.textContent,
+          label: slides[0]!.getAttribute("aria-label"),
+        };
+      });
+      assert.deepEqual(mismatch, {
+        indices: ["0", "1", "2"], adopted: true, rebuilt: true, title: "Updated", label: "Updated, 1 of 3",
+      }, "Carousel must reconcile changed declarations and stale previews");
+      assert.deepEqual(errors, [], "Carousel mismatch handling must not throw");
+    }
     await page.close();
   }
   const summary = { engine, equal, exceptions, failures, seconds: (performance.now() - started) / 1000 };
