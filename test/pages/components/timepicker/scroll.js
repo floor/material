@@ -40,7 +40,7 @@ const diagnoseThrow = (list, write) => {
         if (last[0] !== event[0] || last[1] !== event[1]) trail.push(event);
       }
       const release = sample(ev);
-      if (trail.at(-1)[1] !== release[1]) trail.push(release);
+      if (ev.type === "pointerup" && trail.at(-1)[1] !== release[1]) trail.push(release);
       const last = trail.at(-1);
       const recent = trail.filter(point => elapsed(point) <= 100);
       let start = recent[0];
@@ -50,7 +50,7 @@ const diagnoseThrow = (list, write) => {
         );
       }
       const speed = (first, last, minSpan = 0, cap = Infinity) => {
-        if (ev.type !== "pointerup" || !first || last[0] <= first[0]) return 0;
+        if ((ev.type !== "pointerup" && ev.type !== "lostpointercapture") || !first || last[0] <= first[0]) return 0;
         const velocity = (first[1] - last[1]) * 1000 / Math.max(minSpan, last[0] - first[0]);
         return Math.round(Math.max(-cap, Math.min(cap, velocity)));
       };
@@ -90,8 +90,8 @@ export const mountScroll = (parent) => {
   }
   scenario(parent, {
     title: "Scroll, mouse-throw diagnostics",
-    lookFor: "Flick the hour field up and release the mouse outside it. Then drag, stop, and release.",
-    expected: "A flick keeps moving after release. A stopped drag settles on the nearest value. The readout shows which samples reached the field.",
+    lookFor: "Flick the hour field up and release the mouse outside it, or release pointer capture mid-flick. Then drag, stop past 100 ms, and release.",
+    expected: "A flick keeps moving after release — including when pointer capture is lost mid-flick before pointerup. A stopped drag settles on the nearest value. The readout shows which samples reached the field.",
     mount: (body) => {
       body.id = "mouse-throw-diagnostics";
       const picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });

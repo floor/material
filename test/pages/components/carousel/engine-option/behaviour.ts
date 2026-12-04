@@ -36,7 +36,7 @@ await Bun.write(resolve(scratch, "behaviour-entry.ts"), `
 //   tapgoes     a catching tap's focus moves the strip ONLY="catch: a finger"
 const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   unclamped: [/carousel\/engine\/core\.ts$/, "position = clamp(at);", "position = at;"],
-  nobuttons: [/carousel\/engine\/input\.ts$/, "(e.buttons & 1 ? follow : leave)(e);", "follow(e);"],
+  nobuttons: [/core\/scroll\/input\.ts$/, "(held ? options.onMove : leave)(event);", "options.onMove(event);"],
   nodragstart: [/carousel\/engine\/input\.ts$/, "(e: DragEvent): void => e.preventDefault()", "(_: DragEvent): void => {}"],
   mouselock: [/carousel\/engine\/input\.ts$/, "e.timeStamp, e.pointerType !== \"mouse\");", "e.timeStamp, true);"],
   nothrow: [/carousel\/engine\/core\.ts$/, "return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));", "return speed * 0;"],
