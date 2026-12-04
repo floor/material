@@ -33,8 +33,10 @@ $supporting-row: 20px;
   background-color: t.color('surface-container-highest');
   color: t.color('on-surface');
   white-space: nowrap;
-  // Clipped without moving the baseline, as `hidden` would.
-  overflow: clip;
+  // Clip without moving the baseline (WebKit synthesizes a bottom-edge
+  // baseline for `overflow: clip` on an inline-block, shifting inline
+  // siblings on upgrade).
+  clip-path: inset(0);
   @include m.typography('body-large');
 
   // The value, or a space holding its line; then the label.

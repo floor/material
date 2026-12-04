@@ -30,8 +30,10 @@
     background-color: t.color('surface-container-highest');
     color: t.color('on-surface');
     white-space: pre;
-    // Clip the value without replacing its baseline with the bottom edge.
-    overflow: clip;
+    // Clip the value without replacing its baseline with the bottom edge
+    // (WebKit synthesizes a bottom-edge baseline for `overflow: clip` on an
+    // inline-block, shifting inline siblings by 14.5px / 34.5px on upgrade).
+    clip-path: inset(0);
     @include m.typography('body-large');
   }
 
