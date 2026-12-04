@@ -2,18 +2,19 @@
 // again at mount. The module-level renderer has to produce that same element.
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 import { createSlideElement, withSlides } from "../../../src/components/carousel/features/slides";
 import { createCarousel } from "../../../src/components/carousel";
 import type { CarouselSlide } from "../../../src/components/carousel/types";
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm back
+// exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 
-const host = globalThis as Record<string, unknown>;
-const swapped = ["window", "document", "HTMLElement", "Element", "Node"] as const;
-let saved: Record<string, unknown> = {};
 beforeEach(() => {
-  saved = {};
-  for (const name of swapped) saved[name] = host[name];
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -26,8 +27,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  dom.window.close();
-  for (const name of swapped) host[name] = saved[name];
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 const prefix = "mtrl-carousel";

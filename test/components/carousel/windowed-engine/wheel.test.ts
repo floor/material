@@ -4,22 +4,22 @@
 // then goes on to a stop, when no more of it comes; lines and pages are clicks.
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { createInput } from "../../../../src/components/carousel/engine/input";
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm back
+// exactly as found, even if close() throws.
+const GLOBALS = ["window", "document"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 let now = 0;
 let queue: Array<() => void> = [];
 let timers = new Map<number, [due: number, run: () => void]>();
-const host = globalThis as { window?: unknown; document?: unknown };
-let previousWindow: unknown;
-let previousDocument: unknown;
 beforeEach(() => {
-  previousWindow = host.window;
-  previousDocument = host.document;
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
-  host.window = dom.window;
-  host.document = dom.window.document;
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   now = 0;
   queue = [];
   timers = new Map();
@@ -31,9 +31,11 @@ beforeEach(() => {
   dom.window.cancelAnimationFrame = () => { queue = []; };
 });
 afterEach(() => {
-  dom.window.close();
-  host.window = previousWindow;
-  host.document = previousDocument;
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 const PITCH = 287;

@@ -4,28 +4,31 @@
 // its button up before it sends the pointerup: recorded ends, by their own clock.
 import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { endlessStops } from "../../../../src/components/carousel/engine/geometry";
 import { createInput } from "../../../../src/components/carousel/engine/input";
 import { FLING_SPEED, flingDistance } from "../../../../src/components/carousel/engine/release";
 
 let dom: JSDOM;
-const host = globalThis as { window?: unknown; document?: unknown };
-let previousWindow: unknown;
-let previousDocument: unknown;
+// bun test shares one global object across files: put the swapped realm back
+// exactly as found, even if close() throws.
+const GLOBALS = ["window", "document"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
+
 beforeEach(() => {
-  previousWindow = host.window;
-  previousDocument = host.document;
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
-  host.window = dom.window;
-  host.document = dom.window.document;
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   dom.window.requestAnimationFrame = () => 1;
   dom.window.cancelAnimationFrame = () => {};
 });
 afterEach(() => {
-  dom.window.close();
-  host.window = previousWindow;
-  host.document = previousDocument;
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 interface Init { buttons?: number; pointerType?: string; y?: number; button?: number }

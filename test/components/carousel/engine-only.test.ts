@@ -5,16 +5,18 @@
 // and the element's `engine` attribute are accepted and change nothing.
 import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 
 let dom: JSDOM;
 let frames: FrameRequestCallback[];
+// bun test shares one global object across files: put the swapped realm and
+// the observer shim back exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event",
+  "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "ResizeObserver"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 
-const host = globalThis as Record<string, unknown>;
-const swapped = ["window", "document", "HTMLElement", "Element", "Node", "Event", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "ResizeObserver"] as const;
-let saved: Record<string, unknown> = {};
 beforeEach(() => {
-  saved = {};
-  for (const name of swapped) saved[name] = host[name];
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -28,8 +30,11 @@ beforeEach(() => {
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientHeight", { get: () => 200, configurable: true });
 });
 afterEach(() => {
-  dom.window.close();
-  for (const name of swapped) host[name] = saved[name];
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 import { createCarousel, type CarouselConfig } from "../../../src/components/carousel";

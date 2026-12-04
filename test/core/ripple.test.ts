@@ -1,19 +1,19 @@
 // test/core/ripple.test.ts
-import { describe, test, expect, mock, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { withRipple } from '../../src/core/compose/features/ripple';
 import { PREFIX } from '../../src/core/config';
 import { ElementComponent } from '../../src/core/compose/component';
 import { LifecycleComponent } from '../../src/core/compose/features/lifecycle';
+import { snapshotGlobals, restoreGlobals } from '../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: any;  // Use any type to avoid TypeScript errors
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -25,9 +25,8 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
+
   // Set globals to use jsdom
   (global as any).document = document;
   (global as any).window = window;
@@ -36,13 +35,12 @@ beforeAll(() => {
   (global as any).Event = window.Event;
 });
 
-afterAll(() => {
-  // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 // Create a helper function that creates a base component

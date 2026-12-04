@@ -4,6 +4,7 @@
 // each instance in dictionary mode.
 import { test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { createSlides } from "../../../../src/components/carousel/engine/slides";
 import type { CarouselConfig } from "../../../../src/components/carousel/types";
@@ -11,20 +12,27 @@ import type { CarouselConfig } from "../../../../src/components/carousel/types";
 const NAMES = ["position", "destination", "moving", "releaseSpeed", "pressed", "tracking", "notched", "lone"] as const;
 
 let dom: JSDOM;
-const host = globalThis as { window?: unknown; document?: unknown };
-let previousWindow: unknown;
-let previousDocument: unknown;
+
+// bun test runs every file in one process against one global object, so a
+// window swapped here outlives this file: whatever runs next then holds a
+// document from this jsdom and an HTMLElement from another realm, and
+// `instanceof` quietly stops matching. Put every global back exactly as it
+// was found -- an absent one deleted, a present one redefined -- after each
+// test, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event", "CustomEvent"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
+
 beforeEach(() => {
-  previousWindow = host.window;
-  previousDocument = host.document;
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=host></div>");
-  host.window = dom.window;
-  host.document = dom.window.document;
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
 });
 afterEach(() => {
-  dom.window.close();
-  host.window = previousWindow;
-  host.document = previousDocument;
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 test("the motion state is read through methods", () => {
