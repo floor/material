@@ -3,12 +3,12 @@ import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
-import pin from "../../conformance/reference.json";
-import { matrixMeasurementHash, sourceHash } from "./matrix-hash";
+import type referencePin from "../../conformance/reference.json";
+import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
   componentPath, componentRecord, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, matrixJson, readMatrixIndex,
-  writeMatrixFile, type MatrixHeader,
+  sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
@@ -303,6 +303,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (requested && !split) throw new Error("Component-scoped measurement requires a split matrix");
   const inputHashes = split ? await matrixInputs(root, { bindings, matrixRowId }) : undefined;
   const builtSourceHash = await measuredBuildHash();
+  const referencePath = "conformance/reference.json";
+  const referenceFile = Bun.file(join(root, referencePath));
+  const referenceText = await referenceFile.text();
+  const pin = JSON.parse(referenceText) as typeof referencePin;
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
@@ -597,14 +601,25 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (inputHashes) {
     const after = await matrixInputs(root, { bindings, matrixRowId });
     const previous = await readMatrixIndex(root);
-    const index = { ...header, components: [...new Set(bindings.map(binding => binding.id))].sort((a, b) => a.localeCompare(b, "en")) };
-    const differences: string[] = [];
-    if (matrixJson(previous) !== matrixJson(index)) {
-      if (requested) throw new Error("Matrix index changed. Regenerate the full matrix for a roster or publication change.");
-      differences.push(matrixIndexPath);
+    const proposed = { ...header, components: [...new Set(bindings.map(binding => binding.id))].sort((a, b) => a.localeCompare(b, "en")) };
+    if (requested && !sameMatrixIndexContent(previous, proposed)) {
+      throw new Error("Matrix index changed. Regenerate the full matrix for a roster or publication change.");
     }
+    const existing = await Promise.all(measuredComponents.map(async component => {
+      const file = Bun.file(join(root, componentPath(component.id)));
+      const record = await file.json().catch(() => undefined) as ComponentRecord<MatrixRow> | undefined;
+      return record?.component;
+    }));
+    const readingsChanged = previous.components.some(id => !proposed.components.includes(id)) ||
+      measuredComponents.some((component, position) => canonicalJson(component) !== canonicalJson(existing[position]));
+    const index = readingsChanged ? proposed : { ...proposed, commit: previous.commit, measured: previous.measured };
+    const indexChanged = canonicalJson(previous) !== canonicalJson(index);
+    const differences: string[] = indexChanged ? [matrixIndexPath] : [];
     for (const { id } of measuredComponents) {
       if (inputHashes.get(id) !== after.get(id)) throw new Error(`${id}: measurement inputs changed during measurement`);
+    }
+    if (await referenceFile.text() !== referenceText) {
+      throw new Error("conformance/reference.json changed during measurement");
     }
     for (const component of measuredComponents) {
       const inputHash = inputHashes.get(component.id)!;
@@ -623,11 +638,18 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       await Bun.write(join(root, "analysis", "conformance-matrix-actual", "index.json"), matrixJson(index));
     }
     if (check && differences.length) throw new Error(`Regenerated matrix records differ: ${differences.join(", ")}`);
-    if (!check && !requested) {
-      for (const id of previous.components) {
-        if (!index.components.includes(id)) await rm(join(root, componentPath(id)));
+    if (!check) {
+      if (!requested) {
+        for (const id of previous.components) {
+          if (!index.components.includes(id)) await rm(join(root, componentPath(id)));
+        }
       }
-      await writeMatrixFile(root, matrixIndexPath, index);
+      if (indexChanged) await writeMatrixFile(root, matrixIndexPath, index);
+      // A prepared stamp that produced identical readings does not publish a
+      // new revision. Keep both copies of the previous stamp in agreement.
+      if (pin.materialCommit !== index.commit || pin.measured !== index.measured) {
+        await writeMatrixFile(root, referencePath, { ...pin, materialCommit: index.commit, measured: index.measured });
+      }
     }
   } else {
     const destination = resolve(root, options.out ?? legacyMatrixPath);
