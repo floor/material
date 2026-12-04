@@ -232,7 +232,26 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
     const roles = ["primary-container", "on-primary-container", "surface-container-highest", "on-surface", "on-surface-variant", "tertiary-container", "on-tertiary-container", "outline", "primary", "secondary"];
     const role = (css: string) => { if (css === "rgba(0, 0, 0, 0)") return "transparent"; const value = pixel(css); return roles.find(name => pixel(`var(--mtrl-sys-color-${name})`) === value) ?? css; };
     const part = (name: string) => dialog.querySelector<HTMLElement>(`.mtrl-time-picker__${name}`);
-    const box = (name: string) => { const element = part(name); if (!element) return null; const r = element.getBoundingClientRect(), c = getComputedStyle(element); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), height: Math.round(r.height), font: `${c.fontSize}/${c.lineHeight}`, fill: role(c.backgroundColor), label: role(c.color), outline: c.outlineStyle === "none" ? "none" : `${c.outlineWidth} ${role(c.outlineColor)}`, outlineOffset: c.outlineOffset, border: `${c.borderTopWidth} ${role(c.borderTopColor)}` }; };
+    const box = (name: string) => {
+      const element = part(name);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      // The period group and its options paint inside their larger target boxes.
+      const periodPaint = name === "period" || name === "period-am" || name === "period-pm";
+      const painted = periodPaint ? getComputedStyle(element, "::before") : style;
+      return {
+        left: Math.round(rect.left), right: Math.round(rect.right),
+        width: Math.round(name === "period" ? parseFloat(painted.width) : rect.width),
+        height: Math.round(name === "period" ? parseFloat(painted.height) : rect.height),
+        font: `${style.fontSize}/${style.lineHeight}`,
+        fill: role(painted.backgroundColor),
+        label: role(style.color),
+        outline: style.outlineStyle === "none" ? "none" : `${style.outlineWidth} ${role(style.outlineColor)}`,
+        outlineOffset: style.outlineOffset,
+        border: `${painted.borderTopWidth} ${role(painted.borderTopColor)}`,
+      };
+    };
     const result = {
       hours: box("hours"), minutes: box("minutes"), separator: box("separator"), selectors: box("selectors"),
       period: box("period"), am: box("period-am"), pm: box("period-pm"),

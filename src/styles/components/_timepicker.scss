@@ -8,6 +8,8 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+$minimum-target: v.button('touch-target');
+$compact-period-width: $minimum-target + 2px;
 $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 
 .#{$component} {
@@ -42,15 +44,13 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
       max-width: calc(100vw - 48px);
     }
 
-    // Below 488px the viewport cap is narrower than the seconds row — 312px
-    // of dialog at 360 — so the row shrinks to fit rather than clip: the same
-    // 72dp boxes with 12dp separators and a 44dp AM/PM column hold three
-    // fields at 284dp, inside 312. Only a dialog with seconds: the
-    // hours-and-minutes dialog keeps its M3 sizes at every width.
+    // At compact widths, share the dialog's width between the three fields
+    // after accounting for the two 12dp separators, the 12dp period gap, and
+    // the AM/PM column. A dialog without seconds keeps its usual field widths.
     @media (max-width: 487.98px) {
       &:has(.#{$component}__seconds) {
         :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
-          width: 72px;
+          width: min(72px, calc((max(280px, 100vw - 48px) - 36px - #{$compact-period-width}) / 3));
         }
 
         .#{$component}__separator {
@@ -58,7 +58,8 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
         }
 
         .#{$component}__period {
-          width: 44px;
+          width: $compact-period-width;
+          --#{$component}-period-paint-inline-inset: 3px;
         }
       }
     }
@@ -77,7 +78,7 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
     &::backdrop { background: t.alpha('scrim', 0.32); }
     
     // Horizontal (landscape): the time and AM/PM stack beside the dial, and
-    // AM/PM lies flat, 216x38dp.
+    // AM/PM lies flat in a 216dp column.
     &--horizontal {
       min-width: 520px;
       min-height: 360px;
@@ -245,8 +246,8 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
     color: t.color('on-surface');
   }
 
-  // Period selector (AM/PM): 52x80dp beside the time (52x72 in input mode),
-  // corner small with a 1dp outline and a divider; unselected is transparent.
+  // Outlined period selector (AM/PM): a 52dp column beside the time,
+  // with a 1dp outline and divider. Unselected fills are transparent.
   &__period {
     box-sizing: border-box;
     display: flex;
@@ -270,6 +271,7 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
       // PeriodSelectorUnselectedLabelTextColor. It was inherited before, so an
       // unselected period took the dialog's on-surface.
       color: t.color('on-surface-variant');
+      background-color: var(--#{$component}-period-fill, transparent);
 
       &:focus-visible {
         @include m.focus-ring($wrap: false);
@@ -277,11 +279,11 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
       }
 
       &:hover {
-        background-color: t.alpha('on-surface-variant', 0.08);
+        --#{$component}-period-fill: #{t.alpha('on-surface-variant', 0.08)};
       }
 
       &:active {
-        background-color: t.alpha('on-surface-variant', v.state('pressed-state-layer-opacity'));
+        --#{$component}-period-fill: #{t.alpha('on-surface-variant', v.state('pressed-state-layer-opacity'))};
       }
 
       // No time in this half of the day is inside minTime/maxTime.
@@ -304,11 +306,11 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
     // OnTertiaryContainer. The primary pair it used belongs to the time
     // selector, which is why AM/PM and the hour field looked alike.
     &--selected {
-      background-color: t.color('tertiary-container');
+      --#{$component}-period-fill: #{t.color('tertiary-container')};
       color: t.color('on-tertiary-container');
 
       &:hover {
-        background-color: color-mix(in srgb, t.color('on-tertiary-container') 8%, t.color('tertiary-container'));
+        --#{$component}-period-fill: color-mix(in srgb, #{t.color('on-tertiary-container')} 8%, #{t.color('tertiary-container')});
       }
     }
   }
@@ -483,10 +485,92 @@ $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
   }
 }
 
-// Input mode: fields and AM/PM are 72dp tall.
+// Input mode: the time fields are 72dp tall.
 .#{$component}__dialog--input {
   .#{$component}__separator { height: 72px; }
-  .#{$component}__period { height: 72px; }
+}
+
+// The outlined paint keeps the Material group dimensions. Each radio has its
+// own reserved target box, including when the outline is shorter or narrower.
+.#{$component}__dialog:not(.#{$component}--expressive) {
+  .#{$component}__period {
+    --#{$component}-period-paint-height: 80px;
+    --#{$component}-period-target-height: #{2 * $minimum-target};
+    --#{$component}-period-paint-block-inset: max(0px, calc(
+      (var(--#{$component}-period-target-height) + 2px - var(--#{$component}-period-paint-height)) / 2
+    ));
+    position: relative;
+    height: max(var(--#{$component}-period-paint-height), calc(var(--#{$component}-period-target-height) + 2px));
+    padding: 1px;
+    border: 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: var(--#{$component}-period-paint-block-inset);
+      inset-inline: var(--#{$component}-period-paint-inline-inset, 0px);
+      box-sizing: border-box;
+      border: 1px solid t.color('outline');
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
+
+  :is(.#{$component}__period-am, .#{$component}__period-pm) {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-width: $minimum-target;
+    min-height: $minimum-target;
+    border: 0;
+    background-color: transparent;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--#{$component}-period-paint-inline-inset, 0px);
+      z-index: -1;
+      border-radius: inherit;
+      background-color: var(--#{$component}-period-fill, transparent);
+      pointer-events: none;
+    }
+  }
+
+  .#{$component}__period-am {
+    padding-block-start: var(--#{$component}-period-paint-block-inset);
+    &::before { inset-block-start: var(--#{$component}-period-paint-block-inset); }
+  }
+
+  .#{$component}__period-pm {
+    padding-block-end: var(--#{$component}-period-paint-block-inset);
+
+    &::before {
+      inset-block-end: var(--#{$component}-period-paint-block-inset);
+      border-block-start: 1px solid t.color('outline');
+    }
+  }
+
+  &.#{$component}__dialog--horizontal {
+    .#{$component}__period {
+      --#{$component}-period-paint-height: 38px;
+      --#{$component}-period-target-height: #{$minimum-target};
+    }
+
+    :is(.#{$component}__period-am, .#{$component}__period-pm) {
+      padding-block: var(--#{$component}-period-paint-block-inset);
+      &::before { inset-block: var(--#{$component}-period-paint-block-inset); }
+    }
+
+    .#{$component}__period-pm::before {
+      border-block-start: 0;
+      border-inline-start: 1px solid t.color('outline');
+    }
+  }
+
+  &.#{$component}__dialog--input .#{$component}__period {
+    --#{$component}-period-paint-height: 72px;
+  }
 }
 
 // 24-hour dial, vertical: the two boxes widen to 114dp (Compose), there being no
