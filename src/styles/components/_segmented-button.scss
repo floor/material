@@ -38,6 +38,13 @@ $segment: "#{$component}__segment";
 // padding is on the content.
 // =============================================================================
 
+// Linked SSR uses this existing sheet for the host rule as well as the
+// segment rules. The standalone page sheet supplies the same host layout.
+:host, #{c.tag('segmented-button')}[data-mtrl-ssr] {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 .#{$component} {
   // OutlinedSegmentedButtonTokens.ContainerHeight
   --#{base.$prefix}-segmented-button-height: 40px;

@@ -57,9 +57,9 @@ assert.match(rootTemplate.content.querySelector("style")?.textContent ?? "", /mt
 const linked = renderElement("x-segmented-button", { value: "week" },
   ROW.replaceAll("m-segment", "x-segment"), { prefix: "x", styles: "link", cssBase: "/css" });
 assert.match(linked, /<x-segmented-button[\s>]/);
-assert.match(linked, /href="\/css\/hosts\/segmented-button.css"/);
 assert.match(linked, /href="\/css\/segmented-button.css"/);
-assert(await Bun.file(join(root, "dist/elements/css/hosts/segmented-button.css")).exists());
+assert.doesNotMatch(linked, /\/css\/hosts\/segmented-button.css/);
+assert.match(await Bun.file(join(root, "dist/elements/css/segmented-button.css")).text(), /:host[^{}]*\{display:inline-flex;vertical-align:middle/);
 
 const React = await import("react");
 const { renderToString } = await import("react-dom/server");
