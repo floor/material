@@ -5,11 +5,12 @@
 import { tabStops } from "../../../core/dom/focus";
 
 /**
- * The tab stop just before or after a container in the page's tab order: the
- * page around a component that lets a key leave it. The page sees a shadow
- * tree through its host, so the order is the page's; stops inside the
- * container count as its own, so a composite that is several tab stops wide
- * still leaves as a whole.
+ * The nearest tab stop before or after a container, in the page's tab order,
+ * that can take focus: the way out of a component that lets a key leave it.
+ * The page sees a shadow tree through its host, so the order is the page's;
+ * stops inside the container count as its own, so a composite that is several
+ * tab stops wide still leaves as a whole. A stop that would refuse the focus
+ * — hidden, disabled, inert, out of the tab order — is walked past.
  *
  * @param container - The element the focus leaves from
  * @param direction - -1 for the stop before it, 1 for the stop after it
@@ -23,7 +24,9 @@ export const tabNeighbor = (container: Element, direction: -1 | 1): HTMLElement 
   const page = root.nodeType === 9 ? root as unknown as Document : null;
   const tree = page ? page.body ?? page.documentElement : null;
   if (!tree) return null;
-  const stops = tabStops(tree);
+  // The stops already refuse the disabled, inert, aria-hidden and negative
+  // tabindex ones; a hidden one keeps its layout and does not.
+  const stops = tabStops(tree).filter(usable);
   const within = (node: Node): boolean => {
     let current: Node | null = node;
     while (current) {
@@ -37,4 +40,11 @@ export const tabNeighbor = (container: Element, direction: -1 | 1): HTMLElement 
   return direction === -1
     ? stops[own[0]! - 1] ?? null
     : stops[own[own.length - 1]! + 1] ?? null;
+};
+
+/** A stop the focus can really take: laid out and not hidden. */
+const usable = (stop: HTMLElement): boolean => {
+  const view = stop.ownerDocument.defaultView;
+  if (view?.getComputedStyle(stop).visibility !== "visible") return false;
+  return stop.offsetWidth > 0 || stop.getClientRects().length > 0;
 };
