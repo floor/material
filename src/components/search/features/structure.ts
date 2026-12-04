@@ -319,8 +319,8 @@ export const withStructure =
     },
   });
 
-  // Announces how many suggestions there are as they change: M3 asks that the
-  // screen reader hears when suggestions appear.
+  // Announces how many suggestions there are as they change, including none:
+  // M3 asks that the screen reader hears when suggestions appear.
   const status = createElement({
     tag: "div",
     className: getClass(SEARCH_CLASSES.STATUS),

@@ -19,7 +19,11 @@ interface Context {
 
 type Entry = { type: string; detail: unknown };
 type SearchHost = HTMLElement & {
-  component: (Record<string, unknown> & { element: HTMLElement; isExpanded: () => boolean }) | null;
+  component: (Record<string, unknown> & {
+    element: HTMLElement;
+    isExpanded: () => boolean;
+    setSuggestions: (suggestions: unknown[]) => void;
+  }) | null;
   value: string;
   show: () => unknown;
   close: () => unknown;
@@ -270,6 +274,31 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   });
   assert.deepEqual(await log(), [], "declarations changing dispatch nothing");
   check("search: suggestions added, replaced and removed while open update in place, one redraw per change, none when unchanged");
+
+  const zero = await page.evaluate(async () => {
+    const el = document.getElementById("q") as SearchHost;
+    const root = el.shadowRoot as ShadowRoot;
+    const status = root.querySelector('[role="status"]') as HTMLElement;
+    const frame = (): Promise<unknown> => new Promise((r) => requestAnimationFrame(() => r(null)));
+    let writes = 0;
+    new MutationObserver(() => void (writes += 1))
+      .observe(status, { childList: true, characterData: true, subtree: true });
+    el.querySelectorAll("m-search-suggestion").forEach((s) => s.remove());
+    await frame();
+    const announced = status.textContent;
+    const afterClear = writes;
+    el.component!.setSuggestions([]);
+    await frame();
+    const stayed = writes === afterClear;
+    const suggestion = document.createElement("m-search-suggestion");
+    suggestion.setAttribute("value", "elderberry");
+    suggestion.textContent = "Elderberry";
+    el.append(suggestion);
+    await frame();
+    return { announced, stayed, restored: status.textContent };
+  });
+  assert.deepEqual(zero, { announced: "No suggestions", stayed: true, restored: "1 suggestion" });
+  check("search: an empty list announces No suggestions once, then the count when results return");
 
   await page.evaluate(() => void (document.getElementById("q") as SearchHost).close());
   await settle(page);
