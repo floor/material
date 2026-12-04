@@ -1,5 +1,5 @@
 // test/core/dom/create.test.ts
-import { describe, test, expect, mock, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
@@ -9,7 +9,7 @@ let window: JSDOM['window'];
 let document: Document;
 let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -33,12 +33,12 @@ beforeAll(() => {
   global.Node = window.Node;
 });
 
-afterAll(() => {
-  // Restore original globals
-  restoreGlobals(globals);
-
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 // Create mock functions for dependencies

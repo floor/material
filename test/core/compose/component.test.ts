@@ -1,5 +1,5 @@
 // test/core/compose/component.test.ts
-import { describe, test, expect, mock, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
@@ -133,7 +133,7 @@ const withElement = (options: any = {}) =>
     };
   };
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -156,18 +156,17 @@ beforeAll(() => {
   global.Event = window.Event;
 });
 
-afterAll(() => {
-  // Restore original globals
-  restoreGlobals(globals);
-
-  // Clean up jsdom
-  window.close();
-  
-  // Clear mocks
-  mockNormalizeEvent.mockClear();
-  mockHasTouchSupport.mockClear();
-  mockCreateElement.mockClear();
-  mockRemoveEventHandlers.mockClear();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+    // Clear mocks
+    mockNormalizeEvent.mockClear();
+    mockHasTouchSupport.mockClear();
+    mockCreateElement.mockClear();
+    mockRemoveEventHandlers.mockClear();
+  }
 });
 
 describe('Core Component Module', () => {

@@ -1,5 +1,5 @@
 // test/core/dom.attributes.test.ts
-import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { setAttributes, removeAttributes } from '../../../src/core/dom/attributes';
 import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
@@ -10,7 +10,7 @@ let window: JSDOM['window'];
 let document: Document;
 let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -31,12 +31,12 @@ beforeAll(() => {
   global.HTMLElement = window.HTMLElement;
 });
 
-afterAll(() => {
-  // Restore original globals
-  restoreGlobals(globals);
-
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 describe('DOM Attributes Utilities', () => {

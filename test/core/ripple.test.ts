@@ -1,5 +1,5 @@
 // test/core/ripple.test.ts
-import { describe, test, expect, mock, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { withRipple } from '../../src/core/compose/features/ripple';
 import { PREFIX } from '../../src/core/config';
@@ -13,7 +13,7 @@ let window: any;  // Use any type to avoid TypeScript errors
 let document: Document;
 let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -35,12 +35,12 @@ beforeAll(() => {
   (global as any).Event = window.Event;
 });
 
-afterAll(() => {
-  // Restore original globals
-  restoreGlobals(globals);
-
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 // Create a helper function that creates a base component

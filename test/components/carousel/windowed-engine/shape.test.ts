@@ -20,9 +20,10 @@ let dom: JSDOM;
 // was found -- an absent one deleted, a present one redefined -- after each
 // test, even if close() throws.
 const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event", "CustomEvent"] as const;
-const saved = snapshotGlobals(GLOBALS);
+let saved: ReturnType<typeof snapshotGlobals>;
 
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=host></div>");
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
 });

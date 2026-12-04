@@ -6,7 +6,7 @@
 // given; prefixing belongs to `getClass()`, which internal code uses at the
 // call site. The assertions below are written with bare names for that reason
 // -- they used to read `${PREFIX}-test` on both the seed and the assertion.
-import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { addClass, removeClass, toggleClass, hasClass } from '../../../src/core/dom/classes';
 import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
@@ -17,7 +17,7 @@ let window: JSDOM['window'];
 let document: Document;
 let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -38,12 +38,12 @@ beforeAll(() => {
   global.HTMLElement = window.HTMLElement;
 });
 
-afterAll(() => {
-  // Restore original globals
-  restoreGlobals(globals);
-
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 describe('DOM Classes Utilities', () => {
