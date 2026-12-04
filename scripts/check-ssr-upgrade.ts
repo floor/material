@@ -83,6 +83,59 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
 const browser = engine === "chromium"
   ? (await launchChromium()).browser()!
   : await ({ chromium, firefox, webkit })[engine].launch();
+type SlideBox = { x: number; y: number; width: number; height: number; text: string };
+/**
+ * Visible carousel slides. A declarative root's items win; otherwise the
+ * authored light children are the slides. A positive box is what a reader sees.
+ */
+const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => {
+  const host = document.querySelector("#stage > :first-child")!;
+  const shadowItems = host.shadowRoot ? Array.from(host.shadowRoot.querySelectorAll('[class$="__item"]')) : [];
+  const lightItems = Array.from(host.children).filter(node => node.localName.endsWith("carousel-item"));
+  const seen = shadowItems.length > 0 ? shadowItems : lightItems;
+  return seen.flatMap(node => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return [];
+    return [{
+      x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+      text: (node.textContent ?? "").replace(/\s+/g, " ").trim(),
+    }];
+  });
+});
+const checkCarouselSlides = async (markup: string): Promise<void> => {
+  const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+  const authored = parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
+  const labels = Array.from(authored.querySelectorAll("*")).filter(node => node.localName.endsWith("carousel-item")).map(node => (node.textContent ?? "").replace(/\s+/g, " ").trim());
+  assert(labels.length > 1 && new Set(labels).size === labels.length, `${engine}/carousel: the fixture's slide names must be unique`);
+  preupgrade = false;
+  const inert = await browser.newPage({ ...options, javaScriptEnabled: false });
+  await inert.goto(server.url.href);
+  const before = await carouselSlides(inert);
+  await inert.close();
+  const page = await browser.newPage(options);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(server.url.href);
+  await page.addScriptTag({ content: observeJS });
+  await page.waitForFunction(() => !!window.ssrUpgrade);
+  await page.evaluate(url => window.ssrUpgrade.observe(async () => { await import(url); }, "m-carousel-item"), `${server.url}fixture.js`);
+  await page.evaluate(() => {
+    const host = document.querySelector("#stage > :first-child")!;
+    for (const animation of host.getAnimations({ subtree: true })) animation.finish();
+  });
+  assert.equal(errors.length, 0, `${engine}/carousel: ${errors.join("\n")}`);
+  const after = await carouselSlides(page);
+  await page.close();
+  assert.deepEqual(after.map(slide => slide.text), labels, `${engine}/carousel: visible slides must be the authored slides, once each`);
+  assert.equal(before.length, after.length, `${engine}/carousel: ${before.length} slides before the upgrade, ${after.length} after`);
+  before.forEach((slide, index) => {
+    const next = after[index]!;
+    const moved = Math.abs(slide.x - next.x) > 1 || Math.abs(slide.y - next.y) > 1 || Math.abs(slide.width - next.width) > 1 || Math.abs(slide.height - next.height) > 1;
+    assert.equal(moved, false, `${engine}/carousel: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
+  });
+};
 type Box = { x: number; y: number; width: number; height: number };
 const regions = (page: Page, selector: string): Promise<Box[]> => page.evaluate(selector =>
   Array.from(document.querySelector("#stage > :first-child")!.shadowRoot!.querySelectorAll(selector), node => {
@@ -115,6 +168,10 @@ try {
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
+    if (fixture.element === "carousel" && !mutation) {
+      await checkCarouselSlides(fixture.html);
+      console.log(`${engine}/carousel: reduced-motion slide boxes match across the upgrade`);
+    }
     if (mutation === "root") html = html.replace('shadowrootmode="open"', 'data-no-shadow="open"');
     if (mutation === "styles") html = html.replace(/<style>[\s\S]*?<\/style>/g, "");
     const carousel = fixture.element === "carousel";
@@ -238,6 +295,7 @@ try {
         const root = document.querySelector("m-carousel")!.shadowRoot!;
         const layers = root.querySelectorAll('[part="layer"]');
         if (layers.length !== 1) throw new Error("Duplicate carousel layer after upgrade");
+        if (root.querySelector("style[data-mtrl-carousel-preview]")) throw new Error("Carousel preview CSS survived live layout");
         return Array.from(layers[0]!.querySelectorAll(':scope > [part="item"]'), (node, i) => {
           const { x, y, width, height } = node.getBoundingClientRect();
           return { index: node.getAttribute("data-index"), box: [x, y, width, height], adopted: node === ssrCarouselSlides[i] };

@@ -39,6 +39,7 @@
 
 import { buildCarousel } from "../components/carousel/carousel";
 import { CAROUSEL_VARIANTS } from "../components/carousel/constants";
+import { PREVIEW_STYLE } from "../components/carousel/engine/slides";
 import type { InitialCarouselRender } from "../components/carousel/engine/windowed";
 import { isServerMount } from "./lifecycle";
 import { RENDERED_HOST_ATTRIBUTE } from "./styles";
@@ -103,12 +104,11 @@ const declaredItems = (host: HTMLElement): DeclaredItem[] => {
   return items;
 };
 
-const previews = new WeakMap<HTMLElement, HTMLElement[]>();
+const previews = new WeakMap<HTMLElement, InitialCarouselRender>();
 
 const readCarousel = (host: HTMLElement): Config => {
-  const elements = previews.get(host);
-  if (elements) previews.delete(host);
-  let initialRender: InitialCarouselRender | undefined = elements ? { elements } : undefined;
+  let initialRender = previews.get(host);
+  if (initialRender) previews.delete(host);
   if (isServerMount(host)) {
     const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
     const dimension = vertical ? host.style.height : host.style.width;
@@ -178,7 +178,10 @@ const carouselSpec = {
     capture(root) {
       if (!root.host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return null;
       const layer = root.querySelector('[part="carousel"] > [part="scroller"] > [part="track"] > [part="layer"]');
-      if (layer) previews.set(root.host as HTMLElement, Array.from(layer.children) as HTMLElement[]);
+      if (layer) {
+        const style = root.querySelector<HTMLStyleElement>(`[part="carousel"] > style[${PREVIEW_STYLE}]`) ?? undefined;
+        previews.set(root.host as HTMLElement, { elements: Array.from(layer.children) as HTMLElement[], style });
+      }
       return null;
     },
   },

@@ -24,6 +24,46 @@ export interface SlideRecord {
   told: [start: number, inset: number, fade: number, hidden: number] | null;
 }
 
+export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
+
+const transformOf = (start: number, sign: number, vertical: boolean): string =>
+  vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
+const clipOf = (inset: number, vertical: boolean, corner: string): string =>
+  inset > 0 ? `inset(${insetOf(inset, vertical)} round ${corner})` : "";
+
+/** Write the alternate opening placement so the initial paint respects the media preference. */
+export const reducedPreview = (
+  layout: Layout, records: SlideRecord[], index: number, sign: number, vertical: boolean, prefix: string | undefined,
+): HTMLStyleElement => {
+  const name = prefix && /^[\w-]+$/.test(prefix) ? prefix : "mtrl";
+  const position = layout.stops.of(index, 0);
+  const [first, last] = layout.range(position);
+  const place = layout.place(position);
+  const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+  const rules: string[] = [];
+  for (const record of records) {
+    if (!record.element?.parentNode) continue;
+    const occurrence = layout.stops.bounds ? record.index
+      : record.index + records.length * Math.round(((first + last) / 2 - record.index) / records.length);
+    place(occurrence, placement);
+    const { start, inset, fade, offscreen } = placement;
+    const visible = occurrence >= first && occurrence <= last && !offscreen;
+    rules.push(`[part="layer"] > [part="item"][data-index="${record.index}"]{`
+      + `${vertical ? "height" : "width"}:${layout.itemSize}px!important;`
+      + `visibility:${visible ? "visible" : "hidden"}!important;`
+      + `transform:${transformOf(start, sign, vertical)}!important;`
+      + `clip-path:${clipOf(inset, vertical, `var(--${name}-carousel-corner)`) || "none"}!important;`
+      + `--${name}-carousel-inset:${insetOf(inset, vertical)}!important;`
+      + `--${name}-carousel-fade:${fade.toFixed(3)}!important}`);
+  }
+  const style = document.createElement("style");
+  style.setAttribute("media", "(prefers-reduced-motion: reduce)");
+  style.setAttribute(PREVIEW_STYLE, "");
+  style.textContent = rules.join("");
+  return style;
+};
+
 type Pins = Array<SlideRecord | null | undefined>;
 
 interface Host {
@@ -203,12 +243,12 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     if (hidden) return;
     if (told[0] !== start) {
       told[0] = start;
-      element.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+      element.style.transform = transformOf(start, sign, vertical);
     }
     if (told[1] !== inset) {
       told[1] = inset;
-      element.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
-      element.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
+      element.style.clipPath = clipOf(inset, vertical, corner);
+      element.style.setProperty(insetProperty, insetOf(inset, vertical));
     }
     if (told[2] !== fade) {
       told[2] = fade;

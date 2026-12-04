@@ -18,7 +18,7 @@ import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
 import { ahead as landingAhead } from "./landing";
 import { FLING_SPEED, flingDistance, release } from "./release";
-import { type SlideRecord, createSlides } from "./slides";
+import { type SlideRecord, createSlides, reducedPreview } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
 const WHEEL_REACH = 1;
@@ -30,8 +30,8 @@ const NOTCH_GLIDE = 0.3;
 const WHEEL_RATE = 12;
 
 export type InitialCarouselRender =
-  | { size: number; rtl: boolean; elements?: never }
-  | { elements: readonly HTMLElement[]; size?: never; rtl?: never };
+  | { size: number; rtl: boolean; elements?: never; style?: never }
+  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never; rtl?: never };
 
 const SERVER_WINDOW = 18;
 
@@ -53,6 +53,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const prefix = host.getClass("carousel");
   const slides = createSlides(host, { config, vertical, corner, onChange: () => rebuild() }, initial?.elements);
   const { scroller, layer } = slides;
+  let previewStyle = initial?.style;
+  if (previewStyle) element.append(previewStyle);
   element.classList.toggle(`${prefix}--snap`, snap);
   element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
   // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
@@ -205,6 +207,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         pending = true;
         core.jump(position);
       }
+    }
+    if (layout && previewStyle) {
+      previewStyle.remove();
+      previewStyle = undefined;
     }
     if (index !== before) host.emit(CAROUSEL_EVENTS.CHANGE, { value: index });
   };
@@ -519,6 +525,11 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   });
 
   rebuild();
+  if (previewSize !== undefined && layout && variant !== CAROUSEL_VARIANTS.UNCONTAINED) {
+    const alternate = createLayout({ config, variant, gap, padding, size: previewSize,
+      count: slides.records.length, reduced: true, loop: config.loop });
+    if (alternate) element.append(reducedPreview(alternate, slides.records, index, sign(), vertical, config.prefix));
+  }
 
   // The public API is the carousel's own; only what it calls is different.
   return Object.assign(component, {
