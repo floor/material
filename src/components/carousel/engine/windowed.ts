@@ -93,9 +93,9 @@ export const windowed: CarouselEngine = (config) => (host) => {
       if (!focused) return undefined;
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
-    const changed = slides.draw(layout, core.position, sign(), [focused, beside(-1), beside(1), keyTarget]);
+    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget]);
     // Not under a keyboard's focus: the slide it goes to must be read at once.
-    if (changed && !focused?.element!.matches(":focus-visible") && (core.moving || core.tracking)) layer.setAttribute("aria-busy", "true");
+    if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
   /**
    * A focused slide the strip has left gives the focus to the one it rests on,
@@ -142,7 +142,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
     connected: () => scroller.isConnected,
     onFrame: () => {
       draw();
-      if (layout && !pending) select(indexAt(layout.stops.nearest(core.position)));
+      if (layout && !pending) select(indexAt(layout.stops.nearest(core.position())));
     },
     onRest: settled,
   });
@@ -154,7 +154,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
   const hold = (): void => {
     if (!layout) return;
     const { stops } = layout;
-    const { position } = core;
+    const position = core.position();
     if (selected && rows[index] && Math.abs(stops.of(index, position) - position) < 1) {
       anchor = { record: selected, share: 0 };
       return;
@@ -166,7 +166,8 @@ export const windowed: CarouselEngine = (config) => (host) => {
 
   const rebuild = (): void => {
     hold();
-    const { moving, releaseSpeed } = core;
+    const moving = core.moving();
+    const releaseSpeed = core.releaseSpeed();
     rtl = readRtl();
     size = vertical ? scroller.clientHeight : scroller.clientWidth;
     const { records } = slides;
@@ -185,11 +186,11 @@ export const windowed: CarouselEngine = (config) => (host) => {
       const at = stops.of(held ? held.record.index : index, 0);
       const position = at + (held ? held.share : 0) * ((stops.next(at, 1) ?? at) - at);
       const landing = pending ? stops.of(index, position) : null;
-      if (core.tracking || (moving && position !== landing)) {
+      if (core.tracking() || (moving && position !== landing)) {
         // What moves it goes on from there, at its speed, to its slide's stop.
         core.rebase(position);
         draw();
-        if (moving && releaseSpeed === null) core.moveTo(landing ?? core.destination);
+        if (moving && releaseSpeed === null) core.moveTo(landing ?? core.destination());
         else if (moving && landing !== null) throwTo(landing, releaseSpeed!);
       } else {
         pending = true;
@@ -220,13 +221,13 @@ export const windowed: CarouselEngine = (config) => (host) => {
   /** Throws the strip to a stop, or to where its speed takes it. */
   const throwTo = (landing: number | null, velocity: number): void => {
     const [start, end] = layout!.stops.bounds ?? [-Infinity, Infinity];
-    core.letGo(release({ position: core.position, velocity, landing, start, end }), landing);
+    core.letGo(release({ position: core.position(), velocity, landing, start, end }), landing);
   };
 
   /** Lets the strip go at a speed. */
   const letGo = (speed: number): void => {
     if (!layout) return;
-    const { position } = core;
+    const position = core.position();
     if (!snap) {
       pending = false;
       if (speed) throwTo(null, speed);
@@ -253,7 +254,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
     const target = endless && way ? (to + way + count) % count : Math.min(Math.max(to + way, 0), count - 1);
     if (layout) {
       const { stops } = layout;
-      const near = core.destination;
+      const near = core.destination();
       travel(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
     } else anchor = null;
     select(target);
@@ -326,7 +327,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
   const handleFocusIn = (e: FocusEvent): void => {
     const record = slides.recordOf(e.target);
     // A press may be a drag: its click selects.
-    if (core.pressed || (record && record === keyTarget)) return;
+    if (core.pressed() || (record && record === keyTarget)) return;
     if (ignorePointerFocus) {
       ignorePointerFocus = false;
       return;
@@ -358,7 +359,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
     if (!wheel || vertical || !layout || !e.deltaY) return;
     resize();
     const { stops } = layout;
-    const { position } = core;
+    const position = core.position();
     const way = Math.sign(e.deltaY);
     // At either end the page scrolls.
     if (stops.bounds && (way < 0 ? position <= stops.bounds[0] + 1 : position >= stops.bounds[1] - 1)) return;
@@ -433,12 +434,14 @@ export const windowed: CarouselEngine = (config) => (host) => {
     fine: !snap,
     onTurn: (travelled) => {
       // A strip about to rest on a stop is on it, or a click would go to where it already goes.
-      if (snap) travelTo(ahead(core.position + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
-      else core.moveTo(core.destination + travelled);
+      if (snap) travelTo(ahead(core.position() + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
+      else core.moveTo(core.destination() + travelled);
     },
     onClicks: (way) => {
       if (!layout) return;
-      const { stops } = layout, { position, lone } = core;
+      const { stops } = layout;
+      const position = core.position();
+      const lone = core.lone();
       const reach = lone !== null && Math.abs(stops.nearest(lone) - lone) < WHEEL_REACH ? NOTCH_REACH : WHEEL_REACH;
       let stop = stops.before(position);
       // The last one passed, this way.

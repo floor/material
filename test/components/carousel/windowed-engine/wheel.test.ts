@@ -39,13 +39,13 @@ const turn = (events: readonly Wheel[], { sign = 1, axis = "x", fine = false, bo
   const input = createInput({
     viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {}, onDrag: () => {}, onRelease: () => { released.push(now); },
     onClicks: (way) => {
-      ended.push([now, way, core.position]);
-      core.jump((way > 0 ? Math.ceil(core.position / PITCH) : Math.floor(core.position / PITCH)) * PITCH);
+      ended.push([now, way, core.position()]);
+      core.jump((way > 0 ? Math.ceil(core.position() / PITCH) : Math.floor(core.position() / PITCH)) * PITCH);
     },
     onWheel: () => true, fine, onCross: () => {},
     onTurn: (travel) => {
       clicks.push(travel);
-      core.moveTo((Math.floor(core.position / PITCH) + Math.sign(travel)) * PITCH);
+      core.moveTo((Math.floor(core.position() / PITCH) + Math.sign(travel)) * PITCH);
     },
   });
   const steps: Array<{ t: number; delta: number; before: number; at: number }> = [];
@@ -65,12 +65,12 @@ const turn = (events: readonly Wheel[], { sign = 1, axis = "x", fine = false, bo
     now = t;
     const event = new dom.window.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: axis === "x" ? delta : 0, deltaY: axis === "y" ? delta : 0, deltaMode: mode, shiftKey: shift });
     Object.defineProperty(event, "timeStamp", { value: t });
-    const before = core.position;
+    const before = core.position();
     viewport.firstElementChild!.dispatchEvent(event);
-    steps.push({ t, delta, before, at: core.position });
+    steps.push({ t, delta, before, at: core.position() });
     if (steps.length === 1) between?.({ core, input });
   }
-  const last = core.position;
+  const last = core.position();
   until(events[events.length - 1]![0] + 1000);
   input.destroy();
   return { steps, clicks, ended, released, last, core };
@@ -111,7 +111,7 @@ describe("a trackpad's gesture", () => {
     expect(last).toBe((strip.sign ?? 1) * sum(events));
   });
   test("at an end it stays there", () => {
-    expect(turn(swipe({}), { bounds: [0, 500], start: 300 }).core.position).toBe(500);
+    expect(turn(swipe({}), { bounds: [0, 500], start: 300 }).core.position()).toBe(500);
   });
 
   // One that starts with a hard delta may be a notch until another is no whole number of it.
@@ -144,12 +144,12 @@ describe("a wheel with notches", () => {
     const way = Math.sign(notch);
     expect(ended).toEqual([[(count - 1) * gap + 48, way, 5740 + count * notch]]);
     expect([clicks, released]).toEqual([[], []]);
-    expect(core.position).toBeCloseTo(5740 + way * Math.ceil(Math.abs(count * notch) / PITCH) * PITCH, 0);
+    expect(core.position()).toBeCloseTo(5740 + way * Math.ceil(Math.abs(count * notch) / PITCH) * PITCH, 0);
   });
   test("150 ms apart each goes on to a stop of its own", () => {
     const { ended, core } = turn([0, 150, 300].map((t): Wheel => [t, 100]));
     expect(ended.map(([t, way]) => [t, way])).toEqual([[48, 1], [198, 1], [348, 1]]);
-    expect(core.position).toBeCloseTo(3 * PITCH, 0);
+    expect(core.position()).toBeCloseTo(3 * PITCH, 0);
   });
   test("two notches in one event, and one back", () => {
     const { steps, ended } = turn([[0, 100], [20, 200], [40, 100], [60, -100]]);
@@ -166,12 +166,12 @@ describe("a wheel with notches", () => {
     expect(turn([[0, 29]]).ended).toEqual([]);
     const { ended, core } = turn([[0, 120], [40, 120]], { fine: true });
     expect(ended).toEqual([]);
-    expect(core.position).toBe(240);
+    expect(core.position()).toBe(240);
   });
   test("what something else has moved since is left alone", () => {
     const { ended, core } = turn([[0, 100], [400, 4]], { between: ({ core, input }) => { input.end(); core.jump(5000); } });
     expect(ended).toEqual([]);
-    expect(core.position).toBe(5004);
+    expect(core.position()).toBe(5004);
   });
   for (const mode of [1, 2]) test(`deltas in mode ${mode} are clicks whatever their size`, () => {
     const { clicks, ended } = turn([[0, 3], [40, 3], [60, 1]], { mode });

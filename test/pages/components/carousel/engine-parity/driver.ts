@@ -57,7 +57,7 @@ const mount = async ({ count = 200, loop = true, rtl = false, zoom = 1, variant 
     const carousel = window.createCarousel({ engine: window.windowedEngine, slides, loop, variant, landing });
     box.append(carousel.element);
     const target = carousel.element.querySelector(".mtrl-carousel__scroller");
-    current = { target, read: () => window.__core.position, jump: (at) => window.__core.jump(at), next: () => carousel.next(), destroy: () => carousel.destroy() };
+    current = { target, read: () => { const value = window.__core.position; return typeof value === "function" ? value.call(window.__core) : value; }, jump: (at) => window.__core.jump(at), next: () => carousel.next(), destroy: () => carousel.destroy() };
   } else {
     let painted = 0;
     window.__paint = (at) => { painted = at; };
