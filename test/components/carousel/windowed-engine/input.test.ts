@@ -2,7 +2,7 @@
 //
 // How a press ends. Chrome on macOS takes a mouse's capture and moves it with
 // its button up before it sends the pointerup: recorded ends, by their own clock.
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { endlessStops } from "../../../../src/components/carousel/engine/geometry";
@@ -89,6 +89,23 @@ const RECORDED: Array<{ name: string; samples: Sample[]; end: Sample; up: number
   { name: "B3", samples: [[5200.1, 379.81], [5237.6, 923.98], [5267.8, 1361.54]], end: [5290.1, 1607.6], up: 5297.5, from: -1008.06 },
 ];
 const A1 = RECORDED[0]!;
+
+test("input teardown removes its idle listeners once", () => {
+  const { viewport, input } = strip();
+  const viewportRemove = spyOn(viewport, "removeEventListener");
+  const windowRemove = spyOn(dom.window, "removeEventListener");
+  try {
+    input.destroy();
+    expect(viewportRemove.mock.calls.map(([type]) => type)).toEqual(["pointerdown", "click", "dragstart", "wheel"]);
+    expect(windowRemove.mock.calls.map(([type]) => type)).toEqual(["keydown"]);
+    input.destroy();
+    expect(viewportRemove).toHaveBeenCalledTimes(4);
+    expect(windowRemove).toHaveBeenCalledTimes(1);
+  } finally {
+    viewportRemove.mockRestore();
+    windowRemove.mockRestore();
+  }
+});
 
 describe("the recorded ends of a mouse's throw", () => {
   for (const { name, samples, end, up, usual, from } of RECORDED) test(`${name} is thrown from its last position, once, and is not a click`, () => {
