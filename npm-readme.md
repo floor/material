@@ -18,7 +18,7 @@ Material Design 3 components for the web: as web components, as React, Vue, Svel
 
 <!-- install -->
 ```bash
-npm install material@next
+npm install material
 ```
 <!-- /install -->
 
@@ -163,10 +163,10 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.6 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
 | `createButton`, without code splitting (the progress indicator included) | 15.9 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.4 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 155.0 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 155.3 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.6 kB |
