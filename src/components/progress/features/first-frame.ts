@@ -92,7 +92,12 @@ const appendFlatBar = (
   root.appendChild(body);
   root.appendChild(circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, start: bar.left }));
   root.appendChild(
-    circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, end: `calc(100% - ${bar.right})` })
+    circleElement(doc, {
+      top: bar.top,
+      size: bar.height,
+      fill: bar.background,
+      start: `calc(${bar.right} - ${bar.height}px)`,
+    })
   );
 };
 
