@@ -11,11 +11,28 @@ import type { CarouselConfig } from "../../../../src/components/carousel/types";
 const NAMES = ["position", "destination", "moving", "releaseSpeed", "pressed", "tracking", "notched", "lone"] as const;
 
 let dom: JSDOM;
+
+// bun test runs every file in one process against one global object, so a
+// window swapped here outlives this file: whatever runs next then holds a
+// document from this jsdom and an HTMLElement from another realm, and
+// `instanceof` quietly stops matching. Save every global this file replaces
+// and put them back after each test.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event", "CustomEvent"] as const;
+const saved = new Map<string, unknown>(
+  GLOBALS.map((name) => [name, (globalThis as Record<string, unknown>)[name]]),
+);
+const restoreGlobals = (): void => {
+  for (const name of GLOBALS) (globalThis as Record<string, unknown>)[name] = saved.get(name);
+};
+
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><div id=host></div>");
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  dom.window.close();
+  restoreGlobals();
+});
 
 test("the motion state is read through methods", () => {
   const object = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
