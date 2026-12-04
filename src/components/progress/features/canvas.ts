@@ -211,9 +211,18 @@ export const withCanvas =
     const measure = (): void => {
       if (!waveTokensRead) refreshWaveTokens();
       const height = boxHeight();
+      // The canvas's own box, not the host's: the linear host pads 4dp a
+      // side, and a bitmap sized to the padded box is displayed across the
+      // content box only, which squeezes the drawing and drifts the wave.
       const width = isCircular
         ? currentSize
-        : Math.max(component.element.getBoundingClientRect?.().width || component.element.offsetWidth || 0, 0);
+        : Math.max(
+            canvas.getBoundingClientRect?.().width ||
+              canvas.clientWidth ||
+              component.element.getBoundingClientRect?.().width ||
+              0,
+            0
+          );
       paintBox(isCircular ? 0 : width);
       if (!context) return;
       context.width = width;
