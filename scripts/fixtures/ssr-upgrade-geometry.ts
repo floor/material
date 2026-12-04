@@ -77,7 +77,8 @@ const server = Bun.serve({
     }
     const item = rendered[Number(url.searchParams.get("case"))];
     if (!item) return new Response("No fixture", { status: 404 });
-    const extra = !preupgrade && item.fixture.element === "segmented-button"
+    // The opt-in sheet supplies the segmented-button rules in both modes.
+    const extra = item.fixture.element === "segmented-button"
       ? '<link rel="stylesheet" href="/segments.css">' : "";
     const width = item.fixture.element === "scaffold" ? 1024 : 760;
     const markup = url.searchParams.has("client-only") ? item.fixture.html : item.markup;
