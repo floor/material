@@ -223,4 +223,16 @@ describe("the scroll time picker", () => {
     }
     expect(picker.getValue()).toBe("07:00");
   });
+
+  test("aria-valuemin and aria-valuemax reflect minTime/maxTime and update when another field changes", () => {
+    const picker = createTimePicker({ type: "scroll", inline: true, format: "24h", minTime: "07:15", maxTime: "09:30", value: "07:20" });
+    document.body.append(picker.element);
+    const [hour, minute] = fields(picker.element);
+    expect([hour.getAttribute("aria-valuemin"), hour.getAttribute("aria-valuemax")]).toEqual(["7", "9"]);
+    expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["15", "59"]);
+    key(hour, "ArrowDown");
+    expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["0", "59"]);
+    key(hour, "ArrowDown");
+    expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["0", "30"]);
+  });
 });
