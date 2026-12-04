@@ -33,16 +33,18 @@ $supporting-row: 20px;
   background-color: t.color('surface-container-highest');
   color: t.color('on-surface');
   white-space: nowrap;
-  // Clip without moving the baseline (WebKit synthesizes a bottom-edge
-  // baseline for `overflow: clip` on an inline-block, shifting inline
-  // siblings on upgrade).
-  clip-path: inset(0);
   @include m.typography('body-large');
 
   // The value, or a space holding its line; then the label.
+  // Clip the surrogate rather than the host so authored host outlines and
+  // box-shadows stay visible and WebKit does not synthesize a bottom-edge
+  // baseline for the inline-block host.
   &::before {
     content: attr(value) ' ';
+    display: block;
+    max-width: 100%;
     white-space: pre;
+    clip-path: inset(0);
   }
 
   &[label]::after {
