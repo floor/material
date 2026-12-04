@@ -80,6 +80,7 @@
     top: f.density(v.text-field('padding-vertical'), 8px, 2px);
     left: v.text-field('padding-horizontal');
     color: t.color('on-surface-variant');
+    @include field.clip-label;
     @include m.typography('body-large');
   }
 

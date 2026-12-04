@@ -140,7 +140,7 @@ const changedPixels = (page: Page, reference: Buffer, candidate: Buffer, strips:
     });
   }, { images: [reference.toString("base64"), candidate.toString("base64")], strips });
 
-const checkOverflow = async (page: Page, html: string, tag: string, variant: string, attribute: "label" | "value") => {
+const checkOverflow = async (page: Page, html: string, tag: string, attribute: "label" | "value") => {
   await page.setContent(paintShell(html), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   const field = page.locator(tag);
@@ -156,7 +156,7 @@ const checkOverflow = async (page: Page, html: string, tag: string, variant: str
   ]).then(([outside, inside]) => {
     // The select surrogate reserves the value's space until options upgrade.
     const expectedInside = attribute === "label" || tag === "m-text-field";
-    return { outside, inside, ok: outside === 0 && (expectedInside ? inside! > 0 : inside === 0), variant };
+    return { outside, inside, ok: outside === 0 && (expectedInside ? inside! > 0 : inside === 0) };
   });
 };
 
@@ -192,7 +192,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
           const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
           try {
             const html = `<${tag} variant="${variant}" label="" value="${attribute === "label" ? "a" : " "}"></${tag}>`;
-            const { outside, inside, ok } = await checkOverflow(page, html, tag, variant, attribute);
+            const { outside, inside, ok } = await checkOverflow(page, html, tag, attribute);
             console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${label}  outside=${outside} inside=${inside}`);
             if (!ok) failures.push(`${engine} ${label}: outside=${outside}, inside=${inside}`);
           } finally {
@@ -202,50 +202,42 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       }
     }
 
-    // Verify authored outside outline and box-shadow on undefined hosts stay
-    // unclipped in both engines (host has no clip-path / overflow clip).
-    for (const [label, html] of [
-      ["text-field host paint", `<m-text-field tabindex="0" label="Name"></m-text-field>`],
-      ["select host paint", `<m-select tabindex="0" label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>`],
-    ] as const) {
-      const page: Page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
-      try {
-        await page.setContent(`<!doctype html>
-<html lang="en" dir="ltr" data-theme="baseline">
-<head><meta charset="utf-8"><style>${baseCss}${preupgradeCss}
-body{margin:0;padding:32px;background:#fff}
-#subject > *{outline:3px solid rgb(255,0,0);outline-offset:3px;box-shadow:0 12px 0 0 rgb(0,0,255)}
-</style></head>
-<body><div id="subject">${html}</div></body></html>`, { waitUntil: "load" });
-        await page.evaluate(() => document.fonts.ready);
-        const box = await page.locator("#subject > *").boundingBox();
-        assert(box, `${engine} ${label}: missing bounding box`);
-        const shot = await page.screenshot({ type: "png" });
-        const samples = await page.evaluate(async ({ base64, box }) => {
-          const img = new Image();
-          img.src = `data:image/png;base64,${base64}`;
-          await img.decode();
-          const canvas = document.createElement("canvas");
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext("2d")!;
-          ctx.drawImage(img, 0, 0);
-          const dpr = img.width / window.innerWidth;
-          const px = (x: number, y: number) => Array.from(ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data.slice(0, 3));
-          // 4.5 px above top border: inside the 3px outline offset by 3px (red).
-          // 9 px below bottom border: clear of the 6px outline band, inside the 12px bottom box-shadow (blue).
-          return {
-            outline: px(box.x + box.width / 2, box.y - 4.5),
-            shadow: px(box.x + box.width / 2, box.y + box.height + 9),
-          };
-        }, { base64: shot.toString("base64"), box });
-        const outlineOk = samples.outline[0]! > 200 && samples.outline[1]! < 50 && samples.outline[2]! < 50;
-        const shadowOk = samples.shadow[2]! > 200 && samples.shadow[0]! < 50 && samples.shadow[1]! < 50;
-        const ok = outlineOk && shadowOk;
-        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${label.padEnd(26)}  outline=rgb(${samples.outline.join(",")}) shadow=rgb(${samples.shadow.join(",")})`);
-        if (!ok) failures.push(`${engine} ${label}: clipped host paint outline=${JSON.stringify(samples.outline)} shadow=${JSON.stringify(samples.shadow)}`);
-      } finally {
-        await page.close();
+    const paintCss = sass.compileString(`@use "abstract/mixins" as m;
+#subject > :focus-visible { outline: auto; outline-offset: 3px; }
+#subject > [data-elevated] { @include m.elevation(2); }`, {
+      loadPaths: [resolve(root, "src/styles")], logger: sass.Logger.silent,
+    }).css;
+    for (const tag of ["m-text-field", "m-select"] as const) {
+      for (const variant of ["filled", "outlined"] as const) {
+        const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+        const label = `${tag} ${variant} host paint`;
+        try {
+          await page.setContent(paintShell(`<${tag} variant="${variant}" tabindex="0" label="Name"></${tag}>`, paintCss));
+          await page.evaluate(() => document.fonts.ready);
+          const host = page.locator(tag);
+          const box = await host.boundingBox();
+          assert(box, `${engine} ${label}: missing bounding box`);
+          const reference = await page.screenshot();
+          await page.keyboard.press("Tab");
+          assert(await host.evaluate(element => element.matches(":focus-visible")), `${engine} ${label}: keyboard focus`);
+          const focused = await page.screenshot();
+          const [outline] = await changedPixels(page, reference, focused, [
+            { x: box.x + 8, y: box.y - 7, width: box.width - 16, height: 7 },
+          ]);
+          await host.evaluate(element => {
+            (element as HTMLElement).blur();
+            element.setAttribute("data-elevated", "");
+          });
+          const elevated = await page.screenshot();
+          const [shadow] = await changedPixels(page, reference, elevated, [
+            { x: box.x + 8, y: Math.ceil(box.y + box.height) + 1, width: box.width - 16, height: 10 },
+          ]);
+          const ok = outline! > 0 && shadow! > 0;
+          console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${label}  outline=${outline} shadow=${shadow}`);
+          if (!ok) failures.push(`${engine} ${label}: outline=${outline}, shadow=${shadow}`);
+        } finally {
+          await page.close();
+        }
       }
     }
   } finally {
