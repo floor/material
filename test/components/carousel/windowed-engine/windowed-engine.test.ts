@@ -1,14 +1,21 @@
 // test/components/carousel/windowed-engine/windowed-engine.test.ts
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 
 let dom: JSDOM;
 let frames: FrameRequestCallback[];
+// bun test shares one global object across files: put the swapped realm and
+// the observer shim back exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event",
+  "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "ResizeObserver"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 let now: number;
 let width: number;
 let resized: Array<() => void>;
 
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -25,7 +32,13 @@ beforeEach(() => {
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => width, configurable: true });
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientHeight", { get: () => 200, configurable: true });
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 import { createCarousel, type CarouselConfig } from "../../../../src/components/carousel";
 import { windowedEngine } from "../../../../src/components/carousel/windowed-engine";
@@ -75,6 +88,28 @@ describe("stops", () => {
     // Slides that share a stop: the last of them, or the one that is selected.
     const shared = finiteStops([0, 100, 150, 150], 150, 100);
     expect([shared.indexAt(150, 0), shared.indexAt(150, 2)]).toEqual([3, 2]);
+  });
+  test("a finite layout looks up a stop without building a map", () => {
+    const RealMap = globalThis.Map;
+    let maps = 0;
+    class CountingMap<K, V> extends RealMap<K, V> {
+      constructor(entries?: Iterable<readonly [K, V]> | null) {
+        super(entries);
+        maps += 1;
+      }
+    }
+    globalThis.Map = CountingMap as typeof Map;
+    let stops: ReturnType<typeof finiteStops>;
+    try {
+      stops = finiteStops([0, NaN, 100, 100, NaN], 100, 100);
+    } finally {
+      globalThis.Map = RealMap;
+    }
+    expect(maps).toBe(0);
+    expect(stops.indexAt(100, 2)).toBe(2);
+    expect(stops.indexAt(100, 0)).toBe(3);
+    expect(stops.indexAt(75, 2)).toBe(2);
+    expect(stops.indexAt(NaN, 1)).toBe(4);
   });
 
   test("the two landings: whole pages from the stop behind, or the stop nearest where the throw ends", () => {
@@ -192,6 +227,17 @@ describe("windowedEngine", () => {
     expect([...carousel.element.querySelectorAll(".mtrl-carousel__item")].length).toBe(far.length);
   });
 
+  test("the first slide keeps its element when it leaves and returns to the window", () => {
+    const carousel = create();
+    const first = carousel.slides.getElements()[0]!;
+    carousel.goTo(20);
+    settle();
+    expect(carousel.element.contains(first)).toBe(false);
+    carousel.goTo(0);
+    settle();
+    expect(carousel.slides.getElements()[0]).toBe(first);
+    carousel.lifecycle.destroy();
+  });
   test("keeps the carousel's markup, names and API", () => {
     const carousel = create({ slides: [{ title: "Alpha" }, { image: "a.jpg", alt: "Beta" }, { content: "<p>x</p>" }], initialSlide: 1 });
     expect(carousel.element.getAttribute("role")).toBe("region");

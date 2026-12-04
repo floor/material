@@ -73,8 +73,11 @@ test("the count is announced while the list shows, and not otherwise", async () 
   search.setSuggestions(["Date"]);
   expect(status()).toBe("1 suggestion");
   search.setSuggestions([]);
-  expect(status()).toBe("");
+  expect(status()).toBe("No suggestions");
+  search.setSuggestions([]);
+  expect(status()).toBe("No suggestions");
   search.setSuggestions(["Date", "Fig"]);
+  expect(status()).toBe("2 suggestions");
   search.collapse();
   expect(status()).toBe("");
 });

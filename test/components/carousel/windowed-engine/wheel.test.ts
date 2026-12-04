@@ -4,14 +4,20 @@
 // then goes on to a stop, when no more of it comes; lines and pages are clicks.
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { createInput } from "../../../../src/components/carousel/engine/input";
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm back
+// exactly as found, even if close() throws.
+const GLOBALS = ["window", "document"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 let now = 0;
 let queue: Array<() => void> = [];
 let timers = new Map<number, [due: number, run: () => void]>();
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   now = 0;
@@ -24,7 +30,13 @@ beforeEach(() => {
   dom.window.requestAnimationFrame = (run) => queue.push(() => run(now));
   dom.window.cancelAnimationFrame = () => { queue = []; };
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 const PITCH = 287;
 type Wheel = [t: number, delta: number];
