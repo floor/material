@@ -165,7 +165,7 @@ export const renderTimePicker = (
       field.tabIndex = active ? 0 : -1;
     } else {
       const input = document.createElement("input");
-      input.type = "number";
+      input.type = "text";
       input.min = String(min);
       input.max = String(max);
       // M3 names these fields "Hour" and "Minute" for assistive technology.
@@ -509,87 +509,27 @@ export const renderTimePicker = (
 
   // Input mode: Enter moves on to the next field, then to OK.
   // ArrowRight at the end of a field moves to the next field; ArrowLeft at the
-  // start moves to the previous field, while keeping normal caret editing intact.
+  // start moves to the previous field, reading live selectionStart/selectionEnd.
   if (isInput(hoursInput) && isInput(minutesInput)) {
     const hours = hoursInput, minutes = minutesInput;
     const inputs = [hours, minutes, ...(isInput(secondsInput) ? [secondsInput] : [])];
-    const states = inputs.map(input => ({ caret: input.value.length as number | null, prevLen: input.value.length, allSelected: false }));
     inputs.forEach((input, index) => {
-      const state = states[index];
-      input.addEventListener("focus", () => {
-        state.prevLen = input.value.length;
-        state.caret = input.value.length;
-        state.allSelected = false;
-      });
-      input.addEventListener("select", () => { state.allSelected = true; });
-      input.addEventListener("pointerdown", () => { state.caret = null; state.allSelected = false; });
-      input.addEventListener("input", () => {
-        const len = input.value.length;
-        if (state.allSelected || state.caret === null) state.caret = len;
-        else state.caret = Math.max(0, Math.min(len, state.caret + (len - state.prevLen)));
-        state.prevLen = len;
-        state.allSelected = false;
-      });
       input.addEventListener("keydown", (event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const { key } = event;
-        const len = input.value.length;
-        if (key === "Home") { state.allSelected = false; state.caret = 0; return; }
-        if (key === "End") { state.allSelected = false; state.caret = len; return; }
-        if (key === "Backspace") {
-          if (state.allSelected) { state.allSelected = false; state.caret = 0; }
-          else if (state.caret !== null && state.caret > 0) state.caret--;
-          return;
-        }
-        if (key === "Delete") {
-          if (state.allSelected) { state.allSelected = false; state.caret = 0; }
-          return;
-        }
         if (key !== "ArrowLeft" && key !== "ArrowRight") return;
-        let start: number | null = null;
-        let end: number | null = null;
-        try {
-          start = input.selectionStart;
-          end = input.selectionEnd;
-        } catch {
-          // type="number" does not expose selectionStart/selectionEnd.
-        }
-        if (typeof start === "number" && typeof end === "number") {
-          if (start !== end) return;
-          if (key === "ArrowLeft" && start === 0 && index > 0) {
-            event.preventDefault();
-            inputs[index - 1].focus();
-          } else if (key === "ArrowRight" && end === len && index < inputs.length - 1) {
-            event.preventDefault();
-            inputs[index + 1].focus();
-          }
-          return;
-        }
-        if (state.allSelected) {
-          state.allSelected = false;
-          state.caret = key === "ArrowLeft" ? 0 : len;
-          return;
-        }
-        if (key === "ArrowLeft") {
-          const pos = state.caret ?? len;
-          if (pos <= 0) {
-            if (index > 0) {
-              event.preventDefault();
-              inputs[index - 1].focus();
-            }
-          } else {
-            state.caret = pos - 1;
-          }
-        } else {
-          const pos = state.caret ?? 0;
-          if (pos >= len) {
-            if (index < inputs.length - 1) {
-              event.preventDefault();
-              inputs[index + 1].focus();
-            }
-          } else {
-            state.caret = pos + 1;
-          }
+        const { selectionStart: start, selectionEnd: end } = input;
+        if (start === null || end === null || start !== end) return;
+        if (key === "ArrowLeft" && start === 0 && index > 0) {
+          event.preventDefault();
+          const prev = inputs[index - 1];
+          prev.focus();
+          prev.setSelectionRange(prev.value.length, prev.value.length);
+        } else if (key === "ArrowRight" && end === input.value.length && index < inputs.length - 1) {
+          event.preventDefault();
+          const next = inputs[index + 1];
+          next.focus();
+          next.setSelectionRange(0, 0);
         }
       });
     });

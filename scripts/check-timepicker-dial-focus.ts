@@ -119,20 +119,23 @@ try {
             assert.deepEqual([current.active, current.stops, current.disabled], [hour(expected), [hour(expected)], false], key);
           }
         });
-        await check("a rounded minute outside the range uses an enabled tab stop", async () => {
+        await check("a between-mark minute in range uses itself as the enabled tab stop", async () => {
           await mount(page, { api, value: "07:02", min: "07:02", max: "07:09" });
           await page.getByRole("radio", { name: /^Select minutes:/ }).click();
           const current = await state(page);
-          assert.deepEqual([current.available, current.stops, current.disabled], [1, [minute(5)], false]);
-          await option(page, minute(5)).focus();
+          assert.deepEqual([current.stops, current.disabled], [[minute(2)], false]);
+          await option(page, minute(2)).focus();
           await page.keyboard.press("ArrowRight");
-          assert.equal((await state(page)).active, minute(6), "ArrowRight steps to the next allowed minute in range");
+          assert.equal((await state(page)).active, minute(3), "ArrowRight steps to the next allowed minute in range");
         });
-        await check("a dial with no enabled minute labels has no dial tab stop", async () => {
+        await check("a narrow range with no 5-minute marks still exposes a legal minute tab stop", async () => {
           await mount(page, { api, value: "07:02", min: "07:02", max: "07:03" });
           await page.getByRole("radio", { name: /^Select minutes:/ }).click();
           const current = await state(page);
-          assert.deepEqual([current.available, current.stops, current.disabled], [0, [], false]);
+          assert.deepEqual([current.stops, current.disabled], [[minute(2)], false]);
+          await option(page, minute(2)).focus();
+          await page.keyboard.press("ArrowRight");
+          assert.equal((await state(page)).active, minute(3), "ArrowRight reaches 07:03 inside the narrow range");
         });
       }
     } finally { await browser.close(); }
