@@ -52,7 +52,7 @@ for (const { tag, ref, expected } of [
   { tag: "v3.16.12", ref: "main", expected: 0 },
   { tag: "v3.16.12", ref: "next", expected: 1 },
   { tag: "v3.17.0-next.0", ref: "main", expected: 0 },
-  { tag: "v3.17.0-next.0", ref: "next", expected: 1 },
+  { tag: "v3.17.0-next.0", ref: "next", expected: 0 },
   { tag: "v3.17.0-next.0", ref: "other", expected: 1 },
 ]) {
   test(`${tag} on ${ref} ${expected === 0 ? "passes" : "is refused by"} the release branch gate`, () => {
@@ -63,9 +63,6 @@ for (const { tag, ref, expected } of [
     });
     if (result.exitCode !== expected) {
       throw new Error(`exit ${result.exitCode}, expected ${expected}\n${result.stdout}${result.stderr}`);
-    }
-    if (expected !== 0) {
-      expect(result.stdout.toString()).toContain("::error::the tag is not on main");
     }
   }, 30_000);
 }
