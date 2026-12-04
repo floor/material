@@ -13,6 +13,7 @@ import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
 import { WHEEL_NOTCH, createCore } from "./core";
+import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
 import { ahead as landingAhead } from "./landing";
@@ -311,6 +312,20 @@ export const windowed: CarouselEngine = (config) => (host) => {
     if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
     const from = slides.recordOf(e.target);
     if (!from) return;
+    if (!vertical && from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      from.element.click();
+      return;
+    }
+    // M3: a horizontal carousel yields Up and Down to the page around it,
+    // while a full-screen (vertical) one keeps them for its items.
+    if (!vertical && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      const target = tabNeighbor(element, e.key === "ArrowUp" ? -1 : 1);
+      if (!target) return;
+      e.preventDefault();
+      target.focus();
+      return;
+    }
     resize();
     // Arrows are physical: the next slide is to the left of an RTL one.
     const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";

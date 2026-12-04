@@ -9,15 +9,28 @@ type Config = {
   scrolled?: boolean;
   noLeading?: boolean;
   keepHeight?: boolean;
+  compat?: boolean;
+  compatCss?: string;
   expressive?: "medium-flexible" | "large-flexible" | "subtitle" | "search";
 };
 
+const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
+const compatCss = await compatFile.exists() ? await compatFile.text() : undefined;
+
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { type, direction, scrolled, noLeading, keepHeight, expressive } = data as Config;
+  const { type, direction, scrolled, noLeading, keepHeight, expressive, compat, compatCss } = data as Config;
   const page = window as Window & { measuredAppBar?: AppBarComponent };
   page.measuredAppBar?.destroy();
   document.documentElement.dir = direction;
   host.style.width = "min(624px,calc(100vw - 48px))";
+  host.removeAttribute("data-material-compat");
+  if (compat) {
+    if (!compatCss) throw new Error("Build the 3.16 compatibility stylesheet before measuring app bars");
+    const sheet = document.createElement("style");
+    sheet.textContent = compatCss;
+    host.dataset.materialCompat = "3.16";
+    host.append(sheet);
+  }
   const factory = mtrl.createAppBar as unknown as (config: AppBarConfig) => AppBarComponent;
   const iconButton = mtrl.createIconButton as unknown as (config: IconButtonConfig) => IconButtonComponent;
   const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
@@ -78,6 +91,15 @@ for (const type of ["small","center","medium","large"] as const) {
   add("no-leading-rtl", { noLeading: true, direction: "rtl" });
   if (type === "medium" || type === "large") add("scrolled-keep-height", { scrolled: true, keepHeight: true });
   for (const density of [-1,-2,-3]) add(`density/${density}`, {}, "light", density);
+}
+for (const [size, width] of [["wide", 880], ["compact", 480]] as const) {
+  for (const compat of [false, true]) {
+    cases.push({
+      id: `small/trailing-gap/${size}${compat ? "/compat-3.16" : ""}`,
+      config: { type: "small", direction: "ltr", compat, ...(compat ? { compatCss } : {}) } satisfies Config,
+      viewport: { width, height: 700 }, mount, parts, properties,
+    });
+  }
 }
 await runFieldFixture("top-app-bar", cases, id => [
   "root", "title", "trailing", "trailingIcon", "lastTrailing",
