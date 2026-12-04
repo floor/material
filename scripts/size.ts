@@ -80,6 +80,8 @@ export const COMPONENTS = [
   { name: "split-button", imports: ["createSplitButton"] },
   { name: "radios", imports: ["createRadios"] },
   { name: "search", imports: ["createSearch"] },
+  // Rootless opt-in entry: imported from material/components/segmented-button.
+  { name: "segmented-button", imports: ["createSegmentedButton"], entry: "src/components/segmented-button/index.ts" },
   { name: "select", imports: ["createSelect"] },
   { name: "slider", imports: ["createSlider"] },
   { name: "snackbar", imports: ["createSnackbar"] },
@@ -113,10 +115,14 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
 
 export const SCENARIO_DEFS = [
   { name: "core", imports: ["pipe", "createBase", "withElement"] },
-  ...COMPONENTS.map((component) => ({ name: component.name, imports: component.imports })),
+  ...COMPONENTS.map((component) => ({
+    name: component.name,
+    imports: component.imports,
+    ...("entry" in component ? { entry: component.entry } : {}),
+  })),
   {
     name: "all",
-    imports: COMPONENTS.flatMap((component) => component.imports),
+    imports: COMPONENTS.filter((component) => !("entry" in component)).flatMap((component) => component.imports),
   },
   // material/core/shapes, not the package root: every Material shape by
   // name, and one shape alone, which must not carry the other 34
@@ -296,6 +302,7 @@ const SCENARIO_COMPONENTS: Partial<Record<ScenarioName, ComponentName>> = {
 interface Scenario {
   name: ScenarioName;
   imports: readonly string[];
+  entry?: string;
 }
 
 export interface Result {
@@ -427,11 +434,13 @@ const scenarioSource = (scenario: Scenario, projectRoot: string, scratch: string
     return `import { pipe, createBase, withElement } from "${specifier(join(projectRoot, "src/core/compose/index.ts"))}"; globalThis._v = [pipe, createBase, withElement];`;
   }
   const imports = scenario.imports.join(", ");
-  const from = scenario.name === "shapes" || scenario.name === "shape-heart"
-    ? specifier(join(projectRoot, "src/core/shapes/index.ts"))
-    : scenario.name === "datepicker-deferred"
-      ? specifier(join(projectRoot, "src/components/datepicker/deferred.ts"))
-      : specifier(join(projectRoot, "src/index.ts"));
+  const from = scenario.entry
+    ? specifier(join(projectRoot, scenario.entry))
+    : scenario.name === "shapes" || scenario.name === "shape-heart"
+      ? specifier(join(projectRoot, "src/core/shapes/index.ts"))
+      : scenario.name === "datepicker-deferred"
+        ? specifier(join(projectRoot, "src/components/datepicker/deferred.ts"))
+        : specifier(join(projectRoot, "src/index.ts"));
   return `import { ${imports} } from "${from}"; globalThis._v = [${imports}];`;
 };
 
