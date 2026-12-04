@@ -105,7 +105,7 @@ export const createInput = (options: InputOptions) => {
       end();
       endWheel();
     }
-    const moving = core.moving;
+    const moving = core.moving();
     options.onPress(e, primary);
     if (!primary || !options.takes((e.composedPath?.()[0] ?? e.target) as Element | null)) return;
     // A press that stops a movement is not a choice of what is under it.
@@ -127,7 +127,7 @@ export const createInput = (options: InputOptions) => {
       onCancel: () => drop(),
       onEnd: () => {
         // Nor in the core, when nothing that follows moves it.
-        if (core.pressed) core.lift(0);
+        if (core.pressed()) core.lift(0);
         if (dragging) options.onDrag((dragging = false));
       },
     });
@@ -137,7 +137,7 @@ export const createInput = (options: InputOptions) => {
     if (held === null) return;
     if (!core.move(held, along(e), across(e), e.timeStamp)) {
       // It went across: the page's gesture.
-      if (!core.pressed) drop();
+      if (!core.pressed()) drop();
       return;
     }
     if (!dragging) {
@@ -167,7 +167,7 @@ export const createInput = (options: InputOptions) => {
 
   const handleWheel = (e: WheelEvent): void => {
     // With Ctrl it zooms the page.
-    if (e.ctrlKey || core.pressed) return;
+    if (e.ctrlKey || core.pressed()) return;
     const [delta, cross] = axis === "x" ? [e.deltaX, e.deltaY] : [e.deltaY, e.deltaX];
     if (Math.abs(delta) < Math.abs(cross)) {
       options.onCross(e);
@@ -180,10 +180,10 @@ export const createInput = (options: InputOptions) => {
     const travel = core.wheel(sign() * delta, e.deltaMode, e.timeStamp);
     if (travel !== null) options.onTurn(travel);
     else {
-      const goesOn = core.notched && !options.fine;
+      const goesOn = core.notched() && !options.fine;
       // With nothing to land on it has come to rest all the same.
       wheelTimer = window.setTimeout(() => {
-        if (core.pressed || core.moving) return;
+        if (core.pressed() || core.moving()) return;
         if (goesOn) options.onClicks(way);
         else options.onRelease(0);
       }, goesOn ? NOTCH_QUIET : WHEEL_QUIET);

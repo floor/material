@@ -10,7 +10,8 @@
 // MUTATE puts a fault in, and the cases on it must then fail:
 //   stays       a catch leaves the focus where the strip has left it
 //   everyrest   every rest hands the focus on, a timer's and the wheel's too
-// SOURCE is another commit's src, to see what it did.
+// SOURCE is another commit's src, to see what it did. position, moving and
+// pressed are a getter there and a method here; the page reads either.
 import assert from "node:assert/strict";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import { bundle, css } from "../engine-parity/builds";
@@ -44,6 +45,7 @@ const region = carousel.element.querySelector("[aria-live]");
 const capture = strip.setPointerCapture;
 strip.setPointerCapture = function (id) { try { capture.call(this, id); } catch {} };
 const core = window.__core, stops = () => window.__stops();
+const read = (name) => { const value = core[name]; return typeof value === "function" ? value.call(core) : value; };
 const indexOf = (node) => { const item = node?.closest?.(".mtrl-carousel__item"); return item ? Number(item.dataset.index) : null; };
 // The painted span along the axis inside the strip, after the clip.
 const span = (item) => {
@@ -76,8 +78,9 @@ const frame = async () => {
   await flush();
 };
 const state = () => {
-  const nearest = stops().nearest(core.position);
-  return { position: core.position, moving: core.moving, pressed: core.pressed, value: carousel.getValue(), nearest: stops().indexAt(nearest, carousel.getValue()), focus: focus(), live: region.textContent };
+  const position = read("position");
+  const nearest = stops().nearest(position);
+  return { position, moving: read("moving"), pressed: read("pressed"), value: carousel.getValue(), nearest: stops().indexAt(nearest, carousel.getValue()), focus: focus(), live: region.textContent };
 };
 const hits = () => {
   const r = strip.getBoundingClientRect(), found = new Map();
@@ -95,7 +98,7 @@ window.t = {
     fake = clock;
     document.querySelector("#before").focus();
     log = [];
-    origin = core.position;
+    origin = read("position");
     if (fake) {
       now = performance.now();
       Object.defineProperty(performance, "now", { configurable: true, value: () => now });
@@ -122,11 +125,11 @@ window.t = {
   },
   async reach(fraction) {
     const pitch = stops().of(7, origin) - origin;
-    for (let i = 0; i < 240 && core.moving && core.position < origin + pitch * fraction; i++) await frame();
-    return { ...state(), fraction: (core.position - origin) / pitch };
+    for (let i = 0; i < 240 && read("moving") && read("position") < origin + pitch * fraction; i++) await frame();
+    return { ...state(), fraction: (read("position") - origin) / pitch };
   },
   async rest() {
-    for (let i = 0, still = 0; i < 600 && still < 8; i++) { await frame(); still = core.moving || (fake && queue.size) ? 0 : still + 1; }
+    for (let i = 0, still = 0; i < 600 && still < 8; i++) { await frame(); still = read("moving") || (fake && queue.size) ? 0 : still + 1; }
     await flush();
     return state();
   },

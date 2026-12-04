@@ -40,8 +40,13 @@ export const bundle = async (edits: Edit[] = []): Promise<string> => {
     if (!path.endsWith("engine/windowed.ts")) return text;
     text = patched(text, engine, path);
     // What is let go: with a motion, or on the stop it is on.
-    return patched(text, [["core.letGo(release({ position: core.position, velocity, landing, start, end }), landing);",
-      "const motion = release({ position: core.position, velocity, landing, start, end }); (window as any).__decide?.({ kind: motion.kind, hand: velocity, landing, position: core.position }); core.letGo(motion, landing);"],
+    // An older SOURCE tree reads position as a getter; this tree reads it as a method.
+    const method = "core.letGo(release({ position: core.position(), velocity, landing, start, end }), landing);";
+    const getter = "core.letGo(release({ position: core.position, velocity, landing, start, end }), landing);";
+    const call = text.includes(method);
+    const read = call ? "core.position()" : "core.position";
+    return patched(text, [[call ? method : getter,
+      `const motion = release({ position: ${read}, velocity, landing, start, end }); (window as any).__decide?.({ kind: motion.kind, hand: velocity, landing, position: ${read} }); core.letGo(motion, landing);`],
     ["if (stop === position) settled();", "if (stop === position) { (window as any).__decide?.({ kind: \"settle\", hand: speed, landing: stop, position }); settled(); }"]], path);
   });
 };
