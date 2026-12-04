@@ -13,6 +13,8 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createCarousel } from "../../../../dist/components/carousel/index.js";
+import { defineCarousel } from "../../../../dist/elements/carousel.js";
+import "../../../../dist/elements/css/carousel.js";
 import { mountCarouselZoomFallback } from "./zoom-fallback.js";
 await initPage({ name: "carousel" });
 const main = document.getElementById("tp-main");
@@ -184,6 +186,34 @@ scenario(interaction, {
     dragCarousel = createCarousel({ slides });
     box.append(dragCarousel.element);
     attachGhosts(box, dragCarousel);
+  },
+});
+
+scenario(interaction, {
+  title: "Carousel snapping",
+  lookFor: "Flick or slowly drag each carousel, then release between slides.",
+  expected: "The default carousel lands on a slide. With no-snap, a flick can coast between slides and a slow drag stays where it is released.",
+  mount: (body) => {
+    body.id = "carousel-snap-attribute";
+    defineCarousel();
+    for (const snap of [true, false]) {
+      const label = document.createElement("h4");
+      label.textContent = snap ? "Default" : "No snap";
+      const carousel = document.createElement("m-carousel");
+      carousel.style.cssText = "width:min(760px, 100%);height:240px";
+      carousel.setAttribute("index", "5");
+      carousel.setAttribute("aria-label", label.textContent);
+      if (!snap) carousel.setAttribute("no-snap", "");
+      for (let i = 0; i < 16; i++) {
+        const slide = slides[i % slides.length];
+        const item = document.createElement("m-carousel-item");
+        item.setAttribute("label", `Slide ${i + 1}`);
+        if (slide.image) item.setAttribute("src", slide.image);
+        if (slide.alt) item.setAttribute("alt", slide.alt);
+        carousel.append(item);
+      }
+      body.append(label, carousel);
+    }
   },
 });
 
