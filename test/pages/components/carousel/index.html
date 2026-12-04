@@ -91,6 +91,44 @@ const visibleBox = (el) => {
   return { left: box.left + cut, top: box.top, width: box.width - 2 * cut };
 };
 
+const uncontainedEnds = [];
+scenario(variants, {
+  title: "Uncontained carousel at its ends",
+  lookFor: "Use First slide and Last slide in each direction.",
+  expected: "The first slide has 16 px at the leading edge. The last slide is flush with the trailing edge in both directions.",
+  measure: () => uncontainedEnds.map(({ carousel, dir }) => {
+    const strip = carousel.element.querySelector(".mtrl-carousel__scroller");
+    const index = carousel.getCurrentSlide();
+    const item = strip.querySelector(`[data-index="${index}"]`);
+    if (!item || (index !== 0 && index !== slides.length - 1)) return `${dir.toUpperCase()} moving`;
+    const box = strip.getBoundingClientRect();
+    const edge = item.getBoundingClientRect();
+    const inset = (index === 0) === (dir === "ltr") ? edge.left - box.left : box.right - edge.right;
+    return `${dir.toUpperCase()} ${index === 0 ? "leading" : "trailing"} ${inset.toFixed(1)} px`;
+  }).join(" · "),
+  mount: (body) => {
+    body.id = "uncontained-end-inset";
+    for (const dir of ["ltr", "rtl"]) {
+      const label = document.createElement("h4");
+      label.textContent = dir.toUpperCase();
+      const box = document.createElement("div");
+      box.dir = dir;
+      box.style.cssText = "width:min(720px, 100%);height:240px";
+      const carousel = createCarousel({ variant: "uncontained", slides, initialSlide: slides.length - 1 });
+      box.append(carousel.element);
+      body.append(label, box);
+      for (const [caption, index] of [["First slide", 0], ["Last slide", slides.length - 1]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = caption;
+        button.addEventListener("click", () => carousel.goTo(index));
+        body.append(button);
+      }
+      uncontainedEnds.push({ carousel, dir });
+    }
+  },
+});
+
 let blockCarousels = [];
 scenario(variants, {
   title: "Block padding",

@@ -81,7 +81,10 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
   itemWidth?: number;
   /** Space between items, 8 by default (16 for full-screen) */
   gap?: number;
-  /** Space between the container edges and the items, 16 by default (0 for full-screen) */
+  /**
+   * Space in px between the container edges and the items. The default is
+   * 16 at both edges, 16 at the start only for uncontained, and 0 for full-screen.
+   */
   padding?: number;
   /** Corner radius of the items, 28 by default */
   cornerRadius?: number;
