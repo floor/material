@@ -106,25 +106,45 @@ const run = async (page: Page, engine: string): Promise<void> => {
     const link = document.createElement("a");
     link.href = "#details";
     link.textContent = "Details link";
-    const events: string[] = [];
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.setAttribute("aria-label", "Remember");
+    const clicks: string[] = [];
+    const keydowns: Event[] = [];
+    element.addEventListener("keydown", event => keydowns.push(event));
     element.addEventListener("click", event => {
-      if (event.target === element) events.push("slide");
+      if (event.target === element) clicks.push("slide");
     });
-    button.addEventListener("click", () => events.push("button"));
+    button.addEventListener("click", () => clicks.push("button"));
     link.addEventListener("click", event => {
-      events.push("link");
+      clicks.push("link");
       event.preventDefault();
     });
-    element.append(button, link);
-    return events;
+    checkbox.addEventListener("click", () => clicks.push("checkbox"));
+    element.append(button, link, checkbox);
+    return { clicks, keydowns };
   });
   const button = slide.getByRole("button", { name: "Details", exact: true });
   const link = slide.getByRole("link", { name: "Details link" });
-  await button.press("Enter");
-  await button.press("Space");
-  await link.press("Enter");
-  await link.press("Space");
-  assert.deepEqual(await child.jsonValue(), ["button", "button", "link"], `${engine}: child controls keep their native activation keys`);
+  const checkbox = slide.getByRole("checkbox", { name: "Remember" });
+  for (const [name, control, key, clicks] of [
+    ["button", button, "Enter", ["button"]],
+    ["button", button, "Space", ["button"]],
+    ["link", link, "Enter", ["link"]],
+    ["link", link, "Space", []],
+    ["checkbox", checkbox, "Enter", []],
+    ["checkbox", checkbox, "Space", ["checkbox"]],
+  ] as const) {
+    await control.press(key);
+    const received = await child.evaluate(({ clicks, keydowns }) => ({
+      clicks: clicks.splice(0),
+      prevented: keydowns.splice(0).map(event => event.defaultPrevented),
+    }));
+    assert.deepEqual(received, { clicks, prevented: [false] }, `${engine}: ${key} on the nested ${name}`);
+    if (name === "checkbox") {
+      assert.equal(await checkbox.isChecked(), key === "Space", `${engine}: checkbox toggles once on Space`);
+    }
+  }
   assert.deepEqual(errors, [], `${engine}: uncaught page errors`);
   assert.deepEqual(keyboard, {
     Enter: { unselected: mouse.unselected, selected: mouse.selected },
