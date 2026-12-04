@@ -29,6 +29,7 @@ describe("public configure-once Sass", () => {
   // components/_timepicker.scss also move it.
   // The dense section targets and their adjacent-row bounds in
   // components/_drawer.scss also move it.
+  // The standard list slot gaps in components/_list.scss also move it.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
