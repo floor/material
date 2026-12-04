@@ -1,11 +1,12 @@
 // test/elements/navigation-icon-warning.test.ts
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { installGlobals } from "../dom-globals";
+import { afterEach, beforeEach, describe, expect, test, afterAll } from "bun:test";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
-Object.assign(globalThis, {
+const globals = {
   window: dom.window,
   document: dom.window.document,
   HTMLElement: dom.window.HTMLElement,
@@ -18,16 +19,12 @@ Object.assign(globalThis, {
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
   requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
-});
+};
 
 import { defineNavigationBar } from "../../src/elements/navigation-bar";
 import { declaredItems, defineNavigationRail } from "../../src/elements/navigation-rail";
 import { registerStyles } from "../../src/elements/styles";
 import { renderElement } from "../../src/ssr";
-
-registerStyles({ ripple: "", "navigation-bar": "", "navigation-rail": "" });
-defineNavigationBar();
-defineNavigationRail();
 
 const ICON = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
 const nextFrame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
@@ -36,7 +33,14 @@ let messages: string[];
 let previousMode: string | undefined;
 let originalWarn: typeof console.warn;
 
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+  registerStyles({ ripple: "", "navigation-bar": "", "navigation-rail": "" });
+  defineNavigationBar();
+  defineNavigationRail();
+
   previousMode = process.env.NODE_ENV;
   process.env.NODE_ENV = "development";
   originalWarn = console.warn;
@@ -46,11 +50,17 @@ beforeEach(() => {
   };
 });
 
-afterEach(() => {
-  console.warn = originalWarn;
-  if (previousMode === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = previousMode;
-  document.body.replaceChildren();
+afterEach(async () => {
+  try {
+    console.warn = originalWarn;
+    if (previousMode === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousMode;
+    document.body.replaceChildren();
+    // Disconnected elements finish teardown in a microtask.
+    await Promise.resolve();
+  } finally {
+    restoreDOM?.();
+  }
 });
 
 describe("icon-less navigation items", () => {

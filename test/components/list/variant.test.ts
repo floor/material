@@ -1,5 +1,6 @@
 // The list's `variant`: 'standard' (the default, M3's baseline list) or
 // 'segmented' (the expressive list, Compose's SegmentedListItem).
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createList from "../../../src/components/list";
@@ -10,12 +11,19 @@ import type { ListComponent, ListConfig, ListItem } from "../../../src/component
 
 let dom: JSDOM;
 let lists: ListComponent<ListItem>[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent }, () => dom.window.close());
   lists = [];
 });
-afterEach(() => { lists.forEach(list => list.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    lists.forEach(list => list.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (config: Partial<ListConfig<ListItem>> = {}) => {
   const list = createList({ items: [{ id: "a", headline: "Alpha" }], ...config }); lists.push(list); document.body.append(list.element); return list;
 };
