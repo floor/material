@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Menu and split button.** Server rendering draws menus and split buttons that declare nested submenus. Nested submenus stay closed until opened.
+**Menu and split button.** Open menus draw their items at first paint, including when they declare nested submenus. Split buttons with submenu declarations also render on the server. Nested submenus start closed.
