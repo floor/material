@@ -17,6 +17,107 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.0] - 2026-12-04
+
+Changes since 3.16.19. See the [migration guide](MIGRATING.md#upgrading-to-3170)
+for upgrade steps and the [preview history](https://github.com/floor/material/blob/v3.17.0-next.11/CHANGELOG.md)
+for changes between individual previews. The [first preview notes](https://github.com/floor/material/blob/v3.17.0-next.1/CHANGELOG.md)
+cover the start of the series.
+
+### Added
+
+- **Carousel.** Set `no-snap` or `snap="false"` on `<m-carousel>` to allow releases between slides. The React, Vue, Solid and Svelte adapters accept `snap` and `noSnap` as boolean props. Omitting them keeps the variant’s default.
+- **Flexible app bars.** The `medium-flexible` and `large-flexible` layouts fit a two-line title, an optional subtitle and an image. They can collapse to a small row on scroll. Use `scrollTarget` on the factory to follow a scrolling element or selector.
+- **Scaffold.** An opt-in layout for arranging bars, rails and panes supports server rendering and the React, Vue, Svelte and Solid adapters. It supports single-pane layouts and custom pane widths, resolves pane state when attached or moved, and exposes typed pane-request, pane-change and size-change events.
+- **Progress.** Configure wavy indicator shape with CSS custom properties. Determinate waves ramp in over the first tenth of the value range and out over the last tenth. Adjust the ramp points with `--mtrl-progress-wave-ramp-start` and `--mtrl-progress-wave-ramp-end`. Hide the linear determinate stop indicator with the `hide-stop-indicator` attribute, the element’s `showStopIndicator` property or the factory’s `setStopIndicator(false)` method.
+- **Segmented button.** The opt-in entry returns for existing segmented-button designs, with custom elements, server rendering and framework adapters. Load `material/styles/segmented-button` alongside the base theme. Its exports are deprecated. Use a connected button group for new designs.
+- **Fixed tabs.** Set `scrollable="false"` on `<m-tabs>` or pass `scrollable={false}` to its framework adapter to divide the available width evenly.
+- **3.16 appearance.** Import `material/compat/3.16.css` and `material/compat/3.16`, then use `data-material-compat="3.16"` to restore the earlier appearance in a page or section.
+- **Scroll time picker.** `type: "scroll"` (`<m-timepicker type="scroll">`) selects the time in fields that scroll and snap, with the Material 3 Expressive look, in a dialog or, with `inline`, in the page. The keyboard button switches to typing and back. `inline` also places the typing fields, and each choice there commits with `input` and `change`. The dial and its typing fields keep their look.
+- **Menus.** Items use a ripple on pointer press. Set `ripple: false` on a factory or add `no-ripple` to an element to keep the static pressed layer.
+
+### Changed
+
+- **Carousel.** The slide engine mounts only nearby slides and announces each slide's position and total. It supports looping, wheel input and keyboard navigation. Use the carousel's `change` event to track selection. Native scroll position, scroll events and CSS scroll snapping are gone. Find in page and printing reach only mounted slides. Read their DOM after the first sized layout; the first animation frame after attaching can still find none. Use `addSlides(slides, index?)` to insert a batch. Insertion and removal keep the current slide by identity when it survives, and removing it selects the slide that takes its place. Catching a moving strip by touch or pen settles it at the nearest stop, or at the caught position with `snap: false`. Focus on a slide that leaves view moves to the rest slide when a press catches the strip.
+- **App bars.** Standard top app bar insets use 48 dp edge controls, including buttons with a bare SVG icon. Set `insetLayout: "wide"` or `inset-layout="wide"` for the previous geometry. Bare action and FAB buttons in bottom app bars have a 48 × 48 dp target and an OnSurface pressed layer.
+- **Cards.** Clickable cards ripple by default. Use `ripple: false` in the factory or `no-ripple` on the element to keep the static pressed layer.
+- **Input chips.** Set `selectable: false` or `selectable="false"` to keep the chip's action and removal button without toggling selection.
+- **Navigation drawer.** Section headers have a separate round disclosure control and use a scale reveal. A pointer can also toggle a section whose header has no destination. The chevron remains the keyboard control. Selected destination labels use weight 500. Use `--mtrl-drawer-section-child-indent` to indent children under a section without an icon. The 3.16 appearance restores the 700 label weight, the 12 px indent and the height-and-fade section reveal.
+- **Segmented lists.** Rows use 10 dp block padding, and unselected rows use Surface. Set `rowSpacing: "lines"` or `row-spacing="lines"` and `tone: "surface-container"` or `tone="surface-container"` for the previous appearance.
+- **Select.** Filled and outlined select popups default to SurfaceContainer and 4 dp corners. Use `popupSurface: "expressive"` or `popup-surface="expressive"` for the expressive surface.
+- **Snackbar.** The close control defaults to a 48 dp target. Use `compactClose: true` or `compact-close` for 40 dp.
+- **Split button.** Resting inner corners use 4, 4, 4, 8 and 12 dp from XS to XL. The closed chevron uses the size-specific optical offset and mirrors it in RTL. Use `chevronAlignment: "center"` or `chevron-alignment="center"` to centre it. The open trailing control adds a selected layer beneath its interaction feedback.
+- **Tabs.** Primary and secondary tabs use Surface and TitleSmall line height. Override `--mtrl-tabs-container-color` and `--mtrl-tabs-label-line-height` to restore the previous appearance.
+- **Time picker.** The dial uses the fast spatial spring. Use `dialSpring: "default-spatial"` or `dial-spring="default-spatial"` for the previous motion.
+- **Tooltip.** Tooltips use a 4 dp gap and draw no caret by default. Set `caret: true` or add the `caret` attribute for the 16 × 8 dp caret with an 8 dp gap.
+- **Switch.** `supportingTextElement` is a writable data property. Switch methods keep the reference current.
+- **Component imports.** Direct component imports avoid pulling in unrelated helpers through the core entry points.
+
+### Deprecated
+
+- **Carousel.** The `engine` option and attribute, `windowedEngine` and `registerCarouselEngine` have no effect and are deprecated.
+- **Dialog.** The `large` size is deprecated. Use `medium` for the same 560 px cap or `fullscreen` for more room.
+- **Manual mount lifecycle.** `mount`, `unmount`, `onMount`, `onUnmount` and `isMounted` are deprecated for removal in 4.0. Use DOM insertion and removal and explicit setup and cleanup.
+- **Core helpers.** The declarations for `AnimationFrameManager`, `batchAttributes`, `byString`, `CleanupManager`, `colorToRGBA`, `compose`, `createComponent`, the DOM `createEventManager`, `createStore`, `createSVGElement`, `deriveFiltered`, `getInheritedBackground`, `isObject`, `loggingMiddleware`, `once`, `removeAttributes`, `transform`, `withDebounce`, `withEnhancedEvents`, `withPosition` and `withThrottle` mark them for removal in 4.0 and describe available alternatives.
+
+### Fixed
+
+- **Carousel.** Uncontained carousels use 16 px of leading padding and end flush with the trailing edge by default. Set `padding` explicitly to apply the same inset at both ends.
+- **Date picker.** Modal pickers have a combined month and year menu button. Docked pickers have separate buttons and retain 48 px paging targets at full width in LTR and RTL. Actions, mode switches and navigation use Material button styling and focus feedback. Month and year choices share focus and press feedback. Dates and modal years keep their selected styling, and held controls use their matching 10% pressed layers.
+- **Time picker.** Cancel and OK use Material text buttons, and the clock and keyboard switch uses a Material icon button. The three controls have 48 px touch targets on desktop and compact screens.
+- **Time picker.** Arrow keys, Home and End skip disabled dial values. Tabbing to a dial lands on an available value.
+- **Scroll time picker.** A quick flick keeps gliding when the browser groups pointer moves together. Pausing before releasing still settles on the nearest value.
+- **Scroll time picker.** A quick flick keeps gliding in Chrome when pointer capture is lost or the browser reports that the button is already up. Scroll fields share the carousel’s drag-release handling and use the velocity from the last held sample. Losing window focus or hiding the page ends the drag, and a later pointer-up event is ignored.
+- **Navigation rail.** Holding a destination shows a single pressed layer as the ripple expands. In development application bundles, the navigation bar and rail warn once per connected host if a destination still has no icon on the next animation frame.
+- **Text fields.** Holding the trailing action in a filled or outlined error field uses a 10% Error state layer. Hover keeps the 8% OnErrorContainer layer.
+- **Search.** Long result lists scroll by wheel, touch and keyboard in docked and fullscreen views. Tabbing out of docked search closes it after the configured delay and leaves focus outside. Expanding it again cancels a pending close. A held suggestion uses the OnSurface pressed layer. The contained docked surface includes the header in its 240 dp minimum and two-thirds viewport-height maximum. The 3.16 appearance restores the previous bounds on the results alone.
+- **Press and selection feedback.** Unselected radios use the OnSurface pressed layer, and unselected options in vibrant select popups use OnTertiaryContainer. Selected tonal buttons in vibrant floating toolbars pair OnSurface text with a SurfaceContainer fill.
+- **Buttons and icons.** Removing and restoring a button icon keeps its position and configured classes. The icon manager exposes `removeIcon()`. Buttons and extended FABs insert late text in the same order as text supplied at creation. Buttons apply the initial accessible label and disabled state once, preserve the original error if construction fails, and their ripples remove document release listeners once.
+- **Extended FAB.** The medium and large sizes now leave 12 px and 16 px between the icon and label, matching Material 3. Small and compact buttons retain their existing spacing. The 3.16 appearance restores the 16 px and 20 px gaps, respectively.
+- **FAB and extended FAB.** The large sizes now use a 36 px icon box, matching Material 3. Smaller sizes retain their existing icon dimensions. The 3.16 appearance restores the 32 px icon box.
+- **Bottom app bar.** The trailing inset is 4 px when the bar has no floating action button. Bars with a FAB keep their 16 px inset. The 3.16 appearance restores the 16 px inset on bars without a FAB.
+- **Top app bar.** Adjacent trailing actions now meet at their target edges in the standard layout. The previous gap was 8 px at wide viewports and 4 px at narrow viewports. The 3.16 appearance restores the 8 px gap on wide screens and the 4 px gap on narrow screens.
+- **Chips.** Selected filter and input chips use a full pill shape and a zero-width container outline. Clearing selection restores the 1 px outline. The 3.16 appearance restores the 8 px corners, matching keyboard-focus ring and 1 px selected outline.
+- **Button groups and cards.** A rapid press on a neighbouring button keeps the group's width and label padding steady. A card ripple preserves the last content region's spacing.
+- **Progress and loading indicators.** Linear progress renders at the laid-out width and device pixel ratio. Wavy indicators use the rounded wave shape and keep the amplitude independent of track thickness. Linear waves travel toward the logical start. Value updates respect the animation option and draw once. Canvas colours follow the current theme and document.
+- **Slider.** Discrete ticks stay aligned with the handle in WebKit at fractional step widths.
+- **Submenus.** Nested submenus leave focus alone when it has moved elsewhere. Hover transfers visible keyboard focus to the trigger when opening from the parent menu surface or replacing the branch that held focus.
+- **Dense menus.** Supporting text now uses a 12 px font size and 16 px line height. Override either with `--mtrl-menu-supporting-text-size` or `--mtrl-menu-supporting-text-line-height`. The 3.16 appearance restores the 14 px font size and 20 px line height.
+- **Vertical menus.** Hover, focus and press keep the item's corners steady. Unselected items use 4 px inner corners and 12 px at the ends of the column. Corners beside group gaps are 4 px. Selected items keep 12 px corners. The 3.16 appearance restores 12 px corners at group edges and during hover, focus and press.
+- **Menus.** A parent menu keeps its 16 px outer corners while its submenu is open. Grouped menus keep the same outer corners on their first and last groups. The 3.16 appearance restores the 8 px outer corners while the submenu is open.
+- **Menus.** A chosen item keeps its press feedback until the menu fades out. Selecting a submenu item also keeps the feedback on its parent triggers during the exit.
+- **Switch.** The handle remains distinct from the track in forced colours when pressed, focused or disabled.
+- **Custom elements.** Button, extended FAB, checkbox and switch elements place late labels without rebuilding. Server-rendered tabs, lists, sliders, selects, buttons and clickable cards restore the focused control during upgrade when focus has stayed there.
+- **Boolean options.** Absent card ripple, snackbar compact close, tooltip caret and tabs scrollability attributes read their built-in defaults. Clearing the corresponding Vue prop restores the default.
+- **Direction and touch events.** Elements batch stylesheet direction reads, and a direction listener failure leaves other listeners and pending roots running. An interactive root emits one swipe when a touch first crosses the horizontal threshold and continues forwarding native touch moves.
+
+## [3.17.0-next.11] - 2026-12-03
+
+### Added
+
+- **Menus.** Items use a ripple on pointer press. Set `ripple: false` on a factory or add `no-ripple` to an element to keep the static pressed layer.
+- **Scroll time picker.** `type: "scroll"` (`<m-timepicker type="scroll">`) selects the time in fields that scroll and snap, with the Material 3 Expressive look, in a dialog or, with `inline`, in the page. The keyboard button switches to typing and back. `inline` also places the typing fields, and each choice there commits with `input` and `change`. The dial and its typing fields keep their look.
+
+### Fixed
+
+- **Top app bar.** Adjacent trailing actions now meet at their target edges in the standard layout. The previous gap was 8 px at wide viewports and 4 px at narrow viewports. The 3.16 appearance restores the 8 px gap on wide screens and the 4 px gap on narrow screens.
+- **Bottom app bar.** The trailing inset is 4 px when the bar has no floating action button. Bars with a FAB keep their 16 px inset. The 3.16 appearance restores the 16 px end inset on bars without a FAB.
+- **Chips.** Selected filter and input chips now have a zero-width container outline. Clearing selection restores the 1 px outline. The 3.16 appearance keeps the 1 px outline when selected.
+- **Chips.** Selected filter and input chips now use a full pill shape. At the 32 px container height, the corner cap grows from 8 px to 16 px. The 3.16 appearance restores the 8 px corners and their matching keyboard-focus ring.
+- **Date picker.** Actions, mode switches and navigation use Material buttons. Month and year choices keep their selection styles and use the shared focus and press feedback.
+- **Date picker.** Holding a date, month navigation control, mode toggle or modal year now uses the matching 10% pressed layer. Unselected dates and years use OnSurface, month arrows use OnSurfaceVariant, and selected dates and years use OnPrimary over their selection fill.
+- **Extended FAB.** The medium and large sizes now leave 12 px and 16 px between the icon and label, matching Material 3. Small and compact buttons retain their existing spacing. The 3.16 appearance restores the medium 16 px and large 20 px icon-to-label gaps.
+- **FAB and extended FAB.** The large sizes now use a 36 px icon box, matching Material 3. Smaller sizes retain their existing icon dimensions. The 3.16 appearance restores the 32 px icon box in both large sizes.
+- **Dense menus.** Supporting text now uses a 12 px font size and 16 px line height. Override either with `--mtrl-menu-supporting-text-size` or `--mtrl-menu-supporting-text-line-height`. The 3.16 appearance restores the 14 px font size and 20 px line height.
+- **Menus.** A chosen item keeps its press feedback until the menu fades out. Selecting a submenu item also keeps the feedback on its parent triggers during the exit.
+- **Vertical menus.** Hover, focus and press keep the item's corners steady. Unselected items use 4 px inner corners and 12 px at the ends of the column. Corners beside group gaps are 4 px. Selected items keep 12 px corners. The 3.16 appearance restores 12 px corners at group edges and during hover, focus and press.
+- **Menus.** A parent menu keeps its 16 px outer corners while its submenu is open. Grouped menus keep the same outer corners on their first and last groups. The 3.16 appearance restores the 8 px outer corners while the submenu is open.
+- **Navigation rail.** Pressing a destination shows one state layer at the intended opacity as the ripple expands and while the press is held.
+- **Search.** The contained docked surface honours the 240 dp minimum and the two-thirds maximum including its header, instead of bounding the results alone. The 3.16 appearance restores the bounds on the results alone.
+- **Text fields.** Pressing the trailing action on a filled or outlined error field now paints the Error state layer at 10% opacity. Hover keeps its OnErrorContainer layer at 8%.
+- **Scroll time picker.** A quick flick keeps gliding when the browser groups pointer moves together. Pausing before releasing still settles on the nearest value.
+- **Time picker.** Cancel and OK use Material text buttons, and the clock and keyboard switch uses a Material icon button. The three controls have 48 px touch targets on desktop and compact screens.
+
 ## [3.17.0-next.10] - 2026-12-03
 
 ### Added
@@ -7930,7 +8031,9 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0-next.10...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.0...HEAD
+[3.17.0]: https://github.com/floor/material/compare/v3.16.19...v3.17.0
+[3.17.0-next.11]: https://github.com/floor/material/compare/v3.17.0-next.10...v3.17.0-next.11
 [3.17.0-next.10]: https://github.com/floor/material/compare/v3.17.0-next.9...v3.17.0-next.10
 [3.17.0-next.9]: https://github.com/floor/material/compare/v3.17.0-next.8...v3.17.0-next.9
 [3.17.0-next.8]: https://github.com/floor/material/compare/v3.17.0-next.7...v3.17.0-next.8

@@ -27,6 +27,9 @@
  * the `close` event. `no-close-on-select` keeps the menu open when an item is
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
  *
+ * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
+ * to keep the static pressed layer.
+ *
  * Parts: `menu`, `list`, `item`, `item-content`, `item-text`.
  *
  * @module elements
@@ -223,6 +226,8 @@ const menuSpec = {
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color" },
     "no-close-on-select": { type: "boolean", config: "noCloseOnSelect" },
+    ripple: { type: "boolean-value", config: "ripple", default: true },
+    "no-ripple": { type: "boolean" },
     /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
     dense: { type: "boolean", config: "dense" },
     "max-height": { type: "string", config: "maxHeight", update: (c, v) => void (c.element.style.maxHeight = v === null ? "" : String(v)) },
@@ -258,7 +263,11 @@ const menuSpec = {
     close: { detail: () => ({}), state: true },
     select: { detail: (payload) => ({ value: (payload as MenuSelectEvent).itemId }) },
   },
-  config: (host): Config => ({ host, items: declaredMenuItems(host, `${host.localName}-item`) }),
+  config: (host): Config => ({
+    host,
+    items: declaredMenuItems(host, `${host.localName}-item`),
+    ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
+  }),
   setup: (host, c) => {
     const root = host.shadowRoot as ShadowRoot;
     // The factory takes a closed top-layer menu out of the DOM; the element

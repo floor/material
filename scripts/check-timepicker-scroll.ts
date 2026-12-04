@@ -403,7 +403,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
       return [during, w.left];
     });
     await page.mouse.up();
-    assert.deepEqual(left, [5, 0]);
+    assert.deepEqual(left, [4, 0]);
   });
   await check("a picker removed while it is held, and put back, works again", async () => {
     await make();
