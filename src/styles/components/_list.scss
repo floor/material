@@ -37,10 +37,11 @@ $component: "#{base.$prefix}-list";
     position: relative;
     display: flex;
     align-items: center;
-    // md.comp.list.list-item.between-space is 12dp. The 16dp inset on either
-    // side of the row is leading-space and stays. Specs read 2026-11-27:
-    // https://m3.material.io/components/lists/specs
-    gap: 12px;
+    // md.comp.list.list-item.between-space is 12dp (ListTokens.ItemBetweenSpace).
+    // The 16dp inset on either side of the row is leading-space and stays.
+    // Specs read 2026-11-27: https://m3.material.io/components/lists/specs
+    --#{base.$prefix}-list-content-gap: 12px;
+    gap: var(--#{base.$prefix}-list-content-gap);
     box-sizing: border-box;
     min-width: 0;
     // Density takes 4dp a step off the row and 2dp a side off its vertical
@@ -73,6 +74,13 @@ $component: "#{base.$prefix}-list";
   }
   &__item--three-line &__supporting { -webkit-line-clamp: 2; }
   &__item--three-line:has(.#{$component}__overline) &__supporting { -webkit-line-clamp: 1; }
+  // Classic ListItem pads the trailing slot by TrailingContentStartPadding,
+  // 16dp (ListItem.kt:1291 at 08ec699d). The flex gap stays the 12dp
+  // between-space, which the leading slot keeps. Segmented uses
+  // InteractiveListInternalSpacing (ItemBetweenSpace) and does not add this.
+  &:not(&--segmented) > &__content > &__item > &__trailing {
+    margin-inline-start: calc(var(--#{base.$prefix}-list-trailing-content-gap, 16px) - var(--#{base.$prefix}-list-content-gap));
+  }
   &__leading, &__trailing {
     display: flex;
     align-items: center;
