@@ -10,10 +10,12 @@ import { windowed, type InitialCarouselRender } from "./engine/windowed";
 /** The element can provide a server preview or the nodes from a parsed preview. */
 export const buildCarousel = (config: CarouselConfig, initial?: InitialCarouselRender): CarouselComponent => {
   const baseConfig = createBaseConfig(config);
+  const elementConfig = getElementConfig(baseConfig);
+  if (initial?.size !== undefined) elementConfig.forwardEvents = {};
   return pipe(
     createBase,
     withEvents(),
-    withElement(getElementConfig(baseConfig)),
+    withElement(elementConfig),
     windowed(baseConfig, initial),
     withAPI(),
   )(baseConfig);

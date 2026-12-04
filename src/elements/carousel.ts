@@ -41,7 +41,7 @@ import { buildCarousel } from "../components/carousel/carousel";
 import { CAROUSEL_VARIANTS } from "../components/carousel/constants";
 import { PREVIEW_STYLE } from "../components/carousel/engine/slides";
 import type { InitialCarouselRender } from "../components/carousel/engine/windowed";
-import { isServerMount } from "./lifecycle";
+import { isServerMount, markStaticServerMount } from "./lifecycle";
 import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { CarouselChangePayload, CarouselComponent, CarouselConfig, CarouselSlide } from "../components/carousel/types";
 import {
@@ -230,6 +230,7 @@ const carouselSpec = {
   observeChildren: updateCarousel,
 } satisfies ElementSpec<CarouselComponent>;
 
+markStaticServerMount(carouselSpec);
 export const carouselElement = defineElement<CarouselComponent>(carouselSpec);
 export type CarouselSpec = typeof carouselSpec;
 /** `<m-carousel>` as a ref or a query returns it. */
