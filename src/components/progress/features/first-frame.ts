@@ -76,42 +76,46 @@ const circleElement = (
   return svg;
 };
 
+/**
+ * Where a round cap sits, measured from the bar's inline start: the stroke's
+ * end point clamped inside the box, less half a stroke. Subtracting the
+ * clamped end from 100% is not the same expression in every engine, so the
+ * caps are placed from the start edge.
+ */
+const capAt = (to: number, cap: number): string =>
+  `clamp(calc(${pct(to)} - ${cap}px), 0px, calc(100% - ${2 * cap}px))`;
+
 /** A flat bar: the stroke's straight body and its two round caps */
 const appendFlatBar = (
   doc: Document,
   root: Element,
-  bar: { top: number; height: number; left: string; right: string; background: string }
+  bar: { top: number; height: number; left: string; to: number; background: string }
 ): void => {
   const cap = bar.height / 2;
+  const end = capAt(bar.to, cap);
   const body = doc.createElement("div");
   setStyle(
     body,
     `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:calc(${bar.left} + ${cap}px);` +
-      `width:calc(${bar.right} - ${bar.left} - ${bar.height}px);height:${bar.height}px;background:${bar.background}`
+      `width:calc(${end} - ${bar.left} - ${cap}px);height:${bar.height}px;background:${bar.background}`
   );
   root.appendChild(body);
   root.appendChild(circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, start: bar.left }));
-  root.appendChild(
-    circleElement(doc, {
-      top: bar.top,
-      size: bar.height,
-      fill: bar.background,
-      start: `calc(${bar.right} - ${bar.height}px)`,
-    })
-  );
+  root.appendChild(circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, start: end }));
 };
 
 /** The wave's bar: one tiled wavelength, the cap added separately */
 const appendWaveBar = (
   doc: Document,
   root: Element,
-  bar: { top: number; height: number; left: string; right: string; ltr: string; rtl: string }
+  bar: { top: number; height: number; left: string; to: number; cap: number; ltr: string; rtl: string }
 ): void => {
+  const end = `clamp(calc(${pct(bar.to)} + ${bar.cap}px), ${2 * bar.cap}px, 100%)`;
   const element = doc.createElement("div");
   setStyle(
     element,
     `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:${bar.left};` +
-      `width:calc(${bar.right} - ${bar.left});height:${bar.height}px;` +
+      `width:calc(${end} - ${bar.left});height:${bar.height}px;` +
       `--mtrl-first-frame-wave-ltr:url("${bar.ltr}");--mtrl-first-frame-wave-rtl:url("${bar.rtl}")`
   );
   element.setAttribute("data-mtrl-first-frame-wave", "");
@@ -173,19 +177,19 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
 
   // TrackActiveSpace: the track starts after the bar's round cap plus its gap
   const trackLeft = `clamp(calc(${pct(progress)} + min(${pct(progress)}, ${gapPx}px) - ${cap}px), 0px, calc(100% - ${2 * cap}px))`;
-  const track = extent(trackLeft, 1, cap);
 
   if (frame.indeterminate) {
     // At t = 0 every keyframe is at 0: the frame is the whole track
-    appendFlatBar(doc, root, { ...track, background: COLORS.track, top, height: frame.strokeWidth });
+    appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
     return root;
   }
 
-  appendFlatBar(doc, root, { ...track, background: COLORS.track, top, height: frame.strokeWidth });
+  appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
 
   if (frame.buffer > progress) {
     appendFlatBar(doc, root, {
-      ...extent(trackLeft, Math.min(1, frame.buffer), cap),
+      left: trackLeft,
+      to: Math.min(1, frame.buffer),
       background: COLORS.buffer,
       top,
       height: frame.strokeWidth,
@@ -195,10 +199,11 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
   // The active indicator; nothing is drawn at exactly 0
   if (progress > 0) {
     const amplitude = frame.wavy ? PROGRESS_WAVE.LINEAR.AMPLITUDE * waveAmplitudeTarget(progress) : 0;
-    const bar = extent("0px", progress, cap);
     if (amplitude > 0) {
       appendWaveBar(doc, root, {
-        ...bar,
+        left: "0px",
+        to: progress,
+        cap,
         top: 0,
         height: frame.height,
         ltr: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, false),
@@ -212,7 +217,7 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
           shapeWave((Math.sin((2 * Math.PI * cap) / PROGRESS_WAVE.LINEAR.WAVELENGTH)), PROGRESS_WAVE.LINEAR.POWER);
       root.appendChild(circleElement(doc, { top: y - cap, size: frame.strokeWidth, fill: COLORS.indicator, start: "0px" }));
     } else {
-      appendFlatBar(doc, root, { ...bar, background: COLORS.indicator, top, height: frame.strokeWidth });
+      appendFlatBar(doc, root, { left: "0px", to: progress, background: COLORS.indicator, top, height: frame.strokeWidth });
     }
   }
 
