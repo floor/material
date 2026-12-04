@@ -29,6 +29,7 @@ describe("public configure-once Sass", () => {
   // components/_timepicker.scss also move it.
   // The dense section targets and their adjacent-row bounds in
   // components/_drawer.scss also move it.
+  // The fine minute focus ring in components/_timepicker.scss moves it too.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

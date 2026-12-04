@@ -183,14 +183,14 @@ export const createCore = (options: CoreOptions) => {
   };
 
   return {
-    get position() { return position; },
+    position() { return position; },
     /** Where a movement is going; the position when there is none. */
-    get destination() { return phase === "moving" ? target : position; },
-    get moving() { return phase === "moving"; },
-    /** The speed of a release that is running, or null. */
-    get releaseSpeed() { return releaseSpeed && releaseSpeed(); },
-    get pressed() { return pointer !== null; },
-    get tracking() { return phase === "tracking"; },
+    destination() { return phase === "moving" ? target : position; },
+    moving() { return phase === "moving"; },
+    /** The speed of a release that is running, or null. Calls the closure, not this method. */
+    releaseSpeed() { return releaseSpeed && releaseSpeed(); },
+    pressed() { return pointer !== null; },
+    tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>
       fresh(now) || (fresh(now, LATE) && phase === "tracking" && Math.abs(along - lastAlong) >= SLOP),
@@ -246,8 +246,8 @@ export const createCore = (options: CoreOptions) => {
       return dragged ? handSpeed(time) : null;
     },
     /** Whether the wheel's gesture looks like notches: each a whole number of its first one, which is not small. */
-    get notched() { return notch > 0; },
-    get lone() { return lone; },
+    notched() { return notch > 0; },
+    lone() { return lone; },
     /**
      * A turn of the wheel along the axis. Pixels move it at once. Lines and
      * pages return how far they ask to go, for a stop to be found.
