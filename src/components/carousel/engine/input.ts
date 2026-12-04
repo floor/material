@@ -189,16 +189,17 @@ export const createInput = (options: InputOptions) => {
     }
   };
 
-  const off: Array<() => void> = [];
-  const listen = (target: EventTarget, type: string, handler: (e: never) => void, how?: AddEventListenerOptions): void => {
-    target.addEventListener(type, handler as EventListener, how);
-    off.push(() => target.removeEventListener(type, handler as EventListener, how));
-  };
-  listen(viewport, "pointerdown", handleDown);
-  listen(viewport, "click", handleClick, { capture: true });
-  listen(viewport, "dragstart", handleDragStart);
-  listen(viewport, "wheel", handleWheel, { passive: false });
-  listen(window, "keydown", handleKey, { capture: true });
+  const clickOptions = { capture: true };
+  const wheelOptions: AddEventListenerOptions = { passive: false };
+  const keyOptions = { capture: true };
+  viewport.addEventListener("pointerdown", handleDown);
+  viewport.addEventListener("click", handleClick, clickOptions);
+  viewport.addEventListener("dragstart", handleDragStart);
+  viewport.addEventListener("wheel", handleWheel, wheelOptions);
+  const keyboardWindow = window;
+  keyboardWindow.addEventListener("keydown", handleKey, keyOptions);
+
+  let destroyed = false;
 
   return {
     /** Ends a press and a wheel's gesture: something else moves the position. */
@@ -207,9 +208,15 @@ export const createInput = (options: InputOptions) => {
       end();
     },
     destroy(): void {
+      if (destroyed) return;
+      destroyed = true;
       endWheel();
       end();
-      off.forEach((remove) => remove());
+      viewport.removeEventListener("pointerdown", handleDown);
+      viewport.removeEventListener("click", handleClick, clickOptions);
+      viewport.removeEventListener("dragstart", handleDragStart);
+      viewport.removeEventListener("wheel", handleWheel, wheelOptions);
+      keyboardWindow.removeEventListener("keydown", handleKey, keyOptions);
     },
   };
 };
