@@ -256,6 +256,11 @@ export const bindings: FixtureBinding[] = [
     ["thickness/horizontal", "Divider thickness", "size", "full-width/horizontal/ltr/light", height("divider"), "DividerTokens.Thickness", "horizontal"],
     ["thickness/vertical", "Divider thickness", "size", "full-width/vertical/ltr/light", width("divider"), "DividerTokens.Thickness", "vertical"],
     ["colour/horizontal", "Divider tone", "colour", "full-width/horizontal/ltr/light", colour("divider"), "DividerTokens.Color", "horizontal"],
+    ["colour/vertical/rest", "Divider tone", "colour", "full-width/vertical/ltr/light", colour("divider"), "DividerTokens.Color", "vertical"],
+    ["colour/horizontal-inset/rest", "Divider tone", "colour", "inset/horizontal/ltr/light", colour("divider"), "DividerTokens.Color", "horizontal-inset"],
+    ["colour/vertical-inset/rest", "Divider tone", "colour", "inset/vertical/ltr/light", colour("divider"), "DividerTokens.Color", "vertical-inset"],
+    ["colour/horizontal-middle-inset/rest", "Divider tone", "colour", "middle-inset/horizontal/ltr/light", colour("divider"), "DividerTokens.Color", "horizontal-middle-inset"],
+    ["colour/vertical-middle-inset/rest", "Divider tone", "colour", "middle-inset/vertical/ltr/light", colour("divider"), "DividerTokens.Color", "vertical-middle-inset"],
   ]),
   fixture("extended-fab", "Extended FAB", [
     ...extendedGeometry,
