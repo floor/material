@@ -57,7 +57,21 @@ const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), 
 
 const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions) => {
+// The element layer annotates these nodes with parts after the slide renderer runs.
+const sameContent = (server: Node, client: Node): boolean => {
+  if (server.nodeType !== client.nodeType || server.nodeName !== client.nodeName) return false;
+  if (client.nodeType !== 1) return server.isEqualNode(client);
+  const a = server as Element;
+  const b = client as Element;
+  const attrs = Array.from(a.attributes).filter(attr => attr.name !== "part");
+  return attrs.length === b.attributes.length && attrs.every(attr => b.getAttribute(attr.name) === attr.value)
+    && sameChildren(a, b);
+};
+
+const sameChildren = (a: Node, b: Node): boolean =>
+  a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
+
+export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -248,6 +262,24 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
 
   records = (config.slides ?? []).map(toRecord);
   reindex();
+  if (adopted) {
+    for (const element of adopted) {
+      const index = Number(element.dataset.index);
+      const record = records[index];
+      if (!record || record.element || String(index) !== element.dataset.index
+        || element.localName !== "div" || element.className !== `${prefix}__item`
+        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
+        || element.tabIndex !== 0) continue;
+      const expected = make(record);
+      // The declarations may have changed since serialization. Keep the
+      // wrapper when it still describes this slot and refresh stale content.
+      if (!sameChildren(element, expected)) element.replaceChildren(...expected.childNodes);
+      record.element = element;
+      label(record);
+      layer.append(element);
+      mounted.push(record);
+    }
+  }
 
   return {
     api,
@@ -264,8 +296,15 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
      * changed. Pinned slides are mounted and shown, wherever they are; the first
      * is the focused one.
      */
-    draw(layout: Layout, position: number, sign: number, pins: Pins): boolean {
-      const changed = reconcile(...layout.range(position), !layout.stops.bounds, pins);
+    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }): boolean {
+      let [first, last] = layout.range(position);
+      if (preview && last - first + 1 > preview.limit) {
+        const occurrence = layout.stops.bounds ? preview.index
+          : preview.index + records.length * Math.round(((first + last) / 2 - preview.index) / records.length);
+        first = Math.max(first, Math.min(last - preview.limit + 1, occurrence - Math.floor(preview.limit / 2)));
+        last = first + preview.limit - 1;
+      }
+      const changed = reconcile(first, last, !layout.stops.bounds, pins);
       const at = layout.place(position);
       for (const record of mounted) {
         at(record.occurrence, placement);

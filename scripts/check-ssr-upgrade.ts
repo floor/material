@@ -17,7 +17,7 @@ const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")
 assert(engine === "chromium" || engine === "firefox" || engine === "webkit");
 const fixtures = cases.filter(c => c.variant === "default");
 // Hosts that opt out of SSR: the server emits the authored host and light DOM.
-const FALLBACK = ["carousel", "fab-menu"];
+const FALLBACK = ["fab-menu"];
 // Light children that have their own declarative roots and are measured across
 // the upgrade. The toolbar renders its own root; its icon
 // buttons still do, and each must upgrade in place.
@@ -192,6 +192,20 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(server.url.href);
+    const carousel = fixture.element === "carousel";
+    const beforeSlides = carousel ? await page.evaluate(() => {
+      const host = document.querySelector("m-carousel")!;
+      const nodes = Array.from(host.shadowRoot!.querySelectorAll('[part="layer"] > [part="item"]'));
+      Object.assign(window, { ssrCarouselSlides: nodes });
+      return nodes.map(node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { index: node.getAttribute("data-index"), box: [x, y, width, height] };
+      });
+    }) : [];
+    if (carousel) {
+      assert.deepEqual(beforeSlides.map(slide => slide.index), ["0", "1", "2"], "Carousel must render its initial slides before upgrade");
+      assert(beforeSlides.every(({ box }) => box[2]! > 0 && box[3]! > 0), "All server slides must have a box");
+    }
     await page.addScriptTag({ content: observeJS });
     await page.waitForFunction(() => !!window.ssrUpgrade);
     await page.evaluate(({ url, mutation, children }) => window.ssrUpgrade.observe(async () => {
@@ -215,6 +229,20 @@ try {
       return Array.from(document.querySelectorAll<HTMLElement & { component?: unknown }>(`#stage > :first-child ${selector}`),
         (child, i) => !!child.component && !!parsed[i] && child.shadowRoot === parsed[i]);
     }, children), roots.map(() => true), `${fixture.element}: every ${children} must upgrade in place`);
+    if (carousel) {
+      const afterSlides = await page.evaluate(() => {
+        const { ssrCarouselSlides } = window as unknown as { ssrCarouselSlides: Element[] };
+        const root = document.querySelector("m-carousel")!.shadowRoot!;
+        const layers = root.querySelectorAll('[part="layer"]');
+        if (layers.length !== 1) throw new Error("Duplicate carousel layer after upgrade");
+        return Array.from(layers[0]!.querySelectorAll(':scope > [part="item"]'), (node, i) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { index: node.getAttribute("data-index"), box: [x, y, width, height], adopted: node === ssrCarouselSlides[i] };
+        });
+      });
+      assert.deepEqual(afterSlides, beforeSlides.map(slide => ({ ...slide, adopted: true })),
+        "Carousel must adopt every server slide in order without changing its box");
+    }
     const state = await page.evaluate(() => window.ssrUpgrade.state);
     const tabs = fixture.element === "tabs" ? await page.evaluate(() => {
       const indicator = document.querySelector("m-tabs")!.shadowRoot!.querySelector<HTMLElement>('[part="indicator"]')!;

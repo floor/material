@@ -19,7 +19,8 @@
  *
  * The carousel moves its slides itself and keeps only those near its
  * position in the page. `engine`, next.8's way to choose that, is accepted and
- * changes nothing. A server writes no more than the host and its items.
+ * changes nothing. A server renders the opening window; the browser adopts
+ * those slides and measures the carousel on upgrade.
  *
  * `loop` is the factory's option of that name: the strip has no ends.
  * Use `no-snap` or `snap="false"` to stop between slides. Without either
@@ -36,7 +37,11 @@
  * @module elements
  */
 
-import createCarousel from "../components/carousel";
+import { buildCarousel } from "../components/carousel/carousel";
+import { CAROUSEL_VARIANTS } from "../components/carousel/constants";
+import type { InitialCarouselRender } from "../components/carousel/engine/windowed";
+import { isServerMount } from "./lifecycle";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { CarouselChangePayload, CarouselComponent, CarouselConfig, CarouselSlide } from "../components/carousel/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -49,7 +54,7 @@ interface DeclaredItem {
 }
 
 /** The factory's config, with the slides as the element declares them, and next.8's engine name. */
-type CarouselElementConfig = Omit<CarouselConfig, "slides" | "engine"> & { slides?: DeclaredItem[]; engine?: string };
+type CarouselElementConfig = Omit<CarouselConfig, "slides" | "engine"> & { slides?: DeclaredItem[]; engine?: string; initialRender?: InitialCarouselRender };
 
 /** The value of each item, in order: the slides API knows items by index only. */
 const itemValues = new WeakMap<CarouselComponent, string[]>();
@@ -98,15 +103,32 @@ const declaredItems = (host: HTMLElement): DeclaredItem[] => {
   return items;
 };
 
-const readCarousel = (host: HTMLElement): Config => ({
-  slides: declaredItems(host),
-  ...(host.hasAttribute("no-snap") ? { snap: false } : {}),
-}) satisfies CarouselElementConfig;
+const previews = new WeakMap<HTMLElement, HTMLElement[]>();
+
+const readCarousel = (host: HTMLElement): Config => {
+  const elements = previews.get(host);
+  if (elements) previews.delete(host);
+  let initialRender: InitialCarouselRender | undefined = elements ? { elements } : undefined;
+  if (isServerMount(host)) {
+    const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
+    const dimension = vertical ? host.style.height : host.style.width;
+    const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
+    // The server realm has no layout. An authored pixel dimension gives an
+    // opening size; a fluid host uses the server viewport as an estimate.
+    const size = pixels ? Math.max(1, Math.round(Number(pixels))) : vertical ? innerHeight : innerWidth;
+    initialRender = { size, rtl: host.closest("[dir]")?.getAttribute("dir")?.toLowerCase() === "rtl" };
+  }
+  return {
+    slides: declaredItems(host),
+    ...(initialRender ? { initialRender } : {}),
+    ...(host.hasAttribute("no-snap") ? { snap: false } : {}),
+  } satisfies CarouselElementConfig;
+};
 
 const create = (config: CarouselElementConfig): CarouselComponent => {
   // `engine` is next.8's, and changes nothing.
-  const { engine: _engine, slides: items = [], ...options } = config;
-  const component = createCarousel({ ...options, slides: items.map((item) => item.slide) });
+  const { engine: _engine, slides: items = [], initialRender, ...options } = config;
+  const component = buildCarousel({ ...options, slides: items.map((item) => item.slide) }, initialRender);
   itemValues.set(component, items.map((item) => item.value));
   return component;
 };
@@ -152,8 +174,14 @@ const updateCarousel = (host: HTMLElement, component: CarouselComponent): boolea
 
 const carouselSpec = {
   name: "carousel",
-  // Its geometry depends on measured layout.
-  ssr: false,
+  keep: {
+    capture(root) {
+      if (!root.host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return null;
+      const layer = root.querySelector('[part="carousel"] > [part="scroller"] > [part="track"] > [part="layer"]');
+      if (layer) previews.set(root.host as HTMLElement, Array.from(layer.children) as HTMLElement[]);
+      return null;
+    },
+  },
   create: (config) => create(config as CarouselElementConfig),
   styles: ["carousel"],
   hostStyles: ":host{display:block}",

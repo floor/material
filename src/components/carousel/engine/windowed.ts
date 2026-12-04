@@ -4,7 +4,7 @@
 // hand, the wheel, the keys and the API, and the slides near it are placed from
 // the carousel's own keylines.
 
-import type { CarouselEngine } from "../types";
+import type { CarouselConfig, CarouselEngine } from "../types";
 import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../constants";
 import { resolveLayoutDefaults } from "../config";
 import { cornerToken } from "../../../core/theme/shape";
@@ -29,8 +29,15 @@ const NOTCH_GLIDE = 0.3;
 /** The spring of the `wheel` option, as in native scrolling (rad/s) */
 const WHEEL_RATE = 12;
 
+export type InitialCarouselRender =
+  | { size: number; rtl: boolean; elements?: never }
+  | { elements: readonly HTMLElement[]; size?: never; rtl?: never };
+
+const SERVER_WINDOW = 18;
+
 /** Moves a carousel's slides itself, with only those near the position in the page. */
-export const windowed: CarouselEngine = (config) => (host) => {
+export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender): ReturnType<CarouselEngine> => (host) => {
+  const { size: previewSize, rtl: previewRtl } = initial ?? {};
   const { variant, gap, padding, snap } = resolveLayoutDefaults(config);
   const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
   // Hero and full-screen show one slide at a time: a throw goes one stop.
@@ -44,7 +51,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
 
   const { element } = host;
   const prefix = host.getClass("carousel");
-  const slides = createSlides(host, { config, vertical, corner, onChange: () => rebuild() });
+  const slides = createSlides(host, { config, vertical, corner, onChange: () => rebuild() }, initial?.elements);
   const { scroller, layer } = slides;
   element.classList.toggle(`${prefix}--snap`, snap);
   element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
@@ -56,7 +63,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
 
   const activeElement = (): Element | null =>
     (scroller.getRootNode?.() as Document | ShadowRoot | undefined)?.activeElement ?? null;
-  const readRtl = (): boolean => !vertical && window.getComputedStyle?.(scroller).direction === "rtl";
+  const readRtl = (): boolean => !vertical && (previewRtl ?? window.getComputedStyle?.(scroller).direction === "rtl");
 
   let rtl = readRtl();
   let size = 0;
@@ -94,7 +101,8 @@ export const windowed: CarouselEngine = (config) => (host) => {
       if (!focused) return undefined;
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
-    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget]);
+    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index });
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
@@ -170,7 +178,7 @@ export const windowed: CarouselEngine = (config) => (host) => {
     const moving = core.moving();
     const releaseSpeed = core.releaseSpeed();
     rtl = readRtl();
-    size = vertical ? scroller.clientHeight : scroller.clientWidth;
+    size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
     const { records } = slides;
     const count = records.length;
     layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop });

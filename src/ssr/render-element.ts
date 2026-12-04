@@ -117,7 +117,7 @@ const validateOptions = (options: RenderOptions): string => {
  * server already rendered or those children.
  * An opted-out host does not carry it, and the link still reserves its box.
  *
- * Carousel and FAB menu opt out; menu and split-button opt out when
+ * FAB menu opts out; menu and split-button opt out when
  * they declare nested submenus. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.

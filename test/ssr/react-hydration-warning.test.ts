@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
-test("a carousel client vnode has no suppressHydrationWarning; a button's has it", async () => {
+test("the client only suppresses hydration warnings on hosts eligible for SSR", async () => {
   const child = Bun.spawn([
     process.execPath, "test", fileURLToPath(new URL("./react-hydration-warning.fixture.ts", import.meta.url)),
   ], { stdout: "pipe", stderr: "pipe" });

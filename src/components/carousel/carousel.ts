@@ -5,7 +5,19 @@ import { withEvents } from "../../core/compose/features/events";
 import { withAPI } from "./api";
 import { CarouselConfig, CarouselComponent } from "./types";
 import { createBaseConfig, getElementConfig } from "./config";
-import { windowed } from "./engine/windowed";
+import { windowed, type InitialCarouselRender } from "./engine/windowed";
+
+/** The element can provide a server preview or the nodes from a parsed preview. */
+export const buildCarousel = (config: CarouselConfig, initial?: InitialCarouselRender): CarouselComponent => {
+  const baseConfig = createBaseConfig(config);
+  return pipe(
+    createBase,
+    withEvents(),
+    withElement(getElementConfig(baseConfig)),
+    windowed(baseConfig, initial),
+    withAPI(),
+  )(baseConfig);
+};
 
 /**
  * Creates a Material 3 carousel.
@@ -30,15 +42,6 @@ import { windowed } from "./engine/windowed";
  *
  * @category Components
  */
-export const createCarousel = (config: CarouselConfig = {}): CarouselComponent => {
-  const baseConfig = createBaseConfig(config);
-  return pipe(
-    createBase,
-    withEvents(),
-    withElement(getElementConfig(baseConfig)),
-    windowed(baseConfig),
-    withAPI(),
-  )(baseConfig);
-};
+export const createCarousel = (config: CarouselConfig = {}): CarouselComponent => buildCarousel(config);
 
 export default createCarousel;

@@ -8,10 +8,18 @@ type LifecycleHost = HTMLElement & {
   [DISPOSE]?: () => void;
 };
 
+const mountingOnServer = new WeakSet<HTMLElement>();
+export const isServerMount = (host: HTMLElement): boolean => mountingOnServer.has(host);
+
 export const mountElement = (host: HTMLElement): void => {
   const element = host as LifecycleHost;
   if (typeof element[MOUNT] !== "function") throw new TypeError("Not a renderable mtrl element");
-  element[MOUNT]();
+  mountingOnServer.add(host);
+  try {
+    element[MOUNT]();
+  } finally {
+    mountingOnServer.delete(host);
+  }
 };
 
 export const disposeElement = (host: HTMLElement): void => {
