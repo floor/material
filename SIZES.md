@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at fe103b07a on 2026-12-03. Regenerate with
+Measured at b51f5076 on 2026-12-04. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -23,7 +23,7 @@ Measured at fe103b07a on 2026-12-03. Regenerate with
 | button | 23.3 KB | 8.5 KB | +4.7 KB | +7.7 KB |
 | button-group | 41.6 KB | 14.4 KB | +10.7 KB | +7.7 KB |
 | card | 23.3 KB | 8.1 KB | +4.4 KB | +10.6 KB |
-| carousel | 47.3 KB | 18.4 KB | +14.7 KB |  |
+| carousel | 48.0 KB | 18.7 KB | +15.0 KB |  |
 | checkbox | 18.4 KB | 6.5 KB | +2.8 KB |  |
 | chips | 30.2 KB | 10.1 KB | +6.3 KB |  |
 | datepicker | 43.2 KB | 15.2 KB | +11.5 KB |  |
@@ -49,9 +49,9 @@ Measured at fe103b07a on 2026-12-03. Regenerate with
 | switch | 20.9 KB | 7.1 KB | +3.3 KB |  |
 | tabs | 43.2 KB | 14.5 KB | +10.8 KB | +7.7 KB |
 | text-field | 30.3 KB | 9.7 KB | +6.0 KB |  |
-| timepicker | 46.5 KB | 16.4 KB | +12.7 KB |  |
+| timepicker | 47.5 KB | 16.9 KB | +13.1 KB |  |
 | top-app-bar | 14.8 KB | 5.5 KB | +1.8 KB |  |
 | tooltip | 20.8 KB | 7.5 KB | +3.8 KB |  |
 | toolbar | 34.8 KB | 12.3 KB | +8.6 KB | +7.7 KB |
-| all | 472.6 KB | 152.5 KB | +148.7 KB | +2.4 KB |
+| all | 473.3 KB | 152.8 KB | +149.1 KB | +2.4 KB |
 <!-- /size-table -->
