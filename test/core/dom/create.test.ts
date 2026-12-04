@@ -1,18 +1,13 @@
 // test/core/dom/create.test.ts
 import { describe, test, expect, mock, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: JSDOM['window'];
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
-let originalGlobalElement: any;
-let originalGlobalHTMLElement: any;
-let originalGlobalCustomEvent: any;
-let originalGlobalEvent: any;
-let originalGlobalNode: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 
 beforeAll(() => {
   // Create a new JSDOM instance
@@ -26,13 +21,7 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  originalGlobalElement = global.Element;
-  originalGlobalHTMLElement = global.HTMLElement;
-  originalGlobalCustomEvent = global.CustomEvent;
-  originalGlobalEvent = global.Event;
-  originalGlobalNode = global.Node;
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "CustomEvent", "Event", "Node"]);
 
   // Set globals to use jsdom
   global.document = document;
@@ -46,13 +35,7 @@ beforeAll(() => {
 
 afterAll(() => {
   // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  global.Element = originalGlobalElement;
-  global.HTMLElement = originalGlobalHTMLElement;
-  global.CustomEvent = originalGlobalCustomEvent;
-  global.Event = originalGlobalEvent;
-  global.Node = originalGlobalNode;
+  restoreGlobals(globals);
 
   // Clean up jsdom
   window.close();

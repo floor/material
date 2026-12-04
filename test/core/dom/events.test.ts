@@ -2,16 +2,13 @@
 import { describe, test, expect, mock, beforeAll, afterAll } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { createEventManager } from '../../../src/core/dom/events';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: JSDOM['window'];
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
-let originalGlobalElement: any;
-let originalGlobalHTMLElement: any;
-let originalGlobalEvent: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 let originalConsoleError: any;
 let originalConsoleWarn: any;
 
@@ -27,11 +24,7 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  originalGlobalElement = global.Element;
-  originalGlobalHTMLElement = global.HTMLElement;
-  originalGlobalEvent = global.Event;
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
   originalConsoleError = console.error;
   originalConsoleWarn = console.warn;
   
@@ -49,11 +42,7 @@ beforeAll(() => {
 
 afterAll(() => {
   // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  global.Element = originalGlobalElement;
-  global.HTMLElement = originalGlobalHTMLElement;
-  global.Event = originalGlobalEvent;
+  restoreGlobals(globals);
   console.error = originalConsoleError;
   console.warn = originalConsoleWarn;
   

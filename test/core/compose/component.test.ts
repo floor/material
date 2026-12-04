@@ -1,16 +1,14 @@
 // test/core/compose/component.test.ts
 import { describe, test, expect, mock, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 // Setup for DOM testing environment
 let dom: JSDOM;
 let window: JSDOM['window'];
 let document: Document;
 let originalGlobalDocument: any;
-let originalGlobalWindow: any;
-let originalGlobalElement: any;
-let originalGlobalHTMLElement: any;
-let originalGlobalEvent: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 
 // We need to mock the modules before importing the code to test
 const mockNormalizeEvent = mock((event) => ({
@@ -148,10 +146,7 @@ beforeAll(() => {
   
   // Store original globals
   originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  originalGlobalElement = global.Element;
-  originalGlobalHTMLElement = global.HTMLElement;
-  originalGlobalEvent = global.Event;
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
 
   // Set globals to use jsdom
   global.document = document;
@@ -163,11 +158,7 @@ beforeAll(() => {
 
 afterAll(() => {
   // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  global.Element = originalGlobalElement;
-  global.HTMLElement = originalGlobalHTMLElement;
-  global.Event = originalGlobalEvent;
+  restoreGlobals(globals);
 
   // Clean up jsdom
   window.close();

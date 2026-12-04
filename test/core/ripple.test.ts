@@ -5,16 +5,13 @@ import { withRipple } from '../../src/core/compose/features/ripple';
 import { PREFIX } from '../../src/core/config';
 import { ElementComponent } from '../../src/core/compose/component';
 import { LifecycleComponent } from '../../src/core/compose/features/lifecycle';
+import { snapshotGlobals, restoreGlobals } from '../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: any;  // Use any type to avoid TypeScript errors
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
-let originalGlobalElement: any;
-let originalGlobalHTMLElement: any;
-let originalGlobalEvent: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 
 beforeAll(() => {
   // Create a new JSDOM instance
@@ -28,11 +25,7 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  originalGlobalElement = global.Element;
-  originalGlobalHTMLElement = global.HTMLElement;
-  originalGlobalEvent = global.Event;
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
 
   // Set globals to use jsdom
   (global as any).document = document;
@@ -44,11 +37,7 @@ beforeAll(() => {
 
 afterAll(() => {
   // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  global.Element = originalGlobalElement;
-  global.HTMLElement = originalGlobalHTMLElement;
-  global.Event = originalGlobalEvent;
+  restoreGlobals(globals);
 
   // Clean up jsdom
   window.close();
