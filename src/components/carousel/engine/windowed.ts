@@ -310,6 +310,11 @@ export const windowed: CarouselEngine = (config) => (host) => {
     if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
     const from = slides.recordOf(e.target);
     if (!from) return;
+    if (!vertical && from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      from.element.click();
+      return;
+    }
     resize();
     // Arrows are physical: the next slide is to the left of an RTL one.
     const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";

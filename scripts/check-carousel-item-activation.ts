@@ -53,7 +53,7 @@ const run = async (page: Page, engine: string): Promise<void> => {
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: js });
   await page.evaluate(() => {
-    const win = window as FixtureWindow;
+    const win = window as unknown as FixtureWindow;
     const carousel = win.createCarousel({
       variant: "multi-browse",
       itemWidth: 200,
@@ -65,7 +65,7 @@ const run = async (page: Page, engine: string): Promise<void> => {
   });
   const slide = page.locator('.mtrl-carousel__item[data-index="1"]');
   await slide.evaluate((element) => {
-    const fixture = (window as FixtureWindow).fixture;
+    const fixture = (window as unknown as FixtureWindow).fixture;
     element.addEventListener("click", () => { fixture.clicks++; });
   });
   const activate = async (input: "click" | "Enter" | "Space", initial: number) => {
@@ -73,7 +73,7 @@ const run = async (page: Page, engine: string): Promise<void> => {
     // Focus follows selection. Move selection back while leaving focus on the
     // slide so the unselected cases can prove what activation itself does.
     const before = await slide.evaluate((element, index) => {
-      const fixture = (window as FixtureWindow).fixture;
+      const fixture = (window as unknown as FixtureWindow).fixture;
       fixture.carousel.goTo(index);
       fixture.clicks = 0;
       fixture.changes = [];
@@ -85,7 +85,7 @@ const run = async (page: Page, engine: string): Promise<void> => {
     else await page.keyboard.press(input);
 
     const after = await page.evaluate(() => {
-      const { carousel, clicks, changes } = (window as FixtureWindow).fixture;
+      const { carousel, clicks, changes } = (window as unknown as FixtureWindow).fixture;
       return { clicks, selected: carousel.getValue(), changes };
     });
     console.log(`${engine} ${input} from slide ${initial}: ${JSON.stringify(after)}`);
@@ -100,10 +100,35 @@ const run = async (page: Page, engine: string): Promise<void> => {
     Enter: { unselected: await activate("Enter", 0), selected: await activate("Enter", 1) },
     Space: { unselected: await activate("Space", 0), selected: await activate("Space", 1) },
   };
+  const child = await slide.evaluateHandle(element => {
+    const button = document.createElement("button");
+    button.textContent = "Details";
+    const link = document.createElement("a");
+    link.href = "#details";
+    link.textContent = "Details link";
+    const events: string[] = [];
+    element.addEventListener("click", event => {
+      if (event.target === element) events.push("slide");
+    });
+    button.addEventListener("click", () => events.push("button"));
+    link.addEventListener("click", event => {
+      events.push("link");
+      event.preventDefault();
+    });
+    element.append(button, link);
+    return events;
+  });
+  const button = slide.getByRole("button", { name: "Details", exact: true });
+  const link = slide.getByRole("link", { name: "Details link" });
+  await button.press("Enter");
+  await button.press("Space");
+  await link.press("Enter");
+  await link.press("Space");
+  assert.deepEqual(await child.jsonValue(), ["button", "button", "link"], `${engine}: child controls keep their native activation keys`);
   assert.deepEqual(errors, [], `${engine}: uncaught page errors`);
   assert.deepEqual(keyboard, {
-    Enter: { unselected: mouse, selected },
-    Space: { unselected: mouse, selected },
+    Enter: { unselected: mouse.unselected, selected: mouse.selected },
+    Space: { unselected: mouse.unselected, selected: mouse.selected },
   }, `${engine}: Enter and Space activate the focused slide like a click`);
 };
 
