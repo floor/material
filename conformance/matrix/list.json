@@ -915,16 +915,16 @@
         "density": 0,
         "spec": {
           "value": "16dp",
-          "url": "https://m3.material.io/m3/pages/lists/specs",
-          "section": "Baseline Layout",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Baseline list item measurements and padding",
           "read": "2026-12-04"
         },
         "compose": {
-          "value": "16.0dp",
+          "value": "16dp",
           "file": "ListItem.kt",
           "symbol": "LeadingContentEndPadding",
-          "line": 1287,
-          "url": "https://github.com/androidx/androidx/blob/08ec699d5ada44a374a61c892f3701e941916a0f/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1287"
+          "line": 1285,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1285"
         },
         "material": {
           "value": "16px",
@@ -934,7 +934,7 @@
           "spec": "match",
           "compose": "match"
         },
-        "note": "TrailingContentStartPadding at ListItem.kt:1291 is the same 16dp on the trailing side. A segmented row uses the expressive ListItem, whose between-space is 12dp.",
+        "note": "The baseline diagram gives 16 dp between the leading slot and text. The released Compose item applies the same padding after the leading slot and before the trailing slot.",
         "issue": null
       },
       {
@@ -3720,12 +3720,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1289"
         },
         "material": {
-          "value": "12px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The baseline table gives 16 dp before the trailing element. The pinned Compose list item applies that padding at the start of its trailing slot.",
         "issue": null
@@ -4727,7 +4727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "18da2f903b78523aafb16cf824abe30add2ae9a6a624fc88b10b65491baf59e5",
-    "measurementHash": "c9f1b5a6e843a138c3ac36599e3c48e28376c6d5a9aea5ad727d9da0d63e5653"
+    "inputHash": "2fac483f89f180576061e6ebd4dd345c3a7e3174410d48419a6c18ae11a1d890",
+    "measurementHash": "ce89796d30a8699149caf9ab8c04540f2b5f54e2f788057d66ce6960048a363e"
   }
 }

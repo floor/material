@@ -1096,8 +1096,8 @@
   },
   "list/item-content-gap/standard/rest": {
     "value": "16dp",
-    "url": "https://m3.material.io/m3/pages/lists/specs",
-    "section": "Baseline Layout",
+    "url": "https://m3.material.io/components/lists/specs",
+    "section": "Baseline list item measurements and padding",
     "read": "2026-12-04"
   },
   "list/item-corner-radius/segmented/disabled": {
