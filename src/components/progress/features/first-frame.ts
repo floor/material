@@ -163,6 +163,22 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
         wave,
       })
     );
+    if (wave) {
+      // The drawing starts its path half a stroke in and puts a round cap
+      // there; the tile runs to the bar's edge, so the cap is its own disc.
+      const along = cap;
+      const y =
+        frame.height / 2 +
+        amplitude *
+          shapeWave(Math.sin((2 * Math.PI * along) / PROGRESS_WAVE.LINEAR.WAVELENGTH), PROGRESS_WAVE.LINEAR.POWER);
+      const capDot = doc.createElement("div");
+      setStyle(
+        capDot,
+        `position:absolute;inset-block-start:${y - cap}px;inset-inline-start:0;` +
+          `width:${frame.strokeWidth}px;height:${frame.strokeWidth}px;border-radius:50%;background:${COLORS.indicator}`
+      );
+      root.appendChild(capDot);
+    }
   }
 
   if (frame.showStop) {
