@@ -104,7 +104,13 @@ export const snapshot = (host: Element, authoredIds: string[]): Snapshot => {
     }
     if (node instanceof HTMLTextAreaElement) result[`${path}/value`] = node.value;
     const children = node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
-    Array.from(children).forEach((child, index) => walk(child, `${path}/${index}`));
+    // A canvas cannot paint on the server, so progress and loading render a
+    // static first frame there; the browser factory draws instead. The frame
+    // is server-only markup, inert once the element upgrades, so it stays out
+    // of the comparison, like data-mtrl-ssr.
+    Array.from(children)
+      .filter((child) => !(child instanceof Element) || !child.hasAttribute("data-mtrl-first-frame"))
+      .forEach((child, index) => walk(child, `${path}/${index}`));
     if (node.shadowRoot) {
       const root = node.shadowRoot;
       // Only the first SSR style (the joined registered sheets) is structural.

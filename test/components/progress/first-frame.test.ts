@@ -1,0 +1,123 @@
+// test/components/progress/first-frame.test.ts
+//
+// The markup a server render uses in place of the canvas: the linear bars as
+// percentages with pixel caps, the circular arcs and the loading outline as
+// SVG. No DOM globals: the builders take the document they write into.
+import { describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import { circularFirstFrame, linearFirstFrame } from "../../../src/components/progress/features/first-frame";
+import { loadingFirstFrame } from "../../../src/components/loading-indicator/features/first-frame";
+import { indicatorOutline } from "../../../src/components/loading-indicator/features/outline";
+import { indeterminateFrame, determinateFrame } from "../../../src/components/loading-indicator/features/motion";
+import { LOADING_INDICATOR_DETERMINATE_SHAPES } from "../../../src/components/loading-indicator/constants";
+import { shapeCircle, shapeSoftBurst, sampleProfile } from "../../../src/core/shapes/material";
+
+const document = new JSDOM("<!doctype html><body></body>").window.document;
+
+const bars = (element: Element): HTMLElement[] =>
+  Array.from(element.querySelectorAll(":scope > div")) as HTMLElement[];
+
+describe("the linear first frame", () => {
+  test("a determinate value is a track with the gap, the active bar and the stop dot", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 4, height: 4, progress: 0.4, buffer: 0, indeterminate: false, wavy: false, showStop: true,
+    });
+    expect(frame.getAttribute("style")).toContain("inset-inline:4px");
+    expect(frame.getAttribute("style")).toContain("height:4px");
+    const [track, indicator, dot] = bars(frame);
+    expect(track!.getAttribute("style")).toContain("min(40%, 8px)");
+    expect(track!.getAttribute("style")).toContain("var(--mtrl-sys-color-secondary-container");
+    expect(indicator!.getAttribute("style")).toContain("clamp(calc(40% + 2px)");
+    expect(indicator!.getAttribute("style")).toContain("var(--mtrl-sys-color-primary");
+    expect(dot!.getAttribute("style")).toContain("width:4px");
+    expect(dot!.getAttribute("style")).toContain("inset-inline-end:0px");
+  });
+
+  test("nothing is drawn for the active bar at exactly 0, and the track is whole", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 4, height: 4, progress: 0, buffer: 0, indeterminate: false, wavy: false, showStop: true,
+    });
+    const [track, dot] = bars(frame);
+    expect(bars(frame)).toHaveLength(2);
+    expect(track!.getAttribute("style")).toContain("min(0%, 8px)");
+    expect(dot!.getAttribute("style")).toContain("inset-inline-end:0px");
+  });
+
+  test("the indeterminate first frame is the whole track at t = 0", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 4, height: 4, progress: 0, buffer: 0, indeterminate: true, wavy: false, showStop: false,
+    });
+    expect(bars(frame)).toHaveLength(1);
+    expect(bars(frame)[0]!.getAttribute("style")).toContain("var(--mtrl-sys-color-secondary-container");
+  });
+
+  test("a wave is a tile in the wave's full height, with a mirrored tile for rtl", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 4, height: 10, progress: 0.4, buffer: 0, indeterminate: false, wavy: true, showStop: true,
+    });
+    const wave = frame.querySelector("[data-mtrl-first-frame-wave]") as HTMLElement;
+    expect(wave).not.toBeNull();
+    expect(wave.getAttribute("style")).toContain("height:10px");
+    expect(wave.getAttribute("style")).toContain("--mtrl-first-frame-wave-ltr:url(");
+    expect(wave.getAttribute("style")).toContain("--mtrl-first-frame-wave-rtl:url(");
+    const ltr = wave.getAttribute("style")!.match(/--mtrl-first-frame-wave-ltr:url\("([^"]+)"\)/)![1]!;
+    const rtl = wave.getAttribute("style")!.match(/--mtrl-first-frame-wave-rtl:url\("([^"]+)"\)/)![1]!;
+    expect(ltr).not.toBe(rtl);
+    expect(decodeURIComponent(ltr)).toContain("<svg");
+  });
+
+  test("the stop dot clears a thick track", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 8, height: 8, progress: 0.4, buffer: 0, indeterminate: false, wavy: false, showStop: true,
+    });
+    const dot = bars(frame)[2]!;
+    expect(dot.getAttribute("style")).toContain("inset-block-start:2px");
+    expect(dot.getAttribute("style")).toContain("inset-inline-end:2px");
+  });
+});
+
+describe("the circular first frame", () => {
+  test("a determinate value is a track arc and the active arc", () => {
+    const frame = circularFirstFrame(document, { size: 40, strokeWidth: 4, progress: 0.4, indeterminate: false, wavy: false });
+    const paths = frame.querySelectorAll("path");
+    expect(paths).toHaveLength(2);
+    expect(paths[0]!.getAttribute("stroke")).toContain("secondary-container");
+    expect(paths[1]!.getAttribute("stroke")).toContain("primary");
+    expect(paths[1]!.getAttribute("stroke-linecap")).toBe("round");
+    expect(paths[1]!.getAttribute("d")).toStartWith("M20.000 2.000A");
+  });
+
+  test("at 0 only the track shows", () => {
+    const frame = circularFirstFrame(document, { size: 40, strokeWidth: 4, progress: 0, indeterminate: false, wavy: false });
+    expect(frame.querySelectorAll("path")).toHaveLength(1);
+  });
+
+  test("wavy samples the arc from the drawing's own maths", () => {
+    const frame = circularFirstFrame(document, { size: 40, strokeWidth: 4, progress: 0.4, indeterminate: false, wavy: true });
+    const active = frame.querySelectorAll("path")[1]!;
+    expect(active.getAttribute("d")).toContain("L");
+    expect(active.getAttribute("d")).not.toContain("A18");
+  });
+});
+
+describe("the loading first frame", () => {
+  test("is the outline the canvas fills, in currentColor", () => {
+    const profiles = LOADING_INDICATOR_DETERMINATE_SHAPES.map((name) =>
+      sampleProfile(name === "circle" ? shapeCircle() : shapeSoftBurst(), 360)
+    );
+    const frame = determinateFrame(0.5);
+    const svg = loadingFirstFrame(document, 48, profiles, frame);
+    const path = svg.querySelector("path")!;
+    const points = indicatorOutline(profiles, frame, 48);
+    expect(path.getAttribute("fill")).toBe("currentColor");
+    expect(path.getAttribute("d")).toStartWith(`M${points[0]!.x.toFixed(3)} ${points[0]!.y.toFixed(3)}`);
+    expect(points).toHaveLength(360);
+  });
+
+  test("the first indeterminate frame starts on the first shape at a quarter turn", () => {
+    const frame = indeterminateFrame(0, 7);
+    expect(frame.index).toBe(0);
+    expect(frame.progress).toBe(0);
+    expect(frame.rotation).toBe(90);
+  });
+});

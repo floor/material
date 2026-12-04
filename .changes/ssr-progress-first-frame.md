@@ -1,0 +1,3 @@
+Section: Fixed
+
+**Server first frame for progress and loading indicators.** `<m-progress>` (linear and circular, determinate and indeterminate, flat and wavy, either direction) and `<m-loading-indicator>` draw their first frame on the server: the track, the active indicator at its value and the linear stop dot, or the loading shape at its first frame. The frame is markup in the same box as the canvas, coloured by the theme's custom properties; the canvas paints it from the same geometry when the element upgrades, and nothing moves. Wave tokens set in CSS are not read on the server, so a first frame with custom wave geometry uses the defaults.

@@ -29,6 +29,20 @@ $component: "#{base.$prefix}-progress";
     max-width: 100%;
   }
 
+  // The server's first frame: the canvas cannot paint without a 2D context.
+  // The wave is one wavelength tiled from the bar's inline start; under rtl
+  // the mirrored tile is anchored at the inline start, so the crests keep
+  // the canvas's phase.
+  [data-mtrl-first-frame-wave] {
+    background-image: var(--mtrl-first-frame-wave-ltr);
+    background-repeat: repeat-x;
+  }
+
+  [data-mtrl-first-frame-wave]:dir(rtl) {
+    background-image: var(--mtrl-first-frame-wave-rtl);
+    background-position-x: right;
+  }
+
   // ---------------------------------------------------------------------------
   // Linear: spans its container, inset 4dp from each edge
   // ---------------------------------------------------------------------------

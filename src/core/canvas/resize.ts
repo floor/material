@@ -59,6 +59,15 @@ export const observeCanvasResize = (
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const width = entry.contentRect.width;
+        // A factory builds its element detached and the host appends it
+        // afterwards, so the creation measure may have read no box at all.
+        // The first observation with a real box paints at once, before that
+        // frame's paint; later changes keep the debounce.
+        if (seen === -1 && width > 0) {
+          seen = width;
+          onResize();
+          continue;
+        }
         if (Math.abs(width - seen) > 2) {
           seen = width;
           debouncedResize();

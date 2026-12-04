@@ -22,6 +22,7 @@ import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./
 import { drawCircularProgress } from "./circular";
 import { drawLinearProgress } from "./linear";
 import { waveAmplitudeTarget } from "./motion";
+import { circularFirstFrame, linearFirstFrame } from "./first-frame";
 
 /** Internal host sizing; absent from the public ProgressConfig. */
 interface CanvasConfig extends ProgressConfig {
@@ -435,13 +436,40 @@ export const withCanvas =
     // from the tokens either way.
     paintBox();
 
-    if (!initialize() && typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => {
-        if (initialize()) {
-          startAnimation();
-          draw();
-        }
-      });
+    const painted = initialize();
+    if (!painted) {
+      // No 2D context: nothing can paint, so the first frame is markup in the
+      // same box. On a server this is the only frame; a client whose context
+      // arrives late swaps it for the canvas on the retry below.
+      const doc = component.element.ownerDocument;
+      const value = isIndeterminate() ? 0 : animatedValue / max();
+      const firstFrame = isCircular
+        ? circularFirstFrame(doc, {
+            size: currentSize,
+            strokeWidth: strokeWidth(),
+            progress: value,
+            indeterminate: isIndeterminate(),
+            wavy: isWavy(),
+          })
+        : linearFirstFrame(doc, {
+            strokeWidth: strokeWidth(),
+            height: boxHeight(),
+            progress: value,
+            buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
+            indeterminate: isIndeterminate(),
+            wavy: isWavy(),
+            showStop: !isIndeterminate() && showStopIndicator,
+          });
+      component.element.appendChild(firstFrame);
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          if (initialize()) {
+            firstFrame.remove();
+            startAnimation();
+            draw();
+          }
+        });
+      }
     }
 
     const resizeCleanup = observeCanvasResize(component.element, canvas, resize);
