@@ -59,8 +59,7 @@ console.log(JSON.stringify({customPreupgrade:preupgradeStyles('lazy-test'),close
   nested:renderElement('m-menu',{},'<m-menu-item value="parent">Parent<m-menu-item value="child">Child</m-menu-item></m-menu-item>')}));`);
   const ssr = JSON.parse(await run(["node", probe], fixture.directory)) as { closed: string; nested: string; customPreupgrade: string };
   assert(ssr.closed.includes('shadowrootmode="open"'), "closed SSR keeps declarative content");
-  // Nested menus retain the existing eager client fallback; this entry adds no SSR hook.
-  assert(!ssr.nested.includes('shadowrootmode="open"'), "nested SSR fallback changed");
+  assert(ssr.nested.includes('shadowrootmode="open"'), "nested declarations keep a server-rendered parent");
   for (const kind of cases) {
     const directory = join(scratch, kind);
     await mkdir(directory);
