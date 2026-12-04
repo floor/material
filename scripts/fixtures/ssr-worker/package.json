@@ -4,7 +4,7 @@
   "type": "module",
   "version": "0.0.0",
   "dependencies": {
-    "wrangler": "4.160.0",
+    "wrangler": "4.171.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "vue": "3.5.43",
