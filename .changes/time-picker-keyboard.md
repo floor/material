@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Time picker.** On the minute dial, arrow keys now step one minute at a time with a visible focus ring at the minute's clock position so minutes between the five-minute marks can be focused (including in narrow min/max ranges) and confirmed with Enter or Space.
+**Time picker.** Arrow keys move through allowed minutes and seconds, including values between the five-unit marks. A visible ring shows the focused value, and Enter or Space selects it. Tab can enter the dial when limits leave only allowed values between marks.
