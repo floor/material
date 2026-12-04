@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Segmented button.** `<m-segment aria-label="…">` now forwards its accessible label to the rendered segment button instead of falling back to the segment value.
+**Segmented button.** A declared segment's aria-label names its button. Changing or removing the label preserves focus. Without an explicit label, text segments use their text and icon-only segments use their value.
