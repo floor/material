@@ -41,14 +41,20 @@ async function checkSelectedChipShape(page: Page, engine: string): Promise<void>
       const action = chip.locator(".mtrl-chip__action");
       const label = `${engine} ${api} ${kind}`;
       const isSelected = () => chip.evaluate(element => element.classList.contains("mtrl-chip--selected"));
+      const click = async () => {
+        // Finish the scroll before pointer-down. WebKit can otherwise move the
+        // chip between pointer-down and pointer-up on this smooth-scrolling page.
+        await action.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+        await action.click();
+      };
       assert.equal(await isSelected(), true, label);
       const selected = await shape(chip);
       if (!selected.full) failures.push(`${label}: selected corners ${selected.corners.join("/")}px, expected a full ${selected.half}px cap`);
-      await action.click();
+      await click();
       assert.equal(await isSelected(), false, label);
       const rest = await shape(chip);
       if (rest.corners.some(radius => radius !== 8)) failures.push(`${label}: deselected corners ${rest.corners.join("/")}px, expected 8px`);
-      await action.click();
+      await click();
       assert.equal(await isSelected(), true, label);
       const reselected = await shape(chip);
       if (!reselected.full) failures.push(`${label}: reselected corners ${reselected.corners.join("/")}px, expected a full ${reselected.half}px cap`);
