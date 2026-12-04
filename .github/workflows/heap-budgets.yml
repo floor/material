@@ -1,5 +1,7 @@
 # Standalone heap budget check against the built package (`dist/`).
-# Scheduled runs use the default branch (`main`). A manual run can select a ref.
+# GitHub Actions `schedule` triggers only on the default branch (`main`), so
+# the nightly observation week starts once this workflow reaches `main`
+# (and `workflow_dispatch` can run it on `next` or any branch before then).
 name: Heap budgets
 
 on:

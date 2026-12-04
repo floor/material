@@ -132,23 +132,19 @@ async function runFirefoxCollector(outcome: string, payload?: string, container 
 }
 
 describe("CI (.github/workflows/ci.yml)", () => {
-  test("the nightly matrix uses the verified dist for the workflow commit", () => {
-    const { build, browser } = workflow.jobs;
-    expect(browser.needs).toContain("build");
-    expect(build.outputs?.tree).toBe("${{ steps.tree.outputs.tree }}");
+  test("builds the nightly matrix on the pinned next revision", () => {
+    const { changes, browser } = workflow.jobs;
+    expect(changes!.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
+    const pin = changes!.steps.find(step => step.id === "nightly_next");
+    expect(pin?.if).toBe("github.event_name == 'schedule'");
+    expect(pin?.run).toContain("refs/heads/next");
 
-    const checkout = browser.steps.find(step => step.uses?.startsWith("actions/checkout@"));
-    expect(checkout?.with?.ref).toBe("${{ github.sha }}");
-    const artifact = browser.steps.find(step => step.name === "Fetch verified dist");
-    expect(artifact?.if).toBeUndefined();
-    expect(artifact?.run).toBe("bun scripts/ci-artifact.ts dist");
-    expect(artifact?.env).toMatchObject({
-      CI_ARTIFACT_ID: "${{ needs.build.outputs.dist-id }}",
-      CI_ARTIFACT_DIGEST: "${{ needs.build.outputs.dist-digest }}",
-      CI_ARTIFACT_TREE: "${{ needs.build.outputs.tree }}",
-    });
-    const determinism = browser.steps.findIndex(step => step.run === "bun run matrix:determinism");
-    expect(determinism).toBeGreaterThan(browser.steps.indexOf(artifact!));
+    const checkout = browser!.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.ref).toContain("needs.changes.outputs.nightly_next_revision");
+    const build = browser!.steps.find(step => step.name === "Build the pinned next revision for conformance");
+    expect(build?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(build?.run).toContain('test "$(git rev-parse HEAD)" = "$MATRIX_NEXT_REVISION"');
+    expect(build?.run).toContain("bun run build");
   });
 
   test("fails the browser job when the nightly Firefox run is missing", async () => {
@@ -187,8 +183,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
   });
 
-  test("runs each required command once", () => {
-    expect([...ran].sort()).toEqual([...COMMANDS].sort());
+  test("runs each required command once, with a separate build for nightly next", () => {
+    expect([...ran].sort()).toEqual([...COMMANDS, "build"].sort());
   });
 
   // A floor run is the check's own script on another version of the peer, by a
@@ -245,6 +241,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:Build the pinned next revision for conformance": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];
