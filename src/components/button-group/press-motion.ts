@@ -146,7 +146,9 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   const begin = () => {
     neutral = measure();
     if (neutral.some(box => !box.width)) return false;
-    group.classList.add(pressing);
+    // Record the resting group and parent widths before adding the pressing
+    // class: an equal-width group switches from inline-grid to inline-flex
+    // while pressing, and its animated widths are not attached until start().
     if (typeof view!.ResizeObserver === "function") {
       const parent = group.parentElement ?? shadowHost(group.getRootNode());
       const boxes = new Map<Element, number>([[group, group.getBoundingClientRect().width]]);
@@ -156,6 +158,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
       });
       for (const box of boxes.keys()) resize.observe(box);
     }
+    group.classList.add(pressing);
     const content = `.${prefix}-button__text, .${prefix}-button__icon, .${prefix}-icon-button__icon`;
     const touchesContent = ({ target, type, attributeName, addedNodes, removedNodes }: MutationRecord) => {
       if (target === group) return true;

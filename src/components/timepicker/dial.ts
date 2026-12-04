@@ -199,8 +199,7 @@ export const createDial = (options: DialOptions): Dial => {
     if (!animate) { void element.offsetWidth; element.style.transition = ""; }
   };
 
-  // Pointer: the angle from the centre picks the value, and the distance picks
-  // the 24-hour ring. The hand follows a drag without motion.
+  // Drags and taps on the unlabeled face use the angle and 24-hour ring.
   const valueAt = (event: PointerEvent): number => {
     const box = element.getBoundingClientRect();
     const dx = event.clientX - (box.left + box.width / 2);
@@ -211,29 +210,53 @@ export const createDial = (options: DialOptions): Dial => {
     if (format === TIME_FORMAT.MILITARY) return Math.hypot(dx, dy) < (OUTER + INNER) / 2 ? step + 12 : step;
     return step || 12;
   };
+  // The number boxes can overlap, especially across the 24-hour rings.
+  // Resolve a tap to the nearest centre among the boxes that contain it.
+  const labelAt = (event: PointerEvent): number | undefined => {
+    let value: number | undefined;
+    let closest = Infinity;
+    for (let i = 0; i < items.length; i++) {
+      const box = numbers.children[i].getBoundingClientRect();
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height / 2);
+      if (Math.abs(dx) > box.width / 2 || Math.abs(dy) > box.height / 2) continue;
+      const distance = Math.hypot(dx, dy);
+      if (distance < closest) {
+        value = items[i].value;
+        closest = distance;
+      }
+    }
+    return value;
+  };
   let dragging = false;
   let pointerX = 0;
   let pointerY = 0;
+  let pressedLabel: number | undefined;
+  const moved = (event: PointerEvent) =>
+    element.classList.contains(cls("dial-face--dragging")) || Math.hypot(event.clientX - pointerX, event.clientY - pointerY) > 4;
   element.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
     dragging = true;
     pointerX = event.clientX;
     pointerY = event.clientY;
+    pressedLabel = labelAt(event);
     element.setPointerCapture?.(event.pointerId);
-    options.onSelect(valueAt(event), false, true);
+    // Preview the pressed label until movement crosses the drag threshold.
+    options.onSelect(pressedLabel ?? valueAt(event), false, true);
   });
   // Small pointer noise during a click must not cancel its spring.
   element.addEventListener("pointermove", event => {
-    if (dragging && (element.classList.contains(cls("dial-face--dragging")) || Math.hypot(event.clientX - pointerX, event.clientY - pointerY) > 4)) {
+    if (dragging && moved(event)) {
       element.classList.add(cls("dial-face--dragging"));
       options.onSelect(valueAt(event), false, true);
     }
   });
   const release = (event: PointerEvent) => {
     if (!dragging) return;
+    const value = !moved(event) && pressedLabel !== undefined ? pressedLabel : valueAt(event);
     dragging = false;
     element.classList.remove(cls("dial-face--dragging"));
-    options.onSelect(valueAt(event), true, true);
+    options.onSelect(value, true, true);
   };
   element.addEventListener("pointerup", release);
   element.addEventListener("pointercancel", () => {
