@@ -220,6 +220,7 @@ const timepickerSpec = {
       update: (c, v) => {
         const dialog = c.picker.dialogElement;
         dialog.toggleAttribute("data-default-dial-spring", v === "default-spatial");
+        dialog.toggleAttribute("data-fast-dial-spring", v === "fast-spatial");
         compat?.dialOption(dialog, v === null ? null : String(v));
       },
     },
