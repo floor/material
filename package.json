@@ -749,6 +749,7 @@
     "forced-colors-buttons:check": "bun run scripts/check-forced-colors-buttons.ts",
     "forced-colors-edges:check": "bun run scripts/check-forced-colors-edges.ts",
     "forced-colors-state:check": "bun run scripts/check-forced-colors-state.ts",
+    "checkbox-selected-outline:check": "bun run scripts/check-checkbox-selected-outline.ts && bun run scripts/check-checkbox-selected-outline.ts --webkit",
     "radio-pressed-state:check": "bun run scripts/check-radio-pressed-state.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
     "scaffold:check": "bun run scripts/check-scaffold.ts",
