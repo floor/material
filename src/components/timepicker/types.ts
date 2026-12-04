@@ -149,7 +149,7 @@ export interface TimePickerConfig {
    */
   orientation?: TimePickerOrientation;
 
-  /** Dial hand spring. Use `default-spatial` to keep the previous motion. */
+  /** Dial hand spring override. `fast-spatial` uses Expressive fast motion. `default-spatial` uses the 450 ms spring. */
   dialSpring?: "fast-spatial" | "default-spatial";
 
   /**

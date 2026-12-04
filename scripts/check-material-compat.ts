@@ -749,18 +749,18 @@ try {
   const linked = renderElement("m-app-bar", { headline: "Server" }, "", { styles: "link", cssBase: "/dist/elements/css" });
   const links = Array.from(linked.matchAll(/href="([^"]+)"/g), ([, href]) => new URL(href!, server.url).pathname);
   assert.equal(links.includes(compatCss), includeCompat, "SSR links the shadow addon only when registered");
-  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 4, radius: 4, caret: false, duration: 425 };
+  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 4, radius: 4, caret: false, duration: 325 };
   const previous = { edge: 40, inset: 16, offset: 0, close: 40, tabs: "transparent", lineHeight: 1.2, list: "surface-container", firstRadius: 16, radius: 16, caret: true, duration: 450 };
-  assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)" }, previous]);
+  assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)", duration: 425 }, previous]);
   assert.deepEqual(moved, includeCompat ? {
     offsets: [0, -1, -1, 0, -1, 0],
     tips: [[true, 8], [false, 4]],
-    springs: [450, 425],
+    springs: [450, 325],
     closeWidths: [40, 48, 40],
   } : {
     offsets: [-1, -1, -1, -1, -1, -1],
     tips: [[false, 4], [false, 4]],
-    springs: [425, 425],
+    springs: [325, 325],
     closeWidths: [48, 48, 40],
   });
   const weights = { outside: ["500", "500"], inside: [includeCompat ? "700" : "500", "500"], explicit: ["600", "500"] };
@@ -854,10 +854,10 @@ try {
     assert.deepEqual(wrong, [], `bare app bar buttons match the published 3.16.13 at 880 and 480 px`);
   }
   assert.deepEqual(dialAtOpen, {
-    atOpen: includeCompat ? 450 : 425,
-    initiallyOpen: includeCompat ? 450 : 425,
+    atOpen: includeCompat ? 450 : 325,
+    initiallyOpen: includeCompat ? 450 : 325,
     explicit: 425,
-    reset: includeCompat ? 450 : 425,
+    reset: includeCompat ? 450 : 325,
   }, "the dial resolves its scope before opening and after removal of an explicit spring");
   assert.match(renderElement("m-snackbar", { "compact-close": false, message: "Saved" }), /compact-close="false"/);
   assert.match(renderElement("m-tooltip", { caret: false, text: "Tip" }), /caret="false"/);
