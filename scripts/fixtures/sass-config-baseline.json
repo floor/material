@@ -333,7 +333,7 @@
     "components/timepicker/api.js": "6addcba370f20aae1024ff205fc970ed65b284f8a7c69b6ffa4eeeea18c72149",
     "components/timepicker/config.js": "e337018470c0ba34780b36c9dd912f31e4061120b3df446165da15f8f19a75ff",
     "components/timepicker/constants.js": "f12ed6d9e12aa276f780c6774ff816720775f5769c3e70d34e8e15d00cdec8d3",
-    "components/timepicker/dial.js": "e6bebd66819b40ce92209306001e4a816a4ec950438a935e72699411f00bc8e4",
+    "components/timepicker/dial.js": "2ce271ebff04cfeb8a989784675af54727f3c56e627748121525d61134da8471",
     "components/timepicker/index.js": "35854a8b4eca31933afea3898aef8db0bceb79bf09c026b344a69c023a15b40e",
     "components/timepicker/render.js": "b96ea68a2dd1de90793e6d5b7ec452e797dcd323bd48d94532e291d198dfe8d9",
     "components/timepicker/scroll.js": "71c513bcd96220be6687cc17dfd39d661b52f9b8100f4ebbff5d8c29d7b31004",
