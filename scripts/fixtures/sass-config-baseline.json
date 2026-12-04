@@ -318,7 +318,7 @@
     "components/text-field/api.js": "ffd51987c97a4b5d7db013bbf36e616c478258c798b542cd488ab254a9e15a9f",
     "components/text-field/config.js": "b104cc9cc51d4dc0c7efad77a789321e19e3c8cb2dcf54777afbe8d444b580eb",
     "components/text-field/constants.js": "f055d43c261f6d3bbb150ea3b96726c1e8447e138826d33450cf86a30f4880b9",
-    "components/text-field/features/counter.js": "0d6e83bdbc3f711d89e50018d67d2350f1796b616ea2994268ec2d5ac84dca5d",
+    "components/text-field/features/counter.js": "198d1ecdbdc9493af0a81f9a15451e231d5eb8df7713bf6e3f8ab415beb27655",
     "components/text-field/features/density.js": "a1d5afb3a2ef20f9a8369f64631b14206b3d2109df9baa28aa6b16df2e75aed8",
     "components/text-field/features/error.js": "be834d2cc540a278e02ae47e620ec767c52e8b3d47d679bd05315ef682c53534",
     "components/text-field/features/field.js": "7d290412bb5dc1cf74a6fed26a77d8a2de119f45decf2193fb3f9ba6dceeb571",
