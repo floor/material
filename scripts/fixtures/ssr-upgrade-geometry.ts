@@ -54,6 +54,12 @@ const rendered: Rendered[] = cases.map((fixture) => {
   }
 });
 
+// Opt-in elements bring their own stylesheet to the first paint in either mode.
+const optInSheets = new Map([
+  ["scaffold", "/scaffold.css"],
+  ["segmented-button", "/segments.css"],
+]);
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -70,6 +76,7 @@ const server = Bun.serve({
     const styles: Record<string, string> = {
       "/base.css": preupgrade ? "dist/styles/base.css" : "dist/styles.css",
       "/preupgrade.css": "dist/elements/preupgrade.css",
+      "/scaffold.css": "dist/styles/scaffold.css",
       "/segments.css": "dist/styles/segmented-button.css",
     };
     if (styles[url.pathname]) {
@@ -77,9 +84,8 @@ const server = Bun.serve({
     }
     const item = rendered[Number(url.searchParams.get("case"))];
     if (!item) return new Response("No fixture", { status: 404 });
-    // The opt-in sheet supplies the segmented-button rules in both modes.
-    const extra = item.fixture.element === "segmented-button"
-      ? '<link rel="stylesheet" href="/segments.css">' : "";
+    const sheet = optInSheets.get(item.fixture.element);
+    const extra = sheet ? `<link rel="stylesheet" href="${sheet}">` : "";
     const width = item.fixture.element === "scaffold" ? 1024 : 760;
     const markup = url.searchParams.has("client-only") ? item.fixture.html : item.markup;
     const anchor = item.fixture.anchor ? '<button id="fixture-anchor">Edit actions</button>' : "";
