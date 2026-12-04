@@ -930,17 +930,17 @@
           }
         },
         "material": {
-          "value": "CornerSmall",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "8px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "",
+        "note": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall.",
         "issue": null
       },
       {
@@ -5109,7 +5109,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7cd00af8ce83b86091502bbd743ab359e0c39493d567128d45b507ccc34e02a3",
-    "measurementHash": "b3bcd8a069be8573379e74c1698e3d0beee971c3e7a0ccea26ea7f60d40ff6ca"
+    "inputHash": "e907be06116a2db259f1504c75fdf1c23a33357d17c11e46b57889448b03340f",
+    "measurementHash": "7e51f9d3cb0165a87b987972d319e6c92f17e7691a65b583ed6dfe99f8991ece"
   }
 }

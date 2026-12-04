@@ -23,7 +23,6 @@ import assert from "node:assert/strict";
 import { type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { checkSideSheetRtl } from "./check-side-sheet-rtl";
-import { checkCarouselRtl } from "./check-carousel-rtl";
 import { checkRtlDirection } from "./check-rtl-direction";
 
 const WIDTH = 600;
@@ -484,7 +483,6 @@ try {
     await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   }
   await checkSideSheetRtl(ltrPage);
-  await checkCarouselRtl(browser.browser()!, server.url.href);
   // The direction switch's own pass — every converted component under both
   // forms the build ships (dist/styles.css arms and the logical main.scss),
   // across the full marker matrix. It replaced the per-component
@@ -504,8 +502,8 @@ try {
   assert.deepEqual(rtl.drawerStart!.padding, { left: 24, right: 16 });
   assert.deepEqual(ltr.drawerStart!.icon, { x: 28, width: 24 });
   assert.equal(rtl.drawerStart!.icon.x, 548);
-  assert.deepEqual(ltr.bottom!.padding, { left: 4, right: 16 });
-  assert.deepEqual(rtl.bottom!.padding, { left: 16, right: 4 });
+  assert.deepEqual(ltr.bottom!.padding, { left: 4, right: 4 });
+  assert.deepEqual(rtl.bottom!.padding, { left: 4, right: 4 });
   assert.equal(ltr.bottom!.actions.x, 4);
   assert.equal(rtl.bottom!.actions.x, WIDTH - 4 - rtl.bottom!.actions.width);
   assert.deepEqual(ltr.dialog!.closeMargin, { left: 0, right: -8 });
@@ -647,7 +645,7 @@ try {
 
   console.log(
     `Passed RTL: ${Object.keys(ltr).length} fixtures measured in LTR and RTL, every box mirrored ` +
-      `(drawer start sheet 0→240, drawer item padding 16/24→24/16, icon x 28→548, bottom padding 4/16→16/4, ` +
+      `(drawer start sheet 0→240, drawer item padding 16/24→24/16, icon x 28→548, bottom padding 4/4 in both directions, ` +
       `dialog close x ${ltr.dialog!.close.x}→${rtl.dialog!.close.x}), a runtime dir change followed, ` +
       `the content under dir=auto followed, a page with forms named _f and _d built and followed, ` +
       `a subtree's nearer dir won both ways (factory drawer closed at x ${ltrCase.sheet} in an ltr subtree of an RTL page, ` +

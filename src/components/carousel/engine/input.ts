@@ -5,7 +5,23 @@
 // own, where a release lands and what a click of the wheel is worth.
 
 import { effectiveZoom } from "../../../core/dom/zoom";
+import { startDragSession, type DragSession } from "../../../core/scroll/input";
 import type { Core } from "./core";
+
+/**
+ * Whether a control that takes no text still uses the arrows, Home and End
+ * itself: a select, a range or a radio button changes its value with them,
+ * and a media player with controls seeks.
+ */
+export const keepsArrows = (element: Element | null): boolean => {
+  const name = element?.localName;
+  if (name === "select") return true;
+  if (name === "input") {
+    const type = (element as HTMLInputElement).type;
+    return type === "range" || type === "radio";
+  }
+  return (name === "video" || name === "audio") && (element as Element).hasAttribute("controls");
+};
 
 /** This long (ms) without a wheel event ends its gesture. */
 export const WHEEL_QUIET = 120;
@@ -22,6 +38,8 @@ export interface InputOptions {
   takes: (target: Element | null) => boolean;
   /** A press: a primary one, which the viewport takes if it can, or any other */
   onPress: (event: PointerEvent, primary: boolean) => void;
+  /** A press it has taken has stopped a movement */
+  onCatch: (event: PointerEvent) => void;
   /** A press has become a drag, or the drag is over */
   onDrag: (dragging: boolean) => void;
   /** The hand has let go at a speed; none for a press that ends without a release */
@@ -42,9 +60,9 @@ export const createInput = (options: InputOptions) => {
   const { viewport, core, axis, sign } = options;
   let origin = 0;
   let zoom = 1;
-  /** The pointer of the press, and what takes its listeners off */
+  /** The pointer of the press, and its active window-level drag session */
   let held: number | null = null;
-  let unlisten: Array<() => void> = [];
+  let session: DragSession | undefined;
   let dragging = false;
   /** The press is not a click */
   let swallow = false;
@@ -61,14 +79,9 @@ export const createInput = (options: InputOptions) => {
   /** The press is over, whatever ended it: nothing of it stays. */
   const end = (): void => {
     if (held === null) return;
-    const pointer = held;
     held = null;
-    unlisten.forEach((off) => off());
-    unlisten = [];
-    // Nor in the core, when nothing that follows moves it.
-    if (core.pressed) core.lift(0);
-    if (dragging) options.onDrag((dragging = false));
-    if (viewport.hasPointerCapture?.(pointer)) viewport.releasePointerCapture(pointer);
+    session?.end();
+    session = undefined;
   };
   /** Lets go without a release. */
   const drop = (): void => {
@@ -95,6 +108,7 @@ export const createInput = (options: InputOptions) => {
     if (!primary || !options.takes((e.composedPath?.()[0] ?? e.target) as Element | null)) return;
     // A press that stops a movement is not a choice of what is under it.
     swallow = moving;
+    if (moving) options.onCatch(e);
     origin = axis === "x" ? e.clientX : e.clientY;
     zoom = effectiveZoom(viewport) || 1;
     held = e.pointerId;
@@ -102,17 +116,19 @@ export const createInput = (options: InputOptions) => {
     // flicks are the strip's at any angle.
     core.press(held, along(e), across(e), e.timeStamp, e.pointerType !== "mouse");
     // On the window, for a press is released anywhere, and only while there is one.
-    const doc = viewport.ownerDocument;
-    const on = (target: EventTarget, type: string, handler: (e: never) => void): void => {
-      target.addEventListener(type, handler as EventListener, true);
-      unlisten.push(() => target.removeEventListener(type, handler as EventListener, true));
-    };
-    on(window, "pointermove", handleMove);
-    on(window, "pointerup", handleUp);
-    on(window, "pointercancel", handleCancel);
-    on(viewport, "lostpointercapture", handleLost);
-    on(window, "blur", (event: Event) => { if (event.target === window) leave(event); });
-    on(doc, "visibilitychange", (event: Event) => { if (doc.visibilityState === "hidden") leave(event); });
+    session = startDragSession({
+      target: viewport,
+      pointerId: held,
+      onMove: follow,
+      shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
+      onLift: (event) => lift(event.timeStamp),
+      onCancel: () => drop(),
+      onEnd: () => {
+        // Nor in the core, when nothing that follows moves it.
+        if (core.pressed) core.lift(0);
+        if (dragging) options.onDrag((dragging = false));
+      },
+    });
   };
   /** The strip goes where the hand is, once the press is a drag. */
   const follow = (e: PointerEvent): void => {
@@ -136,36 +152,6 @@ export const createInput = (options: InputOptions) => {
     const speed = core.lift(time) ?? 0;
     end();
     options.onRelease(speed);
-  };
-  /**
-   * The press has ended and its pointerup is late or unseen. A hand that moves
-   * has let go there: Chrome on macOS ends a mouse's throw with a lost capture
-   * and a move with the button up, before its pointerup, late on a busy page.
-   * One that had stopped, or whose end comes too late to tell, rests where it
-   * was. The click that follows a drag is not a choice either way.
-   */
-  const leave = (e: Event): void => {
-    // A blur has no position, nor has WebKit's lost capture, which is at 0, 0.
-    const { clientX, clientY } = e as PointerEvent;
-    if ((clientX || clientY) && core.moves(e.timeStamp, along(e as PointerEvent))) follow(e as PointerEvent);
-    lift(e.timeStamp);
-  };
-  const handleMove = (e: PointerEvent): void => {
-    if (e.pointerId !== held) return;
-    // The button is up: late as above, or its release went unseen, outside the
-    // window, in a menu, or in a chord, whose release comes with its last button.
-    (e.buttons & 1 ? follow : leave)(e);
-  };
-  const handleUp = (e: PointerEvent): void => {
-    if (e.pointerId === held) lift(e.timeStamp);
-  };
-  const handleCancel = (e: PointerEvent): void => {
-    if (e.pointerId === held) drop();
-  };
-  const handleLost = (e: PointerEvent): void => {
-    // A touch is captured by what it presses until the drag takes it: losing
-    // that capture is not losing the viewport's.
-    if (e.pointerId === held && e.target === viewport) leave(e);
   };
   const handleClick = (e: MouseEvent): void => {
     if (!swallow) return;

@@ -164,7 +164,7 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
         const css = getComputedStyle(root);
         return { id, box: rect(root, parent), role: root.getAttribute("role"), name: root.getAttribute("aria-label"),
           roles: scope.querySelectorAll('[role="toolbar"]').length, inert: root.hasAttribute("inert"),
-          style: Object.fromEntries(["height", "min-height", "padding-top", "padding-right", "padding-bottom", "padding-left", "background-color", "box-shadow", "border-radius", "transition-duration", "transform"].map(p => [p, css.getPropertyValue(p)])),
+          style: Object.fromEntries(["height", "min-height", "padding-top", "padding-bottom", "padding-inline-start", "padding-inline-end", "background-color", "box-shadow", "border-radius", "transition-duration", "transform"].map(p => [p, css.getPropertyValue(p)])),
           actions: [...root.querySelectorAll("button")].map(el => ({ text: el.textContent, box: rect(el, parent), tab: el.getAttribute("tabindex") })),
         };
       });
@@ -185,8 +185,25 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
       pages.push(page);
       check(errors.length===0,`${label}: browser errors ${errors.join(';')}`);
     }
-    const compare=async(state:string)=>{try{assert.deepEqual(await sample(pages[1]),await sample(pages[0]));states.push(`${name}: ${state}`);}catch(error){failures.push(`${name}: ${state}: ${String(error)}`);}};
-    await compare('empty FAB and visible native Tab order');
+    const compare = async (state: string, toolbarEndInset?: string) => {
+      try {
+        const expected = await sample(pages[0]);
+        const legacy = expected.find(row => row.id === "legacy")!;
+        // Only the candidate's plain legacy control uses the new end inset.
+        legacy.style["padding-inline-start"] = "4px";
+        legacy.style["padding-inline-end"] = "4px";
+        // The empty-FAB toolbar retains its 16 px end inset across base revisions.
+        if (toolbarEndInset !== undefined) {
+          const subject = expected.find(row => row.id === "subject")!;
+          subject.style["padding-inline-end"] = toolbarEndInset;
+        }
+        assert.deepEqual(await sample(pages[1]), expected);
+        states.push(`${name}: ${state}`);
+      } catch (error) {
+        failures.push(`${name}: ${state}: ${String(error)}`);
+      }
+    };
+    await compare('empty FAB and visible native Tab order', '16px');
     for(const page of pages)await page.keyboard.press('Tab');
     check(await pages[0].evaluate(()=>document.activeElement?.textContent)===await pages[1].evaluate(()=>document.activeElement?.textContent),`${name}: Tab order`);
     const mutate=async(source:string)=>{for(const page of pages)await page.evaluate(source);};

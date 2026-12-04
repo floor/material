@@ -42,13 +42,19 @@ const createTimePicker = (
     // backdrop, no focus handling, and a document-wide Escape. `modalElement`
     // stays in the API and is the same element.
     baseConfig.titleId = `${baseConfig.prefix}-time-picker-${++pickers}__title`;
-    const dialogElement = document.createElement("dialog");
+    // Inline, the same content is a group in the page.
+    const surface = baseConfig.inline ? "inline" : "dialog";
+    const dialogElement = document.createElement(baseConfig.inline ? "div" : "dialog");
     dialogElement.className = [
-      `${baseConfig.prefix}-time-picker__dialog`,
+      `${baseConfig.prefix}-time-picker__${surface}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.type}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.orientation}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.format}`,
     ].join(" ");
+    if (baseConfig.inline) {
+      dialogElement.setAttribute("role", "group");
+      baseComponent.element.classList.add(`${baseConfig.prefix}-time-picker--inline`);
+    }
     dialogElement.toggleAttribute("data-default-dial-spring", baseConfig.dialSpring === "default-spatial");
     const modalElement = dialogElement;
 
@@ -56,7 +62,7 @@ const createTimePicker = (
     // other modals are: it was portaled to document.body, out of the
     // component's tree and any shadow root the component is in.
     const container =
-      typeof baseConfig.container === "string"
+      baseConfig.inline ? baseComponent.element : typeof baseConfig.container === "string"
         ? document.querySelector(baseConfig.container) || baseComponent.element
         : baseConfig.container || baseComponent.element;
 
@@ -101,7 +107,7 @@ const createTimePicker = (
     // Open when the factory returns, as every overlay's `open` option: the
     // state and `open` now, the surface a task later, where the caller has
     // put the picker by then
-    if (baseConfig.open) (timePicker.open as (later?: boolean) => unknown)(true);
+    if (baseConfig.open && !baseConfig.inline) (timePicker.open as (later?: boolean) => unknown)(true);
 
     return timePicker;
   } catch (error) {

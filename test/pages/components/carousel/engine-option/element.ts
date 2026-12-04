@@ -1,7 +1,8 @@
 // test/pages/components/carousel/engine-option/element.ts
 //
-// <m-carousel engine="windowed">, from the built package: the registration,
-// the upgrade of a server's markup, the live element. Build first.
+// <m-carousel>, from the built package: the upgrade of a server's markup, the
+// live element, and next.8's engine attribute and registry, which change
+// nothing. Build first.
 //   ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/element.ts
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -93,18 +94,16 @@ const run = async (name: string, page: Page) => {
     const parts = await page.evaluate(() => [...document.getElementById("c")!.shadowRoot!.querySelectorAll(".mtrl-carousel__item")].map((el) => [el.getAttribute("part"), el.querySelector(".mtrl-carousel__title")?.getAttribute("part")]));
     assert.ok(parts.length <= 18 && parts.every(([item, title]) => item === "item" && title === "title"), JSON.stringify(parts.slice(0, 3)));
   });
-  await check("a name that is not registered scrolls natively, with one warning for all", async () => {
+  await check("any engine name, native or not registered, or none, gives the same carousel, and nothing is warned", async () => {
     await open(`${carousel({ engine: "no-such" })}${carousel({ engine: "no-such", id: "d" })}${carousel({ engine: "native", id: "e" })}${carousel({ id: "f" })}`);
     await start(true);
-    for (const id of ["c", "d", "e", "f"]) assert.equal((await mounted(id)).length, 40, id);
-    assert.equal(warnings.filter((text) => text.includes("no-such")).length, 1, warnings.join("|"));
-    assert.equal(warnings.length, 1);
+    for (const id of ["c", "d", "e", "f"]) assert.ok((await mounted(id)).length <= 18, id);
+    assert.deepEqual(warnings, []);
   });
-  await check("an engine registered after the element is for the next one", async () => {
+  await check("registering an engine changes nothing, before the element or after it", async () => {
     await open(carousel({ engine: "windowed" }));
     await start(false);
-    assert.equal((await mounted()).length, 40);
-    assert.equal(warnings.length, 1);
+    assert.ok((await mounted()).length <= 18);
     await page.evaluate(() => {
       (window as never as Win).windowed();
       const next = document.getElementById("c")!.cloneNode(true) as HTMLElement;
@@ -112,10 +111,11 @@ const run = async (name: string, page: Page) => {
       document.body.append(next);
     });
     await page.waitForTimeout(200);
-    assert.equal((await mounted()).length, 40);
+    assert.ok((await mounted()).length <= 18);
     assert.ok((await mounted("d")).length <= 18);
+    assert.deepEqual(warnings, []);
   });
-  await check("the engine is read once: a change of it leaves the carousel as it is, and the carousel does not write it", async () => {
+  await check("a change of the engine attribute leaves the carousel as it is, says nothing, and the carousel does not write it", async () => {
     await open(carousel({ engine: "windowed" }));
     await start(true);
     const kept = await page.evaluate(() => {
@@ -130,8 +130,7 @@ const run = async (name: string, page: Page) => {
     assert.deepEqual(kept, [true, true, false, 1]);
     assert.ok((await mounted()).length <= 18);
     await page.waitForTimeout(50);
-    assert.equal(warnings.length, 1, `two changes, one warning: ${warnings.join("|")}`);
-    assert.ok(warnings[0]!.includes("engine"));
+    assert.deepEqual(warnings, []);
   });
   await check("loop: the attribute is the factory's option, off by default, and a change of it builds the carousel again", async () => {
     await open(`${carousel({ engine: "windowed", loop: "" })}${carousel({ engine: "windowed", id: "d" })}${carousel({ loop: "", id: "e" })}`);
@@ -141,8 +140,8 @@ const run = async (name: string, page: Page) => {
       host.prev();
       return host.index;
     }));
-    // Round the strip; at its end; and native scrolling has ends.
-    assert.deepEqual(before, [39, 0, 0]);
+    // Round the strip; at its end; and round again, with or without an engine name.
+    assert.deepEqual(before, [39, 0, 39]);
     const after = await page.evaluate(async () => {
       const host = document.getElementById("c") as Host & { prev: () => void; loop: boolean };
       const { component } = host;

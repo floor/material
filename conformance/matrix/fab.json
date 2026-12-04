@@ -277,11 +277,11 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabLargeTokens.kt#L33"
         },
         "material": {
-          "value": "32px",
+          "value": "36px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
@@ -321,7 +321,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2239ae9de2f54ed93fe0607b747b8c474ae1db77b23bcb7e53e221c796033383",
-    "measurementHash": "5ae88bdfaac85825e95db09c11d3d458bca57a8d048267b59067336e51e09054"
+    "inputHash": "1c888938912074ae37c55700e1dabceda2bdf25664fb66118cd81866c417ee60",
+    "measurementHash": "29f39fe86491c286b6fca72099da72cc4ab5be5c7dd07d18d560416bc8a1780b"
   }
 }

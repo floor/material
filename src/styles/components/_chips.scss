@@ -189,6 +189,15 @@ $container: "#{base.$prefix}-chips";
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
 
     &--selected {
+        // Selected filter and input chips use a full pill and a zero-width outline.
+        &:is(.#{$component}--filter, .#{$component}--input) {
+            $selected-radius: var(--#{base.$prefix}-compat-chip-selected-radius, #{v.shape("full")});
+            border-radius: $selected-radius;
+            outline-width: var(--#{base.$prefix}-compat-chip-selected-outline-width, 0px);
+            &:focus-visible:not(.#{$component}--pointer-focus)::before {
+                border-radius: calc(#{$selected-radius} + 5px);
+            }
+        }
         background: t.color("secondary-container");
         outline-color: transparent;
         --#{base.$prefix}-chip-label-color: #{t.color("on-secondary-container")};

@@ -12,7 +12,7 @@ const dist = resolve(import.meta.dir, "../dist");
 const includeCompat = !process.argv.includes("--core");
 const compatCss = "/dist/compat/3.16.css";
 if (!includeCompat) {
-  for (const path of ["styles.css", "styles/base.css", "elements/css/top-app-bar.css", "elements/css/tabs.css"]) {
+  for (const path of ["styles.css", "styles/base.css", "elements/css/top-app-bar.css", "elements/css/tabs.css", "elements/css/chips.css"]) {
     assert(!(await Bun.file(resolve(dist, path)).text()).includes("data-material-compat"), `${path} excludes the migration rules`);
   }
 }
@@ -41,18 +41,22 @@ const server = Bun.serve({
             await Promise.all([
               ${includeCompat ? 'import("/dist/compat/3.16-elements.js"),' : ""}
               import("/dist/elements/css/top-app-bar.js"),
+              import("/dist/elements/css/icon-button.js"),
               import("/dist/elements/css/split-button.js"),
               import("/dist/elements/css/snackbar.js"),
               import("/dist/elements/css/card.js"),
+              import("/dist/elements/css/chips.js"),
               import("/dist/elements/css/drawer.js"),
               import("/dist/elements/css/list.js"),
               import("/dist/elements/css/timepicker.js"),
             ]);
-            const { defineAppBar, defineSplitButton, defineSnackbar, defineCard, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
+            const { defineAppBar, defineIconButton, defineSplitButton, defineSnackbar, defineCard, defineChips, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
             defineAppBar();
+            defineIconButton();
             defineSplitButton();
             defineSnackbar();
             defineCard();
+            defineChips();
             defineNavigationDrawer();
             defineList();
             defineTimepicker();
@@ -94,6 +98,98 @@ try {
     return root === host.shadowRoot;
   });
   const afterUpgrade = await srTitleInset();
+
+  const chipCases = await page.evaluate(() => {
+    const { createChips } = (window as unknown as CompatWindow).compatMaterial;
+    const cases = [];
+    for (const zone of ["current", "previous"] as const) {
+      for (const api of ["factory", "element"] as const) {
+        for (const variant of ["filter", "input"] as const) {
+          const id = `compat-${zone}-${api}-${variant}`;
+          const fixture = document.createElement("section");
+          fixture.id = id;
+          const before = document.createElement("button");
+          before.textContent = "Before chip";
+          fixture.append(before);
+          if (api === "factory") {
+            const set = createChips({ chips: [{ type: variant, label: variant, selected: true }] });
+            fixture.append(set.element);
+          } else {
+            const set = document.createElement("m-chips");
+            const chip = document.createElement("m-chip");
+            chip.setAttribute("variant", variant);
+            chip.setAttribute("value", variant);
+            chip.setAttribute("selected", "");
+            chip.textContent = variant;
+            set.append(chip);
+            fixture.append(set);
+          }
+          document.getElementById(zone)!.append(fixture);
+          cases.push({ id, zone, variant });
+        }
+      }
+    }
+    return cases;
+  });
+  const chipReadings = [];
+  for (const { id, zone, variant } of chipCases) {
+    const fixture = page.locator(`#${id}`);
+    const chip = fixture.locator(`.mtrl-chip--${variant}`);
+    const action = chip.locator(".mtrl-chip__action");
+    const readChip = () => chip.evaluate(element => {
+      const corners = (style: CSSStyleDeclaration) =>
+        [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map(Number.parseFloat);
+      const { width, height } = element.getBoundingClientRect();
+      // A filter chip focuses its cell, while a two-action input chip focuses
+      // the primary button and leaves the cell-level pseudo-element inactive.
+      const owner = element.hasAttribute("tabindex") ? element : element.querySelector(".mtrl-chip__action")!;
+      return {
+        selected: element.classList.contains("mtrl-chip--selected"),
+        focusVisible: owner.matches(":focus-visible"),
+        corners: corners(getComputedStyle(element)),
+        ring: owner === element ? corners(getComputedStyle(element, "::before")) : null,
+        outline: getComputedStyle(element).outlineWidth,
+        cap: Math.min(width, height) / 2,
+      };
+    });
+    await fixture.getByRole("button", { name: "Before chip" }).focus();
+    await page.keyboard.press("Tab");
+    const selected = await readChip();
+    await action.click();
+    const resting = await readChip();
+    await action.click();
+    const reselected = await readChip();
+    console.log(`${engine} ${id}: corners ${selected.corners.join("/")}px, focus ring ${selected.ring ? `${selected.ring.join("/")}px` : "on action"}, outlines ${[selected.outline, resting.outline, reselected.outline].join("/")}`);
+    chipReadings.push({ id, zone, variant, selected, resting, reselected });
+    await fixture.evaluate(element => element.remove());
+  }
+  const outlineFailures: string[] = [];
+  for (const { id, zone, variant, selected, resting, reselected } of chipReadings) {
+    assert.equal(selected.focusVisible, true, `${id}: keyboard focus is on the chip or its action`);
+    assert.equal(selected.ring !== null, variant === "filter", `${id}: focus ring path`);
+    assert.deepEqual([selected.selected, resting.selected, reselected.selected], [true, false, true], id);
+    assert.deepEqual(resting.corners, [8, 8, 8, 8], `${id}: deselected corners`);
+    const selectedOutline = includeCompat && zone === "previous" ? "1px" : "0px";
+    const actual = [selected.outline, resting.outline, reselected.outline].join("/");
+    const expected = `${selectedOutline}/1px/${selectedOutline}`;
+    if (actual !== expected) outlineFailures.push(`${id}: ${actual} instead of ${expected}`);
+  }
+  for (const { id, zone, selected, reselected } of chipReadings) {
+    if (includeCompat && zone === "previous") continue;
+    assert(selected.corners.every(radius => radius >= selected.cap) &&
+      reselected.corners.every(radius => radius >= reselected.cap), `${id}: selected corners stay full`);
+    if (selected.ring) assert(selected.ring.every(radius => radius >= selected.cap + 5), `${id}: the focus corners stay full`);
+  }
+  console.log(`${engine}: default selected chip pill and focus ring passed`);
+  if (includeCompat) {
+    for (const { id, zone, selected, reselected } of chipReadings) {
+      if (zone !== "previous") continue;
+      assert.deepEqual([selected.corners, selected.ring, reselected.corners],
+        [[8, 8, 8, 8], selected.ring ? [13, 13, 13, 13] : null, [8, 8, 8, 8]], `${id}: 3.16 selected corners and focus ring`);
+    }
+    console.log(`${engine}: 3.16 selected chip corners and focus ring passed`);
+  }
+  assert.deepEqual(outlineFailures, [], "selected chip outline widths follow the 3.16 opt-in");
 
   const settings = [
     { root: "current", explicit: false, oldOptions: false },
@@ -500,6 +596,77 @@ try {
     document.documentElement.removeAttribute("data-material-compat");
     return { atOpen, initiallyOpen, explicit, reset };
   });
+  const gapFailures: string[] = [];
+  for (const width of [880, 480]) {
+    const atViewport = await context.newPage();
+    await atViewport.setViewportSize({ width, height: 700 });
+    await atViewport.goto(`http://127.0.0.1:${server.port}/`);
+    const gaps = await atViewport.evaluate(async () => {
+      const { compatMaterial: { createAppBar, createIconButton }, defineCompatElements } = window as unknown as CompatWindow;
+      await defineCompatElements();
+      const icon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
+      const labels = ["Search", "More"] as const;
+      const readings = [];
+      for (const kind of ["factory", "element"] as const) {
+        for (const dir of ["ltr", "rtl"]) {
+          for (const [zone, insetLayout] of [
+            ["current", undefined], ["previous", undefined], ["previous", "standard"], ["previous", "wide"],
+          ] as const) {
+            const frame = document.createElement("div");
+            frame.className = "app-bar-frame";
+            frame.dir = dir;
+            let targets: () => Element[];
+            let remove: () => void;
+            if (kind === "factory") {
+              const bar = createAppBar({ type: "small", title: "Trips", scrollable: false, insetLayout });
+              const buttons = labels.map(ariaLabel => createIconButton({ ariaLabel, icon }));
+              for (const button of buttons) bar.addTrailingElement(button.element);
+              frame.append(bar.element);
+              targets = () => buttons.map(button => button.element);
+              remove = () => {
+                for (const button of buttons) button.destroy();
+                bar.destroy();
+              };
+            } else {
+              const bar = document.createElement("m-app-bar");
+              bar.setAttribute("headline", "Trips");
+              bar.setAttribute("no-scroll", "");
+              if (insetLayout) bar.setAttribute("inset-layout", insetLayout);
+              const buttons = labels.map(label => {
+                const button = document.createElement("m-icon-button");
+                button.slot = "trailing";
+                button.setAttribute("icon", icon);
+                button.setAttribute("aria-label", label);
+                return button;
+              });
+              bar.append(...buttons);
+              frame.append(bar);
+              targets = () => buttons.map(button => button.shadowRoot!.querySelector("button")!);
+              remove = () => bar.remove();
+            }
+            document.getElementById(zone)!.append(frame);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const [search, more] = targets().map(button => button.getBoundingClientRect());
+            const gap = dir === "rtl" ? search!.left - more!.right : more!.left - search!.right;
+            readings.push({ kind, dir, zone, insetLayout, gap });
+            remove();
+            frame.remove();
+          }
+        }
+      }
+      return readings;
+    });
+    assert.equal(gaps.length, 16, "trailing actions cover both APIs, directions and inset options");
+    const previousGap = width === 880 ? 8 : 4;
+    for (const { kind, dir, zone, insetLayout, gap } of gaps) {
+      const expected = insetLayout === "wide" || (includeCompat && zone === "previous" && !insetLayout) ? previousGap : 0;
+      const label = `${engine} ${width}px ${kind} ${dir} ${zone} ${insetLayout ?? "auto"}`;
+      console.log(`${label}: trailing gap ${gap}px (expected ${expected}px)`);
+      if (Math.abs(gap - expected) > 0.02) gapFailures.push(`${label}: ${gap}px instead of ${expected}px`);
+    }
+    await atViewport.close();
+  }
+  assert.deepEqual(gapFailures, [], "trailing action spacing follows the 3.16 opt-in and explicit insets");
   // Bare app bar buttons at both widths, factory and element, in both
   // directions, against geometry read from the published 3.16.13 package.
   // A fresh page per width: an adopted shadow sheet's media state can stick
@@ -550,12 +717,14 @@ try {
               const edge = button.getBoundingClientRect();
               const glyph = button.querySelector("svg")!.getBoundingClientRect();
               const headline = scope.querySelector(".mtrl-top-app-bar__headline")!.getBoundingClientRect();
+              const trailing = scope.querySelector(".mtrl-top-app-bar__trailing")!;
               const style = getComputedStyle(button);
               readings.push({
                 mode, dir, type, viewport: at,
                 display: style.display,
                 margin: style.marginInlineStart,
                 padding: style.paddingInlineStart,
+                trailingGap: getComputedStyle(trailing).columnGap,
                 width: edge.width,
                 height: edge.height,
                 glyph: dir === "ltr" ? glyph.left - box.left : box.right - glyph.right,
@@ -655,6 +824,7 @@ try {
           publishedReadings.set(`${mode} ${width} ${dir} ${type}`, {
             display: row.display, margin: row.margin, padding: row.padding,
             boxWidth: row.width, boxHeight: row.height, glyph: row.glyph[index], title: row.title[index],
+            trailingGap: width === 880 ? "8px" : "4px",
           });
         });
       }
@@ -666,7 +836,7 @@ try {
       const key = `${reading.mode} ${reading.viewport} ${reading.dir} ${reading.type}`;
       const expected = publishedReadings.get(key)!;
       const problems: string[] = [];
-      for (const field of ["display", "margin", "padding"] as const) {
+      for (const field of ["display", "margin", "padding", "trailingGap"] as const) {
         if (reading[field] !== expected[field]) problems.push(`${field} ${JSON.stringify(reading[field])} not ${JSON.stringify(expected[field])}`);
       }
       // The height measures 29.5 on CI's WebKit, so it compares within 1 px.

@@ -163,7 +163,11 @@ for (const [engine, launcher] of Object.entries(engines)) {
             const wrongBox = reading.bar.some((value, i) => Math.abs(value - reading.surface[i]!) > 0.15);
             const wrongInline = outer === "1" && inner === "1" && surfaceZoom === "1"
               && reading.inline.some((value, i) => value !== `${reading.bar[i]}px`);
-            const wrongHeight = Math.abs(parseFloat(reading.content[0]!) - (900 * 0.6667 - 56)) > 0.15;
+            // The contained variant's bound counts its 2px gap as well as the
+            // 56px header, so the whole surface stays at two-thirds of the
+            // viewport; the divided variant keeps its own bound.
+            const expectedHeight = variant === "contained" ? 900 * 2 / 3 - 58 : 900 * 0.6667 - 56;
+            const wrongHeight = Math.abs(parseFloat(reading.content[0]!) - expectedHeight) > 0.15;
             const wrongGap = variant === "contained" && Math.abs(parseFloat(reading.content[1]!) - 2) > 0.15;
             if (wrongBox || wrongInline || wrongHeight || wrongGap || !reading.topLayer
                 || (fallback && reading.zoom[2] !== null) || (phase === "scroll" && !reading.scroll)) {
