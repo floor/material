@@ -185,6 +185,7 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       await page.addInitScript(freeze);
       let worst: (typeof artifacts)[number] | null = null;
+      let worstWave: (typeof artifacts)[number] | null = null;
       for (const fixture of cases) {
         html = `<div style="margin:16px;${fixture.wide ? "width:400px;" : ""}"${fixture.rtl ? ' dir="rtl"' : ""}>` +
           renderElement(fixture.tag, fixture.attributes, "", { styles: "inline" }) + "</div>";
@@ -220,11 +221,12 @@ try {
             (diff.waveMax === null ? "" : ` wave max ${diff.waveMax.toFixed(2)}px [${diff.waveDeltas.join(" ")}]`) +
             (errors.length ? ` page errors: ${errors.join("; ")}` : "")
         );
-        if (!worst || diff.over48 > worst.over48) {
-          worst = { engine: name, name: fixture.name, before: before.shot, after: after.shot, diff: diff.diffPng, over48: diff.over48 };
-        }
+        const artifact = { engine: name, name: fixture.name, before: before.shot, after: after.shot, diff: diff.diffPng, over48: diff.over48 };
+        if (!worst || diff.over48 > worst.over48) worst = artifact;
+        if (fixture.waveRange && (!worstWave || diff.over48 > worstWave.over48)) worstWave = artifact;
       }
       if (worst) artifacts.push(worst);
+      if (worstWave) artifacts.push(worstWave);
       await page.close();
     } finally {
       await browser.close();
