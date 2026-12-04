@@ -80,6 +80,7 @@ jobs:
       forced: ${{ steps.select.outputs.forced }}
       browser: ${{ steps.select.outputs.browser }}
       browser_matrix: ${{ steps.select.outputs.browser_matrix }}
+      promotion_base: ${{ steps.promotion.outputs.sha }}
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -208,6 +209,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/main-ci-proof.ts check
+      - name: Identify an unchanged promotion from next
+        id: promotion
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # next may be removed after the promotion. Ordinary PRs use their usual base.
+          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+            exit 0
+          fi
+          next="$(git rev-parse FETCH_HEAD)"
+          next_tree="$(git rev-parse "$next^{tree}")"
+          # The merge being tested must also carry exactly the next tree.
+          if [[ "$(git rev-parse 'HEAD^{tree}')" != "$next_tree" ]]; then
+            exit 0
+          fi
+          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
+            # The shallow merge checkout cannot prove ancestry of a distinct head.
+            git fetch --quiet --unshallow origin "$PR_HEAD_SHA"
+            if [[ "$(git rev-parse "$PR_HEAD_SHA^{tree}")" != "$next_tree" ]] ||
+                ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA"; then
+              exit 0
+            fi
+          fi
+          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
 
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
@@ -232,7 +262,7 @@ jobs:
       - name: Matrix cutover preserves published bytes and row IDs
         if: github.event_name == 'pull_request'
         env:
-          MATRIX_CUTOVER_BASE: ${{ github.event.pull_request.base.sha }}
+          MATRIX_CUTOVER_BASE: ${{ needs.changes.outputs.promotion_base || github.event.pull_request.base.sha }}
         run: bun run conformance --matrix --verify-cutover "$MATRIX_CUTOVER_BASE"
       - name: Types, ratchets, lint, test naming, test types, internal ids and public names (in parallel)
         # The step's shell stops at the first failing command (bash -e), in the
@@ -843,7 +873,7 @@ jobs:
   # exactly this pull request's delta. On a main push HEAD is the base, the
   # scope test is empty, and the step rests.
   identity:
-    needs: build
+    needs: [build, changes]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -879,13 +909,17 @@ jobs:
         with:
           node-version: "22.23.3"
       - name: Catalogue identity, when a catalogue input changed
+        env:
+          PROMOTION_BASE: ${{ needs.changes.outputs.promotion_base }}
         run: |
           base="$(git rev-parse HEAD)"
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          if [ -n "$PROMOTION_BASE" ]; then
+            base="$PROMOTION_BASE"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             base="$(git rev-parse HEAD^1)"
           fi
           changed="$(git diff --name-only "$base" HEAD -- scripts/token-catalogue scripts/generate-token-catalogue.ts scripts/check-token-catalogue.ts scripts/check-token-catalogue-browser.ts scripts/check-catalogue-identity.ts scripts/catalogue-scope.ts scripts/catalogue-input-graph.ts scripts/style-manifest.ts scripts/optional-style-profiles.ts scripts/button-style-profile.ts)"
-          if [ -z "$changed" ]; then
+          if [ -z "$changed" ] && [ -z "$PROMOTION_BASE" ]; then
             echo "no catalogue input changed against main $base; the identity gate does not apply"
             exit 0
           fi
@@ -896,7 +930,7 @@ jobs:
             echo "style-manifest.ts changed only dependency edges against main $base; the identity gate does not apply"
             exit 0
           fi
-          echo "catalogue inputs changed against main $base; proving existing-member identity and validated additions"
+          echo "comparing packages against $base; proving existing-member identity and validated additions"
           npm pack --silent
           git worktree add ../material-base "$base"
           cd ../material-base
