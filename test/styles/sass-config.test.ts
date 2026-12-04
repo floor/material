@@ -33,6 +33,8 @@ describe("public configure-once Sass", () => {
   // The standard list slot gaps in components/_list.scss also move it.
   // The segmented control minimum and the 80 dp top alignment in
   // components/_list.scss also move it.
+  // The dialog SSR merge refreshes the combined pin for the pre-upgrade
+  // scrim in components/_dialog.scss.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
