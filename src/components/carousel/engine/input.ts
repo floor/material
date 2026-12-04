@@ -56,6 +56,8 @@ export interface InputOptions {
   onCross: (event: WheelEvent) => void;
 }
 
+const handleDragStart = (e: DragEvent): void => e.preventDefault();
+
 export const createInput = (options: InputOptions) => {
   const { viewport, core, axis, sign } = options;
   let origin = 0;
@@ -162,7 +164,6 @@ export const createInput = (options: InputOptions) => {
   // A key's click is not the press's.
   const handleKey = (): void => { swallow = false; };
   // What is inside is not dragged out, as with native scrolling.
-  const handleDragStart = (e: DragEvent): void => e.preventDefault();
 
   const handleWheel = (e: WheelEvent): void => {
     // With Ctrl it zooms the page.

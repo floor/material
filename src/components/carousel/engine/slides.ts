@@ -39,6 +39,24 @@ export interface SlidesOptions {
   onChange: () => void;
 }
 
+/**
+ * A slide's content meets the policy at the call that gives it, as it did
+ * when every slide was in the page: a refusal comes there, and a slide that
+ * never comes into the page does not hide it. Nothing is created.
+ */
+const check = (slide: CarouselSlide): CarouselSlide => {
+  const { content } = slide;
+  if (typeof content === "string") {
+    if (content) getHTMLPolicy()?.sanitize(content);
+  } else if (content !== undefined && typeof (content as Node | null)?.nodeType !== "number") {
+    throw new TypeError("A carousel slide's content is a string or a node");
+  }
+  return slide;
+};
+const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
+
+const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
+
 export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
@@ -59,12 +77,11 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   let records: SlideRecord[] = [];
   /** The slides in the page, in order */
   let mounted: SlideRecord[] = [];
-  const kept = new Set<SlideRecord>();
+  let kept: Set<SlideRecord> | undefined;
   /** The window in the page, until the collection changes */
   let current: unknown[] = [];
   const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
 
-  const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
   const make = (record: SlideRecord): HTMLElement =>
     createSlideElement(prefix, { ...record.slide, loading: loadingOf(record) }, record.index);
   /**
@@ -85,18 +102,18 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   /** Gives up an element: the next time, the slide is drawn again. */
   const drop = (record: SlideRecord): void => {
-    kept.delete(record);
+    kept?.delete(record);
     record.element?.remove();
     record.element = null;
   };
   const mount = (record: SlideRecord): void => {
-    if (!kept.delete(record)) record.element = make(record);
+    if (!kept?.delete(record)) record.element = make(record);
     record.told = null;
     label(record);
   };
   const unmount = (record: SlideRecord): void => {
     record.element!.remove();
-    kept.add(record);
+    (kept ??= new Set()).add(record);
     if (kept.size > KEPT) drop(kept.values().next().value!);
   };
 
@@ -196,22 +213,6 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   const place = (index: number | undefined): number =>
     index !== undefined && index >= 0 && index <= records.length ? index : records.length;
-  /**
-   * A slide's content meets the policy at the call that gives it, as it did
-   * when every slide was in the page: a refusal comes there, and a slide that
-   * never comes into the page does not hide it. Nothing is created.
-   */
-  const check = (slide: CarouselSlide): CarouselSlide => {
-    const { content } = slide;
-    if (typeof content === "string") {
-      if (content) getHTMLPolicy()?.sanitize(content);
-    } else if (content !== undefined && typeof (content as Node | null)?.nodeType !== "number") {
-      throw new TypeError("A carousel slide's content is a string or a node");
-    }
-    return slide;
-  };
-  const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
-
   const api: SlidesAPI = {
     addSlide: (slide, index) => api.addSlides([slide], index),
     addSlides(added, index) {
