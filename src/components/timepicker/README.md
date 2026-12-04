@@ -218,7 +218,9 @@ The TimePicker component is designed with accessibility in mind:
 
 The dial hand springs to a selection. Dial picks, the initial dial setup and `setValue()` animate the hand along the shortest arc, retargeting from the angle currently rendered as `--mtrl-time-picker-angle`, so a pick made mid-flight starts from where the hand is, not from its last destination. Editing the time in the input fields is different: those updates jump the hand at once, with no spring.
 
-The hand uses the Material fast spatial spring (425 ms). To keep the previous 450 ms spring and its easing, pass `dialSpring: "default-spatial"` to `createTimePicker` or set `dial-spring="default-spatial"` on `<m-timepicker>`.
+The dial hand uses the Material Standard default spatial spring (325 ms). On a half-turn, the hand overshoots by less than half a degree.
+
+Set `dialSpring: "fast-spatial"` in the factory or `dial-spring="fast-spatial"` on the element for the bouncier Expressive fast spatial spring (425 ms). The existing `default-spatial` option selects the previous 450 ms spring.
 
 Switching between the hour, minute and second faces scales and fades both digit rings. The outgoing ring grows to `1.2` and fades out while the incoming ring settles from `0.8` to `1`; returning to hours reverses the direction — the outgoing ring shrinks to `0.8` and the incoming one settles from `1.2`. The hooks are `.mtrl-time-picker__dial-face--swap` with `--mtrl-time-picker-digits-in` and `--mtrl-time-picker-digits-out`; the outgoing ring is cloned as an inert `.mtrl-time-picker__dial-numbers--leaving` layer that removes itself when its animation ends.
 
