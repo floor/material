@@ -426,6 +426,22 @@ $_standard-default-spatial: 325ms v.spring-linear((
     // md.comp.focus-ring on the focused number.
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
 
+    // Keyboard-only option for minutes between the five-minute marks: invisible
+    // at rest and under the pointer, visible with the focus ring when focused.
+    &--fine {
+      opacity: 0;
+      pointer-events: none;
+
+      &:focus {
+        opacity: 1;
+        background-color: t.color('surface-container-highest');
+        color: t.color('on-surface');
+        outline: 3px solid t.color('secondary');
+        outline-offset: 2px;
+        z-index: 2;
+      }
+    }
+
     // Outside minTime/maxTime or off the step: M3's disabled content,
     // at 38%.
     &[aria-disabled="true"] { opacity: 0.38; cursor: default; }
