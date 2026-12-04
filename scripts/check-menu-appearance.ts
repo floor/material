@@ -40,7 +40,7 @@ const open = async (page: Page, id: string) => {
   await page.goto(url);
   const opener = page.locator(`[data-appearance="${id}"] button`);
   await opener.evaluate(element => {
-    element.scrollIntoView({ block: "center" });
+    element.scrollIntoView({ block: "center", behavior: "instant" });
     (element as HTMLButtonElement).click();
   });
   const menu = rootMenu(page);
