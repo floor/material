@@ -2,10 +2,18 @@
 import { corner } from '../../utils/corner';
 import { describe, test, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm and
+// the frame and observer shims back exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event",
+  "KeyboardEvent", "FocusEvent", "CustomEvent", "requestAnimationFrame", "cancelAnimationFrame",
+  "ResizeObserver"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -26,7 +34,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  dom.window.close();
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 import { createCarousel, type CarouselConfig, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';

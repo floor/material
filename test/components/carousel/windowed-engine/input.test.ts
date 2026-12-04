@@ -4,19 +4,32 @@
 // its button up before it sends the pointerup: recorded ends, by their own clock.
 import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { endlessStops } from "../../../../src/components/carousel/engine/geometry";
 import { createInput } from "../../../../src/components/carousel/engine/input";
 import { FLING_SPEED, flingDistance } from "../../../../src/components/carousel/engine/release";
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm back
+// exactly as found, even if close() throws.
+const GLOBALS = ["window", "document"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
+
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   dom.window.requestAnimationFrame = () => 1;
   dom.window.cancelAnimationFrame = () => {};
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 interface Init { buttons?: number; pointerType?: string; y?: number; button?: number }
 type Sample = readonly [time: number, x: number];
