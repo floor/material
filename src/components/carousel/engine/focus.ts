@@ -1,0 +1,40 @@
+// src/components/carousel/engine/focus.ts
+//
+// Leaving the carousel: the tab stop before or after it in the page around.
+
+import { tabStops } from "../../../core/dom/focus";
+
+/**
+ * The tab stop just before or after a container in the page's tab order: the
+ * page around a component that lets a key leave it. The page sees a shadow
+ * tree through its host, so the order is the page's; stops inside the
+ * container count as its own, so a composite that is several tab stops wide
+ * still leaves as a whole.
+ *
+ * @param container - The element the focus leaves from
+ * @param direction - -1 for the stop before it, 1 for the stop after it
+ * @returns The stop, or null when there is none on that side
+ */
+export const tabNeighbor = (container: Element, direction: -1 | 1): HTMLElement | null => {
+  // Up the hosts to the page, which the tab order runs through.
+  let root = container.getRootNode() as Node & Partial<ShadowRoot>;
+  while (root.host) root = root.host.getRootNode() as Node & Partial<ShadowRoot>;
+  // 9 is Document: checked by shape. A detached tree has no page.
+  const page = root.nodeType === 9 ? root as unknown as Document : null;
+  const tree = page ? page.body ?? page.documentElement : null;
+  if (!tree) return null;
+  const stops = tabStops(tree);
+  const within = (node: Node): boolean => {
+    let current: Node | null = node;
+    while (current) {
+      if (current === container) return true;
+      current = current.parentNode ?? (current as Partial<ShadowRoot>).host ?? null;
+    }
+    return false;
+  };
+  const own = stops.flatMap((stop, index) => within(stop) ? [index] : []);
+  if (!own.length) return null;
+  return direction === -1
+    ? stops[own[0]! - 1] ?? null
+    : stops[own[own.length - 1]! + 1] ?? null;
+};
