@@ -1,5 +1,6 @@
 // src/components/menu/features/loader.ts
 
+import { serverDocuments } from "../../../core/dom/server-document";
 import type { MenuConfig, MenuContent, MenuFeatureHost } from "../types";
 
 /** What the submenu feature installs, as the rest of the menu calls it. */
@@ -50,7 +51,7 @@ export const createSubmenuLoader = (
   const lifecycle = { destroy: (): void => {} };
 
   const load = (): void => {
-    if (feature || loading || destroyed) return;
+    if (feature || loading || destroyed || serverDocuments.has(component.element.ownerDocument)) return;
     loading = true;
     import("./submenu").then(
       ({ default: withSubmenu }) => {

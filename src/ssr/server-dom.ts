@@ -2,6 +2,7 @@
 // Load the graph before any global installation (adapter.ts caches isBrowser).
 import "../elements";
 import * as dom from "linkedom";
+import { serverDocuments } from "../core/dom/server-document";
 import { disposeElement, mountElement } from "../elements/lifecycle";
 import { createServerResources, type ServerResources } from "./resources";
 
@@ -191,8 +192,7 @@ let active = false;
  * Synchronous internal scope, never a scope around asynchronous consumer work.
  * No import-time DOM installation; each call has a fresh document and registry.
  * Library teardown and leftover resources are disposed before restoring the realm.
- * This is not an input validator: the renderer must reject asynchronous factory
- * branches before mounting (open/menu-presentation FAB menus and nested menus).
+ * The renderer and factories must keep asynchronous features out of this scope.
  * Native Promise reactions, dynamic imports and captured timers cannot be intercepted.
  */
 export const withServerScope = <T>(run: (scope: ServerScope) => T extends PromiseLike<unknown> ? never : T): T => {
@@ -215,6 +215,7 @@ export const withServerScope = <T>(run: (scope: ServerScope) => T extends Promis
   try {
     const native = dom.parseHTML("<!doctype html><html><head></head><body></body></html>");
     const document = native.document as unknown as Document;
+    serverDocuments.add(document);
     const target = new dom.EventTarget() as unknown as EventTarget;
     const window = Object.create(null) as Window;
     const globals: Record<string, unknown> = {

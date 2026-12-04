@@ -37,19 +37,33 @@ test("opted-out factories never run; eligible light descendants still render", (
   }
 });
 
-test("FAB configurations and nested submenus fall back, including with custom prefixes", () => {
+test("FAB configurations fall back", () => {
   for (const attributes of [{ open: true }, { presentation: "menu" }, { open: true, presentation: "menu" }]) {
     expect(root(renderElement("m-fab-menu", attributes))).toBeUndefined();
   }
+});
+
+test("nested menu declarations get a shadow root with submenus closed", () => {
   for (const prefix of ["m", "ui"]) for (const name of ["menu", "split-button"]) {
     const child = `<${prefix}-menu-item>A<${prefix}-menu-item>B</${prefix}-menu-item></${prefix}-menu-item>`;
     const html = renderElement(`${prefix}-${name}`, {}, child, { prefix });
-    expect(root(html)).toBeUndefined();
-    expect(parsed(html).innerHTML).toBe(child);
-    expect(root(renderElement(`${prefix}-${name}`, {}, `<${prefix}-menu-item>A</${prefix}-menu-item>`, { prefix }))).toBeDefined();
-    const nested = renderElement(`${prefix}-card`, {}, html, { prefix });
-    expect(nested.match(/shadowrootmode/g)).toHaveLength(1);
+    const shadow = root(html) as HTMLTemplateElement;
+    expect(shadow).toBeDefined();
+    expect(shadow.content.querySelector(".mtrl-menu--visible")).toBeNull();
+    expect(shadow.innerHTML).not.toContain(">B<");
+    expect(parsed(html).lastElementChild?.outerHTML).toBe(child);
   }
+});
+
+test("an open menu has a visible surface and safely escapes its anchor in the first-paint style", () => {
+  const host = parsed(renderElement("m-menu", { open: true, anchor: 'x</style><img>' }, "<m-menu-item>Copy</m-menu-item>"));
+  const shadow = host.querySelector("template") as HTMLTemplateElement;
+  const surface = shadow.content.querySelector(".mtrl-menu--visible");
+  expect(surface?.getAttribute("aria-hidden")).toBe("false");
+  expect(surface?.hasAttribute("popover")).toBe(false);
+  expect(surface?.textContent).toContain("Copy");
+  expect(host.querySelector("style[data-mtrl-ssr-menu]")?.textContent).not.toContain("<img>");
+  expect(host.querySelector("img")).toBeNull();
 });
 
 test("async defaults fall back without promises escaping the server scope", async () => {

@@ -912,7 +912,10 @@ const withController =
   }
 
   // Let the caller attach the opener or place the menu before the layout read.
-  if (state.visible) initialTimer = tasks.setTimeout(initMenu, 0);
+  if (state.visible) {
+    if (config.onInitialMount) config.onInitialMount(initMenu);
+    else initialTimer = tasks.setTimeout(initMenu, 0);
+  }
 
   // Something other than the menu took it out of the top layer: close, so
   // the state and the `close` event follow
