@@ -74,10 +74,14 @@ $component: "#{base.$prefix}-list";
   }
   &__item--three-line &__supporting { -webkit-line-clamp: 2; }
   &__item--three-line:has(.#{$component}__overline) &__supporting { -webkit-line-clamp: 1; }
-  // Classic ListItem pads the trailing slot by TrailingContentStartPadding,
-  // 16dp (ListItem.kt:1291 at 08ec699d). The flex gap stays the 12dp
-  // between-space, which the leading slot keeps. Segmented uses
-  // InteractiveListInternalSpacing (ItemBetweenSpace) and does not add this.
+  // Classic ListItem pads the leading slot by LeadingContentEndPadding, 16dp
+  // (ListItem.kt:1287, applied at :183) and the trailing slot by
+  // TrailingContentStartPadding, 16dp (:1291, applied at :198), at 08ec699d.
+  // The flex gap stays the 12dp between-space. Segmented uses
+  // InteractiveListInternalSpacing (ItemBetweenSpace) and does not add these.
+  &:not(&--segmented) > &__content > &__item > &__leading {
+    margin-inline-end: calc(var(--#{base.$prefix}-list-leading-content-gap, 16px) - var(--#{base.$prefix}-list-content-gap));
+  }
   &:not(&--segmented) > &__content > &__item > &__trailing {
     margin-inline-start: calc(var(--#{base.$prefix}-list-trailing-content-gap, 16px) - var(--#{base.$prefix}-list-content-gap));
   }

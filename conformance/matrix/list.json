@@ -927,14 +927,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L42"
         },
         "material": {
-          "value": "12px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "",
+        "note": "Classic ListItem pads the leading content with LeadingContentEndPadding, 16dp (ListItem.kt:1287, applied at :183). The between-space token stays 12dp, and segmented keeps that.",
         "issue": null
       },
       {
@@ -4727,7 +4727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "49e47a070e5383fb1dbb6ef9874f8381e794370cb3ab713f951e4b353a637d3d",
-    "measurementHash": "f10b3e64af0925620037d33448b7a022df45b3821f7453226c02236571eb6959"
+    "inputHash": "048ffe784243e4b93829cf94761f97eda0614c88d7839ec3d27c0854d8b78e26",
+    "measurementHash": "e5123b258529b2b0691daf47a85225635badcb6ed73d5ff42ab0370ff1ad731d"
   }
 }

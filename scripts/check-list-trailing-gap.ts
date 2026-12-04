@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-// The gap between a list item's content and its trailing slot.
-// Classic ListItem uses TrailingContentStartPadding, 16dp. Segmented keeps
-// ItemBetweenSpace, 12dp, in either direction.
+// The gap between a list item's content and its leading and trailing slots.
+// Classic ListItem uses LeadingContentEndPadding and TrailingContentStartPadding,
+// both 16dp. Segmented keeps ItemBetweenSpace, 12dp, in either direction.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
@@ -71,23 +71,33 @@ const run = async (page: Page, engine: string): Promise<void> => {
     return { standard: read("standard"), segmented: read("segmented") };
   }, direction);
 
+  const rows: string[] = [];
+  const failures: string[] = [];
+  const expectGap = (direction: "ltr" | "rtl", variant: "standard" | "segmented", slot: "leading" | "trailing", actual: number, expected: number) => {
+    rows.push(`${engine} ${direction} ${variant} ${slot} ${actual}`);
+    if (actual !== expected) failures.push(`${engine} ${direction}: ${variant} ${slot} gap ${actual} !== ${expected}`);
+  };
   for (const direction of ["ltr", "rtl"] as const) {
     const got = await measure(direction);
-    console.log(`${engine} ${direction}: ${JSON.stringify(got)}`);
-    assert.equal(got.standard.trailing, 16, `${engine} ${direction}: standard trailing gap`);
-    assert.equal(got.segmented.trailing, 12, `${engine} ${direction}: segmented trailing gap`);
-    assert.equal(got.standard.leading, 12, `${engine} ${direction}: standard leading gap`);
-    assert.equal(got.segmented.leading, 12, `${engine} ${direction}: segmented leading gap`);
+    expectGap(direction, "standard", "leading", got.standard.leading, 16);
+    expectGap(direction, "standard", "trailing", got.standard.trailing, 16);
+    expectGap(direction, "segmented", "leading", got.segmented.leading, 12);
+    expectGap(direction, "segmented", "trailing", got.segmented.trailing, 12);
   }
+  console.log(rows.join("\n"));
+  return failures;
 };
+
+const failures: string[] = [];
 
 const pageOptions = { viewport: { width: 800, height: 600 }, reducedMotion: "reduce" as const };
 
 const chromiumContext = await launchChromium({ headless: true, ...pageOptions });
 try {
   const page = await chromiumContext.newPage();
-  await run(page, "chromium");
-  await page.close();
+  try { failures.push(...await run(page, "chromium")); }
+  catch (error) { failures.push(`chromium: ${error instanceof Error ? error.message : String(error)}`); }
+  finally { await page.close(); }
 } finally {
   await chromiumContext.close();
 }
@@ -96,10 +106,12 @@ const webkitBrowser: Browser = await webkit.launch({ headless: true });
 const webkitContext = await webkitBrowser.newContext(pageOptions);
 try {
   const page = await webkitContext.newPage();
-  await run(page, "webkit");
-  await page.close();
+  try { failures.push(...await run(page, "webkit")); }
+  catch (error) { failures.push(`webkit: ${error instanceof Error ? error.message : String(error)}`); }
+  finally { await page.close(); }
 } finally {
   await webkitBrowser.close();
 }
 
-console.log("List trailing gap matches classic 16px and segmented 12px.");
+assert.equal(failures.length, 0, `List content gaps\n${failures.join("\n")}`);
+console.log("List content gaps match classic 16px and segmented 12px.");
