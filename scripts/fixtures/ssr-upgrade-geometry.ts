@@ -108,139 +108,194 @@ type Reading = {
   mixed: boolean;
   defined: boolean;
   shadowText: string;
+  animations?: string[];
 };
 
 // Playwright evaluates this probe even in the no-script context. The document
 // itself contains no scripts. Compare composed boxes so discarded declarations
 // and unassigned light children never count as a drawn part.
-const read = (page: Page): Promise<Reading> => page.evaluate(({ tags, plain }) => {
-  const subject = document.querySelector("#subject")!.firstElementChild!;
-  const parts: Reading["parts"] = {};
-  const missingRoots: string[] = [];
-  const text: string[] = [];
-  const textCounts = new Map<string, number>();
-  const registered = new Set(tags.map((name) => `m-${name}`));
-  let frame = false;
-  let images = 0;
-  let mixed = false;
-
-  const save = (key: string, name: string, rect: DOMRectReadOnly) => {
-    parts[key] = { name, box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } };
-  };
-  const rects = (key: string, name: string, rectangles: DOMRectList) => {
-    for (const [index, rect] of Array.from(rectangles).entries()) {
-      if (rect.width > 0 && rect.height > 0) save(`${key}:${index}`, name, rect);
-    }
-  };
-  const nameOf = (element: Element) => {
-    const part = element.getAttribute("part")?.trim().split(/\s+/)[0];
-    const block = [...element.classList].find((name) => name.startsWith("mtrl-") && !name.includes("--"));
-    // A server SVG frame can be replaced by a canvas occupying the same part.
-    const graphic = element.matches("svg,canvas") && subject.matches("m-progress,m-loading-indicator") ? "frame" : "";
-    return graphic || part || block || (element instanceof HTMLSlotElement ? `slot(${element.name || "default"})` : element.localName);
-  };
-  const visible = (element: Element) => {
-    const style = getComputedStyle(element);
-    return style.display !== "none" && style.visibility !== "hidden" &&
-      style.visibility !== "collapse" && Number(style.opacity) !== 0;
-  };
-  const paintFrame = (element: Element): boolean => {
-    if (element instanceof HTMLCanvasElement) {
-      if (!element.width || !element.height) return false;
-      const data = element.getContext("2d")?.getImageData(0, 0, element.width, element.height).data;
-      return data?.some((value, index) => index % 4 === 3 && value !== 0) ?? false;
-    }
-    if (!(element instanceof SVGSVGElement)) return false;
-    return [...element.querySelectorAll<SVGGeometryElement>("path[d],circle,rect,ellipse,line,polygon,polyline")].some((shape) => {
-      const css = getComputedStyle(shape);
-      return visible(shape) && shape.getTotalLength() > 0 &&
-        ((css.fill !== "none" && Number(css.fillOpacity) > 0) || (css.stroke !== "none" && Number(css.strokeOpacity) > 0));
-    });
-  };
-
-  // The slot wrapper is added on upgrade but the authored element is still
-  // a light child. Key it by its authored path to compare the same box.
-  const lightKey = (element: Element): string => {
-    const path: string[] = [];
-    for (let node: Element | null = element; node && node !== subject; node = node.parentElement) {
-      let index = 0;
-      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-        if (sibling.localName === node.localName) index++;
-      }
-      path.unshift(`${node.localName}[${index}]`);
-    }
-    return `light/${path.join("/")}`;
-  };
-
-  const walk = (nodes: NodeListOf<ChildNode> | ChildNode[], parent: string): void => {
-    const counts = new Map<string, number>();
-    for (const node of Array.from(nodes)) {
-      if (node instanceof Text) {
-        const value = node.textContent?.trim().replace(/\s+/g, " ");
-        if (!value) continue;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const key = `#text:${counts.get("#text") ?? 0}`;
-        counts.set("#text", (counts.get("#text") ?? 0) + 1);
-        const boxes = range.getClientRects();
-        if (!Array.from(boxes).some(({ width, height }) => width > 0 && height > 0)) continue;
-        text.push(value);
-        if (plain) {
-          // A declaration can become generated text instead of retaining a
-          // literal slot. Match visible text by its value and occurrence.
-          const index = textCounts.get(value) ?? 0;
-          textCounts.set(value, index + 1);
-          rects(`text/${JSON.stringify(value)}/${index}`, `text “${value}”`, boxes);
-        } else {
-          rects(`${parent}/${key}`, `${parent.split("/").at(-1)} text`, boxes);
-        }
-        continue;
-      }
-      if (!(node instanceof Element) || node.matches("script,style,link,template")) continue;
-      const name = nameOf(node);
-      const index = counts.get(name) ?? 0;
-      counts.set(name, index + 1);
-      const key = plain && subject.contains(node) ? lightKey(node) : `${parent}/${name}[${index}]`;
-      if (registered.has(node.localName) && !node.shadowRoot) missingRoots.push(key);
-      if (!visible(node)) continue;
-      rects(key, `${name}[${index}]`, node.getClientRects());
-      if (node.matches("svg,canvas")) {
-        const box = node.getBoundingClientRect();
-        // Vector glyphs are a single measured graphic part. Path bounds
-        // inside that coordinate system are part of its paint, not layout.
-        if (box.width > 0 && box.height > 0 && paintFrame(node)) frame = true;
-        continue;
-      }
-      if (node.matches(".mtrl-checkbox--indeterminate .mtrl-checkbox__icon")) {
-        const dash = getComputedStyle(node, "::after");
-        mixed ||= dash.content !== "none" && dash.content !== "normal" &&
-          parseFloat(dash.width) > 0 && parseFloat(dash.height) > 0 && Number(dash.opacity) > 0;
-      }
-      if (node instanceof HTMLImageElement && node.naturalWidth && node.getClientRects().length) images++;
-      if (node instanceof HTMLInputElement && node.value) text.push(node.value);
-      if (node instanceof HTMLTextAreaElement && node.value) text.push(node.value);
-      if (node instanceof HTMLSlotElement) {
-        const assigned = node.assignedNodes({ flatten: true }) as ChildNode[];
-        walk(assigned.length ? assigned : node.childNodes, key);
-      } else {
-        walk(node.shadowRoot?.childNodes ?? node.childNodes, node.shadowRoot ? `${key}/shadow` : key);
-      }
-    }
-  };
-
-  save("host", subject.localName, subject.getBoundingClientRect());
-  for (const id of ["after-subject", "after-block"]) {
-    const sibling = document.getElementById(id);
-    if (sibling) save(id, sibling.textContent ?? id, sibling.getBoundingClientRect());
+const probe = (page: Page, mode: "read" | "arm" | "first", inspectAnimations = false) => page.evaluate(({ tags, plain, mode, inspectAnimations }) => {
+  const fixture = window as Window & { geometryFirstFrame?: Promise<Reading> };
+  if (mode === "first") {
+    if (!fixture.geometryFirstFrame) throw new Error("First-frame probe was not armed");
+    return fixture.geometryFirstFrame;
   }
-  if (!subject.shadowRoot) missingRoots.push(subject.localName);
-  walk(subject.shadowRoot?.childNodes ?? subject.childNodes, subject.shadowRoot ? "host/shadow" : "host");
-  // Top-layer factories may briefly move a surface to a document sibling
-  // instead of keeping it under the host. Include real boxes from such roots.
-  walk([...document.body.children].filter((node) => node.id !== "stage"), "portal");
-  return { parts, missingRoots, text, frame, images, mixed, defined: subject.matches(":defined"),
-    shadowText: subject.shadowRoot?.textContent?.trim() ?? "" };
-}, { tags: renderable, plain: preupgrade });
+
+  const measure = (): Reading => {
+    const subject = document.querySelector("#subject")!.firstElementChild!;
+    const parts: Reading["parts"] = {};
+    const missingRoots: string[] = [];
+    const text: string[] = [];
+    const textCounts = new Map<string, number>();
+    const registered = new Set(tags.map((name) => `m-${name}`));
+    let frame = false;
+    let images = 0;
+    let mixed = false;
+
+    const save = (key: string, name: string, rect: DOMRectReadOnly) => {
+      parts[key] = { name, box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } };
+    };
+    const rects = (key: string, name: string, rectangles: DOMRectList) => {
+      for (const [index, rect] of Array.from(rectangles).entries()) {
+        if (rect.width > 0 && rect.height > 0) save(`${key}:${index}`, name, rect);
+      }
+    };
+    const nameOf = (element: Element) => {
+      const part = element.getAttribute("part")?.trim().split(/\s+/)[0];
+      const block = [...element.classList].find((name) => name.startsWith("mtrl-") && !name.includes("--"));
+      // A server SVG frame can be replaced by a canvas occupying the same part.
+      const graphic = element.matches("svg,canvas") && subject.matches("m-progress,m-loading-indicator") ? "frame" : "";
+      return graphic || part || block || (element instanceof HTMLSlotElement ? `slot(${element.name || "default"})` : element.localName);
+    };
+    const visible = (element: Element) => {
+      const style = getComputedStyle(element);
+      return style.display !== "none" && style.visibility !== "hidden" &&
+        style.visibility !== "collapse" && Number(style.opacity) !== 0;
+    };
+    const paintFrame = (element: Element): boolean => {
+      if (element instanceof HTMLCanvasElement) {
+        if (!element.width || !element.height) return false;
+        const data = element.getContext("2d")?.getImageData(0, 0, element.width, element.height).data;
+        return data?.some((value, index) => index % 4 === 3 && value !== 0) ?? false;
+      }
+      if (!(element instanceof SVGSVGElement)) return false;
+      return [...element.querySelectorAll<SVGGeometryElement>("path[d],circle,rect,ellipse,line,polygon,polyline")].some((shape) => {
+        const css = getComputedStyle(shape);
+        return visible(shape) && shape.getTotalLength() > 0 &&
+          ((css.fill !== "none" && Number(css.fillOpacity) > 0) || (css.stroke !== "none" && Number(css.strokeOpacity) > 0));
+      });
+    };
+
+    // The slot wrapper is added on upgrade but the authored element is still
+    // a light child. Key it by its authored path to compare the same box.
+    const lightKey = (element: Element): string => {
+      const path: string[] = [];
+      for (let node: Element | null = element; node && node !== subject; node = node.parentElement) {
+        let index = 0;
+        for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+          if (sibling.localName === node.localName) index++;
+        }
+        path.unshift(`${node.localName}[${index}]`);
+      }
+      return `light/${path.join("/")}`;
+    };
+
+    const walk = (nodes: NodeListOf<ChildNode> | ChildNode[], parent: string): void => {
+      const counts = new Map<string, number>();
+      for (const node of Array.from(nodes)) {
+        if (node instanceof Text) {
+          const value = node.textContent?.trim().replace(/\s+/g, " ");
+          if (!value) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const key = `#text:${counts.get("#text") ?? 0}`;
+          counts.set("#text", (counts.get("#text") ?? 0) + 1);
+          const boxes = range.getClientRects();
+          if (!Array.from(boxes).some(({ width, height }) => width > 0 && height > 0)) continue;
+          text.push(value);
+          if (plain) {
+            // A declaration can become generated text instead of retaining a
+            // literal slot. Match visible text by its value and occurrence.
+            const index = textCounts.get(value) ?? 0;
+            textCounts.set(value, index + 1);
+            rects(`text/${JSON.stringify(value)}/${index}`, `text “${value}”`, boxes);
+          } else {
+            rects(`${parent}/${key}`, `${parent.split("/").at(-1)} text`, boxes);
+          }
+          continue;
+        }
+        if (!(node instanceof Element) || node.matches("script,style,link,template")) continue;
+        const name = nameOf(node);
+        const index = counts.get(name) ?? 0;
+        counts.set(name, index + 1);
+        const key = plain && subject.contains(node) ? lightKey(node) : `${parent}/${name}[${index}]`;
+        if (registered.has(node.localName) && !node.shadowRoot) missingRoots.push(key);
+        if (!visible(node)) continue;
+        rects(key, `${name}[${index}]`, node.getClientRects());
+        if (node.matches("svg,canvas")) {
+          const box = node.getBoundingClientRect();
+          // Vector glyphs are a single measured graphic part. Path bounds
+          // inside that coordinate system are part of its paint, not layout.
+          if (box.width > 0 && box.height > 0 && paintFrame(node)) frame = true;
+          continue;
+        }
+        if (node.matches(".mtrl-checkbox--indeterminate .mtrl-checkbox__icon")) {
+          const dash = getComputedStyle(node, "::after");
+          mixed ||= dash.content !== "none" && dash.content !== "normal" &&
+            parseFloat(dash.width) > 0 && parseFloat(dash.height) > 0 && Number(dash.opacity) > 0;
+        }
+        if (node instanceof HTMLImageElement && node.naturalWidth && node.getClientRects().length) images++;
+        if (node instanceof HTMLInputElement && node.value) text.push(node.value);
+        if (node instanceof HTMLTextAreaElement && node.value) text.push(node.value);
+        if (node instanceof HTMLSlotElement) {
+          const assigned = node.assignedNodes({ flatten: true }) as ChildNode[];
+          walk(assigned.length ? assigned : node.childNodes, key);
+        } else {
+          walk(node.shadowRoot?.childNodes ?? node.childNodes, node.shadowRoot ? `${key}/shadow` : key);
+        }
+      }
+    };
+
+    save("host", subject.localName, subject.getBoundingClientRect());
+    for (const id of ["after-subject", "after-block"]) {
+      const sibling = document.getElementById(id);
+      if (sibling) save(id, sibling.textContent ?? id, sibling.getBoundingClientRect());
+    }
+    if (!subject.shadowRoot) missingRoots.push(subject.localName);
+    walk(subject.shadowRoot?.childNodes ?? subject.childNodes, subject.shadowRoot ? "host/shadow" : "host");
+    // Top-layer factories may briefly move a surface to a document sibling
+    // instead of keeping it under the host. Include real boxes from such roots.
+    walk([...document.body.children].filter((node) => node.id !== "stage"), "portal");
+    const reading: Reading = { parts, missingRoots, text, frame, images, mixed, defined: subject.matches(":defined"),
+      shadowText: subject.shadowRoot?.textContent?.trim() ?? "" };
+    if (inspectAnimations) {
+      const roots: (Document | ShadowRoot)[] = [document];
+      for (const root of roots) {
+        for (const node of root.querySelectorAll("*")) if (node.shadowRoot) roots.push(node.shadowRoot);
+      }
+      const running = new Set(roots.flatMap((root) => root.getAnimations()));
+      reading.animations = [...running].flatMap((animation) => {
+        if (animation.playState !== "running" && !animation.pending) return [];
+        const effect = animation.effect;
+        if (!(effect instanceof KeyframeEffect)) return [];
+        const target = effect.target;
+        const isRipple = target instanceof Element && (
+        target.closest(".mtrl-ripple") ||
+        (target.hasAttribute("data-ripple") && Reflect.get(effect, "pseudoElement") === "::after")
+      );
+        if (isRipple) return [];
+        const name = animation instanceof CSSTransition ? animation.transitionProperty
+          : animation instanceof CSSAnimation ? animation.animationName : "Web Animation";
+        return [`${target instanceof Element ? nameOf(target) : "unknown target"}: ${name}`];
+      });
+    }
+    return reading;
+  };
+
+  if (mode === "arm") {
+    // Capture in the browser's first paint callback after definition. A
+    // separate Playwright round trip after injection can miss that frame.
+    fixture.geometryFirstFrame = new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error("No first frame after upgrade")), 4000);
+      window.addEventListener("geometry-fixture-upgraded", () => requestAnimationFrame(() => {
+        window.clearTimeout(timeout);
+        try {
+          resolve(measure());
+        } catch (error) {
+          reject(error);
+        }
+      }), { once: true });
+    });
+    return null;
+  }
+  return measure();
+}, { tags: renderable, plain: preupgrade, mode, inspectAnimations });
+
+const read = async (page: Page, mode: "read" | "first" = "read"): Promise<Reading> => {
+  const reading = await probe(page, mode);
+  assert(reading, "Missing geometry reading");
+  return reading;
+};
 
 const settle = (page: Page) => page.evaluate(async () => {
   const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
@@ -315,12 +370,17 @@ const painted = (fixture: GeometryCase, reading: Reading): string[] => {
   return issues;
 };
 
-type Report = { engine: string; component: string; case: string; issues: string[]; geometry?: Geometry; cls?: number };
+type Report = { engine: string; component: string; case: string; issues: string[]; first?: Geometry; geometry?: Geometry; cls?: number };
 const clsSnapshot = (page: Page): Promise<Snapshot> =>
   snapshot(page, "#subject > :first-child", "#after-subject, #after-block");
-const upgrade = async (page: Page, url: string, needsFrame: boolean): Promise<Reading> => {
+const upgrade = async (page: Page, url: string, needsFrame: boolean, firstFrame: boolean, openOverlay: boolean) => {
   await page.goto(url);
+  if (firstFrame) {
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await probe(page, "arm", openOverlay);
+  }
   await page.addScriptTag({ url: new URL("/upgrade.js", server.url).href });
+  const first = firstFrame ? await read(page, "first") : undefined;
   await settle(page);
   let reading = await read(page);
   // A canvas can get its first width from ResizeObserver after mount. The
@@ -330,8 +390,10 @@ const upgrade = async (page: Page, url: string, needsFrame: boolean): Promise<Re
     await page.waitForTimeout(50);
     reading = await read(page);
   }
-  return reading;
+  return { first, settled: reading };
 };
+
+const overlayTags = new Set(["menu", "dialog", "drawer", "fab-menu", "bottom-sheet", "side-sheet"]);
 
 const run = async (browser: Browser, engine: string): Promise<Report[]> => {
   const options = preupgrade
@@ -346,6 +408,7 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
       const { fixture, error } = item;
       const row: Report = { engine, component: fixture.element, case: fixture.name, issues: [] };
       const url = new URL(`/?case=${index}`, server.url).href;
+      const openOverlay = !preupgrade && overlayTags.has(fixture.element);
       let firstPaint: Reading | undefined;
       let firstCls: Snapshot | undefined;
       if (error) {
@@ -353,6 +416,7 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
       } else {
         const page = await inert.newPage();
         try {
+          if (openOverlay) await page.emulateMedia({ reducedMotion: "no-preference" });
           await page.goto(url);
           // A script-disabled document does not run requestAnimationFrame
           // callbacks, even when Playwright invokes one from its probe.
@@ -378,14 +442,25 @@ const run = async (browser: Browser, engine: string): Promise<Report[]> => {
       const page = await active.newPage();
       page.on("pageerror", (pageError) => row.issues.push(`client error: ${pageError.message}`));
       try {
-        const upgraded = await upgrade(page, url, fixture.graphic === "frame");
+        if (openOverlay) await page.emulateMedia({ reducedMotion: "no-preference" });
+        const { first, settled: upgraded } = await upgrade(page, url, fixture.graphic === "frame", !preupgrade && Boolean(firstPaint), openOverlay);
+        if (first && firstPaint) {
+          row.first = compare(firstPaint, first);
+          const { moved, missing, vanished } = row.first;
+          if (!first.defined) row.issues.push("host undefined at first frame");
+          if (moved) row.issues.push(`first frame: ${moved} parts moved > ${limit} px`);
+          if (missing.length) row.issues.push(`first frame: ${missing.length} boxes appeared (${missing[0]})`);
+          if (vanished.length) row.issues.push(`first frame: ${vanished.length} boxes disappeared (${vanished[0]})`);
+          row.issues.push(...painted(fixture, first).map((issue) => `first frame: ${issue}`));
+          if (first.animations?.length) row.issues.push(`opening animations: ${[...new Set(first.animations)].join(", ")}`);
+        }
         if (firstCls) row.cls = score(firstCls, await clsSnapshot(page));
         if (!upgraded.defined) row.issues.push("client did not define the host");
         for (const host of upgraded.missingRoots) row.issues.push(`no upgraded shadow root: ${host}`);
         if (!preupgrade) {
           row.issues.push(...painted(fixture, upgraded).map((issue) => `after upgrade: ${issue}`));
           if (!upgraded.frame && fixture.graphic === "frame" && firstPaint) {
-            const fresh = await upgrade(page, `${url}&client-only=1`, true);
+            const { settled: fresh } = await upgrade(page, `${url}&client-only=1`, true, false, false);
             row.issues.push(fresh.frame ? "fresh client draws the frame" : "fresh client frame also missing");
           }
         }
@@ -433,12 +508,13 @@ try {
 
 assert.equal(report.length, cases.length * 2);
 const safe = (value: string) => value.replaceAll("|", "\\|").replace(/\s+/g, " ");
-const extraColumns = preupgrade ? " CLS score | Other box changes (info) |" : "";
+const extraColumns = preupgrade ? " CLS score | Other box changes (info) |" : " First-frame delta and part |";
 console.log(`| Component | Case | Engine | Result | Worst delta and part |${extraColumns}`);
-console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- | --- |" : ""}`);
-for (const { component, case: name, engine, issues, geometry, cls } of report) {
+console.log(`| --- | --- | --- | --- | --- |${preupgrade ? " --- | --- |" : " --- |"}`);
+for (const { component, case: name, engine, issues, first, geometry, cls } of report) {
   const outcome = issues.length ? `FAIL (${issues.join("; ")})` : "pass";
   const delta = geometry ? `${geometry.worst.toFixed(2)} px ${geometry.part}` : "—";
+  const firstDelta = first ? `${first.worst.toFixed(2)} px ${first.part}` : "—";
   let clsVerdict = "—";
   if (cls !== undefined) {
     clsVerdict = `${cls.toFixed(6)} ${cls < THRESHOLD ? "pass" : "fail"}`;
@@ -453,7 +529,7 @@ for (const { component, case: name, engine, issues, geometry, cls } of report) {
     if (appeared.length) info.push(`${appeared.length} appeared (${appeared[0]})`);
     if (disappeared.length) info.push(`${disappeared.length} disappeared (${disappeared[0]})`);
   }
-  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} | ${safe(info.join("; ") || "—")} |` : ""}`);
+  console.log(`| ${component} | ${name} | ${engine} | ${safe(outcome)} | ${safe(delta)} |${preupgrade ? ` ${clsVerdict} | ${safe(info.join("; ") || "—")} |` : ` ${safe(firstDelta)} |`}`);
 }
 const output = process.argv.find((arg) => arg.startsWith("--geometry-report="))?.slice("--geometry-report=".length);
 if (output) await Bun.write(output, JSON.stringify(report, null, 2));

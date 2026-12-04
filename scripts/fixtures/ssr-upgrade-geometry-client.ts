@@ -10,3 +10,5 @@ defineScaffold();
 defineSegmentedButton();
 const mixed = document.querySelector("#subject > m-checkbox[indeterminate]");
 if (mixed) Reflect.set(mixed, "indeterminate", true);
+
+window.dispatchEvent(new Event("geometry-fixture-upgraded"));
