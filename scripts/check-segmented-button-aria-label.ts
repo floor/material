@@ -3,7 +3,8 @@
 /**
  * Verify that `<m-segment aria-label="...">` forwards to the rendered segment
  * button's accessible name in Chromium and WebKit, matching the factory's
- * `ariaLabel` option.
+ * `ariaLabel` option, and that changing or removing `aria-label` updates the
+ * button in place without dropping focus.
  *
  * Source: Material Design 3 — Segmented buttons accessibility, Labeling elements
  * (https://m3.material.io/components/segmented-buttons/accessibility):
@@ -73,6 +74,7 @@ const html = `<!doctype html>
     <m-segment value="p1" icon='${icon}' aria-label="Inexpensive" selected></m-segment>
     <m-segment value="p2" icon='${icon}'></m-segment>
     <m-segment value="p3" icon='${icon}' aria-label="   "></m-segment>
+    <m-segment value="p4">All</m-segment>
   </m-segmented-button>
 </body>
 </html>`;
@@ -88,7 +90,7 @@ const check = async (context: BrowserContext, engine: string) => {
     await page.setContent(html);
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: client });
-    await page.waitForFunction(() => document.getElementById("element")?.shadowRoot?.querySelectorAll("button").length === 3);
+    await page.waitForFunction(() => document.getElementById("element")?.shadowRoot?.querySelectorAll("button").length === 4);
 
     const factorySnapshot = await page.locator("#factory").ariaSnapshot();
     const elementSnapshot = await page.locator("#element").ariaSnapshot();
@@ -115,14 +117,60 @@ const check = async (context: BrowserContext, engine: string) => {
       failures.push(`${engine} element fallback: expected p2 (${fallbackP2}) and p3 (${fallbackP3}) to be named from value`);
     }
 
-    // Dynamic aria-label update on <m-segment> updates the rendered button's accessible name.
+    // A text segment keeps its visible text as its accessible name with no aria-label attribute.
+    const textCount = await page.locator("#element").getByRole("button", { name: "All", exact: true }).count();
+    const textAriaLabel = await page.evaluate(() =>
+      document.getElementById("element")!.shadowRoot!.querySelectorAll("button")[3]!.getAttribute("aria-label"),
+    );
+    if (textCount !== 1 || textAriaLabel !== null) {
+      failures.push(`${engine} text segment: expected button named "All" with null aria-label, got count=${textCount} aria-label=${JSON.stringify(textAriaLabel)}`);
+    }
+
+    // Focus the p1 button and verify changing aria-label updates in place without dropping focus.
+    await page.evaluate(() => {
+      const host = document.getElementById("element")!;
+      const btn = host.shadowRoot!.querySelectorAll("button")[0]!;
+      (window as unknown as { __focusedButton: HTMLButtonElement }).__focusedButton = btn;
+      btn.focus();
+    });
+    await page.waitForFunction(() => {
+      const host = document.getElementById("element")!;
+      return document.activeElement === host && host.shadowRoot?.activeElement === (window as unknown as { __focusedButton: HTMLButtonElement }).__focusedButton;
+    });
+
     await page.evaluate(() => {
       document.querySelector('#element m-segment[value="p1"]')!.setAttribute("aria-label", "Budget");
     });
-    await page.waitForTimeout(50);
-    const updatedCount = await page.locator("#element").getByRole("button", { name: "Budget", exact: true }).count();
-    if (updatedCount !== 1) {
-      failures.push(`${engine} element dynamic update: expected button named "Budget", found ${updatedCount}`);
+    try {
+      await page.locator("#element").getByRole("button", { name: "Budget", exact: true }).waitFor({ timeout: 2000 });
+    } catch {
+      failures.push(`${engine} element dynamic update: button named "Budget" did not appear`);
+    }
+    const focusAfterChange = await page.evaluate(() => {
+      const host = document.getElementById("element")!;
+      const btn = (window as unknown as { __focusedButton: HTMLButtonElement }).__focusedButton;
+      return document.activeElement === host && host.shadowRoot?.activeElement === btn;
+    });
+    if (!focusAfterChange) {
+      failures.push(`${engine} element dynamic update: focus dropped from segment button after aria-label change`);
+    }
+
+    // Removing aria-label falls back to the value in place, still keeping focus on the same button.
+    await page.evaluate(() => {
+      document.querySelector('#element m-segment[value="p1"]')!.removeAttribute("aria-label");
+    });
+    try {
+      await page.locator("#element").getByRole("button", { name: "p1", exact: true }).waitFor({ timeout: 2000 });
+    } catch {
+      failures.push(`${engine} element label removal: button did not fall back to value "p1"`);
+    }
+    const focusAfterRemove = await page.evaluate(() => {
+      const host = document.getElementById("element")!;
+      const btn = (window as unknown as { __focusedButton: HTMLButtonElement }).__focusedButton;
+      return document.activeElement === host && host.shadowRoot?.activeElement === btn;
+    });
+    if (!focusAfterRemove) {
+      failures.push(`${engine} element label removal: focus dropped from segment button after aria-label removal`);
     }
 
     assert.deepEqual(pageErrors, []);

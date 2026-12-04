@@ -135,12 +135,23 @@ const applyDisabled = (host: HTMLElement, c: SegmentedButtonComponent, items: It
   }
 };
 
+const applyAriaLabels = (c: SegmentedButtonComponent, items: Item[]): void => {
+  for (const [index, item] of items.entries()) {
+    const button = c.segments[index]?.element;
+    if (!button) continue;
+    const label = item.ariaLabel ?? (item.icon && !item.text ? item.value : undefined);
+    if (label) button.setAttribute("aria-label", label);
+    else button.removeAttribute("aria-label");
+  }
+};
+
 /**
- * Applies a change of the segments' `disabled` in place. The factory has no
- * API to change a segment's text, icon or value, or to add, remove or reorder
- * segments, so any other change returns false and the element rebuilds,
- * keeping the live selection. A changed `selected` rebuilds too while the
- * host has no `value`: the default selection is read again while it is clean.
+ * Applies a change of the segments' `disabled` or `aria-label` in place, so
+ * focus stays on the segment button. The factory has no API to change a
+ * segment's text, icon or value, or to add, remove or reorder segments, so any
+ * other change returns false and the element rebuilds, keeping the live
+ * selection. A changed `selected` rebuilds too while the host has no `value`:
+ * the default selection is read again while it is clean.
  */
 const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: SegmentedButtonComponent): boolean => {
   const items = declaredSegments(host);
@@ -149,12 +160,12 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
   for (const [index, item] of items.entries()) {
     const before = previous[index];
     if (item.value !== before.value || item.text !== before.text || item.icon !== before.icon) return false;
-    if (item.ariaLabel !== before.ariaLabel) return false;
     if (item.checkmarkIcon !== before.checkmarkIcon) return false;
     if (item.selected !== before.selected && !host.hasAttribute("value")) return false;
   }
   applied.set(host, items);
   applyDisabled(host, component, items);
+  applyAriaLabels(component, items);
   return true;
 };
 
