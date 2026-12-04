@@ -285,7 +285,7 @@ import 'material/themes/ocean';
 import 'material/styles/utilities';
 ```
 
-Choose one or the other, not both. Each selective entry imports what it depends on (the select brings the text field and the menu), so a CSS-capable bundler resolves and deduplicates them. These entries import CSS, so they do not load in plain Node.
+Choose one or the other, not both. Each selective entry imports what it depends on (the select brings the text field and the menu), so a CSS-capable bundler resolves and deduplicates them. These entries import CSS, so they do not load in plain Node. See [Factory stylesheets](#factory-stylesheets) when assembling individual sheets.
 
 For a factory page whose buttons stay filled, small and round, an optional sheet omits the other visual profiles:
 
@@ -476,6 +476,59 @@ The gateway emits zero CSS. Its five supported switches are:
 Both token switches are also configurable directly on the full stylesheet or elements entry; each emission is described above. Token maps are not a supported configuration surface; use CSS custom properties for token values.
 
 Sass [configures a module on its first load](https://sass-lang.com/documentation/at-rules/use/#configuration). Put the gateway before every other material import, including selective sheets. Then load the other entries without `with (...)`. Configuring both the gateway and another entry with `with (...)`, or loading a component before configuring the gateway, produces Sass's standard “already loaded” error. The direct contrast and tag-prefix examples above continue to work when used on their own.
+
+### Factory stylesheets
+
+When placing a factory inside a shadow root, load its component styles inside that root. For example, the time picker uses an icon button for its mode toggle and text buttons for Cancel and OK. The bundled `material/styles/timepicker` entry includes their styles.
+
+For individually compiled sheets, the table lists the corresponding element spec's keys in cascade order. Supply the shared theme tokens and ripple styles too. Element names omit the `m-` prefix.
+
+| Factory | Element name | Stylesheet keys |
+|---------|--------------|-----------------|
+| `createAppBar` | `app-bar` | `top-app-bar` |
+| `createBadge` | `badge` | `badge` |
+| `createBottomAppBar` | `bottom-app-bar` | `bottom-app-bar` |
+| `createBottomSheet` | `bottom-sheet` | `bottom-sheet` |
+| `createButton` | `button` | `progress`, `button` |
+| `createButtonGroup` | `button-group` | `progress`, `button`, `icon-button`, `button-group` |
+| `createCard` | `card` | `card` |
+| `createCarousel` | `carousel` | `carousel` |
+| `createCheckbox` | `checkbox` | `checkbox` |
+| `createChips` | `chips` | `chips` |
+| `createDatePicker` | `datepicker` | `progress`, `button`, `icon-button`, `datepicker` |
+| `createDialog` | `dialog` | `progress`, `button`, `divider`, `dialog` |
+| `createDivider` | `divider` | `divider` |
+| `createDrawer` | `drawer` | `drawer` |
+| `createExtendedFab` | `extended-fab` | `extended-fab` |
+| `createFab` | `fab` | `fab` |
+| `createFabMenu` | `fab-menu` | `button`, `fab`, `menu`, `fab-menu` |
+| `createIconButton` | `icon-button` | `icon-button` |
+| `createList` | `list` | `list` |
+| `createLoadingIndicator` | `loading-indicator` | `loading-indicator` |
+| `createMenu` | `menu` | `menu` |
+| `createNavigationBar` | `navigation-bar` | `navigation-bar` |
+| `createNavigationDrawer` | `navigation-drawer` | `drawer` |
+| `createNavigationRail` | `navigation-rail` | `navigation-rail` |
+| `createProgress` | `progress` | `progress` |
+| `createRadios` | `radios` | `radios` |
+| `createSearch` | `search` | `search` |
+| `material/components/segmented-button` | `segmented-button` | `segmented-button` |
+| `createSelect` | `select` | `text-field`, `menu`, `select` |
+| `createSideSheet` | `side-sheet` | `side-sheet` |
+| `createSlider` | `slider` | `slider` |
+| `createSnackbar` | `snackbar` | `progress`, `button`, `icon-button`, `snackbar` |
+| `createSplitButton` | `split-button` | `progress`, `button`, `menu`, `split-button` |
+| `createSwitch` | `switch` | `switch` |
+| `createTabs` | `tabs` | `badge`, `progress`, `button`, `tabs` |
+| `createTextField` | `text-field` | `text-field` |
+| `createTimePicker` | `timepicker` | `progress`, `button`, `icon-button`, `timepicker` |
+| `createToolbar` | `toolbar` | `icon-button`, `toolbar` |
+| `createTooltip` | `tooltip` | `tooltip` |
+| `createTopAppBar` | `top-app-bar` | `top-app-bar` |
+
+Individual chip, tab and card-part factories use their parent component's sheets. If a card action or a labeled toolbar item creates a standard button, include the `progress` and `button` sheets as well. The bundled card and toolbar entries already import them.
+
+For the opt-in listbox, load `material/styles/listbox`. See [Scaffold in a small frame](#scaffold-in-a-small-frame) and [Bottom app bar compatibility entry](#bottom-app-bar-compatibility-entry) for those factories' explicit imports.
 
 ### Themes
 
