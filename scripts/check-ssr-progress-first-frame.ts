@@ -23,6 +23,8 @@ interface Case {
   attributes: Record<string, string | number | boolean>;
   rtl?: boolean;
   wide?: boolean;
+  /** Wraps the host in the baseline dark theme */
+  dark?: boolean;
   /** Where the wavy indicator is, as a fraction of the width */
   waveRange?: [number, number];
 }
@@ -35,7 +37,11 @@ const cases: Case[] = [
   { name: "progress linear 40 rtl", tag: "m-progress", attributes: { value: 40 }, rtl: true, wide: true },
   { name: "progress linear wavy 40", tag: "m-progress", attributes: { value: 40, shape: "wavy" }, wide: true, waveRange: [0, 0.41] },
   { name: "progress linear wavy 40 rtl", tag: "m-progress", attributes: { value: 40, shape: "wavy" }, rtl: true, wide: true, waveRange: [0.59, 1] },
+  { name: "progress linear wavy 99.6", tag: "m-progress", attributes: { value: 99.6, shape: "wavy" }, wide: true, waveRange: [0.1, 1] },
+  { name: "progress linear wavy 40 dark", tag: "m-progress", attributes: { value: 40, shape: "wavy" }, wide: true, dark: true, waveRange: [0, 0.41] },
   { name: "progress circular 40", tag: "m-progress", attributes: { variant: "circular", value: 40 } },
+  { name: "progress circular 0", tag: "m-progress", attributes: { variant: "circular", value: 0 } },
+  { name: "progress circular 100", tag: "m-progress", attributes: { variant: "circular", value: 100 } },
   { name: "progress circular indeterminate", tag: "m-progress", attributes: { variant: "circular", indeterminate: true } },
   { name: "progress circular wavy 40", tag: "m-progress", attributes: { variant: "circular", value: 40, shape: "wavy" } },
   { name: "loading indicator", tag: "m-loading-indicator", attributes: {} },
@@ -187,7 +193,8 @@ try {
       let worst: (typeof artifacts)[number] | null = null;
       let worstWave: (typeof artifacts)[number] | null = null;
       for (const fixture of cases) {
-        html = `<div style="margin:16px;${fixture.wide ? "width:400px;" : ""}"${fixture.rtl ? ' dir="rtl"' : ""}>` +
+        html = `<div style="margin:16px;${fixture.wide ? "width:400px;" : ""}"${fixture.rtl ? ' dir="rtl"' : ""}` +
+          `${fixture.dark ? ' data-theme="baseline" data-theme-mode="dark"' : ""}>` +
           renderElement(fixture.tag, fixture.attributes, "", { styles: "inline" }) + "</div>";
         await page.goto(server.url.href);
         await page.addScriptTag({ url: "/fixture.js" });

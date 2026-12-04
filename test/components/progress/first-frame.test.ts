@@ -43,6 +43,14 @@ describe("the linear first frame", () => {
     expect(bodies(frame)[0]!.getAttribute("style")).toContain("min(0%, 8px)");
   });
 
+  test("a full bar drops the track, as the drawing does", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 4, height: 4, progress: 1, buffer: 0, indeterminate: false, wavy: false, showStop: true,
+    });
+    expect(bodies(frame)).toHaveLength(1);
+    expect(bodies(frame)[0]!.getAttribute("style")).toContain("var(--mtrl-sys-color-primary");
+  });
+
   test("the indeterminate first frame is the whole track at t = 0", () => {
     const frame = linearFirstFrame(document, {
       strokeWidth: 4, height: 4, progress: 0, buffer: 0, indeterminate: true, wavy: false, showStop: false,
@@ -65,8 +73,20 @@ describe("the linear first frame", () => {
     const rtl = wave.getAttribute("style")!.match(/--mtrl-first-frame-wave-rtl:url\("([^"]+)"\)/)![1]!;
     expect(ltr).not.toBe(rtl);
     expect(decodeURIComponent(ltr)).toContain("<svg");
+    // A mask, not a painting: white stroke, the colour from background-color
+    expect(decodeURIComponent(ltr)).toContain('stroke="#fff"');
+    expect(decodeURIComponent(ltr)).not.toContain("var(");
+    expect(wave.getAttribute("style")).toContain("background-color:var(--mtrl-sys-color-primary");
     // The wave's own start cap joins the track's two
     expect(circles(frame)).toHaveLength(4);
+  });
+
+  test("a wave near the end keeps its bar inside the box", () => {
+    const frame = linearFirstFrame(document, {
+      strokeWidth: 4, height: 10, progress: 0.996, buffer: 0, indeterminate: false, wavy: true, showStop: true,
+    });
+    const wave = frame.querySelector("[data-mtrl-first-frame-wave]") as HTMLElement;
+    expect(wave.getAttribute("style")).toContain("width:calc(clamp(4px, calc(99.6% + 2px), 100%) - 0px)");
   });
 
   test("the stop dot clears a thick track", () => {
@@ -90,9 +110,20 @@ describe("the circular first frame", () => {
     expect(paths[1]!.getAttribute("d")).toStartWith("M20.000 2.000A");
   });
 
-  test("at 0 only the track shows", () => {
+  test("at 0 only the track shows, as a full circle", () => {
     const frame = circularFirstFrame(document, { size: 40, strokeWidth: 4, progress: 0, indeterminate: false, wavy: false });
-    expect(frame.querySelectorAll("path")).toHaveLength(1);
+    const paths = frame.querySelectorAll("path");
+    expect(paths).toHaveLength(1);
+    // A single A command from a point to itself is no arc: two half arcs
+    expect(paths[0]!.getAttribute("d")!.match(/A/g)).toHaveLength(2);
+  });
+
+  test("at 1 the indicator is a full circle over no track", () => {
+    const frame = circularFirstFrame(document, { size: 40, strokeWidth: 4, progress: 1, indeterminate: false, wavy: false });
+    const paths = frame.querySelectorAll("path");
+    expect(paths).toHaveLength(1);
+    expect(paths[0]!.getAttribute("stroke")).toContain("primary");
+    expect(paths[0]!.getAttribute("d")!.match(/A/g)).toHaveLength(2);
   });
 
   test("wavy samples the arc from the drawing's own maths", () => {

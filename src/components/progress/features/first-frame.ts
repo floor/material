@@ -104,12 +104,12 @@ const appendWaveBar = (
   root: Element,
   bar: { top: number; height: number; left: string; to: number; cap: number; ltr: string; rtl: string }
 ): void => {
-  const end = `clamp(calc(${pct(bar.to)} + ${bar.cap}px), ${2 * bar.cap}px, 100%)`;
+  const end = `clamp(${2 * bar.cap}px, calc(${pct(bar.to)} + ${bar.cap}px), 100%)`;
   const element = doc.createElement("div");
   setStyle(
     element,
     `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:${bar.left};` +
-      `width:calc(${end} - ${bar.left});height:${bar.height}px;` +
+      `width:calc(${end} - ${bar.left});height:${bar.height}px;background-color:${COLORS.indicator};` +
       `--mtrl-first-frame-wave-ltr:url("${bar.ltr}");--mtrl-first-frame-wave-rtl:url("${bar.rtl}")`
   );
   element.setAttribute("data-mtrl-first-frame-wave", "");
@@ -137,8 +137,11 @@ const waveTile = (strokeWidth: number, height: number, amplitude: number, wavele
     const y = height / 2 + amplitude * shapeWave(Math.sin((2 * Math.PI * along) / wavelength), PROGRESS_WAVE.LINEAR.POWER);
     points.push(`${points.length === 0 ? "M" : "L"}${x.toFixed(3)} ${y.toFixed(3)}`);
   }
+  // The tile is a mask, not a painting: an SVG in a background-image is its
+  // own document and cannot resolve the theme's custom properties, so the
+  // colour comes from the element's background-color instead.
   const path =
-    `<path d="${points.join("")}" fill="none" stroke="${COLORS.indicator}" stroke-width="${strokeWidth}"` +
+    `<path d="${points.join("")}" fill="none" stroke="#fff" stroke-width="${strokeWidth}"` +
     ` stroke-linecap="round" stroke-linejoin="round"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wavelength}" height="${height}" viewBox="0 0 ${wavelength} ${height}">${path}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -178,7 +181,10 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
     return root;
   }
 
-  appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
+  // The drawing skips the track once its start is past the end (progress 1)
+  if (progress < 1) {
+    appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
+  }
 
   if (frame.buffer > progress) {
     appendFlatBar(doc, root, {
@@ -240,6 +246,15 @@ const TWO_PI = Math.PI * 2;
 const START_ANGLE = -Math.PI / 2;
 
 /** An arc as one path: the SVG A command when flat, the canvas's sampling when waved */
+const flatArc = (cx: number, cy: number, radius: number, from: number, sweep: number): string => {
+  const x1 = cx + Math.cos(from) * radius;
+  const y1 = cy + Math.sin(from) * radius;
+  const x2 = cx + Math.cos(from + sweep) * radius;
+  const y2 = cy + Math.sin(from + sweep) * radius;
+  const large = sweep > Math.PI ? 1 : 0;
+  return `A${radius} ${radius} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+};
+
 const arcPath = (
   cx: number,
   cy: number,
@@ -250,12 +265,18 @@ const arcPath = (
 ): string => {
   if (sweep <= 0 || radius <= 0) return "";
   if (!wave || wave.amplitude <= 0) {
+    // A single A command from a point to itself is no arc: a full circle is
+    // two half arcs, or the track at 0 and the indicator at 100% vanish.
+    if (sweep >= TWO_PI - 1e-6) {
+      const x1 = cx + Math.cos(from) * radius;
+      const y1 = cy + Math.sin(from) * radius;
+      return `M${x1.toFixed(3)} ${y1.toFixed(3)}` +
+        flatArc(cx, cy, radius, from, Math.PI) +
+        flatArc(cx, cy, radius, from + Math.PI, Math.PI);
+    }
     const x1 = cx + Math.cos(from) * radius;
     const y1 = cy + Math.sin(from) * radius;
-    const x2 = cx + Math.cos(from + sweep) * radius;
-    const y2 = cy + Math.sin(from + sweep) * radius;
-    const large = sweep > Math.PI ? 1 : 0;
-    return `M${x1.toFixed(3)} ${y1.toFixed(3)}A${radius} ${radius} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+    return `M${x1.toFixed(3)} ${y1.toFixed(3)}` + flatArc(cx, cy, radius, from, sweep);
   }
   const arcLength = sweep * radius;
   const steps = Math.max(8, Math.ceil(arcLength / Math.max(1, wave.wavelength / 24)));
