@@ -566,7 +566,7 @@
     "elements/css/top-app-bar.js": "e79e341eb3f82ac2079023704e3ef398a31afc2873ca7d42fea5d09feb6a0789",
     "elements/datepicker.js": "6240e76ebfbb279a3fb3cb7abbe7dccf91d8ae92e08c03e4a03a2aae6a493b5e",
     "elements/define.js": "189db42c8020224fb98f14595eb5a4b317ed875464d66d89c9700a4efbdb48f3",
-    "elements/dialog.js": "8072f52673c4dddb6b940a41743b62d001879096e756efbfeadb7b9ee4fe8397",
+    "elements/dialog.js": "c067e8a323c8a97aa28e72d67a304f280497a4d758eeecb55425dfb051833d69",
     "elements/divider.js": "e520fb812f983674c38b05a17c373238838792d9e89ba5cafcd3628a0ebfd80b",
     "elements/drawer.js": "dbe35052fce8d0dea5fafd1d983b86999777f403df568fad08164c45421b1dcb",
     "elements/extended-fab.js": "b2ba9f8fcc7697059edde96a8c61996540c0a235c2a1e48582e2b3a5d8421bf2",
