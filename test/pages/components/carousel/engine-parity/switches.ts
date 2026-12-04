@@ -17,6 +17,7 @@ export interface Switch {
 }
 
 const input = /carousel\/engine\/input\.ts$/;
+const shared = /core\/scroll\/input\.ts$/;
 const core = /carousel\/engine\/core\.ts$/;
 const wiring = /carousel\/engine\/windowed\.ts$/;
 const lateEnds = ["moved on 400 px, 240 ms after", "moved on 7 px, 105 ms after", "moved on 400 px, 240 ms after, the capture lost first"];
@@ -28,28 +29,31 @@ export const switches: Switch[] = [
   { name: "landing", row: 10, product: "A: whole pages from the stop behind", other: "B: the stop nearest to where the throw would end", proof: [],
     edits: [[/carousel\/engine\/landing\.ts$/, "export const ahead: Ahead = wholePages;", "export const ahead: Ahead = nearestToEnd;"]] },
   { name: "captureAtPress", row: 1, product: "the pointer is captured at the first move past the slop", other: "at the press", proof: [{ names: ["pointer capture"], by: "captured" }],
-    edits: [[input, "    const doc = viewport.ownerDocument;", "    try { viewport.setPointerCapture(held); } catch {}\n    const doc = viewport.ownerDocument;"]] },
+    edits: [[shared, "  const doc = target.ownerDocument;", "  try { target.setPointerCapture(pointerId); } catch {}\n  const doc = target.ownerDocument;"]] },
   { name: "underSlop", row: 2, product: "a press under the slop is a click", other: "it throws at the hand's speed", proof: [{ names: ["5 px in 10 ms"], by: "positions" }], edits: [] },
   { name: "mouseLock", row: 3, product: "a mouse is followed at any angle", other: "across, it is frozen and then thrown from the press", proof: [{ names: flicks, by: "positions" }], edits: [] },
   { name: "touchThrows", row: 4, product: "a finger across is the page's", other: "it is frozen and then thrown from the press", proof: [{ names: ["a finger across, 60 degrees"], by: "positions" }], edits: [] },
   { name: "ignoreButtons", row: 5, product: "a move with the button up ends the press", other: "it is followed", proof: [{ names: unseen, by: "positions", with: ["ignoreLostCapture"] }],
-    edits: [[input, "? follow : leave)(e);", "|| true ? follow : leave)(e);"]] },
+    edits: [[shared, "(held ? options.onMove : leave)(event);", "((true) ? options.onMove : leave)(event);"]] },
   { name: "ignoreLostCapture", row: 5, product: "a lost capture ends the press", other: "nothing", proof: [{ names: [2000, 2500, 8000].map((speed) => `the capture lost and no lift, ${speed}`), by: "positions" }],
-    edits: [[input, "if (e.pointerId === held && e.target === viewport) leave(e);", "void leave;"]] },
+    edits: [[shared, "    if (!matches(event) || event.target !== target || !claim(event)) return;\n    leave(event);", "    if (!matches(event) || event.target !== target || !claim(event)) return;\n    void leave;"]] },
   { name: "ignoreBlur", row: 5, product: "a blur ends the press", other: "nothing", proof: [{ names: each("a blur"), by: "positions" }],
-    edits: [[input, "if (event.target === window) leave(event);", "void event;"]] },
+    edits: [[shared, "if (event.target === win && claim(event)) leave(event);", "void event;"]] },
   { name: "ignoreHidden", row: 5, product: "a hidden page ends the press", other: "nothing", proof: [{ names: each("a hidden page"), by: "positions" }],
-    edits: [[input, "if (doc.visibilityState === \"hidden\") leave(event);", "void event;"]] },
+    edits: [[shared, "if (doc.visibilityState === \"hidden\" && claim(event)) leave(event);", "void event;"]] },
   { name: "restOnUnseenEnd", row: 0, product: "an end the hand did not signal throws at its speed", other: "it rests", proof: [{ names: [...each("a move with no button, then the lift"), ...each("the capture lost first"), ...each("a blur"), ...each("a hidden page")], by: "rests" }],
-    edits: [[input, "if ((clientX || clientY) && core.moves(e.timeStamp, along(e as PointerEvent))) follow(e as PointerEvent);", "if (clientX || clientY || true) { drop(); return; }"]] },
+    edits: [
+      [shared, "    if ((clientX || clientY) && options.shouldFollowLeave?.(event as PointerEvent)) {", "    if (false) {"],
+      [shared, "    if (!active) return;\n    options.onLift(event);", "    options.onCancel(event as PointerEvent);"],
+    ] },
   { name: "anyButton", row: 7, product: "the first finger or the primary button", other: "any", proof: [{ names: ["the right button", "a second finger"], by: "positions" }],
     edits: [
       [input, "    if (!e.isPrimary) return;\n", ""],
       [input, "const primary = e.button === 0 && !(e.ctrlKey && e.pointerType === \"mouse\");", "const primary = true;"],
-      [input, "(e.buttons & 1", "(e.buttons"],
+      [shared, "(event.buttons & 1) !== 0", "(event.buttons) !== 0"],
     ] },
   { name: "anyLift", row: 7, product: "its own pointer's lift ends a press", other: "any pointer's", proof: [{ names: ["another pointer's lift"], by: "positions" }],
-    edits: [[input, "if (e.pointerId === held) lift(e.timeStamp);", "lift(e.timeStamp);"]] },
+    edits: [[shared, "    if (!matches(event) || !claim(event)) return;\n    options.onLift(event);", "    if (!claim(event)) return;\n    options.onLift(event);"]] },
   { name: "dragFields", row: 7, product: "a press in a field is the field's", other: "the strip's", proof: [{ names: ["a press in a text field"], by: "positions" }],
     edits: [[wiring, "takes: (target) => !!layout && !isTextEditable(target) && !keepsArrows(target),", "takes: () => !!layout,"]] },
   { name: "nativeDrag", row: 8, product: "a native drag is refused", other: "let through", proof: [{ names: ["a native drag while the hand is down"], by: "refused" }],
