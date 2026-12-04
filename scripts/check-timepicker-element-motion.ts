@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
 import { renderElement } from "../src/ssr/index";
-import { registerStyles, timepickerElement } from "../src/elements/index";
+import { registerStyles } from "../src/elements/index";
 import { baseStyles } from "./style-manifest";
 import type createTimePicker from "../src/components/timepicker";
 
@@ -18,6 +18,7 @@ const styles = {
   ripple: compile("utilities/ripple"),
   progress: compile("components/progress"),
   button: compile("components/button"),
+  "icon-button": compile("components/icon-button"),
   timepicker: compile("components/timepicker"),
 };
 registerStyles(styles);
@@ -42,7 +43,6 @@ const browserCode = await Bun.build({
 assert(browserCode.success, String(browserCode.logs));
 const code = await browserCode.outputs[0]!.text();
 const base = compile(...baseStyles);
-const springOption = "dial-spring" in (timepickerElement.spec.attributes ?? {});
 const cspSite = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
@@ -59,7 +59,8 @@ const cspSite = Bun.serve({
   },
 });
 type Surface = "factory" | "client" | "server";
-type Spring = "fast" | "default";
+const springDurations = { standard: 325, fast: 425, default: 450 } as const;
+type Spring = keyof typeof springDurations;
 type FixtureWindow = typeof globalThis & {
   createTimePicker: typeof createTimePicker;
   createButton: typeof import("../src/components/button").default;
@@ -69,35 +70,48 @@ type FixtureWindow = typeof globalThis & {
 
 const frame = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
-async function setUp(page: Page, surface: Surface, spring: Spring, options: { inner?: boolean; csp?: boolean; factoryCss?: boolean } = {}) {
-  const settings = spring === "default" ? { "dial-spring": "default-spatial" } : {};
-  const value = options.inner ? "19:00" : "07:00";
+async function setUp(page: Page, surface: Surface, spring: Spring, options: {
+  inner?: boolean; csp?: boolean; factoryCss?: boolean; initialValue?: string;
+} = {}) {
+  const dialSpring = spring === "standard" ? undefined : `${spring}-spatial` as const;
+  const settings = dialSpring ? { "dial-spring": dialSpring } : {};
+  const value = options.initialValue ?? (options.inner ? "19:00" : "07:00");
   const format: "24h" | "12h" = options.inner ? "24h" : "12h";
   const attrs = { value, format, ...settings };
   const markup = surface === "server" ? renderElement("m-timepicker", attrs)
-    : surface === "client" ? `<m-timepicker value="${value}" format="${format}" ${spring === "default" ? 'dial-spring="default-spatial"' : ""}></m-timepicker>` : "";
+    : surface === "client" ? `<m-timepicker value="${value}" format="${format}" ${dialSpring ? `dial-spring="${dialSpring}"` : ""}></m-timepicker>` : "";
   if (options.csp) await page.goto(cspSite.url.href);
   else {
     await page.setContent(`<!doctype html><html data-theme="baseline"><body>${markup}</body></html>`);
-    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + styles.timepicker : base });
+    await page.addStyleTag({ content: surface === "factory" || options.factoryCss ? base + Object.values(styles).join("") : base });
   }
   assert.equal(await page.locator("m-timepicker").count(), surface === "factory" ? 0 : 1);
   if (surface !== "factory") {
     assert.equal(await page.locator("m-timepicker").evaluate(host => !!host.shadowRoot), surface === "server");
   }
   await page.addScriptTag({ content: code });
-  await page.evaluate(({ surface, spring, value, format }) => {
+  await page.evaluate(({ surface, dialSpring, value, format }) => {
     const app = window as unknown as FixtureWindow;
     if (surface === "factory") {
-      const picker = app.createTimePicker({ value, format, dialSpring: spring === "default" ? "default-spatial" : undefined });
+      const picker = app.createTimePicker({ value, format, dialSpring });
       document.body.append(picker.element);
       picker.open();
     } else {
       app.defineTimepicker();
       (document.querySelector("m-timepicker") as HTMLElement & { show(): void }).show();
     }
-  }, { surface, spring, value, format });
+  }, { surface, dialSpring, value, format });
   await frame(page);
+  const actions = page.locator([
+    ".mtrl-time-picker__toggle-type.mtrl-icon-button",
+    ".mtrl-time-picker__cancel.mtrl-button--text",
+    ".mtrl-time-picker__confirm.mtrl-button--text",
+  ].join(","));
+  assert.equal(await actions.count(), 3, `${surface}: Material action markup`);
+  assert.equal(await actions.locator(".mtrl-ripple").count(), 3, `${surface}: action ripples`);
+  assert.deepEqual(await actions.evaluateAll(buttons => buttons.map(button =>
+    getComputedStyle(button, "::after").height)), ["48px", "48px", "48px"], `${surface}: action targets`);
+
 }
 
 interface DialReading {
@@ -109,37 +123,59 @@ interface DialReading {
   values: number[];
 }
 
-async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12") {
+async function sample(page: Page, property = ANGLE, choiceName = "Hour 12 of 12", full = false) {
   const face = page.locator(FACE);
   const box = await page.getByRole("option", { name: choiceName, exact: true }).boundingBox();
   assert(box);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  const probe = await face.evaluateHandle((element, property) => {
-    const reading: { sample?: DialReading } = {};
+  const probe = await face.evaluateHandle((element, { property, full }) => {
+    const reading: { sample?: DialReading; pending?: Promise<DialReading> } = {};
     const css = () => parseFloat(getComputedStyle(element).getPropertyValue(property));
     const start = css();
 
-    // The dial has already installed its handler. Flush the new transition and
-    // pause it in the same event dispatch, before a frame or pointer release.
+    // The dial has already installed its handler. The transition starts on the
+    // next style recalc, which a loaded engine can run after this dispatch, so
+    // poll for it (bounded) before pausing and sampling rather than sampling a
+    // transition that has not started.
     element.addEventListener("pointerdown", () => {
       const immediate = css();
-      const target = parseFloat((element as HTMLElement).style.getPropertyValue(property));
-      const motion = element.getAnimations().find(animation =>
-        animation instanceof CSSTransition && animation.transitionProperty === property);
-      const duration = motion?.effect?.getTiming().duration;
-      motion?.pause();
-      const times = [0, 50, 100, 150, 200, 250, 300, 375];
-      const values = times.map(time => {
-        if (motion) motion.currentTime = time;
-        return css();
-      });
-      reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+      let settle!: (value: DialReading) => void;
+      reading.pending = new Promise<DialReading>(resolve => { settle = resolve; });
+      const begin = performance.now();
+      const take = () => {
+        // The press must have taken effect: the dial sets the target in or
+        // after this dispatch, and a loaded engine can delay it, so sample
+        // only once the target has moved and its transition exists.
+        const current = parseFloat((element as HTMLElement).style.getPropertyValue(property));
+        const motion = element.getAnimations().find(animation =>
+          animation instanceof CSSTransition && animation.transitionProperty === property);
+        if ((current === start || !motion) && performance.now() - begin < 500) {
+          requestAnimationFrame(take);
+          return;
+        }
+        // The dial applies the new target in or after this dispatch, so read it
+        // with the transition, not at the pointerdown.
+        const target = current;
+        const duration = motion?.effect?.getTiming().duration;
+        motion?.pause();
+        // Cover every knot of a 25-point linear() easing, including the peak.
+        const times = full && typeof duration === "number"
+          ? Array.from({ length: 97 }, (_, i) => i * duration / 96)
+          : [0, 50, 100, 150, 200, 250, 300, 375];
+        const values = times.map(time => {
+          if (motion) motion.currentTime = time;
+          return css();
+        });
+        reading.sample = { start, immediate, target, duration: typeof duration === "number" ? duration : null, times, values };
+        settle(reading.sample);
+      };
+      take();
     }, { once: true });
     return reading;
-  }, property);
+  }, { property, full });
   try {
     await page.mouse.down();
-    const result = await probe.evaluate(reading => reading.sample);
+    const result = await probe.evaluate(reading => reading.pending ?? reading.sample);
     assert(result, "Pointer did not reach the dial");
     return result;
   } finally {
@@ -229,20 +265,38 @@ try {
     const browser = await engine.launch();
     try {
       for (const surface of ["factory", "client", "server"] as const) {
-        for (const spring of springOption ? ["fast", "default"] as const : ["fast"] as const) {
+        for (const spring of ["standard", "fast", "default"] as const) {
           const page = await browser.newPage({ reducedMotion: "no-preference" });
           try {
             await setUp(page, surface, spring);
             const result = await sample(page);
             console.log(JSON.stringify({ name, surface, spring, ...result }));
-            const expected = springOption && spring === "fast" ? 425 : 450;
+            const expected = springDurations[spring];
             const peak = Math.max(...result.values);
-            if (result.duration !== expected || Math.abs(result.values[0]! - result.start) > 2 ||
-                (expected === 425 ? peak < 10 : peak < 1 || peak > 4))
+            const hasExpectedPeak = spring === "fast" ? peak >= 10 : spring === "default" ? peak >= 1 && peak <= 4 : peak < 0.5;
+            if (result.duration !== expected || Math.abs(result.values[0]! - result.start) > 2 || !hasExpectedPeak)
               failures.push(`${name} / ${surface} / ${spring}: dial does not follow the spring`);
           } finally {
             await page.close();
           }
+        }
+      }
+      for (const surface of ["factory", "client"] as const) {
+        for (const [unit, choice] of [["hour", "Hour 6 of 12"], ["minute", "Minute 30 of 60"]] as const) {
+          const page = await browser.newPage({ reducedMotion: "no-preference" });
+          try {
+            await setUp(page, surface, "standard", { initialValue: "12:00" });
+            if (unit === "minute") await page.locator('[data-type="minute"]').click();
+            await page.locator(FACE).evaluate(face =>
+              Promise.allSettled(face.getAnimations({ subtree: true }).map(animation => animation.finished)));
+            const result = await sample(page, ANGLE, choice, true);
+            const travel = result.target - result.start;
+            const overshoot = Math.max(0, ...result.values.map(value => Math.sign(travel) * (value - result.target)));
+            const label = `${name} / ${surface} / 180° ${unit}`;
+            console.log(`${label}: ${overshoot.toFixed(3)}° overshoot (${result.duration} ms)`);
+            if (result.duration !== springDurations.standard || Math.abs(Math.abs(travel) - 180) > 0.01 || overshoot >= 0.5)
+              failures.push(`${label}: expected a half-turn with less than 0.5° overshoot`);
+          } finally { await page.close(); }
         }
       }
       for (const surface of ["factory", "client", "server"] as const) {
@@ -251,7 +305,7 @@ try {
           await setUp(page, surface, "fast", { inner: true });
           const result = await sample(page, RADIUS, "Hour 0");
           console.log(JSON.stringify({ name, surface, radius: result }));
-          if (!radiusInterpolates(result, springOption ? 425 : 450))
+          if (!radiusInterpolates(result, springDurations.fast))
             failures.push(`${name} / ${surface}: dial radius does not interpolate`);
         } finally { await page.close(); }
       }
@@ -261,7 +315,7 @@ try {
         await setUp(jump, "factory", "fast", { inner: true });
         await jump.locator(FACE).evaluate((face: HTMLElement) => { face.style.transitionTimingFunction = "step-start"; });
         const result = await sample(jump, RADIUS, "Hour 0");
-        const expected = springOption ? 425 : 450;
+        const expected = springDurations.fast;
         console.log(JSON.stringify({ name, radiusJumpControl: result }));
         assert.equal(result.duration, expected);
         assert(result.start < result.target);
@@ -271,10 +325,10 @@ try {
 
       const csp = await browser.newPage();
       try {
-        await setUp(csp, "server", "fast", { csp: true });
+        await setUp(csp, "server", "standard", { csp: true });
         const result = await sample(csp);
         console.log(JSON.stringify({ name, csp: result }));
-        if (result.duration !== (springOption ? 425 : 450))
+        if (result.duration !== springDurations.standard)
           failures.push(`${name}: dial does not interpolate under strict style CSP`);
         assert.equal(await csp.locator("m-timepicker").evaluate(host => host.shadowRoot!.querySelectorAll("style").length), 0);
       } finally { await csp.close(); }
@@ -283,7 +337,7 @@ try {
       try {
         await setUp(coexist, "client", "fast", { factoryCss: true });
         const result = await sample(coexist);
-        if (result.duration !== (springOption ? 425 : 450) || Math.abs(result.values[0]! - result.start) > 2)
+        if (result.duration !== springDurations.fast || Math.abs(result.values[0]! - result.start) > 2)
           failures.push(`${name}: factory and element registrations disagree`);
       } finally { await coexist.close(); }
 
@@ -321,3 +375,4 @@ try {
   }
 } finally { cspSite.stop(true); }
 assert.deepEqual(failures, []);
+console.log("Time picker dial motion checks passed.");

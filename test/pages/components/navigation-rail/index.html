@@ -49,7 +49,56 @@ scenario(section(main, "Variants & sizes"), {
   },
 });
 
+let expandedRail;
+scenario(section(main, "Variants & sizes"), {
+  title: "Expanded destination height",
+  lookFor: "compare the expanded destinations with the collapsed rail's",
+  expected: "each expanded destination is 56 px tall (the M3 nav rail item short container height; Compose's expanded item takes its height from NavigationRailHorizontalItemTokens's ActiveIndicatorHeight of 56 dp, NavigationItem.kt:1135-1141) while a collapsed destination is 64 px",
+  measure: () => {
+    if (!expandedRail) return "Mount the rail to measure the destinations.";
+    const item = expandedRail.element.querySelector(".mtrl-navigation-rail__item");
+    const rect = item.getBoundingClientRect();
+    return `expanded destination ${rect.height.toFixed(1)} × ${rect.width.toFixed(1)} px`;
+  },
+  mount: (body) => {
+    expandedRail = createNavigationRail({
+      ariaLabel: "Expanded rail destinations",
+      expanded: true,
+      items: [{ id: "home", label: "Home", icon, active: true }, { id: "saved", label: "Saved", icon }],
+    });
+    body.append(expandedRail.element);
+  },
+});
+
 const interaction = section(main, "Interaction");
+let pressedRail;
+scenario(interaction, {
+  title: "Destination press layer",
+  lookFor: "Press and hold Inbox or Saved. The ripple expands inside the pill, then the steady layer takes over if you keep holding. Repeat in dark mode.",
+  expected: "One OnSecondaryContainer layer at 0.10 opacity during the press, including after the ripple ends.",
+  measure: () => {
+    const item = pressedRail.element.querySelector(".mtrl-navigation-rail__item:active");
+    if (!item) return "Press and hold a destination.";
+    const indicator = item.querySelector(".mtrl-navigation-rail__indicator");
+    const layer = getComputedStyle(indicator, "::after");
+    const wave = indicator.querySelector(".mtrl-navigation-rail__ripple:last-child");
+    const waveStyle = wave ? getComputedStyle(wave) : null;
+    const opacity = 1 - (1 - Number(layer.opacity)) * (1 - Number(waveStyle?.opacity ?? 0));
+    const paint = waveStyle ?? layer;
+    return `${item.textContent}: ${opacity.toFixed(2)} ${paint.backgroundColor} (${wave ? "ripple" : "steady"})`;
+  },
+  mount: (body) => {
+    pressedRail = createNavigationRail({
+      ariaLabel: "Destination press layer",
+      showToggle: false,
+      items: [
+        { id: "inbox", label: "Inbox", icon, active: true },
+        { id: "saved", label: "Saved", icon },
+      ],
+    });
+    body.append(pressedRail.element);
+  },
+});
 let startupRail;
 scenario(interaction, {
   title: "Modal rail expanded on mount",

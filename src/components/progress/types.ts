@@ -172,6 +172,8 @@ export interface ProgressInternals {
   canvas: HTMLCanvasElement;
   /** Re-measures the canvas and redraws; the component does this on resize */
   resize: () => void;
+  /** Whether the stop dot is enabled for linear determinate progress. */
+  getStopIndicator: () => boolean;
   /** The canvas again: these three named the parts of the SVG this replaced */
   track: SVGElement;
   indicator: SVGElement;
@@ -221,6 +223,9 @@ export interface ProgressComponent {
    * @returns Current buffer value
    */
   getBuffer: () => number;
+
+  /** Shows or hides the stop dot at the end of a linear determinate track. */
+  setStopIndicator: (show: boolean) => ProgressComponent;
 
   /**
    * Enables the progress component

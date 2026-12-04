@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Chips</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 <style>
   /* Optional slow-motion inspection mode (5x duration) and legacy width-spring comparison */
@@ -47,6 +48,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createChips, createFilterChip, createInputChip } from "../../../../dist/components/chips/index.js";
+import "../../../../dist/compat/3.16-elements.js";
 import "../../../../dist/elements/css/chips.js";
 import { defineChips } from "../../../../dist/elements/chips.js";
 
@@ -70,6 +72,61 @@ const FRAMEWORKS = [
   { label: "Svelte", value: "svelte", leadingIcon: LOGOS.svelte },
   { label: "Solid", value: "solid", leadingIcon: LOGOS.solid },
 ];
+
+const shapes = section(main, "Selection shape");
+for (const api of ["factory", "element"]) {
+  const appearances = ["standard", "3.16"];
+  let zones;
+  scenario(shapes, {
+    title: `Selected chip shape · ${api}`,
+    lookFor: "Toggle the filter and input chips to compare their corners and outlines.",
+    expected: "Selected chips are full pills with a 0 px outline. The 3.16 opt-in restores the 8 px corners and 1 px outline. Deselected chips have 8 px corners and a 1 px outline in both modes.",
+    mount(body) {
+      zones = appearances.map(appearance => {
+        const zone = document.createElement("section");
+        zone.dataset.chipAppearance = appearance;
+        if (appearance === "3.16") zone.dataset.materialCompat = "3.16";
+        const heading = document.createElement("h4");
+        heading.textContent = appearance === "3.16" ? "3.16 opt-in" : "Standard";
+        zone.append(heading);
+        if (api === "factory") {
+          const filter = createFilterChip({ label: "Filter", selected: true });
+          const input = createInputChip({ label: "Input", selected: true });
+          zone.append(filter.element, input.element);
+        } else {
+          const set = document.createElement("m-chips");
+          set.setAttribute("aria-label", `${heading.textContent} chip shapes`);
+          for (const variant of ["filter", "input"]) {
+            const chip = document.createElement("m-chip");
+            chip.setAttribute("variant", variant);
+            chip.setAttribute("value", variant);
+            chip.setAttribute("selected", "");
+            chip.textContent = variant === "filter" ? "Filter" : "Input";
+            set.append(chip);
+          }
+          zone.append(set);
+        }
+        body.append(zone);
+        return zone;
+      });
+    },
+    measure() {
+      return zones.map(zone => {
+        const surface = zone.querySelector("m-chips")?.shadowRoot ?? zone;
+        const values = ["filter", "input"].map(variant => {
+          const chip = surface.querySelector(`.mtrl-chip--${variant}`);
+          if (!chip) return `${variant} waiting for the chip`;
+          const style = getComputedStyle(chip);
+          const radius = Number.parseFloat(style.borderTopLeftRadius);
+          const { height, width } = chip.getBoundingClientRect();
+          const shape = radius >= Math.min(height, width) / 2 ? "Full pill" : `${radius} px`;
+          return `${variant} ${shape}, ${style.outlineWidth} outline`;
+        });
+        return `${zone.querySelector("h4").textContent} · ${values.join(" / ")}`;
+      }).join(" · ");
+    },
+  });
+}
 
 const swapSection = section(main, "Icon and check mark swap");
 

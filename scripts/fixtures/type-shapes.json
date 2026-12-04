@@ -1769,6 +1769,28 @@
       "\"fullscreen\""
     ]
   },
+  "SegmentedButtonConfig.density": {
+    "kind": "union",
+    "members": [
+      "Density",
+      "`${Density}`"
+    ]
+  },
+  "SegmentedButtonConfig.mode": {
+    "kind": "union",
+    "members": [
+      "SelectionMode",
+      "`${SelectionMode}`"
+    ]
+  },
+  "SegmentedButtonValue": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string",
+      "string[]"
+    ]
+  },
   "SelectChangeEvent": {
     "kind": "extends",
     "bases": [
@@ -2375,8 +2397,10 @@
     "members": [
       "\"dial\"",
       "\"input\"",
+      "\"scroll\"",
       "TIME_PICKER_TYPE.DIAL",
-      "TIME_PICKER_TYPE.INPUT"
+      "TIME_PICKER_TYPE.INPUT",
+      "TIME_PICKER_TYPE.SCROLL"
     ]
   },
   "ToolbarArrangement": {

@@ -421,3 +421,29 @@ describe("components with a ripple", () => {
     expect(element.style.position).toBe("");
   });
 });
+
+// Browser companion: test/pages/components/button/index.html, Interaction.
+test("releasing a button ripple and then destroying it removes each release listener once", () => {
+  const button = createButton({ text: "Save" });
+  document.body.append(button.element);
+  const remove = document.removeEventListener;
+  const removals: string[] = [];
+  document.removeEventListener = (name, handler, options) => {
+    if (name === "pointerup" || name === "pointercancel" || name === "mouseleave") {
+      removals.push(name);
+    }
+    remove.call(document, name, handler, options);
+  };
+  try {
+    press(button.element);
+    expect(waves(button.element)).toBe(1);
+    release();
+    button.destroy();
+    button.destroy();
+    expect(removals).toEqual(["pointerup", "pointercancel", "mouseleave"]);
+    expect(waves(button.element)).toBe(0);
+  } finally {
+    document.removeEventListener = remove;
+    button.destroy();
+  }
+});

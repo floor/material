@@ -138,3 +138,19 @@ describe("time picker period selection", () => {
     expect(pressed(second.pm)).toBe("false");
   });
 });
+
+test("renders Material text actions and a Material icon toggle", () => {
+  const { container } = picker();
+  for (const name of ["cancel", "confirm"]) {
+    const button = container.querySelector<HTMLButtonElement>(`.mtrl-time-picker__${name}`)!;
+    expect(button.type).toBe("button");
+    expect(button.classList.contains("mtrl-button--text")).toBe(true);
+    expect(button.querySelector(".mtrl-button__text")?.textContent).toBe(name === "confirm" ? "OK" : "Cancel");
+    expect(button.querySelector(".mtrl-ripple")).not.toBeNull();
+  }
+  const toggle = container.querySelector<HTMLButtonElement>(".mtrl-time-picker__toggle-type")!;
+  expect(toggle.type).toBe("button");
+  expect(toggle.classList.contains("mtrl-icon-button--standard")).toBe(true);
+  expect(toggle.querySelector(".mtrl-icon-button__icon svg")).not.toBeNull();
+  expect(toggle.querySelector(".mtrl-ripple")).not.toBeNull();
+});

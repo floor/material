@@ -32,7 +32,7 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 
 <!-- install -->
 ```bash
-npm install material@next
+npm install material
 ```
 <!-- /install -->
 
@@ -172,6 +172,18 @@ Three names change, additively:
 - **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
+The segmented button is an opt-in entry, deprecated from the start: Material 3 Expressive no longer recommends segmented buttons. New code uses the connected button group, `<m-button-group kind="connected">`. The segmented button logs no warning.
+
+```ts
+import { createSegmentedButton } from 'material/components/segmented-button';
+import 'material/styles/base';
+import 'material/styles/segmented-button';
+```
+
+The segmented button's stylesheet sits on top of the theme. Load the theme from `material/styles/base`, or load the all-in-one `material/styles`.
+Each segment is a native button: Tab moves between segments, and Space or Enter selects.
+Register the optional element with `defineSegmentedButton` from `material/components/segmented-button/element`.
+
 ### Flexible app bars
 
 Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
@@ -210,9 +222,9 @@ Import it before defining elements or rendering their shadow roots on the server
 For linked SSR, preserve the distribution layout so the optional sheet resolves
 at `../../compat/3.16.css` relative to `cssBase`.
 
-Set `data-material-compat="3.16"` on the document or a section to keep the 3.16
-appearance for app bars, clickable cards, drawer labels, segmented lists,
-select popups, snackbars, split buttons, tabs, the time picker dial, and tooltips.
+Set `data-material-compat="3.16"` on the document or a section to restore
+selected 3.16 defaults. See the [3.16 appearance guide](MIGRATING.md#316-appearance)
+for the restored values.
 
 The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
 
@@ -232,6 +244,15 @@ for the full-row tab stop and earlier reveal structure.
 ### Chip hit targets
 
 The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
+
+### Progress stop indicator
+
+Add `hide-stop-indicator` to `<m-progress>` to hide the dot at the end of a
+linear determinate track. Change the attribute or set the element's
+`showStopIndicator` property to toggle the dot after mounting. For factory
+instances, use `showStopIndicator: false` at creation or call
+`setStopIndicator(false)` afterwards. Keep the dot when the track needs it
+for contrast.
 
 ### Factory control labels
 
@@ -264,7 +285,7 @@ import 'material/themes/ocean';
 import 'material/styles/utilities';
 ```
 
-Choose one or the other, not both. Each selective entry imports what it depends on (the select brings the text field and the menu), so a CSS-capable bundler resolves and deduplicates them. These entries import CSS, so they do not load in plain Node.
+Choose one or the other, not both. Each selective entry imports what it depends on (the select brings the text field and the menu), so a CSS-capable bundler resolves and deduplicates them. These entries import CSS, so they do not load in plain Node. See [Factory stylesheets](#factory-stylesheets) when assembling individual sheets.
 
 For a factory page whose buttons stay filled, small and round, an optional sheet omits the other visual profiles:
 
@@ -299,7 +320,7 @@ Element applications can use `material/styles/base-elements` to keep the base's 
 
 `material/styles/base-lite` is a smaller option for element pages that also omit the page reset and contrast modes: it keeps the theme, tokens, body theme and global reduced-motion switch. Factory components and page-level `data-ripple` utilities need `material/styles/base`. Choose one base entry for the page.
 
-Library styles sit in ordered `mtrl.*` cascade layers, so unlayered application CSS overrides them without specificity battles.
+`material/styles/base` and the per-component stylesheets use ordered `mtrl.*` cascade layers. Normal unlayered application rules take precedence over those layered rules. The all-in-one `material/styles` stylesheet is unlayered, so normal application rules compete with it by specificity and source order.
 
 Components can opt into the existing type-scale role properties through an application Sass build. Prebuilt CSS keeps the default profile. Load configuration first, then compile the factory stylesheet:
 
@@ -456,6 +477,59 @@ Both token switches are also configurable directly on the full stylesheet or ele
 
 Sass [configures a module on its first load](https://sass-lang.com/documentation/at-rules/use/#configuration). Put the gateway before every other material import, including selective sheets. Then load the other entries without `with (...)`. Configuring both the gateway and another entry with `with (...)`, or loading a component before configuring the gateway, produces Sass's standard “already loaded” error. The direct contrast and tag-prefix examples above continue to work when used on their own.
 
+### Factory stylesheets
+
+When placing a factory inside a shadow root, load its component styles inside that root. For example, the time picker uses an icon button for its mode toggle and text buttons for Cancel and OK. The bundled `material/styles/timepicker` entry includes their styles.
+
+For individually compiled sheets, the table lists the corresponding element spec's keys in cascade order. Supply the shared theme tokens and ripple styles too. Element names omit the `m-` prefix.
+
+| Factory | Element name | Stylesheet keys |
+|---------|--------------|-----------------|
+| `createAppBar` | `app-bar` | `top-app-bar` |
+| `createBadge` | `badge` | `badge` |
+| `createBottomAppBar` | `bottom-app-bar` | `bottom-app-bar` |
+| `createBottomSheet` | `bottom-sheet` | `bottom-sheet` |
+| `createButton` | `button` | `progress`, `button` |
+| `createButtonGroup` | `button-group` | `progress`, `button`, `icon-button`, `button-group` |
+| `createCard` | `card` | `card` |
+| `createCarousel` | `carousel` | `carousel` |
+| `createCheckbox` | `checkbox` | `checkbox` |
+| `createChips` | `chips` | `chips` |
+| `createDatePicker` | `datepicker` | `progress`, `button`, `icon-button`, `datepicker` |
+| `createDialog` | `dialog` | `progress`, `button`, `divider`, `dialog` |
+| `createDivider` | `divider` | `divider` |
+| `createDrawer` | `drawer` | `drawer` |
+| `createExtendedFab` | `extended-fab` | `extended-fab` |
+| `createFab` | `fab` | `fab` |
+| `createFabMenu` | `fab-menu` | `button`, `fab`, `menu`, `fab-menu` |
+| `createIconButton` | `icon-button` | `icon-button` |
+| `createList` | `list` | `list` |
+| `createLoadingIndicator` | `loading-indicator` | `loading-indicator` |
+| `createMenu` | `menu` | `menu` |
+| `createNavigationBar` | `navigation-bar` | `navigation-bar` |
+| `createNavigationDrawer` | `navigation-drawer` | `drawer` |
+| `createNavigationRail` | `navigation-rail` | `navigation-rail` |
+| `createProgress` | `progress` | `progress` |
+| `createRadios` | `radios` | `radios` |
+| `createSearch` | `search` | `search` |
+| `material/components/segmented-button` | `segmented-button` | `segmented-button` |
+| `createSelect` | `select` | `text-field`, `menu`, `select` |
+| `createSideSheet` | `side-sheet` | `side-sheet` |
+| `createSlider` | `slider` | `slider` |
+| `createSnackbar` | `snackbar` | `progress`, `button`, `icon-button`, `snackbar` |
+| `createSplitButton` | `split-button` | `progress`, `button`, `menu`, `split-button` |
+| `createSwitch` | `switch` | `switch` |
+| `createTabs` | `tabs` | `badge`, `progress`, `button`, `tabs` |
+| `createTextField` | `text-field` | `text-field` |
+| `createTimePicker` | `timepicker` | `progress`, `button`, `icon-button`, `timepicker` |
+| `createToolbar` | `toolbar` | `icon-button`, `toolbar` |
+| `createTooltip` | `tooltip` | `tooltip` |
+| `createTopAppBar` | `top-app-bar` | `top-app-bar` |
+
+Individual chip, tab and card-part factories use their parent component's sheets. If a card action or a labeled toolbar item creates a standard button, include the `progress` and `button` sheets as well. The bundled card and toolbar entries already import them.
+
+For the opt-in listbox, load `material/styles/listbox`. See [Scaffold in a small frame](#scaffold-in-a-small-frame) and [Bottom app bar compatibility entry](#bottom-app-bar-compatibility-entry) for those factories' explicit imports.
+
 ### Themes
 
 The baseline theme applies by default and follows the system light or dark preference. Choose a theme and mode on the root element:
@@ -606,6 +680,7 @@ Attributes are defaults and properties the live state, as on native controls. A 
 | `<m-card>` | `actions-align` | `start`, `center`, `end` (default), `space-between` |
 | `<m-list>` | `row-spacing` | `uniform` (default), `lines` — a segmented list's row space: 10 dp on every row, or 8 dp and 12 dp on a three-line row |
 | `<m-list>` | `tone` | `surface` (default), `surface-container` — a segmented list's row tone; `surface-container` keeps the tone rows painted before 3.17.0 |
+| `<m-progress>` | `hide-stop-indicator` | boolean: presence hides the stop dot on linear determinate progress |
 | `<m-tabs>` | `scrollable` | `true` (default) or `false` — `false` builds the fixed row: the tabs divide the width evenly, with no scroll container |
 
 A segmented list's rows have 10 dp of their own top and bottom space whatever their lines. `row-spacing="lines"` on `<m-list>` keeps the earlier space: `8 dp`, and 12 dp on a three-line row. The factory takes `rowSpacing: 'lines'` to the same end.
@@ -1184,14 +1259,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.8 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.6 kB |
 | `createButton`, without code splitting (the progress indicator included) | 15.9 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.4 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 146.1 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 155.3 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.5 kB |
-| `material/styles`, the full stylesheet | 66.0 kB |
+| `material/styles/base` and `material/styles/button` | 5.6 kB |
+| `material/styles`, the full stylesheet | 68.4 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).

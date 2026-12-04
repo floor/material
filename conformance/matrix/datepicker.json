@@ -1,0 +1,218 @@
+{
+  "component": {
+    "id": "datepicker",
+    "name": "Date picker",
+    "properties": [
+      {
+        "id": "datepicker/confirmation-footer/docked-day/rest",
+        "property": "Built-in confirmation footer",
+        "aspect": "other",
+        "variant": "docked-day",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Docked picker anatomy",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Absent",
+          "file": "DatePicker.kt",
+          "symbol": "DatePicker",
+          "line": 185,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/DatePicker.kt#L185"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "Compose separates the picker body from its dialog and supplies buttons only in the latter. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/container-height/docked-day/rest",
+        "property": "Docked day picker height",
+        "aspect": "size",
+        "variant": "docked-day",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "460dp",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Docked picker anatomy",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The website illustration includes the confirmation footer. Compose sizes the picker body to its content.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal-colour",
+        "property": "Modal tone",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerHigh",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · Date picker - Modal · Container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainerHigh",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L24",
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainerHigh",
+          "engines": null,
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal-corner",
+        "property": "Modal corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · Date picker - Modal · Container shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L33",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal-width",
+        "property": "Modal width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "360dp",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · Date picker - Modal · Container width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "360.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L36"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/year-width",
+        "property": "Selected year indicator width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "72dp",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · Date picker - Modal · Year selection year container width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "72.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "SelectionYearContainerWidth",
+          "line": 135,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L135"
+        },
+        "material": {
+          "value": "72px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "4ea24de2aeed073b1071db678ea5b234b0c61defe8eb9632aeee09833c570e8f",
+    "measurementHash": "4238f0671ad825e5b53d9b34c1fafb211ae687d09f2c5569835e525d1b62da34"
+  }
+}

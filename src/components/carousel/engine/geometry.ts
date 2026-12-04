@@ -164,7 +164,8 @@ const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions)
   const itemSize = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
   const pitch = itemSize + gap;
   const endless = !!loop && count * pitch >= size + itemSize;
-  const end = Math.max(0, padding + count * pitch + padding - gap - size);
+  // The uncontained default pads the start only. Explicit padding stays symmetric.
+  const end = Math.max(0, padding + count * pitch + (config.padding ?? 0) - gap - size);
   const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
   return {
     itemSize,

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GROUPS } from "../../scripts/ci-checks";
+import { browserShards, GROUPS } from "../../scripts/ci-checks";
 
 // What CI runs across its events. The jobs can be split, merged or reordered
 // to make a run faster, and this list must come out the same: a check that moves
@@ -29,27 +29,31 @@ const COMMANDS = [
   "conformance-firefox:check",
   "conformance-rtl:check",
   // the browser checks
-  "elements:check:a", "elements:check:b", "shadow-styles:check", "form-control-state:check", "boolean-value-default:check",
+  "matrix:variants:check",
+  "timepicker-dial-targets:check",
+  "elements:check:a", "elements:check:b", "shadow-styles:check", "button-part-position:check", "form-control-state:check", "boolean-value-default:check",
   "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
   "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",
   // the same SSR checks on the lowest peer version package.json allows
   "solid-ssr:floor", "vue-ssr:floor",
   "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
   "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "conformance", "references:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "carousel:check", "carousel-keyboard:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check",
-  "timepicker-element-motion:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check", "chip-hit-target:check",
+"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "search-input-focus:check", "search-zoom:check", "search-pressed-state:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "matrix:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "segmented-button:check", "segmented-button-server:check", "segmented-button-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "navigation-rail-pressed-state:check", "carousel:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check", "carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-engine:check", "carousel-iframe-drag:check", "carousel-compare:check",
+  "timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-scroll:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "input-chip-selection:check", "chip-hit-target:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
-  "button-group-coupled:check",
-  "forced-colors-edges:check", "forced-colors-state:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "tabs-fixed-row:check",
+  "button-group-coupled:check", "button-group-equal-width:check",
+  "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "tabs-fixed-row:check",
+  "radio-pressed-state:check",
   "ripple-zoom:check", "progress-updates:check",
-  "datepicker-menu-buttons:check",
+  "datepicker-menu-buttons:check", "datepicker-pressed-state:check",
+  "side-sheet-pressed-state:check",
   // On the nightly run only.
   "matrix:determinism",
 ];
 
 interface Step {
-  id?: string; name?: string; run?: string; if?: string; env?: Record<string, string>;
-  with?: { name?: string; path?: string; "if-no-files-found"?: string };
+  id?: string; name?: string; uses?: string; run?: string; if?: string; env?: Record<string, string>;
+  with?: { name?: string; path?: string; ref?: string; "if-no-files-found"?: string };
   "continue-on-error"?: unknown; "timeout-minutes"?: unknown;
 }
 interface Job {
@@ -79,6 +83,9 @@ const { scripts, peerDependencies: peers } = manifest;
 // matrix counts once per group it appears in, so a command in two groups, or twice
 // in one, is two runs.
 const commandsOf = (job: Job, step: Step): string[] => {
+  if (step.name === "Run browser shard" && step.run?.includes('scripts/ci-browser-shard.ts "$BROWSER_GROUPS"')) {
+    return browserShards(GROUPS).flatMap(shard => shard.groups.flatMap(group => [...group.checks]));
+  }
   const written = new Set<string>();
   const perGroup: string[] = [];
   const fromMatrix = new Set<string>();
@@ -125,6 +132,21 @@ async function runFirefoxCollector(outcome: string, payload?: string, container 
 }
 
 describe("CI (.github/workflows/ci.yml)", () => {
+  test("builds the nightly matrix on the pinned next revision", () => {
+    const { changes, browser } = workflow.jobs;
+    expect(changes!.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
+    const pin = changes!.steps.find(step => step.id === "nightly_next");
+    expect(pin?.if).toBe("github.event_name == 'schedule'");
+    expect(pin?.run).toContain("refs/heads/next");
+
+    const checkout = browser!.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.ref).toContain("needs.changes.outputs.nightly_next_revision");
+    const build = browser!.steps.find(step => step.name === "Build the pinned next revision for conformance");
+    expect(build?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(build?.run).toContain('test "$(git rev-parse HEAD)" = "$MATRIX_NEXT_REVISION"');
+    expect(build?.run).toContain("bun run build");
+  });
+
   test("fails the browser job when the nightly Firefox run is missing", async () => {
     expect(await runFirefoxCollector("skipped")).toEqual({
       code: 1, output: expect.stringContaining("Firefox twin did not run"), artifact: null,
@@ -161,8 +183,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
   });
 
-  test("runs every command of the list, each once", () => {
-    expect([...ran].sort()).toEqual([...COMMANDS].sort());
+  test("runs each required command once, with a separate build for nightly next", () => {
+    expect([...ran].sort()).toEqual([...COMMANDS, "build"].sort());
   });
 
   // A floor run is the check's own script on another version of the peer, by a
@@ -218,7 +240,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const stepFilters: Record<string, string> = {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
-      "browser:Checks (${{ matrix.checks }})": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:Build the pinned next revision for conformance": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
       "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];
@@ -319,6 +342,13 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(gate).toContain("needs.package.result }}' != success:success:success:success");
   });
 
+  test("passes the original browser groups to the sequential shard runner", () => {
+    const browser = workflow.jobs.browser;
+    const step = browser.steps.find(step => step.name === "Run browser shard");
+    expect(step?.run).toContain('scripts/ci-browser-shard.ts "$BROWSER_GROUPS"');
+    expect(browser.strategy).toMatchObject({ "fail-fast": false });
+  });
+
   test("computes the browser matrix in the changes job, and fails the run when it cannot", () => {
     const changes = workflow.jobs.changes;
     expect(changes.outputs?.full).toBe("${{ steps.select.outputs.full }}");
@@ -340,8 +370,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(String(workflow.jobs.browser.strategy?.matrix?.include)).toBe("${{ fromJSON(needs.changes.outputs.browser_matrix) }}");
     // The step that runs the checks reads its list and its arguments from the matrix.
     const checks = workflow.jobs.browser.steps.map(step => step.run ?? "").join("\n");
-    expect(checks).toContain("for script in ${{ matrix.checks }}; do");
-    expect(checks).toContain('read -r -a arguments <<< "${{ matrix.args }}"');
+    expect(checks).toContain('scripts/ci-browser-shard.ts "$BROWSER_GROUPS"');
+    const shardStep = workflow.jobs.browser.steps.find(step => step.name === "Run browser shard") as Step & { env: Record<string, string> };
+    expect(shardStep.env.BROWSER_GROUPS).toBe("${{ matrix.groups }}");
   });
 
   test("runs on the merge queue, with every job and the same required check", () => {

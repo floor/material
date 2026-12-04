@@ -2,7 +2,7 @@
 //
 // How a press ends. Chrome on macOS takes a mouse's capture and moves it with
 // its button up before it sends the pointerup: recorded ends, by their own clock.
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { endlessStops } from "../../../../src/components/carousel/engine/geometry";
@@ -30,7 +30,7 @@ const strip = (sign = 1, axis: "x" | "y" = "x") => {
   const released: number[] = [];
   const core = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   const input = createInput({
-    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {},
+    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {},
     onDrag: (dragging) => told.push(dragging ? "drag" : "end"),
     onRelease: (speed) => { told.push("release"); released.push(speed); },
     onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
@@ -89,6 +89,23 @@ const RECORDED: Array<{ name: string; samples: Sample[]; end: Sample; up: number
   { name: "B3", samples: [[5200.1, 379.81], [5237.6, 923.98], [5267.8, 1361.54]], end: [5290.1, 1607.6], up: 5297.5, from: -1008.06 },
 ];
 const A1 = RECORDED[0]!;
+
+test("input teardown removes its idle listeners once", () => {
+  const { viewport, input } = strip();
+  const viewportRemove = spyOn(viewport, "removeEventListener");
+  const windowRemove = spyOn(dom.window, "removeEventListener");
+  try {
+    input.destroy();
+    expect(viewportRemove.mock.calls.map(([type]) => type)).toEqual(["pointerdown", "click", "dragstart", "wheel"]);
+    expect(windowRemove.mock.calls.map(([type]) => type)).toEqual(["keydown"]);
+    input.destroy();
+    expect(viewportRemove).toHaveBeenCalledTimes(4);
+    expect(windowRemove).toHaveBeenCalledTimes(1);
+  } finally {
+    viewportRemove.mockRestore();
+    windowRemove.mockRestore();
+  }
+});
 
 describe("the recorded ends of a mouse's throw", () => {
   for (const { name, samples, end, up, usual, from } of RECORDED) test(`${name} is thrown from its last position, once, and is not a click`, () => {
@@ -325,5 +342,57 @@ describe("a press that ends without its pointerup", () => {
     at.core.moveTo(at.core.position + 1000);
     press();
     expect(at.click()).toBe(false);
+  });
+
+  test("an outside pointerup whose page handler stops propagation still releases the drag", () => {
+    const at = strip();
+    const outside = dom.window.document.createElement("div");
+    dom.window.document.body.append(outside);
+    outside.addEventListener("pointerup", (event) => event.stopPropagation());
+    at.drag(A1.samples);
+    at.fire("pointerup", A1.end, { buttons: 0 }, outside);
+    expect(at.core.pressed).toBe(false);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
+
+  test("an outside pointercancel whose page handler stops propagation still cancels the drag", () => {
+    const at = strip();
+    const outside = dom.window.document.createElement("div");
+    dom.window.document.body.append(outside);
+    outside.addEventListener("pointercancel", (event) => event.stopPropagation());
+    at.drag(A1.samples);
+    at.fire("pointercancel", A1.end, { buttons: 0 }, outside);
+    expect(at.core.pressed).toBe(false);
+    expect(at.released).toEqual([0]);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
+
+  test("onDrag(false) runs before releasePointerCapture on teardown", () => {
+    const at = strip();
+    const order: string[] = [];
+    let captured = false;
+    at.viewport.setPointerCapture = () => { captured = true; };
+    at.viewport.hasPointerCapture = () => captured;
+    at.viewport.releasePointerCapture = () => { captured = false; order.push("releasePointerCapture"); };
+    const wrapped = createInput({
+      viewport: at.viewport, core: at.core, axis: "x", sign: () => 1, takes: () => true,
+      onPress: () => {}, onCatch: () => {},
+      onDrag: (dragging) => order.push(dragging ? "onDrag(true)" : "onDrag(false)"),
+      onRelease: () => order.push("onRelease"),
+      onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+    });
+    at.input.destroy();
+    at.drag(A1.samples);
+    at.fire("pointerup", A1.end, { buttons: 0 });
+    expect(order).toEqual(["onDrag(true)", "onDrag(false)", "releasePointerCapture", "onRelease"]);
+    wrapped.destroy();
+  });
+
+  test("a touch pointermove with buttons=0 leaves like a mouse move with buttons=0", () => {
+    const at = strip();
+    at.drag(A1.samples, { pointerType: "touch" });
+    at.fire("pointermove", A1.end, { pointerType: "touch", buttons: 0 });
+    expect(at.core.pressed).toBe(false);
+    expect(at.told).toEqual(["drag", "end", "release"]);
   });
 });
