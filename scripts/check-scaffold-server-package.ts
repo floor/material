@@ -36,7 +36,7 @@ assert(button.startsWith("<m-button") && button.includes("<template shadowrootmo
 const scaffoldRouting = [
   /Symbol\.for\("mtrl\.scaffold\.ssr"\)/,
   /`\$\{[A-Za-z_$][\w$]*\}-scaffold`/,
-  /" \(import material\/components\/scaffold\/server\)"/,
+  '" (import material/components/scaffold/server)"',
 ];
 const WITHOUT = [
   "ssr/index.js", "ssr/react.js", "ssr/vue.js", "ssr/solid.js", "ssr/svelte.js",
