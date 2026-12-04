@@ -39,12 +39,6 @@ const setStyle = (element: Element, declarations: string): void =>
 
 const pct = (fraction: number): string => `${Math.round(fraction * 10000) / 100}%`;
 
-/** A bar spans from a left expression to a right edge expression */
-const extent = (left: string, to: number, cap: number): { left: string; right: string } => {
-  const right = `clamp(calc(${pct(to)} + ${cap}px), ${2 * cap}px, 100%)`;
-  return { left, right };
-};
-
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
