@@ -42,12 +42,21 @@ const markup = (tag: string, type: string): string => {
   return `<${tag}${typeAttr}>${button("leading", "Menu")}${TITLE}${button("trailing", "Search")}${button("trailing", "More")}</${tag}>`;
 };
 
-const pageHtml = (body: string, dir: string, css: string): string => `<!doctype html>
+const pageHtml = (body: string, dir: string, css: string, width: number): string => `<!doctype html>
 <html data-theme="baseline"${dir ? ` dir="${dir}"` : ""}><head>
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/preupgrade.css">
-<style>html, body { margin: 0 } body { width: 400px } ${css}</style>
+<style>html, body { margin: 0 } body { width: ${width}px } ${css}</style>
 </head><body>${body}</body></html>`;
+
+// direction: rtl on an unpositioned ancestor, with no dir attribute. The
+// bottom bar's action has to stay put when the bar upgrades. dir=rtl on
+// that same ancestor is the control.
+const bottomMarkup = `<div id="frame" style="width:360px"><m-bottom-app-bar><m-icon-button icon="${ICON}" aria-label="Search"></m-icon-button></m-bottom-app-bar></div>`;
+const bottoms = [
+  { name: "direction:rtl", frameDir: "", css: "#frame { direction: rtl }" },
+  { name: "dir=rtl", frameDir: "rtl", css: "" },
+] as const;
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -57,9 +66,14 @@ const server = Bun.serve({
     if (url.pathname === "/base.css") return new Response(Bun.file("dist/styles/base.css"));
     if (url.pathname === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
     if (url.pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+    if (url.searchParams.get("bottom") !== null) {
+      const bottom = bottoms[Number(url.searchParams.get("bottom"))];
+      const frame = bottom.frameDir ? bottomMarkup.replace("<div ", `<div dir="${bottom.frameDir}" `) : bottomMarkup;
+      return new Response(pageHtml(frame, "", bottom.css, 800), { headers: { "Content-Type": "text/html" } });
+    }
     const bar = bars[Number(url.searchParams.get("bar"))];
     const direction = directions[Number(url.searchParams.get("dir"))];
-    return new Response(pageHtml(markup(bar.tag, bar.type), direction.dir, direction.css), {
+    return new Response(pageHtml(markup(bar.tag, bar.type), direction.dir, direction.css, 400), {
       headers: { "Content-Type": "text/html" },
     });
   },
@@ -77,6 +91,12 @@ const measure = (page: Page) => page.evaluate(() => {
     leading: box(host.querySelector("[slot='leading']")!),
     trailing: [...host.querySelectorAll("[slot='trailing']")].map(box),
   };
+});
+
+const measureBottom = (page: Page) => page.evaluate(() => {
+  const button = document.querySelector("m-bottom-app-bar m-icon-button")!;
+  const rect = button.getBoundingClientRect();
+  return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
 });
 
 const failures: string[] = [];
@@ -112,6 +132,17 @@ const check = async (page: Page, engine: string) => {
         compare(engine, direction.name, bar.name, `trailing ${index + 1}`, prior, after.trailing[index]!);
       });
     }
+  }
+  await page.setViewportSize({ width: 800, height: 800 });
+  for (const [index, bottom] of bottoms.entries()) {
+    await page.goto(`http://127.0.0.1:${server.port}/?bottom=${index}`, { waitUntil: "load" });
+    const before = await measureBottom(page);
+    await page.addScriptTag({ url: "/elements.js", type: "module" });
+    await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
+    compare(engine, bottom.name, "bottom-app-bar", "action", before, await measureBottom(page));
   }
 };
 
