@@ -85,7 +85,7 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
 const browser = engine === "chromium"
   ? (await launchChromium()).browser()!
   : await ({ chromium, firefox, webkit })[engine].launch();
-type SlideBox = { x: number; y: number; width: number; height: number; text: string };
+type SlideBox = { x: number; y: number; width: number; height: number; fade: number; text: string };
 /**
  * Visible carousel slides. A declarative root's items win; otherwise the
  * authored light children are the slides. A positive box is what a reader sees.
@@ -101,6 +101,7 @@ const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => 
     if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return [];
     return [{
       x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+      fade: Number.parseFloat(style.getPropertyValue("--mtrl-carousel-fade") || "1"),
       text: (node.textContent ?? "").replace(/\s+/g, " ").trim(),
     }];
   });
@@ -145,6 +146,7 @@ const checkCarouselSlides = async (
     assert.equal(slide.text, next.text, `${label}: slide ${index} must retain its authored label`);
     const moved = Math.abs(slide.x - next.x) > tolerance || Math.abs(slide.y - next.y) > tolerance || Math.abs(slide.width - next.width) > tolerance || Math.abs(slide.height - next.height) > tolerance;
     assert.equal(moved, false, `${label}: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
+    assert(Math.abs(slide.fade - next.fade) <= 0.02, `${label}: slide ${index} (${slide.text}) fade changed from ${slide.fade.toFixed(3)} to ${next.fade.toFixed(3)}`);
   });
 };
 type Box = { x: number; y: number; width: number; height: number };
@@ -201,15 +203,18 @@ try {
           }
         }
         // #955: a fluid multi-browse carousel (no authored pixel width) must
-        // stay within 0.5 px through upgrade at 360, 640 and 1,024 px in LTR and RTL.
+        // stay within 0.5 px and 0.02 fade through upgrade at 360, 640 and
+        // 1,024 px in LTR and RTL, for both normal and reduced motion.
         const fluidHtml = renderElement("m-carousel", { style: "height:200px" }, rtlChildren);
         for (const width of [360, 640, 1024] as const) {
           stageWidth = width;
           for (const dir of ["ltr", "rtl"] as const) {
             pageDirection = dir;
             html = fluidHtml;
-            await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, "no-preference", false, 0.5);
-            console.log(`${engine}/carousel: fluid multi-browse (${dir}, ${width}px) slide boxes match across the upgrade`);
+            for (const motion of ["no-preference", "reduce"] as const) {
+              await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, motion, false, 0.5);
+              console.log(`${engine}/carousel: fluid multi-browse (${dir}, ${width}px, ${motion}) slide boxes and fade match across the upgrade`);
+            }
           }
         }
       } finally {
