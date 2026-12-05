@@ -8,12 +8,15 @@
  * Three widths (360, 640, 1024) stay inside tolerance while other widths do
  * not. This sweep is the check for that.
  *
- * Widths: 240–1440 px at step 8, plus each segment boundary ±1 px. Both
- * motion preferences, LTR and dir=rtl, on the engine named by --engine=
+ * Widths: 240–1440 px at step 8, plus each segment boundary ±1 px, plus
+ * 383.5 and 383.75. The live engine rounds the container to an integer
+ * clientWidth, so 383.5 and 383.75 must paint the 384 sample. Both motion
+ * preferences, LTR and dir=rtl, on the engine named by --engine=
  * (chromium and webkit when the flag is omitted). Each visible slide's box
  * must stay within 0.5 px and its fade within 0.02. The fade is the custom
  * property the preview and the engine write; the slide content's opacity
  * reads it. The visible set must be the same set before and after upgrade.
+ * `--part=fractional` runs only 383.5 and 383.75.
  *
  * Build first (`bun run build`). The preview CSS is in the server markup.
  */
@@ -52,7 +55,12 @@ for (const boundary of boundaries) {
     if (width >= 240 && width <= 1440) widths.add(width);
   }
 }
-const points = [...widths].sort((a, b) => a - b);
+// 383.75 rounds to clientWidth 384. 383.5 is the tie, which also rounds up.
+widths.add(383.5);
+widths.add(383.75);
+const part = process.argv.find(arg => arg.startsWith("--part="))?.split("=")[1] ?? "all";
+assert(part === "all" || part === "fractional", `Unknown part ${part}`);
+const points = (part === "fractional" ? [383.5, 383.75] : [...widths]).sort((a, b) => a - b);
 
 const bundle = await Bun.build({
   entrypoints: [resolve(repoRoot, "scripts/fixtures/ssr-upgrade.ts")],
@@ -229,9 +237,9 @@ try {
     for (const motion of motions) {
       const before = await runMotion(engine, motion, false);
       const after = await runMotion(engine, motion, true);
-      const painted = (samples: Sample[]) => samples.some(sample => sample.width === 360 && sample.dir === "ltr" && sample.slides.length > 1);
-      assert(painted(before), `${engine} ${motion}: 360px showed no slides before upgrade`);
-      assert(painted(after), `${engine} ${motion}: 360px showed no slides after upgrade`);
+      const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length > 1);
+      assert(painted(before), `${engine} ${motion}: no slides before upgrade`);
+      assert(painted(after), `${engine} ${motion}: no slides after upgrade`);
       compare(engine, motion, before, after, misses);
       console.log(`SWEEP|done|${engine}|${motion}|misses|${misses.length}`);
     }
