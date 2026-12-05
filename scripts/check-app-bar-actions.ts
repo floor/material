@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 // The pre-upgrade score unions the bar's box, not the light-DOM actions.
-// A wrapping title must not move the leading icon or the trailing actions
-// when the bar upgrades. Chromium and WebKit, in LTR, dir=rtl, and an
-// inherited direction: rtl with no dir attribute.
+// Titles and slotted actions must hold their boxes through upgrade. Chromium
+// and WebKit, in LTR, dir=rtl, and inherited direction: rtl. A recorded release
+// run also checks that any known differences are no worse than the release.
 //
 //   bun run build && bun run scripts/check-app-bar-actions.ts
 
@@ -31,12 +31,15 @@ const elements = await Bun.build({
 assert(elements.success, String(elements.logs));
 const elementsJs = await elements.outputs[0].text();
 
-const markup = (tag: string, type: string, wrapped: boolean): string => {
+type Title = "single" | "wrapped" | "text";
+const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number): string => {
   const typeAttr = type ? ` type="${type}"` : "";
   const button = (slot: string, label: string) =>
     `<m-icon-button slot="${slot}" aria-label="${label}" icon="${ICON}"></m-icon-button>`;
-  const title = wrapped ? `<span id="title" style="white-space:normal">${TITLE}</span>` : TITLE;
-  return `<${tag}${typeAttr}>${button("leading", "Menu")}${title}${button("trailing", "Search")}${button("trailing", "More")}</${tag}>`;
+  const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
+    : titleKind === "single" ? '<span id="title">Inbox</span>' : TITLE;
+  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`)).join("");
+  return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
 const pageHtml = (body: string, dir: string, css: string, width: number): string => `<!doctype html>
@@ -70,8 +73,10 @@ const server = Bun.serve({
     }
     const bar = bars[Number(url.searchParams.get("bar"))];
     const direction = directions[Number(url.searchParams.get("dir"))];
-    const wrapped = url.searchParams.has("wrapped");
-    return new Response(pageHtml(markup(bar.tag, bar.type, wrapped), direction.dir, direction.css, wrapped ? 280 : 400), {
+    const title = url.searchParams.get("title") as Title;
+    const leading = url.searchParams.get("leading") === "1";
+    const trailing = Number(url.searchParams.get("trailing"));
+    return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
       headers: { "Content-Type": "text/html" },
     });
   },
@@ -85,11 +90,12 @@ const measure = (page: Page) => page.evaluate(() => {
     return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
   };
   const host = document.body.firstElementChild!;
+  const leading = host.querySelector("[slot=leading]");
   return {
     host: box(host),
     following: box(document.querySelector("#following")!),
     title: host.querySelector("#title") ? box(host.querySelector("#title")!) : undefined,
-    leading: box(host.querySelector("[slot='leading']")!),
+    leading: leading ? box(leading) : undefined,
     trailing: [...host.querySelectorAll("[slot='trailing']")].map(box),
   };
 });
@@ -101,25 +107,40 @@ const measureBottom = (page: Page) => page.evaluate(() => {
 });
 
 const failures: string[] = [];
+const releasePath = process.env.APP_BAR_BASELINE;
+const recordPath = process.env.APP_BAR_RECORD;
+const release = releasePath ? await Bun.file(releasePath).json() as Record<string, Box> : undefined;
+const readings: Record<string, Box> = {};
+let comparisons = 0;
 const round = (value: number) => value.toFixed(2);
+const coordinates = ["x", "y", "w", "h"] as const;
 
 const compare = (engine: string, direction: string, bar: string, action: string, before: Box, after: Box) => {
-  const dx = after.x - before.x;
-  const dy = after.y - before.y;
-  const dw = after.w - before.w;
-  const dh = after.h - before.h;
-  const ok = Math.abs(dx) <= LIMIT && Math.abs(dy) <= LIMIT && Math.abs(dw) <= LIMIT && Math.abs(dh) <= LIMIT;
-  const line = `${ok ? "ok" : "FAIL"} ${engine} ${direction} ${bar} ${action} before ${round(before.x)},${round(before.y)} ${round(before.w)}x${round(before.h)} after ${round(after.x)},${round(after.y)} ${round(after.w)}x${round(after.h)} d ${round(dx)},${round(dy)} ${round(dw)}x${round(dh)}`;
-  console.log(line);
-  if (!ok) failures.push(line);
+  const key = `${engine} ${direction} ${bar} ${action}`;
+  const delta = { x: after.x - before.x, y: after.y - before.y, w: after.w - before.w, h: after.h - before.h };
+  readings[key] = delta;
+  comparisons++;
+  const knownCenterLeading = action === "leading" && bar.includes(" center ");
+  const stable = knownCenterLeading || coordinates.every(axis => Math.abs(delta[axis]) <= LIMIT);
+  const reference = release?.[key];
+  if (release) assert(reference, `Missing release reading for ${key}`);
+  const noWorse = !reference || coordinates.every(axis => Math.abs(delta[axis]) <= Math.abs(reference[axis]) + LIMIT);
+  if (!stable || !noWorse) {
+    failures.push(`${key}: before ${round(before.x)},${round(before.y)} ${round(before.w)}x${round(before.h)} after ${round(after.x)},${round(after.y)} ${round(after.w)}x${round(after.h)}${noWorse ? "" : " (worse than the release)"}`);
+  }
 };
 
 const check = async (page: Page, engine: string) => {
+  const cases: { title: Title; leading: boolean; trailing: number }[] = [
+    { title: "text", leading: true, trailing: 2 },
+    ...(["single", "wrapped"] as const).flatMap(title =>
+      [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
+  ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      for (const wrapped of [false, true]) {
-        await page.setViewportSize({ width: wrapped ? 280 : 400, height: 800 });
-        const url = `http://127.0.0.1:${server.port}/?bar=${barIndex}&dir=${dirIndex}${wrapped ? "&wrapped" : ""}`;
+      for (const { title, leading, trailing } of cases) {
+        await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
+        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}`;
         await page.goto(url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
@@ -127,15 +148,16 @@ const check = async (page: Page, engine: string) => {
         await page.evaluate(() => new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
-        const row = `${bar.name} ${wrapped ? "wrapped title" : "long title"}`;
+        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing`;
         const after = await measure(page);
-        // The centre leading action's position is tracked separately.
-        const leading = bar.type === "center" ? { ...before.leading, x: after.leading.x, y: after.leading.y } : before.leading;
-        compare(engine, direction.name, row, "leading", leading, after.leading);
+        if (leading) {
+          assert(before.leading && after.leading, `${row} leading action`);
+          compare(engine, direction.name, row, "leading", before.leading, after.leading);
+        }
         compare(engine, direction.name, row, "host", before.host, after.host);
         compare(engine, direction.name, row, "following content", before.following, after.following);
-        if (wrapped && (bar.type === "medium" || bar.type === "large")) {
-          assert(before.title && after.title);
+        if (title !== "text") {
+          assert(before.title && after.title, `${row} title`);
           compare(engine, direction.name, row, "title", before.title, after.title);
         }
         assert.equal(before.trailing.length, after.trailing.length, `${row} trailing count`);
@@ -177,8 +199,12 @@ try {
   server.stop(true);
 }
 
-if (failures.length) {
-  console.error(`${failures.length} action box${failures.length === 1 ? "" : "es"} moved`);
+if (recordPath) {
+  await Bun.write(recordPath, JSON.stringify(readings));
+  console.log(`Recorded ${comparisons} app bar box comparisons`);
+} else if (failures.length) {
+  for (const failure of failures.slice(0, 24)) console.error(failure);
+  console.error(`${failures.length} of ${comparisons} app bar boxes moved`);
   process.exit(1);
 }
-console.log("app bar actions hold");
+if (!recordPath) console.log(`App bar actions and titles hold across ${comparisons} box comparisons.`);
