@@ -7,7 +7,7 @@
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
 import { describe, expect, test } from "bun:test";
 import { componentFolders, componentImports } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, diffPackageJson, formatGuardChecks, selectGuardChecks } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -226,6 +226,66 @@ describe("scripts/guard-checks.ts", () => {
     const names = selected.map((e) => e.check);
     expect(names).toContain("carousel:check");
     expect(names).toContain("matrix:provenance");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts GROUPS/COVERS-only diff + test/build/ci-commands.test.ts selects only those checks", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = baseSource
+      .replace(
+        '"scaffold-adapters:check"]',
+        '"scaffold-adapters:check", "scaffold-split-pane:check"]',
+      )
+      .replace(
+        '"scaffold-adapters:check": ["scaffold"],',
+        '"scaffold-adapters:check": ["scaffold"],\n  "scaffold-split-pane:check": ["scaffold"],',
+      );
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff).toEqual({ entriesOnly: true, checks: ["scaffold-split-pane:check"] });
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts", "test/build/ci-commands.test.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get("scaffold-split-pane:check")).toContain("scripts/ci-checks.ts scaffold-split-pane:check added/changed");
+    expect(map.has("bun test test/build")).toBe(true);
+    expect(map.has("carousel:check")).toBe(false);
+    expect(selected.length).toBe(8);
+  });
+
+  test("scripts/ci-checks.ts NO_CHECK_OF_ITS_OWN change stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = baseSource.replace('"badge",', '"badge",\n  "divider",');
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts selection logic change stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = baseSource.replace('if (!files.length)', 'if (files.length === 0)');
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
     expect(selected.length).toBeGreaterThan(100);
   });
 });

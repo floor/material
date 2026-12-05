@@ -11,6 +11,7 @@
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
 //   `ids:check`, `public-names:check`, and `bun test test/build`.
 import { join } from "node:path";
+import ts from "typescript";
 import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
 import { entries } from "./conformance/entries";
 import { sourceFiles } from "./conformance/matrix-hash";
@@ -28,6 +29,11 @@ export interface PackageJsonDiff {
   removed: string[];
 }
 
+export interface CiChecksDiff {
+  entriesOnly: boolean;
+  checks: string[];
+}
+
 export interface GuardInput {
   files: readonly string[];
   components: ReadonlySet<string>;
@@ -35,6 +41,7 @@ export interface GuardInput {
   imports: Imports;
   matrixInputs: ReadonlySet<string>;
   packageJsonDiff?: PackageJsonDiff;
+  ciChecksDiff?: CiChecksDiff;
 }
 
 const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
@@ -137,7 +144,151 @@ export function diffPackageJson(
   return { scriptsOnly: true, added, changed, removed };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff }: GuardInput): GuardCheck[] {
+interface ParsedGroup {
+  group: string;
+  browsers: string;
+  checks: string[];
+  args?: string;
+}
+
+const parseStringLiteral = (node: ts.Expression): string | null =>
+  ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) ? node.text : null;
+
+const parseStringArray = (node: ts.Expression): string[] | null => {
+  if (!ts.isArrayLiteralExpression(node)) return null;
+  const out: string[] = [];
+  for (const el of node.elements) {
+    const str = parseStringLiteral(el);
+    if (str === null) return null;
+    out.push(str);
+  }
+  return out;
+};
+
+const parseGroupsLiteral = (node: ts.Expression): ParsedGroup[] | null => {
+  if (!ts.isArrayLiteralExpression(node)) return null;
+  const groups: ParsedGroup[] = [];
+  for (const el of node.elements) {
+    if (!ts.isObjectLiteralExpression(el)) return null;
+    let group: string | null = null;
+    let browsers: string | null = null;
+    let checks: string[] | null = null;
+    let args: string | undefined;
+    for (const prop of el.properties) {
+      if (!ts.isPropertyAssignment(prop)) return null;
+      const key = ts.isIdentifier(prop.name) ? prop.name.text : parseStringLiteral(prop.name as ts.Expression);
+      if (key === "group") group = parseStringLiteral(prop.initializer);
+      else if (key === "browsers") browsers = parseStringLiteral(prop.initializer);
+      else if (key === "checks") checks = parseStringArray(prop.initializer);
+      else if (key === "args") {
+        const val = parseStringLiteral(prop.initializer);
+        if (val === null) return null;
+        args = val;
+      } else {
+        return null;
+      }
+    }
+    if (group === null || browsers === null || checks === null) return null;
+    groups.push(args === undefined ? { group, browsers, checks } : { group, browsers, checks, args });
+  }
+  return groups;
+};
+
+const parseCoversLiteral = (node: ts.Expression): Record<string, string[]> | null => {
+  if (!ts.isObjectLiteralExpression(node)) return null;
+  const covers: Record<string, string[]> = {};
+  for (const prop of node.properties) {
+    if (!ts.isPropertyAssignment(prop)) return null;
+    const key = ts.isIdentifier(prop.name) ? prop.name.text : parseStringLiteral(prop.name as ts.Expression);
+    const val = parseStringArray(prop.initializer);
+    if (key === null || val === null) return null;
+    covers[key] = val;
+  }
+  return covers;
+};
+
+function parseCiChecksFile(source: string): {
+  skeleton: string[];
+  groups: ParsedGroup[];
+  covers: Record<string, string[]>;
+} | null {
+  const sf = ts.createSourceFile("ci-checks.ts", source, ts.ScriptTarget.Latest, true);
+  let groupsInit: ts.Expression | null = null;
+  let coversInit: ts.Expression | null = null;
+
+  for (const stmt of sf.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+    for (const decl of stmt.declarationList.declarations) {
+      if (!ts.isIdentifier(decl.name) || !decl.initializer) continue;
+      if (decl.name.text === "GROUPS") groupsInit = decl.initializer;
+      else if (decl.name.text === "COVERS") coversInit = decl.initializer;
+    }
+  }
+  if (!groupsInit || !coversInit) return null;
+  const groups = parseGroupsLiteral(groupsInit);
+  const covers = parseCoversLiteral(coversInit);
+  if (!groups || !covers) return null;
+
+  const skeleton: string[] = [];
+  const walk = (node: ts.Node): void => {
+    if (node === groupsInit || node === coversInit) {
+      skeleton.push(node === groupsInit ? "<GROUPS>" : "<COVERS>");
+      return;
+    }
+    skeleton.push(String(node.kind));
+    if (
+      ts.isIdentifier(node) ||
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node) ||
+      ts.isNumericLiteral(node) ||
+      ts.isRegularExpressionLiteral(node)
+    ) {
+      skeleton.push(node.text);
+    }
+    ts.forEachChild(node, walk);
+  };
+  for (const stmt of sf.statements) walk(stmt);
+  return { skeleton, groups, covers };
+}
+
+export function diffCiChecks(baseSource: string, headSource: string): CiChecksDiff {
+  const base = parseCiChecksFile(baseSource);
+  const head = parseCiChecksFile(headSource);
+  if (!base || !head) return { entriesOnly: false, checks: [] };
+  if (base.skeleton.length !== head.skeleton.length || base.skeleton.some((t, i) => t !== head.skeleton[i])) {
+    return { entriesOnly: false, checks: [] };
+  }
+
+  const changed = new Set<string>();
+  const baseGroups = new Map(base.groups.map((g) => [g.group, g]));
+  for (const g of head.groups) {
+    const prev = baseGroups.get(g.group);
+    if (!prev) {
+      for (const c of g.checks) changed.add(c);
+      continue;
+    }
+    if (prev.browsers !== g.browsers || prev.args !== g.args) {
+      return { entriesOnly: false, checks: [] };
+    }
+    const prevChecks = new Set(prev.checks);
+    for (const c of g.checks) {
+      if (!prevChecks.has(c)) changed.add(c);
+    }
+  }
+
+  for (const [check, comps] of Object.entries(head.covers)) {
+    if (!(check in base.covers) || canonicalJson(base.covers[check]) !== canonicalJson(comps)) {
+      changed.add(check);
+    }
+  }
+
+  return { entriesOnly: true, checks: [...changed].sort() };
+}
+
+export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -153,6 +304,7 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   for (const { check, reason } of ALWAYS_CHECKS) add(check, reason);
 
   const narrowPackageJson = files.includes("package.json") && packageJsonDiff?.scriptsOnly === true;
+  const narrowCiChecks = files.includes("scripts/ci-checks.ts") && ciChecksDiff?.entriesOnly === true;
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
@@ -168,9 +320,16 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
       }
     }
   }
-  const effectiveFiles = narrowPackageJson
-    ? files.filter((file) => file !== "package.json" && !coveredCheckScripts.has(file))
-    : files;
+  if (narrowCiChecks && ciChecksDiff) {
+    for (const check of ciChecksDiff.checks) {
+      add(check, `scripts/ci-checks.ts ${check} added/changed`);
+    }
+  }
+  const effectiveFiles = files.filter((file) => {
+    if (narrowPackageJson && (file === "package.json" || coveredCheckScripts.has(file))) return false;
+    if (narrowCiChecks && file === "scripts/ci-checks.ts") return false;
+    return true;
+  });
 
   const stylesheetFiles = effectiveFiles.filter(isStylesheetChange);
   if (stylesheetFiles.length > 0) {
@@ -221,11 +380,16 @@ function changedFilesFromGit(range: string): string[] {
   return child.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-function readJsonAtGitRef(ref: string, path: string): Record<string, unknown> | null {
+function readTextAtGitRef(ref: string, path: string): string | null {
   const child = Bun.spawnSync(["git", "show", `${ref}:${path}`], { stdout: "pipe", stderr: "pipe" });
-  if (child.exitCode !== 0) return null;
+  return child.exitCode === 0 ? child.stdout.toString() : null;
+}
+
+function readJsonAtGitRef(ref: string, path: string): Record<string, unknown> | null {
+  const text = readTextAtGitRef(ref, path);
+  if (text === null) return null;
   try {
-    const parsed = JSON.parse(child.stdout.toString()) as unknown;
+    const parsed = JSON.parse(text) as unknown;
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
   } catch {
     return null;
@@ -268,6 +432,12 @@ if (import.meta.main) {
       headScripts = headPkg.scripts as Record<string, string>;
     }
   }
+  let ciChecksDiff: CiChecksDiff | undefined;
+  if (files.includes("scripts/ci-checks.ts")) {
+    const baseCi = readTextAtGitRef(baseRef, "scripts/ci-checks.ts");
+    const headCi = readTextAtGitRef(headRef, "scripts/ci-checks.ts");
+    if (baseCi !== null && headCi !== null) ciChecksDiff = diffCiChecks(baseCi, headCi);
+  }
   const root = process.cwd();
   const [localPkg, components, matrixInputs] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
@@ -276,6 +446,6 @@ if (import.meta.main) {
   ]);
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff });
+  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff });
   console.log(formatGuardChecks(checks));
 }
