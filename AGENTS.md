@@ -321,7 +321,7 @@ meant to skip, and fails when a job the run was meant to run was skipped; the `c
 
 ## CI tiers
 
-Every pull request runs the full matrix unless the repository variable `CI_FAST_TIER` is `1`. With it, a pull request into `main` runs the fast tier: types, lint, the whole unit suite, the build and the package checks, and only the browser checks of the components its diff touches and of the components built on them. `scripts/ci-checks.ts` holds the browser matrix and the rules; the `changes` job prints what it selected and why. The full matrix, comparators included, then runs in the merge queue, on a push to `main`, nightly, and on a pull request that carries the `full-ci` label.
+Ordinary same-repository pull requests skip CI and use local gates; fork pull requests, same-repository release pull requests (`release/*` head branch), and pull requests carrying the `full-ci` label run in CI. Every pull request that runs in CI runs the full matrix unless the repository variable `CI_FAST_TIER` is `1`. With it, a pull request into `main` runs the fast tier: types, lint, the whole unit suite, the build and the package checks, and only the browser checks of the components its diff touches and of the components built on them. `scripts/ci-checks.ts` holds the browser matrix and the rules; the `changes` job prints what it selected and why. The full matrix, comparators included, then runs in the merge queue, on a push to `main`, nightly, on a `release/*` pull request, and on a pull request that carries the `full-ci` label.
 
 - A change to shared code (`src/core`, the element base, shared styles, the build, `package.json`, the lockfile, the workflow), to a component with no browser check of its own, to a component that one of those is built on, or to a path the rules do not know, runs the full matrix on the pull request too.
 - The components built on a changed one are read from the source: the imports between folders of `src/components`, and between the stylesheets of `src/styles/components`.
@@ -329,7 +329,7 @@ Every pull request runs the full matrix unless the repository variable `CI_FAST_
 - A new browser check goes into one group of `GROUPS` and into the command list of `test/build/ci-commands.test.ts`.
 - A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
 - The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
-- `ci-ok` fails when a job the run was meant to run was skipped.
+- `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
 
 ## Commit and pull request format
 
