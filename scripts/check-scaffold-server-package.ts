@@ -46,7 +46,7 @@ const WITHOUT = [
 for (const path of WITHOUT) {
   const built = read(path);
   const implementation = path === "ssr/index.js"
-    ? scaffoldRouting.reduce((source, routing) => source.replace(routing, ""), built)
+    ? scaffoldRouting.reduce<string>((source, routing) => source.replace(routing, ""), built)
     : built;
   assert(!implementation.toLowerCase().includes("scaffold"), `dist/${path} carries scaffold code or styles without the opt-in import`);
 }
