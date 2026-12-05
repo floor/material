@@ -373,7 +373,7 @@ test("text field and select disposal reset the shared batch for a subsequent nor
     const label = field.element.querySelector(".mtrl-text-field__label")!;
     Object.defineProperty(label, "offsetWidth", { value: 100 });
     await new Promise((resolve) => nativeTimeout(resolve, 30));
-    expect((field.element.querySelector(".mtrl-text-field__outline-notch") as HTMLElement).style.width).toBe("83px");
+    expect((field.element.querySelector(".mtrl-text-field__outline-notch") as HTMLElement).style.width).toBe("108px");
   } finally {
     field!?.destroy(); view.close();
     keys.forEach((key, index) => previous[index] ? Object.defineProperty(globalThis, key, previous[index]!) : Reflect.deleteProperty(globalThis, key));

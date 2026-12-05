@@ -8,19 +8,6 @@
 // Define the component once
 $component: "#{base.$prefix}-text-field";
 
-// Right to left. Horizontal insets, padding and outline corners use CSS logical
-// properties so the first paint mirrors inside a declarative shadow root
-// without script. Only the floating-label pivot (`transform-origin`) has no
-// logical keyword, so this mixin mirrors it via `:dir(rtl)`, `[dir='rtl']`
-// and `--rtl`.
-@mixin mirrored {
-    &:dir(rtl),
-    [dir='rtl'] &,
-    &.#{$component}--rtl {
-        @content;
-    }
-}
-
 // Autofill detection animations
 @keyframes onAutoFillStart {
     from {
@@ -69,12 +56,13 @@ $component: "#{base.$prefix}-text-field";
         inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
         transform: translateY(-50%);
-        transform-origin: left top;
         pointer-events: none;
         color: t.color("on-surface-variant");
         transition:
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
+            font-size v.motion("duration-short4") v.motion("easing-emphasized"),
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
+            letter-spacing v.motion("duration-short4") v.motion("easing-emphasized"),
             color v.motion("duration-short2") v.motion("easing-standard"),
             inset-inline-start v.motion("duration-short4") v.motion("easing-emphasized");
     }
@@ -451,15 +439,19 @@ $component: "#{base.$prefix}-text-field";
             }
         }
 
-        // The floated line is Body Small. Divide out the label's scale, then
-        // animate the line height with the transform to keep the float smooth.
+        // The floated label is Body Small (12sp / 16sp). Sizing it directly
+        // instead of scaling lets `inset-inline-start` pin the start edge in
+        // both LTR and RTL (including CSS-inherited `direction: rtl`) with no
+        // physical `transform-origin` flip.
         $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label,
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
-            line-height: calc(#{$floating-line-height} / 0.75);
-            // Centre the scaled line 16dp down in the default field.
-            transform: translateY(calc(-12px - #{$floating-line-height} / 2)) scale(0.75);
+            font-size: m.typography-value("body-small", "font-size", 12px);
+            line-height: #{$floating-line-height};
+            letter-spacing: m.typography-value("body-small", "letter-spacing", 0.4px);
+            // Centre the floated line 16dp down in the default field.
+            transform: translateY(calc(-12px - #{$floating-line-height} / 2));
         }
 
         // A prefix or suffix is on the text's line: under a label, 24dp down
@@ -672,10 +664,13 @@ $component: "#{base.$prefix}-text-field";
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label {
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
-            // its height: up the 28px to the edge, and half its scaled box.
+            // its height: up the 28px to the edge, and half its box.
             // The edge is the field's half-height, so density moves it with
             // the height, down to the floor's 20px.
-            transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 37.5%)) scale(0.75);
+            font-size: m.typography-value("body-small", "font-size", 12px);
+            line-height: m.typography-value("body-small", "line-height", 16px);
+            letter-spacing: m.typography-value("body-small", "letter-spacing", 0.4px);
+            transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 50%));
             // The floated label starts 16dp in, inside the notch, whatever
             // the icon at rest: the label's own inset, either direction
             --#{$component}-start: 16px;
@@ -684,10 +679,13 @@ $component: "#{base.$prefix}-text-field";
         // Floated from the input's own state too, as the filled variant is
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
-            // its height: up the 28px to the edge, and half its scaled box.
+            // its height: up the 28px to the edge, and half its box.
             // The edge is the field's half-height, so density moves it with
             // the height, down to the floor's 20px.
-            transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 37.5%)) scale(0.75);
+            font-size: m.typography-value("body-small", "font-size", 12px);
+            line-height: m.typography-value("body-small", "line-height", 16px);
+            letter-spacing: m.typography-value("body-small", "letter-spacing", 0.4px);
+            transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 50%));
             --#{$component}-start: 16px;
         }
 
@@ -808,19 +806,13 @@ $component: "#{base.$prefix}-text-field";
         --#{base.$prefix}-density: -4;
     }
 
-    // ===== THE INPUT'S SIDES, AND THE MIRROR =====
+    // ===== THE INPUT'S SIDES =====
     // The text starts where the content does, after a prefix if there is one,
     // and ends before a suffix. Last, and one class heavier (the field), so it
     // holds over the variants' and the densities' padding shorthands.
     .#{$component}__field .#{$component}__input {
         padding-inline-start: calc(var(--#{$component}-start, 16px) + var(--#{$component}-prefix-space, 0px));
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
-    }
-
-    @include mirrored {
-        .#{$component}__label {
-            transform-origin: var(--#{$component}-label-origin-x, right) top;
-        }
     }
 
     // Disabled is resolved before error. TextFieldDefaults

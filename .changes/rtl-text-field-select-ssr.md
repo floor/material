@@ -1,3 +1,3 @@
 Section: Fixed
 
-**RTL text field and select before upgrade.** Text field and select labels, affixes, icons, outline corners, and pre-upgrade surrogates use CSS logical properties and `:dir(rtl)` label pivot so server-rendered and hand-written fields stay in place on upgrade in right-to-left pages.
+**Text field and select.** Server-rendered and pre-upgrade `<m-text-field>` and `<m-select>` controls now use CSS logical properties and Body Small typography for floated labels (with no `:dir()` or physical RTL mirror selectors), so labels, icons, affixes, and outline corners stay still on upgrade in RTL under both `dir="rtl"` and CSS-inherited `direction: rtl`, whether resting or floated, filled or outlined.
