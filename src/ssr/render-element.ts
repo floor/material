@@ -10,6 +10,7 @@ import { withServerScope } from "./server-dom";
 import { attributesText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
+import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
 
 /** true emits an empty attribute; false, null and undefined omit it. Numbers must be finite. */
 export type RenderAttributes = Readonly<Record<string, string | number | boolean | null | undefined>>;
@@ -316,4 +317,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
 }
 
 // Internal cross-bundle bridge, installed only when the server entry is loaded.
-Object.assign(globalThis, { [Symbol.for("mtrl.ssr")]: { shadow: renderShadow } });
+// The carousel asks it for the opening preview and the server size read, so
+// that code is not part of a browser bundle.
+Object.assign(globalThis, {
+  [Symbol.for("mtrl.ssr")]: {
+    shadow: renderShadow,
+    carousel: { preview: openingPreview, size: serverCarouselSize },
+  },
+});
