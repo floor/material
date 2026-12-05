@@ -166,17 +166,13 @@ const buildFluidRules = (
   const out: string[] = [];
   for (let i = 0; i < segments.length; i++) {
     const [a, b] = segments[i]!;
-    // clientWidth rounds to nearest, with a .5 tie rounding up. The segment
-    // for an integer starts half a pixel earlier, so 383.5 and 383.75 select
-    // the 384 sample rather than the one below it.
-    const edge = (size: number) => roundCss(size - 0.5);
     const query = segments.length === 1
       ? ""
       : i === 0
-        ? `@container (width < ${edge(b.size)}px){`
+        ? `@container (width < ${roundCss(b.size)}px){`
         : i === segments.length - 1
-          ? `@container (width >= ${edge(a.size)}px){`
-          : `@container (width >= ${edge(a.size)}px) and (width < ${edge(b.size)}px){`;
+          ? `@container (width >= ${roundCss(a.size)}px){`
+          : `@container (width >= ${roundCss(a.size)}px) and (width < ${roundCss(b.size)}px){`;
     const body: string[] = [
       `[part="layer"]>[part="item"]{width:${linearCss(a.size, a.itemSize, b.size, b.itemSize)}!important}`,
     ];
@@ -219,7 +215,13 @@ export const openingPreview = (
   if (fluidLayout) {
     const mountedIndices = records.filter((record) => record.element?.parentNode).map((record) => record.index);
     if (mountedIndices.length) {
+      // The scroller is the measured box. WebKit's container queries truncate a
+      // fractional width, so a query edge at n − 0.5 still selects n there while
+      // clientWidth has already rounded to n + 1. The layer becomes the query
+      // container and its width is that same rounded pixel, which both engines
+      // then match with the integer segment.
       rules.push(`[part="scroller"]{container-type:inline-size}`);
+      rules.push(`[part="layer"]{container-type:inline-size;width:round(100cqi, 1px)!important}`);
       rules.push(...buildFluidRules(fluidLayout, mountedIndices, records.length, index, prefix, false));
       rules.push("@media (prefers-reduced-motion: reduce){");
       rules.push(...buildFluidRules(fluidLayout, mountedIndices, records.length, index, prefix, true));
