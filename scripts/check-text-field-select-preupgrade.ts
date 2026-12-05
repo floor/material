@@ -10,6 +10,8 @@ import { webkit, type Browser, type BrowserContext, type Page } from "playwright
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
+import { registerStyles } from "../src/elements/styles";
+import { renderElement } from "../src/ssr";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
@@ -27,6 +29,7 @@ const sheets = {
   menu: compile(componentStyles["menu"].source),
   select: compile(componentStyles["select"].source),
 };
+registerStyles(sheets);
 
 const built = await Bun.build({
   entrypoints: ["text-field-select-preupgrade-entry.ts"],
@@ -238,6 +241,92 @@ const runEngine = async (engine: "chromium" | "webkit") => {
         } finally {
           await page.close();
         }
+      }
+    }
+
+    // RTL server-rendered (first frame + settled) and hand-written pre-upgrade label placement.
+    const ssrRtlCases = [
+      { name: "SSR RTL text-field", markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
+      { name: "SSR RTL text-field maxlength", markup: renderElement("m-text-field", { label: "Name", maxlength: 20 }), hasTrailing: false },
+      { name: "SSR RTL text-field outlined", markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }), hasTrailing: false },
+      { name: "SSR RTL select", markup: renderElement("m-select", { label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+    ] as const;
+    for (const item of ssrRtlCases) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.setContent(`<!doctype html><html lang="en" dir="rtl" data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject">${item.markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        const snap = (withTrailing: boolean) => {
+          const host = document.querySelector("#subject > *")!;
+          const root = host.shadowRoot!;
+          const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          const lb = label.getBoundingClientRect();
+          const originX = parseFloat(getComputedStyle(label).transformOrigin);
+          const trailing = withTrailing ? root.querySelector<HTMLElement>(".mtrl-text-field__trailing-icon") : null;
+          const tb = trailing ? trailing.getBoundingClientRect() : null;
+          return {
+            label: { x: lb.x, y: lb.y, width: lb.width, height: lb.height },
+            originX,
+            trailing: tb ? { x: tb.x, y: tb.y, width: tb.width, height: tb.height } : null,
+          };
+        };
+        const before = await page.evaluate(snap, item.hasTrailing);
+        await page.addScriptTag({ content: js });
+        const first = await page.evaluate((withTrailing) => {
+          window.upgradeFields();
+          return new Promise<ReturnType<typeof snap>>((done) => requestAnimationFrame(() => {
+            const host = document.querySelector("#subject > *")!;
+            const root = host.shadowRoot!;
+            const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+            const lb = label.getBoundingClientRect();
+            const originX = parseFloat(getComputedStyle(label).transformOrigin);
+            const trailing = withTrailing ? root.querySelector<HTMLElement>(".mtrl-text-field__trailing-icon") : null;
+            const tb = trailing ? trailing.getBoundingClientRect() : null;
+            done({
+              label: { x: lb.x, y: lb.y, width: lb.width, height: lb.height },
+              originX,
+              trailing: tb ? { x: tb.x, y: tb.y, width: tb.width, height: tb.height } : null,
+            });
+          }));
+        }, item.hasTrailing);
+        await page.waitForTimeout(120);
+        const settled = await page.evaluate(snap, item.hasTrailing);
+        const maxD = (a: Box, b: Box) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+        const d1 = Math.max(maxD(before.label, first.label), before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0);
+        const d2 = Math.max(maxD(before.label, settled.label), before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0);
+        const pivotOk = before.originX >= before.label.width - 1 && settled.originX >= settled.label.width - 1;
+        const ok = d1 <= LIMIT && d2 <= LIMIT && pivotOk;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(28)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px originX=${before.originX.toFixed(1)}->${settled.originX.toFixed(1)}`);
+        if (!ok) failures.push(`${engine} ${item.name}: d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px pivotOk=${pivotOk}`);
+      } finally {
+        await page.close();
+      }
+    }
+
+    for (const [name, markup] of [
+      ["preupgrade RTL text-field", `<m-text-field label="Name"></m-text-field>`],
+      ["preupgrade RTL select", `<m-select label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>`],
+    ] as const) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.setContent(`<!doctype html><html lang="en" dir="rtl" data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}${preupgradeCss}body{margin:0;padding:24px}</style></head><body><div id="subject">${markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        const beforeRight = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#subject > *")!, "::after").right));
+        await page.addScriptTag({ content: js });
+        await page.evaluate(() => window.upgradeFields());
+        await page.waitForTimeout(120);
+        const afterRight = await page.evaluate(() => {
+          const host = document.querySelector("#subject > *")!;
+          const label = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          return host.getBoundingClientRect().right - label.getBoundingClientRect().right;
+        });
+        const delta = Math.abs(beforeRight - afterRight);
+        const ok = delta <= LIMIT;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${name.padEnd(28)}  right=${beforeRight.toFixed(2)}->${afterRight.toFixed(2)} delta=${delta.toFixed(2)}px`);
+        if (!ok) failures.push(`${engine} ${name}: right ${beforeRight.toFixed(2)} -> ${afterRight.toFixed(2)} (delta ${delta.toFixed(2)}px)`);
+      } finally {
+        await page.close();
       }
     }
   } finally {
