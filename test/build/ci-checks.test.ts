@@ -21,9 +21,14 @@ describe("the browser matrix", () => {
     expect(new Set(every).size).toBe(every.length);
   });
 
-  test("packs the full matrix into 20 shards with every original group and engine", () => {
+  test("packs the full matrix into 21 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(20);
+    expect(shards).toHaveLength(21);
+    expect(shards.find(shard => shard.group === "ssr-upgrade")).toEqual({
+      group: "ssr-upgrade",
+      browsers: "chromium webkit",
+      groups: [{ group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] }],
+    });
     expect(shards.flatMap(shard => shard.groups).sort((a, b) => a.group.localeCompare(b.group)))
       .toEqual([...GROUPS].sort((a, b) => a.group.localeCompare(b.group)));
     for (const shard of shards) {
@@ -140,7 +145,11 @@ describe("the fast tier", () => {
 
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
-    expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
+    const menuFocusRing = result.matrix.find((group) => group.group === "menu-focus-ring")!;
+    expect(menuFocusRing.browsers).toBe("chromium webkit");
+    expect(browserShards([menuFocusRing])[0]!.browsers).toBe("chromium webkit");
+    expect(result.matrix.find((group) => group.group === "menu-deferred")!.browsers).toBe("chromium webkit");
+    expect(browserShards(result.matrix).find((shard) => shard.group === "host-03")!.browsers).toBe("chromium webkit");
     expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
@@ -160,6 +169,12 @@ describe("the fast tier", () => {
     const result = pick(["scripts/check-carousel-click-drag.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
+  });
+
+  test("changing the pre-upgrade scorer runs its caller's browser check", () => {
+    const result = pick(["scripts/preupgrade-score.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toEqual(["preupgrade:check"]);
   });
 });
 

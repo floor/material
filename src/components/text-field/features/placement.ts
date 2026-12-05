@@ -119,6 +119,13 @@ export const withPlacement =
      * it, so the field shows whatever is behind it. Inserted after the input
      * so the stylesheet can open the notch from the input's own state.
      */
+    const syncNotchLabel = (labelEl: HTMLElement | null) => {
+      if (!notch) return;
+      const text = labelEl?.textContent ?? "";
+      if (text) notch.dataset.label = text;
+      else delete notch.dataset.label;
+    };
+
     const ensureOutline = () => {
       if (outline) return;
       outline = document.createElement("div");
@@ -130,6 +137,7 @@ export const withPlacement =
         outline.appendChild(segment);
         if (part === "notch") notch = segment;
       }
+      syncNotchLabel(component.element.querySelector<HTMLElement>(`.${PREFIX}-${COMPONENT}__label`));
       // Beside the input, in the field
       if (component.input) component.input.after(outline);
       else component.element.appendChild(outline);
@@ -171,6 +179,7 @@ export const withPlacement =
         // ancestor's `dir` cannot reach, inside a shadow root
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
         if (outline && notch) {
+          syncNotchLabel(labelEl);
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
           // WebKit rounds a right-edge transform origin before scaling. Use
           // the same fractional width for the label's pivot and its notch.

@@ -84,19 +84,20 @@ jobs:
       promotion_base: ${{ steps.promotion.outputs.sha }}
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
       - id: nightly_next
         if: github.event_name == 'schedule'
         shell: bash
-        # The scheduled workflow starts on the default branch. Pin the preview
-        # revision independently so its matrix and build come from the same head.
+        # The scheduled workflow starts on the default branch. Resolve next
+        # before checkout and publish one revision for every nightly job.
         run: |
           set -euo pipefail
-          revision=$(git ls-remote --exit-code origin refs/heads/next | cut -f1)
+          revision=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/next | cut -f1)
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.nightly_next.outputs.sha }}
+          fetch-depth: 1
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -243,11 +244,12 @@ jobs:
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
           fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -294,11 +296,12 @@ jobs:
 
   tests:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
           # test/build/export-pin-removals.test.ts compares the export pins with the latest release tag
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -327,7 +330,7 @@ jobs:
   # The build alone, so the jobs that read dist/ start as soon as it exists.
   build:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
@@ -337,6 +340,8 @@ jobs:
       catalogue-digest: ${{ steps.catalogue.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -384,12 +389,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
           fetch-depth: 0
           persist-credentials: false
       - name: Find the previous release on the base history
         id: release
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
@@ -475,7 +481,7 @@ jobs:
       # it the way a consumer does.
       - name: Token catalogue is fresh, deterministic, packed and schema-valid
         env:
-          MTRL_CATALOGUE_COMMIT: ${{ github.sha }}
+          MTRL_CATALOGUE_COMMIT: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
         run: bun run tokens:catalogue:check
       - name: Component classes match the stylesheets
         run: bun run classes:check
@@ -512,7 +518,7 @@ jobs:
         run: bun run size
       - name: One adapter component ships only its element
         run: bun run adapters:size
-      - name: Find the merged PR size explanation on main
+      - name: Find the merged PR size explanation
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -528,8 +534,14 @@ jobs:
               : > analysis/size-push-pr-body.txt
             fi
           else
-            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
-              jq -r --arg sha "$GITHUB_SHA" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == "main") | .body // ""][0] // ""' \
+            sha="$GITHUB_SHA"
+            branch=main
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              sha=$(git rev-parse HEAD)
+              branch=next
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
+              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
               > analysis/size-push-pr-body.txt
           fi
       - name: Report and gate growth since the previous release
@@ -537,7 +549,11 @@ jobs:
           MTRL_SIZE_BASE: .size-release-base
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
-        run: bun run size:report
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            export GITHUB_SHA="$(git rev-parse HEAD)"
+          fi
+          bun run size:report
       # No pull request ran this check (the nightly runs it, on main only), so a
       # release into another branch could be tagged with combined pins that did
       # not match what it built. A release candidate checks them where it is tested.
@@ -642,7 +658,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           persist-credentials: ${{ env.PLAYWRIGHT_CONTAINER != 'true' }}
           fetch-depth: ${{ matrix.group == 'conformance-matrix' && '0' || '1' }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -664,22 +680,12 @@ jobs:
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
       - name: Fetch verified dist
-        if: matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
         env:
           CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
           CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
           CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
           CI_ARTIFACT_TOKEN: ${{ github.token }}
         run: bun scripts/ci-artifact.ts dist
-      - name: Build the pinned next revision for conformance
-        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
-        shell: bash
-        env:
-          MATRIX_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
-        run: |
-          test -n "$MATRIX_NEXT_REVISION"
-          test "$(git rev-parse HEAD)" = "$MATRIX_NEXT_REVISION"
-          bun run build
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
@@ -734,7 +740,7 @@ jobs:
         if: matrix.group == 'bottom-app-bar-toolbar'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           path: .prototype-baseline
           persist-credentials: false
       - name: Build the baseline fixture independently
@@ -756,7 +762,7 @@ jobs:
         env:
           BROWSER_GROUPS: ${{ matrix.groups }}
           MATRIX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          PROTOTYPE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          PROTOTYPE_BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         run: |
           runner=(bun)
           if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
@@ -880,6 +886,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -961,9 +968,11 @@ jobs:
     name: comparator (${{ matrix.adapter }})
     env:
       COMPARATOR_ADAPTER: ${{ matrix.adapter }}
-      COMPARATOR_REVIEW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      COMPARATOR_REVIEW_HEAD: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
       - name: Install pinned Bun in the Playwright container
         run: |
           npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
@@ -1020,13 +1029,16 @@ jobs:
   # Real workerd execution of the packed SSR entry and bridge imports, without
   # nodejs_compat. Its separately locked tooling never enters the npm package.
   ssr-worker:
-    needs: build
+    needs: [build, changes]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      SSR_WORKER_REVIEW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      SSR_WORKER_REVIEW_HEAD: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -1121,9 +1133,29 @@ jobs:
   # browser job stays green here until branch protection moves to ci-ok.
   check:
     if: always()
-    needs: [ci-ok]
+    needs: [ci-ok, changes]
     runs-on: ubuntu-24.04
+    permissions:
+      statuses: write
     steps:
+      - name: Publish nightly status
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
+          CI_RESULT: ${{ needs.ci-ok.result }}
+        run: |
+          set -euo pipefail
+          [[ "$NIGHTLY_NEXT_REVISION" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Cannot publish a nightly status without the pinned next revision"
+            exit 1
+          }
+          state=failure
+          if [ "$CI_RESULT" = success ]; then state=success; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$NIGHTLY_NEXT_REVISION" \
+            -f context=nightly -f state="$state" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
       - name: ci-ok passed
         run: |
           echo 'ci-ok=${{ needs.ci-ok.result }}'

@@ -147,11 +147,15 @@ async function checkPage(page: Page, engine: string) {
     };
     const linear = createProgress({ value: 60 });
     const circular = createProgress({ variant: "circular", value: 60 });
-    // Let the creation microtask run while both bars are still detached.
+    const narrow1 = createProgress({ value: 100 });
+    const narrowHalf = createProgress({ value: 100 });
+    narrow1.element.style.padding = "0";
+    narrowHalf.element.style.padding = "0";
+    // Let the creation microtask run while all bars are still detached.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const frame = document.createElement("iframe");
-    frame.style.cssText = "position:fixed;top:0;left:0;width:240px;height:120px;border:0";
+    frame.style.cssText = "position:fixed;top:0;left:0;width:240px;height:140px;border:0";
     const loaded = new Promise<void>((resolve) => frame.addEventListener("load", () => resolve(), { once: true }));
     frame.srcdoc = `<!doctype html><html data-theme="blue"><meta charset="utf-8"><style>
       body { margin: 0; }
@@ -165,8 +169,14 @@ async function checkPage(page: Page, engine: string) {
     const view = target.defaultView!;
     const box = target.createElement("div");
     box.style.width = "200px";
-    target.body.append(box);
+    const box1 = target.createElement("div");
+    box1.style.width = "1px";
+    const boxHalf = target.createElement("div");
+    boxHalf.style.width = "0.5px";
+    target.body.append(box, box1, boxHalf);
     box.append(target.adoptNode(linear.element), target.adoptNode(circular.element));
+    box1.append(target.adoptNode(narrow1.element));
+    boxHalf.append(target.adoptNode(narrowHalf.element));
 
     // Wait for frame 1's ResizeObserver + paint (rAF runs before ResizeObserver
     // in the rendering pipeline, so setTimeout(0) after rAF lands right after
@@ -207,6 +217,21 @@ async function checkPage(page: Page, engine: string) {
 
     const linearFirstFrame = readExtent(linear.element);
     const circularFirstFrame = readExtent(circular.element);
+    const readPainted = (element: HTMLElement) => {
+      const canvas = element.querySelector("canvas")!;
+      const { width, height } = canvas;
+      const cssWidth = canvas.getBoundingClientRect().width;
+      const expectedBitmapWidth = Math.round(cssWidth * view.devicePixelRatio);
+      if (!width || !height) return { width, cssWidth, expectedBitmapWidth, painted: 0 };
+      const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
+      let painted = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3]! > 0) painted++;
+      }
+      return { width, cssWidth, expectedBitmapWidth, painted };
+    };
+    const narrow1FirstFrame = readPainted(narrow1.element);
+    const narrowHalfFirstFrame = readPainted(narrowHalf.element);
 
     // Subsequent real resize must stay debounced (~100 ms).
     const t1 = performance.now();
@@ -219,8 +244,19 @@ async function checkPage(page: Page, engine: string) {
 
     linear.destroy();
     circular.destroy();
+    narrow1.destroy();
+    narrowHalf.destroy();
     frame.remove();
-    return { elapsedMs, resizeElapsedMs, linearFirstFrame, circularFirstFrame, widthAfterOneFrame, widthAfterDebounce };
+    return {
+      elapsedMs,
+      resizeElapsedMs,
+      linearFirstFrame,
+      circularFirstFrame,
+      narrow1FirstFrame,
+      narrowHalfFirstFrame,
+      widthAfterOneFrame,
+      widthAfterDebounce,
+    };
   }, "/dist/components/progress/index.js");
   if (adoptedProbe.elapsedMs >= 90 || Math.abs(adoptedProbe.linearFirstFrame.extent - 60) > 2) {
     messages.push(`Adopted iframe linear (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% in <90 ms, paint ${adoptedProbe.linearFirstFrame.extent.toFixed(2)}%`);
@@ -228,13 +264,18 @@ async function checkPage(page: Page, engine: string) {
   if (adoptedProbe.elapsedMs >= 90 || Math.abs(adoptedProbe.circularFirstFrame.extent - 60) > 2) {
     messages.push(`Adopted iframe circular (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% in <90 ms, paint ${adoptedProbe.circularFirstFrame.extent.toFixed(2)}%`);
   }
+  for (const [cssWidth, paint] of [[1, adoptedProbe.narrow1FirstFrame], [0.5, adoptedProbe.narrowHalfFirstFrame]] as const) {
+    if (paint.cssWidth !== cssWidth || paint.width !== paint.expectedBitmapWidth || paint.painted <= 0) {
+      messages.push(`Adopted iframe ${cssWidth}px bar: expected measured painted canvas, got width=${paint.width} painted=${paint.painted} (CSS ${paint.cssWidth}px)`);
+    }
+  }
   if (adoptedProbe.widthAfterOneFrame !== adoptedProbe.linearFirstFrame.width) {
     messages.push(`Adopted iframe resize was not debounced (${adoptedProbe.resizeElapsedMs.toFixed(0)} ms): width changed immediately from ${adoptedProbe.linearFirstFrame.width} to ${adoptedProbe.widthAfterOneFrame}`);
   }
   if (adoptedProbe.widthAfterDebounce <= adoptedProbe.linearFirstFrame.width) {
     messages.push(`Adopted iframe resize did not settle after debounce: width stayed ${adoptedProbe.widthAfterDebounce} (was ${adoptedProbe.linearFirstFrame.width})`);
   }
-  checked += 2;
+  checked += 4;
   for (const title of ["Value scrubbing", "The wave appears and disappears with the value"]) {
     const article = articles.filter({ has: page.getByRole("heading", { name: title, exact: true }) });
     const slider = article.locator('input[type="range"]');

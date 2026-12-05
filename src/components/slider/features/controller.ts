@@ -131,12 +131,12 @@ const fractionOf = (value: number, min: number, max: number): number =>
  * stays `40`. A zero fraction is `0px` (the track tests read that), and a
  * negative pixel term is written ` - ` so a browser does not rewrite `+ -`.
  */
-const alongCss = (a: Along): string => {
+const alongCss = (a: Along, unit = "%"): string => {
   const pct = Math.round(a.f * 1e8) / 1e6;
   const p = Math.round(a.p * 1e6) / 1e6;
   if (pct === 0) return `${p}px`;
-  if (p === 0) return `${pct}%`;
-  return `calc(${pct}% ${p < 0 ? "-" : "+"} ${Math.abs(p)}px)`;
+  if (p === 0) return `${pct}${unit}`;
+  return `calc(${pct}${unit} ${p < 0 ? "-" : "+"} ${Math.abs(p)}px)`;
 };
 
 const INSET_ICON_PADDING = 10;
@@ -226,18 +226,18 @@ export const withTracks =
   visual.setAttribute("aria-hidden", "true");
   const track = element("slider__track", visual);
   const segments = Array.from({ length: 3 }, () => element("slider__segment", track));
-  const ticks = [element("slider__ticks", visual), element("slider__ticks", visual)];
+  const ticks = Array.from({ length: 3 }, () => element("slider__ticks", visual));
   ticks[1].classList.add(component.getClass("slider__ticks--active"));
   const createTickPath = (layer: HTMLElement) => {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("width", "100%");
-    svg.setAttribute("height", "100%");
+    svg.setAttribute("preserveAspectRatio", "none");
     const path = document.createElementNS(ns, "path");
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", "currentColor");
     path.setAttribute("stroke-width", String(2 * STOP_INDICATOR_RADIUS));
     path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(path);
     layer.append(svg);
     return path;
@@ -417,63 +417,88 @@ export const withTracks =
       const steps = (state.max - state.min) / state.step;
       const lastStep = Math.floor(steps);
       const last = atValue(state.min + lastStep * state.step);
-      // SVG coordinates use the untransformed viewport, in CSS pixels.
+      const lastFraction = Number.isFinite(steps) ? fraction(state.min + lastStep * state.step) : 1;
+      // Normalised 0..1000 viewBox spanning [firstTick, lastTick] from inline-start
+      // (or vertical axis.start), with non-scaling-stroke keeping each dot a 4px
+      // circle without a measured width. Uniform steps are symmetric inside
+      // [firstTick, lastTick], so inset-inline-start mirrors horizontal RTL
+      // automatically (both dir="rtl" and CSS-inherited direction: rtl) on server
+      // and client alike.
       const svgBounds = window.getComputedStyle(visual);
       const tickLength = parseFloat(axis.vertical ? svgBounds.height : svgBounds.width) || 0;
-      const across = (parseFloat(axis.vertical ? svgBounds.width : svgBounds.height) || 0) / 2;
-      const geometry = `${axis.start}/${tickLength}/${across}/${state.min}/${state.max}/${state.step}`;
+      const span = tickLength > 0 ? tickLength - 2 * inset : 1024;
+      // Dots closer than a quarter pixel overlap. Sample dense steps at
+      // bounded intervals and always retain both ends of the run.
+      const budget = Math.max(1, Math.ceil(Math.abs(span * lastFraction) * 4));
+      const stride = Math.max(1, Math.ceil(lastStep / budget));
+      const finite = Number.isFinite(steps);
+      const count = finite ? Math.ceil(lastStep / stride) : budget;
+      const anchor = axis.vertical ? axis.start : "inset-inline-start";
+      const across = axis.vertical ? "left" : "top";
+      const unit = axis.vertical ? "cqh" : "cqw";
+      const single = count === 0 || lastFraction <= 0;
+      const extent = single ? "2px" : alongCss(ap(lastFraction, -2 * inset * lastFraction), unit);
+      const geometry = `${anchor}/${state.min}/${state.max}/${state.step}/${count}`;
       if (geometry !== tickGeometry) {
         tickGeometry = geometry;
-        // A round zero-length stroke paints one 4px dot. Position each dot
-        // independently so rounding the repeat cannot shift the whole scale.
-        const span = tickLength - 2 * inset;
-        // Dots closer than a quarter pixel overlap. Sample dense steps at
-        // bounded intervals and always retain both ends of the run.
-        const budget = Math.max(1, Math.ceil(Math.abs(span) * 4));
-        const stride = Math.max(1, Math.ceil(lastStep / budget));
-        const finite = Number.isFinite(steps);
-        const count = finite ? Math.ceil(lastStep / stride) : budget;
-        const reversed = axis.start === "right" || axis.start === "bottom";
+        // The clipped windows below size their SVGs against the full track.
+        visual.style.containerType = "size";
         const dots = [];
-        for (let index = 0; tickLength > 0 && index <= count; index++) {
-          const f = finite ? fraction(state.min + Math.min(index * stride, lastStep) * state.step) : index / count;
-          const fromStart = inset + f * span;
-          const along = reversed ? tickLength - fromStart : fromStart;
-          dots.push(axis.vertical ? `M${across} ${along}h0` : `M${along} ${across}h0`);
+        if (single) {
+          dots.push("M1 1h0");
+        } else {
+          for (let index = 0; index <= count; index++) {
+            const along = +((index / count) * 1000).toFixed(4);
+            dots.push(axis.vertical ? `M1 ${along}h0` : `M${along} 1h0`);
+          }
         }
         const path = dots.join("");
+        const viewBox = single ? "0 0 2 2" : axis.vertical ? "0 0 2 1000" : "0 0 1000 2";
         tickPaths ??= ticks.map(createTickPath);
-        tickPaths.forEach(tick => tick.setAttribute("d", path));
+        tickPaths.forEach(tick => {
+          (tick.parentNode as SVGSVGElement).setAttribute("viewBox", viewBox);
+          tick.setAttribute("d", path);
+        });
       }
-      const holes: [Along, Along][] = [[sub(first, firstGap), add(first, firstGap)]];
-      if (config.range && state.secondValue !== null) holes.push([sub(second, secondGap), add(second, secondGap)]);
-      const mask = (intervals: [Along, Along][]) => {
-        const merged: [Along, Along][] = [];
-        for (const [start, end] of [...intervals].sort((a, b) => cmp(a[0], b[0]))) {
-          const previous = merged[merged.length - 1];
-          if (previous && cmp(start, previous[1]) <= 0) { if (cmp(end, previous[1]) > 0) previous[1] = end; }
-          else merged.push([start, end]);
-        }
-        const stops = merged.flatMap(([start, end]) => [`black ${alongCss(start)}`, `transparent ${alongCss(start)}`, `transparent ${alongCss(end)}`, `black ${alongCss(end)}`]);
-        const direction = { left: "to right", right: "to left", top: "to bottom", bottom: "to top" }[axis.start];
-        return stops.length ? `linear-gradient(${direction}, black 0px, ${stops.join(",")}, black 100%)` : "none";
-      };
-      ticks.forEach((tick, index) => {
-        tick.style.maskImage = mask(index === 0 ? [...holes, [sub(activeStart, px(2)), add(activeEnd, px(2))]] : holes);
+
+      // Each handle gap touches an endpoint of the active interval. The gaps
+      // and the active interval therefore leave at most three visible windows.
+      // Clip those windows with logical insets so the paint follows the SVG
+      // in inherited RTL, including while the host is still on the server.
+      const lastEdge = add(last, px(2));
+      const activeNear = sub(activeStart, px(2));
+      const activeFar = add(activeEnd, px(2));
+      const activeFrom = [A0, activeNear];
+      const activeTo = [A1, lastEdge, activeFar];
+      const inactiveBefore = [A1, lastEdge, activeNear];
+      const inactiveAfter = [A0, activeFar];
+      const handles: [Along, Along][] = [[first, firstGap]];
+      if (config.range && state.secondValue !== null) handles.push([second, secondGap]);
+      for (const [center, gap] of handles) {
+        const start = sub(center, gap);
+        const end = add(center, gap);
+        inactiveBefore.push(start);
+        inactiveAfter.push(end);
+        if (cmp(center, activeStart) === 0) activeFrom.push(end);
+        else activeTo.push(start);
+      }
+      const windows: [Along[], Along[]][] = [
+        [inactiveAfter, [A1, lastEdge]],
+        [activeFrom, activeTo],
+        [[A0], inactiveBefore],
+      ];
+      const bound = (which: "min" | "max", edges: Along[], units = "%"): string => edges.length === 1
+        ? alongCss(edges[0]!, units)
+        : `${which}(${edges.map(edge => alongCss(edge, units)).join(", ")})`;
+      windows.forEach(([starts, ends], index) => {
+        const start = bound("max", starts);
+        const end = bound("min", ends);
+        ticks[index]!.style.cssText = `position:absolute;inset:auto;${anchor}:${start};${across}:0;${axis.cross}:100%;${axis.size}:max(0px, calc(${end} - ${start}));overflow:hidden`;
+        const svg = tickPaths![index]!.parentNode as SVGSVGElement;
+        const svgStart = inset - (single ? 1 : 0);
+        const offset = bound("max", starts, unit);
+        svg.setAttribute("style", `position:absolute;${anchor}:calc(${svgStart}px - ${offset});${across}:0;${axis.cross}:100%;${axis.size}:${extent};overflow:visible`);
       });
-      // Cut from the start and from the end. min() picks the nearer end without a width.
-      const clip = (fromStart: string, fromEnd: string) => ({
-        left: `inset(0 ${fromEnd} 0 ${fromStart})`,
-        right: `inset(0 ${fromStart} 0 ${fromEnd})`,
-        top: `inset(${fromStart} 0 ${fromEnd} 0)`,
-        bottom: `inset(${fromEnd} 0 ${fromStart} 0)`,
-      })[axis.start];
-      const fromEnd = (edge: Along) => `max(0px, calc(100% - ${alongCss(edge)}))`;
-      ticks[0].style.clipPath = clip("0px", fromEnd(add(last, px(2))));
-      ticks[1].style.clipPath = clip(
-        `max(0px, ${alongCss(sub(activeStart, px(2)))})`,
-        `max(0px, calc(100% - min(${alongCss(add(last, px(2)))}, ${alongCss(add(activeEnd, px(2)))})))`,
-      );
     }
   };
   // Standard sliders at M, L and XL only (m3.material.io specs: 24 / 24 / 32dp). The
