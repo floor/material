@@ -21,13 +21,13 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "1b801c1d7cb405c83b598df519cb7d05be61f4096b1524172616031bd8c395d1",
-    "length": 607254
+    "sha256": "1533d5c4748570b69b36fd3594cae981004bccdb9bb57183677d0690da983d35",
+    "length": 605751
   },
   "sources": {
-    "main": "0de716d2f6bb50e6da5255a1cbae864056923723cd921a13947cf553a225104c",
+    "main": "70ba36caf02a3f64690d34c6ded4f5e2409abc81cdb1304f4015b7b5f0a30eb2",
     "themes": "87e58249637b431a6c3aff0488b6d447abfd88686bb857b9c7384336e5e0280c",
-    "elements": "9d5320b2eb19814b0b3a7518f70ac2f13949031ad3c77739894adb3513cd599c",
+    "elements": "d6504bac5f8abf8fc84dd825547aa136e697388fe150546bce4d8763fd87a82d",
     "themes/neutral": "7260a3aa568672a5dd208884bc17e773e601215e8e1075b4a053c48bd6b31cf6",
     "themes/vibrant": "1bde5130698d2bdd97d772b9bc1da51adc50028cb5562c8069b09fb71134ea9d",
     "themes/expressive": "a5f2ea3e5250bce151fa93904e1b2f54ddee2b2c40d6427b88843be4e625f437",
@@ -558,7 +558,7 @@
     "elements/css/switch.js": "7ff8c20adc9db669d91bf5f3f650734a7ea2c38375f6962bd2afd80144f898a9",
     "elements/css/tabs.css": "343f3b43c96c171011f8ac6b2127fea9dc2b1dc3a25434b8917ee5a5b11c6f00",
     "elements/css/tabs.js": "928ef53805a14675bd4fbd13be82529fb5370f51dcebaed673d3bb8203ee05e7",
-    "elements/css/text-field.css": "77288ed4c9ee8eb97915a9a375334de085127ecf2371f7473bdb033c4b738376",
+    "elements/css/text-field.css": "06f5493a363179ca9bb653d0c2dc231eb7bdc0e13077e83b2ffe9f71059aa8dc",
     "elements/css/text-field.js": "085c018d4bb5f152a5b8f7f0057b82af3ab1b273ae7d40a8ed9dbf80fbef3e60",
     "elements/css/timepicker.css": "cc9f3a5674a3cf0faaa5f7a903a16a0c99d18938f1294087d5da8caee59b3c39",
     "elements/css/timepicker.js": "0450d7aff90e7394af851520572861d8691dfc57e0a90fe5c56cd1f46b14664b",
@@ -591,7 +591,7 @@
     "elements/menu.js": "172b658479a942748ec0faff2009a93d0b77e7395088015720be83baa2bd4554",
     "elements/navigation-bar.js": "d89d3655a9fc06aa4a3a330fac76b3f5f2cb40414d476cfa6ec63f33fcc72898",
     "elements/navigation-rail.js": "44c22b1ed4da364c6ced437c8cc307e6b6d58444a36fbbd8fd9785f5200484fa",
-    "elements/preupgrade.css": "edfc1ff93f0938a89df976777674a8e91fc3c0d924e2cf5fd7cd24aecb8f45c8",
+    "elements/preupgrade.css": "05072cf39000505dd807759e9153763ac823f89255a14d4af32e33f33446ce02",
     "elements/preupgrade.js": "7dd6479e0e5787d434dedc54d3b3f3852d8512bdda2e15dba1971b48009df0e6",
     "elements/preupgrade/badge.css": "2d21775ce0c906321aea13fd6af83eed0c07402335870d777367ec454cf0a783",
     "elements/preupgrade/bottom-app-bar.css": "25225590c9364270ad0143568406414c23c73d07fbb759d0a2392c79384688cf",
@@ -618,14 +618,14 @@
     "elements/preupgrade/progress.css": "4e4089ab87f91097f1961df86acff08291464101f8e322636c8f3e50579390f2",
     "elements/preupgrade/radios.css": "4df011b60f6a65f06ea69ef5a285ba75af8925465612825b422896aa902fb44b",
     "elements/preupgrade/search.css": "f7a8dd84294f26b01621cd86f7d731d4b48b4e7f301591306e2bccb02ea56796",
-    "elements/preupgrade/select.css": "a4e700929d2a1c287bc9c9b29066e274283527ef72f21bea4e3baf41472ef65d",
+    "elements/preupgrade/select.css": "52e1b586f914140a1cc9e3924d8db7e15dd5c964b1d5beca9a14f909c8c0c40c",
     "elements/preupgrade/side-sheet.css": "138d338924806a4615cee2f008805cf0469446be40cfcc36c06b184333c176b9",
     "elements/preupgrade/slider.css": "60db07a9956ceb897153f168b1520177a12e935f57fbfd4ea5733643e37e6fef",
     "elements/preupgrade/snackbar.css": "e69e5cb843c899ddcb17641d7a0706b269edb36b6891b9919836763b89ac38c9",
     "elements/preupgrade/split-button.css": "8bbb9d6c6cfca08156c22b70bd813bd12e874d08d632101036d445503dbf3c35",
     "elements/preupgrade/switch.css": "5d4efbcd95b5acfa28f01b2662e3997df509f934a7535a05572bfbf10d3d79e8",
     "elements/preupgrade/tabs.css": "ca1ba7051ecc7745e4452d775ea458ab654cb35eb38e8d7158aec81fb3128cd9",
-    "elements/preupgrade/text-field.css": "503ba774c6880a12b9e47ba1d383518c3aaf2c7ffb7400fbc018a38f08c53b91",
+    "elements/preupgrade/text-field.css": "037aa7dab65f02e2599ecc8184e8e8c49ed9bd3550fca3a49fd55691580e32ab",
     "elements/preupgrade/timepicker.css": "18fe5ac7c50962aae1e8632df43109350bd2a3d52156af586a91ab7cfdf673ee",
     "elements/preupgrade/toolbar.css": "91a1c15cdaee7b5facc42cb78a0eda10b4b00f322f460d8d5682bc16a9ea9ab7",
     "elements/preupgrade/tooltip.css": "36f5bf775f4e792e4a1ae356b1695095bc356c8776bf1f6a796e54c8440463b1",
@@ -639,7 +639,7 @@
     "elements/slider.js": "7d2a5953f98b3f99775324f3e96daab50f0ad31bdcf1ea0030afdc0d1ad5371e",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "039ee9f3a0c2fdff217447fae7f6595cf468544c320bb35ae0c513beb16b2762",
+    "elements/styles.js": "1c7f8766586ecd824b391f58f24a803867a84d90f6ace6af8f94a69adcbddaca",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "d0278bd180454b4b5c530183d518647713cde59659503c3e2a297cb7d19c5f68",
@@ -764,7 +764,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "3c07384569219cf37f01bc1c6e57c73b6cdce210ea2e412090e42689c237ed07",
+    "styles.css": "c1a768f6b940d6ddc6f7428375811dabe4f7b0ae17870631b41daa7150b41c74",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "49645ad5584d6b45d36a9cce3db96a42ad798d84314d46ae27f9e07812d2a436",
@@ -845,7 +845,7 @@
     "styles/switch.js": "b6ca55454059746af9dbd0e69d09c827f34307c6239354760c8c39ab9810675c",
     "styles/tabs.css": "dafee54dc13631289530dffbd541d4a4bada0c9fe4974282d56a07c1f8d3109f",
     "styles/tabs.js": "9d122845a64acdb484538b478baa24cb161c3bab8066269995490a62cd8361ba",
-    "styles/text-field.css": "0f9377831c97ab8e4959e63ffc0933545be1c80672a3084cc5bbd935cdf3b80a",
+    "styles/text-field.css": "54501bc1246b80bdea8eb5a0bce791c567e4898920de7c8915ca864322b82fba",
     "styles/text-field.js": "c197834be9b3537de4f8c63b7def585660ef563255b605a7f6b51dd60c398b9f",
     "styles/timepicker.css": "0eb65b71a33be7aed9fa300a9221ca1106d62a05e321573cb49f580b20caf80e",
     "styles/timepicker.js": "078ed7c837d2feebf7c025dd8beb03249c8f3aa02fd7a7eadb939f19da6469f4",
@@ -1031,7 +1031,7 @@
       }
     ],
     "modes": {
-      "inline": "479f360b78ce43ee1b8f8893a1285b877fa2c89979ef25497b223e0fb7e4173c",
+      "inline": "0d6d839b1f2e4582d9ac40dce5377194a6b737ac6b0a0014a676f8a11a1c7aae",
       "link": "30518af068a273efe7ee9bb287cbd1e52c18f86d22409cfbf6eae92bad90a733"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"
