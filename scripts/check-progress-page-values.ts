@@ -59,7 +59,7 @@ async function checkPage(page: Page, engine: string) {
   const iframe = page.frameLocator("iframe");
   await iframe.locator('[role="progressbar"] canvas').waitFor();
   // Wait for this readout, which is set after the page's bitmap resize debounce.
-  await page.locator(".tp-measure").filter({ hasText: "box 249.0 px · canvas.width 747 px" }).waitFor();
+  await page.locator(".tp-measure").filter({ hasText: "box 241.0 px · canvas.width 723 px" }).waitFor();
 
   const messages: string[] = [];
   let checked = 0;

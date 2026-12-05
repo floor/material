@@ -444,6 +444,8 @@ Custom elements use the same compiled sheets through the existing `registerStyle
 
 Inline SSR drops selectors whose classes are absent from the host, so a server-rendered slider does not carry the runtime's settling transition. Linked SSR serves whole sheets and keeps it.
 
+`<m-progress>` and `<m-loading-indicator>` paint on a canvas, which a server cannot. Their server markup carries the first frame instead, in the same box — the track, the active indicator at its value and the linear stop dot, or the loading shape — and the canvas paints the same geometry on upgrade. Wave tokens set in CSS are not read on the server.
+
 The elements' pre-upgrade rules are a third Sass entry. Until its script defines it, an element is its server-rendered light DOM; these rules give the undefined host the box it will have once the shadow root arrives, scoped to `:not(:defined)`. Configure the tag prefix when the elements use another one:
 
 ```scss
