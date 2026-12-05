@@ -3,6 +3,7 @@ import { DOMParser } from "linkedom";
 import { elements } from "../elements";
 import { segmentedButtonElement } from "../components/segmented-button/element";
 import { renderFabMenu } from "./fab-menu";
+import { buildCarouselFluidPreview } from "./carousel-preview";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -337,6 +338,7 @@ Object.assign(globalThis, {
   [Symbol.for("mtrl.ssr")]: {
     shadow: renderShadow,
     firstFrame: { linear: linearFirstFrame, circular: circularFirstFrame, loading: loadingFirstFrame },
+    carouselFluidPreview: buildCarouselFluidPreview,
     fabMenu: (host: HTMLElement, config: Parameters<typeof renderFabMenu>[1]) =>
       host.ownerDocument === renderingDocument ? renderFabMenu(host, config) : undefined,
   },

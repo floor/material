@@ -36,44 +36,66 @@ const previewItem = (index: number): string => `[part="layer"] > [part="item"][d
 const rtlPlacement = (selector: string, start: number): string =>
   `${selector}:dir(rtl){left:auto!important;right:0!important;transform:${transformOf(start, -1, false)}!important}`;
 
-/** The browser resolves the authored direction and motion preference on first paint. */
+type FluidPreviewBuilder = (
+  makeLayout: (size: number, reduced: boolean) => Layout | null,
+  mountedIndices: readonly number[],
+  count: number,
+  index: number,
+  prefix: string,
+) => string[];
+
+const fluidPreviewBridge = (): FluidPreviewBuilder | undefined =>
+  (globalThis as Record<symbol, { carouselFluidPreview?: FluidPreviewBuilder }>)[Symbol.for("mtrl.ssr")]?.carouselFluidPreview;
+
+/** The browser resolves the authored direction, motion preference and fluid width on first paint. */
 export const openingPreview = (
-  alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+  alternate: Layout | null,
+  records: SlideRecord[],
+  index: number,
+  vertical: boolean,
+  configuredPrefix: string | undefined,
+  fluidLayout?: (size: number, reduced: boolean) => Layout | null,
 ): HTMLStyleElement | null => {
+  const prefix = configuredPrefix && /^[\w-]+$/.test(configuredPrefix) ? configuredPrefix : "mtrl";
   const rules: string[] = [];
-  if (!vertical) {
-    for (const record of records) {
-      const start = record.told?.[0];
-      if (record.element?.parentNode && start !== undefined && Number.isFinite(start)) {
-        rules.push(rtlPlacement(previewItem(record.index), start));
+  const fluidBuilder = fluidLayout ? fluidPreviewBridge() : undefined;
+  if (fluidLayout && fluidBuilder) {
+    const mountedIndices = records.filter((record) => record.element?.parentNode).map((record) => record.index);
+    rules.push(...fluidBuilder(fluidLayout, mountedIndices, records.length, index, prefix));
+  } else {
+    if (!vertical) {
+      for (const record of records) {
+        const start = record.told?.[0];
+        if (record.element?.parentNode && start !== undefined && Number.isFinite(start)) {
+          rules.push(rtlPlacement(previewItem(record.index), start));
+        }
       }
     }
-  }
-  if (alternate) {
-    const prefix = configuredPrefix && /^[\w-]+$/.test(configuredPrefix) ? configuredPrefix : "mtrl";
-    const position = alternate.stops.of(index, 0);
-    const [first, last] = alternate.range(position);
-    const place = alternate.place(position);
-    const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
-    rules.push("@media (prefers-reduced-motion: reduce){");
-    for (const record of records) {
-      if (!record.element?.parentNode) continue;
-      const occurrence = alternate.stops.bounds ? record.index
-        : record.index + records.length * Math.round(((first + last) / 2 - record.index) / records.length);
-      place(occurrence, placement);
-      const { start, inset, fade, offscreen } = placement;
-      const visible = occurrence >= first && occurrence <= last && !offscreen;
-      const selector = previewItem(record.index);
-      rules.push(`${selector}{`
-        + `${vertical ? "height" : "width"}:${alternate.itemSize}px!important;`
-        + `visibility:${visible ? "visible" : "hidden"}!important;`
-        + `transform:${transformOf(start, 1, vertical)}!important;`
-        + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
-        + `--${prefix}-carousel-inset:${insetOf(inset, vertical)}!important;`
-        + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
-      if (!vertical) rules.push(rtlPlacement(selector, start));
+    if (alternate) {
+      const position = alternate.stops.of(index, 0);
+      const [first, last] = alternate.range(position);
+      const place = alternate.place(position);
+      const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      rules.push("@media (prefers-reduced-motion: reduce){");
+      for (const record of records) {
+        if (!record.element?.parentNode) continue;
+        const occurrence = alternate.stops.bounds ? record.index
+          : record.index + records.length * Math.round(((first + last) / 2 - record.index) / records.length);
+        place(occurrence, placement);
+        const { start, inset, fade, offscreen } = placement;
+        const visible = occurrence >= first && occurrence <= last && !offscreen;
+        const selector = previewItem(record.index);
+        rules.push(`${selector}{`
+          + `${vertical ? "height" : "width"}:${alternate.itemSize}px!important;`
+          + `visibility:${visible ? "visible" : "hidden"}!important;`
+          + `transform:${transformOf(start, 1, vertical)}!important;`
+          + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
+          + `--${prefix}-carousel-inset:${insetOf(inset, vertical)}!important;`
+          + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
+        if (!vertical) rules.push(rtlPlacement(selector, start));
+      }
+      rules.push("}");
     }
-    rules.push("}");
   }
   if (!rules.length) return null;
   const style = document.createElement("style");

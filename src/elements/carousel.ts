@@ -115,9 +115,9 @@ const readCarousel = (host: HTMLElement): Config => {
     const dimension = vertical ? host.style.height : host.style.width;
     const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
     // The server realm has no layout. An authored pixel dimension gives an
-    // opening size; a fluid host uses the server viewport as an estimate.
+    // opening size; a fluid host emits container-query rules resolved by the browser.
     const size = pixels ? Math.max(1, Math.round(Number(pixels))) : vertical ? innerHeight : innerWidth;
-    initialRender = { size };
+    initialRender = { size, ...(pixels ? {} : { fluid: true }) };
   }
   return {
     slides: declaredItems(host),
