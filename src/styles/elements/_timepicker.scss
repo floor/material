@@ -3,11 +3,13 @@
 // reserves no space. An inline one is already in the page, and the host is
 // display:contents once upgraded, so the reservation is a block in its place.
 @use 'config' as c;
+@use '../abstract/mixins' as m;
 
 @include c.overlay('timepicker');
 
 // A 12-hour row is set by the 152px period column, a 24-hour row by the
-// 136px fields. A non-empty label adds the 16px headline and its 8px gap.
+// 136px fields. Render the label into the reservation with the live
+// headline typography so its wrapped lines and 8px gap take space.
 @include c.host('timepicker') {
   &[inline] {
     display: contents;
@@ -17,20 +19,23 @@
       display: block;
       box-sizing: border-box;
       width: 100%;
-      height: 152px;
+      padding-block-end: 152px;
     }
 
     &[label]:not([label=""])::before {
-      height: 176px;
+      @include m.typography('label-medium');
+      content: attr(label);
+      visibility: hidden;
+      padding-block-end: 160px;
     }
 
     &[format="24h"] {
       &::before {
-        height: 136px;
+        padding-block-end: 136px;
       }
 
       &[label]:not([label=""])::before {
-        height: 160px;
+        padding-block-end: 144px;
       }
     }
   }
