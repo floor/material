@@ -52,7 +52,6 @@ interface FluidSample {
 
 const FLUID_MIN = 240;
 const FLUID_MAX = 1440;
-const FLUID_MIN_SPAN = 4;
 const FLUID_TOLERANCE = 0.25;
 const FLUID_FADE_TOLERANCE = 0.02;
 
@@ -106,42 +105,58 @@ const buildFluidRules = (
     return true;
   };
 
-  const raw: Array<[FluidSample, FluidSample]> = [];
-  const subdivide = (a: FluidSample, b: FluidSample): void => {
-    const span = b.size - a.size;
-    if (span <= FLUID_MIN_SPAN) {
-      raw.push([a, b]);
-      return;
+  // The live layout reads the scroller's integer clientWidth. Sample those
+  // widths and keep a segment only while every integer in it stays on the
+  // line between its ends, with one fade and one visible set. A jump starts
+  // the next segment, so it never falls inside one.
+  const samples: FluidSample[] = [];
+  for (let size = FLUID_MIN; size <= FLUID_MAX; size += 1) {
+    const sample = sampleAt(size);
+    if (!sample) return [];
+    samples.push(sample);
+  }
+  const edgesAgree = (a: FluidSample, b: FluidSample): boolean => {
+    for (let i = 0; i < a.slides.length; i++) {
+      const sa = a.slides[i]!;
+      const sb = b.slides[i]!;
+      if (sa.visible !== sb.visible) return false;
+      if (sa.visible && Math.abs(sa.fade - sb.fade) > FLUID_FADE_TOLERANCE) return false;
     }
-    const m = sampleAt(a.size + span * 0.5);
-    const m1 = sampleAt(a.size + span * 0.25);
-    const m3 = sampleAt(a.size + span * 0.75);
-    if (!m || !m1 || !m3) {
-      raw.push([a, b]);
-      return;
-    }
-    if (isLinear(a, m, b) && isLinear(a, m1, b) && isLinear(a, m3, b)) {
-      raw.push([a, b]);
-      return;
-    }
-    subdivide(a, m);
-    subdivide(m, b);
+    return true;
   };
-
-  const low = sampleAt(FLUID_MIN);
-  const high = sampleAt(FLUID_MAX);
-  if (!low || !high) return [];
-  subdivide(low, high);
-
-  const segments: Array<[FluidSample, FluidSample]> = [];
-  for (const seg of raw) {
-    const prev = segments[segments.length - 1];
-    const mid = prev ? sampleAt((prev[0].size + seg[1].size) / 2) : null;
-    if (prev && mid && isLinear(prev[0], prev[1], seg[1]) && isLinear(prev[0], mid, seg[1])) {
-      prev[1] = seg[1];
-    } else {
-      segments.push([seg[0], seg[1]]);
+  const holds = (from: number, to: number): boolean => {
+    const a = samples[from]!;
+    const b = samples[to]!;
+    if (!edgesAgree(a, b)) return false;
+    for (let i = from + 1; i < to; i++) {
+      if (!isLinear(a, samples[i]!, b)) return false;
     }
+    return true;
+  };
+  // A one-pixel segment paints only its start. Pin the far end to those same
+  // values so the fade and the visible set stay this integer's when the next
+  // integer jumps. The query is `width >= n` and `width < n + 1`.
+  const pin = (sample: FluidSample): [FluidSample, FluidSample] => [
+    sample,
+    { size: sample.size + 1, itemSize: sample.itemSize, slides: sample.slides },
+  ];
+  const segments: Array<[FluidSample, FluidSample]> = [];
+  let from = 0;
+  while (from < samples.length) {
+    if (from === samples.length - 1) {
+      segments.push(pin(samples[from]!));
+      break;
+    }
+    let to = from + 1;
+    if (!holds(from, to)) {
+      segments.push(pin(samples[from]!));
+      from = to;
+      continue;
+    }
+    while (to + 1 < samples.length && holds(from, to + 1)) to += 1;
+    segments.push([samples[from]!, samples[to]!]);
+    if (to === samples.length - 1) break;
+    from = to;
   }
 
   const out: string[] = [];
