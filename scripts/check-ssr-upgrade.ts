@@ -198,6 +198,7 @@ defineScaffold();`,
   <section slot="list"><h2>Messages</h2><p>Project update</p></section>
   <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article>
 </m-scaffold>`;
+  const min900 = min700.replace('two-pane-min-width="700"', 'two-pane-min-width="900"');
   const fixed400 = `<m-scaffold layout="list-detail" fixed-pane-width="400">
   <section slot="list"><h2>Messages</h2><p>Project update</p></section>
   <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
@@ -209,7 +210,7 @@ defineScaffold();`,
     <p>Arriving tomorrow</p><p>Reply requested</p></article>
   <footer slot="bottom" style="height:24px">Page footer</footer>
 </m-scaffold>`;
-  const markups: Record<string, string> = { stock, min700, fixed400, slots };
+  const markups: Record<string, string> = { stock, min700, min900, fixed400, slots };
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
@@ -307,6 +308,29 @@ defineScaffold();`,
         console.log(line);
         if (delta > 0.5) misses.push(line);
       }
+    }
+    // WebKit's custom cutoff under ancestor zoom is the known #982 limit.
+    // Record the drift; do not fail the check on it.
+    for (const row of [
+      { name: "list-detail min 700 at 834.5 (zoom 0.9, #982)", width: 834.5, mark: "min700" },
+      { name: "list-detail min 900 at 950 (zoom 0.9, #982)", width: 950, mark: "min900" },
+    ]) {
+      const viewport = { width: Math.ceil(row.width * 0.9) + 16, height: 800 };
+      const address = `${pages.url.href}?width=${row.width}&dir=ltr&mark=${row.mark}&zoom=0.9`;
+      const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+      await inert.goto(address);
+      const before = await boxOf(inert);
+      await inert.close();
+      const page = await browser.newPage({ viewport });
+      await page.goto(address);
+      await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+      await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+      const after = await boxOf(page);
+      await page.close();
+      const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+      const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+      console.log(`${engine} ltr ${row.name}: drift ${delta.toFixed(2)} px (${labelled(before)} -> ${labelled(after)})`);
     }
   } finally { pages.stop(true); }
   assert.equal(misses.length, 0, misses.join("\n"));
