@@ -62,11 +62,24 @@ const ssrCases = [
   // edge, so the menu flips, and the menu is wider than the opener.
   { name: "RTL 1 flipped item", direction: "rtl", anchor: true, position: "bottom-start", single: true,
     viewport: { width: 800, height: 420 }, padding: "360px 80px" },
+  // The opener sits midway down the page. Below still fits a short menu, so the
+  // preview must stay there. Padding 60 and 360 never put the opener here.
+  { name: "1 item at mid height", anchor: true, position: "bottom-start", count: 1,
+    viewport: { width: 800, height: 360 }, padding: "200px 80px" },
+  { name: "3 items at mid height", anchor: true, position: "bottom-start", count: 3,
+    viewport: { width: 800, height: 420 }, padding: "200px 80px" },
+  { name: "RTL 1 item at mid height", direction: "rtl", anchor: true, position: "bottom-start", count: 1,
+    viewport: { width: 800, height: 360 }, padding: "200px 80px" },
+  { name: "RTL 3 items at mid height", direction: "rtl", anchor: true, position: "bottom-start", count: 3,
+    viewport: { width: 800, height: 420 }, padding: "200px 80px" },
 ];
 const ssrPage = (fixture: typeof ssrCases[number]): Response => {
+  const short = ["Copy", "Paste", "Cut"];
   const items = fixture.long
     ? Array.from({ length: 25 }, (_, index) => `<m-menu-item>Action ${index + 1}</m-menu-item>`).join("")
-    : '<m-menu-item>Copy</m-menu-item>' + (fixture.single ? ""
+    : fixture.count
+      ? Array.from({ length: fixture.count }, (_, index) => `<m-menu-item>${short[index] ?? `Action ${index + 1}`}</m-menu-item>`).join("")
+      : '<m-menu-item>Copy</m-menu-item>' + (fixture.single ? ""
       : '<m-menu-item>Paste</m-menu-item>' +
         (fixture.nested ? '<m-menu-item label="Share"><m-menu-item>Email</m-menu-item></m-menu-item>' : ""));
   const markup = renderElement("m-menu", { open: true, position: fixture.position,
