@@ -198,9 +198,11 @@ defineScaffold();`,
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
     if (url.pathname === "/scaffold.css") return new Response(Bun.file("dist/styles/scaffold.css"));
     const width = url.searchParams.get("width") ?? "760";
-    const dir = url.searchParams.get("dir") === "rtl" ? "rtl" : "ltr";
+    const mode = url.searchParams.get("dir");
+    const htmlDir = mode === "rtl" ? ' dir="rtl"' : "";
+    const inherited = mode === "css-rtl" ? "direction:rtl;" : "";
     const mark = url.searchParams.get("mark") === "min700" ? "min700" : "stock";
-    return new Response(`<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0}#stage{width:${width}px}</style></head><body><main id="stage">${markups[mark]}</main></body></html>`, { headers: { "Content-Type": "text/html" } });
+    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px}</style></head><body><main id="stage">${markups[mark]}</main></body></html>`, { headers: { "Content-Type": "text/html" } });
   } });
   const boxOf = (page: Page) => page.evaluate(() => {
     const host = document.querySelector("m-scaffold")!;
@@ -220,7 +222,7 @@ defineScaffold();`,
   };
   const misses: string[] = [];
   try {
-    for (const dir of ["ltr", "rtl"]) {
+    for (const dir of ["ltr", "rtl", "css-rtl"]) {
       for (const row of [
         { name: "list-detail compact", width: 360, mark: "stock" },
         { name: "list-detail at 760", width: 760, mark: "stock" },
