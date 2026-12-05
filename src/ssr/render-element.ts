@@ -120,7 +120,7 @@ const validateOptions = (options: RenderOptions): string => {
  *
  * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
  * registers when it is imported, with the same root as its `renderScaffold`.
- * Carousel and FAB menu opt out; menu and split-button opt out when
+ * FAB menu opts out; menu and split-button opt out when
  * they declare nested submenus. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.

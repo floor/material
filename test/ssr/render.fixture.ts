@@ -11,7 +11,7 @@ import { configureHTML } from "../../src/core/dom/html";
 const { renderElement } = await import("../../src/ssr");
 
 const containerSpec = cardElement.spec as ElementSpec<ElementComponent>;
-const optedOut = new Set(["carousel", "fab-menu"]);
+const optedOut = new Set(["fab-menu"]);
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
 test("initial loading renders busy and disabled without starting late progress work", async () => {
   const errors: unknown[] = [];
@@ -67,8 +67,8 @@ test("a rendered host carries the pre-upgrade attribute; an opted-out host does 
   expect(button).toContain(` ${RENDERED_HOST_ATTRIBUTE}=""`);
   expect(button).toContain(`<style>${hostStyleText(buttonElement.spec)}\n`);
   expect(button).not.toContain("all:unset");
-  const carousel = renderElement("m-carousel", { "aria-label": "Photos" }, "");
-  expect(carousel).not.toContain(RENDERED_HOST_ATTRIBUTE);
+  const fabMenu = renderElement("m-fab-menu", { "aria-label": "Actions" }, "");
+  expect(fabMenu).not.toContain(RENDERED_HOST_ATTRIBUTE);
   const links = renderElement("m-button", {}, "", { styles: "link", cssBase: "/css" });
   expect(links).toContain(` ${RENDERED_HOST_ATTRIBUTE}=""`);
   expect(links).not.toContain("<style>");

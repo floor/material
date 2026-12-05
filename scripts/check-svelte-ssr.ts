@@ -17,7 +17,7 @@ import { cases } from "./fixtures/preupgrade-cases";
 import { pascal } from "./element-modules";
 import { assertGlobalHost, GLOBAL_HOST_DOM, readGlobalHost } from "./fixtures/ssr-global-host";
 
-const OPT_OUT = new Set(["carousel", "fab-menu"]);
+const OPT_OUT = new Set(["fab-menu"]);
 // Component names as the adapters export them: text field is TextField
 const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 
