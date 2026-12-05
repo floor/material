@@ -190,9 +190,19 @@ defineScaffold();`,
   });
   assert(built.success, String(built.logs));
   const client = await built.outputs[0]!.text();
-  const stock = `<m-scaffold layout="list-detail"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
-  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article></m-scaffold>`;
-  const markups: Record<string, string> = { stock, min700 };
+  const stock = `<m-scaffold layout="list-detail">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
+</m-scaffold>`;
+  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article>
+</m-scaffold>`;
+  const fixed400 = `<m-scaffold layout="list-detail" fixed-pane-width="400">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
+</m-scaffold>`;
+  const markups: Record<string, string> = { stock, min700, fixed400 };
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
@@ -201,8 +211,8 @@ defineScaffold();`,
     const mode = url.searchParams.get("dir");
     const htmlDir = mode === "rtl" ? ' dir="rtl"' : "";
     const inherited = mode === "css-rtl" ? "direction:rtl;" : "";
-    const mark = url.searchParams.get("mark") === "min700" ? "min700" : "stock";
-    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px}</style></head><body><main id="stage">${markups[mark]}</main></body></html>`, { headers: { "Content-Type": "text/html" } });
+    const mark = url.searchParams.get("mark") ?? "stock";
+    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
   } });
   const boxOf = (page: Page) => page.evaluate(() => {
     const host = document.querySelector("m-scaffold")!;
@@ -211,26 +221,30 @@ defineScaffold();`,
       const box = host.querySelector(`[slot='${slot}']`)!.getBoundingClientRect();
       return [box.x, box.y, box.width, box.height];
     };
-    return [rect.x, rect.y, rect.width, rect.height, ...pane("list"), ...pane("detail")];
+    const following = document.querySelector("#following")!.getBoundingClientRect();
+    return [rect.x, rect.y, rect.width, rect.height, ...pane("list"), ...pane("detail"), following.y];
   });
   const labelled = (values: number[]) => {
     const names = ["host", "list", "detail"];
-    return names.map((name, index) => {
+    return `${names.map((name, index) => {
       const part = values.slice(index * 4, index * 4 + 4).map(value => value.toFixed(2)).join(", ");
       return `${name} ${part}`;
-    }).join("; ");
+    }).join("; ")}; following y ${values[12]!.toFixed(2)}`;
   };
   const misses: string[] = [];
   try {
     for (const dir of ["ltr", "rtl", "css-rtl"]) {
-      for (const row of [
+      const rows = [
         { name: "list-detail compact", width: 360, mark: "stock" },
         { name: "list-detail at 760", width: 760, mark: "stock" },
         { name: "list-detail at 840", width: 840, mark: "stock" },
         { name: "list-detail at 841", width: 841, mark: "stock" },
         { name: "list-detail at 1024", width: 1024, mark: "stock" },
-        { name: "list-detail min 700 at 760", width: 760, mark: "min700" },
-      ]) {
+        { name: "list-detail at 1200", width: 1200, mark: "stock" },
+        { name: "list-detail fixed 400 at 1024", width: 1024, mark: "fixed400" },
+        ...(engine === "firefox" ? [] : [{ name: "list-detail min 700 at 760", width: 760, mark: "min700" }]),
+      ];
+      for (const row of rows) {
         const viewport = { width: row.width, height: 800 };
         const address = `${pages.url.href}?width=${row.width}&dir=${dir}&mark=${row.mark}`;
         const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
@@ -245,9 +259,9 @@ defineScaffold();`,
         const after = await boxOf(page);
         await page.close();
         // The heading's margin collapses out of the pane after upgrade and stays
-        // inside the inline block before it, so the pane's block edges differ
-        // while the host and the pane's inline position and width do not.
-        const axes = [0, 1, 2, 3, 4, 6, 8, 10];
+        // inside the flex item before it, so the pane's block edges differ while
+        // the host, following content, and each pane's inline box do not.
+        const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
         const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
         const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
         console.log(line);
