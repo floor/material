@@ -1,5 +1,5 @@
-# Runs on every pull request, on every push to main, nightly on main, and on
-# demand. Without it a version tag publishes whatever is on that commit having run
+# Runs CI for fork pull requests, pushes to main, the merge queue,
+# and the nightly. Same-repository pull requests use local gates. Without it a version tag publishes whatever is on that commit having run
 # nothing: `prepublishOnly` builds, so a broken build fails the release, but the
 # tests were never run in CI.
 #
@@ -15,7 +15,7 @@
 # merge queue (`merge_group`), on a push to main, nightly, when the package
 # version changed, and on a pull request that carries the `full-ci` label. A
 # change to shared code, or to anything the rules do not know, runs the full
-# matrix on the pull request too. Without the variable every pull request runs
+# matrix on the pull request too. Without the variable every fork pull request runs
 # the full matrix, as before: the fast tier is switched on together with the
 # merge queue, which is what makes it safe. `ci-ok`
 # waits for every job and passes when each one succeeded or was skipped, so a
@@ -65,6 +65,7 @@ jobs:
   # to package.json's version, read as JSON. A fetch of the base that fails
   # runs every job instead of exiting.
   changes:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -242,7 +243,7 @@ jobs:
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -293,7 +294,7 @@ jobs:
 
   tests:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -326,7 +327,7 @@ jobs:
   # The build alone, so the jobs that read dist/ start as soon as it exists.
   build:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
@@ -1071,7 +1072,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Every job passed or was skipped
+        env:
+          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
+          if [ "$LOCAL_GATES" = true ]; then
+            echo 'Same-repository pull request uses local gates'
+            exit 0
+          fi
           echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }}'
           accept() {
             case "$1" in

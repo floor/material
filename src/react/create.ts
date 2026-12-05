@@ -222,7 +222,7 @@ export const createComponent = <S, E extends HTMLElement>(
     // The attribute is server HTML. React records an extra attribute as a
     // hydration difference and does not remove it. `suppressHydrationWarning`
     // is on the client vnode of a host the server can mark (`ssr` is not
-    // `false`: carousel and the FAB menu never are; menu and split button,
+    // `false`: the FAB menu never is; menu and split button,
     // whose `ssr` is a function, still can be). It keeps that difference off
     // the warning, and it also silences every other mismatch on this host.
     if (isBrowser && spec.ssr !== false) hostProps.suppressHydrationWarning = true;

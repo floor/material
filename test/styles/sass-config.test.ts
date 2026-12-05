@@ -25,6 +25,7 @@ describe("public configure-once Sass", () => {
   // and release verifier owns the combined hash for main, refreshed for
   // the date picker and text field pressed layers.
   // The selected chip shape, chip outline and top app bar action gap move that combined hash.
+  // The pre-upgrade field label clipping in elements/_field.scss moves the elements digest.
   // The dialog and inline control targets and Standard dial spring in
   // components/_timepicker.scss also move it.
   // The dense section targets and their adjacent-row bounds in
@@ -37,6 +38,14 @@ describe("public configure-once Sass", () => {
   // scrim in components/_dialog.scss.
   // The inline time picker pre-upgrade reservation in
   // elements/_timepicker.scss refreshes the pins for this merge.
+  // The text field and select pre-upgrade styles in elements/_field.scss
+  // and elements/_text-field.scss refresh the elements digest.
+  // The segmented button logical corner radii in
+  // components/_segmented-button.scss refresh the combined pins.
+  // The logical RTL styles in components/_drawer.scss and
+  // components/_top-app-bar.scss refresh the combined pins.
+  // The opt-in pre-upgrade pane rules in components/_scaffold.scss
+  // are included in the stylesheet pin check.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
