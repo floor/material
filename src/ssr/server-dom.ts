@@ -194,7 +194,7 @@ let active = false;
  * No import-time DOM installation; each call has a fresh document and registry.
  * Library teardown and leftover resources are disposed before restoring the realm.
  * This is not an input validator: the renderer must reject asynchronous factory
- * branches before mounting (open/menu-presentation FAB menus and nested menus).
+ * branches before mounting (for example, nested menus).
  * The renderer and factories must keep asynchronous features out of this scope.
  * Native Promise reactions, dynamic imports and captured timers cannot be intercepted.
  */

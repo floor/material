@@ -2,6 +2,7 @@
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
 import { segmentedButtonElement } from "../components/segmented-button/element";
+import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -38,6 +39,8 @@ export type RenderOptions = { prefix?: string } & (
   | { styles?: "inline" }
   | { styles: "link"; cssBase: string }
 );
+let renderingDocument: Document | undefined;
+
 const specs = new Map<string, ElementSpec<ElementComponent>>(
   Object.values(elements).map(({ spec }) => [spec.name, spec as unknown as ElementSpec<ElementComponent>]),
 );
@@ -123,7 +126,7 @@ const validateOptions = (options: RenderOptions): string => {
  *
  * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
  * registers when it is imported, with the same root as its `renderScaffold`.
- * FAB menu opts out; menu and split-button opt out when
+ * Menu and split-button opt out when
  * they declare nested submenus. Nested submenus start closed. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.
@@ -302,7 +305,9 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           const content = light.map(node => serializeNode(node, expand, depth + 1)).join("");
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
-        scope.mount(element);
+        renderingDocument = scope.document;
+        try { scope.mount(element); }
+        finally { renderingDocument = undefined; }
         stampDeclaredFocus(element, entry.name);
         const anchorStyle = entry.name === "menu" ? renderOpenMenu(element) : "";
         const shadow = Array.from(element.shadowRoot!.childNodes)
@@ -334,5 +339,7 @@ Object.assign(globalThis, {
   [Symbol.for("mtrl.ssr")]: {
     shadow: renderShadow,
     firstFrame: { linear: linearFirstFrame, circular: circularFirstFrame, loading: loadingFirstFrame },
+    fabMenu: (host: HTMLElement, config: Parameters<typeof renderFabMenu>[1]) =>
+      host.ownerDocument === renderingDocument ? renderFabMenu(host, config) : undefined,
   },
 });
