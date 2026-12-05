@@ -146,21 +146,6 @@ export const knownUpgradeFailures: readonly KnownUpgradeFailure[] = [
       "3 parts moved > 0.5 px",
       "first frame: 3 parts moved > 0.5 px",
     ] },
-  { issue: "#934", mode: "preupgrade", component: "select", name: "default",
-    samples: ["ltr/webkit", "rtl/webkit"], findings: [
-      "2 parts moved > 0.5 px",
-      "first frame: 2 parts moved > 0.5 px",
-    ] },
-  { issue: "#934", mode: "preupgrade", component: "text-field", name: "default",
-    samples: ["ltr/webkit", "rtl/webkit"], findings: [
-      "3 parts moved > 0.5 px",
-      "first frame: 3 parts moved > 0.5 px",
-    ] },
-  { issue: "#934", mode: "preupgrade", component: "text-field", name: "maxlength counter",
-    samples: ["ltr/webkit", "rtl/webkit"], findings: [
-      "3 parts moved > 0.5 px",
-      "first frame: 3 parts moved > 0.5 px",
-    ] },
   { issue: "#949", mode: "preupgrade", component: "top-app-bar", name: "slotted actions",
     samples: ["ltr/chromium", "ltr/webkit", "rtl/chromium", "rtl/webkit"], findings: [
       "1 parts moved > 0.5 px",
