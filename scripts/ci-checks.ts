@@ -48,6 +48,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "host-02": ["elements-b", "styles", "divider-sheet-conformance"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
+  "ssr-upgrade": ["ssr-upgrade"],
   "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
   "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple", "segmented-button"],
   "container-10": ["carousel-engine"],
@@ -149,6 +150,7 @@ export const GROUPS: readonly Group[] = [
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
+  { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
 ];
 
 /**

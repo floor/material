@@ -786,6 +786,7 @@
     "ssr:check": "bun run scripts/check-ssr.ts",
     "ssr:check:a": "bun run scripts/check-ssr.ts a",
     "ssr:check:b": "bun run scripts/check-ssr.ts b",
+    "ssr-upgrade:check": "bun run scripts/check-ssr-upgrade.ts --geometry --dir=ltr --first-frame --known-failures && bun run scripts/check-ssr-upgrade.ts --geometry --dir=rtl --first-frame --known-failures && bun run scripts/check-ssr-upgrade.ts --preupgrade --dir=ltr --first-frame --known-failures && bun run scripts/check-ssr-upgrade.ts --preupgrade --dir=rtl --first-frame --known-failures",
     "ssr-parity:check": "bun run scripts/check-ssr-parity.ts",
     "elements:check": "bun run scripts/check-elements.ts",
     "elements:check:a": "bun run scripts/check-elements.ts a",

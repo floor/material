@@ -9,12 +9,15 @@ import { launchChromium } from "../browser-profile";
 import { THRESHOLD } from "../preupgrade-moves";
 import { score, snapshot, type Snapshot } from "../preupgrade-score";
 import { generalScaffoldCase, geometryCases, type GeometryCase } from "./ssr-upgrade-geometry-cases";
+import { knownUpgradeFailures } from "./ssr-upgrade-known-failures";
 
 const limit = 0.5;
 const direction = process.argv.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "ltr";
 assert(direction === "ltr" || direction === "rtl", "--dir must be ltr or rtl");
 const preupgrade = process.argv.includes("--preupgrade");
 const sampleFirstFrame = !preupgrade || process.argv.includes("--first-frame");
+const useKnownFailures = process.argv.includes("--known-failures");
+assert(!useKnownFailures || sampleFirstFrame, "Known failures require the first-frame comparison");
 const only = process.argv.find((arg) => arg.startsWith("--element="))?.slice("--element=".length);
 const allCases = preupgrade ? geometryCases : [...geometryCases, generalScaffoldCase];
 const cases = allCases.filter(({ element }) => !only || element === only);
@@ -146,7 +149,10 @@ const probe = (page: Page, mode: "read" | "arm" | "first", inspectAnimations = f
     };
     const nameOf = (element: Element) => {
       const part = element.getAttribute("part")?.trim().split(/\s+/)[0];
-      const block = [...element.classList].find((name) => name.startsWith("mtrl-") && !name.includes("--"));
+      // Upgrade can add a direction class to the same part in RTL. Keep
+      // its identity stable so the bounding boxes can still be compared.
+      const block = [...element.classList].find((name) =>
+        name.startsWith("mtrl-") && !name.includes("--") && name !== "mtrl-ltr" && name !== "mtrl-rtl");
       // A server SVG frame can be replaced by a canvas occupying the same part.
       const graphic = element.matches("svg,canvas") && subject.matches("m-progress,m-loading-indicator") ? "frame" : "";
       return graphic || part || block || (element instanceof HTMLSlotElement ? `slot(${element.name || "default"})` : element.localName);
@@ -540,6 +546,47 @@ for (const { component, case: name, engine, issues, first, geometry, cls } of re
 }
 const output = process.argv.find((arg) => arg.startsWith("--geometry-report="))?.slice("--geometry-report=".length);
 if (output) await Bun.write(output, JSON.stringify(report, null, 2));
-const failed = report.filter(({ issues }) => issues.length).length;
-assert.equal(failed, 0, `SSR upgrade geometry: ${failed}/${report.length} engine/cases failed`);
+const mode = preupgrade ? "preupgrade" : "geometry";
+const expected = new Map<string, { issue: string; findings: readonly string[] }>();
+const rowKey = ({ engine, component, case: name }: Pick<Report, "engine" | "component" | "case">) =>
+  `${engine} / ${component} / ${name}`;
+if (useKnownFailures) {
+  for (const { issue, component, name, mode: failureMode, samples, findings } of knownUpgradeFailures) {
+    if (failureMode !== mode || (only && component !== only)) continue;
+    for (const sample of samples) {
+      const [dir, engine] = sample.split("/");
+      if (dir !== direction) continue;
+      const key = rowKey({ engine: engine!, component, case: name });
+      assert(!expected.has(key), `Duplicate expected failure: ${key}`);
+      expected.set(key, { issue, findings });
+    }
+  }
+}
+
+const unexpected: string[] = [];
+let matched = 0;
+for (const row of report) {
+  const key = rowKey(row);
+  const known = expected.get(key);
+  expected.delete(key);
+  if (!known) {
+    if (row.issues.length) unexpected.push(`${key}: ${row.issues.join("; ")}`);
+    continue;
+  }
+  if (!row.issues.length) {
+    unexpected.push(`${key}: ${known.issue} now passes; remove the expected failure`);
+    continue;
+  }
+  const actual = [...row.issues].sort();
+  const findings = [...known.findings].sort();
+  if (actual.length !== findings.length || actual.some((issue, index) => issue !== findings[index])) {
+    unexpected.push(`${key}: ${known.issue} expected ${JSON.stringify(findings)}, got ${JSON.stringify(actual)}`);
+    continue;
+  }
+  matched++;
+  console.log(`Expected failure ${known.issue}: ${direction} / ${key}`);
+}
+for (const [key, { issue }] of expected) unexpected.push(`${key}: expected-failure row for ${issue} was not measured`);
+for (const failure of unexpected) console.error(failure);
+assert.equal(unexpected.length, 0, `SSR upgrade geometry: ${unexpected.length} unexpected results across ${report.length} engine/cases (${matched} expected failures)`);
 console.log(preupgrade ? "Hand-written upgrade geometry passed." : "SSR upgrade geometry and first-paint content passed.");
