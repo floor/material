@@ -384,7 +384,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     @container mtrl-preupgrade-scaffold (width >= 840px) {
       > [slot='list'] {
         flex: 0 0 360px;
-        flex-basis: attr(fixed-pane-width px, 360px);
+        flex-basis: var(#{$p}-preupgrade-fixed);
         margin-inline: 24px;
       }
 
