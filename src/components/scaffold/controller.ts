@@ -11,6 +11,7 @@ export const SUPPORTING_POSITIONS = ["leading", "trailing"] as const;
 export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
   "list-detail": ["list", "detail"],
   "supporting-pane": ["main", "supporting"],
+  "split-pane": ["primary", "secondary"],
   feed: ["feed"],
   "single-pane": ["main"],
 };

@@ -1,10 +1,10 @@
 // src/components/scaffold/types.ts
 
 /** The layouts a scaffold arranges its panes in. */
-export type ScaffoldLayout = "list-detail" | "supporting-pane" | "feed" | "single-pane";
+export type ScaffoldLayout = "list-detail" | "supporting-pane" | "split-pane" | "feed" | "single-pane";
 
 /** Pane names across the scaffold layouts. */
-export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed";
+export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary";
 
 /** The regions around the panes. */
 export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
@@ -60,9 +60,9 @@ export interface ScaffoldConfig {
   pane?: ScaffoldPane;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
   supportingPosition?: "leading" | "trailing";
-  /** Frame width that allows two panes, in whole CSS pixels from 1 to 10000. @default 840 */
+  /** Frame width that allows two panes, in whole CSS pixels from 1 to 10000. @default 840 (600 for `split-pane`) */
   twoPaneMinWidth?: number;
-  /** Fixed pane width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size. */
+  /** Fixed pane width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size; ignored in `split-pane`. */
   fixedPaneWidth?: number;
   /** App-supplied pane names. The single pane has no default name. */
   labels?: Partial<Record<ScaffoldPane, string>>;
