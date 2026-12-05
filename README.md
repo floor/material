@@ -742,6 +742,15 @@ A server-rendered page sends each element as its tag and light DOM, and the elem
 
 With a bundler, import `material/elements/preupgrade.css`. For an opt-in component such as segmented-button, also load its own stylesheet (`material/styles/segmented-button`) before first paint. What the stylesheet does, its per-element files and its limits are in the [Server rendering guide](https://md3.io/docs/server-rendering/#avoiding-layout-shift); attributes, events, slots and forms are in the [Web Components guide](https://md3.io/docs/web-components/).
 
+An app bar (`<m-app-bar>` or `<m-top-app-bar>`) is positioned absolutely by default, so its pre-upgrade host is out of flow too. A page that places the bar in flow with `::part(top-app-bar)` must pair that rule with `:not(:defined)` so the undefined host reserves its height before upgrade, as the scaffold does for its top slot:
+
+```css
+m-app-bar::part(top-app-bar),
+m-app-bar:not(:defined) {
+  position: static;
+}
+```
+
 The API for writing elements of your own is experimental and may change in a minor release. The elements material defines, and their attributes, properties and events, are not.
 
 | Status | Names, all from `material/elements` |
