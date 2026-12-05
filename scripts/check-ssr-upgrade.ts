@@ -191,7 +191,7 @@ defineScaffold();`,
   assert(built.success, String(built.logs));
   const client = await built.outputs[0]!.text();
   const stock = `<m-scaffold layout="list-detail"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
-  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail" style="min-block-size:320px"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
+  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article></m-scaffold>`;
   const markups: Record<string, string> = { stock, min700 };
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const url = new URL(request.url);
