@@ -222,7 +222,7 @@ export const cases: PreupgradeCase[] = [
   c("list", "two-line, divider, subheader", `<m-list aria-label="Mail"><m-list-item kind="subheader">Today</m-list-item><m-list-item value="a" supporting-text="Lunch?">Ada</m-list-item><m-list-item kind="divider"></m-list-item><m-list-item value="b" overline="Work">Grace</m-list-item></m-list>`),
   c("card", "default", `<m-card headline="Title" subhead="Subhead">Supporting text for the card.</m-card>`),
   c("card", "variant=outlined headline", `<m-card variant="outlined" headline="Title">Supporting text for the card.</m-card>`),
-  c("carousel", "default", `<m-carousel aria-label="Photos" style="height:200px"><m-carousel-item src="${IMAGE}" alt="One">One</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Two">Two</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Three">Three</m-carousel-item></m-carousel>`),
+  c("carousel", "default", `<m-carousel aria-label="Photos" style="width:600px;height:200px"><m-carousel-item src="${IMAGE}" alt="One">One</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Two">Two</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Three">Three</m-carousel-item></m-carousel>`),
   c("menu", "default", `<m-menu anchor="nowhere"><m-menu-item value="a">Copy</m-menu-item><m-menu-item value="b">Paste</m-menu-item></m-menu>`),
   c("select", "default", `<m-select label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option><m-select-option value="dog">Dog</m-select-option></m-select>`),
   c("select", "variant=outlined", `<m-select variant="outlined" label="Pet"><m-select-option value="cat">Cat</m-select-option></m-select>`),

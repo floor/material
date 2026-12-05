@@ -20,7 +20,7 @@ const fixtures = cases.filter(c => c.variant === "default").map(fixture => {
   return {
     name: fixture.element,
     html: renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(source.attributes, a => [a.name, a.value])), source.innerHTML),
-    fallback: ["carousel", "fab-menu"].includes(fixture.element),
+    fallback: ["fab-menu"].includes(fixture.element),
   };
 });
 for (const attributes of [{ open: true }, { presentation: "menu" }]) fixtures.push({

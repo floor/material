@@ -30,8 +30,10 @@
     background-color: t.color('surface-container-highest');
     color: t.color('on-surface');
     white-space: pre;
-    // Clip the value without replacing its baseline with the bottom edge.
-    overflow: clip;
+    // Clip the value without replacing its baseline with the bottom edge
+    // (WebKit synthesizes a bottom-edge baseline for `overflow: clip` on an
+    // inline-block, shifting inline siblings by 14.5px / 34.5px on upgrade).
+    clip-path: inset(0);
     @include m.typography('body-large');
   }
 
@@ -78,6 +80,7 @@
     top: f.density(v.text-field('padding-vertical'), 8px, 2px);
     left: v.text-field('padding-horizontal');
     color: t.color('on-surface-variant');
+    @include field.clip-label;
     @include m.typography('body-large');
   }
 

@@ -107,8 +107,11 @@ export const snapshot = (host: Element, authoredIds: string[]): Snapshot => {
     // A canvas cannot paint on the server, so progress and loading render a
     // static first frame there; the browser factory draws instead. The frame
     // is server-only markup, inert once the element upgrades, so it stays out
-    // of the comparison, like data-mtrl-ssr.
+    // of the comparison, like data-mtrl-ssr. The carousel's preview style is
+    // the same kind of server-only markup and stays out too.
     Array.from(children)
+      .filter((child) => !(child instanceof HTMLStyleElement &&
+        child.hasAttribute("data-mtrl-carousel-preview") && child.parentElement?.getAttribute("part") === "carousel"))
       .filter((child) => !(child instanceof Element) || !child.hasAttribute("data-mtrl-first-frame"))
       .forEach((child, index) => walk(child, `${path}/${index}`));
     if (node.shadowRoot) {

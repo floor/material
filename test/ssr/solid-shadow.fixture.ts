@@ -72,8 +72,8 @@ test("an unregistered server returns no template; registration renders one and o
   expect(innerTemplate![1]).not.toContain("popover");
 
   const carousel = render(carouselElement.spec, { ariaLabel: "Photos", children: "Light content" });
-  expect(carousel).not.toContain("shadowrootmode");
-  expect(carousel).not.toContain("data-mtrl-ssr");
+  expect(carousel).toContain('shadowrootmode="open"');
+  expect(carousel).toContain("data-mtrl-ssr");
   expect(carousel).toContain("Light content");
   expect(carousel).toContain("aria-label=\"Photos\"");
 
