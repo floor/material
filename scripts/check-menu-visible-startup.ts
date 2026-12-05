@@ -3,6 +3,8 @@ import { basename } from "node:path";
 import { webkit, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
+import { renderElement } from "../src/ssr/render-element";
+import { registerStyles } from "../src/elements/styles";
 import type { MenuComponent, MenuConfig } from "../src/components/menu";
 import type { DeferredMenuComponent } from "../src/components/menu/deferred";
 
@@ -31,13 +33,51 @@ for (const entry of ["index", "deferred"]) {
   assert.ok(result.success, String(result.logs));
   for (const file of result.outputs) assets.set("/" + entry + "/" + basename(file.path), file);
 }
-const css = sass.compileString('@use "components/menu";', { loadPaths: ["src/styles"], logger: sass.Logger.silent }).css;
+const elementBundle = await Bun.build({
+  entrypoints: ["src/elements/menu.ts", "src/elements/styles.ts"],
+  target: "browser", splitting: true, outdir: "analysis/menu-visible-startup/element",
+});
+assert.ok(elementBundle.success, String(elementBundle.logs));
+for (const file of elementBundle.outputs) assets.set("/element/" + basename(file.path), file);
+const compile = (entry: string) => sass.compileString(`@use "${entry}";`, {
+  loadPaths: ["src/styles"], logger: sass.Logger.silent,
+}).css;
+const css = compile("components/menu");
+const sheets = { menu: css, ripple: compile("utilities/ripple") };
+registerStyles(sheets);
+const ssrCases = [
+  { name: "RTL document start", direction: "rtl", anchor: true, position: "bottom-start" },
+  { name: "RTL document end", direction: "rtl", anchor: true, position: "bottom-end" },
+  { name: "RTL nested submenu", direction: "rtl", anchor: true, nested: true },
+  { name: "RTL host in LTR document", hostDirection: "rtl", anchor: true, nested: true },
+  { name: "RTL opener in LTR document", openerDirection: "rtl", anchor: true },
+  { name: "RTL wide opener", direction: "rtl", anchor: true, wide: true },
+  { name: "RTL no opener", direction: "rtl", nested: true },
+  { name: "RTL top nested submenu", direction: "rtl", anchor: true, nested: true, position: "top-start", lower: true },
+  { name: "25 open items", anchor: true, long: true },
+  { name: "25 open items without an opener", long: true },
+];
+const ssrPage = (fixture: typeof ssrCases[number]): Response => {
+  const items = fixture.long
+    ? Array.from({ length: 25 }, (_, index) => `<m-menu-item>Action ${index + 1}</m-menu-item>`).join("")
+    : '<m-menu-item>Copy</m-menu-item><m-menu-item>Paste</m-menu-item>' +
+      (fixture.nested ? '<m-menu-item label="Share"><m-menu-item>Email</m-menu-item></m-menu-item>' : "");
+  const markup = renderElement("m-menu", { open: true, position: fixture.position,
+    ...(fixture.anchor ? { anchor: "opener" } : {}), ...(fixture.hostDirection ? { dir: fixture.hostDirection } : {}),
+  }, items);
+  return new Response(`<!doctype html><html dir="${fixture.direction ?? "ltr"}"><meta charset="utf-8">
+    <style>body{margin:0;padding:${fixture.lower ? 448 : 64}px 32px 0}#opener{width:${fixture.wide ? 240 : 56}px}</style>
+    <button id="outside">Outside</button>${fixture.anchor ? `<button id="opener" dir="${fixture.openerDirection ?? fixture.direction ?? "ltr"}">Open</button>` : ""}${markup}`,
+  { headers: { "content-type": "text/html" } });
+};
 const html = '<!doctype html><style>' + css + '</style><button id="outside">Outside</button>';
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (path === "/ssr") return ssrPage(ssrCases[Number(url.searchParams.get("case"))]!);
     if (path === "/") return new Response(html, { headers: { "content-type": "text/html" } });
     const asset = assets.get(path);
     return asset ? new Response(asset, { headers: { "content-type": "text/javascript" } }) : new Response(null, { status: 404 });
@@ -101,6 +141,19 @@ async function setup(page: Page, mode: "body" | "container" | "top" | "manual" |
   }, mode);
 }
 
+const ssrSnapshot = (page: Page) => page.evaluate(() => {
+  const menu = document.querySelector("m-menu")!.shadowRoot!.querySelector(".mtrl-menu")!;
+  const rect = menu.getBoundingClientRect();
+  const submenu = menu.querySelector(".mtrl-menu__item--submenu");
+  const arrow = submenu && getComputedStyle(submenu, "::after");
+  const style = getComputedStyle(menu);
+  return {
+    box: [rect.x, rect.y, rect.width, rect.height], opacity: style.opacity, origin: style.transformOrigin,
+    arrow: arrow ? [arrow.left, arrow.right, arrow.transform] : null,
+    focus: document.activeElement?.id, running: menu.getAnimations().length,
+  };
+});
+
 const failures: string[] = [];
 try {
   for (const engine of ["chromium", "webkit"] as const) {
@@ -113,6 +166,33 @@ try {
         try { await run(); console.log(engine + " " + name + " passed"); }
         catch (error) { failures.push(engine + " " + name + ": " + String(error)); }
       };
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      for (const [index, fixture] of ssrCases.entries()) {
+        await check(fixture.name, async () => {
+          await page.goto(new URL(`/ssr?case=${index}`, server.url).href);
+          await page.locator("#outside").focus();
+          const before = await ssrSnapshot(page);
+          assert.equal(before.opacity, "1");
+          assert.equal(before.focus, "outside");
+          assert.equal(before.running, 0);
+          if (fixture.nested) assert.equal(before.arrow?.[0], "12px", "the submenu arrow is mirrored before upgrade");
+          await page.evaluate(async css => {
+            const { registerStyles } = await import(new URL("/element/styles.js", location.href).href) as typeof import("../src/elements/styles");
+            const { defineMenu } = await import(new URL("/element/menu.js", location.href).href) as typeof import("../src/elements/menu");
+            registerStyles(css);
+            defineMenu();
+          }, sheets);
+          for (const phase of ["at upgrade", "after the first frame"]) {
+            const { box, ...appearance } = await ssrSnapshot(page);
+            const { box: expected, ...beforeAppearance } = before;
+            const delta = Math.max(...box.map((value, dimension) => Math.abs(value - expected[dimension]!)));
+            assert(delta <= 0.5, `${phase}: shifted ${delta.toFixed(2)} px (${expected.join(", ")} -> ${box.join(", ")})`);
+            assert.deepEqual(appearance, beforeAppearance, phase);
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+          }
+        });
+      }
+      await page.emulateMedia({ reducedMotion: "reduce" });
       for (const mode of ["body", "container", "top", "manual", "detached"] as const) {
         await check(mode, async () => {
           await setup(page, mode);
@@ -218,3 +298,4 @@ try {
 } finally { server.stop(true); }
 
 assert.equal(failures.length, 0, failures.join("\n"));
+console.log("Menu visible startup check passed.");
