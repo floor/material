@@ -141,8 +141,10 @@ async function checkPage(page: Page, engine: string) {
   // #959: a detached progress bar adopted into an iframe in a later task must
   // paint within one animation frame of connecting (not wait for the 100 ms
   // resize debounce), while subsequent real resizes remain debounced.
-  const adoptedProbe = await page.evaluate(async () => {
-    const { createProgress } = await import("/dist/components/progress/index.js");
+  const adoptedProbe = await page.evaluate(async (moduleUrl: string) => {
+    const { createProgress } = await import(moduleUrl) as {
+      createProgress: (config: { variant?: "linear" | "circular"; value?: number }) => { element: HTMLElement; destroy: () => void };
+    };
     const linear = createProgress({ value: 60 });
     const circular = createProgress({ variant: "circular", value: 60 });
     // Let the creation microtask run while both bars are still detached.
@@ -219,7 +221,7 @@ async function checkPage(page: Page, engine: string) {
     circular.destroy();
     frame.remove();
     return { elapsedMs, resizeElapsedMs, linearFirstFrame, circularFirstFrame, widthAfterOneFrame, widthAfterDebounce };
-  });
+  }, "/dist/components/progress/index.js");
   if (adoptedProbe.elapsedMs >= 90 || Math.abs(adoptedProbe.linearFirstFrame.extent - 60) > 2) {
     messages.push(`Adopted iframe linear (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% in <90 ms, paint ${adoptedProbe.linearFirstFrame.extent.toFixed(2)}%`);
   }
