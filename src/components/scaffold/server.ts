@@ -128,7 +128,7 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
 /** What `scaffoldTree` reads of the same snapshot. */
 const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
-  for (const pane of ["list", "detail", "main", "supporting", "feed"] as const) {
+  for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary"] as const) {
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
