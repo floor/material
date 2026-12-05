@@ -12,6 +12,12 @@ import { elements } from "../dist/elements/index.js";
 import { cases } from "./fixtures/preupgrade-cases";
 import allowed from "./fixtures/ssr-upgrade-exceptions.json";
 import type { UpgradeAPI } from "./fixtures/ssr-observe";
+// Strict geometry and painted-content coverage runs separately from pixel parity.
+//   bun run scripts/check-ssr-upgrade.ts --geometry
+if (process.argv.includes("--geometry")) {
+  await import("./fixtures/ssr-upgrade-geometry");
+  process.exit();
+}
 declare global { interface Window { ssrUpgrade: UpgradeAPI } }
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
 assert(engine === "chromium" || engine === "firefox" || engine === "webkit");
