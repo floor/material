@@ -135,6 +135,7 @@ const checkAuthoredOpen = async (engine: string, browserContext: BrowserContext)
     } else {
       const rendered = page.locator("m-fab-menu .mtrl-menu--visible[data-mtrl-fab-menu-ssr]");
       const live = page.locator("m-fab-menu .mtrl-menu--visible:not([data-mtrl-fab-menu-ssr])");
+      if (await rendered.getAttribute("inert") === null) fail(`${engine} menu preview is tabbable`);
       const before = dir === "rtl" ? await rendered.boundingBox() : null;
       await page.addScriptTag({ content: bundle });
       await live.waitFor({ state: "visible" });
@@ -155,6 +156,43 @@ const checkAuthoredOpen = async (engine: string, browserContext: BrowserContext)
     }
     await page.close();
   }
+};
+
+const checkOpenGeometry = async (engine: string, browserContext: BrowserContext) => {
+  const cases = [
+    { name: "RTL bottom-end", dir: "rtl", presentation: "menu", placement: "bottom-end", width: 800, height: 420, items: 2 },
+    { name: "RTL in flow", dir: "rtl", presentation: "menu", placement: "none", width: 1100, height: 800, items: 2 },
+    { name: "short menu", dir: "ltr", presentation: "menu", placement: "bottom-end", width: 800, height: 320, items: 5 },
+    { name: "short list", dir: "ltr", presentation: "list", placement: "bottom-end", width: 800, height: 420, items: 6 },
+  ] as const;
+  const page = await browserContext.newPage();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const { name, dir, presentation, placement, width, height, items } of cases) {
+    await page.setViewportSize({ width, height });
+    // A navigation resets the custom-element registry between cases.
+    await page.goto("about:blank");
+    const html = renderElement("m-fab-menu", { open: true, presentation, placement, "aria-label": "Compose", icon },
+      "<m-fab-menu-item>Forward</m-fab-menu-item>".repeat(items));
+    const stage = placement === "bottom-end"
+      ? `position:fixed;inset:${name.startsWith("short") ? 8 : 0}px`
+      : "padding:280px 80px 64px";
+    await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><head><style>${pageCss}</style></head>
+      <body><main style="${stage}">${html}</main></body></html>`);
+    const selector = presentation === "menu" ? ".mtrl-menu--visible" : ".mtrl-fab-menu__list";
+    const read = () => page.locator(`m-fab-menu ${selector}`).evaluate(element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { box: [x, y, width, height], maxHeight: getComputedStyle(element).maxHeight };
+    });
+    const before = await read();
+    await page.addScriptTag({ content: bundle });
+    await page.locator("m-fab-menu .mtrl-menu[data-mtrl-fab-menu-ssr]").waitFor({ state: "detached" });
+    await page.locator(`m-fab-menu ${selector}`).waitFor({ state: "visible" });
+    const after = await read();
+    const delta = Math.max(...before.box.map((value, i) => Math.abs(value - after.box[i]!)));
+    console.log(`MEASURE ${engine} ${name} ${JSON.stringify(before)} -> ${JSON.stringify(after)}, delta=${delta.toFixed(2)}px`);
+    if (delta > 0.5) fail(`${engine} ${name} changed its box on upgrade`);
+  }
+  await page.close();
 };
 
 try {
@@ -663,9 +701,12 @@ try {
   }
 
   await checkAuthoredOpen("chromium", context);
+  await checkOpenGeometry("chromium", context);
   const safari = await webkit.launch();
   try {
-    await checkAuthoredOpen("webkit", await safari.newContext({ viewport: { width: 1100, height: 800 } }));
+    const webkitContext = await safari.newContext({ viewport: { width: 1100, height: 800 } });
+    await checkAuthoredOpen("webkit", webkitContext);
+    await checkOpenGeometry("webkit", webkitContext);
   } finally {
     await safari.close();
   }
