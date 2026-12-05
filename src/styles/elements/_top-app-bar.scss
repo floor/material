@@ -8,9 +8,10 @@
 @include c.host('top-app-bar') {
   @include s.bar;
 
-  // The upgraded host is a zero-height block. Keep its small bar's surface
-  // out of flow, while an overflowing flex line still lays out its headline.
-  &:is(:not([type]), [type='small']):not([inset-layout='wide']) {
+  // The upgraded host is a zero-height block. Keep the small, center, medium,
+  // and large surfaces out of flow. Flexible bars keep their own height. An
+  // overflowing flex line still lays out the headline.
+  &:is(:not([type]), [type='small'], [type='center'], [type='medium'], [type='large']):not([inset-layout='wide']) {
     position: static;
     isolation: isolate;
     height: 0;
@@ -33,6 +34,26 @@
       display: flex;
       align-items: center;
       height: 64px;
+    }
+
+    // Medium and large bars carry block padding in the shared rule. A
+    // border-box height of 0 would still include that padding, so the host
+    // box is cleared and the painted surface takes the bar's height.
+    &[type='medium'],
+    &[type='large'] {
+      padding: 0;
+
+      &::before,
+      &::after {
+        height: 112px;
+      }
+    }
+
+    &[type='large'] {
+      &::before,
+      &::after {
+        height: 152px;
+      }
     }
 
     &[headline]:not(:has(> :not([slot])))::after {
