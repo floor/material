@@ -3,16 +3,17 @@ import { DOMParser } from "linkedom";
 import { elements } from "../elements";
 import { segmentedButtonElement } from "../components/segmented-button/element";
 import { renderFabMenu } from "./fab-menu";
-import { buildCarouselFluidPreview } from "./carousel-preview";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
+import { renderOpenMenu } from "./menu";
 import { withServerScope } from "./server-dom";
 import { attributesText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
+import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
 import { circularFirstFrame, linearFirstFrame } from "../components/progress/features/first-frame";
 import { loadingFirstFrame } from "../components/loading-indicator/features/first-frame";
 
@@ -127,7 +128,7 @@ const validateOptions = (options: RenderOptions): string => {
  * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
  * registers when it is imported, with the same root as its `renderScaffold`.
  * Menu and split-button opt out when
- * they declare nested submenus. Async button `showProgress` or card `buttons`
+ * they declare nested submenus. Nested submenus start closed. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.
  * Invalid attributes/options, an existing declarative root, ambiguous HTML,
@@ -309,6 +310,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
         try { scope.mount(element); }
         finally { renderingDocument = undefined; }
         stampDeclaredFocus(element, entry.name);
+        const anchorStyle = entry.name === "menu" ? renderOpenMenu(element) : "";
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");
@@ -318,7 +320,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
         if (depth === 0) rootShadow = styles + shadow;
         const content = shadowOnly && depth === 0 ? "" : light.map(node => serializeNode(node, expand, depth + 1)).join("");
         return `<${element.localName}${attributesText(hostAttributes)}><template shadowrootmode="open" shadowrootdelegatesfocus="">` +
-          `${styles}${shadow}</template>${content}</${element.localName}>`;
+          `${styles}${shadow}</template>${anchorStyle}${content}</${element.localName}>`;
       };
       const html = expand(host, 0)!;
       return { html, shadow: rootShadow };
@@ -332,14 +334,14 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
 }
 
 // Internal cross-bundle bridge, installed only when the server entry is loaded.
-// The canvas components ask it for their first frame, so the server-only
-// markup builders are not part of a browser bundle.
+// The canvas components, FAB menu and carousel ask it for their server-only
+// builders, so that code is not part of a browser bundle.
 Object.assign(globalThis, {
   [Symbol.for("mtrl.ssr")]: {
     shadow: renderShadow,
     firstFrame: { linear: linearFirstFrame, circular: circularFirstFrame, loading: loadingFirstFrame },
-    carouselFluidPreview: buildCarouselFluidPreview,
     fabMenu: (host: HTMLElement, config: Parameters<typeof renderFabMenu>[1]) =>
       host.ownerDocument === renderingDocument ? renderFabMenu(host, config) : undefined,
+    carousel: { preview: openingPreview, size: serverCarouselSize },
   },
 });

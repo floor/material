@@ -39,10 +39,9 @@
 
 import { shadowHost } from "../core/dom/shadow-host";
 import { buildCarousel } from "../components/carousel/carousel";
-import { CAROUSEL_VARIANTS } from "../components/carousel/constants";
 import { PREVIEW_STYLE } from "../components/carousel/engine/slides";
 import type { InitialCarouselRender } from "../components/carousel/engine/windowed";
-import { isServerMount, markStaticServerMount } from "./lifecycle";
+import { markStaticServerMount } from "./lifecycle";
 import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { CarouselChangePayload, CarouselComponent, CarouselConfig, CarouselSlide } from "../components/carousel/types";
 import {
@@ -110,15 +109,11 @@ const previews = new WeakMap<HTMLElement, InitialCarouselRender>();
 const readCarousel = (host: HTMLElement): Config => {
   let initialRender = previews.get(host);
   if (initialRender) previews.delete(host);
-  if (isServerMount(host)) {
-    const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
-    const dimension = vertical ? host.style.height : host.style.width;
-    const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
-    // The server realm has no layout. An authored pixel dimension gives an
-    // opening size; a fluid host emits container-query rules resolved by the browser.
-    const size = pixels ? Math.max(1, Math.round(Number(pixels))) : vertical ? innerHeight : innerWidth;
-    initialRender = { size, ...(pixels ? {} : { fluid: true }) };
-  }
+  // The opening size is read on the server. The browser bundle only looks
+  // the reader up; the server entry installs it on the bridge.
+  const sized = (globalThis as unknown as Record<symbol, { carousel?: { size?: (host: HTMLElement) => { size: number } | undefined } } | undefined>)[Symbol.for("mtrl.ssr")]
+    ?.carousel?.size?.(host);
+  if (sized) initialRender = sized;
   return {
     slides: declaredItems(host),
     ...(initialRender ? { initialRender } : {}),
