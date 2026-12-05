@@ -11,7 +11,7 @@ import { renderElement } from "../dist/ssr/index.js";
 import { elements } from "../dist/elements/index.js";
 import { cases } from "./fixtures/preupgrade-cases";
 import allowed from "./fixtures/ssr-upgrade-exceptions.json";
-import { paintedSliderTicks } from "./fixtures/slider-tick-paint";
+import { paintedSliderTicks, sliderTickCenters } from "./fixtures/slider-tick-paint";
 import type { UpgradeAPI } from "./fixtures/ssr-observe";
 declare global { interface Window { ssrUpgrade: UpgradeAPI } }
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
@@ -256,53 +256,38 @@ try {
           ["0-100 step 30", { min: "0", max: "100", step: "30", value: "30", ticks: "", "aria-label": "Volume" }, 4],
           ["5-95 step 20", { min: "5", max: "95", step: "20", value: "25", ticks: "", "aria-label": "Volume" }, 5],
         ] as const) {
-          for (const size of ["XS", "XL"] as const) for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
-            const markup = renderElement("m-slider", { ...attrs, size }, "");
-            pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
-            html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
-            const tickPage = await browser.newPage(options);
-            const tickErrors: string[] = [];
-            tickPage.on("pageerror", error => tickErrors.push(error.message));
-            await tickPage.goto(server.url.href);
-            const readTicks = () => {
-              const root = document.querySelector("m-slider")!.shadowRoot!;
-              const subpaths = [...new Set(
-                [...root.querySelectorAll(".mtrl-slider__ticks path")]
-                  .flatMap(path => path.getAttribute("d")?.match(/M[^M]+/g) ?? []),
-              )];
-              const svg = root.querySelector(".mtrl-slider__ticks svg");
-              const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
-              const svgRect = svg?.getBoundingClientRect();
-              const vb = svg?.getAttribute("viewBox")?.trim().split(/\s+/).map(Number);
-              const vbWidth = vb && vb.length === 4 && vb[2]! > 0 ? vb[2]! : (svgRect?.width || 1);
-              const centers = svgRect
-                ? subpaths.map(cmd => {
-                  const match = cmd.match(/^M(-?\d+(?:\.\d+)?)/);
-                  const x = match ? Number(match[1]) : 0;
-                  return svgRect.x + (x / vbWidth) * svgRect.width - track.x;
-                }).sort((a, b) => a - b)
-                : [];
-              return { count: subpaths.length, centers };
-            };
-            const beforeTicks = await tickPage.evaluate(readTicks);
-            const beforePaint = await paintedSliderTicks(tickPage, beforeTicks.centers);
-            await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
-            await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
-            await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-            const afterTicks = await tickPage.evaluate(readTicks);
-            const afterPaint = await paintedSliderTicks(tickPage, afterTicks.centers);
-            await tickPage.close();
-            assert.deepEqual(tickErrors, [], `${engine}/slider (discrete ticks, ${label}, ${ctx}): page errors`);
-            assert.equal(beforeTicks.count, expected, `${engine}/slider (discrete ticks, ${label}, ${ctx}, before): expected ${expected} tick positions, got ${beforeTicks.count}`);
-            assert.equal(afterTicks.count, expected, `${engine}/slider (discrete ticks, ${label}, ${ctx}, after): expected ${expected} tick positions, got ${afterTicks.count}`);
-            const maxDrift = Math.max(...beforeTicks.centers.map((x, i) => Math.abs(x - afterTicks.centers[i]!)));
-            assert(maxDrift <= 0.5, `${engine}/slider (discrete ticks, ${label}, ${ctx}): tick centres shifted ${maxDrift.toFixed(2)}px (before [${beforeTicks.centers.map(n => n.toFixed(1)).join(", ")}], after [${afterTicks.centers.map(n => n.toFixed(1)).join(", ")}])`);
-            const paintParity = beforePaint.every((paint, i) => paint === afterPaint[i]);
-            const hasVisibleTick = afterPaint.some(paint => paint !== "hidden");
-            if (!paintParity || !hasVisibleTick) {
-              tickPaintFailures.push(`${engine}/slider (${size}, ${label}, ${ctx}): painted ticks [${beforePaint}] -> [${afterPaint}]`);
+          for (const orientation of ["horizontal", "vertical"] as const) {
+            const vertical = orientation === "vertical";
+            for (const size of ["XS", "XL"] as const) for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
+              const caseLabel = `${engine}/slider (${orientation}, ${size}, ${label}, ${ctx})`;
+              const markup = renderElement("m-slider", { ...attrs, size, orientation, ...(vertical ? { style: "height:120px" } : {}) }, "");
+              pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
+              html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
+              const tickPage = await browser.newPage(options);
+              const tickErrors: string[] = [];
+              tickPage.on("pageerror", error => tickErrors.push(error.message));
+              try {
+                await tickPage.goto(server.url.href);
+                const before = await sliderTickCenters(tickPage, vertical);
+                const beforePaint = await paintedSliderTicks(tickPage, before, vertical);
+                await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+                await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+                await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+                const after = await sliderTickCenters(tickPage, vertical);
+                const afterPaint = await paintedSliderTicks(tickPage, after, vertical);
+                assert.deepEqual(tickErrors, [], `${caseLabel}: page errors`);
+                assert.equal(before.length, expected, `${caseLabel}: expected ${expected} tick positions before define`);
+                assert.equal(after.length, expected, `${caseLabel}: expected ${expected} tick positions after define`);
+                const maxDrift = Math.max(...before.map((position, index) => Math.abs(position - after[index]!)));
+                assert(maxDrift <= 0.5, `${caseLabel}: tick centres shifted ${maxDrift.toFixed(2)}px (before [${before}], after [${after}])`);
+                if (!beforePaint.every((paint, i) => paint === afterPaint[i]) || afterPaint.every(paint => paint === "hidden")) {
+                  tickPaintFailures.push(`${caseLabel}: painted ticks [${beforePaint}] -> [${afterPaint}]`);
+                }
+                console.log(`${caseLabel}: ${before.length} -> ${after.length} ticks, max drift ${maxDrift.toFixed(2)}px`);
+              } finally {
+                await tickPage.close();
+              }
             }
-            console.log(`${engine}/slider: discrete ticks (${size}, ${label}, ${ctx}) count ${beforeTicks.count} -> ${afterTicks.count}, max drift ${maxDrift.toFixed(2)}px`);
           }
         }
         assert.equal(tickPaintFailures.length, 0, tickPaintFailures.join("\n"));
