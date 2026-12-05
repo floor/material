@@ -747,7 +747,7 @@ export const withController =
         element.style[property] = offset;
       } else {
         element.style.insetInlineStart = visualPosition(value);
-        element.style[property] = "";
+        element.style[property] = property === "transform" ? "" : offset;
       }
     };
     place(handle, state.value, "transform", handleOffset);
