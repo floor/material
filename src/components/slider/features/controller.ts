@@ -231,13 +231,13 @@ export const withTracks =
   const createTickPath = (layer: HTMLElement) => {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("width", "100%");
-    svg.setAttribute("height", "100%");
+    svg.setAttribute("preserveAspectRatio", "none");
     const path = document.createElementNS(ns, "path");
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", "currentColor");
     path.setAttribute("stroke-width", String(2 * STOP_INDICATOR_RADIUS));
     path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(path);
     layer.append(svg);
     return path;
@@ -417,33 +417,40 @@ export const withTracks =
       const steps = (state.max - state.min) / state.step;
       const lastStep = Math.floor(steps);
       const last = atValue(state.min + lastStep * state.step);
-      // SVG coordinates use the untransformed viewport, in CSS pixels.
+      // Normalised 0..1000 viewBox inset by HANDLE_END_INSET at both ends, with
+      // non-scaling-stroke keeping each dot a 4px circle without a measured width.
       const svgBounds = window.getComputedStyle(visual);
       const tickLength = parseFloat(axis.vertical ? svgBounds.height : svgBounds.width) || 0;
-      const across = (parseFloat(axis.vertical ? svgBounds.width : svgBounds.height) || 0) / 2;
-      const geometry = `${axis.start}/${tickLength}/${across}/${state.min}/${state.max}/${state.step}`;
+      const span = tickLength > 0 ? tickLength - 2 * inset : 1024;
+      // Dots closer than a quarter pixel overlap. Sample dense steps at
+      // bounded intervals and always retain both ends of the run.
+      const budget = Math.max(1, Math.ceil(Math.abs(span) * 4));
+      const stride = Math.max(1, Math.ceil(lastStep / budget));
+      const finite = Number.isFinite(steps);
+      const count = finite ? Math.ceil(lastStep / stride) : budget;
+      const geometry = `${axis.start}/${state.min}/${state.max}/${state.step}/${stride}/${count}`;
       if (geometry !== tickGeometry) {
         tickGeometry = geometry;
-        // A round zero-length stroke paints one 4px dot. Position each dot
-        // independently so rounding the repeat cannot shift the whole scale.
-        const span = tickLength - 2 * inset;
-        // Dots closer than a quarter pixel overlap. Sample dense steps at
-        // bounded intervals and always retain both ends of the run.
-        const budget = Math.max(1, Math.ceil(Math.abs(span) * 4));
-        const stride = Math.max(1, Math.ceil(lastStep / budget));
-        const finite = Number.isFinite(steps);
-        const count = finite ? Math.ceil(lastStep / stride) : budget;
         const reversed = axis.start === "right" || axis.start === "bottom";
         const dots = [];
-        for (let index = 0; tickLength > 0 && index <= count; index++) {
+        for (let index = 0; index <= count; index++) {
           const f = finite ? fraction(state.min + Math.min(index * stride, lastStep) * state.step) : index / count;
-          const fromStart = inset + f * span;
-          const along = reversed ? tickLength - fromStart : fromStart;
-          dots.push(axis.vertical ? `M${across} ${along}h0` : `M${along} ${across}h0`);
+          const along = +((reversed ? 1 - f : f) * 1000).toFixed(4);
+          dots.push(axis.vertical ? `M1 ${along}h0` : `M${along} 1h0`);
         }
         const path = dots.join("");
         tickPaths ??= ticks.map(createTickPath);
-        tickPaths.forEach(tick => tick.setAttribute("d", path));
+        tickPaths.forEach(tick => {
+          const svg = tick.parentNode as SVGSVGElement;
+          svg.setAttribute("viewBox", axis.vertical ? "0 0 2 1000" : "0 0 1000 2");
+          svg.setAttribute(
+            "style",
+            axis.vertical
+              ? `position:absolute;inset:${inset}px 0;width:100%;height:calc(100% - ${2 * inset}px);overflow:visible`
+              : `position:absolute;inset:0 ${inset}px;width:calc(100% - ${2 * inset}px);height:100%;overflow:visible`,
+          );
+          tick.setAttribute("d", path);
+        });
       }
       const holes: [Along, Along][] = [[sub(first, firstGap), add(first, firstGap)]];
       if (config.range && state.secondValue !== null) holes.push([sub(second, secondGap), add(second, secondGap)]);
