@@ -245,21 +245,21 @@ const runEngine = async (engine: "chromium" | "webkit") => {
     }
 
     // RTL server-rendered (first frame + settled) and hand-written pre-upgrade label placement.
-    // Covers both `dir="rtl"` and CSS-inherited `direction: rtl` (no `dir` attribute),
-    // resting and already-floated, filled and outlined, for text-field and select.
+    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl` (resting),
+    // filled and outlined, for text-field and select.
     const ssrRtlCases = [
-      { name: "SSR dir=rtl text-field", dirAttr: true, markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field filled resting", dirAttr: true, markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field filled floated", dirAttr: true, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
       { name: "SSR dir=rtl text-field maxlength", dirAttr: true, markup: renderElement("m-text-field", { label: "Name", maxlength: 20 }), hasTrailing: false },
-      { name: "SSR dir=rtl text-field outlined", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }), hasTrailing: false },
-      { name: "SSR dir=rtl select", dirAttr: true, markup: renderElement("m-select", { label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl text-field outlined resting", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field outlined floated", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=rtl select filled resting", dirAttr: true, markup: renderElement("m-select", { label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl select filled floated", dirAttr: true, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl select outlined floated", dirAttr: true, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl text-field filled resting", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address" }), hasTrailing: false },
-      { name: "SSR css-rtl text-field filled floated", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
       { name: "SSR css-rtl text-field outlined resting", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address" }), hasTrailing: false },
-      { name: "SSR css-rtl text-field outlined floated", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
       { name: "SSR css-rtl select filled resting", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl select filled floated", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl select outlined resting", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
     ] as const;
     for (const item of ssrRtlCases) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
@@ -337,6 +337,73 @@ const runEngine = async (engine: "chromium" | "webkit") => {
         const ok = delta <= LIMIT;
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${name.padEnd(28)}  right=${beforeRight.toFixed(2)}->${afterRight.toFixed(2)} delta=${delta.toFixed(2)}px`);
         if (!ok) failures.push(`${engine} ${name}: right ${beforeRight.toFixed(2)} -> ${afterRight.toFixed(2)} (delta ${delta.toFixed(2)}px)`);
+      } finally {
+        await page.close();
+      }
+    }
+
+    // Transform-only float motion (no label layout reflow, no live outline notch
+    // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
+    for (const item of [
+      { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false },
+      { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true },
+      { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false },
+      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true },
+    ] as const) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject">${item.markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        await page.addScriptTag({ content: js });
+        await page.evaluate(() => window.upgradeFields());
+        await page.waitForTimeout(80);
+        const result = await page.evaluate((outlined) => new Promise<{
+          maxWidthDrift: number;
+          maxNotchDrift: number;
+          settledHeight: number;
+          settledTop: number;
+        }>((done) => {
+          const host = document.querySelector("#subject > *")!;
+          const root = host.shadowRoot!;
+          const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
+          const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
+          const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          const notch = outlined ? root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch") : null;
+          const initialWidth = parseFloat(getComputedStyle(label).width);
+          const initialNotch = notch ? notch.getBoundingClientRect().width : 0;
+          let maxWidthDrift = 0;
+          let maxNotchDrift = 0;
+          input.focus();
+          const start = performance.now();
+          const sample = () => {
+            const w = parseFloat(getComputedStyle(label).width);
+            maxWidthDrift = Math.max(maxWidthDrift, Math.abs(w - initialWidth));
+            if (notch) {
+              const nw = notch.getBoundingClientRect().width;
+              maxNotchDrift = Math.max(maxNotchDrift, Math.abs(nw - initialNotch));
+            }
+            if (performance.now() - start < 350) {
+              requestAnimationFrame(sample);
+            } else {
+              const lb = label.getBoundingClientRect();
+              const fb = field.getBoundingClientRect();
+              done({
+                maxWidthDrift,
+                maxNotchDrift,
+                settledHeight: lb.height,
+                settledTop: lb.top - fb.top,
+              });
+            }
+          };
+          requestAnimationFrame(sample);
+        }), item.outlined);
+        const widthOk = result.maxWidthDrift <= 0.1;
+        const notchOk = !item.outlined || result.maxNotchDrift <= 0.5;
+        const boxOk = !item.outlined || (Math.abs(result.settledHeight - 18) <= 0.5 && Math.abs(result.settledTop - (-9)) <= 0.5);
+        const ok = widthOk && notchOk && boxOk;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(36)}  widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
+        if (!ok) failures.push(`${engine} ${item.name}: widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
       } finally {
         await page.close();
       }
