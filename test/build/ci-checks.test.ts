@@ -161,6 +161,12 @@ describe("the fast tier", () => {
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
   });
+
+  test("changing the pre-upgrade scorer runs its caller's browser check", () => {
+    const result = pick(["scripts/preupgrade-score.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toEqual(["preupgrade:check"]);
+  });
 });
 
 describe("what runs the full matrix", () => {

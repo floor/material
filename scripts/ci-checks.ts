@@ -348,8 +348,9 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   // library exercise the elements, so that file runs the full matrix.
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
-  if (/^scripts\/check-[\w.-]+\.ts$/.test(file)) {
-    const checks = checksOfScript(file, scripts);
+  const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
+  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript)) {
+    const checks = checksOfScript(checkScript, scripts);
     if (checks.length) return { kind: "checks", checks };
   }
   // The conformance matrix: its data and the modules that measure each component.
