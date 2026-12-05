@@ -204,7 +204,13 @@ defineScaffold();`,
   const misses: string[] = [];
   try {
     for (const dir of ["ltr", "rtl"]) {
-      for (const row of [{ name: "list-detail compact", width: 360 }, { name: "list-detail at 760", width: 760 }]) {
+      for (const row of [
+        { name: "list-detail compact", width: 360 },
+        { name: "list-detail at 760", width: 760 },
+        { name: "list-detail at 840", width: 840 },
+        { name: "list-detail at 841", width: 841 },
+        { name: "list-detail at 1024", width: 1024 },
+      ]) {
         const viewport = { width: row.width, height: 800 };
         const address = `${pages.url.href}?width=${row.width}&dir=${dir}`;
         const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
