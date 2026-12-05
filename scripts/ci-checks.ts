@@ -33,6 +33,7 @@ export interface Group {
 // Preserve the original group definitions and selector. Shards only change scheduling.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a"],
+  "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
   "carousel-behaviour-keys": ["carousel-behaviour-keys"],
   "carousel-behaviour-a": ["carousel-behaviour-a"],
@@ -149,6 +150,7 @@ export const GROUPS: readonly Group[] = [
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
+  { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
 ];
 
 /**
