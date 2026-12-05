@@ -54,6 +54,7 @@ const FLUID_MIN = 240;
 const FLUID_MAX = 1440;
 const FLUID_MIN_SPAN = 4;
 const FLUID_TOLERANCE = 0.25;
+const FLUID_FADE_TOLERANCE = 0.02;
 
 const buildFluidRules = (
   makeLayout: (size: number, reduced: boolean) => Layout | null,
@@ -99,6 +100,8 @@ const buildFluidRules = (
       if (!sm.visible) continue;
       if (Math.abs(sm.start - lerp(sa.start, sb.start)) > FLUID_TOLERANCE) return false;
       if (Math.abs(sm.inset - lerp(sa.inset, sb.inset)) > FLUID_TOLERANCE) return false;
+      const midFade = (sa.fade + sb.fade) / 2;
+      if (Math.abs(sb.fade - sa.fade) > FLUID_FADE_TOLERANCE || Math.abs(sm.fade - midFade) > FLUID_FADE_TOLERANCE / 2) return false;
     }
     return true;
   };
@@ -170,7 +173,7 @@ const buildFluidRules = (
       body.push(
         `${selector}{visibility:visible!important;transform:translate3d(${startLtr},0,0)!important;`
         + `clip-path:${clip}!important;--${prefix}-carousel-inset:0 ${insetExpr}!important;`
-        + `--${prefix}-carousel-fade:${sa.fade.toFixed(3)}!important}`,
+        + `--${prefix}-carousel-fade:${((sa.fade + sb.fade) / 2).toFixed(3)}!important}`,
       );
       body.push(`${selector}:dir(rtl){left:auto!important;right:0!important;transform:translate3d(${startRtl},0,0)!important}`);
     }
