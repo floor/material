@@ -30,8 +30,8 @@ const NOTCH_GLIDE = 0.3;
 const WHEEL_RATE = 12;
 
 export type InitialCarouselRender =
-  | { size: number; elements?: never; style?: never }
-  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never };
+  | { size: number; fluid?: boolean; elements?: never; style?: never }
+  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never; fluid?: never };
 
 const SERVER_WINDOW = 18;
 
@@ -528,15 +528,21 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   rebuild();
   if (previewSize !== undefined && layout) {
-    // The detached server host cannot see the direction of the eventual document.
-    // The preview stylesheet is server-only, installed on the SSR bridge.
-    const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
-      : createLayout({ config, variant, gap, padding, size: previewSize,
-        count: slides.records.length, reduced: true, loop: config.loop });
+    // The detached server host cannot see the direction, motion preference or
+    // fluid width of the eventual document. The preview stylesheet is
+    // server-only, installed on the SSR bridge.
+    const makeLayout = (targetSize: number, reduced: boolean): Layout | null =>
+      createLayout({ config, variant, gap, padding, size: targetSize,
+        count: slides.records.length, reduced, loop: config.loop });
+    const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null : makeLayout(previewSize, true);
+    const fluidLayout = initial?.fluid && !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED
+      ? makeLayout
+      : undefined;
     const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
       alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+      fluidLayout?: (size: number, reduced: boolean) => Layout | null,
     ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
-      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix);
+      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix, fluidLayout);
     if (preview) element.append(preview);
   }
 

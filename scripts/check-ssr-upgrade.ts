@@ -71,13 +71,14 @@ const clearOfPointer = async (page: Page, fixture: string, when: string): Promis
 };
 let html = "";
 let pageDirection = "ltr";
+let stageWidth = 600;
 let preupgrade = false;
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const path = new URL(request.url).pathname;
   if (path === "/fixture.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
   if (path === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
-  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:${stageWidth}px;margin:0;padding-top:${CLEAR}px}#stage{width:${stageWidth}px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 // Chromium keeps its profile inside the worktree (browser-profile.ts); the
 // other engines launch as before.
@@ -104,9 +105,14 @@ const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => 
     }];
   });
 });
-const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true): Promise<void> => {
-  const options = { viewport: { width: 1024, height: 768 }, reducedMotion };
-  const label = `${engine}/carousel (${pageDirection}, ${reducedMotion})`;
+const checkCarouselSlides = async (
+  markup: string,
+  reducedMotion: "reduce" | "no-preference" = "reduce",
+  allVisible = true,
+  tolerance = 1,
+): Promise<void> => {
+  const options = { viewport: { width: Math.max(1024, stageWidth), height: 768 }, reducedMotion };
+  const label = `${engine}/carousel (${pageDirection}, ${stageWidth}px, ${reducedMotion})`;
   const authored = parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
   const labels = Array.from(authored.querySelectorAll("*")).filter(node => node.localName.endsWith("carousel-item")).map(node => (node.textContent ?? "").replace(/\s+/g, " ").trim());
   assert(labels.length > 1 && new Set(labels).size === labels.length, `${label}: the fixture's slide names must be unique`);
@@ -137,7 +143,7 @@ const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no
   before.forEach((slide, index) => {
     const next = after[index]!;
     assert.equal(slide.text, next.text, `${label}: slide ${index} must retain its authored label`);
-    const moved = Math.abs(slide.x - next.x) > 1 || Math.abs(slide.y - next.y) > 1 || Math.abs(slide.width - next.width) > 1 || Math.abs(slide.height - next.height) > 1;
+    const moved = Math.abs(slide.x - next.x) > tolerance || Math.abs(slide.y - next.y) > tolerance || Math.abs(slide.width - next.width) > tolerance || Math.abs(slide.height - next.height) > tolerance;
     assert.equal(moved, false, `${label}: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
   });
 };
@@ -194,8 +200,21 @@ try {
             console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
           }
         }
+        // #955: a fluid multi-browse carousel (no authored pixel width) must
+        // stay within 0.5 px through upgrade at 360, 640 and 1,024 px in LTR and RTL.
+        const fluidHtml = renderElement("m-carousel", { style: "height:200px" }, rtlChildren);
+        for (const width of [360, 640, 1024] as const) {
+          stageWidth = width;
+          for (const dir of ["ltr", "rtl"] as const) {
+            pageDirection = dir;
+            html = fluidHtml;
+            await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, "no-preference", false, 0.5);
+            console.log(`${engine}/carousel: fluid multi-browse (${dir}, ${width}px) slide boxes match across the upgrade`);
+          }
+        }
       } finally {
         pageDirection = "ltr";
+        stageWidth = 600;
         html = original;
       }
     }
