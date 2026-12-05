@@ -33,7 +33,7 @@ for (const attributes of [{ open: true }, { open: true, presentation: "list" }])
 for (const name of ["menu", "split-button"]) fixtures.push({
   name: `${name} nested submenu`,
   html: renderElement(`m-${name}`, {}, '<m-menu-item>A<m-menu-item>B</m-menu-item></m-menu-item>'),
-  fallback: false,
+  fallback: true,
 });
 let html = "";
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
