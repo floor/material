@@ -17,7 +17,7 @@ const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")
 assert(engine === "chromium" || engine === "firefox" || engine === "webkit");
 const fixtures = cases.filter(c => c.variant === "default");
 // Hosts that opt out of SSR: the server emits the authored host and light DOM.
-const FALLBACK = ["carousel"];
+const FALLBACK: string[] = [];
 // Light children that have their own declarative roots and are measured across
 // the upgrade. The toolbar renders its own root; its icon
 // buttons still do, and each must upgrade in place.
@@ -70,19 +70,77 @@ const clearOfPointer = async (page: Page, fixture: string, when: string): Promis
     `${engine}/${fixture}: a ${under} is under the resting pointer ${when}`);
 };
 let html = "";
+let pageDirection = "ltr";
 let preupgrade = false;
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const path = new URL(request.url).pathname;
   if (path === "/fixture.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
   if (path === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
-  return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 // Chromium keeps its profile inside the worktree (browser-profile.ts); the
 // other engines launch as before.
 const browser = engine === "chromium"
   ? (await launchChromium()).browser()!
   : await ({ chromium, firefox, webkit })[engine].launch();
+type SlideBox = { x: number; y: number; width: number; height: number; text: string };
+/**
+ * Visible carousel slides. A declarative root's items win; otherwise the
+ * authored light children are the slides. A positive box is what a reader sees.
+ */
+const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => {
+  const host = document.querySelector("#stage > :first-child")!;
+  const shadowItems = host.shadowRoot ? Array.from(host.shadowRoot.querySelectorAll('[class$="__item"]')) : [];
+  const lightItems = Array.from(host.children).filter(node => node.localName.endsWith("carousel-item"));
+  const seen = shadowItems.length > 0 ? shadowItems : lightItems;
+  return seen.flatMap(node => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return [];
+    return [{
+      x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+      text: (node.textContent ?? "").replace(/\s+/g, " ").trim(),
+    }];
+  });
+});
+const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true): Promise<void> => {
+  const options = { viewport: { width: 1024, height: 768 }, reducedMotion };
+  const label = `${engine}/carousel (${pageDirection}, ${reducedMotion})`;
+  const authored = parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
+  const labels = Array.from(authored.querySelectorAll("*")).filter(node => node.localName.endsWith("carousel-item")).map(node => (node.textContent ?? "").replace(/\s+/g, " ").trim());
+  assert(labels.length > 1 && new Set(labels).size === labels.length, `${label}: the fixture's slide names must be unique`);
+  preupgrade = false;
+  const inert = await browser.newPage({ ...options, javaScriptEnabled: false });
+  await inert.goto(server.url.href);
+  const before = await carouselSlides(inert);
+  await inert.close();
+  const page = await browser.newPage(options);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(server.url.href);
+  await page.addScriptTag({ content: observeJS });
+  await page.waitForFunction(() => !!window.ssrUpgrade);
+  await page.evaluate(url => window.ssrUpgrade.observe(async () => { await import(url); }, "m-carousel-item"), `${server.url}fixture.js`);
+  await page.evaluate(() => {
+    const host = document.querySelector("#stage > :first-child")!;
+    for (const animation of host.getAnimations({ subtree: true })) animation.finish();
+  });
+  assert.equal(errors.length, 0, `${label}: ${errors.join("\n")}`);
+  const after = await carouselSlides(page);
+  await page.close();
+  const visibleLabels = after.map(slide => slide.text);
+  assert(visibleLabels.length > 1, `${label}: multiple slides must be visible`);
+  assert.deepEqual(visibleLabels, allVisible ? labels : labels.filter(name => visibleLabels.includes(name)), `${label}: visible slides must be authored slides, once each and in order`);
+  assert.equal(before.length, after.length, `${label}: ${before.length} slides before the upgrade, ${after.length} after`);
+  before.forEach((slide, index) => {
+    const next = after[index]!;
+    assert.equal(slide.text, next.text, `${label}: slide ${index} must retain its authored label`);
+    const moved = Math.abs(slide.x - next.x) > 1 || Math.abs(slide.y - next.y) > 1 || Math.abs(slide.width - next.width) > 1 || Math.abs(slide.height - next.height) > 1;
+    assert.equal(moved, false, `${label}: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
+  });
+};
 type Box = { x: number; y: number; width: number; height: number };
 const regions = (page: Page, selector: string): Promise<Box[]> => page.evaluate(selector =>
   Array.from(document.querySelector("#stage > :first-child")!.shadowRoot!.querySelectorAll(selector), node => {
@@ -115,9 +173,39 @@ try {
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
+    if (fixture.element === "carousel" && !mutation) {
+      await checkCarouselSlides(fixture.html);
+      console.log(`${engine}/carousel: reduced-motion slide boxes match across the upgrade`);
+      const original = html;
+      const rtlChildren = Array.from({ length: 6 }, (_, index) =>
+        `<m-carousel-item>Slide ${index + 1}</m-carousel-item>`).join("");
+      const rtlAttributes = { variant: "hero", "item-width": "280", style: "width:600px;height:200px" };
+      try {
+        for (const [dir, attrs, description] of [
+          ["ltr", { ...rtlAttributes, dir: "rtl" }, "authored RTL in LTR document"],
+          ["rtl", rtlAttributes, "inherited RTL"],
+          ["rtl", { ...rtlAttributes, variant: "uncontained" }, "inherited RTL, uncontained"],
+          ["rtl", { ...rtlAttributes, dir: "ltr" }, "authored LTR in RTL document"],
+        ] as const) {
+          pageDirection = dir;
+          html = renderElement("m-carousel", attrs, rtlChildren);
+          for (const motion of ["no-preference", "reduce"] as const) {
+            await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, motion, false);
+            console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
+          }
+        }
+      } finally {
+        pageDirection = "ltr";
+        html = original;
+      }
+    }
     if (mutation === "root") html = html.replace('shadowrootmode="open"', 'data-no-shadow="open"');
     if (mutation === "styles") html = html.replace(/<style>[\s\S]*?<\/style>/g, "");
-    const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+    const carousel = fixture.element === "carousel";
+    // The server cannot know the visitor's motion preference. The carousel's
+    // opening keylines use the default setting before the first measurement.
+    const options = { viewport: { width: 1024, height: 768 },
+      reducedMotion: carousel ? "no-preference" as const : "reduce" as const };
     preupgrade = false;
     const children = RENDERED_CHILDREN[fixture.element] ?? "";
     let roots: boolean[] = [];
@@ -192,6 +280,19 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(server.url.href);
+    const beforeSlides = carousel ? await page.evaluate(() => {
+      const host = document.querySelector("m-carousel")!;
+      const nodes = Array.from(host.shadowRoot!.querySelectorAll('[part="layer"] > [part="item"]'));
+      Object.assign(window, { ssrCarouselSlides: nodes });
+      return nodes.map(node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { index: node.getAttribute("data-index"), box: [x, y, width, height] };
+      });
+    }) : [];
+    if (carousel) {
+      assert.deepEqual(beforeSlides.map(slide => slide.index), ["0", "1", "2"], "Carousel must render its initial slides before upgrade");
+      assert(beforeSlides.every(({ box }) => box[2]! > 0 && box[3]! > 0), "All server slides must have a box");
+    }
     await page.addScriptTag({ content: observeJS });
     await page.waitForFunction(() => !!window.ssrUpgrade);
     await page.evaluate(({ url, mutation, children }) => window.ssrUpgrade.observe(async () => {
@@ -215,6 +316,21 @@ try {
       return Array.from(document.querySelectorAll<HTMLElement & { component?: unknown }>(`#stage > :first-child ${selector}`),
         (child, i) => !!child.component && !!parsed[i] && child.shadowRoot === parsed[i]);
     }, children), roots.map(() => true), `${fixture.element}: every ${children} must upgrade in place`);
+    if (carousel) {
+      const afterSlides = await page.evaluate(() => {
+        const { ssrCarouselSlides } = window as unknown as { ssrCarouselSlides: Element[] };
+        const root = document.querySelector("m-carousel")!.shadowRoot!;
+        const layers = root.querySelectorAll('[part="layer"]');
+        if (layers.length !== 1) throw new Error("Duplicate carousel layer after upgrade");
+        if (root.querySelector("style[data-mtrl-carousel-preview]")) throw new Error("Carousel preview CSS survived live layout");
+        return Array.from(layers[0]!.querySelectorAll(':scope > [part="item"]'), (node, i) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { index: node.getAttribute("data-index"), box: [x, y, width, height], adopted: node === ssrCarouselSlides[i] };
+        });
+      });
+      assert.deepEqual(afterSlides, beforeSlides.map(slide => ({ ...slide, adopted: true })),
+        "Carousel must adopt every server slide in order without changing its box");
+    }
     const state = await page.evaluate(() => window.ssrUpgrade.state);
     const tabs = fixture.element === "tabs" ? await page.evaluate(() => {
       const indicator = document.querySelector("m-tabs")!.shadowRoot!.querySelector<HTMLElement>('[part="indicator"]')!;
@@ -239,6 +355,42 @@ try {
     else failures++;
     report.push({ element: fixture.element, firstPaint, changedPixels, pixelDiff, ...state, tabs, issues, exception });
     console.log(`${engine}/${fixture.element}: pixels=${changedPixels}, CLS=${state.nativeSupported ? state.nativeCLS : "unsupported"}, geometry=${state.maxGeometryDelta}, ${exception ? "exception" : issues.length ? "FAIL" : "equal"}`);
+    if (carousel) {
+      // A client may edit the author declarations before the library loads.
+      // Keep the valid wrapper, replace its old content, and discard duplicate
+      // or malformed wrappers while rebuilding the measured window.
+      await page.reload();
+      await page.evaluate(() => {
+        const host = document.querySelector("m-carousel")!;
+        const layer = host.shadowRoot!.querySelector('[part="layer"]')!;
+        const [first, second] = Array.from(layer.children);
+        Object.assign(window, { ssrCarouselSlides: [first, second] });
+        layer.append(first!.cloneNode(true));
+        second!.removeAttribute("data-index");
+        host.querySelector("m-carousel-item")!.setAttribute("label", "Updated");
+      });
+      await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+      await page.waitForFunction(() => {
+        const host = document.querySelector("m-carousel");
+        return host?.matches(":defined") && host.shadowRoot!.querySelectorAll('[part="layer"] > [part="item"]').length === 3;
+      });
+      const mismatch = await page.evaluate(() => {
+        const { ssrCarouselSlides } = window as unknown as { ssrCarouselSlides: Element[] };
+        const root = document.querySelector("m-carousel")!.shadowRoot!;
+        const slides = Array.from(root.querySelectorAll('[part="layer"] > [part="item"]'));
+        return {
+          indices: slides.map(node => node.getAttribute("data-index")),
+          adopted: slides[0] === ssrCarouselSlides[0],
+          rebuilt: !slides.includes(ssrCarouselSlides[1]!),
+          title: slides[0]!.querySelector('[part="title"]')?.textContent,
+          label: slides[0]!.getAttribute("aria-label"),
+        };
+      });
+      assert.deepEqual(mismatch, {
+        indices: ["0", "1", "2"], adopted: true, rebuilt: true, title: "Updated", label: "Updated, 1 of 3",
+      }, "Carousel must reconcile changed declarations and stale previews");
+      assert.deepEqual(errors, [], "Carousel mismatch handling must not throw");
+    }
     await page.close();
   }
   const summary = { engine, equal, exceptions, failures, seconds: (performance.now() - started) / 1000 };

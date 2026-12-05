@@ -108,6 +108,7 @@ export const createSegment = (
     setSelected(selected: boolean) {
       if (selected === isSelected) return;
       isSelected = selected;
+      if (element.isConnected) element.setAttribute("data-mtrl-selection-changed", "");
       element.classList.toggle(selectedClass, selected);
       element.setAttribute("aria-pressed", selected ? "true" : "false");
       showIcon(selected);

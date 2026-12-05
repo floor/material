@@ -44,7 +44,7 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
 const browser = await launchChromium();
 const report: Array<{ element: string; equal: number; exceptions: number; failures: Array<Difference & { phase: string }> }> = [];
 const observed = new Set<number>();
-const optedOut = new Set(["carousel"]);
+const optedOut = new Set<string>();
 const compare = (a: Snapshot, b: Snapshot): Difference[] => [...new Set([...Object.keys(a), ...Object.keys(b)])]
   .filter(key => a[key] !== b[key]).map(property => ({ property, server: a[property] ?? null, browser: b[property] ?? null }));
 try {
@@ -53,7 +53,9 @@ try {
     const attrs = Object.fromEntries(Array.from(source.attributes, a => [a.name, a.value]));
     const authoredIds = [source, ...Array.from(source.querySelectorAll("[id]"))].map(n => n.id).filter(Boolean);
     html = renderElement(`m-${fixture.element}`, attrs, source.innerHTML);
-    const page = await browser.browser()!.newPage({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
+    const measureCarousel = fixture.element === "carousel";
+    const page = await browser.browser()!.newPage({ viewport: { width: 1024, height: 768 },
+      reducedMotion: measureCarousel ? "no-preference" : "reduce" });
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
@@ -110,10 +112,13 @@ try {
       }, { element: fixture.element, ids: authoredIds });
       assert.deepEqual(negatives, [true, true], `${fixture.element}: an unrelated marker remains in the snapshot`);
     }
-    const upgrade = await page.evaluate(ids => {
+    const upgrade = await page.evaluate(async ({ ids, measureCarousel }) => {
       window.ssrParity.upgrade();
+      // Compare both carousels after the first ResizeObserver layout. A
+      // parser-upgraded carousel already has its preview in the meantime.
+      if (measureCarousel) for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
       return window.ssrParity.snapshot(document.body.firstElementChild!, ids);
-    }, authoredIds);
+    }, { ids: authoredIds, measureCarousel });
     if (fixture.element === "tabs" || fixture.element === "list") {
       const unexpected = await page.evaluate(({ element, ids }) => {
         const host = document.body.firstElementChild!;
@@ -132,7 +137,11 @@ try {
     await page.goto(server.url.href);
     await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
     await page.waitForFunction(() => !!window.ssrParity);
-    const immediate = await page.evaluate(({ markup, ids }) => window.ssrParity.snapshot(window.ssrParity.mount(markup), ids), { markup: fixture.html, ids: authoredIds });
+    const immediate = await page.evaluate(async ({ markup, ids, measureCarousel }) => {
+      const host = window.ssrParity.mount(markup);
+      if (measureCarousel) for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+      return window.ssrParity.snapshot(host, ids);
+    }, { markup: fixture.html, ids: authoredIds, measureCarousel });
     assert.deepEqual(compare(upgrade, immediate), [], `${fixture.element}: upgrade differs from fresh construction`);
     const order = await page.evaluate(() => window.ssrParity.styleOrder(document.querySelector("main")!.firstElementChild!));
     const linked = renderElement(`m-${fixture.element}`, {}, "", { styles: "link", cssBase: "/css" });

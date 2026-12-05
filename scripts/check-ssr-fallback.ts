@@ -21,7 +21,7 @@ const fixtures: Fixture[] = cases.filter(c => c.variant === "default").map(fixtu
   return {
     name: fixture.element,
     html: renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(source.attributes, a => [a.name, a.value])), source.innerHTML),
-    fallback: fixture.element === "carousel",
+    fallback: false,
   };
 });
 for (const attributes of [{ open: true }, { open: true, presentation: "list" }]) fixtures.push({

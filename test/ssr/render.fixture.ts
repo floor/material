@@ -11,7 +11,7 @@ import { configureHTML } from "../../src/core/dom/html";
 const { renderElement } = await import("../../src/ssr");
 
 const containerSpec = cardElement.spec as ElementSpec<ElementComponent>;
-const optedOut = new Set(["carousel"]);
+const optedOut = new Set<string>();
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
 test("initial loading renders busy and disabled without starting late progress work", async () => {
   const errors: unknown[] = [];
@@ -67,8 +67,8 @@ test("a rendered host carries the pre-upgrade attribute; an opted-out host does 
   expect(button).toContain(` ${RENDERED_HOST_ATTRIBUTE}=""`);
   expect(button).toContain(`<style>${hostStyleText(buttonElement.spec)}\n`);
   expect(button).not.toContain("all:unset");
-  const carousel = renderElement("m-carousel", { "aria-label": "Photos" }, "");
-  expect(carousel).not.toContain(RENDERED_HOST_ATTRIBUTE);
+  const menu = renderElement("m-menu", {}, "<m-menu-item>A<m-menu-item>B</m-menu-item></m-menu-item>");
+  expect(menu).not.toContain(RENDERED_HOST_ATTRIBUTE);
   const links = renderElement("m-button", {}, "", { styles: "link", cssBase: "/css" });
   expect(links).toContain(` ${RENDERED_HOST_ATTRIBUTE}=""`);
   expect(links).not.toContain("<style>");
@@ -246,6 +246,24 @@ test("a closed dialog and snackbar render inert in the server tree", () => {
   const snackbar = parsed(renderElement("m-snackbar", { message: "Saved", action: "Undo" }, ""));
   const snackbarSurface = snackbar.querySelector("template")!.content.querySelector(".mtrl-snackbar")!;
   expect(snackbarSurface.hasAttribute("inert")).toBe(true);
+});
+
+test("an open dialog keeps its settled surface and slots in the declarative shadow root", () => {
+  const host = parsed(renderElement("m-dialog", { open: true },
+    '<h2 slot="headline">Discard draft?</h2><p>Your changes will be lost.</p><button slot="actions">Discard</button>'));
+  const root = host.querySelector("template")!.content;
+  const dialog = root.querySelector("dialog[open]")!;
+  expect(dialog).not.toBeNull();
+  expect(dialog.classList.contains("mtrl-dialog--visible")).toBe(true);
+  expect(dialog.hasAttribute("inert")).toBe(false);
+  expect(dialog.hasAttribute("aria-hidden")).toBe(false);
+  const title = dialog.querySelector('[part="header-title"]')!;
+  expect(title).not.toBeNull();
+  expect(title.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
+  const footer = dialog.querySelector('[part="footer"]')!;
+  expect(footer).not.toBeNull();
+  expect(footer.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
+  expect([...dialog.querySelectorAll("slot")].map(slot => slot.getAttribute("name"))).toEqual(["headline", null, "actions"]);
 });
 
 test("a toolbar renders its shadow root and writes no roving tabindex", () => {

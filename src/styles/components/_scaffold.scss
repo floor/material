@@ -42,6 +42,7 @@
 // under the threshold.
 @use "../../styles/abstract/base" as base;
 @use "../../styles/abstract/mixins" as m;
+@use "../elements/config" as c;
 
 $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
@@ -323,5 +324,27 @@ $one-column: minmax(0, 1fr);
 @include m.reduced-motion {
   .#{$component}__pane {
     transition: none;
+  }
+}
+
+// Match the compact list-detail layout before the shadow panes exist.
+@include c.host('scaffold') {
+  // The opt-in server writer leaves a page stylesheet before its light children.
+  &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
+    display: block;
+    block-size: 100%;
+    min-block-size: 0;
+    container: mtrl-preupgrade-scaffold / inline-size;
+
+    @container mtrl-preupgrade-scaffold (width < 600px) {
+      > :is([slot='list'], [slot='detail']) {
+        margin-inline: 16px;
+      }
+
+      &:not([pane='detail']) > [slot='detail'],
+      &[pane='detail'] > [slot='list'] {
+        display: none;
+      }
+    }
   }
 }

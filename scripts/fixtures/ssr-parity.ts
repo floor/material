@@ -104,7 +104,9 @@ export const snapshot = (host: Element, authoredIds: string[]): Snapshot => {
     }
     if (node instanceof HTMLTextAreaElement) result[`${path}/value`] = node.value;
     const children = node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
-    Array.from(children).forEach((child, index) => walk(child, `${path}/${index}`));
+    Array.from(children).filter(child => !(child instanceof HTMLStyleElement &&
+      child.hasAttribute("data-mtrl-carousel-preview") && child.parentElement?.getAttribute("part") === "carousel"))
+      .forEach((child, index) => walk(child, `${path}/${index}`));
     if (node.shadowRoot) {
       const root = node.shadowRoot;
       // Only the first SSR style (the joined registered sheets) is structural.

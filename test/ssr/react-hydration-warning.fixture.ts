@@ -51,7 +51,7 @@ const propsOf = async (id: string, node: React.ReactElement): Promise<Record<str
   return fiber?.memoizedProps ?? {};
 };
 
-test("a carousel client vnode has no suppressHydrationWarning; a button's has it", async () => {
+test("the client only suppresses hydration warnings on hosts eligible for SSR", async () => {
   const { buttonElement, carouselElement, fabMenuElement, menuElement } = elementDefinitions;
   const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "MButton");
   const Carousel = createComponent<CarouselSpec, CarouselElement>(carouselElement.spec, () => "m-carousel", "MCarousel");
@@ -62,7 +62,7 @@ test("a carousel client vnode has no suppressHydrationWarning; a button's has it
   const menu = await propsOf("menu", React.createElement(Menu));
   const fab = await propsOf("fab", React.createElement(FabMenu));
   expect(button.suppressHydrationWarning).toBe(true);
-  expect(carousel.suppressHydrationWarning).toBeUndefined();
+  expect(carousel.suppressHydrationWarning).toBe(true);
   expect(menu.suppressHydrationWarning).toBe(true);
   expect(fab.suppressHydrationWarning).toBe(true);
 });

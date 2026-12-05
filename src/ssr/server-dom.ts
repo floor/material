@@ -3,6 +3,7 @@
 import "../elements";
 import * as dom from "linkedom";
 import { disposeElement, mountElement } from "../elements/lifecycle";
+import { markServerDocument } from "../core/dom/server-document";
 import { createServerResources, type ServerResources } from "./resources";
 
 /** Every changed descriptor is captured before the first write, including prototypes. */
@@ -215,6 +216,7 @@ export const withServerScope = <T>(run: (scope: ServerScope) => T extends Promis
   try {
     const native = dom.parseHTML("<!doctype html><html><head></head><body></body></html>");
     const document = native.document as unknown as Document;
+    markServerDocument(document);
     const target = new dom.EventTarget() as unknown as EventTarget;
     const window = Object.create(null) as Window;
     const globals: Record<string, unknown> = {
