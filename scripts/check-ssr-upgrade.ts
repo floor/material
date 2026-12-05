@@ -33,7 +33,7 @@ const observeJS = await observer.outputs[0].text();
 const mutation = process.argv.find(arg => arg.startsWith("--mutate="))?.split("=")[1];
 assert(mutation === undefined || ["root", "styles", "pixels", "layout"].includes(mutation), "Unknown mutation");
 const only = process.argv.find(arg => arg.startsWith("--element="))?.split("=")[1] ?? (mutation ? "button" : undefined);
-assert(only === undefined || fixtures.some(f => f.element === only), "Unknown element");
+assert(only === undefined || only === "scaffold" || fixtures.some(f => f.element === only), "Unknown element");
 const directory = `analysis/ssr-upgrade/${engine}${mutation ? `/mutation-${mutation}` : only ? `/element-${only}` : ""}`;
 await mkdir(directory, { recursive: true });
 // A new page's pointer rests at the viewport origin, and whether the browser has
@@ -170,7 +170,174 @@ const pixels = async (page: Page, before: Buffer, after: Buffer, regions: Box[])
 const report: object[] = [];
 let failures = 0, equal = 0, exceptions = 0;
 const started = performance.now();
+// A hand-written list-detail scaffold, with its sheet. One pane until the
+// frame is wide enough for two, which is 840px unless two-pane-min-width says
+// otherwise.
+const handWrittenScaffold = async (): Promise<void> => {
+  const built = await Bun.build({
+    entrypoints: ["scaffold-upgrade-entry.ts"], target: "browser",
+    plugins: [{
+      name: "scaffold-upgrade",
+      setup(plugin) {
+        plugin.onResolve({ filter: /^scaffold-upgrade-entry\.ts$/ }, () => ({ path: `${import.meta.dir}/scaffold-upgrade-entry.ts` }));
+        plugin.onLoad({ filter: /scaffold-upgrade-entry\.ts$/ }, () => ({
+          contents: `import ${JSON.stringify(`${import.meta.dir}/../dist/elements/css/scaffold.js`)};
+import { defineScaffold } from ${JSON.stringify(`${import.meta.dir}/../dist/components/scaffold/element.js`)};
+defineScaffold();`,
+          loader: "ts",
+        }));
+      },
+    }],
+  });
+  assert(built.success, String(built.logs));
+  const client = await built.outputs[0]!.text();
+  const stock = `<m-scaffold layout="list-detail">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
+</m-scaffold>`;
+  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article>
+</m-scaffold>`;
+  const min900 = min700.replace('two-pane-min-width="700"', 'two-pane-min-width="900"');
+  const fixed400 = `<m-scaffold layout="list-detail" fixed-pane-width="400">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
+</m-scaffold>`;
+  const slots = `<m-scaffold layout="list-detail">
+  <header slot="top" style="height:48px">Page header</header>
+  <section slot="list"><h2>Inbox</h2><p>One conversation</p></section>
+  <article slot="detail"><h2>Conversation</h2><p>Three updates</p>
+    <p>Arriving tomorrow</p><p>Reply requested</p></article>
+  <footer slot="bottom" style="height:24px">Page footer</footer>
+</m-scaffold>`;
+  const markups: Record<string, string> = { stock, min700, min900, fixed400, slots };
+  const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
+    if (url.pathname === "/scaffold.css") return new Response(Bun.file("dist/styles/scaffold.css"));
+    const width = url.searchParams.get("width") ?? "760";
+    const zoom = url.searchParams.get("zoom");
+    const zoomCss = zoom ? `zoom:${zoom};` : "";
+    const mode = url.searchParams.get("dir");
+    const htmlDir = mode === "rtl" ? ' dir="rtl"' : "";
+    const inherited = mode === "css-rtl" ? "direction:rtl;" : "";
+    const mark = url.searchParams.get("mark") ?? "stock";
+    const typeCss = mark === "slots" ? "h2,p{margin:0;line-height:20px;font-size:16px}" : "";
+    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px;${zoomCss}}${typeCss}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  } });
+  const boxOf = (page: Page) => page.evaluate(() => {
+    const host = document.querySelector("m-scaffold")!;
+    const rect = host.getBoundingClientRect();
+    const pane = (slot: string) => {
+      const box = host.querySelector(`[slot='${slot}']`)!.getBoundingClientRect();
+      return [box.x, box.y, box.width, box.height];
+    };
+    const following = document.querySelector("#following")!.getBoundingClientRect();
+    return [rect.x, rect.y, rect.width, rect.height, ...pane("list"), ...pane("detail"), following.y];
+  });
+  const labelled = (values: number[]) => {
+    const names = ["host", "list", "detail"];
+    return `${names.map((name, index) => {
+      const part = values.slice(index * 4, index * 4 + 4).map(value => value.toFixed(2)).join(", ");
+      return `${name} ${part}`;
+    }).join("; ")}; following y ${values[12]!.toFixed(2)}`;
+  };
+  const misses: string[] = [];
+  try {
+    for (const dir of ["ltr", "rtl", "css-rtl"]) {
+      const rows = [
+        { name: "list-detail compact", width: 360, mark: "stock" },
+        { name: "list-detail at 760", width: 760, mark: "stock" },
+        { name: "list-detail at 840", width: 840, mark: "stock" },
+        { name: "list-detail at 841", width: 841, mark: "stock" },
+        { name: "list-detail at 1024", width: 1024, mark: "stock" },
+        { name: "list-detail at 1200", width: 1200, mark: "stock" },
+        { name: "list-detail fixed 400 at 1024", width: 1024, mark: "fixed400" },
+        { name: "list-detail slots at 360", width: 360, mark: "slots" },
+        { name: "list-detail slots at 840", width: 840, mark: "slots" },
+        { name: "list-detail slots at 1200", width: 1200, mark: "slots" },
+        ...(engine === "firefox" ? [] : [{ name: "list-detail min 700 at 760", width: 760, mark: "min700" }]),
+      ];
+      for (const row of rows) {
+        const viewport = { width: row.width, height: 800 };
+        const address = `${pages.url.href}?width=${row.width}&dir=${dir}&mark=${row.mark}`;
+        const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+        await inert.goto(address);
+        const before = await boxOf(inert);
+        await inert.close();
+        const page = await browser.newPage({ viewport });
+        await page.goto(address);
+        await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+        await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+        const after = await boxOf(page);
+        await page.close();
+        // The heading's margin collapses out of the pane after upgrade and stays
+        // inside the flex item before it, so the pane's block edges differ while
+        // the host, following content, and each pane's inline box do not.
+        const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+        const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+        const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
+        console.log(line);
+        if (delta > 0.5) misses.push(line);
+      }
+    }
+    for (const zoom of ["0.9", "1.1"] as const) {
+      for (const row of [
+        { name: `list-detail at 840 (zoom ${zoom})`, width: 840, mark: "stock" },
+        { name: `list-detail at 1024 (zoom ${zoom})`, width: 1024, mark: "stock" },
+        { name: `list-detail at 1200 (zoom ${zoom})`, width: 1200, mark: "stock" },
+        { name: `list-detail fixed 400 at 1024 (zoom ${zoom})`, width: 1024, mark: "fixed400" },
+      ]) {
+        const viewport = { width: Math.ceil(row.width * Number(zoom)) + 16, height: 800 };
+        const address = `${pages.url.href}?width=${row.width}&dir=ltr&mark=${row.mark}&zoom=${zoom}`;
+        const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+        await inert.goto(address);
+        const before = await boxOf(inert);
+        await inert.close();
+        const page = await browser.newPage({ viewport });
+        await page.goto(address);
+        await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+        await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+        const after = await boxOf(page);
+        await page.close();
+        const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+        const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+        const line = `${engine} ltr ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
+        console.log(line);
+        if (delta > 0.5) misses.push(line);
+      }
+    }
+    // WebKit's custom cutoff under ancestor zoom is the known #982 limit.
+    // Record the drift; do not fail the check on it.
+    for (const row of [
+      { name: "list-detail min 700 at 834.5 (zoom 0.9, #982)", width: 834.5, mark: "min700" },
+      { name: "list-detail min 900 at 950 (zoom 0.9, #982)", width: 950, mark: "min900" },
+    ]) {
+      const viewport = { width: Math.ceil(row.width * 0.9) + 16, height: 800 };
+      const address = `${pages.url.href}?width=${row.width}&dir=ltr&mark=${row.mark}&zoom=0.9`;
+      const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+      await inert.goto(address);
+      const before = await boxOf(inert);
+      await inert.close();
+      const page = await browser.newPage({ viewport });
+      await page.goto(address);
+      await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+      await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+      const after = await boxOf(page);
+      await page.close();
+      const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+      const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+      console.log(`${engine} ltr ${row.name}: drift ${delta.toFixed(2)} px (${labelled(before)} -> ${labelled(after)})`);
+    }
+  } finally { pages.stop(true); }
+  assert.equal(misses.length, 0, misses.join("\n"));
+};
 try {
+  if (only === "scaffold") await handWrittenScaffold();
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
