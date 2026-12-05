@@ -211,8 +211,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
-  // The main tree proof gates the three entry points to full CI.
-  const fullCi = "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  // The changes job gates entry into CI and can prove that main is covered.
+  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
     const browser = workflow.jobs.browser;
     const nightlySteps = ["conformance-firefox:check"].map(command =>
@@ -315,9 +315,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(workflow.jobs.comparators.needs).toEqual(["build", "changes"]);
   });
 
-  test("skips full CI only after a successful main tree proof", () => {
+  test("reuses CI results on main only after a successful tree proof", () => {
     const { changes, static: staticJob, tests, build, package: pack } = workflow.jobs;
-    expect(changes.if).toBeUndefined();
     expect(changes.outputs?.covered).toBe("${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}");
     const proof = changes.steps.find(step => step.run === "bun scripts/main-ci-proof.ts check");
     expect(proof?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
