@@ -332,47 +332,92 @@ $one-column: minmax(0, 1fr);
   }
 }
 
-// One pane until the frame is wide enough for two. That is 840px, or
-// two-pane-min-width when the attribute sets it. The 360px pane still has to
-// leave 320px, so two panes also wait until 752px. The query cannot set the
-// host's own display, so the panes sit beside each other as inline blocks.
+// One pane until the frame is wide enough for two: 840px by default (412px
+// list from 1200px), or two-pane-min-width when set (still waiting until the
+// fixed pane + 24px gap + 320px detail + 48px margins fit). Standard @container
+// rules on a flex host form the baseline for every engine (ignoring whitespace
+// between panes); if() is layered only on custom width attributes after plain
+// declarations so engines without if() keep the standard baseline.
 @property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
+@property #{$p}-preupgrade-fixed { syntax: "<length>"; inherits: true; initial-value: 360px; }
 @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
-$two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= 752px)";
+$two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= calc(#{$p}-preupgrade-fixed + 392px))";
 
 @include c.host('scaffold') {
   // The opt-in server writer leaves a page stylesheet before its light children.
   &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
-    display: block;
+    display: flex;
+    box-sizing: border-box;
     block-size: 100%;
     min-block-size: 0;
     container: mtrl-preupgrade-scaffold / inline-size;
+    #{$p}-preupgrade-min: 840px;
     #{$p}-preupgrade-min: attr(two-pane-min-width px, 840px);
+    #{$p}-preupgrade-fixed: 360px;
+    #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
 
     > :is([slot='list'], [slot='detail']) {
       #{$p}-preupgrade-frame: 100cqw;
       box-sizing: border-box;
-      vertical-align: top;
+      min-inline-size: 0;
+      min-block-size: 0;
+      flex: 1 1 0;
+      margin-inline: 16px;
     }
 
     &:not([pane='detail']) > [slot='detail'],
     &[pane='detail'] > [slot='list'] {
-      display: css-if("#{$two}: inline-block; else: none");
+      display: none;
     }
 
-    &:not([pane='detail']) > [slot='list'],
-    &[pane='detail'] > [slot='detail'] {
-      display: css-if("#{$two}: inline-block; else: block");
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > :is([slot='list'], [slot='detail']) {
+        margin-inline: 24px;
+      }
     }
 
-    > [slot='list'] {
-      width: css-if("#{$two}: 360px; else: auto");
-      margin-inline: css-if("#{$two}: 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+    @container mtrl-preupgrade-scaffold (width >= 840px) {
+      > [slot='list'] {
+        display: block;
+        flex: 0 0 360px;
+        flex-basis: attr(fixed-pane-width px, 360px);
+        margin-inline: 24px;
+      }
+
+      > [slot='detail'] {
+        display: block;
+        flex: 1 1 0;
+        margin-inline: 0 24px;
+      }
     }
 
-    > [slot='detail'] {
-      width: css-if("#{$two}: calc(100cqw - 360px - 72px); else: auto");
-      margin-inline: css-if("#{$two}: 0 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+    @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      &:not([fixed-pane-width]) > :is([slot='list'], [slot='detail']) {
+        #{$p}-preupgrade-fixed: 412px;
+      }
+
+      &:not([fixed-pane-width]) > [slot='list'] {
+        flex-basis: 412px;
+      }
+    }
+
+    &[two-pane-min-width],
+    &[fixed-pane-width] {
+      &:not([pane='detail']) > [slot='detail'],
+      &[pane='detail'] > [slot='list'] {
+        display: css-if("#{$two}: block; else: none");
+      }
+
+      > [slot='list'] {
+        flex-grow: css-if("#{$two}: 0; else: 1");
+        flex-shrink: css-if("#{$two}: 0; else: 1");
+        flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed); else: 0px");
+        margin-inline: css-if("#{$two}: 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+      }
+
+      > [slot='detail'] {
+        margin-inline: css-if("#{$two}: 0 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+      }
     }
   }
 }
