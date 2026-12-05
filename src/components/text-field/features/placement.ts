@@ -171,12 +171,14 @@ export const withPlacement =
         // ancestor's `dir` cannot reach, inside a shadow root
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
         if (outline && notch) {
-          const floated = isFocused || !isEmpty;
-          if (labelWidth > 0) {
-            const floatedWidth = floated ? labelWidth : labelWidth * FLOATED_LABEL_SCALE;
-            notch.style.width = `${floatedWidth + NOTCH_PADDING * 2}px`;
-          }
-          outline.classList.toggle(`${outlineClass}--notched`, isOutlined && !!labelEl && floated);
+          if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
+          // WebKit rounds a right-edge transform origin before scaling. Use
+          // the same fractional width for the label's pivot and its notch.
+          labelEl?.style.setProperty(
+            `--${PREFIX}-${COMPONENT}-label-origin-x`,
+            labelWidth > 0 ? `${labelWidth}px` : "",
+          );
+          outline.classList.toggle(`${outlineClass}--notched`, isOutlined && !!labelEl && (isFocused || !isEmpty));
         }
 
         // The prefix and suffix widths, for the stylesheet: it adds each to

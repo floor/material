@@ -490,14 +490,14 @@ describe('text field outline notch', () => {
     field.destroy();
   });
 
-  test('the notch is the floated label width plus 4px on each side', async () => {
+  test('the notch is the floated label width (0.75) plus 4px on each side', async () => {
     const field = mount({ label: 'Name', variant: 'outlined', value: 'Ada' });
     measureLabel(field);
     await settle();
-    expect(part(field, 'notch')?.style.width).toBe(`${40 + 8}px`);
+    expect(part(field, 'notch')?.style.width).toBe(`${40 * 0.75 + 8}px`);
     field.setLabel('Full name');
     await settle();
-    expect(part(field, 'notch')?.style.width).toBe(`${90 + 8}px`);
+    expect(part(field, 'notch')?.style.width).toBe(`${90 * 0.75 + 8}px`);
     field.destroy();
   });
 
