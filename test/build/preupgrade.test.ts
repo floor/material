@@ -157,13 +157,7 @@ describe("pre-upgrade styles", () => {
 
   test("the SCSS index is every element's rules, with the prefix configurable", () => {
     const css = sass.compileString(`@use "elements" with ($tag-prefix: "x");`, options).css;
-    const paired = ":is(x-app-bar,x-top-app-bar)";
-    expect(css).toContain(`${paired}:not(:defined)`);
-    for (const name of names) {
-      const expected = retagPreupgrade(rules.get(name) as string, "x");
-      const scoped = name === "app-bar" || name === "top-app-bar" ? css.replaceAll(paired, `x-${name}`) : css;
-      expect(scoped, name).toContain(expected);
-    }
+    for (const name of names) expect(css, name).toContain(retagPreupgrade(rules.get(name) as string, "x"));
     expect(css).not.toMatch(/(^|[\s,>+~(}])m-[a-z]/);
   });
 
