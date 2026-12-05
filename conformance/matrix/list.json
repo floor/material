@@ -907,17 +907,17 @@
         "issue": null
       },
       {
-        "id": "list/item-content-gap/standard/rest",
+        "id": "list/item-content-gap/segmented/rest",
         "property": "Spacing from leading icon to text",
         "aspect": "spacing",
-        "variant": "standard",
+        "variant": "segmented",
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "12dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.between-space",
-          "read": "2026-11-27"
+          "read": "2026-12-04"
         },
         "compose": {
           "value": "12.0dp",
@@ -935,6 +935,37 @@
           "compose": "match"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/item-content-gap/standard/rest",
+        "property": "Spacing from leading icon to text",
+        "aspect": "spacing",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Baseline list item measurements and padding",
+          "read": "2026-12-04"
+        },
+        "compose": {
+          "value": "16dp",
+          "file": "ListItem.kt",
+          "symbol": "LeadingContentEndPadding",
+          "line": 1285,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1285"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline diagram gives 16 dp between the leading slot and text. The released Compose item applies the same padding after the leading slot and before the trailing slot.",
         "issue": null
       },
       {
@@ -3720,12 +3751,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1289"
         },
         "material": {
-          "value": "12px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The baseline table gives 16 dp before the trailing element. The pinned Compose list item applies that padding at the start of its trailing slot.",
         "issue": null
@@ -4727,7 +4758,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1a1926c879509cc98d11f15ebe55bc74424d7bbdb77f06f09ae5b99a4721799c",
-    "measurementHash": "2d46476addfecbbec6d277c0ec07b3cb9686c7cb3aca87451f73cf474e8600c4"
+    "inputHash": "330e416391fc95c7cb4aaa4b4986e322c4b14aaa7b25e85ed6265d826271452e",
+    "measurementHash": "3d5c6d14efeddeb5910ce4b8c991e8642995ed5126719c2b971e4e0d2c825942"
   }
 }

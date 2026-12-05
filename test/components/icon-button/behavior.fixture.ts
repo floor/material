@@ -1,3 +1,4 @@
+import { installGlobals } from '../../dom-globals';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import createIconButton from '../../../src/components/icon-button';
@@ -8,22 +9,32 @@ const icon = '<svg data-icon="unselected" viewBox="0 0 24 24"><path d="M4 4h16v1
 const selectedIcon = '<svg data-icon="selected" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
 const root = 'mtrl-icon-button';
 
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'HTMLButtonElement', 'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
-    Object.defineProperty(globalThis, name, {
-      configurable: true, writable: true,
-      value: name === 'window' ? dom.window : Reflect.get(dom.window, name),
-    });
-  }
-  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-  globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    HTMLButtonElement: dom.window.HTMLButtonElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  }, () => dom.window.close());
   buttons = [];
 });
 
 afterEach(() => {
-  buttons.forEach(button => button.destroy());
-  dom.window.close();
+  try {
+    buttons.forEach(button => button.destroy());
+  } finally {
+    restoreDOM?.();
+  }
 });
 
 // Partial: the helper already supplies icon and ariaLabel, so a caller

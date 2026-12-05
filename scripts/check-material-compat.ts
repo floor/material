@@ -46,17 +46,19 @@ const server = Bun.serve({
               import("/dist/elements/css/snackbar.js"),
               import("/dist/elements/css/card.js"),
               import("/dist/elements/css/chips.js"),
+              import("/dist/elements/css/checkbox.js"),
               import("/dist/elements/css/drawer.js"),
               import("/dist/elements/css/list.js"),
               import("/dist/elements/css/timepicker.js"),
             ]);
-            const { defineAppBar, defineIconButton, defineSplitButton, defineSnackbar, defineCard, defineChips, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
+            const { defineAppBar, defineIconButton, defineSplitButton, defineSnackbar, defineCard, defineChips, defineCheckbox, defineNavigationDrawer, defineList, defineTimepicker } = await import("/dist/elements/index.js");
             defineAppBar();
             defineIconButton();
             defineSplitButton();
             defineSnackbar();
             defineCard();
             defineChips();
+            defineCheckbox();
             defineNavigationDrawer();
             defineList();
             defineTimepicker();
@@ -98,6 +100,45 @@ try {
     return root === host.shadowRoot;
   });
   const afterUpgrade = await srTitleInset();
+
+  const checkboxReadings = await page.evaluate(() => {
+    const { createCheckbox } = (window as unknown as CompatWindow).compatMaterial;
+    const readings = [];
+    for (const zone of ["current", "previous"] as const) {
+      const fixture = document.createElement("section");
+      document.getElementById(zone)!.append(fixture);
+      for (const api of ["factory", "element"] as const) {
+        for (const state of ["checked", "indeterminate", "disabled"] as const) {
+          let root: ParentNode;
+          if (api === "factory") {
+            const checkbox = createCheckbox({ checked: state !== "indeterminate", disabled: state === "disabled" });
+            fixture.append(checkbox.element);
+            if (state === "indeterminate") checkbox.setIndeterminate(true);
+            root = checkbox.element;
+          } else {
+            const checkbox = document.createElement("m-checkbox");
+            checkbox.toggleAttribute("checked", state !== "indeterminate");
+            checkbox.toggleAttribute("disabled", state === "disabled");
+            fixture.append(checkbox);
+            if (state === "indeterminate") checkbox.indeterminate = true;
+            root = checkbox.shadowRoot!;
+          }
+          const icon = root.querySelector(".mtrl-checkbox__icon")!;
+          const style = getComputedStyle(icon);
+          const layer = getComputedStyle(icon, "::before");
+          readings.push({ zone, api, state, border: style.borderTopWidth, layer: [layer.width, layer.height] });
+        }
+      }
+      fixture.remove();
+    }
+    return readings;
+  });
+  for (const { zone, api, state, border, layer } of checkboxReadings) {
+    const label = `${engine} checkbox ${zone}/${api}/${state}`;
+    assert.equal(border, includeCompat && zone === "previous" ? "2px" : "0px", `${label}: selected outline width`);
+    assert.deepEqual(layer, ["40px", "40px"], `${label}: selected state layer size`);
+  }
+  console.log(`${engine}: checkbox outlines and 40px state layers passed in both zones`);
 
   const chipCases = await page.evaluate(() => {
     const { createChips } = (window as unknown as CompatWindow).compatMaterial;
@@ -749,18 +790,18 @@ try {
   const linked = renderElement("m-app-bar", { headline: "Server" }, "", { styles: "link", cssBase: "/dist/elements/css" });
   const links = Array.from(linked.matchAll(/href="([^"]+)"/g), ([, href]) => new URL(href!, server.url).pathname);
   assert.equal(links.includes(compatCss), includeCompat, "SSR links the shadow addon only when registered");
-  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 4, radius: 4, caret: false, duration: 425 };
+  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 4, radius: 4, caret: false, duration: 325 };
   const previous = { edge: 40, inset: 16, offset: 0, close: 40, tabs: "transparent", lineHeight: 1.2, list: "surface-container", firstRadius: 16, radius: 16, caret: true, duration: 450 };
-  assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)" }, previous]);
+  assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)", duration: 425 }, previous]);
   assert.deepEqual(moved, includeCompat ? {
     offsets: [0, -1, -1, 0, -1, 0],
     tips: [[true, 8], [false, 4]],
-    springs: [450, 425],
+    springs: [450, 325],
     closeWidths: [40, 48, 40],
   } : {
     offsets: [-1, -1, -1, -1, -1, -1],
     tips: [[false, 4], [false, 4]],
-    springs: [425, 425],
+    springs: [325, 325],
     closeWidths: [48, 48, 40],
   });
   const weights = { outside: ["500", "500"], inside: [includeCompat ? "700" : "500", "500"], explicit: ["600", "500"] };
@@ -854,10 +895,10 @@ try {
     assert.deepEqual(wrong, [], `bare app bar buttons match the published 3.16.13 at 880 and 480 px`);
   }
   assert.deepEqual(dialAtOpen, {
-    atOpen: includeCompat ? 450 : 425,
-    initiallyOpen: includeCompat ? 450 : 425,
+    atOpen: includeCompat ? 450 : 325,
+    initiallyOpen: includeCompat ? 450 : 325,
     explicit: 425,
-    reset: includeCompat ? 450 : 425,
+    reset: includeCompat ? 450 : 325,
   }, "the dial resolves its scope before opening and after removal of an explicit spring");
   assert.match(renderElement("m-snackbar", { "compact-close": false, message: "Saved" }), /compact-close="false"/);
   assert.match(renderElement("m-tooltip", { caret: false, text: "Tip" }), /caret="false"/);

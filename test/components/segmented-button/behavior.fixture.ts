@@ -1,3 +1,4 @@
+import { installGlobals } from '../../dom-globals';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,16 +13,32 @@ let groups: SegmentedButtonComponent[];
 const icon = '<svg data-icon="original" viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>';
 const check = '<svg data-icon="check" viewBox="0 0 24 24"><path d="M2 12l6 6L22 4"/></svg>';
 
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'HTMLButtonElement', 'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-  }
-  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-  globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    HTMLButtonElement: dom.window.HTMLButtonElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  }, () => dom.window.close());
   groups = [];
 });
-afterEach(() => { groups.forEach(group => group.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    groups.forEach(group => group.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const make = (config: SegmentedButtonConfig = {}) => {
   const group = createSegmentedButton({
     ripple: false,

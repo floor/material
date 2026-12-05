@@ -17,16 +17,15 @@ const entry = await Bun.build({
       const original = await Bun.file(path).text();
       // Observe the actual position even when the nearest selected slide is the
       // same as it would be after snapping. Leave release and drawing alone.
-      const anchor = "rebuild();\nreturn Object.assign(component, {";
+      const anchor = "return Object.assign(component, {";
       assert.equal(original.split(anchor).length, 2);
-      const snapshot = `rebuild();
-window.snapPosition = () => ({
-  position: core.position,
-  nearest: layout?.stops.nearest(core.position),
-  moving: core.moving,
+      const snapshot = `window.snapPosition = () => ({
+  position: core.position(),
+  nearest: layout?.stops.nearest(core.position()),
+  moving: core.moving(),
   bounded: !!layout?.stops.bounds,
 });
-return Object.assign(component, {`;
+${anchor}`;
       return { contents: original.replace(anchor, snapshot), loader: "js" };
     });
   } }],

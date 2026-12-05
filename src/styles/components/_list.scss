@@ -37,10 +37,11 @@ $component: "#{base.$prefix}-list";
     position: relative;
     display: flex;
     align-items: center;
-    // md.comp.list.list-item.between-space is 12dp. The 16dp inset on either
-    // side of the row is leading-space and stays. Specs read 2026-11-27:
-    // https://m3.material.io/components/lists/specs
-    gap: 12px;
+    // Baseline layout: 16dp between the content and each slot
+    // (ListItem.kt LeadingContentEndPadding :1287 and TrailingContentStartPadding :1291).
+    // https://m3.material.io/m3/pages/lists/specs Baseline Layout, read 2026-12-04.
+    // The 16dp inset on either side of the row is leading-space and stays.
+    gap: 16px;
     box-sizing: border-box;
     min-width: 0;
     // Density takes 4dp a step off the row and 2dp a side off its vertical
@@ -188,8 +189,33 @@ $component: "#{base.$prefix}-list";
   // A segmented row has 10dp of its own top and bottom space whatever its lines
   // (ListTokens ItemTopSpace and ItemBottomSpace). `rowSpacing: 'lines'` keeps
   // the row's earlier space: 8dp, and 12dp on a three-line row.
+  // Expressive ListItem uses ItemBetweenSpace, 12dp, on both slots.
+  // https://m3.material.io/m3/pages/lists/specs Expressive Measurements, read 2026-12-04.
   &--segmented > &__content > &__item {
+    gap: 12px;
     padding-block: f.density(10px, 0px, 2px);
+    // ListItem.kt:1306–1346 and 2087–2118 drop the control's 48 dp minimum
+    // inside the slot. The row action stays the 48 px target. A 48 px
+    // checkbox or switch plus this 10 dp padding is 68 px, over the 56 dp
+    // one-line floor (ListTokens.kt:320–321 at pin 08ec699d).
+    .#{base.$prefix}-checkbox:not(:has(> .#{base.$prefix}-checkbox__label)) {
+      min-width: 18px;
+      min-height: 18px;
+      padding: 0;
+    }
+    .#{base.$prefix}-switch:not(:has(.#{base.$prefix}-switch__label, .#{base.$prefix}-switch__helper)) {
+      width: auto;
+      padding: 0;
+      .#{base.$prefix}-switch__container {
+        width: auto;
+        min-height: 32px;
+      }
+    }
+  }
+  // ListItem.kt:2027–2054 and ListItemDefaults.kt:1180–1188 center a segmented
+  // row below 80 dp and top-align it at 80 dp, 10 dp from the top.
+  &--segmented > &__content > &__item--top-aligned {
+    align-items: flex-start;
   }
   &--segmented.#{$component}--row-spacing-lines > &__content > &__item {
     padding-block: f.density(8px, 0px, 2px);

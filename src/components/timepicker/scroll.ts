@@ -93,10 +93,17 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   element.className = `${cls("scroll-field")} ${cls(options.unit === "hour" ? "hours" : `${options.unit}s`)}`;
   element.setAttribute("role", "spinbutton");
   element.setAttribute("aria-label", options.label);
-  element.setAttribute("aria-valuemin", String(Math.min(...values)));
-  element.setAttribute("aria-valuemax", String(Math.max(...values)));
   element.setAttribute("data-type", options.unit);
   element.tabIndex = 0;
+
+  /** Syncs aria-valuemin/valuemax to the values currently reachable under minTime/maxTime. */
+  const syncBounds = (): void => {
+    const reachable = values.filter(allowed);
+    const range = reachable.length ? reachable : values;
+    element.setAttribute("aria-valuemin", String(Math.min(...range)));
+    element.setAttribute("aria-valuemax", String(Math.max(...range)));
+  };
+  syncBounds();
 
   const list = document.createElement("div");
   list.className = cls("scroll-list");
@@ -531,6 +538,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     element,
     update(value) {
       for (const item of pool) item.element.toggleAttribute("data-disabled", !allowed(valueAt(item.row)));
+      syncBounds();
       if (moving()) return;
       const next = values.indexOf(value);
       if (next >= 0 && (next !== current || at !== Math.round(at))) jump(next);

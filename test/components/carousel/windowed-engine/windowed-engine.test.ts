@@ -1,14 +1,21 @@
 // test/components/carousel/windowed-engine/windowed-engine.test.ts
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 
 let dom: JSDOM;
 let frames: FrameRequestCallback[];
+// bun test shares one global object across files: put the swapped realm and
+// the observer shim back exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event",
+  "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "ResizeObserver"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 let now: number;
 let width: number;
 let resized: Array<() => void>;
 
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -25,7 +32,13 @@ beforeEach(() => {
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => width, configurable: true });
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientHeight", { get: () => 200, configurable: true });
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 import { createCarousel, type CarouselConfig } from "../../../../src/components/carousel";
 import { windowedEngine } from "../../../../src/components/carousel/windowed-engine";
@@ -75,6 +88,28 @@ describe("stops", () => {
     // Slides that share a stop: the last of them, or the one that is selected.
     const shared = finiteStops([0, 100, 150, 150], 150, 100);
     expect([shared.indexAt(150, 0), shared.indexAt(150, 2)]).toEqual([3, 2]);
+  });
+  test("a finite layout looks up a stop without building a map", () => {
+    const RealMap = globalThis.Map;
+    let maps = 0;
+    class CountingMap<K, V> extends RealMap<K, V> {
+      constructor(entries?: Iterable<readonly [K, V]> | null) {
+        super(entries);
+        maps += 1;
+      }
+    }
+    globalThis.Map = CountingMap as typeof Map;
+    let stops: ReturnType<typeof finiteStops>;
+    try {
+      stops = finiteStops([0, NaN, 100, 100, NaN], 100, 100);
+    } finally {
+      globalThis.Map = RealMap;
+    }
+    expect(maps).toBe(0);
+    expect(stops.indexAt(100, 2)).toBe(2);
+    expect(stops.indexAt(100, 0)).toBe(3);
+    expect(stops.indexAt(75, 2)).toBe(2);
+    expect(stops.indexAt(NaN, 1)).toBe(4);
   });
 
   test("the two landings: whole pages from the stop behind, or the stop nearest where the throw ends", () => {
@@ -192,6 +227,17 @@ describe("windowedEngine", () => {
     expect([...carousel.element.querySelectorAll(".mtrl-carousel__item")].length).toBe(far.length);
   });
 
+  test("the first slide keeps its element when it leaves and returns to the window", () => {
+    const carousel = create();
+    const first = carousel.slides.getElements()[0]!;
+    carousel.goTo(20);
+    settle();
+    expect(carousel.element.contains(first)).toBe(false);
+    carousel.goTo(0);
+    settle();
+    expect(carousel.slides.getElements()[0]).toBe(first);
+    carousel.lifecycle.destroy();
+  });
   test("keeps the carousel's markup, names and API", () => {
     const carousel = create({ slides: [{ title: "Alpha" }, { image: "a.jpg", alt: "Beta" }, { content: "<p>x</p>" }], initialSlide: 1 });
     expect(carousel.element.getAttribute("role")).toBe("region");
@@ -846,6 +892,72 @@ describe("windowedEngine", () => {
     carousel.goTo(0);
     settle();
     expect(carousel.slides.getElements()[0]).toBe(first);
+  });
+
+  test("teardown pairs the idle and active-drag listeners in their original order", () => {
+    const prototype = dom.window.EventTarget.prototype;
+    const add = prototype.addEventListener;
+    const remove = prototype.removeEventListener;
+    const media = new dom.window.EventTarget();
+    Object.defineProperty(dom.window, "matchMedia", { value: () => media });
+    type Listener = Parameters<EventTarget["addEventListener"]>[1];
+    type Options = Parameters<EventTarget["addEventListener"]>[2];
+    type Call = [target: EventTarget, type: string, listener: Listener, options: Options];
+    const added: Call[] = [];
+    const removed: Call[] = [];
+    prototype.addEventListener = function (type, listener, options) {
+      added.push([this, type, listener, options]);
+      add.call(this, type, listener, options);
+    };
+    prototype.removeEventListener = function (type, listener, options) {
+      removed.push([this, type, listener, options]);
+      remove.call(this, type, listener, options);
+    };
+    try {
+      const carousel = create();
+      const scroller = carousel.element.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
+      const targets = new Set<EventTarget>([scroller, dom.window as unknown as Window, document, media]);
+      const types = new Set(["pointerdown", "click", "dragstart", "wheel", "keydown", "focusin", "focusout", "change",
+        "pointermove", "pointerup", "pointercancel", "lostpointercapture", "blur", "visibilitychange"]);
+      const relevant = ([target, type]: Call) => targets.has(target) && types.has(type);
+      const idle = added.filter(relevant);
+      const withoutCallback = ([target, type, , options]: Call) => [target, type, options];
+      expect(idle.map(withoutCallback)).toEqual([
+        [scroller, "pointerdown", undefined],
+        [scroller, "click", { capture: true }],
+        [scroller, "dragstart", undefined],
+        [scroller, "wheel", { passive: false }],
+        [dom.window, "keydown", { capture: true }],
+        [scroller, "keydown", undefined],
+        [scroller, "focusin", undefined],
+        [scroller, "focusout", undefined],
+        [scroller, "click", { capture: true }],
+        [dom.window, "keydown", { capture: true }],
+        [media, "change", undefined],
+      ]);
+
+      added.length = 0;
+      pointer("pointerdown", scroller, 100, now);
+      const drag = added.filter(relevant);
+      expect(drag.map(withoutCallback)).toEqual([
+        [dom.window, "pointermove", true],
+        [dom.window, "pointerup", true],
+        [dom.window, "pointercancel", true],
+        [scroller, "lostpointercapture", true],
+        [dom.window, "blur", true],
+        [document, "visibilitychange", true],
+      ]);
+
+      removed.length = 0;
+      carousel.destroy();
+      const expected = [...idle.slice(5), ...drag, ...idle.slice(0, 5)];
+      expect(removed.filter(relevant)).toEqual(expected);
+      carousel.destroy();
+      expect(removed.filter(relevant)).toEqual(expected);
+    } finally {
+      prototype.addEventListener = add;
+      prototype.removeEventListener = remove;
+    }
   });
 
   test("destroy stops a movement and lets go of the window", () => {

@@ -1,3 +1,4 @@
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDatePicker from "../../../src/components/datepicker";
@@ -6,12 +7,19 @@ import { datepickerElement } from "../../../src/elements/datepicker";
 
 let dom: JSDOM;
 let pickers: DatePickerComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body><button id='outside'>Outside</button></body>", { pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent }, () => dom.window.close());
   pickers = [];
 });
-afterEach(() => { pickers.forEach(picker => picker.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    pickers.forEach(picker => picker.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (config: DatePickerConfig = {}) => {
   const picker = createDatePicker({ value: "2026-09-15", ...config }); pickers.push(picker); document.body.append(picker.element); return picker;
 };

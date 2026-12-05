@@ -19,7 +19,11 @@ interface Context {
 
 type Entry = { type: string; detail: unknown };
 type SearchHost = HTMLElement & {
-  component: (Record<string, unknown> & { element: HTMLElement; isExpanded: () => boolean }) | null;
+  component: (Record<string, unknown> & {
+    element: HTMLElement;
+    isExpanded: () => boolean;
+    setSuggestions: (suggestions: unknown[]) => void;
+  }) | null;
   value: string;
   show: () => unknown;
   close: () => unknown;
@@ -271,6 +275,31 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   assert.deepEqual(await log(), [], "declarations changing dispatch nothing");
   check("search: suggestions added, replaced and removed while open update in place, one redraw per change, none when unchanged");
 
+  const zero = await page.evaluate(async () => {
+    const el = document.getElementById("q") as SearchHost;
+    const root = el.shadowRoot as ShadowRoot;
+    const status = root.querySelector('[role="status"]') as HTMLElement;
+    const frame = (): Promise<unknown> => new Promise((r) => requestAnimationFrame(() => r(null)));
+    let writes = 0;
+    new MutationObserver(() => void (writes += 1))
+      .observe(status, { childList: true, characterData: true, subtree: true });
+    el.querySelectorAll("m-search-suggestion").forEach((s) => s.remove());
+    await frame();
+    const announced = status.textContent;
+    const afterClear = writes;
+    el.component!.setSuggestions([]);
+    await frame();
+    const stayed = writes === afterClear;
+    const suggestion = document.createElement("m-search-suggestion");
+    suggestion.setAttribute("value", "elderberry");
+    suggestion.textContent = "Elderberry";
+    el.append(suggestion);
+    await frame();
+    return { announced, stayed, restored: status.textContent };
+  });
+  assert.deepEqual(zero, { announced: "No suggestions", stayed: true, restored: "1 suggestion" });
+  check("search: an empty list announces No suggestions once, then the count when results return");
+
   await page.evaluate(() => void (document.getElementById("q") as SearchHost).close());
   await settle(page);
   await log();
@@ -451,6 +480,192 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   await page.evaluate(() => void (document.getElementById("qs") as SearchHost).close());
   await settle(page);
   check("search: full screen opens :modal over an inert page; Escape closes it once, focus back on the combobox; view-mode switches in place");
+
+  // A modal dialog ignores and inerts the polite status when it sits outside.
+  // Chromium marks that node ignored; Firefox and WebKit make it inert.
+  const statusExposure = async (selector: string): Promise<{ inside: boolean; inert: boolean; ignored: boolean | null; text: string }> => {
+    const dom = await page.evaluate((selector) => {
+      const host = document.querySelector(selector) as HTMLElement;
+      const scope = host.shadowRoot ?? host;
+      const status = scope.querySelector('[role="status"]') as HTMLElement;
+      const surface = scope.querySelector("dialog") as HTMLElement;
+      return { inside: surface.contains(status), inert: status.inert, text: status.textContent ?? "" };
+    }, selector);
+    if (browser.browserType().name() !== "chromium") return { ...dom, ignored: null };
+    const client = await page.context().newCDPSession(page);
+    try {
+      const expression = `(() => { const host = document.querySelector(${JSON.stringify(selector)}); const scope = host.shadowRoot ?? host; return scope.querySelector('[role="status"]'); })()`;
+      const evaluated = await client.send("Runtime.evaluate", { expression }) as { result: { objectId?: string } };
+      if (!evaluated.result.objectId) return { ...dom, ignored: true };
+      const tree = await client.send("Accessibility.getPartialAXTree", { objectId: evaluated.result.objectId, fetchRelatives: false }) as {
+        nodes: Array<{ ignored?: boolean }>;
+      };
+      await client.send("Runtime.releaseObject", { objectId: evaluated.result.objectId });
+      return { ...dom, ignored: tree.nodes[0]?.ignored ?? true };
+    } finally {
+      await client.detach();
+    }
+  };
+  await fresh(
+    page,
+    `<div id="factory"></div>
+     <m-search id="fs" view-mode="fullscreen" aria-label="Find">
+       <m-search-suggestion>Inbox</m-search-suggestion><m-search-suggestion>Drafts</m-search-suggestion>
+     </m-search>`
+  );
+  await page.getByRole("combobox", { name: "Find", exact: true }).click();
+  await settle(page);
+  const elementStatus = await statusExposure("#fs");
+  await page.evaluate(() => void (document.getElementById("fs") as SearchHost).close());
+  await settle(page);
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; collapse: () => void; setViewMode: (mode: string) => void } };
+      __fsFactory?: { element: HTMLElement; expand: () => void; collapse: () => void; setViewMode: (mode: string) => void };
+    };
+    const search = w.mtrl.createSearch({ viewMode: "fullscreen", ariaLabel: "Find files", suggestions: ["Inbox", "Drafts"] });
+    search.element.id = "factory-search";
+    document.getElementById("factory")!.append(search.element);
+    w.__fsFactory = search;
+    search.expand();
+  });
+  await settle(page);
+  const factoryStatus = await statusExposure("#factory-search");
+  const exposed = { inside: true, inert: false, ignored: browser.browserType().name() === "chromium" ? false : null, text: "2 suggestions" };
+  assert.deepEqual(elementStatus, exposed, "the element's full-screen status");
+  assert.deepEqual(factoryStatus, exposed, "the factory's full-screen status");
+  const docked = await page.evaluate(() => {
+    const w = window as unknown as { __fsFactory: { collapse: () => void; setViewMode: (mode: string) => void; expand: () => void } };
+    w.__fsFactory.collapse();
+    w.__fsFactory.setViewMode("docked");
+    w.__fsFactory.expand();
+    const host = document.getElementById("factory-search") as HTMLElement;
+    const status = host.querySelector('[role="status"]') as HTMLElement;
+    const surface = host.querySelector("dialog") as HTMLElement;
+    return { inside: surface.contains(status), inert: status.inert };
+  });
+  assert.deepEqual(docked, { inside: false, inert: false }, "a docked status stays on the root");
+  check("search: a full-screen status is inside the dialog and exposed, for the element and the factory; docked stays outside");
+
+  // An in-place docked → full-screen switch moves a region that already holds
+  // text. The words have to be cleared and written again on the next frame,
+  // or the new modal context announces nothing until the count next changes.
+  await fresh(
+    page,
+    `<div id="factory"></div>
+     <m-search id="sw" aria-label="Switch">
+       <m-search-suggestion value="inbox">Inbox</m-search-suggestion>
+       <m-search-suggestion value="drafts">Drafts</m-search-suggestion>
+     </m-search>`
+  );
+  await page.getByRole("combobox", { name: "Switch", exact: true }).click();
+  await settle(page);
+  const switched = await page.evaluate(async () => {
+    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+    const read = (host: HTMLElement): { status: HTMLElement; surface: HTMLElement } => {
+      const scope = host.shadowRoot ?? host;
+      return {
+        status: scope.querySelector('[role="status"]') as HTMLElement,
+        surface: scope.querySelector("dialog") as HTMLElement,
+      };
+    };
+    const move = async (host: HTMLElement, act: () => void): Promise<{ text: string; inside: boolean; writes: string[] }> => {
+      const { status, surface } = read(host);
+      const writes: string[] = [];
+      const observer = new MutationObserver(() => writes.push(status.textContent ?? ""));
+      observer.observe(status, { childList: true, characterData: true, subtree: true });
+      act();
+      await frame();
+      await frame();
+      observer.disconnect();
+      return { text: status.textContent ?? "", inside: surface.contains(status), writes };
+    };
+    type Mode = "docked" | "fullscreen";
+    const rapid: Record<string, { text: string; inside: boolean }> = {};
+    const reverse = async (
+      host: HTMLElement,
+      setMode: (mode: Mode) => void,
+      setSuggestions: (suggestions: string[]) => void,
+      name: string,
+    ): Promise<void> => {
+      for (const [finalMode, update] of [["docked", false], ["fullscreen", false], ["fullscreen", true]] as const) {
+        setMode("docked");
+        setSuggestions(["Inbox", "Drafts"]);
+        await frame();
+        const { text, inside } = await move(host, () => {
+          setMode("fullscreen");
+          if (update) setSuggestions(["Inbox"]);
+          setMode("docked");
+          if (finalMode === "fullscreen") setMode("fullscreen");
+        });
+        rapid[`${name} ends ${finalMode}${update ? " with a newer count" : ""}`] = { text, inside };
+      }
+    };
+    const element = document.getElementById("sw") as SearchHost;
+    const results: Array<{ name: string; text: string; inside: boolean; writes: string[] }> = [];
+    const elementCase = async (name: string, prepare: () => void): Promise<void> => {
+      element.setAttribute("view-mode", "docked");
+      prepare();
+      await frame();
+      const got = await move(element, () => element.setAttribute("view-mode", "fullscreen"));
+      results.push({ name, ...got });
+    };
+    results.push({ name: "element 2 suggestions", ...await move(element, () => element.setAttribute("view-mode", "fullscreen")) });
+    await elementCase("element 1 suggestion", () => element.querySelector('[value="drafts"]')?.remove());
+    await elementCase("element No suggestions", () => element.querySelectorAll("m-search-suggestion").forEach((node) => node.remove()));
+    await reverse(element, mode => element.setAttribute("view-mode", mode),
+      suggestions => element.component!.setSuggestions(suggestions), "element");
+    element.close();
+    const w = window as unknown as {
+      mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; collapse: () => void; destroy: () => void; setSuggestions: (suggestions: string[]) => void; setViewMode: (mode: string) => void } };
+    };
+    const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", suggestions: ["Inbox", "Drafts"] });
+    factory.element.id = "switch-factory";
+    document.getElementById("factory")!.append(factory.element);
+    factory.expand();
+    await frame();
+    const factoryCase = async (name: string, suggestions: string[] | null): Promise<void> => {
+      factory.setViewMode("docked");
+      if (suggestions) factory.setSuggestions(suggestions);
+      await frame();
+      const got = await move(factory.element, () => factory.setViewMode("fullscreen"));
+      results.push({ name, ...got });
+    };
+    await factoryCase("factory 2 suggestions", null);
+    await factoryCase("factory 1 suggestion", ["Inbox"]);
+    await factoryCase("factory No suggestions", []);
+    await reverse(factory.element, mode => factory.setViewMode(mode),
+      suggestions => factory.setSuggestions(suggestions), "factory");
+    for (const action of ["collapse", "destroy"] as const) {
+      factory.expand();
+      factory.setViewMode("docked");
+      factory.setSuggestions(["Inbox", "Drafts"]);
+      await frame();
+      const { text, inside } = await move(factory.element, () => {
+        factory.setViewMode("fullscreen");
+        factory[action]();
+      });
+      rapid[`factory ${action}`] = { text, inside };
+    }
+    return { results, rapid };
+  });
+  for (const item of switched.results) {
+    const expected = item.name.endsWith("No suggestions") ? "No suggestions" : item.name.endsWith("1 suggestion") ? "1 suggestion" : "2 suggestions";
+    assert.deepEqual(item, { name: item.name, text: expected, inside: true, writes: ["", expected] }, item.name);
+    check(`search: switching an open docked view to full screen rewrites ${item.name}`);
+  }
+
+  assert.deepEqual(switched.rapid, {
+    "element ends docked": { text: "2 suggestions", inside: false },
+    "element ends fullscreen": { text: "2 suggestions", inside: true },
+    "element ends fullscreen with a newer count": { text: "1 suggestion", inside: true },
+    "factory ends docked": { text: "2 suggestions", inside: false },
+    "factory ends fullscreen": { text: "2 suggestions", inside: true },
+    "factory ends fullscreen with a newer count": { text: "1 suggestion", inside: true },
+    "factory collapse": { text: "", inside: false },
+    "factory destroy": { text: "", inside: false },
+  }, "rapid view-mode changes keep the current status until the view closes");
+  check("search: same-frame view reversals keep the latest announcement in the final view");
 
   // ------------------------------------------------------------ #263 attributes
   await fresh(

@@ -56,9 +56,8 @@ const phaseB = [
   }),
   renderElement("m-navigation-rail", { id: "rail" }, '<div slot="header">Menu</div>'),
   renderElement("m-card", { id: "card" }, '<span slot="headline">Title</span>'),
-  // The FAB menu opts out of the shadow and the mark. Inside a rendered
-  // toolbar it is still an undefined custom element, and its own rule reserves
-  // the 56px box. A bare twin beside it is that rule with no rendered parent.
+  // The toolbar renders its slotted FAB menu; an authored-only twin below
+  // still gets its 56px reservation from the pre-upgrade sheet.
   renderElement("m-toolbar", { id: "toolbar" }, '<m-fab-menu slot="fab"></m-fab-menu>'),
   // A directly slotted selected icon button keeps its round radius at first
   // paint, before upgrade, whatever the tag prefix: the pin comes from the
@@ -750,7 +749,7 @@ try {
         };
         const style = getComputedStyle(field);
         return {
-          root: !!field.shadowRoot && !!button.shadowRoot && !!select.shadowRoot && !!variant.shadowRoot && !!rail.shadowRoot && !!card.shadowRoot && !!toolbar.shadowRoot && !bare.shadowRoot && !variantBare.shadowRoot && !fieldBare.shadowRoot && !railBare.shadowRoot && !cardBare.shadowRoot && !fab.shadowRoot && !fabBare.shadowRoot,
+          root: !!field.shadowRoot && !!button.shadowRoot && !!select.shadowRoot && !!variant.shadowRoot && !!rail.shadowRoot && !!card.shadowRoot && !!toolbar.shadowRoot && !bare.shadowRoot && !variantBare.shadowRoot && !fieldBare.shadowRoot && !railBare.shadowRoot && !cardBare.shadowRoot && !!fab.shadowRoot && !fabBare.shadowRoot,
           padding: getComputedStyle(field, "::before").padding,
           fieldBarePadding: getComputedStyle(fieldBare, "::before").padding,
           background: style.backgroundColor,
@@ -799,9 +798,7 @@ try {
       assert.equal(before.headlineBare.order, "-2");
       assert.notEqual(before.headline.order, before.headlineBare.order);
       assert(before.headline.h > 0 && before.headlineBare.h > 0, "a card headline has no box");
-      // The toolbar's FAB menu is an undefined custom element. Its pre-upgrade
-      // rule reserves 56px; the bare twin is the same rule. The rollback must
-      // not take that box away.
+      // The nested server-rendered FAB and the bare twin occupy the same box.
       assert.equal(Math.round(before.fabBare.w), 56);
       assert.equal(Math.round(before.fabBare.h), 56);
       assert.equal(Math.round(before.fab.w), Math.round(before.fabBare.w));
