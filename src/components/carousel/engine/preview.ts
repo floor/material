@@ -31,9 +31,13 @@ const linearCss = (w0: number, v0: number, w1: number, v1: number, negate = fals
   const slope = (b - a) / (w1 - w0);
   if (Math.abs(slope) < 1e-4) return `${roundCss(a)}px`;
   const intercept = a - slope * w0;
-  const term = `${roundCss(slope * 100)}cqi`;
-  if (Math.abs(intercept) < 1e-3) return term;
-  return `calc(${term} ${intercept >= 0 ? "+" : "-"} ${roundCss(Math.abs(intercept))}px)`;
+  // The engine reads clientWidth, an integer. round() evaluates the slope at
+  // that integer when the container width is fractional. At an integer width
+  // it is the same value as the plain cqi term.
+  const coeff = roundCss(slope * 100);
+  const rounded = `${coeff} * round(100cqi, 1px) / 100`;
+  if (Math.abs(intercept) < 1e-3) return `calc(${rounded})`;
+  return `calc(${rounded} ${intercept >= 0 ? "+" : "-"} ${roundCss(Math.abs(intercept))}px)`;
 };
 
 interface FluidSlideSample {
@@ -162,13 +166,17 @@ const buildFluidRules = (
   const out: string[] = [];
   for (let i = 0; i < segments.length; i++) {
     const [a, b] = segments[i]!;
+    // clientWidth rounds to nearest, with a .5 tie rounding up. The segment
+    // for an integer starts half a pixel earlier, so 383.5 and 383.75 select
+    // the 384 sample rather than the one below it.
+    const edge = (size: number) => roundCss(size - 0.5);
     const query = segments.length === 1
       ? ""
       : i === 0
-        ? `@container (width < ${roundCss(b.size)}px){`
+        ? `@container (width < ${edge(b.size)}px){`
         : i === segments.length - 1
-          ? `@container (width >= ${roundCss(a.size)}px){`
-          : `@container (width >= ${roundCss(a.size)}px) and (width < ${roundCss(b.size)}px){`;
+          ? `@container (width >= ${edge(a.size)}px){`
+          : `@container (width >= ${edge(a.size)}px) and (width < ${edge(b.size)}px){`;
     const body: string[] = [
       `[part="layer"]>[part="item"]{width:${linearCss(a.size, a.itemSize, b.size, b.itemSize)}!important}`,
     ];
