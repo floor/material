@@ -72,6 +72,10 @@ const ssrCases = [
     viewport: { width: 800, height: 360 }, padding: "200px 80px" },
   { name: "RTL 3 items at mid height", direction: "rtl", anchor: true, position: "bottom-start", count: 3,
     viewport: { width: 800, height: 420 }, padding: "200px 80px" },
+  // A long list with the opener on the left edge has to clamp and cap. That
+  // cap is past the five fallbacks Chromium tries.
+  { name: "RTL 25 items clamped to the left", direction: "rtl", anchor: true, position: "bottom-start", long: true,
+    leftEdge: true, viewport: { width: 800, height: 420 }, padding: "0" },
 ];
 const ssrPage = (fixture: typeof ssrCases[number]): Response => {
   const short = ["Copy", "Paste", "Cut"];
@@ -87,7 +91,7 @@ const ssrPage = (fixture: typeof ssrCases[number]): Response => {
   }, items);
   const padding = fixture.padding ?? `${fixture.lower ? 448 : 64}px 32px 0`;
   return new Response(`<!doctype html><html dir="${fixture.direction ?? "ltr"}"><meta charset="utf-8">
-    <style>body{margin:0;padding:${padding}}#opener{width:${fixture.wide ? 240 : 56}px}</style>
+    <style>body{margin:0;padding:${padding}}#opener{width:${fixture.wide ? 240 : 56}px${fixture.leftEdge ? ";position:absolute;left:24px;top:60px" : ""}}</style>
     <button id="outside">Outside</button>${fixture.anchor ? `<button id="opener" dir="${fixture.openerDirection ?? fixture.direction ?? "ltr"}">Open</button>` : ""}${markup}`,
   { headers: { "content-type": "text/html" } });
 };
