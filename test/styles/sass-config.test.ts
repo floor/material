@@ -40,6 +40,8 @@ describe("public configure-once Sass", () => {
   // elements/_timepicker.scss refreshes the pins for this merge.
   // The text field and select pre-upgrade styles in elements/_field.scss
   // and elements/_text-field.scss refresh the elements digest.
+  // The segmented button logical corner radii in
+  // components/_segmented-button.scss refresh the combined pins.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
