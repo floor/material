@@ -71,6 +71,16 @@ const server = Bun.serve({
       const bottom = bottoms[Number(url.searchParams.get("bottom"))];
       return new Response(pageHtml(bottomMarkup, bottom.dir, bottom.css, 800), { headers: { "Content-Type": "text/html" } });
     }
+    if (url.searchParams.get("grid") !== null) {
+      const type = url.searchParams.get("type") ?? "";
+      const direction = directions[Number(url.searchParams.get("dir"))];
+      const inFlow = url.searchParams.get("inflow") === "1";
+      const gridRule = inFlow
+        ? "m-app-bar::part(top-app-bar), m-app-bar:not(:defined) { position: static; }"
+        : "";
+      const body = `<div id="grid" style="position:relative;display:grid;grid-template-rows:auto 1fr;width:400px;height:300px;margin-top:24px">${markup("m-app-bar", type, "single", true, 1)}<div id="following">Next row</div></div>`;
+      return new Response(pageHtml(body, direction.dir, `${direction.css} ${gridRule}`, 400), { headers: { "Content-Type": "text/html" } });
+    }
     const bar = bars[Number(url.searchParams.get("bar"))];
     const direction = directions[Number(url.searchParams.get("dir"))];
     const title = url.searchParams.get("title") as Title;
@@ -89,10 +99,12 @@ const measure = (page: Page) => page.evaluate(() => {
     const rect = element.getBoundingClientRect();
     return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
   };
-  const host = document.body.firstElementChild!;
+  const host = document.querySelector("m-app-bar, m-top-app-bar")!;
+  const surface = host.shadowRoot?.querySelector(".mtrl-top-app-bar") ?? host;
   const leading = host.querySelector("[slot=leading]");
   return {
     host: box(host),
+    surface: box(surface),
     following: box(document.querySelector("#following")!),
     title: host.querySelector("#title") ? box(host.querySelector("#title")!) : undefined,
     leading: leading ? box(leading) : undefined,
@@ -153,7 +165,7 @@ const check = async (page: Page, engine: string) => {
           assert(before.leading && after.leading, `${row} leading action`);
           compare(engine, direction.name, row, "leading", before.leading, after.leading);
         }
-        compare(engine, direction.name, row, "host", before.host, after.host);
+        compare(engine, direction.name, row, "surface", before.surface, after.surface);
         compare(engine, direction.name, row, "following content", before.following, after.following);
         if (title !== "text") {
           assert(before.title && after.title, `${row} title`);
@@ -176,6 +188,30 @@ const check = async (page: Page, engine: string) => {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     }));
     compare(engine, bottom.name, "bottom-app-bar", "action", before, await measureBottom(page));
+  }
+  await page.setViewportSize({ width: 400, height: 800 });
+  for (const inFlow of [true, false]) {
+    for (const type of ["", "center", "medium", "large"]) {
+      for (const [dirIndex, direction] of directions.entries()) {
+        const url = `${server.url.href}?grid=1&inflow=${Number(inFlow)}&type=${type}&dir=${dirIndex}`;
+        await page.goto(url, { waitUntil: "load" });
+        const before = await measure(page);
+        await page.addScriptTag({ url: "/elements.js", type: "module" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        await page.evaluate(() => new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }));
+        const after = await measure(page);
+        const row = `grid ${inFlow ? "in-flow" : "overlay"} m-app-bar ${type || "default"}`;
+        if (inFlow) compare(engine, direction.name, row, "host", before.host, after.host);
+        compare(engine, direction.name, row, "surface", before.surface, after.surface);
+        compare(engine, direction.name, row, "following content", before.following, after.following);
+        assert(before.leading && after.leading && before.title && after.title && before.trailing[0] && after.trailing[0], `${row} children`);
+        compare(engine, direction.name, row, "leading", before.leading, after.leading);
+        compare(engine, direction.name, row, "title", before.title, after.title);
+        compare(engine, direction.name, row, "trailing 1", before.trailing[0], after.trailing[0]);
+      }
+    }
   }
 };
 
