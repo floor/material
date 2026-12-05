@@ -32,7 +32,7 @@ const observeJS = await observer.outputs[0].text();
 const mutation = process.argv.find(arg => arg.startsWith("--mutate="))?.split("=")[1];
 assert(mutation === undefined || ["root", "styles", "pixels", "layout"].includes(mutation), "Unknown mutation");
 const only = process.argv.find(arg => arg.startsWith("--element="))?.split("=")[1] ?? (mutation ? "button" : undefined);
-assert(only === undefined || fixtures.some(f => f.element === only), "Unknown element");
+assert(only === undefined || only === "scaffold" || fixtures.some(f => f.element === only), "Unknown element");
 const directory = `analysis/ssr-upgrade/${engine}${mutation ? `/mutation-${mutation}` : only ? `/element-${only}` : ""}`;
 await mkdir(directory, { recursive: true });
 // A new page's pointer rests at the viewport origin, and whether the browser has
@@ -169,7 +169,70 @@ const pixels = async (page: Page, before: Buffer, after: Buffer, regions: Box[])
 const report: object[] = [];
 let failures = 0, equal = 0, exceptions = 0;
 const started = performance.now();
+// A hand-written list-detail scaffold, with its sheet. Compact hides the
+// other pane; from 600px that rule stops and both panes stay in the flow.
+const handWrittenScaffold = async (): Promise<void> => {
+  const built = await Bun.build({
+    entrypoints: ["scaffold-upgrade-entry.ts"], target: "browser",
+    plugins: [{
+      name: "scaffold-upgrade",
+      setup(plugin) {
+        plugin.onResolve({ filter: /^scaffold-upgrade-entry\.ts$/ }, () => ({ path: "scaffold-upgrade-entry.ts" }));
+        plugin.onLoad({ filter: /scaffold-upgrade-entry\.ts$/ }, () => ({
+          contents: `import ${JSON.stringify(`${import.meta.dir}/../dist/elements/css/scaffold.js`)};
+import { defineScaffold } from ${JSON.stringify(`${import.meta.dir}/../dist/components/scaffold/element.js`)};
+defineScaffold();`,
+          loader: "ts",
+        }));
+      },
+    }],
+  });
+  assert(built.success, String(built.logs));
+  const client = await built.outputs[0]!.text();
+  const markup = `<m-scaffold layout="list-detail"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
+  const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
+    if (url.pathname === "/scaffold.css") return new Response(Bun.file("dist/styles/scaffold.css"));
+    const width = url.searchParams.get("width") ?? "760";
+    const dir = url.searchParams.get("dir") === "rtl" ? "rtl" : "ltr";
+    return new Response(`<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0}#stage{width:${width}px}</style></head><body><main id="stage">${markup}</main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  } });
+  const boxOf = (page: Page) => page.evaluate(() => {
+    const rect = document.querySelector("m-scaffold")!.getBoundingClientRect();
+    return [rect.x, rect.y, rect.width, rect.height];
+  });
+  const misses: string[] = [];
+  try {
+    for (const dir of ["ltr", "rtl"]) {
+      for (const row of [{ name: "list-detail compact", width: 360 }, { name: "list-detail at 760", width: 760 }]) {
+        const viewport = { width: row.width, height: 800 };
+        const address = `${pages.url.href}?width=${row.width}&dir=${dir}`;
+        const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+        await inert.goto(address);
+        const before = await boxOf(inert);
+        await inert.close();
+        const page = await browser.newPage({ viewport });
+        await page.goto(address);
+        await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+        await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+        const after = await boxOf(page);
+        await page.close();
+        const delta = Math.max(...before.map((value, index) => Math.abs(value - after[index]!)));
+        const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${before.map(value => value.toFixed(2)).join(", ")} -> ${after.map(value => value.toFixed(2)).join(", ")})`;
+        console.log(line);
+        if (delta > 0.5) misses.push(line);
+      }
+    }
+  } finally { pages.stop(true); }
+  assert.equal(misses.length, 0, misses.join("\n"));
+};
 try {
+  if (only === "scaffold") {
+    await handWrittenScaffold();
+    return;
+  }
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
