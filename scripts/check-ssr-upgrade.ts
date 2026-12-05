@@ -173,7 +173,7 @@ const started = performance.now();
 // A hand-written list-detail scaffold, with its sheet. One pane until the
 // frame is wide enough for two, which is 840px unless two-pane-min-width says
 // otherwise.
-const handWrittenScaffold = async (): Promise<void> => {
+const handWrittenScaffold = async (): Promise<number> => {
   const built = await Bun.build({
     entrypoints: ["scaffold-upgrade-entry.ts"], target: "browser",
     plugins: [{
@@ -244,6 +244,7 @@ defineScaffold();`,
     }).join("; ")}; following y ${values[12]!.toFixed(2)}`;
   };
   const misses: string[] = [];
+  let checked = 0;
   try {
     for (const dir of ["ltr", "rtl", "css-rtl"]) {
       const rows = [
@@ -280,6 +281,7 @@ defineScaffold();`,
         const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
         const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
         console.log(line);
+        checked++;
         if (delta > 0.5) misses.push(line);
       }
     }
@@ -307,6 +309,7 @@ defineScaffold();`,
         const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
         const line = `${engine} ltr ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
         console.log(line);
+        checked++;
         if (delta > 0.5) misses.push(line);
       }
     }
@@ -335,9 +338,11 @@ defineScaffold();`,
     }
   } finally { pages.stop(true); }
   assert.equal(misses.length, 0, misses.join("\n"));
+  return checked;
 };
 try {
-  if (only === "scaffold") await handWrittenScaffold();
+  let scaffoldRows = 0;
+  if (only === "scaffold") scaffoldRows = await handWrittenScaffold();
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
@@ -683,8 +688,11 @@ try {
     }
     await page.close();
   }
-  const summary = { engine, equal, exceptions, failures, seconds: (performance.now() - started) / 1000 };
+  const summary = { engine, equal, exceptions, failures, scaffoldRows, seconds: (performance.now() - started) / 1000 };
   await Bun.write(`${directory}/report.json`, JSON.stringify({ summary, report }, null, 2));
-  console.log(`SSR upgrade ${engine}: ${equal} equal, ${exceptions} exceptions, ${failures} failures (${summary.seconds.toFixed(1)}s)`);
+  console.log(`SSR upgrade ${engine}: ${equal} equal, ${exceptions} exceptions, ${failures} failures, ${scaffoldRows} scaffold rows (${summary.seconds.toFixed(1)}s)`);
+  if (!mutation && (!only || only === "scaffold")) {
+    assert(scaffoldRows > 0, `${engine}: expected scaffold rows in ${only ? "scaffold" : "unfiltered"} SSR upgrade check, got ${scaffoldRows}`);
+  }
   assert.equal(failures, 0, `${directory}/report.json`);
 } finally { await browser.close(); server.stop(true); }
