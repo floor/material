@@ -347,6 +347,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
   // The opt-in server writer leaves a page stylesheet before its light children.
   &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
     display: flex;
+    flex-wrap: wrap;
     box-sizing: border-box;
     block-size: 100%;
     min-block-size: 0;
@@ -357,6 +358,23 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
     #{$p}-preupgrade-fit: 752px;
     #{$p}-preupgrade-fit: calc(var(#{$p}-preupgrade-fixed) + 392px);
+
+    // A single flex line puts these bars beside the panes, so the frame is
+    // short until upgrade. Each bar takes its own row, above and below.
+    > [slot='top'],
+    > [slot='bottom'] {
+      flex-basis: 100%;
+      flex-grow: 0;
+      flex-shrink: 0;
+    }
+
+    > [slot='top'] {
+      order: -1;
+    }
+
+    > [slot='bottom'] {
+      order: 1;
+    }
 
     > :is([slot='list'], [slot='detail']) {
       #{$p}-preupgrade-frame: 100cqw;
