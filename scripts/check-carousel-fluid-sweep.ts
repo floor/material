@@ -16,11 +16,17 @@
  * must stay within 0.5 px and its fade within 0.02. The fade is the custom
  * property the preview and the engine write; the slide content's opacity
  * reads it. The visible set must be the same set before and after upgrade.
- * `--part=fractional` runs only 383.5 and 383.75.
+ * `--part=fractional` runs only 383.5 and 383.75. `--part=zoom` runs the
+ * device-pixel-ratio 2 rows at CSS zoom 0.9, 1, and 1.1. Those rows do not
+ * demand a match. Each box delta must stay within 0.5 px of the v3.17.1
+ * delta at the same width and zoom, and a row that matched its visible set
+ * then must still match. `SWEEP_ZOOM_REPORT=1` prints the deltas and skips
+ * that comparison, which is how the v3.17.1 ceilings were measured.
  *
  * Build first (`bun run build`). The preview CSS is in the server markup.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
@@ -44,7 +50,10 @@ const children = Array.from({ length: 6 }, (_, index) => `<m-carousel-item>Slide
 const markup = renderElement("m-carousel", { style: "height:200px" }, children);
 const boundaries = [...markup.matchAll(/@container\s*\(([^)]*)\)/g)]
   .flatMap(match => [...match[1]!.matchAll(/([0-9.]+)\s*px/g)].map(size => Number(size[1])));
-assert(boundaries.length > 0, "carousel-fluid-sweep: the server markup has no container-query boundaries");
+const part = process.argv.find(arg => arg.startsWith("--part="))?.split("=")[1] ?? "all";
+assert(part === "all" || part === "fractional" || part === "zoom", `Unknown part ${part}`);
+// v3.17.1 has no fluid container queries. The zoom report still measures it.
+if (part !== "zoom") assert(boundaries.length > 0, "carousel-fluid-sweep: the server markup has no container-query boundaries");
 
 const widths = new Set<number>();
 for (let width = 240; width <= 1440; width += 8) widths.add(width);
@@ -58,8 +67,6 @@ for (const boundary of boundaries) {
 // 383.75 rounds to clientWidth 384. 383.5 is the tie, which also rounds up.
 widths.add(383.5);
 widths.add(383.75);
-const part = process.argv.find(arg => arg.startsWith("--part="))?.split("=")[1] ?? "all";
-assert(part === "all" || part === "fractional", `Unknown part ${part}`);
 const points = (part === "fractional" ? [383.5, 383.75] : [...widths]).sort((a, b) => a - b);
 
 const bundle = await Bun.build({
@@ -84,7 +91,7 @@ const server = Bun.serve({
 });
 
 type Slide = { x: number; y: number; width: number; height: number; fade: number; opacity: number; text: string };
-type Sample = { dir: string; width: number; client: number; slides: Slide[] };
+type Sample = { dir: string; width: number; client: number; slides: Slide[]; cqi?: number; pct?: number };
 type Miss = {
   engine: string;
   motion: string;
@@ -106,7 +113,7 @@ const motions = ["no-preference", "reduce"] as const;
 // One round trip. The inert page resolves container queries during layout.
 // The live page waits one frame so the engine's resize observer has applied
 // the integer clientWidth, then finishes any motion so the sample is settled.
-const read = async ({ widths, dirs, live }: { widths: number[]; dirs: string[]; live: boolean }) => {
+const read = async ({ widths, dirs, live, zoom }: { widths: number[]; dirs: string[]; live: boolean; zoom: number }) => {
   const measure = () => {
     const host = document.querySelector("#stage > :first-child");
     const empty = { client: 0, slides: [] as { x: number; y: number; width: number; height: number; fade: number; opacity: number; text: string }[] };
@@ -133,6 +140,7 @@ const read = async ({ widths, dirs, live }: { widths: number[]; dirs: string[]; 
   };
   const stage = document.getElementById("stage");
   if (!stage) return [];
+  stage.style.zoom = String(zoom);
   const rows = [];
   for (const dir of dirs) {
     for (const width of widths) {
@@ -146,7 +154,26 @@ const read = async ({ widths, dirs, live }: { widths: number[]; dirs: string[]; 
         for (const animation of document.getAnimations()) animation.finish();
       }
       const sample = measure();
-      rows.push({ dir, width, client: sample.client, slides: sample.slides });
+      let cqi: number | undefined;
+      let pct: number | undefined;
+      // At CSS zoom the container unit and a percentage are different lengths.
+      // Record both at 301 so the WebKit double-zoom limit has a number.
+      if (dir === "ltr" && width === 301 && zoom !== 1) {
+        const host = document.querySelector("#stage > :first-child");
+        const scroller = host instanceof HTMLElement
+          ? host.shadowRoot?.querySelector('[part="scroller"]') ?? host.querySelector('[part="scroller"]')
+          : null;
+        if (scroller instanceof HTMLElement) {
+          const probe = document.createElement("div");
+          probe.style.cssText = "position:absolute;left:0;top:0;height:1px;width:100cqi";
+          scroller.appendChild(probe);
+          cqi = probe.getBoundingClientRect().width;
+          probe.style.width = "100%";
+          pct = probe.getBoundingClientRect().width;
+          probe.remove();
+        }
+      }
+      rows.push({ dir, width, client: sample.client, slides: sample.slides, cqi, pct });
     }
   }
   return rows;
@@ -154,7 +181,7 @@ const read = async ({ widths, dirs, live }: { widths: number[]; dirs: string[]; 
 
 const sweep = async (page: Page, live: boolean): Promise<Sample[]> => {
   page.setDefaultTimeout(300_000);
-  return page.evaluate(read, { widths: points, dirs: [...dirs], live });
+  return page.evaluate(read, { widths: points, dirs: [...dirs], live, zoom: 1 });
 };
 
 const compare = (engine: string, motion: string, before: Sample[], after: Sample[], misses: Miss[]): void => {
@@ -232,16 +259,105 @@ const runMotion = async (engine: string, motion: typeof motions[number], live: b
   }
 };
 
+const zoomWidths = [283, 301, 360, 383.75, 481, 517, 999, 1025, 1313, 1333];
+const zoomLevels = [0.9, 1, 1.1];
+
+const edgeDelta = (left: Sample["slides"], right: Sample["slides"]) => {
+  const count = Math.min(left.length, right.length);
+  let box = 0;
+  for (let index = 0; index < count; index += 1) {
+    const slide = left[index];
+    const other = right[index];
+    if (!slide || !other) continue;
+    box = Math.max(
+      box,
+      Math.abs(slide.x - other.x),
+      Math.abs(slide.y - other.y),
+      Math.abs(slide.width - other.width),
+      Math.abs(slide.height - other.height),
+    );
+  }
+  return box;
+};
+
+const runZoom = async (engine: string, motion: typeof motions[number], live: boolean, zoom: number): Promise<Sample[]> => {
+  const options = { reducedMotion: motion, viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, javaScriptEnabled: live };
+  let browser: Browser | undefined;
+  const context = engine === "chromium"
+    ? await launchChromium(options)
+    : await (browser = await webkit.launch()).newContext(options);
+  try {
+    const page = await open(context, live);
+    const samples = await page.evaluate(read, { widths: zoomWidths, dirs: [...dirs], live, zoom });
+    await page.close();
+    return samples;
+  } finally {
+    await context.close();
+    if (browser) await browser.close();
+  }
+};
+
 try {
-  for (const engine of engines) {
-    for (const motion of motions) {
-      const before = await runMotion(engine, motion, false);
-      const after = await runMotion(engine, motion, true);
-      const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length > 1);
-      assert(painted(before), `${engine} ${motion}: no slides before upgrade`);
-      assert(painted(after), `${engine} ${motion}: no slides after upgrade`);
-      compare(engine, motion, before, after, misses);
-      console.log(`SWEEP|done|${engine}|${motion}|misses|${misses.length}`);
+  if (part !== "zoom") {
+    for (const engine of engines) {
+      for (const motion of motions) {
+        const before = await runMotion(engine, motion, false);
+        const after = await runMotion(engine, motion, true);
+        const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length > 1);
+        assert(painted(before), `${engine} ${motion}: no slides before upgrade`);
+        assert(painted(after), `${engine} ${motion}: no slides after upgrade`);
+        compare(engine, motion, before, after, misses);
+        console.log(`SWEEP|done|${engine}|${motion}|misses|${misses.length}`);
+      }
+    }
+  }
+
+  if (part !== "fractional") {
+    const report = process.env.SWEEP_ZOOM_REPORT === "1";
+    const ceilings = report
+      ? new Map<string, { box: number; visible: number }>()
+      : new Map(Object.entries(JSON.parse(readFileSync(resolve(repoRoot, "scripts/fixtures/carousel-fluid-zoom-baseline.json"), "utf8")) as Record<string, { box: number; visible: number }>));
+    let zoomRows = 0;
+    let zoomFails = 0;
+    for (const engine of engines) {
+      for (const motion of motions) {
+        for (const zoom of zoomLevels) {
+          const before = await runZoom(engine, motion, false, zoom);
+          const after = await runZoom(engine, motion, true, zoom);
+          const painted = before.some(sample => sample.dir === "ltr" && sample.width === 301 && sample.slides.length > 1);
+          assert(painted, `${engine} ${motion} zoom ${zoom}: no slides at 301 before upgrade`);
+          for (const sample of before) {
+            const other = after.find(row => row.dir === sample.dir && row.width === sample.width);
+            if (!other) continue;
+            const box = edgeDelta(sample.slides, other.slides);
+            const names = (slides: Sample["slides"]) => slides.map(slide => slide.text).join("\n");
+            const visible = names(sample.slides) === names(other.slides) ? 0 : 1;
+            const key = `${engine}|${motion}|${sample.dir}|${zoom}|${sample.width}`;
+            console.log(`ZOOM|${key}|box|${box.toFixed(2)}|visible|${visible}|client|${other.client}`);
+            if (sample.cqi !== undefined && sample.pct !== undefined) {
+              console.log(`ZOOM|units|${engine}|${motion}|${sample.dir}|${zoom}|cqi|${sample.cqi.toFixed(2)}|pct|${sample.pct.toFixed(2)}|client|${other.client}`);
+            }
+            zoomRows += 1;
+            if (report) continue;
+            const ceiling = ceilings.get(key);
+            if (!ceiling) {
+              zoomFails += 1;
+              console.log(`ZOOM|fail|missing|${key}`);
+              continue;
+            }
+            if (box > ceiling.box + 0.5 || (ceiling.visible === 0 && visible === 1)) {
+              zoomFails += 1;
+              console.log(`ZOOM|fail|${key}|box|${box.toFixed(2)}|ceiling|${ceiling.box.toFixed(2)}|visible|${visible}|was|${ceiling.visible}`);
+            }
+          }
+        }
+      }
+    }
+    if (!report && zoomFails > 0) {
+      console.log(`ZOOM|fail|rows|${zoomFails}|of|${zoomRows}`);
+      process.exitCode = 1;
+    } else {
+      console.log(`ZOOM|${report ? "report" : "pass"}|rows|${zoomRows}`);
     }
   }
 } finally {
@@ -261,4 +377,5 @@ if (misses.length) {
   console.log(`SWEEP|fail|rows|${misses.length}|fade|${fade}|box|${box}|visible|${visible}|widths|${points.length}`);
   process.exit(1);
 }
-console.log(`SWEEP|pass|widths|${points.length}|engines|${engines.join(",")}`);
+if (process.exitCode) process.exit(Number(process.exitCode));
+if (part !== "zoom") console.log(`SWEEP|pass|widths|${points.length}|engines|${engines.join(",")}`);
