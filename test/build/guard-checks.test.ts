@@ -7,7 +7,7 @@
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
 import { describe, expect, test } from "bun:test";
 import { componentFolders, componentImports } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, formatGuardChecks, selectGuardChecks } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, diffPackageJson, formatGuardChecks, selectGuardChecks } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -137,5 +137,95 @@ describe("scripts/guard-checks.ts", () => {
     }
     const formatted = formatGuardChecks(pick(["AGENTS.md"]));
     expect(formatted.split("\n")[0]).toBe("build  # always (first)");
+  });
+
+  test("package.json scripts-only addition selects the added script instead of the whole matrix", () => {
+    const basePkg = { name: "material", version: "3.17.1", exports: { ".": "./dist/index.js" }, scripts: { ...scripts } };
+    const headScripts = { ...scripts, "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts" };
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: ["scaffold-split-pane:check"],
+      changed: [],
+      removed: [],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json", "scripts/check-scaffold-split-pane.ts", "src/components/scaffold/element.ts"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get("scaffold-split-pane:check")).toContain("package.json script scaffold-split-pane:check added");
+    expect(map.has("scaffold:check")).toBe(true);
+    expect(map.has("carousel:check")).toBe(false);
+    expect(selected.length).toBeLessThan(30);
+  });
+
+  test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
+    const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
+    const headScripts = { ...scripts, "slider:check": `${scripts["slider:check"]} --strict` };
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: [],
+      changed: ["slider:check"],
+      removed: [],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get("slider:check")).toContain("package.json script slider:check changed");
+    expect(map.has("carousel:check")).toBe(false);
+    expect(map.has("matrix:provenance")).toBe(false);
+    expect(selected.length).toBe(8);
+  });
+
+  test("package.json dependency change still selects the whole matrix", () => {
+    const basePkg = { name: "material", devDependencies: { sass: "^1.85.1" }, scripts: { ...scripts } };
+    const headPkg = { name: "material", devDependencies: { sass: "^1.86.0" }, scripts: { ...scripts } };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff.scriptsOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const names = selected.map((e) => e.check);
+    expect(names).toContain("carousel:check");
+    expect(names).toContain("matrix:provenance");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("package.json exports change still selects the whole matrix", () => {
+    const basePkg = { name: "material", exports: { ".": "./dist/index.js" }, scripts: { ...scripts } };
+    const headPkg = { name: "material", exports: { ".": "./dist/index.js", "./new": "./dist/new.js" }, scripts: { ...scripts } };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff.scriptsOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const names = selected.map((e) => e.check);
+    expect(names).toContain("carousel:check");
+    expect(names).toContain("matrix:provenance");
+    expect(selected.length).toBeGreaterThan(100);
   });
 });
