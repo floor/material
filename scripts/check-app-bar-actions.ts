@@ -120,8 +120,7 @@ const compare = (engine: string, direction: string, bar: string, action: string,
   const delta = { x: after.x - before.x, y: after.y - before.y, w: after.w - before.w, h: after.h - before.h };
   readings[key] = delta;
   comparisons++;
-  const knownCenterLeading = action === "leading" && bar.includes(" center ");
-  const stable = knownCenterLeading || coordinates.every(axis => Math.abs(delta[axis]) <= LIMIT);
+  const stable = coordinates.every(axis => Math.abs(delta[axis]) <= LIMIT);
   const reference = release?.[key];
   if (release) assert(reference, `Missing release reading for ${key}`);
   const noWorse = !reference || coordinates.every(axis => Math.abs(delta[axis]) <= Math.abs(reference[axis]) + LIMIT);

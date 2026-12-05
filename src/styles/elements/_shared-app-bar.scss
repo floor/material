@@ -95,7 +95,9 @@
 // keep the layout established by the shared bar rules above.
 @mixin fixed {
   $leading: ':nth-last-child(1 of [slot="leading"])';
-  $trailing: ':nth-last-child(-n+2 of [slot="trailing"])';
+  $trailing: ':nth-last-child(-n+3 of [slot="trailing"])';
+  $title: ':not([slot])';
+
   &:not([inset-layout='wide'], [type$='-flexible']) {
     position: static;
     isolation: isolate;
@@ -121,44 +123,77 @@
       height: 64px;
     }
 
-    &[headline]:not(:has(> :not([slot])))::after {
-      content: attr(headline);
-    }
+    &[headline]:not(:has(> #{$title}))::after { content: attr(headline); }
 
-    > #{$leading} { margin-inline-end: 16px; }
-
-    &:not([type='center']) > #{$leading},
-    > #{$trailing} {
+    > #{$leading}, > #{$trailing} {
       position: absolute;
       inset-block-start: 32px;
       margin: 0;
       translate: 0 -50%;
     }
 
-    &:not([type='center']) > #{$leading} { inset-inline-start: 4px; }
+    > #{$leading} { inset-inline-start: 4px; }
     > :nth-last-child(1 of [slot='trailing']) { inset-inline-end: 4px; }
     > :nth-last-child(2 of [slot='trailing']) { inset-inline-end: 52px; }
+    > :nth-last-child(3 of [slot='trailing']) { inset-inline-end: 100px; }
+
+    > #{$title} {
+      position: absolute;
+      inset-inline: 16px 4px;
+      inset-block-start: 32px;
+      inline-size: fit-content;
+      justify-self: self-start;
+      translate: 0 -50%;
+    }
+
+    &:not([type='center'], [type='medium'], [type='large']) {
+      &:has(> [slot='leading']) {
+        padding-inline-start: 68px;
+        > #{$title} { inset-inline-start: 68px; }
+      }
+
+      &:has(> [slot='trailing']) > #{$title} { inset-inline-end: 52px; }
+      &:has(> :nth-child(2 of [slot='trailing'])) > #{$title} { inset-inline-end: 100px; }
+      &:has(> :nth-child(3 of [slot='trailing'])) > #{$title} { inset-inline-end: 148px; }
+    }
+
+    &[type='center'] > #{$title} {
+      inset-inline: 0;
+      justify-self: center;
+      margin-inline: auto;
+      text-align: center;
+    }
 
     &:is([type='medium'], [type='large']) {
       padding: 0;
 
       &::before, &::after { height: 112px; }
-      &[type='large'] {
-        &::before, &::after { height: 152px; }
-      }
 
       > :is(#{$leading}, #{$trailing}) {
         inset-block-start: 20px;
         translate: none;
       }
 
-      // A wrapped light-DOM headline occupies the second row in the
-      // upgraded bar. The zero-height host still leaves that row visible.
-      > :not([slot]) {
-        position: absolute;
-        inset-block-start: 68px;
+      // Anchor a short title at the bottom of its row. Wrapped titles start
+      // at the action row's end, even if they extend below the bar.
+      > #{$title} {
         inset-inline: 16px;
+        inset-block-start: 88px;
+        translate: 0 max(-100%, -20px);
       }
+    }
+
+    &[type='large'] {
+      &::before, &::after { height: 152px; }
+
+      > #{$title} {
+        inset-block-start: 124px;
+        translate: 0 max(-100%, -56px);
+      }
+    }
+
+    &:is([type='medium'], [type='large']):not(:has(> :is([slot='leading'], [slot='trailing']))) > #{$title} {
+      translate: 0 -100%;
     }
   }
 }
