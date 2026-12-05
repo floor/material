@@ -8,6 +8,7 @@ import { createElementClass, type ElementSpec, type ElementComponent } from "../
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
+import { renderOpenMenu } from "./menu";
 import { withServerScope } from "./server-dom";
 import { attributesText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
@@ -126,7 +127,7 @@ const validateOptions = (options: RenderOptions): string => {
  * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
  * registers when it is imported, with the same root as its `renderScaffold`.
  * Menu and split-button opt out when
- * they declare nested submenus. Async button `showProgress` or card `buttons`
+ * they declare nested submenus. Nested submenus start closed. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.
  * Invalid attributes/options, an existing declarative root, ambiguous HTML,
@@ -308,6 +309,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
         try { scope.mount(element); }
         finally { renderingDocument = undefined; }
         stampDeclaredFocus(element, entry.name);
+        const anchorStyle = entry.name === "menu" ? renderOpenMenu(element) : "";
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");
@@ -317,7 +319,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
         if (depth === 0) rootShadow = styles + shadow;
         const content = shadowOnly && depth === 0 ? "" : light.map(node => serializeNode(node, expand, depth + 1)).join("");
         return `<${element.localName}${attributesText(hostAttributes)}><template shadowrootmode="open" shadowrootdelegatesfocus="">` +
-          `${styles}${shadow}</template>${content}</${element.localName}>`;
+          `${styles}${shadow}</template>${anchorStyle}${content}</${element.localName}>`;
       };
       const html = expand(host, 0)!;
       return { html, shadow: rootShadow };

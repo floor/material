@@ -48,6 +48,17 @@ test("nested submenus fall back, including with custom prefixes", () => {
   }
 });
 
+test("an open menu has a visible surface and safely escapes its anchor in the first-paint style", () => {
+  const host = parsed(renderElement("m-menu", { open: true, anchor: 'x</style><img>' }, "<m-menu-item>Copy</m-menu-item>"));
+  const shadow = host.querySelector("template") as HTMLTemplateElement;
+  const surface = shadow.content.querySelector(".mtrl-menu--visible");
+  expect(surface?.getAttribute("aria-hidden")).toBe("false");
+  expect(surface?.hasAttribute("popover")).toBe(false);
+  expect(surface?.textContent).toContain("Copy");
+  expect(host.querySelector("style[data-mtrl-ssr-menu]")?.textContent).not.toContain("<img>");
+  expect(host.querySelector("img")).toBeNull();
+});
+
 test("async defaults fall back without promises escaping the server scope", async () => {
   const errors: unknown[] = [];
   const onError = (error: unknown) => errors.push(error);
