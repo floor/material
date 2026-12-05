@@ -4,6 +4,271 @@
     "name": "Switch",
     "properties": [
       {
+        "id": "switch/handle-colour/selected/rest",
+        "property": "Selected handle colour",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch selected handle color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "SwitchTokens.kt",
+          "symbol": "SelectedHandleColor",
+          "line": 71,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L71",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "switch/handle-colour/unselected/rest",
+        "property": "Unselected handle colour",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch unselected handle color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": "Outline",
+          "file": "SwitchTokens.kt",
+          "symbol": "UnselectedHandleColor",
+          "line": 137,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L137",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "switch/handle-corner/selected/rest",
+        "property": "Selected handle corner shape",
+        "aspect": "shape",
+        "variant": "selected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch handle shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "SwitchTokens.kt",
+          "symbol": "HandleShape",
+          "line": 53,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L53",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "switch/handle-corner/unselected/rest",
+        "property": "Unselected handle corner shape",
+        "aspect": "shape",
+        "variant": "unselected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch handle shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "SwitchTokens.kt",
+          "symbol": "HandleShape",
+          "line": 53,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L53",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "switch/handle-height/selected/rest",
+        "property": "Selected handle height",
+        "aspect": "size",
+        "variant": "selected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch selected handle height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "SwitchTokens.kt",
+          "symbol": "SelectedHandleHeight",
+          "line": 74,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L74"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "switch/handle-height/unselected/rest",
+        "property": "Unselected handle height",
+        "aspect": "size",
+        "variant": "unselected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch unselected handle height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "SwitchTokens.kt",
+          "symbol": "UnselectedHandleHeight",
+          "line": 140,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L140"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "switch/handle-width/unselected/rest",
+        "property": "Unselected handle width",
+        "aspect": "size",
+        "variant": "unselected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch unselected handle width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "SwitchTokens.kt",
+          "symbol": "UnselectedHandleWidth",
+          "line": 143,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L143"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "switch/selected-disabled-handle-colour",
         "property": "Disabled selected handle tone",
         "aspect": "colour",
@@ -263,7 +528,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1dff5ee853616834879cf2113f61bd477e27879ba284854f18a2ae15b244e3b8",
-    "measurementHash": "5cc303905bc1be76164c4c7639b787aa5a94de3217597b09caecf2182412c872"
+    "inputHash": "f3c9df0a3ba47d44c1f63ff14fd1038b6bf21463a064c1118af4a5b6d7df50d9",
+    "measurementHash": "ed55703a93d9bebf3306b5e256ba864b663ef882994dea7afa799f73752285ac"
   }
 }

@@ -4,6 +4,374 @@
     "name": "Snackbar",
     "properties": [
       {
+        "id": "snackbar/action-label-colour/default/focus",
+        "property": "Action label colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "InversePrimary",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar focus label text color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "compose": {
+          "value": "InversePrimary",
+          "file": "SnackbarTokens.kt",
+          "symbol": "ActionFocusLabelTextColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L24",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "material": {
+          "value": "InversePrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/action-label-colour/default/hover",
+        "property": "Action label colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "InversePrimary",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar hover label text color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "compose": {
+          "value": "InversePrimary",
+          "file": "SnackbarTokens.kt",
+          "symbol": "ActionHoverLabelTextColor",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L27",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "material": {
+          "value": "InversePrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/action-label-colour/default/pressed",
+        "property": "Action label colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "InversePrimary",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar pressed label text color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "compose": {
+          "value": "InversePrimary",
+          "file": "SnackbarTokens.kt",
+          "symbol": "ActionPressedLabelTextColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L36",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "material": {
+          "value": "InversePrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/action-label-colour/default/rest",
+        "property": "Action label colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InversePrimary",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar label text color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "compose": {
+          "value": "InversePrimary",
+          "file": "SnackbarTokens.kt",
+          "symbol": "ActionLabelTextColor",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L30",
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "material": {
+          "value": "InversePrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#D0BCFF",
+            "dark": "#6750A4",
+            "seed": "#8DD5B3"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/close-icon-colour/default/focus",
+        "property": "Close glyph colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar icon focus icon color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "SnackbarTokens.kt",
+          "symbol": "FocusIconColor",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L51",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/close-icon-colour/default/hover",
+        "property": "Close glyph colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar icon hover icon color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "SnackbarTokens.kt",
+          "symbol": "HoverIconColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L54",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/close-icon-colour/default/pressed",
+        "property": "Close glyph colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar icon pressed icon color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "SnackbarTokens.kt",
+          "symbol": "PressedIconColor",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L57",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/close-icon-colour/default/rest",
+        "property": "Close glyph colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar icon color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "SnackbarTokens.kt",
+          "symbol": "IconColor",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L48",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "snackbar/close-icon-inset-end/one-line-action-close/rest",
         "property": "Close glyph end inset",
         "aspect": "spacing",
@@ -258,11 +626,57 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "snackbar/supporting-text-colour/default/rest",
+        "property": "Supporting text colour",
+        "aspect": "colour",
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · Snackbars · Snackbar supporting text color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "SnackbarTokens.kt",
+          "symbol": "SupportingTextColor",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SnackbarTokens.kt#L63",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "fbf0e3f8087d51af0c65e340f6a10b25eb18babb179fff9d0b0cd578e4d20ac0",
-    "measurementHash": "46faf6329f9c928acdda3cb7cd20d7ac42452e518fba5e0982a9005795a2e103"
+    "inputHash": "fd7cc81ea14f2acc82f05f268c8ab8a7b0001630d1f2c4bc8fa1a3ec6ddb1fd2",
+    "measurementHash": "b8904b24d485331526605796c8a7ac8cdb1541069632af7d2d1448a2b25c0c64"
   }
 }

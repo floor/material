@@ -3756,5 +3756,50 @@
       "section": "Small top app bar",
       "read": "2026-11-26"
     }
+  },
+  "divider/colour/vertical/rest": {
+    "reason": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/divider/specs",
+      "section": "Tokens & specs · Divider · Divider color",
+      "read": "2026-11-26"
+    }
+  },
+  "divider/colour/horizontal-inset/rest": {
+    "reason": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/divider/specs",
+      "section": "Tokens & specs · Divider · Divider color",
+      "read": "2026-11-26"
+    }
+  },
+  "divider/colour/vertical-inset/rest": {
+    "reason": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/divider/specs",
+      "section": "Tokens & specs · Divider · Divider color",
+      "read": "2026-11-26"
+    }
+  },
+  "divider/colour/horizontal-middle-inset/rest": {
+    "reason": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/divider/specs",
+      "section": "Tokens & specs · Divider · Divider color",
+      "read": "2026-11-26"
+    }
+  },
+  "divider/colour/vertical-middle-inset/rest": {
+    "reason": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/divider/specs",
+      "section": "Tokens & specs · Divider · Divider color",
+      "read": "2026-11-26"
+    }
   }
 }
