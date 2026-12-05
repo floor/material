@@ -44,6 +44,8 @@ describe("public configure-once Sass", () => {
   // components/_segmented-button.scss refresh the combined pins.
   // The logical RTL styles in components/_drawer.scss and
   // components/_top-app-bar.scss refresh the combined pins.
+  // The opt-in pre-upgrade pane rules in components/_scaffold.scss
+  // are included in the stylesheet pin check.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
