@@ -11,6 +11,7 @@ import { renderElement } from "../dist/ssr/index.js";
 import { elements } from "../dist/elements/index.js";
 import { cases } from "./fixtures/preupgrade-cases";
 import allowed from "./fixtures/ssr-upgrade-exceptions.json";
+import { paintedSliderTicks, sliderTickCenters } from "./fixtures/slider-tick-paint";
 import type { UpgradeAPI } from "./fixtures/ssr-observe";
 declare global { interface Window { ssrUpgrade: UpgradeAPI } }
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
@@ -245,6 +246,51 @@ try {
         assert(Math.abs(cssBeforeOffset) <= 0.5, `${engine}/slider (css direction:rtl, before): 50% handle off centre by ${cssBeforeOffset.toFixed(2)}px`);
         assert(Math.abs(cssAfterOffset) <= 0.5, `${engine}/slider (css direction:rtl, after): 50% handle off centre by ${cssAfterOffset.toFixed(2)}px`);
         console.log(`${engine}/slider: CSS direction:rtl 50% handle centred (before ${cssBeforeOffset.toFixed(2)}px, after ${cssAfterOffset.toFixed(2)}px)`);
+        // Discrete slider ticks (#975): tick dots must be present in the server
+        // markup before upgrade and keep their count and rendered positions after
+        // upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl, including
+        // asymmetric steps that do not evenly divide the range.
+        const tickPaintFailures: string[] = [];
+        for (const [label, attrs, expected] of [
+          ["0-100 step 25", { min: "0", max: "100", step: "25", value: "25", ticks: "", "aria-label": "Volume" }, 5],
+          ["0-100 step 30", { min: "0", max: "100", step: "30", value: "30", ticks: "", "aria-label": "Volume" }, 4],
+          ["5-95 step 20", { min: "5", max: "95", step: "20", value: "25", ticks: "", "aria-label": "Volume" }, 5],
+        ] as const) {
+          for (const orientation of ["horizontal", "vertical"] as const) {
+            const vertical = orientation === "vertical";
+            for (const size of ["XS", "XL"] as const) for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
+              const caseLabel: string = `${engine}/slider (${orientation}, ${size}, ${label}, ${ctx})`;
+              const markup = renderElement("m-slider", { ...attrs, size, orientation, ...(vertical ? { style: "height:120px" } : {}) }, "");
+              pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
+              html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
+              const tickPage = await browser.newPage(options);
+              const tickErrors: string[] = [];
+              tickPage.on("pageerror", error => tickErrors.push(error.message));
+              try {
+                await tickPage.goto(server.url.href);
+                const before = await sliderTickCenters(tickPage, vertical);
+                const beforePaint = await paintedSliderTicks(tickPage, before, vertical);
+                await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+                await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+                await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+                const after = await sliderTickCenters(tickPage, vertical);
+                const afterPaint = await paintedSliderTicks(tickPage, after, vertical);
+                assert.deepEqual(tickErrors, [], `${caseLabel}: page errors`);
+                assert.equal(before.length, expected, `${caseLabel}: expected ${expected} tick positions before define`);
+                assert.equal(after.length, expected, `${caseLabel}: expected ${expected} tick positions after define`);
+                const maxDrift = Math.max(...before.map((position, index) => Math.abs(position - after[index]!)));
+                assert(maxDrift <= 0.5, `${caseLabel}: tick centres shifted ${maxDrift.toFixed(2)}px (before [${before}], after [${after}])`);
+                if (!beforePaint.every((paint, i) => paint === afterPaint[i]) || afterPaint.every(paint => paint === "hidden")) {
+                  tickPaintFailures.push(`${caseLabel}: painted ticks [${beforePaint}] -> [${afterPaint}]`);
+                }
+                console.log(`${caseLabel}: ${before.length} -> ${after.length} ticks, max drift ${maxDrift.toFixed(2)}px`);
+              } finally {
+                await tickPage.close();
+              }
+            }
+          }
+        }
+        assert.equal(tickPaintFailures.length, 0, tickPaintFailures.join("\n"));
       } finally {
         pageDirection = "ltr";
         html = original;
