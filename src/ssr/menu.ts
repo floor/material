@@ -62,8 +62,11 @@ export const renderOpenMenu = (host: HTMLElement): string => {
   let fallbacks = canFlip ? "flip-inline" : "none";
   let additional = "";
   if (vertical) {
-    // Try the natural size first. If neither side has room, stretch into the
-    // roomier side, limited to the content height and the live menu's floor.
+    // The preferred side is the base style, so it is tried first. A flip is a
+    // later fallback: a list that still fits on the preferred side stays there,
+    // even when the other side is taller. most-height would sort that taller
+    // side first and flip the list. The cap follows the natural flip, so a
+    // short list that does not fit never picks up the cap's minimum height.
     const capped = "height:auto;align-self:stretch;max-height:max-content;min-height:100px;";
     const cap = `${anchorName}-cap`;
     const options = (horizontal: [string, string][] = []): string => {
@@ -76,7 +79,7 @@ export const renderOpenMenu = (host: HTMLElement): string => {
       const limited = [cap, ...constrained];
       return [...natural, ...limited, ...(canFlip ? limited.map(rule => `${rule} flip-block`) : [])].join(",");
     };
-    additional = `${part}{position-try-order:most-height}@position-try ${cap}{${capped}}`;
+    additional = `@position-try ${cap}{${capped}}`;
     const clampCSS = (side: string): string => `left:16px;right:16px;justify-self:unsafe ${side};`;
     if (align) {
       // Only a start-aligned menu beside an RTL opener tests whether it fits
