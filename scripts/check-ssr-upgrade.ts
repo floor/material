@@ -11,6 +11,7 @@ import { renderElement } from "../dist/ssr/index.js";
 import { elements } from "../dist/elements/index.js";
 import { cases } from "./fixtures/preupgrade-cases";
 import allowed from "./fixtures/ssr-upgrade-exceptions.json";
+import { paintedSliderTicks } from "./fixtures/slider-tick-paint";
 import type { UpgradeAPI } from "./fixtures/ssr-observe";
 declare global { interface Window { ssrUpgrade: UpgradeAPI } }
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
@@ -249,13 +250,14 @@ try {
         // markup before upgrade and keep their count and rendered positions after
         // upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl, including
         // asymmetric steps that do not evenly divide the range.
+        const tickPaintFailures: string[] = [];
         for (const [label, attrs, expected] of [
           ["0-100 step 25", { min: "0", max: "100", step: "25", value: "25", ticks: "", "aria-label": "Volume" }, 5],
           ["0-100 step 30", { min: "0", max: "100", step: "30", value: "30", ticks: "", "aria-label": "Volume" }, 4],
           ["5-95 step 20", { min: "5", max: "95", step: "20", value: "25", ticks: "", "aria-label": "Volume" }, 5],
         ] as const) {
-          const markup = renderElement("m-slider", attrs, "");
-          for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
+          for (const size of ["XS", "XL"] as const) for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
+            const markup = renderElement("m-slider", { ...attrs, size }, "");
             pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
             html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
             const tickPage = await browser.newPage(options);
@@ -283,19 +285,27 @@ try {
               return { count: subpaths.length, centers };
             };
             const beforeTicks = await tickPage.evaluate(readTicks);
+            const beforePaint = await paintedSliderTicks(tickPage, beforeTicks.centers);
             await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
             await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
             await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
             const afterTicks = await tickPage.evaluate(readTicks);
+            const afterPaint = await paintedSliderTicks(tickPage, afterTicks.centers);
             await tickPage.close();
             assert.deepEqual(tickErrors, [], `${engine}/slider (discrete ticks, ${label}, ${ctx}): page errors`);
             assert.equal(beforeTicks.count, expected, `${engine}/slider (discrete ticks, ${label}, ${ctx}, before): expected ${expected} tick positions, got ${beforeTicks.count}`);
             assert.equal(afterTicks.count, expected, `${engine}/slider (discrete ticks, ${label}, ${ctx}, after): expected ${expected} tick positions, got ${afterTicks.count}`);
             const maxDrift = Math.max(...beforeTicks.centers.map((x, i) => Math.abs(x - afterTicks.centers[i]!)));
             assert(maxDrift <= 0.5, `${engine}/slider (discrete ticks, ${label}, ${ctx}): tick centres shifted ${maxDrift.toFixed(2)}px (before [${beforeTicks.centers.map(n => n.toFixed(1)).join(", ")}], after [${afterTicks.centers.map(n => n.toFixed(1)).join(", ")}])`);
-            console.log(`${engine}/slider: discrete ticks (${label}, ${ctx}) count ${beforeTicks.count} -> ${afterTicks.count}, max drift ${maxDrift.toFixed(2)}px`);
+            const paintParity = beforePaint.every((paint, i) => paint === afterPaint[i]);
+            const hasVisibleTick = afterPaint.some(paint => paint !== "hidden");
+            if (!paintParity || !hasVisibleTick) {
+              tickPaintFailures.push(`${engine}/slider (${size}, ${label}, ${ctx}): painted ticks [${beforePaint}] -> [${afterPaint}]`);
+            }
+            console.log(`${engine}/slider: discrete ticks (${size}, ${label}, ${ctx}) count ${beforeTicks.count} -> ${afterTicks.count}, max drift ${maxDrift.toFixed(2)}px`);
           }
         }
+        assert.equal(tickPaintFailures.length, 0, tickPaintFailures.join("\n"));
       } finally {
         pageDirection = "ltr";
         html = original;
