@@ -362,7 +362,7 @@
     "core/canvas/animation.js": "2297057e3a26c4818f1f4523e525dde31bde5be36538d2d26bb403fe22e2c5b4",
     "core/canvas/drawing.js": "6c859336690dc4bd096aac0048cc72c26670388b753dd721c8187594e24b5dad",
     "core/canvas/index.js": "9a8d68e5edff4b4d34be628af502ed2b7031eae4ad8946f8a7f2feeb14d12de0",
-    "core/canvas/resize.js": "001587edfd68e39680fb3169a61f72cb38a7a5ae9cc22ce8a9a8b3f316ae5114",
+    "core/canvas/resize.js": "e4942abccdff8e1a866e8eee7949780480b14495f6c39c8671c3081c8b5b587a",
     "core/canvas/utils.js": "21aafc477d1667eeba3ec4e4357976c724b082e547856775f1bfda4a4d47ea73",
     "core/compose/base.js": "c122726c809de3cfe6290b955cd8660e16757efc0511fa41aade16907d78601f",
     "core/compose/cleanup.js": "59e1aaf5b22c76d9f604a39ba22db5ff59d274f7fa12f0147cc60f52b4d4cdee",
