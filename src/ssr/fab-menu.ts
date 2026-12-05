@@ -31,7 +31,7 @@ ${fabMenu} > ${surface} {
     height: max-content;
     left: 16px;
     right: anchor(right);
-    justify-self: end;
+    justify-self: right;
     top: 48px;
     bottom: calc(anchor(top) + ${gap});
     align-self: end;
@@ -39,7 +39,7 @@ ${fabMenu} > ${surface} {
   }
   @position-try --fab-menu-above-left {
     right: 0;
-    justify-self: start;
+    justify-self: left;
   }
   @position-try --fab-menu-below {
     top: calc(anchor(bottom) + ${gap});
@@ -48,7 +48,7 @@ ${fabMenu} > ${surface} {
   }
   @position-try --fab-menu-below-left {
     right: 0;
-    justify-self: start;
+    justify-self: left;
     top: calc(anchor(bottom) + ${gap});
     bottom: 48px;
     align-self: start;

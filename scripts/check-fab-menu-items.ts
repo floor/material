@@ -96,13 +96,14 @@ const fail = (message: string) => {
 type OpenListFrame = { widths: number[]; opacity: number[]; transitions: number };
 
 const checkAuthoredOpen = async (engine: string, browserContext: BrowserContext) => {
-  for (const presentation of ["list", "menu"] as const) {
+  for (const [presentation, dir] of [["list", "ltr"], ["menu", "ltr"], ["menu", "rtl"]] as const) {
     const page = await browserContext.newPage();
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const html = renderElement("m-fab-menu", { open: true, presentation, "aria-label": "Compose", icon },
       "<m-fab-menu-item>Reply</m-fab-menu-item><m-fab-menu-item>Forward</m-fab-menu-item>");
-    await page.setContent(`<!doctype html><html data-theme="baseline"><head><style>${pageCss}</style></head>
-      <body><button id="outside">Outside</button><main style="padding:280px 80px 64px">${html}</main></body></html>`);
+    const stage = dir === "rtl" ? "position:absolute;left:720px;top:300px" : "padding:280px 80px 64px";
+    await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><head><style>${pageCss}</style></head>
+      <body><button id="outside">Outside</button><main style="${stage}">${html}</main></body></html>`);
     await page.locator("#outside").focus();
     if (presentation === "list") {
       const before = await page.evaluate(() => Array.from(
@@ -132,15 +133,25 @@ const checkAuthoredOpen = async (engine: string, browserContext: BrowserContext)
         before.some((width, i) => Math.abs(width - frame.widths[i]!) > 0.5 || frame.opacity[i] !== 1)
       )) fail(`${engine} authored-open list replayed its entrance`);
     } else {
+      const rendered = page.locator("m-fab-menu .mtrl-menu--visible[data-mtrl-fab-menu-ssr]");
+      const live = page.locator("m-fab-menu .mtrl-menu--visible:not([data-mtrl-fab-menu-ssr])");
+      const before = dir === "rtl" ? await rendered.boundingBox() : null;
       await page.addScriptTag({ content: bundle });
-      await page.waitForFunction(() => document.querySelector("m-fab-menu")!.shadowRoot!
-        .querySelector(".mtrl-menu--visible:not([data-mtrl-fab-menu-ssr])"));
+      await live.waitFor({ state: "visible" });
+      if (dir === "rtl") {
+        await rendered.waitFor({ state: "detached" });
+        const after = await live.boundingBox();
+        assert(before && after, `${engine} RTL menu must have a box before and after upgrade`);
+        const delta = Math.abs(before.x - after.x);
+        console.log(`MEASURE ${engine} authored-open RTL menu x=${before.x} -> ${after.x}, delta=${delta.toFixed(2)}px`);
+        if (delta > 0.5) fail(`${engine} authored-open RTL menu shifted horizontally`);
+      }
       // The interactive menu defers moving focus; sample after that timer could run.
       await page.waitForTimeout(200);
       const focus = await page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.className ??
         document.activeElement?.id);
-      console.log(`MEASURE ${engine} authored-open menu focus=${focus}`);
-      if (focus !== "outside") fail(`${engine} authored-open menu moved focus to ${focus}`);
+      console.log(`MEASURE ${engine} authored-open ${dir} menu focus=${focus}`);
+      if (focus !== "outside") fail(`${engine} authored-open ${dir} menu moved focus to ${focus}`);
     }
     await page.close();
   }
