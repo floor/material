@@ -18,7 +18,7 @@ import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
 import { ahead as landingAhead } from "./landing";
 import { FLING_SPEED, flingDistance, release } from "./release";
-import { type SlideRecord, createSlides, openingPreview } from "./slides";
+import { type SlideRecord, createSlides } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
 const WHEEL_REACH = 1;
@@ -529,10 +529,14 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   rebuild();
   if (previewSize !== undefined && layout) {
     // The detached server host cannot see the direction of the eventual document.
+    // The preview stylesheet is server-only, installed on the SSR bridge.
     const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
       : createLayout({ config, variant, gap, padding, size: previewSize,
         count: slides.records.length, reduced: true, loop: config.loop });
-    const preview = openingPreview(alternate, slides.records, index, vertical, config.prefix);
+    const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
+      alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+    ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
+      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix);
     if (preview) element.append(preview);
   }
 

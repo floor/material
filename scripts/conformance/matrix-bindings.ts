@@ -112,6 +112,9 @@ export const matrixRowId = (component: string, key: string) => /^top-app-bar\/[^
 
 export const bindings: FixtureBinding[] = [
   fixture("badge", "Badge", [
+    ["container-corner/small/rest", "Small badge corner shape", "shape", "small/base/light", corner("badge"), "BadgeTokens.Shape"],
+    ["container-corner/large/rest", "Large badge corner shape", "shape", "large/base/light", corner("badge"), "BadgeTokens.LargeShape"],
+    ["label-colour/large/rest", "Large badge label colour", "colour", "large/base/light", css("badge", "color"), "BadgeTokens.LargeLabelTextColor"],
     ["container-height/small", "Container height", "size", "small/base/light", height("badge"), "BadgeTokens.Size", "small"],
     ["container-width/small", "Container width", "size", "small/base/light", width("badge"), "BadgeTokens.Size", "small"],
     ["container-colour/small", "Container tone", "colour", "small/base/light", colour("badge"), "BadgeTokens.Color", "small"],
@@ -256,6 +259,11 @@ export const bindings: FixtureBinding[] = [
     ["thickness/horizontal", "Divider thickness", "size", "full-width/horizontal/ltr/light", height("divider"), "DividerTokens.Thickness", "horizontal"],
     ["thickness/vertical", "Divider thickness", "size", "full-width/vertical/ltr/light", width("divider"), "DividerTokens.Thickness", "vertical"],
     ["colour/horizontal", "Divider tone", "colour", "full-width/horizontal/ltr/light", colour("divider"), "DividerTokens.Color", "horizontal"],
+    ["colour/vertical/rest", "Divider tone", "colour", "full-width/vertical/ltr/light", colour("divider"), "DividerTokens.Color", "vertical"],
+    ["colour/horizontal-inset/rest", "Divider tone", "colour", "inset/horizontal/ltr/light", colour("divider"), "DividerTokens.Color", "horizontal-inset"],
+    ["colour/vertical-inset/rest", "Divider tone", "colour", "inset/vertical/ltr/light", colour("divider"), "DividerTokens.Color", "vertical-inset"],
+    ["colour/horizontal-middle-inset/rest", "Divider tone", "colour", "middle-inset/horizontal/ltr/light", colour("divider"), "DividerTokens.Color", "horizontal-middle-inset"],
+    ["colour/vertical-middle-inset/rest", "Divider tone", "colour", "middle-inset/vertical/ltr/light", colour("divider"), "DividerTokens.Color", "vertical-middle-inset"],
   ]),
   fixture("extended-fab", "Extended FAB", [
     ...extendedGeometry,
@@ -432,6 +440,15 @@ export const bindings: FixtureBinding[] = [
       { part: "hiddenBubble", transitionDuration: "transform" }],
   ]),
   fixture("snackbar", "Snackbar", [
+    ["supporting-text-colour/default/rest", "Supporting text colour", "colour", "light/message", css("message", "color"), "SnackbarTokens.SupportingTextColor"],
+    ["action-label-colour/default/rest", "Action label colour", "colour", "light/action/rest", css("action", "color"), "SnackbarTokens.ActionLabelTextColor"],
+    ["close-icon-colour/default/rest", "Close glyph colour", "colour", "light/close/rest", css("icon", "color"), "SnackbarTokens.IconColor"],
+    ["action-label-colour/default/hover", "Action label colour", "colour", "light/action/hover", css("action", "color"), "SnackbarTokens.ActionHoverLabelTextColor"],
+    ["close-icon-colour/default/hover", "Close glyph colour", "colour", "light/close/hover", css("icon", "color"), "SnackbarTokens.HoverIconColor"],
+    ["action-label-colour/default/focus", "Action label colour", "colour", "light/action/focus", css("action", "color"), "SnackbarTokens.ActionFocusLabelTextColor"],
+    ["close-icon-colour/default/focus", "Close glyph colour", "colour", "light/close/focus", css("icon", "color"), "SnackbarTokens.FocusIconColor"],
+    ["action-label-colour/default/pressed", "Action label colour", "colour", "light/action/pressed", css("action", "color"), "SnackbarTokens.ActionPressedLabelTextColor"],
+    ["close-icon-colour/default/pressed", "Close glyph colour", "colour", "light/close/pressed", css("icon", "color"), "SnackbarTokens.PressedIconColor"],
     ["close-icon-inset-start/one-line-action-close/rest", "Close glyph start inset", "spacing", "light/single/action-close", inset("icon", "close", "left")],
     ["close-icon-inset-end/one-line-action-close/rest", "Close glyph end inset", "spacing", "light/single/action-close", inset("icon", "close", "right")],
     ["height/single-line", "Container height", "size", "light/message", height("container"), "SnackbarTokens.SingleLineContainerHeight", "single line"],
@@ -463,6 +480,13 @@ export const bindings: FixtureBinding[] = [
     ["pressed-opacity/size-m", "Press ripple opacity", "colour", "filled/m/pressed (ripple wave)", css("ripple wave", "opacity"), "StateTokens.PressedStateLayerOpacity", "filled, size m"],
   ]),
   fixture("switch", "Switch", [
+    ["handle-height/selected/rest", "Selected handle height", "size", "selected/rest", height("thumb"), "SwitchTokens.SelectedHandleHeight"],
+    ["handle-height/unselected/rest", "Unselected handle height", "size", "unselected/rest", height("thumb"), "SwitchTokens.UnselectedHandleHeight"],
+    ["handle-width/unselected/rest", "Unselected handle width", "size", "unselected/rest", width("thumb"), "SwitchTokens.UnselectedHandleWidth"],
+    ["handle-corner/selected/rest", "Selected handle corner shape", "shape", "selected/rest", corner("thumb"), "SwitchTokens.HandleShape"],
+    ["handle-corner/unselected/rest", "Unselected handle corner shape", "shape", "unselected/rest", corner("thumb"), "SwitchTokens.HandleShape"],
+    ["handle-colour/selected/rest", "Selected handle colour", "colour", "selected/rest", colour("thumb"), "SwitchTokens.SelectedHandleColor"],
+    ["handle-colour/unselected/rest", "Unselected handle colour", "colour", "unselected/rest", colour("thumb"), "SwitchTokens.UnselectedHandleColor"],
     ["track-colour/unselected/disabled", "Disabled unselected track tone", "colour", "unselected/disabled", colour("track"), "SwitchTokens.DisabledUnselectedTrackColor"],
     ["track-opacity/unselected/disabled", "Disabled unselected track opacity", "colour", "unselected/disabled", opacity("track"), "SwitchTokens.DisabledTrackOpacity"],
     ["track-width", "Track width", "size", "unselected/rest", width("track"), "SwitchTokens.TrackWidth"],

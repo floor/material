@@ -76,18 +76,18 @@ describe('slider motion', () => {
   // A change of value settles on the default spatial spring, but only under
   // `--settling`, which the controller sets for changes that do not follow a pointer;
   // a drag and a layout render move nothing.
-  const spring = /^left 450ms linear\(/;
+  const spring = /^inset-inline-start 450ms linear\(/;
   test('outside --settling nothing transitions position or size', () => {
     const rules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g)).filter(([selectors]) => !selectors.includes('--settling'));
     for (const [, , declarations] of rules) {
       const transition = declarations.match(/transition:\s*([^;]+);/)?.[1] ?? '';
-      expect(transition).not.toMatch(/\b(left|width|all)\b/);
+      expect(transition).not.toMatch(/\b(inset-inline-start|left|width|all)\b/);
     }
   });
 
   test('under --settling the handle, the track and the visible indicator move on the default spatial spring', () => {
     expect(value(`${root}--settling ${root}__handle`, 'transition')).toMatch(spring);
-    expect(value(`${root}--settling ${root}__segment`, 'transition')).toMatch(/^left 450ms linear\(.*\), width 450ms linear\(/);
+    expect(value(`${root}--settling ${root}__segment`, 'transition')).toMatch(/^inset-inline-start 450ms linear\(.*\), width 450ms linear\(/);
     expect(value(`${root}--settling ${root}__value--visible`, 'transition')).toMatch(spring);
     expect(value(`${root}--settling ${root}__value`, 'transition')).toBeUndefined();
   });

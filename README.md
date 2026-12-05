@@ -801,6 +801,8 @@ The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest
 
 With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll.
 
+A server-rendered indeterminate checkbox displays the mixed mark. Assistive technology initially announces it as unchecked until the element upgrades and sets the native input's `indeterminate` property. ARIA in HTML forbids `aria-checked` on native checkbox inputs. [ARIA in HTML checkbox rule](https://www.w3.org/TR/html-aria/#el-input-checkbox)
+
 A native input provided by the app keeps its node, focus and text across upgrade in a card, the app bar's trailing slot, a standard bottom sheet or a toolbar. A server-rendered dialog projects its app content after its script loads.
 
 A text field that keeps an edit still submits its live value. Its browser form-restoration state stays empty for the life of that element, through later edits, rebuilds and resets. The handoff skips password fields and markup from older releases.

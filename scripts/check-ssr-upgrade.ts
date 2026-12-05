@@ -173,6 +173,83 @@ try {
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
+    if (fixture.element === "slider" && !mutation) {
+      const original = html;
+      try {
+        pageDirection = "rtl";
+        html = renderElement("m-slider", { value: "25", "aria-label": "Volume" }, "");
+        const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+        const readSliderParts = () => {
+          const root = document.querySelector("#stage > :first-child")!.shadowRoot!;
+          return Array.from(root.querySelectorAll(".mtrl-slider__handle, .mtrl-slider__segment, .mtrl-slider__dot"), (node) => {
+            const r = node.getBoundingClientRect();
+            const hidden = (node as HTMLElement).hidden || getComputedStyle(node).visibility === "hidden";
+            return { cls: node.className, hidden, x: r.x, y: r.y, w: r.width, h: r.height };
+          });
+        };
+        const page = await browser.newPage(options);
+        const rtlErrors: string[] = [];
+        page.on("pageerror", error => rtlErrors.push(error.message));
+        await page.goto(server.url.href);
+        const beforeParts = await page.evaluate(readSliderParts);
+        await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+        await page.waitForFunction(() => !!document.querySelector("#stage > :first-child")?.matches(":defined"));
+        const firstFrameParts = await page.evaluate(readSliderParts);
+        await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const settledParts = await page.evaluate(readSliderParts);
+        // Check keyboard in RTL: ArrowLeft raises value, ArrowRight lowers value.
+        await page.evaluate(() => {
+          document.querySelector("#stage > :first-child")!.shadowRoot!.querySelector<HTMLElement>(".mtrl-slider__handle")!.focus();
+        });
+        await page.keyboard.press("ArrowLeft");
+        const afterLeft = await page.evaluate(() => (document.querySelector("#stage > :first-child") as HTMLElement & { value: number }).value);
+        await page.keyboard.press("ArrowRight");
+        const afterRight = await page.evaluate(() => (document.querySelector("#stage > :first-child") as HTMLElement & { value: number }).value);
+        await page.close();
+        assert.deepEqual(rtlErrors, [], `${engine}/slider (rtl): page errors`);
+        assert.equal(afterLeft > 25, true, `${engine}/slider (rtl): ArrowLeft should raise value from 25 (got ${afterLeft})`);
+        assert.equal(afterRight, 25, `${engine}/slider (rtl): ArrowRight should return value to 25 (got ${afterRight})`);
+        for (const [phase, parts] of [["first-frame", firstFrameParts], ["settled", settledParts]] as const) {
+          assert.equal(parts.length, beforeParts.length, `${engine}/slider (rtl, ${phase}): part count changed`);
+          beforeParts.forEach((b, i) => {
+            const a = parts[i]!;
+            assert.equal(a.hidden, b.hidden, `${engine}/slider (rtl, ${phase}): ${b.cls} hidden changed`);
+            if (b.hidden) return;
+            const delta = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h));
+            assert(delta <= 0.5, `${engine}/slider (rtl, ${phase}): ${b.cls} moved ${delta.toFixed(2)}px (from ${b.x.toFixed(1)},${b.w.toFixed(1)} to ${a.x.toFixed(1)},${a.w.toFixed(1)})`);
+          });
+        }
+        console.log(`${engine}/slider: RTL first-frame and settled part boxes match (<=0.5px), ArrowLeft/ArrowRight mirror`);
+        // CSS direction: rtl without any dir attribute: handle at 50% must stay
+        // centred on the track both before and after upgrade (no :dir(rtl) mismatch).
+        pageDirection = "ltr";
+        html = `<div style="direction:rtl">${renderElement("m-slider", { value: "50", "aria-label": "Volume" }, "")}</div>`;
+        const cssRtlPage = await browser.newPage(options);
+        const cssRtlErrors: string[] = [];
+        cssRtlPage.on("pageerror", error => cssRtlErrors.push(error.message));
+        await cssRtlPage.goto(server.url.href);
+        const readCenterOffset = () => {
+          const host = document.querySelector("m-slider")!;
+          const root = host.shadowRoot!;
+          const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+          const handle = root.querySelector(".mtrl-slider__handle")!.getBoundingClientRect();
+          return (handle.x + handle.width / 2) - (track.x + track.width / 2);
+        };
+        const cssBeforeOffset = await cssRtlPage.evaluate(readCenterOffset);
+        await cssRtlPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+        await cssRtlPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+        await cssRtlPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const cssAfterOffset = await cssRtlPage.evaluate(readCenterOffset);
+        await cssRtlPage.close();
+        assert.deepEqual(cssRtlErrors, [], `${engine}/slider (css direction:rtl): page errors`);
+        assert(Math.abs(cssBeforeOffset) <= 0.5, `${engine}/slider (css direction:rtl, before): 50% handle off centre by ${cssBeforeOffset.toFixed(2)}px`);
+        assert(Math.abs(cssAfterOffset) <= 0.5, `${engine}/slider (css direction:rtl, after): 50% handle off centre by ${cssAfterOffset.toFixed(2)}px`);
+        console.log(`${engine}/slider: CSS direction:rtl 50% handle centred (before ${cssBeforeOffset.toFixed(2)}px, after ${cssAfterOffset.toFixed(2)}px)`);
+      } finally {
+        pageDirection = "ltr";
+        html = original;
+      }
+    }
     if (fixture.element === "carousel" && !mutation) {
       await checkCarouselSlides(fixture.html);
       console.log(`${engine}/carousel: reduced-motion slide boxes match across the upgrade`);

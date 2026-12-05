@@ -15,7 +15,7 @@ import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type 
 import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
 import type { CaseResult, Engine, PartResult } from "./measure";
-import type { ComposeReference, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
+import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
@@ -25,7 +25,13 @@ type MaterialValue = {
   resolved?: ReferenceDetails;
   resolvedEngines?: Partial<Record<Engine, ResolvedColours>>;
 };
-type MatrixOptions = { engines?: Engine[]; out?: string; components?: string[] };
+type FixtureReadings = { engine: Engine; measurements: Map<string, CaseResult> }[];
+type MatrixOptions = {
+  engines?: Engine[];
+  out?: string;
+  components?: string[];
+  readComponent?: (binding: FixtureBinding, entry: string, engines: readonly Engine[]) => Promise<FixtureReadings>;
+};
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
 const kotlin = "compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3";
 
@@ -290,6 +296,9 @@ async function measuredBuildHash(): Promise<string> {
 
 export async function generateMatrix(entries: ReadonlyMap<string, string>, check: boolean, options: MatrixOptions = {}): Promise<void> {
   const started = performance.now();
+  if (options.readComponent && options.out === undefined) {
+    throw new Error("Custom matrix readings require a separate output file");
+  }
   const activeEngines = options.engines ?? engines;
   if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
     throw new Error("The matrix needs at least one engine with no duplicates");
@@ -419,15 +428,23 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     const themeCases = [...new Set([
       ...binding.rows.filter(row => colourProbe(row) || outlineColourProbe(row)).map(row => row.case), ...metricCases,
     ])];
-    const readings: { engine: Engine; measurements: Map<string, CaseResult> }[] = [];
-    for (const engine of activeEngines) {
-      readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases) });
-    }
-    if (cases.includes("behavior")) {
-      for (const { engine, measurements } of readings) {
-        const extra = await readFixture(entry, ["behavior"], engine);
-        measurements.set("behavior", extra.get("behavior")!);
+    let readings: FixtureReadings;
+    if (options.readComponent) {
+      readings = await options.readComponent(binding, entry, activeEngines);
+    } else {
+      readings = [];
+      for (const engine of activeEngines) {
+        readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases) });
       }
+      if (cases.includes("behavior")) {
+        for (const { engine, measurements } of readings) {
+          const extra = await readFixture(entry, ["behavior"], engine);
+          measurements.set("behavior", extra.get("behavior")!);
+        }
+      }
+    }
+    if (readings.length !== activeEngines.length || readings.some(({ engine }, index) => engine !== activeEngines[index])) {
+      throw new Error(`${entry}: readings do not match the ordered engine roster`);
     }
     const component = components.get(binding.id) ?? { id: binding.id, name: binding.name, properties: [] };
     for (const row of binding.rows) {
@@ -672,5 +689,6 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     }
   }
   const rows = selected.reduce((count, binding) => count + binding.rows.length, 0);
-  console.log(`Conformance matrix: ${rows} rows across ${sorted.length} pages in ${Math.round((performance.now() - started) / 1000)}s`);
+  const report = options.readComponent ? console.error : console.log;
+  report(`Conformance matrix: ${rows} rows across ${sorted.length} pages in ${Math.round((performance.now() - started) / 1000)}s`);
 }

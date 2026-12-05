@@ -209,13 +209,18 @@ export const withTracks =
   // The axis is read at each render: a right-to-left layout is known only once the
   // slider is in the document.
   let axis: SliderAxis = getAxis(config);
-  // Writes a position along the axis and clears the opposite side, which an earlier
-  // render may have used: the first one runs before the slider is in the document,
-  // when an RTL layout still reads as left to right.
+  // Horizontal sliders place parts with logical inset-inline-start so LTR and
+  // RTL resolve identically on the server and after upgrade; vertical sliders
+  // write physical top/bottom and clear the opposite side.
   const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" } as const;
   const at = (node: HTMLElement, position: string) => {
-    node.style[opposite[axis.start]] = "";
-    node.style[axis.start] = position;
+    if (axis.vertical) {
+      node.style.insetInlineStart = "";
+      node.style[opposite[axis.start]] = "";
+      node.style[axis.start] = position;
+    } else {
+      node.style.insetInlineStart = position;
+    }
   };
   const visual = element("slider__visual", container);
   visual.setAttribute("aria-hidden", "true");
@@ -375,7 +380,17 @@ export const withTracks =
       const drawn = (width > 0 ? len.f * width + len.p < 0 : len.f < 0 || (len.f === 0 && len.p < 0)) ? A0 : len;
       at(segment, alongCss(start));
       segment.style[axis.size] = alongCss(drawn);
-      segment.style.borderRadius = radiusOf(start, end);
+      if (axis.vertical) {
+        segment.style.borderRadius = radiusOf(start, end);
+      } else {
+        const outer = cornerToken(TRACK_STEPS[corner]!, corner, PREFIX), inside = `${INSIDE_CORNER}px`;
+        const atStart = cmp(start, A0) === 0 ? outer : inside;
+        const atEnd = cmp(end, A1) === 0 ? outer : inside;
+        segment.style.borderStartStartRadius = atStart;
+        segment.style.borderEndStartRadius = atStart;
+        segment.style.borderStartEndRadius = atEnd;
+        segment.style.borderEndEndRadius = atEnd;
+      }
       // The piece ending where the pressed gap begins grows toward its end; the
       // piece starting where it ends grows toward its start.
       const colour = active ? `var(--${PREFIX}-slider-track-color)` : `var(--${PREFIX}-slider-inactive-track-color)`;
@@ -726,11 +741,14 @@ export const withController =
     const handleOffset = handleTransform(axis);
     const bubbleOffset = bubbleTranslate(axis);
     const place = (element: HTMLElement, value: number, property: "transform" | "translate", offset: string) => {
-      if (axis.vertical) element.style.left = "";
-      if (axis.start === "right") element.style.left = "auto";
-      if (axis.start === "left") element.style.right = "";
-      element.style[axis.start] = visualPosition(value);
-      element.style[property] = offset;
+      if (axis.vertical) {
+        element.style.insetInlineStart = "";
+        element.style[axis.start] = visualPosition(value);
+        element.style[property] = offset;
+      } else {
+        element.style.insetInlineStart = visualPosition(value);
+        element.style[property] = property === "transform" ? "" : offset;
+      }
     };
     place(handle, state.value, "transform", handleOffset);
     if (valueBubble) place(valueBubble, state.value, "translate", bubbleOffset);
