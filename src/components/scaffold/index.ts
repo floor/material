@@ -17,6 +17,10 @@ export type {
   ScaffoldLayout,
   ScaffoldPane,
   ScaffoldPaneRequest,
+  ScaffoldPaneResizeDetail,
   ScaffoldRegion,
+  ScaffoldResizeMode,
+  ScaffoldResizeToggle,
   ScaffoldSize,
+  ScaffoldSnapAnchor,
 } from "./types";

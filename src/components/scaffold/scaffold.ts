@@ -5,6 +5,7 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
 import { createController, labelPane, paneLabel, PANES, paneOrder } from "./controller";
+import { createDragHandle, DEFAULT_HANDLE_LABEL, type DragHandleController } from "./drag-handle";
 import { paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
@@ -52,7 +53,10 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   // The supporting pane at the leading side comes first in the tree, so the
   // order in the document is the order on screen.
   const cells = new Map<ScaffoldPane, HTMLElement>();
-  for (const name of paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing")) {
+  const ordered = paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing");
+  let handleNode: HTMLElement | null = null;
+  for (let i = 0; i < ordered.length; i++) {
+    const name = ordered[i]!;
     const cell = make(`__pane`);
     cell.classList.add(cls(`__pane--${name}`));
     cell.tabIndex = -1;
@@ -61,6 +65,18 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     if (content) cell.append(content);
     cells.set(name, cell);
     grid.append(cell);
+    if (i === 0 && ordered.length > 1 && options.resizable) {
+      handleNode = make("__handle");
+      handleNode.setAttribute("role", "separator");
+      handleNode.tabIndex = 0;
+      handleNode.setAttribute("aria-orientation", "vertical");
+      handleNode.setAttribute("aria-label", options.handleLabel?.trim() || DEFAULT_HANDLE_LABEL);
+      const pill = document.createElement("span");
+      pill.className = cls("__handle-pill");
+      pill.setAttribute("aria-hidden", "true");
+      handleNode.append(pill);
+      grid.append(handleNode);
+    }
   }
   root.append(area);
 
@@ -110,12 +126,30 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     resized: (size) => emitter.emit("sizechange", { size }),
   });
 
+  let dragHandle: DragHandleController | null = null;
+  if (handleNode) {
+    dragHandle = createDragHandle(
+      { root, panes, grid, state, cells, handle: handleNode },
+      layout,
+      {
+        resizable: options.resizable,
+        resizeMode: options.resizeMode,
+        paneWidth: options.paneWidth,
+        snapAnchors: options.snapAnchors,
+        resizeToggle: options.resizeToggle,
+        handleLabel: options.handleLabel,
+      },
+      (detail) => emitter.emit("paneresize", detail),
+    );
+  }
+
   if (!geometry) options.container?.append(root);
 
   const originalDestroy = component.lifecycle.destroy.bind(component.lifecycle);
   const destroy = (): void => {
     if (destroyed) return;
     destroyed = true;
+    dragHandle?.destroy();
     controller.destroy();
     widthAttachment?.destroy();
     emitter.clear();
@@ -151,6 +185,12 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     },
     setSupportingPosition(next) {
       controller.setSupportingPosition(next);
+      dragHandle?.syncLayout();
+      return api;
+    },
+    getPaneWidth: () => dragHandle?.getPaneWidth() ?? null,
+    setPaneWidth(width) {
+      dragHandle?.setPaneWidth(width);
       return api;
     },
     on(event, handler) {

@@ -26,6 +26,9 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(plain).toEqual([
       "layout=layout:string", "supportingPosition=supporting-position:string",
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
+      "resizable=resizable:boolean", "resizeMode=resize-mode:string",
+      "paneWidth=pane-width:number", "snapAnchors=snap-anchors:string",
+      "resizeToggle=resize-toggle:string", "handleLabel=handle-label:string",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
       "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",
@@ -34,11 +37,11 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
   test("what the element says itself is not an input: no size, no visible", () => {
     const names = [...read.attributes.keys(), ...read.properties];
-    expect(names.filter((name) => /size|visible/i.test(name))).toEqual([]);
+    expect(names.filter((name) => /^(?:size|visible)$/i.test(name))).toEqual([]);
   });
 
-  test("the three events and the eleven slots, by name", () => {
-    expect(read.events).toEqual(["panerequest", "panechange", "sizechange"]);
+  test("the four events and the eleven slots, by name", () => {
+    expect(read.events).toEqual(["panerequest", "panechange", "sizechange", "paneresize"]);
     expect([...read.slots]).toEqual(["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"]);
     expect(read.form).toBe(false);
   });

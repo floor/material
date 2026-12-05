@@ -40,7 +40,7 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const query = (width: number, rules: string): string => `@container(width>=${width}px){${rules}}`;
   const splitMin = widths.min ?? 600;
   const splitArea = `${scope}[data-layout="split-pane"]${areaPart}`;
-  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid}`;
+  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-handle:flex;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid}`;
   const extraSplitRule = splitMin === min ? "" : query(splitMin, splitDecl);
   if (widths.fixed === undefined) {
     // The stock fit queries still apply. Only the frame's eligibility moves.

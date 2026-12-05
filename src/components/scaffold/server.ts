@@ -21,6 +21,7 @@
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
+import { parsePaneWidth } from "./drag-handle";
 import { FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
@@ -137,7 +138,18 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
   const fixed = values.get(FIXED_PANE_WIDTH);
   const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
     ? undefined : paneWidths(min, fixed);
-  return { layout, pane: values.get("pane"), supportingPosition: values.get("supporting-position"), labels, widths };
+  const resizable = values.has("resizable");
+  const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;
+  return {
+    layout,
+    pane: values.get("pane"),
+    supportingPosition: values.get("supporting-position"),
+    labels,
+    widths,
+    resizable,
+    paneWidth: initialPaneWidth,
+    handleLabel: values.get("handle-label"),
+  };
 };
 
 /**

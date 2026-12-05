@@ -1,0 +1,436 @@
+// Browser check for scaffold drag handle (#987):
+//   - Pointer drags & keyboard (ArrowLeft/Right 24px, Shift+Arrow 48px, Home/End, Enter/Space)
+//   - Snap anchors (360, 412, "center") and tap / double-tap / long-press toggles
+//   - Toggle with no snap anchors in split-pane (cycles centered <-> last custom width)
+//   - Fixed-pane collapse (< 180px / Home / toggle) and expand back
+//   - paneresize phase: "drag" at most once per animation frame, phase: "commit" on release/key
+//   - Runtime changes (resizable, pane-width, snap-anchors set/removed) and breakpoint transitions
+//     (persistent keeps width, temporary resets to default, handle hidden below two panes)
+//   - Declarative SSR & hand-written pre-upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl (0.00 px)
+//   - Engines: Chromium, Firefox, WebKit
+//
+//   bun run scripts/check-scaffold-drag-handle.ts
+//   bun run scripts/check-scaffold-drag-handle.ts --engine=firefox
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+import * as sass from "sass";
+import { registerStyles } from "../src/elements/styles";
+import { renderScaffold } from "../src/components/scaffold/server";
+
+const root = resolve(import.meta.dir, "..");
+const engines = { chromium, firefox, webkit };
+const named = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
+if (!named) {
+  for (const engine of Object.keys(engines)) {
+    const run = Bun.spawnSync(["bun", "run", "scripts/check-scaffold-drag-handle.ts", `--engine=${engine}`], {
+      cwd: root,
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
+  }
+  console.log("Scaffold drag-handle check passed in all three engines.");
+  process.exit(0);
+}
+assert(named in engines, `Unknown engine: ${named}`);
+const engineName = named as keyof typeof engines;
+
+const css = sass.compileString('@use "components/scaffold";', {
+  loadPaths: [resolve(root, "src/styles")],
+  style: "compressed",
+  logger: sass.Logger.silent,
+}).css;
+registerStyles({ scaffold: css });
+
+const bundle = await Bun.build({
+  entrypoints: ["drag-handle-entry.ts"],
+  target: "browser",
+  format: "iife",
+  plugins: [{
+    name: "drag-handle-check",
+    setup(plugin) {
+      plugin.onResolve({ filter: /^drag-handle-entry\.ts$/ }, () => ({ path: "drag-handle-entry.ts", namespace: "virtual" }));
+      plugin.onLoad({ filter: /^drag-handle-entry\.ts$/, namespace: "virtual" }, () => ({
+        contents: `
+          import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+          import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+          import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
+          window.__dragTest = { createScaffold, defineScaffold, registerStyles };
+        `,
+        loader: "ts",
+      }));
+    },
+  }],
+});
+assert(bundle.success, bundle.logs.map(String).join("\n"));
+const scriptText = await bundle.outputs[0]!.text();
+
+type Direction = "ltr" | "dir-rtl" | "css-rtl";
+const DIRECTIONS: readonly Direction[] = ["ltr", "dir-rtl", "css-rtl"];
+
+const wrapHtml = (direction: Direction, body: string): string => {
+  const htmlDir = direction === "dir-rtl" ? ' dir="rtl"' : "";
+  const wrapStyle = direction === "css-rtl" ? "direction:rtl;" : "";
+  return `<!doctype html><html${htmlDir}><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;height:100%}
+    #host{${wrapStyle}height:480px}
+  </style><style id="scaffold-css">${css}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
+};
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/bundle.js") {
+      return new Response(scriptText, { headers: { "content-type": "text/javascript" } });
+    }
+    const direction = (url.searchParams.get("dir") ?? "ltr") as Direction;
+    const width = Number(url.searchParams.get("w") ?? "1200");
+    const mode = url.searchParams.get("mode") ?? "blank";
+    if (mode === "blank") {
+      return new Response(wrapHtml(direction, ""), { headers: { "content-type": "text/html" } });
+    }
+    const children = `<div slot="primary">Primary</div><div slot="secondary">Secondary</div>`;
+    if (mode === "ssr") {
+      const markup = renderScaffold({ layout: "split-pane", resizable: true, id: "sc" }, children);
+      return new Response(wrapHtml(direction, `<div style="width:${width}px;height:480px">${markup}</div>`), { headers: { "content-type": "text/html" } });
+    }
+    if (mode === "preupgrade") {
+      return new Response(wrapHtml(direction, `<div style="width:${width}px;height:480px"><m-scaffold id="sc" layout="split-pane" resizable>${children}</m-scaffold></div>`), { headers: { "content-type": "text/html" } });
+    }
+    return new Response(null, { status: 404 });
+  },
+});
+
+const near = (actual: number, expected: number, tol: number, label: string): void => {
+  assert(Math.abs(actual - expected) <= tol, `${label}: expected ${expected} ±${tol}, got ${actual}`);
+};
+
+const mountElement = async (
+  page: Page,
+  direction: Direction,
+  width: number,
+  attrs: Record<string, string>,
+  slots: string[],
+): Promise<void> => {
+  await page.setViewportSize({ width: Math.max(width + 40, 1280), height: 640 });
+  await page.goto(`${server.url.href}?mode=blank&dir=${direction}`);
+  await page.evaluate(
+    async ({ width, attrs, slots, cssText }) => {
+      const { defineScaffold, registerStyles } = (window as unknown as {
+        __dragTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void };
+      }).__dragTest;
+      registerStyles({ scaffold: cssText });
+      defineScaffold();
+      const host = document.getElementById("host")!;
+      host.style.width = `${width}px`;
+      host.innerHTML = "";
+      const sc = document.createElement("m-scaffold");
+      sc.id = "sc";
+      for (const [k, v] of Object.entries(attrs)) sc.setAttribute(k, v);
+      for (const s of slots) {
+        const d = document.createElement("div");
+        d.setAttribute("slot", s);
+        d.textContent = s;
+        sc.append(d);
+      }
+      const events: Array<{ width: number; collapsed: boolean; anchor: number | string | null; mode: string; phase: string; frame: number }> = [];
+      let frameId = 0;
+      const tick = () => { frameId++; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      sc.addEventListener("paneresize", (e) => {
+        const d = (e as CustomEvent).detail;
+        events.push({ ...d, frame: frameId });
+      });
+      (window as unknown as { __events: typeof events }).__events = events;
+      host.append(sc);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    },
+    { width, attrs, slots, cssText: css },
+  );
+};
+
+const getHandleCenter = (page: Page) => page.evaluate(() => {
+  const sc = document.getElementById("sc")!;
+  const handle = sc.shadowRoot!.querySelector(".mtrl-scaffold__handle")!;
+  const r = handle.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height };
+});
+
+const dragHandleBy = async (page: Page, dx: number, steps = 6): Promise<void> => {
+  const c = await getHandleCenter(page);
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(c.x + (dx * i) / steps, c.y);
+  }
+  await page.mouse.up();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+};
+
+const readState = (page: Page) => page.evaluate(() => {
+  const sc = document.getElementById("sc") as HTMLElement & { getPaneWidth: () => number | null; visible: string[] };
+  const sr = sc.shadowRoot!;
+  const handle = sr.querySelector(".mtrl-scaffold__handle");
+  const pill = sr.querySelector(".mtrl-scaffold__handle-pill");
+  const hr = handle?.getBoundingClientRect();
+  const pr = pill?.getBoundingClientRect();
+  const paneRect = (name: string) => {
+    const el = sr.querySelector(`.mtrl-scaffold__pane--${name}`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 || r.height > 0 ? { left: r.left, right: r.right, width: r.width } : null;
+  };
+  return {
+    paneWidth: sc.getPaneWidth(),
+    visible: sc.visible,
+    handleVisible: !!hr && hr.width > 0 && hr.height > 0,
+    handleRect: hr ? { width: hr.width, height: hr.height } : null,
+    pillRect: pr ? { width: pr.width, height: pr.height } : null,
+    role: handle?.getAttribute("role"),
+    valuenow: handle?.getAttribute("aria-valuenow"),
+    valuemin: handle?.getAttribute("aria-valuemin"),
+    valuemax: handle?.getAttribute("aria-valuemax"),
+    valuetext: handle?.getAttribute("aria-valuetext"),
+    controls: handle?.getAttribute("aria-controls"),
+    list: paneRect("list"),
+    detail: paneRect("detail"),
+    primary: paneRect("primary"),
+    secondary: paneRect("secondary"),
+    events: [...(window as unknown as { __events: Array<{ width: number; collapsed: boolean; anchor: number | string | null; mode: string; phase: string; frame: number }> }).__events],
+  };
+});
+
+const browser = await engines[engineName].launch();
+let checks = 0;
+let maxUpgradeDelta = -1;
+let maxUpgradeCase = "";
+
+try {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+
+  // 1. Default off: no handle without resizable
+  await mountElement(page, "ltr", 1200, { layout: "list-detail" }, ["list", "detail"]);
+  {
+    const st = await readState(page);
+    assert.equal(st.handleVisible, false, `${engineName}: handle must not render by default`);
+    assert.equal(st.paneWidth, null);
+    checks++;
+  }
+
+  // 2. Pointer drag, RTL mirroring, rAF throttling, and pill dimensions across LTR / dir-rtl / css-rtl
+  for (const dir of DIRECTIONS) {
+    const isRtl = dir !== "ltr";
+    await mountElement(page, dir, 1200, { layout: "split-pane", resizable: "" }, ["primary", "secondary"]);
+    const initial = await readState(page);
+    assert.equal(initial.handleVisible, true, `${engineName} ${dir}: handle visible`);
+    assert.equal(initial.role, "separator");
+    near(initial.handleRect!.width, 48, 1, `${engineName} ${dir} touch target width`);
+    near(initial.handleRect!.height, 48, 1, `${engineName} ${dir} touch target height`);
+    near(initial.pillRect!.width, 4, 1, `${engineName} ${dir} rest pill width`);
+    near(initial.pillRect!.height, 48, 1, `${engineName} ${dir} rest pill height`);
+    assert(initial.controls && initial.controls.length > 0, `${engineName} ${dir}: aria-controls set`);
+
+    // Drag +80px in LTR (grows primary), -80px in RTL (grows primary)
+    const startW = initial.primary!.width;
+    await dragHandleBy(page, isRtl ? -80 : 80, 10);
+    const after = await readState(page);
+    near(after.primary!.width, startW + 80, 2, `${engineName} ${dir} pointer drag primary width`);
+    near(Number(after.valuenow), startW + 80, 2, `${engineName} ${dir} aria-valuenow`);
+    assert.equal(after.valuetext, `${after.valuenow} pixels`);
+    const commits = after.events.filter((e) => e.phase === "commit");
+    assert(commits.length >= 1, `${engineName} ${dir}: commit event fired`);
+    // Verify at most one phase:"drag" emission per animation frame
+    const dragEvents = after.events.filter((e) => e.phase === "drag");
+    const frames = new Set(dragEvents.map((e) => e.frame));
+    assert.equal(frames.size, dragEvents.length, `${engineName} ${dir}: phase:drag fired more than once in the same frame`);
+
+    // Condition 3: toggle with no snapAnchors in split-pane cycles to centered split and back to last width
+    const c = await getHandleCenter(page);
+    await page.mouse.click(c.x, c.y);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const centered = await readState(page);
+    near(centered.primary!.width, 564, 2, `${engineName} ${dir} split-pane tap toggles to center`);
+    const c2 = await getHandleCenter(page);
+    await page.mouse.click(c2.x, c2.y);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const back = await readState(page);
+    near(back.primary!.width, startW + 80, 2, `${engineName} ${dir} second tap returns to last width`);
+    checks += 3;
+  }
+
+  // 3. Keyboard model in LTR, dir="rtl", and CSS-inherited direction: rtl
+  for (const dir of DIRECTIONS) {
+    const isRtl = dir !== "ltr";
+    await mountElement(page, dir, 1200, { layout: "list-detail", resizable: "" }, ["list", "detail"]);
+    const handle = page.locator("#sc").locator(".mtrl-scaffold__handle");
+    await handle.focus();
+    // Grow by 24px (ArrowRight in LTR, ArrowLeft in RTL)
+    await page.keyboard.press(isRtl ? "ArrowLeft" : "ArrowRight");
+    let st = await readState(page);
+    near(st.list!.width, 436, 1, `${engineName} ${dir} Arrow +24px`);
+    // Shift+Arrow grows by 48px -> 484
+    await page.keyboard.press(isRtl ? "Shift+ArrowLeft" : "Shift+ArrowRight");
+    st = await readState(page);
+    near(st.list!.width, 484, 1, `${engineName} ${dir} Shift+Arrow +48px`);
+    // Home collapses fixed pane to 0
+    await page.keyboard.press("Home");
+    st = await readState(page);
+    assert.equal(st.paneWidth, 0, `${engineName} ${dir} Home collapses fixed pane`);
+    assert.equal(st.list, null, `${engineName} ${dir} collapsed list is hidden`);
+    assert.equal(st.valuetext, "Collapsed");
+    assert.equal(st.handleVisible, true, `${engineName} ${dir} handle remains visible when collapsed`);
+    // Enter expands it back
+    await page.keyboard.press("Enter");
+    st = await readState(page);
+    assert(st.paneWidth !== null && st.paneWidth >= 180, `${engineName} ${dir} Enter expands fixed pane`);
+    assert.notEqual(st.list, null);
+    // End jumps to max
+    await page.keyboard.press("End");
+    st = await readState(page);
+    near(st.list!.width, Number(st.valuemax), 1, `${engineName} ${dir} End jumps to valuemax`);
+    checks += 5;
+  }
+
+  // 4. Snap anchors (360, 412, center), fixed-pane drag collapse, double-tap & long-press
+  {
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "", "snap-anchors": "true" }, ["list", "detail"]);
+    // Drag near 360 (start 412, drag -50 -> 362 -> snaps to 360)
+    await dragHandleBy(page, -50);
+    let st = await readState(page);
+    assert.equal(st.paneWidth, 360, `${engineName}: snaps to 360`);
+    assert.equal(st.events.at(-1)?.anchor, 360);
+    // Tap cycles 360 -> 412 -> center (564) -> 360
+    const tap = async () => {
+      const c = await getHandleCenter(page);
+      await page.mouse.click(c.x, c.y);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      return readState(page);
+    };
+    st = await tap();
+    assert.equal(st.paneWidth, 412, `${engineName}: tap cycles to 412`);
+    st = await tap();
+    near(st.paneWidth!, 564, 1, `${engineName}: tap cycles to center`);
+    assert.equal(st.events.at(-1)?.anchor, "center");
+    // Drag below collapse threshold (< 180px): 564 - 420 = 144 -> collapses to 0
+    await dragHandleBy(page, -420);
+    st = await readState(page);
+    assert.equal(st.paneWidth, 0, `${engineName}: drag below 180 collapses to 0`);
+    assert.equal(st.events.at(-1)?.collapsed, true);
+    checks += 4;
+
+    // double-tap toggle
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "", "resize-toggle": "double-tap" }, ["list", "detail"]);
+    const dc = await getHandleCenter(page);
+    await page.mouse.click(dc.x, dc.y);
+    let dst = await readState(page);
+    assert.equal(dst.paneWidth, null, `${engineName}: single tap does not toggle in double-tap mode`);
+    await page.mouse.click(dc.x, dc.y);
+    dst = await readState(page);
+    assert.equal(dst.paneWidth, 0, `${engineName}: double-tap toggles collapse`);
+    checks++;
+
+    // long-press toggle
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "", "resize-toggle": "long-press" }, ["list", "detail"]);
+    const lc = await getHandleCenter(page);
+    await page.mouse.move(lc.x, lc.y);
+    await page.mouse.down();
+    await page.waitForTimeout(560);
+    await page.mouse.up();
+    const lst = await readState(page);
+    assert.equal(lst.paneWidth, 0, `${engineName}: long-press toggles collapse`);
+    checks++;
+  }
+
+  // 5. Runtime attribute changes + persistent vs temporary across breakpoint transitions (Condition 4)
+  for (const rmode of ["persistent", "temporary"] as const) {
+    await mountElement(page, "ltr", 1200, { layout: "list-detail" }, ["list", "detail"]);
+    // Enable resizable, pane-width, snap-anchors at runtime
+    await page.evaluate((m) => {
+      const sc = document.getElementById("sc")!;
+      sc.setAttribute("resize-mode", m);
+      sc.setAttribute("resizable", "");
+      sc.setAttribute("pane-width", "480");
+      sc.setAttribute("snap-anchors", "360,412,center");
+    }, rmode);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    let st = await readState(page);
+    assert.equal(st.handleVisible, true);
+    near(st.list!.width, 480, 1, `${engineName} ${rmode} runtime pane-width=480`);
+
+    // Shrink below two panes (500px compact) -> handle hidden
+    await page.evaluate(() => { document.getElementById("host")!.style.width = "500px"; });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    st = await readState(page);
+    assert.equal(st.handleVisible, false, `${engineName} ${rmode} handle hidden at 500px`);
+
+    // Widen back to 1200px
+    await page.evaluate(() => { document.getElementById("host")!.style.width = "1200px"; });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    st = await readState(page);
+    assert.equal(st.handleVisible, true, `${engineName} ${rmode} handle visible again at 1200px`);
+    if (rmode === "persistent") {
+      near(st.list!.width, 480, 1, `${engineName} persistent keeps 480px across breakpoint`);
+    } else {
+      assert.equal(st.paneWidth, null, `${engineName} temporary resets width across breakpoint`);
+      near(st.list!.width, 412, 1, `${engineName} temporary returns to 412px default`);
+    }
+
+    // Remove resizable & snap-anchors at runtime
+    await page.evaluate(() => {
+      const sc = document.getElementById("sc")!;
+      sc.removeAttribute("snap-anchors");
+      sc.removeAttribute("pane-width");
+      sc.removeAttribute("resizable");
+    });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    st = await readState(page);
+    assert.equal(st.handleVisible, false, `${engineName} ${rmode} removing resizable hides handle`);
+    checks += 3;
+  }
+
+  // 6. Declarative SSR and hand-written pre-upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl (Condition 6)
+  for (const mode of ["ssr", "preupgrade"] as const) {
+    for (const dir of DIRECTIONS) {
+      await page.setViewportSize({ width: 1240, height: 600 });
+      await page.goto(`${server.url.href}?mode=${mode}&dir=${dir}&w=1200`);
+      const readBoxes = () => page.evaluate(() => {
+        const sc = document.getElementById("sc")!;
+        const p1 = sc.querySelector('[slot="primary"]')!.getBoundingClientRect();
+        const p2 = sc.querySelector('[slot="secondary"]')!.getBoundingClientRect();
+        const h = sc.shadowRoot?.querySelector(".mtrl-scaffold__handle")?.getBoundingClientRect();
+        return {
+          p1: [p1.left, p1.top, p1.width, p1.height],
+          p2: [p2.left, p2.top, p2.width, p2.height],
+          h: h ? [h.left, h.top, h.width, h.height] : null,
+        };
+      });
+      const before = await readBoxes();
+      await page.evaluate((cssText) => {
+        const { defineScaffold, registerStyles } = (window as unknown as {
+          __dragTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void };
+        }).__dragTest;
+        registerStyles({ scaffold: cssText });
+        defineScaffold();
+      }, css);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const after = await readBoxes();
+      const d1 = Math.max(...before.p1.map((v, i) => Math.abs(v - after.p1[i]!)));
+      const d2 = Math.max(...before.p2.map((v, i) => Math.abs(v - after.p2[i]!)));
+      const dh = mode === "ssr" && before.h && after.h ? Math.max(...before.h.map((v, i) => Math.abs(v - after.h![i]!))) : 0;
+      const d = Math.max(d1, d2, dh);
+      const tag = `${engineName} ${mode} ${dir} 1200px`;
+      if (d > maxUpgradeDelta) { maxUpgradeDelta = d; maxUpgradeCase = tag; }
+      assert(d <= 0.5, `${tag} shifted ${d.toFixed(2)}px`);
+      checks++;
+    }
+  }
+
+  console.log(`${engineName}: ${checks} drag-handle checks passed (max upgrade delta = ${maxUpgradeDelta.toFixed(4)}px, case: ${maxUpgradeCase}).`);
+} finally {
+  await browser.close();
+  server.stop(true);
+}
