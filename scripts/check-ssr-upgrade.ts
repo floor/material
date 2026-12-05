@@ -229,10 +229,7 @@ defineScaffold();`,
   assert.equal(misses.length, 0, misses.join("\n"));
 };
 try {
-  if (only === "scaffold") {
-    await handWrittenScaffold();
-    return;
-  }
+  if (only === "scaffold") await handWrittenScaffold();
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
