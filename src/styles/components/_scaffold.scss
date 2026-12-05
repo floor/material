@@ -339,7 +339,6 @@ $one-column: minmax(0, 1fr);
 // between panes); if() is layered only on custom width attributes after plain
 // declarations so engines without if() keep the standard baseline.
 @property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
-@property #{$p}-preupgrade-fixed { syntax: "<length>"; inherits: true; initial-value: 360px; }
 @property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
 @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
 $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-fit)";
@@ -384,7 +383,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     @container mtrl-preupgrade-scaffold (width >= 840px) {
       > [slot='list'] {
         flex: 0 0 360px;
-        flex-basis: var(#{$p}-preupgrade-fixed);
+        flex-basis: var(#{$p}-preupgrade-fixed, 360px);
         margin-inline: 24px;
       }
 
@@ -416,7 +415,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         > [slot='list'] {
           flex-grow: css-if("#{$two}: 0; else: 1");
           flex-shrink: css-if("#{$two}: 0; else: 1");
-          flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed); else: 0px");
+          flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 0px");
           margin-inline: css-if("#{$two}: 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
         }
 
