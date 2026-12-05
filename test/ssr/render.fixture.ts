@@ -248,6 +248,24 @@ test("a closed dialog and snackbar render inert in the server tree", () => {
   expect(snackbarSurface.hasAttribute("inert")).toBe(true);
 });
 
+test("an open dialog keeps its settled surface and slots in the declarative shadow root", () => {
+  const host = parsed(renderElement("m-dialog", { open: true },
+    '<h2 slot="headline">Discard draft?</h2><p>Your changes will be lost.</p><button slot="actions">Discard</button>'));
+  const root = host.querySelector("template")!.content;
+  const dialog = root.querySelector("dialog[open]")!;
+  expect(dialog).not.toBeNull();
+  expect(dialog.classList.contains("mtrl-dialog--visible")).toBe(true);
+  expect(dialog.hasAttribute("inert")).toBe(false);
+  expect(dialog.hasAttribute("aria-hidden")).toBe(false);
+  const title = dialog.querySelector('[part="header-title"]')!;
+  expect(title).not.toBeNull();
+  expect(title.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
+  const footer = dialog.querySelector('[part="footer"]')!;
+  expect(footer).not.toBeNull();
+  expect(footer.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
+  expect([...dialog.querySelectorAll("slot")].map(slot => slot.getAttribute("name"))).toEqual(["headline", null, "actions"]);
+});
+
 test("a toolbar renders its shadow root and writes no roving tabindex", () => {
   const icon = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
   const html = renderElement(
