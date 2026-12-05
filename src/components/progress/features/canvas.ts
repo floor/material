@@ -458,35 +458,39 @@ export const withCanvas =
     paintBox();
 
     const painted = initialize();
-    const firstFrameBuilders = painted ? undefined : firstFrameBridge();
-    if (firstFrameBuilders) {
+    if (!painted) {
       // No 2D context: nothing can paint, so the first frame is markup in the
-      // same box. On a server this is the only frame; a client whose context
-      // arrives late swaps it for the canvas on the retry below.
-      const doc = component.element.ownerDocument;
-      const value = isIndeterminate() ? 0 : animatedValue / max();
-      const firstFrame = isCircular
-        ? firstFrameBuilders.circular(doc, {
-            size: currentSize,
-            strokeWidth: strokeWidth(),
-            progress: value,
-            indeterminate: isIndeterminate(),
-            wavy: isWavy(),
-          })
-        : firstFrameBuilders.linear(doc, {
-            strokeWidth: strokeWidth(),
-            height: boxHeight(),
-            progress: value,
-            buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
-            indeterminate: isIndeterminate(),
-            wavy: isWavy(),
-            showStop: !isIndeterminate() && showStopIndicator,
-          });
-      component.element.appendChild(firstFrame);
+      // same box. The builders are the server's; a client that has no context
+      // yet has no frame to show and retries below like it always has.
+      const builders = firstFrameBridge();
+      let firstFrame: Element | null = null;
+      if (builders) {
+        const doc = component.element.ownerDocument;
+        const value = isIndeterminate() ? 0 : animatedValue / max();
+        firstFrame = isCircular
+          ? builders.circular(doc, {
+              size: currentSize,
+              strokeWidth: strokeWidth(),
+              progress: value,
+              indeterminate: isIndeterminate(),
+              wavy: isWavy(),
+            })
+          : builders.linear(doc, {
+              strokeWidth: strokeWidth(),
+              height: boxHeight(),
+              progress: value,
+              buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
+              indeterminate: isIndeterminate(),
+              wavy: isWavy(),
+              showStop: !isIndeterminate() && showStopIndicator,
+            });
+        component.element.appendChild(firstFrame);
+      }
+      // A context that arrives late replaces the frame with the canvas.
       if (typeof requestAnimationFrame === "function") {
         requestAnimationFrame(() => {
           if (initialize()) {
-            firstFrame.remove();
+            firstFrame?.remove();
             startAnimation();
             draw();
           }
