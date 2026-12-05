@@ -760,7 +760,7 @@
     "solid/tooltip.js": "177f1f5aeec985e4ecd85225de160c71c467c8fe28e8d6aeae628925eebd1f03",
     "solid/top-app-bar.js": "3e2113a8bd46039a99b2f03aaf4fc1ed0a2d4839ef5211551dabb39636449f66",
     "ssr/browser.js": "605e7fe6c57fbabb25ac82a1a45e8d53fbb8bf83170700f41c790fea4686e4d5",
-    "ssr/index.js": "0c5e5783d6f8f48bc5bf1bc1f862f2c08d202022f7b066e9a7fc0ec266707ad1",
+    "ssr/index.js": "04b93373be0584ae0017865f6437502cfa23a267db09a16f2ba2aeb9d63ccd64",
     "ssr/react.js": "1de7a3fe65e8d29421bd5c40d1bac9602f9edb558454c0eaad0984cbc083cc44",
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
