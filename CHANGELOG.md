@@ -27,6 +27,7 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 - **FAB menu server preview across window sizes.** Server-rendered open FAB menus with `presentation="auto"` now switch between the menu and list presentations at 600 px in CSS before upgrade, and short viewports below 230 px cap the preview height to match the upgraded menu and list.
 - **List.** Tapping inside a dense row selects that row in both standard and segmented lists. Compact rows keep a 48 px touch target where space permits.
+- **RTL server-rendered menu flip.** A start-aligned RTL server-rendered menu now tries flipping to the opposite vertical side before capping its height on the preferred side, matching client placement when the preferred side cannot fit the menu at its natural height.
 - **Pre-upgrade layout shift checks.** The scorer now uses movement of a previously visible box's start position. The app bar and top app bar fixtures score zero on the fixed styles. A forced 90 px movement still exceeds the stage threshold and scores 0.0050625 over the full viewport, matching Chromium.
 - **Progress.** A progress bar created detached and connected or adopted into a document or iframe in a later task now paints on its first real layout frame instead of waiting for `observeCanvasResize`'s 100 ms debounce. Subsequent resize events keep the 100 ms debounce.
 - **Progress indicator.** An adopted bar paints as soon as its first positive width is measured, including at 1 px and 0.5 px. Later resizes still use the existing debounce.
