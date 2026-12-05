@@ -355,5 +355,26 @@ $one-column: minmax(0, 1fr);
         margin-inline: 24px;
       }
     }
+
+    // The query cannot set the host's own display, so the panes sit beside
+    // each other as inline blocks. 24px of margin on each side and between
+    // them, and the list keeps the 360px fixed pane.
+    @container mtrl-preupgrade-scaffold (width >= 840px) {
+      > :is([slot='list'], [slot='detail']) {
+        display: inline-block;
+        vertical-align: top;
+        box-sizing: border-box;
+      }
+
+      > [slot='list'] {
+        width: 360px;
+        margin-inline: 24px;
+      }
+
+      > [slot='detail'] {
+        width: calc(100cqw - 360px - 72px);
+        margin-inline-end: 24px;
+      }
+    }
   }
 }
