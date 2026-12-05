@@ -2131,6 +2131,8 @@
     ".mtrl-text-field__outline-leading",
     ".mtrl-text-field__outline-leading,.mtrl-text-field__outline-notch,.mtrl-text-field__outline-trailing",
     ".mtrl-text-field__outline-notch",
+    ".mtrl-text-field__outline-notch[data-label]",
+    ".mtrl-text-field__outline-notch[data-label]::before",
     ".mtrl-text-field__outline-trailing",
     ".mtrl-text-field__prefix",
     ".mtrl-text-field__required",
