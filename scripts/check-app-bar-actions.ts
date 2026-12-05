@@ -78,7 +78,7 @@ const server = Bun.serve({
       const gridRule = inFlow
         ? "m-app-bar::part(top-app-bar), m-app-bar:not(:defined) { position: static; }"
         : "";
-      const body = `<div id="grid" style="position:relative;display:grid;grid-template-rows:auto 1fr;width:400px;height:300px;margin-top:24px">${markup("m-app-bar", type, "single", true, 1)}<div id="following">Next row</div></div>`;
+      const body = `<div id="grid" style="position:relative;display:grid;grid-template-rows:auto 1fr;width:400px;height:300px;margin-top:24px">${markup("m-app-bar", type, "single", true, 1)}<div id="following" style="grid-row:2">Next row</div></div>`;
       return new Response(pageHtml(body, direction.dir, `${direction.css} ${gridRule}`, 400), { headers: { "Content-Type": "text/html" } });
     }
     const bar = bars[Number(url.searchParams.get("bar"))];
