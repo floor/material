@@ -549,3 +549,55 @@ test("uses Material action controls and keeps month and year choices as picker i
   click(picker, '[data-action="month"]');
   expect(picker.calendar.getCurrentView()).toBe("day");
 });
+
+test("builds the calendar on the first open, not at creation; destroy works before and after", () => {
+  const preDestroy = mount({ variant: "docked" });
+  expect(preDestroy.element.querySelector("dialog")!.children.length).toBe(0);
+  expect(preDestroy.element.querySelector("[data-date]")).toBeNull();
+  preDestroy.destroy();
+
+  const docked = mount({ variant: "docked" });
+  expect(docked.element.querySelector("dialog")!.children.length).toBe(0);
+  docked.open();
+  expect(docked.isOpen()).toBe(true);
+  expect(docked.element.querySelector("[data-date]")).not.toBeNull();
+  expect(docked.element.querySelector('[role="grid"]')).not.toBeNull();
+  docked.destroy();
+
+  const modal = mount({ variant: "modal" });
+  expect(modal.element.querySelector("dialog")!.children.length).toBe(0);
+  modal.open();
+  expect(modal.isOpen()).toBe(true);
+  expect(modal.element.querySelector("#" + modal.element.querySelector("dialog")!.getAttribute("aria-labelledby"))).not.toBeNull();
+  modal.destroy();
+});
+
+test("calendar API, value setters, minDate and maxDate before first open produce equal DOM to opening first", () => {
+  const normalize = (html: string) => html.replace(/mtrl-datepicker-\d+/g, "mtrl-datepicker-N");
+  for (const variant of ["docked", "modal", "fullscreen"] as const) {
+    const apply = (p: ReturnType<typeof mount>) => {
+      p.setValue("2026-06-15");
+      p.calendar.goToDate(new Date(2026, 7, 10));
+      p.calendar.nextMonth();
+      if (variant !== "fullscreen") p.calendar.showYearView();
+    };
+    const bounds = { minDate: "2026-01-05", maxDate: "2026-12-20" };
+    const beforeOpen = mount({ variant });
+    beforeOpen.setMinDate(bounds.minDate);
+    beforeOpen.setMaxDate(bounds.maxDate);
+    apply(beforeOpen);
+    expect(beforeOpen.element.querySelector("dialog")!.children.length).toBe(0);
+    beforeOpen.open();
+    expect(beforeOpen.element.querySelector("dialog")!.contains(document.activeElement)).toBe(true);
+    const beforeHtml = normalize(beforeOpen.element.querySelector("dialog")!.innerHTML);
+    beforeOpen.destroy();
+
+    const openFirst = mount({ variant, ...bounds });
+    openFirst.open();
+    apply(openFirst);
+    const openFirstHtml = normalize(openFirst.element.querySelector("dialog")!.innerHTML);
+    openFirst.destroy();
+
+    expect(beforeHtml).toBe(openFirstHtml);
+  }
+});
