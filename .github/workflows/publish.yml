@@ -37,6 +37,9 @@ jobs:
   # leak: the checks, the build, and the pack.
   verify:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     steps:
       # The actions are pinned by commit; the version comment says which release it is.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,6 +91,11 @@ jobs:
                 ;;
             esac
           fi
+
+      - name: The tagged commit must have a full green CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/main-ci-proof.ts publish
 
       - run: bun install --frozen-lockfile
 

@@ -60,18 +60,31 @@ const ssrCases = [
     viewport: { width: 800, height: 420 }, padding: "60px 80px" },
   // One item is under the cap's 100px floor. The opener sits on the bottom
   // edge, so the menu flips, and the menu is wider than the opener.
-  { name: "RTL 1 flipped item", direction: "rtl", anchor: true, position: "bottom-start", single: true,
+  { name: "RTL 1 flipped item", direction: "rtl", anchor: true, position: "bottom-start", single: true, flips: true,
     viewport: { width: 800, height: 420 }, padding: "360px 80px" },
-  // The opener sits midway down the page. Below still fits a short menu, so the
-  // preview must stay there. Padding 60 and 360 never put the opener here.
+  // The opener sits midway down the page with at least 16 px of slack below
+  // (explicit 28 px opener height so font metrics cannot tip the boundary).
+  // Above is still roomier, so the preview must stay below rather than flip.
   { name: "1 item at mid height", anchor: true, position: "bottom-start", count: 1,
     viewport: { width: 800, height: 360 }, padding: "200px 80px" },
   { name: "3 items at mid height", anchor: true, position: "bottom-start", count: 3,
-    viewport: { width: 800, height: 420 }, padding: "200px 80px" },
+    viewport: { width: 800, height: 468 }, padding: "228px 80px" },
   { name: "RTL 1 item at mid height", direction: "rtl", anchor: true, position: "bottom-start", count: 1,
     viewport: { width: 800, height: 360 }, padding: "200px 80px" },
   { name: "RTL 3 items at mid height", direction: "rtl", anchor: true, position: "bottom-start", count: 3,
-    viewport: { width: 800, height: 420 }, padding: "200px 80px" },
+    viewport: { width: 800, height: 468 }, padding: "228px 80px" },
+  // Deliberate must-flip cases: cannot fit below in any engine, plenty of room
+  // above. The 3-item cases leave 120 px below (above the 100 px cap floor,
+  // below the 144 px natural height) so an RTL cap ranked before flip-block
+  // stays below and jumps on upgrade.
+  { name: "1 item must flip", anchor: true, position: "bottom-start", count: 1, flips: true,
+    viewport: { width: 800, height: 420 }, padding: "320px 80px" },
+  { name: "3 items must flip", anchor: true, position: "bottom-start", count: 3, flips: true,
+    viewport: { width: 800, height: 420 }, padding: "224px 80px" },
+  { name: "RTL 1 item must flip", direction: "rtl", anchor: true, position: "bottom-start", count: 1, flips: true,
+    viewport: { width: 800, height: 420 }, padding: "320px 80px" },
+  { name: "RTL 3 items must flip", direction: "rtl", anchor: true, position: "bottom-start", count: 3, flips: true,
+    viewport: { width: 800, height: 420 }, padding: "224px 80px" },
   // A long list with the opener on the left edge has to clamp and cap. That
   // cap is past the five fallbacks Chromium tries.
   { name: "RTL 25 items clamped to the left", direction: "rtl", anchor: true, position: "bottom-start", long: true,
@@ -91,7 +104,7 @@ const ssrPage = (fixture: typeof ssrCases[number]): Response => {
   }, items);
   const padding = fixture.padding ?? `${fixture.lower ? 448 : 64}px 32px 0`;
   return new Response(`<!doctype html><html dir="${fixture.direction ?? "ltr"}"><meta charset="utf-8">
-    <style>body{margin:0;padding:${padding}}#opener{width:${fixture.wide ? 240 : 56}px${fixture.leftEdge ? ";position:absolute;left:24px;top:60px" : ""}}</style>
+    <style>body{margin:0;padding:${padding}}#opener{width:${fixture.wide ? 240 : 56}px;height:28px;box-sizing:border-box${fixture.leftEdge ? ";position:absolute;left:24px;top:60px" : ""}}</style>
     <button id="outside">Outside</button>${fixture.anchor ? `<button id="opener" dir="${fixture.openerDirection ?? fixture.direction ?? "ltr"}">Open</button>` : ""}${markup}`,
   { headers: { "content-type": "text/html" } });
 };
@@ -172,8 +185,10 @@ const ssrSnapshot = (page: Page) => page.evaluate(() => {
   const submenu = menu.querySelector(".mtrl-menu__item--submenu");
   const arrow = submenu && getComputedStyle(submenu, "::after");
   const style = getComputedStyle(menu);
+  const opener = document.querySelector("#opener")?.getBoundingClientRect();
   return {
     box: [rect.x, rect.y, rect.width, rect.height], opacity: style.opacity, origin: style.transformOrigin,
+    openerTop: opener?.top ?? null,
     arrow: arrow ? [arrow.left, arrow.right, arrow.transform] : null,
     focus: document.activeElement?.id, running: menu.getAnimations().length,
   };
@@ -214,6 +229,10 @@ try {
           assert.equal(before.opacity, "1");
           assert.equal(before.focus, "outside");
           assert.equal(before.running, 0);
+          if (fixture.flips) {
+            assert(before.openerTop !== null && before.box[1]! + before.box[3]! <= before.openerTop + 0.5,
+              `before upgrade: expected preview above opener (bottom=${before.box[1]! + before.box[3]!}, openerTop=${before.openerTop})`);
+          }
           await page.evaluate(async css => {
             const { registerStyles } = await import(new URL("/element/styles.js", location.href).href) as typeof import("../src/elements/styles");
             const { defineMenu } = await import(new URL("/element/menu.js", location.href).href) as typeof import("../src/elements/menu");
@@ -221,14 +240,18 @@ try {
             defineMenu();
           }, sheets);
           for (const phase of ["at upgrade", "after the first frame"]) {
-            const { box, origin, ...appearance } = await ssrSnapshot(page);
-            const { box: expected, origin: beforeOrigin, ...beforeAppearance } = before;
+            const { box, origin, openerTop, ...appearance } = await ssrSnapshot(page);
+            const { box: expected, origin: beforeOrigin, openerTop: _beforeOpenerTop, ...beforeAppearance } = before;
             const delta = Math.max(...box.map((value, dimension) => Math.abs(value - expected[dimension]!)));
             assert(delta <= 0.5, `${phase}: shifted ${delta.toFixed(2)} px (${expected.join(", ")} -> ${box.join(", ")})`);
-            // A position try cannot carry the transform origin. The client marks
-            // a menu that opens above its opener, so this row's origin changes
-            // while the box stays put.
-            if (!fixture.single) assert.equal(origin, beforeOrigin, phase);
+            if (fixture.flips) {
+              assert(openerTop !== null && box[1]! + box[3]! <= openerTop + 0.5,
+                `${phase}: expected client above opener (bottom=${box[1]! + box[3]!}, openerTop=${openerTop})`);
+            }
+            // A CSS @position-try fallback cannot carry transform-origin. When
+            // the preview flips above its opener, the client adds the top-side
+            // class and updates transform-origin while the box stays put.
+            if (!fixture.flips) assert.equal(origin, beforeOrigin, phase);
             assert.deepEqual(appearance, beforeAppearance, phase);
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
           }

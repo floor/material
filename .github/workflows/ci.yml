@@ -1,7 +1,9 @@
-# Runs CI for fork pull requests, pushes to main, the merge queue,
-# and the nightly. Same-repository pull requests use local gates. Without it a version tag publishes whatever is on that commit having run
-# nothing: `prepublishOnly` builds, so a broken build fails the release, but the
-# tests were never run in CI.
+# Runs CI for fork pull requests, same-repository release pull requests
+# (`release/*` head branch) and `full-ci`-labelled pull requests, pushes to
+# main, the merge queue, and the nightly. Ordinary same-repository pull
+# requests use local gates and skip CI. Without it a version tag publishes
+# whatever is on that commit having run nothing: `prepublishOnly` builds, so a
+# broken build fails the release, but the tests were never run in CI.
 #
 # The work is split into parallel jobs, so a run takes as long as its slowest job
 # rather than the sum of every step. `changes` classifies a pull request's diff.
@@ -65,7 +67,7 @@ jobs:
   # to package.json's version, read as JSON. A fetch of the base that fails
   # runs every job instead of exiting.
   changes:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -102,6 +104,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.head_ref }}
         shell: bash
         run: |
           set -euo pipefail
@@ -116,6 +119,10 @@ jobs:
           }
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "event $EVENT_NAME: no path filter"
+            run_all_outputs
+          fi
+          if [[ "$HEAD_REF" == release/* ]]; then
+            echo "release branch $HEAD_REF: no path filter"
             run_all_outputs
           fi
           # A missing base must not fail the job (git fetch exits 128). Run every check.
@@ -1085,8 +1092,31 @@ jobs:
     steps:
       - name: Every job passed or was skipped
         env:
-          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          RELEASE_PR: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
         run: |
+          if [ "$RELEASE_PR" = true ]; then
+            if [ '${{ needs.changes.result }}' != success ]; then
+              echo '::error::Release pull request requires changes to succeed (got ${{ needs.changes.result }})'
+              exit 1
+            fi
+            if [ '${{ needs.changes.outputs.full }}:${{ needs.changes.outputs.browser }}' != true:true ]; then
+              echo '::error::Release pull request requires the full browser matrix (full=${{ needs.changes.outputs.full }}, browser=${{ needs.changes.outputs.browser }})'
+              exit 1
+            fi
+            for pair in \
+              "build:${{ needs.build.result }}" \
+              "package:${{ needs.package.result }}" \
+              "browser:${{ needs.browser.result }}" \
+              "comparators:${{ needs.comparators.result }}"; do
+              name="${pair%%:*}"
+              result="${pair#*:}"
+              if [ "$result" != success ]; then
+                echo "::error::Release pull request requires $name to succeed (got $result)"
+                exit 1
+              fi
+            done
+          fi
           if [ "$LOCAL_GATES" = true ]; then
             echo 'Same-repository pull request uses local gates'
             exit 0
