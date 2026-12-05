@@ -37,7 +37,7 @@ describe("the browser matrix", () => {
       expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
     }
     expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
-    expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium");
+    expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
   });
 
   test("packages only the selected check and retains its arguments and engines", () => {

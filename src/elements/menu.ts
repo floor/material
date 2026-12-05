@@ -36,6 +36,8 @@
  */
 
 import createMenu from "../components/menu";
+import type { MenuInternalConfig } from "../components/menu/on-demand";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { MenuComponent, MenuConfig, MenuContent, MenuItem, MenuPosition, MenuSelectEvent } from "../components/menu/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -150,13 +152,17 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
   const standIn = document.createElement("span");
   // A property kept over a recreation may be null: the attribute then decides
   const opener = findAnchor(host, anchor) ?? findAnchor(host, host.getAttribute("anchor")) ?? standIn;
+  let mountOpen: (() => void) | undefined;
+  const configOpen: MenuInternalConfig["onInitialMount"] = mount => { mountOpen = mount; };
+  const resumeOpen = host.hasAttribute(RENDERED_HOST_ATTRIBUTE) && host.hasAttribute("open");
   const menu = createMenu({
     ...rest,
     items: rest.items ?? [],
     opener,
     closeOnSelect: !noCloseOnSelect,
     layer: "top",
-  });
+    ...(resumeOpen ? { visible: true, onInitialMount: configOpen } : {}),
+  } satisfies MenuInternalConfig);
   // The surface this factory builds goes into the element's shadow root
   unlinkSurface(menu);
   hosts.set(menu, host);
@@ -172,7 +178,11 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
   return Object.assign(menu, {
     show: (): void => {
       findPending(menu);
-      menu.open();
+      if (mountOpen) {
+        const mount = mountOpen;
+        mountOpen = undefined;
+        mount();
+      } else menu.open();
     },
     // Focus goes back to the anchor when it was in the menu, not otherwise
     hide: (): void => void menu.close(undefined, menu.element.matches(":focus-within")),
@@ -279,6 +289,7 @@ const menuSpec = {
     // An anchor rendered just after the menu, in the same pass
     const frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => findPending(c)) : null;
     if (host.hasAttribute("open")) c.show();
+    if (host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) host.querySelector(":scope > style[data-mtrl-ssr-menu]")?.remove();
     if (host.hasAttribute("aria-label")) {
       const label = host.getAttribute("aria-label") ?? "";
       c.element.setAttribute("aria-label", label);

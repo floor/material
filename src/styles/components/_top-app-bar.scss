@@ -72,7 +72,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     // The end gap belongs to an icon that is there: an empty leading must not
     // shift the title (AppBar.kt:3512-3516, 16dp title inset without one).
     &:not(:empty):not([data-empty]) {
-      margin-right: 24px;
+      margin-inline-end: 24px;
     }
   }
 
@@ -87,7 +87,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
+    margin-inline-start: auto;
     color: t.color('on-surface-variant');
     --#{base.$prefix}-icon-button-standard-color: #{t.color('on-surface-variant')};
     button { color: inherit; }
@@ -97,8 +97,10 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   &--center {
     .#{$component}__headline {
       position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      inset-inline: 0;
+      inline-size: max-content;
+      max-inline-size: 100%;
+      margin-inline: auto;
       text-align: center;
       flex: 0;
     }
@@ -127,7 +129,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     
     .#{$component}__headline {
       margin-bottom: 24px;
-      margin-left: 16px;
+      margin-inline-start: 16px;
       @include m.typography('headline-small');
     }
   }
@@ -155,7 +157,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     
     .#{$component}__headline {
       margin-bottom: 28px;
-      margin-left: 16px;
+      margin-inline-start: 16px;
       @include m.typography('headline-medium');
     }
   }
@@ -197,36 +199,6 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
   
-  // RTL Support
-  @include m.rtl {
-    .#{$component}__leading:not(:empty):not([data-empty]) {
-      margin-right: 0;
-      margin-left: 24px;
-    }
-
-    .#{$component}__trailing {
-      margin-left: 0;
-      margin-right: auto;
-    }
-    
-  }
-
-  @include m.rtl-selector('.#{$component}--medium .#{$component}__headline') {
-    margin-left: 0;
-    margin-right: 16px;
-  }
-
-  @include m.rtl-selector('.#{$component}--large .#{$component}__headline') {
-    margin-left: 0;
-    margin-right: 16px;
-  }
-
-  @include m.rtl-selector('.#{$component}--center .#{$component}__headline') {
-    left: auto;
-    right: 50%;
-    transform: translateX(50%);
-  }
-
   // Mobile screen adjustments
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     &[data-inset-layout="wide"] {
@@ -238,16 +210,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
 
     .#{$component}__leading:not(:empty):not([data-empty]) {
-      margin-right: 16px;
-    }
-
-    // The narrow bar reduces the leading's end gap, not its start edges: the
-    // direction rule has to be restated here, or this later rule wins over it.
-    @include m.rtl {
-      .#{$component}__leading:not(:empty):not([data-empty]) {
-        margin-right: 0;
-        margin-left: 16px;
-      }
+      margin-inline-end: 16px;
     }
     
     .#{$component}__trailing {

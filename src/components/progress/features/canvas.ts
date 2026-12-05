@@ -22,6 +22,19 @@ import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./
 import { drawCircularProgress } from "./circular";
 import { drawLinearProgress } from "./linear";
 import { waveAmplitudeTarget } from "./motion";
+import type { CircularFirstFrame, LinearFirstFrame } from "./first-frame";
+
+// The first frame is server-only markup, and its builders are installed on the
+// SSR entry's bridge; the browser bundle does not carry them. A browser whose
+// canvas has no context has nothing to fall back to, as before the frame
+// existed.
+interface FirstFrameBridge {
+  linear: (doc: Document, frame: LinearFirstFrame) => Element;
+  circular: (doc: Document, frame: CircularFirstFrame) => Element;
+}
+const firstFrameBridge = (): FirstFrameBridge | undefined =>
+  (globalThis as unknown as Record<symbol, { firstFrame?: FirstFrameBridge } | undefined>)[Symbol.for("mtrl.ssr")]
+    ?.firstFrame;
 
 /** Internal host sizing; absent from the public ProgressConfig. */
 interface CanvasConfig extends ProgressConfig {
@@ -210,9 +223,18 @@ export const withCanvas =
     const measure = (): void => {
       if (!waveTokensRead) refreshWaveTokens();
       const height = boxHeight();
+      // The canvas's own box, not the host's: the linear host pads 4dp a
+      // side, and a bitmap sized to the padded box is displayed across the
+      // content box only, which squeezes the drawing and drifts the wave.
       const width = isCircular
         ? currentSize
-        : Math.max(component.element.getBoundingClientRect?.().width || component.element.offsetWidth || 0, 0);
+        : Math.max(
+            canvas.getBoundingClientRect?.().width ||
+              canvas.clientWidth ||
+              component.element.getBoundingClientRect?.().width ||
+              0,
+            0
+          );
       paintBox(isCircular ? 0 : width);
       if (!context) return;
       context.width = width;
@@ -435,14 +457,57 @@ export const withCanvas =
     // from the tokens either way.
     paintBox();
 
-    if (!initialize() && typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => {
-        if (initialize()) {
-          startAnimation();
-          draw();
-        }
-      });
+    const painted = initialize();
+    if (!painted) {
+      // No 2D context: nothing can paint, so the first frame is markup in the
+      // same box. The builders are the server's; a client that has no context
+      // yet has no frame to show and retries below like it always has.
+      const builders = firstFrameBridge();
+      let firstFrame: Element | null = null;
+      if (builders) {
+        const doc = component.element.ownerDocument;
+        const value = isIndeterminate() ? 0 : animatedValue / max();
+        firstFrame = isCircular
+          ? builders.circular(doc, {
+              size: currentSize,
+              strokeWidth: strokeWidth(),
+              progress: value,
+              indeterminate: isIndeterminate(),
+              wavy: isWavy(),
+            })
+          : builders.linear(doc, {
+              strokeWidth: strokeWidth(),
+              height: boxHeight(),
+              progress: value,
+              buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
+              indeterminate: isIndeterminate(),
+              wavy: isWavy(),
+              showStop: !isIndeterminate() && showStopIndicator,
+            });
+        component.element.appendChild(firstFrame);
+      }
+      // A context that arrives late replaces the frame with the canvas.
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          if (initialize()) {
+            firstFrame?.remove();
+            startAnimation();
+            draw();
+          }
+        });
+      }
     }
+
+    // A factory builds its element detached, so the creation measure read no
+    // box. The host appends it in the same task; one measure here, before the
+    // frame's paint, paints the first bitmap that the resize observer would
+    // only paint after its debounce.
+    queueMicrotask(() => {
+      if (!component.element.isConnected || !context) return;
+      if (context.width > 0 || canvas.getBoundingClientRect().width <= 0) return;
+      measure();
+      draw();
+    });
 
     const resizeCleanup = observeCanvasResize(component.element, canvas, resize);
 

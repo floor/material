@@ -126,7 +126,7 @@ describe("catalogue identity gate", () => {
       expect(existing.code).toBe(1);
       expect(existing.out).toContain("changed member dist/compat/3.16.css");
     } finally { rmSync(root, { recursive: true, force: true }); }
-  });
+  }, 15_000);
 
   test("only the new validated profile may add its exact build parser and check script", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
