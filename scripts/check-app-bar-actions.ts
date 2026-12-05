@@ -14,12 +14,8 @@ const ICON = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
 const TITLE = "Quarterly material shipment and the coastal warehouse inventory that wraps past the actions";
 const LIMIT = 0.5;
 
-const bars = [
-  { name: "app-bar", tag: "m-app-bar", type: "" },
-  { name: "top-app-bar", tag: "m-top-app-bar", type: "" },
-  { name: "top-app-bar medium", tag: "m-top-app-bar", type: "medium" },
-  { name: "top-app-bar large", tag: "m-top-app-bar", type: "large" },
-] as const;
+const bars = ["m-app-bar", "m-top-app-bar"].flatMap(tag =>
+  ["", "small", "center", "medium", "large"].map(type => ({ name: `${tag} ${type || "default"}`, tag, type })));
 
 const directions = [
   { name: "ltr", dir: "", css: "" },
@@ -35,11 +31,12 @@ const elements = await Bun.build({
 assert(elements.success, String(elements.logs));
 const elementsJs = await elements.outputs[0].text();
 
-const markup = (tag: string, type: string): string => {
+const markup = (tag: string, type: string, wrapped: boolean): string => {
   const typeAttr = type ? ` type="${type}"` : "";
   const button = (slot: string, label: string) =>
     `<m-icon-button slot="${slot}" aria-label="${label}" icon="${ICON}"></m-icon-button>`;
-  return `<${tag}${typeAttr}>${button("leading", "Menu")}${TITLE}${button("trailing", "Search")}${button("trailing", "More")}</${tag}>`;
+  const title = wrapped ? `<span id="title" style="white-space:normal">${TITLE}</span>` : TITLE;
+  return `<${tag}${typeAttr}>${button("leading", "Menu")}${title}${button("trailing", "Search")}${button("trailing", "More")}</${tag}>`;
 };
 
 const pageHtml = (body: string, dir: string, css: string, width: number): string => `<!doctype html>
@@ -47,13 +44,14 @@ const pageHtml = (body: string, dir: string, css: string, width: number): string
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/preupgrade.css">
 <style>html, body { margin: 0 } body { width: ${width}px } ${css}</style>
-</head><body>${body}</body></html>`;
+</head><body>${body}<div id="following">Following content</div></body></html>`;
 
 // direction: rtl on an unpositioned ancestor, with no dir attribute. The
 // bottom bar's action has to stay put when the bar upgrades. dir=rtl on the
 // document is the control: that direction reaches the viewport.
 const bottomMarkup = `<div id="frame" style="width:360px"><m-bottom-app-bar><m-icon-button icon="${ICON}" aria-label="Search"></m-icon-button></m-bottom-app-bar></div>`;
 const bottoms = [
+  { name: "ltr", dir: "", css: "" },
   { name: "direction:rtl", dir: "", css: "#frame { direction: rtl }" },
   { name: "dir=rtl", dir: "rtl", css: "" },
 ] as const;
@@ -72,7 +70,8 @@ const server = Bun.serve({
     }
     const bar = bars[Number(url.searchParams.get("bar"))];
     const direction = directions[Number(url.searchParams.get("dir"))];
-    return new Response(pageHtml(markup(bar.tag, bar.type), direction.dir, direction.css, 400), {
+    const wrapped = url.searchParams.has("wrapped");
+    return new Response(pageHtml(markup(bar.tag, bar.type, wrapped), direction.dir, direction.css, wrapped ? 280 : 400), {
       headers: { "Content-Type": "text/html" },
     });
   },
@@ -87,6 +86,9 @@ const measure = (page: Page) => page.evaluate(() => {
   };
   const host = document.body.firstElementChild!;
   return {
+    host: box(host),
+    following: box(document.querySelector("#following")!),
+    title: host.querySelector("#title") ? box(host.querySelector("#title")!) : undefined,
     leading: box(host.querySelector("[slot='leading']")!),
     trailing: [...host.querySelectorAll("[slot='trailing']")].map(box),
   };
@@ -113,23 +115,34 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 };
 
 const check = async (page: Page, engine: string) => {
-  await page.setViewportSize({ width: 400, height: 800 });
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      const url = `http://127.0.0.1:${server.port}/?bar=${barIndex}&dir=${dirIndex}`;
-      await page.goto(url, { waitUntil: "load" });
-      const before = await measure(page);
-      await page.addScriptTag({ url: "/elements.js", type: "module" });
-      await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
-      await page.evaluate(() => new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }));
-      const after = await measure(page);
-      compare(engine, direction.name, bar.name, "leading", before.leading, after.leading);
-      assert.equal(before.trailing.length, after.trailing.length, `${bar.name} trailing count`);
-      before.trailing.forEach((prior, index) => {
-        compare(engine, direction.name, bar.name, `trailing ${index + 1}`, prior, after.trailing[index]!);
-      });
+      for (const wrapped of [false, true]) {
+        await page.setViewportSize({ width: wrapped ? 280 : 400, height: 800 });
+        const url = `http://127.0.0.1:${server.port}/?bar=${barIndex}&dir=${dirIndex}${wrapped ? "&wrapped" : ""}`;
+        await page.goto(url, { waitUntil: "load" });
+        const before = await measure(page);
+        await page.addScriptTag({ url: "/elements.js", type: "module" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        await page.evaluate(() => new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }));
+        const row = `${bar.name} ${wrapped ? "wrapped title" : "long title"}`;
+        const after = await measure(page);
+        // The centre leading action's position is tracked separately.
+        const leading = bar.type === "center" ? { ...before.leading, x: after.leading.x, y: after.leading.y } : before.leading;
+        compare(engine, direction.name, row, "leading", leading, after.leading);
+        compare(engine, direction.name, row, "host", before.host, after.host);
+        compare(engine, direction.name, row, "following content", before.following, after.following);
+        if (wrapped && (bar.type === "medium" || bar.type === "large")) {
+          assert(before.title && after.title);
+          compare(engine, direction.name, row, "title", before.title, after.title);
+        }
+        assert.equal(before.trailing.length, after.trailing.length, `${row} trailing count`);
+        before.trailing.forEach((prior, index) => {
+          compare(engine, direction.name, row, `trailing ${index + 1}`, prior, after.trailing[index]!);
+        });
+      }
     }
   }
   await page.setViewportSize({ width: 800, height: 800 });

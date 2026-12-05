@@ -90,3 +90,75 @@
     margin-left: auto;
   }
 }
+
+// Fixed bars paint over a zero-height host. Flexible and wide inset bars
+// keep the layout established by the shared bar rules above.
+@mixin fixed {
+  $leading: ':nth-last-child(1 of [slot="leading"])';
+  $trailing: ':nth-last-child(-n+2 of [slot="trailing"])';
+  &:not([inset-layout='wide'], [type$='-flexible']) {
+    position: static;
+    isolation: isolate;
+    height: 0;
+    overflow: visible;
+    background: transparent;
+    flex-wrap: wrap;
+    align-content: flex-start;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 64px;
+      z-index: -1;
+      background: t.color('surface');
+    }
+
+    &::after {
+      content: '';
+      display: flex;
+      align-items: center;
+      height: 64px;
+    }
+
+    &[headline]:not(:has(> :not([slot])))::after {
+      content: attr(headline);
+    }
+
+    > #{$leading} { margin-inline-end: 16px; }
+
+    &:not([type='center']) > #{$leading},
+    > #{$trailing} {
+      position: absolute;
+      inset-block-start: 32px;
+      margin: 0;
+      translate: 0 -50%;
+    }
+
+    &:not([type='center']) > #{$leading} { inset-inline-start: 4px; }
+    > :nth-last-child(1 of [slot='trailing']) { inset-inline-end: 4px; }
+    > :nth-last-child(2 of [slot='trailing']) { inset-inline-end: 52px; }
+
+    &:is([type='medium'], [type='large']) {
+      padding: 0;
+
+      &::before, &::after { height: 112px; }
+      &[type='large'] {
+        &::before, &::after { height: 152px; }
+      }
+
+      > :is(#{$leading}, #{$trailing}) {
+        inset-block-start: 20px;
+        translate: none;
+      }
+
+      // A wrapped light-DOM headline occupies the second row in the
+      // upgraded bar. The zero-height host still leaves that row visible.
+      > :not([slot]) {
+        position: absolute;
+        inset-block-start: 68px;
+        inset-inline: 16px;
+      }
+    }
+  }
+}
