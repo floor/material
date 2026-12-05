@@ -93,6 +93,38 @@ async function reservedHeight(page: Page) {
   });
 }
 
+const labelCases = ["Alarm", "CollaborativeScheduling CollaborativeScheduling", "CollaborativeScheduling CollaborativeScheduling CollaborativeScheduling"];
+
+async function checkLabelUpgrade(page: Page, format: "12h" | "24h", dir: Direction, label: string) {
+  await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body><main style="width:240px;margin:36px auto 0"><m-timepicker inline format="${format}" type="scroll" value="07:00" label="${label}"></m-timepicker><div id="following">Following content</div></main></body></html>`);
+  await page.addStyleTag({ content: base + beforeUpgrade });
+  await page.evaluate(() => document.fonts.ready);
+  const before = await reservedHeight(page);
+  const first = await page.evaluate(script => {
+    const following = document.querySelector("#following")!;
+    const stage = document.querySelector("main")!;
+    const entry = document.createElement("script");
+    entry.textContent = script;
+    document.head.append(entry);
+    // Sample the frame in the same evaluation that defines the element.
+    return new Promise<number>(resolve => requestAnimationFrame(() => {
+      resolve(following.getBoundingClientRect().top - stage.getBoundingClientRect().top);
+    }));
+  }, code);
+  await page.locator("m-timepicker:defined").waitFor({ state: "attached" });
+  await page.evaluate(async () => {
+    for (const animation of document.getAnimations()) {
+      if (animation.effect?.getComputedTiming().endTime !== Infinity) await animation.finished;
+    }
+  });
+  const after = await reservedHeight(page);
+  const lines = await page.locator("m-timepicker .mtrl-time-picker__title").evaluate(title => {
+    const style = getComputedStyle(title);
+    return Math.round((title.getBoundingClientRect().height - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight));
+  });
+  return { before, first, after, lines };
+}
+
 const failures: string[] = [];
 const reservationFailures: string[] = [];
 let passed = 0;
@@ -139,10 +171,30 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
         }
       }
     }
+    for (const format of ["12h", "24h"] as const) {
+      for (const dir of ["ltr", "rtl"] as const) {
+        for (const [index, label] of labelCases.entries()) {
+          const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+          const name = `${engine} ${format} ${dir} ${index + 1} line(s) at 240 px`;
+          try {
+            const { before, first, after, lines } = await checkLabelUpgrade(page, format, dir, label);
+            const row = `${name}: ${before.toFixed(2)} → ${first.toFixed(2)} → ${after.toFixed(2)} px (first Δ ${(first - before).toFixed(2)}, settled Δ ${(after - before).toFixed(2)})`;
+            assert.equal(lines, index + 1, `${row}; label occupied ${lines} line(s)`);
+            assert(Math.abs(first - before) <= 0.5 && Math.abs(after - before) <= 0.5, row);
+            console.log(row);
+            reservationsPassed++;
+          } catch (error) {
+            reservationFailures.push(`${name}: ${(error as Error).message}`);
+          } finally {
+            await page.close();
+          }
+        }
+      }
+    }
     for (const { name, markup, height } of reservationCases) {
       const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
       try {
-        await page.setContent(`<!doctype html><html dir="ltr" data-theme="baseline"><body><main style="width: 320px; margin: auto">${markup}<span id="following" style="display:inline-block;vertical-align:top">Following content</span></main></body></html>`);
+        await page.setContent(`<!doctype html><html dir="ltr" data-theme="baseline"><body><main style="width: 320px; margin: auto">${markup}<div id="following">Following content</div></main></body></html>`);
         await page.addStyleTag({ content: base + beforeUpgrade });
         const before = await reservedHeight(page);
         await page.addScriptTag({ content: code });

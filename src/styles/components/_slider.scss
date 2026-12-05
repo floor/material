@@ -165,7 +165,8 @@ $component: '#{base.$prefix}-slider';
   &__handle {
     position: absolute;
     top: 50%;
-    transform: translate(-50%, -50%);
+    margin-inline-start: -7px;
+    transform: translateY(-50%);
     cursor: pointer;
     z-index: 4;
     width: 14px;
@@ -246,7 +247,7 @@ $component: '#{base.$prefix}-slider';
   &__value {
     position: absolute;
     bottom: calc(50% + var(--#{base.$prefix}-slider-handle-height, 44px) / 2 + 12px);
-    left: 0;
+    inset-inline-start: 0;
     box-sizing: border-box;
     min-width: 48px;
     height: 44px;
@@ -277,9 +278,9 @@ $component: '#{base.$prefix}-slider';
     }
   }
 
-  // Positions are written to left (right in RTL), or to bottom or top on a vertical
-  // slider; lengths to width or height.
-  $settle-position: m.spring(left, default-spatial), m.spring(right, default-spatial), m.spring(bottom, default-spatial), m.spring(top, default-spatial);
+  // Positions are written to inset-inline-start on horizontal sliders, or to
+  // bottom/top on vertical sliders; lengths to width or height.
+  $settle-position: m.spring(inset-inline-start, default-spatial), m.spring(bottom, default-spatial), m.spring(top, default-spatial);
   $settle-length: m.spring(width, default-spatial), m.spring(height, default-spatial);
   &--settling {
     .#{$component}__handle, .#{$component}__inset-icon { transition: $settle-position; }
@@ -306,6 +307,7 @@ $component: '#{base.$prefix}-slider';
     .#{$component}__handle {
       top: auto;
       left: 50%;
+      margin-inline-start: 0;
       height: 14px;
       &::before { width: 100%; height: 4px; }
     }
@@ -320,7 +322,7 @@ $component: '#{base.$prefix}-slider';
     .#{$component}__value {
       --#{base.$prefix}-slider-value-entry-offset: 5px, 0px;
       transform-origin: 100% 50%;
-      left: auto;
+      inset-inline-start: auto;
       bottom: auto;
       right: calc(50% + var(--#{base.$prefix}-slider-handle-height, 44px) / 2 + 12px);
     }

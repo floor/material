@@ -33,6 +33,7 @@ export interface Group {
 // Preserve the original group definitions and selector. Shards only change scheduling.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a"],
+  "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
   "carousel-behaviour-keys": ["carousel-behaviour-keys"],
   "carousel-behaviour-a": ["carousel-behaviour-a"],
@@ -43,7 +44,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-02": ["scaffold", "chip-hit-target", "shadow-host"],
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
   "container-04": ["select-opening-keys", "slider", "listbox"],
-  "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll", "timepicker-dial-targets"],
+  "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll", "timepicker-dial-targets", "text-field-preupgrade"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
   "host-02": ["elements-b", "styles", "divider-sheet-conformance"],
   "container-09": ["carousel-compare"],
@@ -92,13 +93,13 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-engine", browsers: "chromium firefox webkit", checks: ["carousel-engine:check", "carousel-iframe-drag:check"] },
   { group: "carousel-compare", browsers: "chromium firefox webkit", checks: ["carousel-compare:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
-  { group: "progress-updates", browsers: "chromium firefox webkit", checks: ["progress-updates:check"] },
+  { group: "progress-updates", browsers: "chromium firefox webkit", checks: ["progress-updates:check", "ssr-progress-first-frame:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
-  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "snackbar-conformance:check"] },
+  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "snackbar-conformance:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check"] },
@@ -106,9 +107,9 @@ export const GROUPS: readonly Group[] = [
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check"] },
-  { group: "menu-deferred", browsers: "chromium", checks: ["menu-deferred:check", "menu-container-space:check"] },
+  { group: "menu-deferred", browsers: "chromium webkit", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
-  { group: "menu-focus-ring", browsers: "webkit", checks: ["menu-focus-ring:check"] },
+  { group: "menu-focus-ring", browsers: "chromium webkit", checks: ["menu-focus-ring:check"] },
   { group: "menu-submenu-state", browsers: "chromium firefox webkit", checks: ["menu-submenu-state:check"] },
   { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-opening-focus:check", "menu-dense-padding:check", "menu-visible-startup:check"] },
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
@@ -119,7 +120,7 @@ export const GROUPS: readonly Group[] = [
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-pressed-state:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check"] },
-  { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check"] },
+  { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check"] },
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
   { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
@@ -132,6 +133,7 @@ export const GROUPS: readonly Group[] = [
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
   { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
+  { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "scaffold", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"] },
@@ -149,6 +151,7 @@ export const GROUPS: readonly Group[] = [
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
+  { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
 ];
 
 /**
@@ -193,6 +196,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "upgrade-focus:check": ["navigation-bar", "navigation-rail"],
   "upgrade-control-focus:check": ["checkbox", "switch", "radios", "text-field"],
   "text-field-pressed-state:check": ["text-field"],
+  "text-field-preupgrade:check": ["text-field", "select"],
   "drawer-headline:check": ["drawer"],
   "upgrade-checked-state:check": ["checkbox", "switch", "radios"],
   "upgrade-text-state:check": ["text-field"],
@@ -217,7 +221,9 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "menu-pending-keys:check": ["menu", "split-button", "fab-menu"],
   "datepicker-deferred:check": ["datepicker"],
   "progress:check": ["progress"],
+  "progress-context-retry:check": ["progress"],
   "progress-updates:check": ["progress"],
+  "ssr-progress-first-frame:check": ["progress", "loading-indicator"],
   "theme-documents:check": ["progress", "loading-indicator"],
   "dialog-afteropen:check": ["dialog"],
   "dialog-reduced-motion:check": ["dialog"],
@@ -252,6 +258,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "list-conformance:check": ["list"],
   "list-drifts:check": ["list"],
   "list-trailing-gap:check": ["list"],
+  "list-row-targets:check": ["list"],
   "forced-colors-buttons:check": ["button", "icon-button", "split-button", "button-group", "fab", "extended-fab", "fab-menu"],
   "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
   "forced-colors-state:check": ["checkbox", "radios", "switch"],
@@ -345,8 +352,9 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   // library exercise the elements, so that file runs the full matrix.
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
-  if (/^scripts\/check-[\w.-]+\.ts$/.test(file)) {
-    const checks = checksOfScript(file, scripts);
+  const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
+  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript)) {
+    const checks = checksOfScript(checkScript, scripts);
     if (checks.length) return { kind: "checks", checks };
   }
   // The conformance matrix: its data and the modules that measure each component.

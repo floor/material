@@ -164,6 +164,16 @@ const checkOpenGeometry = async (engine: string, browserContext: BrowserContext)
     { name: "RTL in flow", dir: "rtl", presentation: "menu", placement: "none", width: 1100, height: 800, items: 2 },
     { name: "short menu", dir: "ltr", presentation: "menu", placement: "bottom-end", width: 800, height: 320, items: 5 },
     { name: "short list", dir: "ltr", presentation: "list", placement: "bottom-end", width: 800, height: 420, items: 6 },
+    { name: "short menu 210", dir: "ltr", presentation: "menu", placement: "bottom-end", width: 800, height: 210, items: 5 },
+    { name: "short list 180", dir: "ltr", presentation: "list", placement: "bottom-end", width: 400, height: 180, items: 6 },
+    { name: "auto 360 LTR", dir: "ltr", presentation: "auto", placement: "bottom-end", width: 360, height: 600, items: 3 },
+    { name: "auto 360 RTL", dir: "rtl", presentation: "auto", placement: "bottom-end", width: 360, height: 600, items: 3 },
+    { name: "auto 599 LTR", dir: "ltr", presentation: "auto", placement: "bottom-end", width: 599, height: 600, items: 3 },
+    { name: "auto 599 RTL", dir: "rtl", presentation: "auto", placement: "bottom-end", width: 599, height: 600, items: 3 },
+    { name: "auto 600 LTR", dir: "ltr", presentation: "auto", placement: "bottom-end", width: 600, height: 600, items: 3 },
+    { name: "auto 600 RTL", dir: "rtl", presentation: "auto", placement: "bottom-end", width: 600, height: 600, items: 3 },
+    { name: "auto 1024 LTR", dir: "ltr", presentation: "auto", placement: "bottom-end", width: 1024, height: 768, items: 3 },
+    { name: "auto 1024 RTL", dir: "rtl", presentation: "auto", placement: "bottom-end", width: 1024, height: 768, items: 3 },
   ] as const;
   const page = await browserContext.newPage();
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -171,14 +181,16 @@ const checkOpenGeometry = async (engine: string, browserContext: BrowserContext)
     await page.setViewportSize({ width, height });
     // A navigation resets the custom-element registry between cases.
     await page.goto("about:blank");
-    const html = renderElement("m-fab-menu", { open: true, presentation, placement, "aria-label": "Compose", icon },
-      "<m-fab-menu-item>Forward</m-fab-menu-item>".repeat(items));
+    const attrs: Record<string, string | boolean> = { open: true, placement, "aria-label": "Compose", icon };
+    if (presentation !== "auto") attrs.presentation = presentation;
+    const html = renderElement("m-fab-menu", attrs, "<m-fab-menu-item>Forward</m-fab-menu-item>".repeat(items));
     const stage = placement === "bottom-end"
       ? `position:fixed;inset:${name.startsWith("short") ? 8 : 0}px`
       : "padding:280px 80px 64px";
     await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><head><style>${pageCss}</style></head>
       <body><main style="${stage}">${html}</main></body></html>`);
-    const selector = presentation === "menu" ? ".mtrl-menu--visible" : ".mtrl-fab-menu__list";
+    const resolved = presentation === "auto" ? (width >= 600 ? "menu" : "list") : presentation;
+    const selector = resolved === "menu" ? ".mtrl-menu--visible" : ".mtrl-fab-menu__list";
     const read = () => page.locator(`m-fab-menu ${selector}`).evaluate(element => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { box: [x, y, width, height], maxHeight: getComputedStyle(element).maxHeight };

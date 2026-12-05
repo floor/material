@@ -11,6 +11,7 @@ import { renderElement } from "../dist/ssr/index.js";
 import { elements } from "../dist/elements/index.js";
 import { cases } from "./fixtures/preupgrade-cases";
 import allowed from "./fixtures/ssr-upgrade-exceptions.json";
+import { paintedSliderTicks, sliderTickCenters } from "./fixtures/slider-tick-paint";
 import type { UpgradeAPI } from "./fixtures/ssr-observe";
 declare global { interface Window { ssrUpgrade: UpgradeAPI } }
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
@@ -32,7 +33,7 @@ const observeJS = await observer.outputs[0].text();
 const mutation = process.argv.find(arg => arg.startsWith("--mutate="))?.split("=")[1];
 assert(mutation === undefined || ["root", "styles", "pixels", "layout"].includes(mutation), "Unknown mutation");
 const only = process.argv.find(arg => arg.startsWith("--element="))?.split("=")[1] ?? (mutation ? "button" : undefined);
-assert(only === undefined || fixtures.some(f => f.element === only), "Unknown element");
+assert(only === undefined || only === "scaffold" || fixtures.some(f => f.element === only), "Unknown element");
 const directory = `analysis/ssr-upgrade/${engine}${mutation ? `/mutation-${mutation}` : only ? `/element-${only}` : ""}`;
 await mkdir(directory, { recursive: true });
 // A new page's pointer rests at the viewport origin, and whether the browser has
@@ -169,10 +170,304 @@ const pixels = async (page: Page, before: Buffer, after: Buffer, regions: Box[])
 const report: object[] = [];
 let failures = 0, equal = 0, exceptions = 0;
 const started = performance.now();
+// A hand-written list-detail scaffold, with its sheet. One pane until the
+// frame is wide enough for two, which is 840px unless two-pane-min-width says
+// otherwise.
+const handWrittenScaffold = async (): Promise<number> => {
+  const built = await Bun.build({
+    entrypoints: ["scaffold-upgrade-entry.ts"], target: "browser",
+    plugins: [{
+      name: "scaffold-upgrade",
+      setup(plugin) {
+        plugin.onResolve({ filter: /^scaffold-upgrade-entry\.ts$/ }, () => ({ path: `${import.meta.dir}/scaffold-upgrade-entry.ts` }));
+        plugin.onLoad({ filter: /scaffold-upgrade-entry\.ts$/ }, () => ({
+          contents: `import ${JSON.stringify(`${import.meta.dir}/../dist/elements/css/scaffold.js`)};
+import { defineScaffold } from ${JSON.stringify(`${import.meta.dir}/../dist/components/scaffold/element.js`)};
+defineScaffold();`,
+          loader: "ts",
+        }));
+      },
+    }],
+  });
+  assert(built.success, String(built.logs));
+  const client = await built.outputs[0]!.text();
+  const stock = `<m-scaffold layout="list-detail">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
+</m-scaffold>`;
+  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article>
+</m-scaffold>`;
+  const min900 = min700.replace('two-pane-min-width="700"', 'two-pane-min-width="900"');
+  const fixed400 = `<m-scaffold layout="list-detail" fixed-pane-width="400">
+  <section slot="list"><h2>Messages</h2><p>Project update</p></section>
+  <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
+</m-scaffold>`;
+  const slots = `<m-scaffold layout="list-detail">
+  <header slot="top" style="height:48px">Page header</header>
+  <section slot="list"><h2>Inbox</h2><p>One conversation</p></section>
+  <article slot="detail"><h2>Conversation</h2><p>Three updates</p>
+    <p>Arriving tomorrow</p><p>Reply requested</p></article>
+  <footer slot="bottom" style="height:24px">Page footer</footer>
+</m-scaffold>`;
+  const markups: Record<string, string> = { stock, min700, min900, fixed400, slots };
+  const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
+    if (url.pathname === "/scaffold.css") return new Response(Bun.file("dist/styles/scaffold.css"));
+    const width = url.searchParams.get("width") ?? "760";
+    const zoom = url.searchParams.get("zoom");
+    const zoomCss = zoom ? `zoom:${zoom};` : "";
+    const mode = url.searchParams.get("dir");
+    const htmlDir = mode === "rtl" ? ' dir="rtl"' : "";
+    const inherited = mode === "css-rtl" ? "direction:rtl;" : "";
+    const mark = url.searchParams.get("mark") ?? "stock";
+    const typeCss = mark === "slots" ? "h2,p{margin:0;line-height:20px;font-size:16px}" : "";
+    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px;${zoomCss}}${typeCss}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  } });
+  const boxOf = (page: Page) => page.evaluate(() => {
+    const host = document.querySelector("m-scaffold")!;
+    const rect = host.getBoundingClientRect();
+    const pane = (slot: string) => {
+      const box = host.querySelector(`[slot='${slot}']`)!.getBoundingClientRect();
+      return [box.x, box.y, box.width, box.height];
+    };
+    const following = document.querySelector("#following")!.getBoundingClientRect();
+    return [rect.x, rect.y, rect.width, rect.height, ...pane("list"), ...pane("detail"), following.y];
+  });
+  const labelled = (values: number[]) => {
+    const names = ["host", "list", "detail"];
+    return `${names.map((name, index) => {
+      const part = values.slice(index * 4, index * 4 + 4).map(value => value.toFixed(2)).join(", ");
+      return `${name} ${part}`;
+    }).join("; ")}; following y ${values[12]!.toFixed(2)}`;
+  };
+  const misses: string[] = [];
+  let checked = 0;
+  try {
+    for (const dir of ["ltr", "rtl", "css-rtl"]) {
+      const rows = [
+        { name: "list-detail compact", width: 360, mark: "stock" },
+        { name: "list-detail at 760", width: 760, mark: "stock" },
+        { name: "list-detail at 840", width: 840, mark: "stock" },
+        { name: "list-detail at 841", width: 841, mark: "stock" },
+        { name: "list-detail at 1024", width: 1024, mark: "stock" },
+        { name: "list-detail at 1200", width: 1200, mark: "stock" },
+        { name: "list-detail fixed 400 at 1024", width: 1024, mark: "fixed400" },
+        { name: "list-detail slots at 360", width: 360, mark: "slots" },
+        { name: "list-detail slots at 840", width: 840, mark: "slots" },
+        { name: "list-detail slots at 1200", width: 1200, mark: "slots" },
+        ...(engine === "firefox" ? [] : [{ name: "list-detail min 700 at 760", width: 760, mark: "min700" }]),
+      ];
+      for (const row of rows) {
+        const viewport = { width: row.width, height: 800 };
+        const address = `${pages.url.href}?width=${row.width}&dir=${dir}&mark=${row.mark}`;
+        const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+        await inert.goto(address);
+        const before = await boxOf(inert);
+        await inert.close();
+        const page = await browser.newPage({ viewport });
+        await page.goto(address);
+        await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+        await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+        const after = await boxOf(page);
+        await page.close();
+        // The heading's margin collapses out of the pane after upgrade and stays
+        // inside the flex item before it, so the pane's block edges differ while
+        // the host, following content, and each pane's inline box do not.
+        const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+        const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+        const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
+        console.log(line);
+        checked++;
+        if (delta > 0.5) misses.push(line);
+      }
+    }
+    for (const zoom of ["0.9", "1.1"] as const) {
+      for (const row of [
+        { name: `list-detail at 840 (zoom ${zoom})`, width: 840, mark: "stock" },
+        { name: `list-detail at 1024 (zoom ${zoom})`, width: 1024, mark: "stock" },
+        { name: `list-detail at 1200 (zoom ${zoom})`, width: 1200, mark: "stock" },
+        { name: `list-detail fixed 400 at 1024 (zoom ${zoom})`, width: 1024, mark: "fixed400" },
+      ]) {
+        const viewport = { width: Math.ceil(row.width * Number(zoom)) + 16, height: 800 };
+        const address = `${pages.url.href}?width=${row.width}&dir=ltr&mark=${row.mark}&zoom=${zoom}`;
+        const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+        await inert.goto(address);
+        const before = await boxOf(inert);
+        await inert.close();
+        const page = await browser.newPage({ viewport });
+        await page.goto(address);
+        await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+        await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+        const after = await boxOf(page);
+        await page.close();
+        const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+        const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+        const line = `${engine} ltr ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
+        console.log(line);
+        checked++;
+        if (delta > 0.5) misses.push(line);
+      }
+    }
+    // WebKit's custom cutoff under ancestor zoom is the known #982 limit.
+    // Record the drift; do not fail the check on it.
+    for (const row of [
+      { name: "list-detail min 700 at 834.5 (zoom 0.9, #982)", width: 834.5, mark: "min700" },
+      { name: "list-detail min 900 at 950 (zoom 0.9, #982)", width: 950, mark: "min900" },
+    ]) {
+      const viewport = { width: Math.ceil(row.width * 0.9) + 16, height: 800 };
+      const address = `${pages.url.href}?width=${row.width}&dir=ltr&mark=${row.mark}&zoom=0.9`;
+      const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+      await inert.goto(address);
+      const before = await boxOf(inert);
+      await inert.close();
+      const page = await browser.newPage({ viewport });
+      await page.goto(address);
+      await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+      await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+      const after = await boxOf(page);
+      await page.close();
+      const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+      const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+      console.log(`${engine} ltr ${row.name}: drift ${delta.toFixed(2)} px (${labelled(before)} -> ${labelled(after)})`);
+    }
+  } finally { pages.stop(true); }
+  assert.equal(misses.length, 0, misses.join("\n"));
+  return checked;
+};
 try {
+  let scaffoldRows = 0;
+  if (!mutation && (!only || only === "scaffold")) scaffoldRows = await handWrittenScaffold();
   for (const fixture of fixtures.filter(f => !only || f.element === only)) {
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
+    if (fixture.element === "slider" && !mutation) {
+      const original = html;
+      try {
+        pageDirection = "rtl";
+        html = renderElement("m-slider", { value: "25", "aria-label": "Volume" }, "");
+        const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+        const readSliderParts = () => {
+          const root = document.querySelector("#stage > :first-child")!.shadowRoot!;
+          return Array.from(root.querySelectorAll(".mtrl-slider__handle, .mtrl-slider__segment, .mtrl-slider__dot"), (node) => {
+            const r = node.getBoundingClientRect();
+            const hidden = (node as HTMLElement).hidden || getComputedStyle(node).visibility === "hidden";
+            return { cls: node.className, hidden, x: r.x, y: r.y, w: r.width, h: r.height };
+          });
+        };
+        const page = await browser.newPage(options);
+        const rtlErrors: string[] = [];
+        page.on("pageerror", error => rtlErrors.push(error.message));
+        await page.goto(server.url.href);
+        const beforeParts = await page.evaluate(readSliderParts);
+        await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+        await page.waitForFunction(() => !!document.querySelector("#stage > :first-child")?.matches(":defined"));
+        const firstFrameParts = await page.evaluate(readSliderParts);
+        await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const settledParts = await page.evaluate(readSliderParts);
+        // Check keyboard in RTL: ArrowLeft raises value, ArrowRight lowers value.
+        await page.evaluate(() => {
+          document.querySelector("#stage > :first-child")!.shadowRoot!.querySelector<HTMLElement>(".mtrl-slider__handle")!.focus();
+        });
+        await page.keyboard.press("ArrowLeft");
+        const afterLeft = await page.evaluate(() => (document.querySelector("#stage > :first-child") as HTMLElement & { value: number }).value);
+        await page.keyboard.press("ArrowRight");
+        const afterRight = await page.evaluate(() => (document.querySelector("#stage > :first-child") as HTMLElement & { value: number }).value);
+        await page.close();
+        assert.deepEqual(rtlErrors, [], `${engine}/slider (rtl): page errors`);
+        assert.equal(afterLeft > 25, true, `${engine}/slider (rtl): ArrowLeft should raise value from 25 (got ${afterLeft})`);
+        assert.equal(afterRight, 25, `${engine}/slider (rtl): ArrowRight should return value to 25 (got ${afterRight})`);
+        for (const [phase, parts] of [["first-frame", firstFrameParts], ["settled", settledParts]] as const) {
+          assert.equal(parts.length, beforeParts.length, `${engine}/slider (rtl, ${phase}): part count changed`);
+          beforeParts.forEach((b, i) => {
+            const a = parts[i]!;
+            assert.equal(a.hidden, b.hidden, `${engine}/slider (rtl, ${phase}): ${b.cls} hidden changed`);
+            if (b.hidden) return;
+            const delta = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h));
+            assert(delta <= 0.5, `${engine}/slider (rtl, ${phase}): ${b.cls} moved ${delta.toFixed(2)}px (from ${b.x.toFixed(1)},${b.w.toFixed(1)} to ${a.x.toFixed(1)},${a.w.toFixed(1)})`);
+          });
+        }
+        console.log(`${engine}/slider: RTL first-frame and settled part boxes match (<=0.5px), ArrowLeft/ArrowRight mirror`);
+        // CSS direction: rtl without any dir attribute: handle at 50% must stay
+        // centred on the track both before and after upgrade (no :dir(rtl) mismatch).
+        pageDirection = "ltr";
+        html = `<div style="direction:rtl">${renderElement("m-slider", { value: "50", "aria-label": "Volume" }, "")}</div>`;
+        const cssRtlPage = await browser.newPage(options);
+        const cssRtlErrors: string[] = [];
+        cssRtlPage.on("pageerror", error => cssRtlErrors.push(error.message));
+        await cssRtlPage.goto(server.url.href);
+        const readCenterOffset = () => {
+          const host = document.querySelector("m-slider")!;
+          const root = host.shadowRoot!;
+          const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+          const handle = root.querySelector(".mtrl-slider__handle")!.getBoundingClientRect();
+          return (handle.x + handle.width / 2) - (track.x + track.width / 2);
+        };
+        const cssBeforeOffset = await cssRtlPage.evaluate(readCenterOffset);
+        await cssRtlPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+        await cssRtlPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+        await cssRtlPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const cssAfterOffset = await cssRtlPage.evaluate(readCenterOffset);
+        await cssRtlPage.close();
+        assert.deepEqual(cssRtlErrors, [], `${engine}/slider (css direction:rtl): page errors`);
+        assert(Math.abs(cssBeforeOffset) <= 0.5, `${engine}/slider (css direction:rtl, before): 50% handle off centre by ${cssBeforeOffset.toFixed(2)}px`);
+        assert(Math.abs(cssAfterOffset) <= 0.5, `${engine}/slider (css direction:rtl, after): 50% handle off centre by ${cssAfterOffset.toFixed(2)}px`);
+        console.log(`${engine}/slider: CSS direction:rtl 50% handle centred (before ${cssBeforeOffset.toFixed(2)}px, after ${cssAfterOffset.toFixed(2)}px)`);
+        // Discrete slider ticks (#975): tick dots must be present in the server
+        // markup before upgrade and keep their count and rendered positions after
+        // upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl, including
+        // asymmetric steps that do not evenly divide the range.
+        const tickPaintFailures: string[] = [];
+        for (const [label, attrs, expected] of [
+          ["0-100 step 25", { min: "0", max: "100", step: "25", value: "25", ticks: "", "aria-label": "Volume" }, 5],
+          ["0-100 step 30", { min: "0", max: "100", step: "30", value: "30", ticks: "", "aria-label": "Volume" }, 4],
+          ["5-95 step 20", { min: "5", max: "95", step: "20", value: "25", ticks: "", "aria-label": "Volume" }, 5],
+        ] as const) {
+          for (const orientation of ["horizontal", "vertical"] as const) {
+            const vertical = orientation === "vertical";
+            for (const size of ["XS", "XL"] as const) for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
+              const caseLabel: string = `${engine}/slider (${orientation}, ${size}, ${label}, ${ctx})`;
+              const markup = renderElement("m-slider", { ...attrs, size, orientation, ...(vertical ? { style: "height:120px" } : {}) }, "");
+              pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
+              html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
+              const tickPage = await browser.newPage(options);
+              const tickErrors: string[] = [];
+              tickPage.on("pageerror", error => tickErrors.push(error.message));
+              try {
+                await tickPage.goto(server.url.href);
+                const before = await sliderTickCenters(tickPage, vertical);
+                const beforePaint = await paintedSliderTicks(tickPage, before, vertical);
+                await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+                await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+                await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+                const after = await sliderTickCenters(tickPage, vertical);
+                const afterPaint = await paintedSliderTicks(tickPage, after, vertical);
+                assert.deepEqual(tickErrors, [], `${caseLabel}: page errors`);
+                assert.equal(before.length, expected, `${caseLabel}: expected ${expected} tick positions before define`);
+                assert.equal(after.length, expected, `${caseLabel}: expected ${expected} tick positions after define`);
+                const maxDrift = Math.max(...before.map((position, index) => Math.abs(position - after[index]!)));
+                assert(maxDrift <= 0.5, `${caseLabel}: tick centres shifted ${maxDrift.toFixed(2)}px (before [${before}], after [${after}])`);
+                if (!beforePaint.every((paint, i) => paint === afterPaint[i]) || afterPaint.every(paint => paint === "hidden")) {
+                  tickPaintFailures.push(`${caseLabel}: painted ticks [${beforePaint}] -> [${afterPaint}]`);
+                }
+                console.log(`${caseLabel}: ${before.length} -> ${after.length} ticks, max drift ${maxDrift.toFixed(2)}px`);
+              } finally {
+                await tickPage.close();
+              }
+            }
+          }
+        }
+        assert.equal(tickPaintFailures.length, 0, tickPaintFailures.join("\n"));
+      } finally {
+        pageDirection = "ltr";
+        html = original;
+      }
+    }
     if (fixture.element === "carousel" && !mutation) {
       await checkCarouselSlides(fixture.html);
       console.log(`${engine}/carousel: reduced-motion slide boxes match across the upgrade`);
@@ -393,8 +688,11 @@ try {
     }
     await page.close();
   }
-  const summary = { engine, equal, exceptions, failures, seconds: (performance.now() - started) / 1000 };
+  const summary = { engine, equal, exceptions, failures, scaffoldRows, seconds: (performance.now() - started) / 1000 };
   await Bun.write(`${directory}/report.json`, JSON.stringify({ summary, report }, null, 2));
-  console.log(`SSR upgrade ${engine}: ${equal} equal, ${exceptions} exceptions, ${failures} failures (${summary.seconds.toFixed(1)}s)`);
+  console.log(`SSR upgrade ${engine}: ${equal} equal, ${exceptions} exceptions, ${failures} failures, ${scaffoldRows} scaffold rows (${summary.seconds.toFixed(1)}s)`);
+  if (!mutation && (!only || only === "scaffold")) {
+    assert(scaffoldRows > 0, `${engine}: expected scaffold rows in ${only ? "scaffold" : "unfiltered"} SSR upgrade check, got ${scaffoldRows}`);
+  }
   assert.equal(failures, 0, `${directory}/report.json`);
 } finally { await browser.close(); server.stop(true); }

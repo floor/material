@@ -832,7 +832,9 @@ const withController =
     const opener = getOpenerElement();
     if (!opener) return;
     const parent = component.element.parentNode ?? (topLayer ? opener.parentNode : config.container);
-    if (!opener.isConnected || (parent && !parent.isConnected)) {
+    // A server-rendered element already has its surface mounted. Its
+    // stand-in opener is detached when the author supplied no anchor.
+    if ((!config.onInitialMount && !opener.isConnected) || (parent && !parent.isConnected)) {
       if (!initialObserver && typeof MutationObserver !== "undefined") {
         // No layout reads while the opener or its mount is detached. Stop
         // watching as soon as it connects, or the caller closes the menu.
@@ -912,7 +914,10 @@ const withController =
   }
 
   // Let the caller attach the opener or place the menu before the layout read.
-  if (state.visible) initialTimer = tasks.setTimeout(initMenu, 0);
+  if (state.visible) {
+    if (config.onInitialMount) config.onInitialMount(initMenu);
+    else initialTimer = tasks.setTimeout(initMenu, 0);
+  }
 
   // Something other than the menu took it out of the top layer: close, so
   // the state and the `close` event follow

@@ -10,6 +10,8 @@ import { webkit, type Browser, type BrowserContext, type Page } from "playwright
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
+import { registerStyles } from "../src/elements/styles";
+import { renderElement } from "../src/ssr";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
@@ -27,6 +29,7 @@ const sheets = {
   menu: compile(componentStyles["menu"].source),
   select: compile(componentStyles["select"].source),
 };
+registerStyles(sheets);
 
 const built = await Bun.build({
   entrypoints: ["text-field-select-preupgrade-entry.ts"],
@@ -238,6 +241,171 @@ const runEngine = async (engine: "chromium" | "webkit") => {
         } finally {
           await page.close();
         }
+      }
+    }
+
+    // RTL server-rendered (first frame + settled) and hand-written pre-upgrade label placement.
+    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl` (resting),
+    // filled and outlined, for text-field and select.
+    const ssrRtlCases = [
+      { name: "SSR dir=rtl text-field filled resting", dirAttr: true, markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field filled floated", dirAttr: true, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field maxlength", dirAttr: true, markup: renderElement("m-text-field", { label: "Name", maxlength: 20 }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field outlined resting", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field outlined floated", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=rtl select filled resting", dirAttr: true, markup: renderElement("m-select", { label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl select filled floated", dirAttr: true, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl select outlined floated", dirAttr: true, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl text-field filled resting", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address" }), hasTrailing: false },
+      { name: "SSR css-rtl text-field outlined resting", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address" }), hasTrailing: false },
+      { name: "SSR css-rtl select filled resting", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl select outlined resting", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+    ] as const;
+    for (const item of ssrRtlCases) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const htmlAttrs = item.dirAttr ? 'lang="en" dir="rtl" data-theme="baseline"' : 'lang="en" data-theme="baseline"';
+        const subjectStyle = item.dirAttr ? "" : ' style="direction:rtl"';
+        await page.setContent(`<!doctype html><html ${htmlAttrs}><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject"${subjectStyle}>${item.markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        const snap = (withTrailing: boolean) => {
+          const host = document.querySelector("#subject > *")!;
+          const root = host.shadowRoot!;
+          const hb = host.getBoundingClientRect();
+          const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          const lb = label.getBoundingClientRect();
+          const trailing = withTrailing ? root.querySelector<HTMLElement>(".mtrl-text-field__trailing-icon") : null;
+          const tb = trailing ? trailing.getBoundingClientRect() : null;
+          return {
+            label: { x: lb.x, y: lb.y, width: lb.width, height: lb.height },
+            rightInset: hb.right - lb.right,
+            trailing: tb ? { x: tb.x, y: tb.y, width: tb.width, height: tb.height } : null,
+          };
+        };
+        const before = await page.evaluate(snap, item.hasTrailing);
+        await page.addScriptTag({ content: js });
+        const first = await page.evaluate((withTrailing) => {
+          window.upgradeFields();
+          return new Promise<ReturnType<typeof snap>>((done) => requestAnimationFrame(() => {
+            const host = document.querySelector("#subject > *")!;
+            const root = host.shadowRoot!;
+            const hb = host.getBoundingClientRect();
+            const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+            const lb = label.getBoundingClientRect();
+            const trailing = withTrailing ? root.querySelector<HTMLElement>(".mtrl-text-field__trailing-icon") : null;
+            const tb = trailing ? trailing.getBoundingClientRect() : null;
+            done({
+              label: { x: lb.x, y: lb.y, width: lb.width, height: lb.height },
+              rightInset: hb.right - lb.right,
+              trailing: tb ? { x: tb.x, y: tb.y, width: tb.width, height: tb.height } : null,
+            });
+          }));
+        }, item.hasTrailing);
+        await page.waitForTimeout(120);
+        const settled = await page.evaluate(snap, item.hasTrailing);
+        const maxD = (a: Box, b: Box) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+        const d1 = Math.max(maxD(before.label, first.label), before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0);
+        const d2 = Math.max(maxD(before.label, settled.label), before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0);
+        const insetOk = Math.abs(before.rightInset - 16) <= 1 && Math.abs(settled.rightInset - 16) <= 1;
+        const ok = d1 <= LIMIT && d2 <= LIMIT && insetOk;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}`);
+        if (!ok) failures.push(`${engine} ${item.name}: d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}`);
+      } finally {
+        await page.close();
+      }
+    }
+
+    for (const [name, markup] of [
+      ["preupgrade RTL text-field", `<m-text-field label="Name"></m-text-field>`],
+      ["preupgrade RTL select", `<m-select label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>`],
+    ] as const) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.setContent(`<!doctype html><html lang="en" dir="rtl" data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}${preupgradeCss}body{margin:0;padding:24px}</style></head><body><div id="subject">${markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        const beforeRight = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#subject > *")!, "::after").right));
+        await page.addScriptTag({ content: js });
+        await page.evaluate(() => window.upgradeFields());
+        await page.waitForTimeout(120);
+        const afterRight = await page.evaluate(() => {
+          const host = document.querySelector("#subject > *")!;
+          const label = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          return host.getBoundingClientRect().right - label.getBoundingClientRect().right;
+        });
+        const delta = Math.abs(beforeRight - afterRight);
+        const ok = delta <= LIMIT;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${name.padEnd(28)}  right=${beforeRight.toFixed(2)}->${afterRight.toFixed(2)} delta=${delta.toFixed(2)}px`);
+        if (!ok) failures.push(`${engine} ${name}: right ${beforeRight.toFixed(2)} -> ${afterRight.toFixed(2)} (delta ${delta.toFixed(2)}px)`);
+      } finally {
+        await page.close();
+      }
+    }
+
+    // Transform-only float motion (no label layout reflow, no live outline notch
+    // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
+    for (const item of [
+      { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false },
+      { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true },
+      { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false },
+      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true },
+    ] as const) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject">${item.markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        await page.addScriptTag({ content: js });
+        await page.evaluate(() => window.upgradeFields());
+        await page.waitForTimeout(80);
+        const result = await page.evaluate((outlined) => new Promise<{
+          maxWidthDrift: number;
+          maxNotchDrift: number;
+          settledHeight: number;
+          settledTop: number;
+        }>((done) => {
+          const host = document.querySelector("#subject > *")!;
+          const root = host.shadowRoot!;
+          const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
+          const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
+          const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          const notch = outlined ? root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch") : null;
+          const initialWidth = parseFloat(getComputedStyle(label).width);
+          const initialNotch = notch ? notch.getBoundingClientRect().width : 0;
+          let maxWidthDrift = 0;
+          let maxNotchDrift = 0;
+          input.focus();
+          const start = performance.now();
+          const sample = () => {
+            const w = parseFloat(getComputedStyle(label).width);
+            maxWidthDrift = Math.max(maxWidthDrift, Math.abs(w - initialWidth));
+            if (notch) {
+              const nw = notch.getBoundingClientRect().width;
+              maxNotchDrift = Math.max(maxNotchDrift, Math.abs(nw - initialNotch));
+            }
+            if (performance.now() - start < 350) {
+              requestAnimationFrame(sample);
+            } else {
+              const lb = label.getBoundingClientRect();
+              const fb = field.getBoundingClientRect();
+              done({
+                maxWidthDrift,
+                maxNotchDrift,
+                settledHeight: lb.height,
+                settledTop: lb.top - fb.top,
+              });
+            }
+          };
+          requestAnimationFrame(sample);
+        }), item.outlined);
+        const widthOk = result.maxWidthDrift <= 0.1;
+        const notchOk = !item.outlined || result.maxNotchDrift <= 0.5;
+        const boxOk = !item.outlined || (Math.abs(result.settledHeight - 18) <= 0.5 && Math.abs(result.settledTop - (-9)) <= 0.5);
+        const ok = widthOk && notchOk && boxOk;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(36)}  widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
+        if (!ok) failures.push(`${engine} ${item.name}: widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
+      } finally {
+        await page.close();
       }
     }
   } finally {

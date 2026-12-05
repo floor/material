@@ -801,6 +801,8 @@ The [Server rendering guide](https://md3.io/docs/server-rendering/) has the rest
 
 With declarative shadow DOM, people can use server-rendered inputs before the script arrives. Checkboxes, switches and radio groups keep changes to their checked state. Text fields keep edited text, supported selection ranges and textarea scroll.
 
+A server-rendered indeterminate checkbox displays the mixed mark. Assistive technology initially announces it as unchecked until the element upgrades and sets the native input's `indeterminate` property. ARIA in HTML forbids `aria-checked` on native checkbox inputs. [ARIA in HTML checkbox rule](https://www.w3.org/TR/html-aria/#el-input-checkbox)
+
 A native input provided by the app keeps its node, focus and text across upgrade in a card, the app bar's trailing slot, a standard bottom sheet or a toolbar. A server-rendered dialog projects its app content after its script loads.
 
 A text field that keeps an edit still submits its live value. Its browser form-restoration state stays empty for the life of that element, through later edits, rebuilds and resets. The handoff skips password fields and markup from older releases.
@@ -1267,12 +1269,12 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
 | `createButton`, without code splitting (the progress indicator included) | 16.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.7 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 158.0 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.8 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 157.8 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |
-| `material/styles`, the full stylesheet | 69.1 kB |
+| `material/styles`, the full stylesheet | 70.0 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).

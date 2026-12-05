@@ -36,8 +36,8 @@ describe("public configure-once Sass", () => {
   // components/_list.scss also move it.
   // The dialog SSR merge refreshes the combined pin for the pre-upgrade
   // scrim in components/_dialog.scss.
-  // The inline time picker pre-upgrade reservation in
-  // elements/_timepicker.scss refreshes the pins for this merge.
+  // The inline time picker reservation and wrapped labels in
+  // elements/_timepicker.scss refresh the pre-upgrade pins.
   // The text field and select pre-upgrade styles in elements/_field.scss
   // and elements/_text-field.scss refresh the elements digest.
   // The segmented button logical corner radii in
@@ -46,6 +46,7 @@ describe("public configure-once Sass", () => {
   // components/_top-app-bar.scss refresh the combined pins.
   // The opt-in pre-upgrade pane rules in components/_scaffold.scss
   // are included in the stylesheet pin check.
+  // Compact row touch extensions in components/_list.scss move it too.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
