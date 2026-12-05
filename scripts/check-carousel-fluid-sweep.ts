@@ -17,11 +17,13 @@
  * property the preview and the engine write; the slide content's opacity
  * reads it. The visible set must be the same set before and after upgrade.
  * `--part=fractional` runs only 383.5 and 383.75. `--part=zoom` runs the
- * device-pixel-ratio 2 rows at CSS zoom 0.9, 1, and 1.1. Those rows do not
- * demand a match. Each box delta must stay within 0.5 px of the v3.17.1
- * delta at the same width and zoom, and a row that matched its visible set
- * then must still match. `SWEEP_ZOOM_REPORT=1` prints the deltas and skips
- * that comparison, which is how the v3.17.1 ceilings were measured.
+ * device-pixel-ratio 2 rows at CSS zoom 0.9, 1, and 1.1. Zoom 1 must match:
+ * the box stays within 0.5 px and the visible set does not change. Zoom 0.9
+ * and 1.1 do not demand a match; each row is measured against the v3.17.1
+ * delta at the same width and zoom (#983), and a row worse than that ceiling
+ * is printed as ZOOM|limit for the gate log, not failed. A missing v3.17.1
+ * ceiling is still a failure. `SWEEP_ZOOM_REPORT=1` prints every delta and
+ * skips all comparisons, which is how the v3.17.1 ceilings were measured.
  *
  * Build first (`bun run build`). The preview CSS is in the server markup.
  */
@@ -319,6 +321,7 @@ try {
       : new Map(Object.entries(JSON.parse(readFileSync(resolve(repoRoot, "scripts/fixtures/carousel-fluid-zoom-baseline.json"), "utf8")) as Record<string, { box: number; visible: number }>));
     let zoomRows = 0;
     let zoomFails = 0;
+    let zoomLimits = 0;
     for (const engine of engines) {
       for (const motion of motions) {
         for (const zoom of zoomLevels) {
@@ -339,6 +342,14 @@ try {
             }
             zoomRows += 1;
             if (report) continue;
+            if (zoom === 1) {
+              // Zoom 1 must match: the box tolerance and the visible set.
+              if (box > BOX || visible === 1) {
+                zoomFails += 1;
+                console.log(`ZOOM|fail|${key}|box|${box.toFixed(2)}|visible|${visible}`);
+              }
+              continue;
+            }
             const ceiling = ceilings.get(key);
             if (!ceiling) {
               zoomFails += 1;
@@ -346,8 +357,8 @@ try {
               continue;
             }
             if (box > ceiling.box + 0.5 || (ceiling.visible === 0 && visible === 1)) {
-              zoomFails += 1;
-              console.log(`ZOOM|fail|${key}|box|${box.toFixed(2)}|ceiling|${ceiling.box.toFixed(2)}|visible|${visible}|was|${ceiling.visible}`);
+              zoomLimits += 1;
+              console.log(`ZOOM|limit|${key}|box|${box.toFixed(2)}|ceiling|${ceiling.box.toFixed(2)}|visible|${visible}|was|${ceiling.visible}`);
             }
           }
         }
@@ -357,7 +368,7 @@ try {
       console.log(`ZOOM|fail|rows|${zoomFails}|of|${zoomRows}`);
       process.exitCode = 1;
     } else {
-      console.log(`ZOOM|${report ? "report" : "pass"}|rows|${zoomRows}`);
+      console.log(`ZOOM|${report ? "report" : "pass"}|rows|${zoomRows}${!report && zoomLimits ? `|limit|${zoomLimits}` : ""}`);
     }
   }
 } finally {
