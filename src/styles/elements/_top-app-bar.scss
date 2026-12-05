@@ -64,11 +64,42 @@
       margin-inline-end: 16px;
     }
 
-    &:not(:has(> [slot='trailing'] ~ [slot='trailing'])) > [slot='trailing'] {
+    // A wrapping title takes the next flex line, which left the leading icon
+    // at the top of its own line. The centre bar keeps that in-flow icon.
+    // The host is static, so these insets match the action row of the
+    // upgraded bar when the host sits at the top of the page.
+    &:not([type='center']) > [slot='leading']:not(:has(~ [slot='leading'])) {
       position: absolute;
       inset-block-start: 32px;
-      inset-inline-end: 4px;
+      inset-inline-start: 4px;
+      margin: 0;
       translate: 0 -50%;
+    }
+
+    > [slot='trailing']:not(:has(~ [slot='trailing'])),
+    > [slot='trailing']:has(~ [slot='trailing']):not(:has(~ [slot='trailing'] ~ [slot='trailing'])) {
+      position: absolute;
+      inset-block-start: 32px;
+      margin: 0;
+      translate: 0 -50%;
+    }
+
+    > [slot='trailing']:not(:has(~ [slot='trailing'])) {
+      inset-inline-end: 4px;
+    }
+
+    > [slot='trailing']:has(~ [slot='trailing']):not(:has(~ [slot='trailing'] ~ [slot='trailing'])) {
+      inset-inline-end: calc(4px + 48px);
+    }
+
+    &[type='medium'],
+    &[type='large'] {
+      &:not([type='center']) > [slot='leading']:not(:has(~ [slot='leading'])),
+      > [slot='trailing']:not(:has(~ [slot='trailing'])),
+      > [slot='trailing']:has(~ [slot='trailing']):not(:has(~ [slot='trailing'] ~ [slot='trailing'])) {
+        inset-block-start: 20px;
+        translate: none;
+      }
     }
   }
 }
