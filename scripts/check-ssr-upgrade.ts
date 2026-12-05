@@ -246,48 +246,55 @@ try {
         assert(Math.abs(cssAfterOffset) <= 0.5, `${engine}/slider (css direction:rtl, after): 50% handle off centre by ${cssAfterOffset.toFixed(2)}px`);
         console.log(`${engine}/slider: CSS direction:rtl 50% handle centred (before ${cssBeforeOffset.toFixed(2)}px, after ${cssAfterOffset.toFixed(2)}px)`);
         // Discrete slider ticks (#975): tick dots must be present in the server
-        // markup before upgrade and keep their count and positions after upgrade
-        // in both LTR and RTL.
-        for (const dir of ["ltr", "rtl"] as const) {
-          pageDirection = dir;
-          html = renderElement("m-slider", {
-            min: "0", max: "100", step: "25", value: "25", ticks: "", "aria-label": "Volume",
-          }, "");
-          const tickPage = await browser.newPage(options);
-          const tickErrors: string[] = [];
-          tickPage.on("pageerror", error => tickErrors.push(error.message));
-          await tickPage.goto(server.url.href);
-          const readTicks = () => {
-            const root = document.querySelector("m-slider")!.shadowRoot!;
-            const subpaths = [...new Set(
-              [...root.querySelectorAll(".mtrl-slider__ticks path")]
-                .flatMap(path => path.getAttribute("d")?.match(/M[^M]+/g) ?? []),
-            )].sort();
-            const svg = root.querySelector(".mtrl-slider__ticks svg");
-            const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
-            const svgRect = svg?.getBoundingClientRect();
-            return {
-              count: subpaths.length,
-              subpaths,
-              svgX: svgRect ? svgRect.x - track.x : null,
-              svgW: svgRect ? svgRect.width : null,
+        // markup before upgrade and keep their count and rendered positions after
+        // upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl, including
+        // asymmetric steps that do not evenly divide the range.
+        for (const [label, attrs, expected] of [
+          ["0-100 step 25", { min: "0", max: "100", step: "25", value: "25", ticks: "", "aria-label": "Volume" }, 5],
+          ["0-100 step 30", { min: "0", max: "100", step: "30", value: "30", ticks: "", "aria-label": "Volume" }, 4],
+          ["5-95 step 20", { min: "5", max: "95", step: "20", value: "25", ticks: "", "aria-label": "Volume" }, 5],
+        ] as const) {
+          const markup = renderElement("m-slider", attrs, "");
+          for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
+            pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
+            html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
+            const tickPage = await browser.newPage(options);
+            const tickErrors: string[] = [];
+            tickPage.on("pageerror", error => tickErrors.push(error.message));
+            await tickPage.goto(server.url.href);
+            const readTicks = () => {
+              const root = document.querySelector("m-slider")!.shadowRoot!;
+              const subpaths = [...new Set(
+                [...root.querySelectorAll(".mtrl-slider__ticks path")]
+                  .flatMap(path => path.getAttribute("d")?.match(/M[^M]+/g) ?? []),
+              )];
+              const svg = root.querySelector(".mtrl-slider__ticks svg");
+              const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+              const svgRect = svg?.getBoundingClientRect();
+              const vb = svg?.getAttribute("viewBox")?.trim().split(/\s+/).map(Number);
+              const vbWidth = vb && vb.length === 4 && vb[2]! > 0 ? vb[2]! : (svgRect?.width || 1);
+              const centers = svgRect
+                ? subpaths.map(cmd => {
+                  const match = cmd.match(/^M(-?\d+(?:\.\d+)?)/);
+                  const x = match ? Number(match[1]) : 0;
+                  return svgRect.x + (x / vbWidth) * svgRect.width - track.x;
+                }).sort((a, b) => a - b)
+                : [];
+              return { count: subpaths.length, centers };
             };
-          };
-          const beforeTicks = await tickPage.evaluate(readTicks);
-          await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
-          await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
-          await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-          const afterTicks = await tickPage.evaluate(readTicks);
-          await tickPage.close();
-          assert.deepEqual(tickErrors, [], `${engine}/slider (discrete ticks, ${dir}): page errors`);
-          assert.equal(beforeTicks.count, 5, `${engine}/slider (discrete ticks, ${dir}, before): expected 5 tick positions, got ${beforeTicks.count}`);
-          assert.equal(afterTicks.count, 5, `${engine}/slider (discrete ticks, ${dir}, after): expected 5 tick positions, got ${afterTicks.count}`);
-          assert.deepEqual(afterTicks.subpaths, beforeTicks.subpaths, `${engine}/slider (discrete ticks, ${dir}): tick subpaths changed across upgrade`);
-          if (beforeTicks.svgX !== null && afterTicks.svgX !== null && beforeTicks.svgW !== null && afterTicks.svgW !== null) {
-            assert(Math.abs(afterTicks.svgX - beforeTicks.svgX) <= 0.5, `${engine}/slider (discrete ticks, ${dir}): tick svg x shifted`);
-            assert(Math.abs(afterTicks.svgW - beforeTicks.svgW) <= 0.5, `${engine}/slider (discrete ticks, ${dir}): tick svg width shifted`);
+            const beforeTicks = await tickPage.evaluate(readTicks);
+            await tickPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+            await tickPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+            await tickPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+            const afterTicks = await tickPage.evaluate(readTicks);
+            await tickPage.close();
+            assert.deepEqual(tickErrors, [], `${engine}/slider (discrete ticks, ${label}, ${ctx}): page errors`);
+            assert.equal(beforeTicks.count, expected, `${engine}/slider (discrete ticks, ${label}, ${ctx}, before): expected ${expected} tick positions, got ${beforeTicks.count}`);
+            assert.equal(afterTicks.count, expected, `${engine}/slider (discrete ticks, ${label}, ${ctx}, after): expected ${expected} tick positions, got ${afterTicks.count}`);
+            const maxDrift = Math.max(...beforeTicks.centers.map((x, i) => Math.abs(x - afterTicks.centers[i]!)));
+            assert(maxDrift <= 0.5, `${engine}/slider (discrete ticks, ${label}, ${ctx}): tick centres shifted ${maxDrift.toFixed(2)}px (before [${beforeTicks.centers.map(n => n.toFixed(1)).join(", ")}], after [${afterTicks.centers.map(n => n.toFixed(1)).join(", ")}])`);
+            console.log(`${engine}/slider: discrete ticks (${label}, ${ctx}) count ${beforeTicks.count} -> ${afterTicks.count}, max drift ${maxDrift.toFixed(2)}px`);
           }
-          console.log(`${engine}/slider: discrete ticks (${dir}) count ${beforeTicks.count} -> ${afterTicks.count}, positions match`);
         }
       } finally {
         pageDirection = "ltr";
