@@ -42,7 +42,14 @@ import {
   LOADING_INDICATOR_SHAPES,
 } from '../constants';
 import { indicatorOutline, type Frame } from './outline';
-import { loadingFirstFrame } from './first-frame';
+
+// The first frame is server-only markup, and its builder is installed on the
+// SSR entry's bridge; the browser bundle does not carry it.
+type FirstFrameBuilder = (doc: Document, size: number, shapes: readonly RadialProfile[], frame: Frame) => Element;
+const firstFrameBuilder = (): FirstFrameBuilder | undefined =>
+  (globalThis as unknown as Record<symbol, { firstFrame?: { loading?: FirstFrameBuilder } } | undefined>)[
+    Symbol.for("mtrl.ssr")
+  ]?.firstFrame?.loading;
 import { determinateFrame, indeterminateFrame } from './motion';
 import { clampValue } from '../config';
 
@@ -138,11 +145,13 @@ export const withRenderer = (config: LoadingIndicatorConfig) =>
     let staticFrame: Element | null = null;
     /** The server's first frame: nothing can paint, so the frame is markup */
     const renderStatic = (size: number): void => {
+      const build = firstFrameBuilder();
+      if (!build) return;
       const value = clampValue(config.value);
       const shapes =
         value === null ? LOADING_INDICATOR_SHAPES : LOADING_INDICATOR_DETERMINATE_SHAPES;
       const frame = value === null ? indeterminateFrame(0, shapes.length) : determinateFrame(value);
-      const node = loadingFirstFrame(
+      const node = build(
         component.element.ownerDocument,
         size,
         shapes.map((name) => profileFor(name)),

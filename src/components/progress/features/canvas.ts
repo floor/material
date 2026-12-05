@@ -22,7 +22,19 @@ import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./
 import { drawCircularProgress } from "./circular";
 import { drawLinearProgress } from "./linear";
 import { waveAmplitudeTarget } from "./motion";
-import { circularFirstFrame, linearFirstFrame } from "./first-frame";
+import type { CircularFirstFrame, LinearFirstFrame } from "./first-frame";
+
+// The first frame is server-only markup, and its builders are installed on the
+// SSR entry's bridge; the browser bundle does not carry them. A browser whose
+// canvas has no context has nothing to fall back to, as before the frame
+// existed.
+interface FirstFrameBridge {
+  linear: (doc: Document, frame: LinearFirstFrame) => Element;
+  circular: (doc: Document, frame: CircularFirstFrame) => Element;
+}
+const firstFrameBridge = (): FirstFrameBridge | undefined =>
+  (globalThis as unknown as Record<symbol, { firstFrame?: FirstFrameBridge } | undefined>)[Symbol.for("mtrl.ssr")]
+    ?.firstFrame;
 
 /** Internal host sizing; absent from the public ProgressConfig. */
 interface CanvasConfig extends ProgressConfig {
@@ -446,21 +458,22 @@ export const withCanvas =
     paintBox();
 
     const painted = initialize();
-    if (!painted) {
+    const firstFrameBuilders = painted ? undefined : firstFrameBridge();
+    if (firstFrameBuilders) {
       // No 2D context: nothing can paint, so the first frame is markup in the
       // same box. On a server this is the only frame; a client whose context
       // arrives late swaps it for the canvas on the retry below.
       const doc = component.element.ownerDocument;
       const value = isIndeterminate() ? 0 : animatedValue / max();
       const firstFrame = isCircular
-        ? circularFirstFrame(doc, {
+        ? firstFrameBuilders.circular(doc, {
             size: currentSize,
             strokeWidth: strokeWidth(),
             progress: value,
             indeterminate: isIndeterminate(),
             wavy: isWavy(),
           })
-        : linearFirstFrame(doc, {
+        : firstFrameBuilders.linear(doc, {
             strokeWidth: strokeWidth(),
             height: boxHeight(),
             progress: value,
