@@ -56,6 +56,8 @@ const ssrCases = [
   { name: "RTL top nested submenu", direction: "rtl", anchor: true, nested: true, position: "top-start", lower: true },
   { name: "25 open items", anchor: true, long: true },
   { name: "25 open items without an opener", long: true },
+  { name: "RTL 25 open items", direction: "rtl", anchor: true, position: "bottom-start", long: true,
+    viewport: { width: 800, height: 420 }, padding: "60px 80px" },
 ];
 const ssrPage = (fixture: typeof ssrCases[number]): Response => {
   const items = fixture.long
@@ -65,8 +67,9 @@ const ssrPage = (fixture: typeof ssrCases[number]): Response => {
   const markup = renderElement("m-menu", { open: true, position: fixture.position,
     ...(fixture.anchor ? { anchor: "opener" } : {}), ...(fixture.hostDirection ? { dir: fixture.hostDirection } : {}),
   }, items);
+  const padding = fixture.padding ?? `${fixture.lower ? 448 : 64}px 32px 0`;
   return new Response(`<!doctype html><html dir="${fixture.direction ?? "ltr"}"><meta charset="utf-8">
-    <style>body{margin:0;padding:${fixture.lower ? 448 : 64}px 32px 0}#opener{width:${fixture.wide ? 240 : 56}px}</style>
+    <style>body{margin:0;padding:${padding}}#opener{width:${fixture.wide ? 240 : 56}px}</style>
     <button id="outside">Outside</button>${fixture.anchor ? `<button id="opener" dir="${fixture.openerDirection ?? fixture.direction ?? "ltr"}">Open</button>` : ""}${markup}`,
   { headers: { "content-type": "text/html" } });
 };
@@ -169,6 +172,7 @@ try {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       for (const [index, fixture] of ssrCases.entries()) {
         await check(fixture.name, async () => {
+          if (fixture.viewport) await page.setViewportSize(fixture.viewport);
           await page.goto(new URL(`/ssr?case=${index}`, server.url).href);
           await page.locator("#outside").focus();
           const before = await ssrSnapshot(page);
@@ -192,6 +196,7 @@ try {
           }
         });
       }
+      await page.setViewportSize({ width: 1280, height: 720 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       for (const mode of ["body", "container", "top", "manual", "detached"] as const) {
         await check(mode, async () => {

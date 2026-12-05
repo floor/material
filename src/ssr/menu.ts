@@ -93,8 +93,26 @@ export const renderOpenMenu = (host: HTMLElement): string => {
           [`${anchorName}-wide`, "left:16px;justify-self:unsafe right;"],
           [`${anchorName}-left`, clampCSS("left")],
         ]);
+        // Chromium applies five position-try fallbacks. The sideways tries
+        // fill those five before the cap, so a long RTL list never reaches
+        // it and stays at its full height. The cap and the flipped cap have
+        // to be inside the five. The natural try stays first, so a short
+        // list does not pick up the cap's minimum height.
+        const first = [
+          `${anchorName}-wide`,
+          `${anchorName}-wide-cap`,
+          "flip-block",
+          `${anchorName}-wide-cap flip-block`,
+          `${anchorName}-left-cap`,
+        ];
+        const rank = new Map(first.map((item, index) => [item, index]));
+        const ordered = rtlFallbacks.split(",")
+          .map((item, index) => ({ item, index }))
+          .sort((a, b) => (rank.get(a.item) ?? first.length) - (rank.get(b.item) ?? first.length) || a.index - b.index)
+          .map(({ item }) => item)
+          .join(",");
         additional += `:has(${rtlOpener}) ${part},${rtlOpener}~${part},${host.localName}:has(~${rtlOpener})::part(${name}){` +
-          `right:max(16px,anchor(right,16px));position-try-fallbacks:${rtlFallbacks}}`;
+          `right:max(16px,anchor(right,16px));position-try-fallbacks:${ordered}}`;
       }
     } else fallbacks = options();
   }
