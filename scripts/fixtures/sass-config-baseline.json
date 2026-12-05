@@ -277,7 +277,7 @@
     "components/slider/config.js": "827ae15da6798af9e2e1c4da490aab0e5c15a59d2b3b4f2f436c02d7c27078c5",
     "components/slider/constants.js": "26b9beba524fc7d507e2b242c7c01db91d2ae653f7edafc4e7df9a0fc1d5af11",
     "components/slider/features/axis.js": "5e0b1500527b0c4c207e0b45224139256afdbcbaabcea467498175e21e035a8f",
-    "components/slider/features/controller.js": "987b71a7c62744222523e6beaf46e1084e7d2566f8eede255a79b897ea67cc53",
+    "components/slider/features/controller.js": "4780425f9ded6b95aaa43d7280bd534f812acbb5dd5b5d5e82ff2e36d6142cef",
     "components/slider/features/dom.js": "d9e16296d7a9278719c20ee12e3a62dbc52589d02d8366ac8e5a041cb85c2649",
     "components/slider/features/index.js": "7efa749458cc3eabeb67076642a168ba37822e2d249235687372d6592cf28754",
     "components/slider/features/states.js": "e863c2b81d4a4192d629fc383ce7c2e7cfe03e72b19a526a7c9e4e39c10f58b4",
