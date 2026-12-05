@@ -1,6 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { segmentedButtonElement } from "../components/segmented-button/element";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -117,6 +118,8 @@ const validateOptions = (options: RenderOptions): string => {
  * server already rendered or those children.
  * An opted-out host does not carry it, and the link still reserves its box.
  *
+ * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
+ * registers when it is imported, with the same root as its `renderScaffold`.
  * FAB menu opts out; menu and split-button opt out when
  * they declare nested submenus. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
@@ -147,19 +150,63 @@ function renderShadow(tag: string, markup: string, prefix: string, renderedChild
   return render(tag, attributes, host.innerHTML, { prefix }, true).shadow;
 }
 
+/**
+ * The scaffold's writer, registered by `material/components/scaffold/server`.
+ * The scaffold is an opt-in entry, outside `material/elements`: this module
+ * never imports it, so the SSR entry does not carry the scaffold's code.
+ */
+/**
+ * The scaffold host's attributes, validated by the writer itself (it refuses
+ * what `renderScaffold` refuses), then written as `renderScaffold` writes
+ * them: `true` empty, `false`, `null` and `undefined` omitted.
+ */
+const scaffoldAttributes = (attributes: RenderAttributes, writer: ScaffoldWriter): Map<string, string> => {
+  writer.root(attributes as Readonly<Record<string, string | number | boolean | null | undefined>>);
+  const values = new Map<string, string>();
+  for (const key of Object.keys(attributes)) {
+    const value = (attributes as Record<string, unknown>)[key];
+    if (value === false || value === null || value === undefined) continue;
+    values.set(key.toLowerCase(), value === true ? "" : String(value));
+  }
+  return values;
+};
+
+interface ScaffoldWriter {
+  readonly root: (attributes: Readonly<Record<string, string | number | boolean | null | undefined>>) => string;
+  readonly pageStyle: (prefix: string) => string;
+}
+const scaffoldWriter = (): ScaffoldWriter | undefined => {
+  const writer = (globalThis as unknown as Record<symbol, Partial<ScaffoldWriter> | undefined>)[Symbol.for("mtrl.scaffold.ssr")];
+  return typeof writer?.root === "function" && typeof writer.pageStyle === "function" ? writer as ScaffoldWriter : undefined;
+};
+
 function render(tag: string, attributes: RenderAttributes, children: string, options: RenderOptions, shadowOnly = false): { html: string; shadow: string } {
   const prefix = validateOptions(options);
+  const scaffold = scaffoldWriter();
+  const scaffoldTag = `${prefix}-scaffold`;
   // Global defaults also reach factories created inside another component.
   // These paths start native promises/imports, outside the inert scheduler.
   const defaultsFor = getComponentDefaults as (name: string) => {
     showProgress?: boolean; buttons?: readonly unknown[];
   } | undefined;
   const asyncDefaults = !!(defaultsFor("button")?.showProgress || defaultsFor("card")?.buttons?.length);
-  const resolve = (name: string): ElementSpec<ElementComponent> | undefined =>
-    name.startsWith(`${prefix}-`) ? specs.get(name.slice(prefix.length + 1)) : undefined;
+  const resolve = (name: string): ElementSpec<ElementComponent> | undefined => {
+    if (!name.startsWith(`${prefix}-`)) return undefined;
+    const component = name.slice(prefix.length + 1);
+    // The general renderer supports the segmented button independently of
+    // the default client registry and the framework adapters.
+    return !shadowOnly && component === segmentedButtonElement.spec.name
+      ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
+      : specs.get(component);
+  };
   const spec = typeof tag === "string" ? resolve(tag) : undefined;
-  if (!spec) throw new TypeError(`Unknown renderable tag: ${String(tag)}`);
-  const attrs = validateAttributes(attributes, spec, shadowOnly);
+  // The scaffold renders through its own writer, once its server entry is loaded.
+  const scaffoldHost = !spec && !shadowOnly && tag === scaffoldTag && scaffold !== undefined;
+  if (!spec && !scaffoldHost) {
+    const hint = tag === scaffoldTag ? " (import material/components/scaffold/server)" : "";
+    throw new TypeError(`Unknown renderable tag: ${String(tag)}${hint}`);
+  }
+  const attrs = spec ? validateAttributes(attributes, spec, shadowOnly) : scaffoldAttributes(attributes, scaffold!);
   if (typeof children !== "string") throw new TypeError("Children must be an HTML string");
   try {
     return withServerScope(scope => {
@@ -167,7 +214,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
         const name = `${prefix}-${entry.name}`;
         if (!customElements.get(name)) customElements.define(name, createElementClass(entry));
       };
-      define(spec);
+      if (spec) define(spec);
       const host = scope.document.createElement(tag);
       for (const [name, value] of attrs) host.setAttribute(name, value);
       setHTML(host, children);
@@ -214,6 +261,22 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
       audit(host, 0);
       let rootShadow = "";
       const expand = (element: HTMLElement, depth: number): string | undefined => {
+        if (scaffold && element.localName === scaffoldTag) {
+          // The writer's root and page rule, as renderScaffold writes them;
+          // the light children go through this renderer like any other host's.
+          if (depth >= 64) throw new RangeError("SSR element nesting exceeds 64 levels");
+          if (Array.from(element.children).some(child => child.localName === "template" && child.hasAttribute("shadowrootmode"))) {
+            throw new TypeError("SSR host already declares a shadow root");
+          }
+          // The outer host keeps the order it was given, as renderScaffold writes it.
+          const authored = scaffoldHost && depth === 0
+            ? Array.from(attrs)
+            : Array.from(element.attributes, a => [a.name, a.value] as const);
+          const root = scaffold.root(Object.fromEntries(authored));
+          const content = Array.from(element.childNodes, node => serializeNode(node, expand, depth + 1)).join("");
+          return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
+            `${scaffold.pageStyle(prefix)}${content}</${element.localName}>`;
+        }
         const entry = resolve(element.localName);
         if (!entry) return undefined;
         audit(element, depth);

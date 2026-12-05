@@ -34,9 +34,11 @@
  */
 
 import createDialog from "../components/dialog";
+import { adoptOpenDialog } from "../components/dialog/features";
 import type { DialogComponent, DialogConfig } from "../components/dialog/types";
 import { createDivider } from "../components/divider";
 import { PREFIX } from "../core/config";
+import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 /** The dialog with the `show()` the element names after `<dialog>`'s. */
@@ -124,9 +126,11 @@ const syncRegions = (host: HTMLElement, component: DialogElementComponent): void
   const headline = title?.querySelector<HTMLSlotElement>("slot");
   const footer = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer`);
   const actions = footer?.querySelector<HTMLSlotElement>("slot");
-  const named = !!headline && (headline.assignedNodes().some(hasContent) || (headline.textContent ?? "") !== "");
+  const declared = (name: string): boolean =>
+    !host.isConnected && Array.from(host.children).some(child => child.getAttribute("slot") === name);
+  const named = !!headline && (headline.assignedNodes().some(hasContent) || !!headline.textContent || declared("headline"));
   if (title) title.style.display = named ? "" : "none";
-  const shown = actions?.assignedElements().length ? "" : "none";
+  const shown = actions && (actions.assignedElements().length || declared("actions")) ? "" : "none";
   if (footer) footer.style.display = shown;
   const divider = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer-divider`);
   if (divider) divider.style.display = shown;
@@ -147,9 +151,19 @@ const setOpen = (component: DialogElementComponent, open: boolean): void => {
   else component.close();
 };
 
+const openServerDialogs = new WeakSet<Element>();
+
 const dialogSpec = {
   name: "dialog",
   slots: ["headline", "actions"] as const,
+  keep: {
+    capture(root) {
+      // The declarative root is cleared before the new component is built.
+      const host = shadowHost(root);
+      if (host && root.querySelector("dialog[open][data-mtrl-ssr-open]")) openServerDialogs.add(host);
+      return null;
+    },
+  },
   create: (config) => create(config as DialogElementConfig),
   // Its actions are mtrl buttons and its dividers mtrl dividers, drawn in this
   // shadow root: their sheets come with it
@@ -210,7 +224,21 @@ const dialogSpec = {
       event.stopImmediatePropagation();
     };
     element.addEventListener("cancel", onCancel, true);
-    if (host.hasAttribute("open")) component.open();
+    const wasOpen = openServerDialogs.delete(host);
+    if (host.hasAttribute("open")) {
+      if (host.isConnected) {
+        if (wasOpen) adoptOpenDialog(component);
+        else component.open();
+      } else {
+        // SSR mounts a detached host. Opening it via the factory would move
+        // its surface to the temporary document body, outside the shadow root.
+        element.setAttribute("open", "");
+        element.setAttribute("data-mtrl-ssr-open", "");
+        element.classList.add(`${PREFIX}-dialog--visible`);
+        element.inert = false;
+        element.removeAttribute("aria-hidden");
+      }
+    }
     return () => {
       slots.forEach((s) => s.removeEventListener("slotchange", sync));
       component.off("open", reflect);

@@ -11,6 +11,14 @@
 // adds the same row (elements/_text-field.scss).
 $supporting-row: 20px;
 
+// Limit the painted label without clipping the host or moving its baseline.
+// The positioned label keeps its intrinsic width when the text fits.
+@mixin clip-label($trailing: 0px) {
+  box-sizing: border-box;
+  max-width: calc(100% - #{2 * v.text-field('padding-horizontal') + $trailing});
+  overflow: hidden;
+}
+
 /**
  * The field: a text field, or a select (`$trailing`: the space its trailing
  * icon takes beside the text).
@@ -33,14 +41,18 @@ $supporting-row: 20px;
   background-color: t.color('surface-container-highest');
   color: t.color('on-surface');
   white-space: nowrap;
-  // Clipped without moving the baseline, as `hidden` would.
-  overflow: clip;
   @include m.typography('body-large');
 
   // The value, or a space holding its line; then the label.
+  // Clip the surrogate rather than the host so authored host outlines and
+  // box-shadows stay visible and WebKit does not synthesize a bottom-edge
+  // baseline for the inline-block host.
   &::before {
     content: attr(value) ' ';
+    display: block;
+    max-width: 100%;
     white-space: pre;
+    clip-path: inset(0);
   }
 
   &[label]::after {
@@ -49,6 +61,7 @@ $supporting-row: 20px;
     top: f.density(v.text-field('padding-vertical'), 8px, 2px);
     left: v.text-field('padding-horizontal');
     color: t.color('on-surface-variant');
+    @include clip-label($trailing);
   }
 
   &[label][value]:not([value=''])::after {

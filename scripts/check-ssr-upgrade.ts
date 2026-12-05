@@ -70,13 +70,14 @@ const clearOfPointer = async (page: Page, fixture: string, when: string): Promis
     `${engine}/${fixture}: a ${under} is under the resting pointer ${when}`);
 };
 let html = "";
+let pageDirection = "ltr";
 let preupgrade = false;
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const path = new URL(request.url).pathname;
   if (path === "/fixture.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
   if (path === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
-  return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 // Chromium keeps its profile inside the worktree (browser-profile.ts); the
 // other engines launch as before.
@@ -103,11 +104,12 @@ const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => 
     }];
   });
 });
-const checkCarouselSlides = async (markup: string): Promise<void> => {
-  const options = { viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" as const };
+const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true): Promise<void> => {
+  const options = { viewport: { width: 1024, height: 768 }, reducedMotion };
+  const label = `${engine}/carousel (${pageDirection}, ${reducedMotion})`;
   const authored = parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
   const labels = Array.from(authored.querySelectorAll("*")).filter(node => node.localName.endsWith("carousel-item")).map(node => (node.textContent ?? "").replace(/\s+/g, " ").trim());
-  assert(labels.length > 1 && new Set(labels).size === labels.length, `${engine}/carousel: the fixture's slide names must be unique`);
+  assert(labels.length > 1 && new Set(labels).size === labels.length, `${label}: the fixture's slide names must be unique`);
   preupgrade = false;
   const inert = await browser.newPage({ ...options, javaScriptEnabled: false });
   await inert.goto(server.url.href);
@@ -125,15 +127,18 @@ const checkCarouselSlides = async (markup: string): Promise<void> => {
     const host = document.querySelector("#stage > :first-child")!;
     for (const animation of host.getAnimations({ subtree: true })) animation.finish();
   });
-  assert.equal(errors.length, 0, `${engine}/carousel: ${errors.join("\n")}`);
+  assert.equal(errors.length, 0, `${label}: ${errors.join("\n")}`);
   const after = await carouselSlides(page);
   await page.close();
-  assert.deepEqual(after.map(slide => slide.text), labels, `${engine}/carousel: visible slides must be the authored slides, once each`);
-  assert.equal(before.length, after.length, `${engine}/carousel: ${before.length} slides before the upgrade, ${after.length} after`);
+  const visibleLabels = after.map(slide => slide.text);
+  assert(visibleLabels.length > 1, `${label}: multiple slides must be visible`);
+  assert.deepEqual(visibleLabels, allVisible ? labels : labels.filter(name => visibleLabels.includes(name)), `${label}: visible slides must be authored slides, once each and in order`);
+  assert.equal(before.length, after.length, `${label}: ${before.length} slides before the upgrade, ${after.length} after`);
   before.forEach((slide, index) => {
     const next = after[index]!;
+    assert.equal(slide.text, next.text, `${label}: slide ${index} must retain its authored label`);
     const moved = Math.abs(slide.x - next.x) > 1 || Math.abs(slide.y - next.y) > 1 || Math.abs(slide.width - next.width) > 1 || Math.abs(slide.height - next.height) > 1;
-    assert.equal(moved, false, `${engine}/carousel: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
+    assert.equal(moved, false, `${label}: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
   });
 };
 type Box = { x: number; y: number; width: number; height: number };
@@ -171,6 +176,28 @@ try {
     if (fixture.element === "carousel" && !mutation) {
       await checkCarouselSlides(fixture.html);
       console.log(`${engine}/carousel: reduced-motion slide boxes match across the upgrade`);
+      const original = html;
+      const rtlChildren = Array.from({ length: 6 }, (_, index) =>
+        `<m-carousel-item>Slide ${index + 1}</m-carousel-item>`).join("");
+      const rtlAttributes = { variant: "hero", "item-width": "280", style: "width:600px;height:200px" };
+      try {
+        for (const [dir, attrs, description] of [
+          ["ltr", { ...rtlAttributes, dir: "rtl" }, "authored RTL in LTR document"],
+          ["rtl", rtlAttributes, "inherited RTL"],
+          ["rtl", { ...rtlAttributes, variant: "uncontained" }, "inherited RTL, uncontained"],
+          ["rtl", { ...rtlAttributes, dir: "ltr" }, "authored LTR in RTL document"],
+        ] as const) {
+          pageDirection = dir;
+          html = renderElement("m-carousel", attrs, rtlChildren);
+          for (const motion of ["no-preference", "reduce"] as const) {
+            await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, motion, false);
+            console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
+          }
+        }
+      } finally {
+        pageDirection = "ltr";
+        html = original;
+      }
     }
     if (mutation === "root") html = html.replace('shadowrootmode="open"', 'data-no-shadow="open"');
     if (mutation === "styles") html = html.replace(/<style>[\s\S]*?<\/style>/g, "");
