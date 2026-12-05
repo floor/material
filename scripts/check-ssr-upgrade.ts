@@ -169,7 +169,9 @@ const pixels = async (page: Page, before: Buffer, after: Buffer, regions: Box[])
 const report: object[] = [];
 let failures = 0, equal = 0, exceptions = 0;
 const started = performance.now();
-// A hand-written list-detail scaffold, with its sheet. One pane until 840px.
+// A hand-written list-detail scaffold, with its sheet. One pane until the
+// frame is wide enough for two, which is 840px unless two-pane-min-width says
+// otherwise.
 const handWrittenScaffold = async (): Promise<void> => {
   const built = await Bun.build({
     entrypoints: ["scaffold-upgrade-entry.ts"], target: "browser",
@@ -188,31 +190,47 @@ defineScaffold();`,
   });
   assert(built.success, String(built.logs));
   const client = await built.outputs[0]!.text();
-  const markup = `<m-scaffold layout="list-detail"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
+  const stock = `<m-scaffold layout="list-detail"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
+  const min700 = `<m-scaffold layout="list-detail" two-pane-min-width="700"><section slot="list"><h2>Messages</h2><p>Project update</p></section><article slot="detail" style="min-block-size:320px"><h2>Selected conversation</h2><p>Ready to review.</p></article></m-scaffold>`;
+  const markups: Record<string, string> = { stock, min700 };
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
     if (url.pathname === "/scaffold.css") return new Response(Bun.file("dist/styles/scaffold.css"));
     const width = url.searchParams.get("width") ?? "760";
     const dir = url.searchParams.get("dir") === "rtl" ? "rtl" : "ltr";
-    return new Response(`<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0}#stage{width:${width}px}</style></head><body><main id="stage">${markup}</main></body></html>`, { headers: { "Content-Type": "text/html" } });
+    const mark = url.searchParams.get("mark") === "min700" ? "min700" : "stock";
+    return new Response(`<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0}#stage{width:${width}px}</style></head><body><main id="stage">${markups[mark]}</main></body></html>`, { headers: { "Content-Type": "text/html" } });
   } });
   const boxOf = (page: Page) => page.evaluate(() => {
-    const rect = document.querySelector("m-scaffold")!.getBoundingClientRect();
-    return [rect.x, rect.y, rect.width, rect.height];
+    const host = document.querySelector("m-scaffold")!;
+    const rect = host.getBoundingClientRect();
+    const pane = (slot: string) => {
+      const box = host.querySelector(`[slot='${slot}']`)!.getBoundingClientRect();
+      return [box.x, box.y, box.width, box.height];
+    };
+    return [rect.x, rect.y, rect.width, rect.height, ...pane("list"), ...pane("detail")];
   });
+  const labelled = (values: number[]) => {
+    const names = ["host", "list", "detail"];
+    return names.map((name, index) => {
+      const part = values.slice(index * 4, index * 4 + 4).map(value => value.toFixed(2)).join(", ");
+      return `${name} ${part}`;
+    }).join("; ");
+  };
   const misses: string[] = [];
   try {
     for (const dir of ["ltr", "rtl"]) {
       for (const row of [
-        { name: "list-detail compact", width: 360 },
-        { name: "list-detail at 760", width: 760 },
-        { name: "list-detail at 840", width: 840 },
-        { name: "list-detail at 841", width: 841 },
-        { name: "list-detail at 1024", width: 1024 },
+        { name: "list-detail compact", width: 360, mark: "stock" },
+        { name: "list-detail at 760", width: 760, mark: "stock" },
+        { name: "list-detail at 840", width: 840, mark: "stock" },
+        { name: "list-detail at 841", width: 841, mark: "stock" },
+        { name: "list-detail at 1024", width: 1024, mark: "stock" },
+        { name: "list-detail min 700 at 760", width: 760, mark: "min700" },
       ]) {
         const viewport = { width: row.width, height: 800 };
-        const address = `${pages.url.href}?width=${row.width}&dir=${dir}`;
+        const address = `${pages.url.href}?width=${row.width}&dir=${dir}&mark=${row.mark}`;
         const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
         await inert.goto(address);
         const before = await boxOf(inert);
@@ -225,7 +243,7 @@ defineScaffold();`,
         const after = await boxOf(page);
         await page.close();
         const delta = Math.max(...before.map((value, index) => Math.abs(value - after[index]!)));
-        const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${before.map(value => value.toFixed(2)).join(", ")} -> ${after.map(value => value.toFixed(2)).join(", ")})`;
+        const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
         console.log(line);
         if (delta > 0.5) misses.push(line);
       }
