@@ -417,38 +417,51 @@ export const withTracks =
       const steps = (state.max - state.min) / state.step;
       const lastStep = Math.floor(steps);
       const last = atValue(state.min + lastStep * state.step);
-      // Normalised 0..1000 viewBox inset by HANDLE_END_INSET at both ends, with
-      // non-scaling-stroke keeping each dot a 4px circle without a measured width.
+      const lastFraction = Number.isFinite(steps) ? fraction(state.min + lastStep * state.step) : 1;
+      // Normalised 0..1000 viewBox spanning [firstTick, lastTick] from inline-start
+      // (or vertical axis.start), with non-scaling-stroke keeping each dot a 4px
+      // circle without a measured width. Uniform steps are symmetric inside
+      // [firstTick, lastTick], so inset-inline-start mirrors horizontal RTL
+      // automatically (both dir="rtl" and CSS-inherited direction: rtl) on server
+      // and client alike.
       const svgBounds = window.getComputedStyle(visual);
       const tickLength = parseFloat(axis.vertical ? svgBounds.height : svgBounds.width) || 0;
       const span = tickLength > 0 ? tickLength - 2 * inset : 1024;
       // Dots closer than a quarter pixel overlap. Sample dense steps at
       // bounded intervals and always retain both ends of the run.
-      const budget = Math.max(1, Math.ceil(Math.abs(span) * 4));
+      const budget = Math.max(1, Math.ceil(Math.abs(span * lastFraction) * 4));
       const stride = Math.max(1, Math.ceil(lastStep / budget));
       const finite = Number.isFinite(steps);
       const count = finite ? Math.ceil(lastStep / stride) : budget;
-      const geometry = `${axis.start}/${state.min}/${state.max}/${state.step}/${stride}/${count}`;
+      const anchor = axis.vertical ? axis.start : "inline-start";
+      const geometry = `${anchor}/${state.min}/${state.max}/${state.step}/${count}`;
       if (geometry !== tickGeometry) {
         tickGeometry = geometry;
-        const reversed = axis.start === "right" || axis.start === "bottom";
+        const single = count === 0 || lastFraction <= 0;
         const dots = [];
-        for (let index = 0; index <= count; index++) {
-          const f = finite ? fraction(state.min + Math.min(index * stride, lastStep) * state.step) : index / count;
-          const along = +((reversed ? 1 - f : f) * 1000).toFixed(4);
-          dots.push(axis.vertical ? `M1 ${along}h0` : `M${along} 1h0`);
+        if (single) {
+          dots.push("M1 1h0");
+        } else {
+          for (let index = 0; index <= count; index++) {
+            const along = +((index / count) * 1000).toFixed(4);
+            dots.push(axis.vertical ? `M1 ${along}h0` : `M${along} 1h0`);
+          }
         }
         const path = dots.join("");
+        const extent = `calc(${+(lastFraction * 100).toFixed(6)}% - ${+(2 * inset * lastFraction).toFixed(6)}px)`;
+        const viewBox = single ? "0 0 2 2" : axis.vertical ? "0 0 2 1000" : "0 0 1000 2";
+        const style = axis.vertical
+          ? single
+            ? `position:absolute;${axis.start}:${inset - 1}px;left:0;width:100%;height:2px;overflow:visible`
+            : `position:absolute;${axis.start}:${inset}px;left:0;width:100%;height:${extent};overflow:visible`
+          : single
+            ? `position:absolute;inset-inline-start:${inset - 1}px;top:0;width:2px;height:100%;overflow:visible`
+            : `position:absolute;inset-inline-start:${inset}px;top:0;width:${extent};height:100%;overflow:visible`;
         tickPaths ??= ticks.map(createTickPath);
         tickPaths.forEach(tick => {
           const svg = tick.parentNode as SVGSVGElement;
-          svg.setAttribute("viewBox", axis.vertical ? "0 0 2 1000" : "0 0 1000 2");
-          svg.setAttribute(
-            "style",
-            axis.vertical
-              ? `position:absolute;inset:${inset}px 0;width:100%;height:calc(100% - ${2 * inset}px);overflow:visible`
-              : `position:absolute;inset:0 ${inset}px;width:calc(100% - ${2 * inset}px);height:100%;overflow:visible`,
-          );
+          svg.setAttribute("viewBox", viewBox);
+          svg.setAttribute("style", style);
           tick.setAttribute("d", path);
         });
       }
