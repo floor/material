@@ -12,6 +12,8 @@ import { withServerScope } from "./server-dom";
 import { attributesText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
+import { circularFirstFrame, linearFirstFrame } from "../components/progress/features/first-frame";
+import { loadingFirstFrame } from "../components/loading-indicator/features/first-frame";
 
 /** true emits an empty attribute; false, null and undefined omit it. Numbers must be finite. */
 export type RenderAttributes = Readonly<Record<string, string | number | boolean | null | undefined>>;
@@ -326,4 +328,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
 }
 
 // Internal cross-bundle bridge, installed only when the server entry is loaded.
-Object.assign(globalThis, { [Symbol.for("mtrl.ssr")]: { shadow: renderShadow } });
+// The canvas components ask it for their first frame, so the server-only
+// markup builders are not part of a browser bundle.
+Object.assign(globalThis, {
+  [Symbol.for("mtrl.ssr")]: {
+    shadow: renderShadow,
+    firstFrame: { linear: linearFirstFrame, circular: circularFirstFrame, loading: loadingFirstFrame },
+  },
+});
