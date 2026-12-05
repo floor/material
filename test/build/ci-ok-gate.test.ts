@@ -17,6 +17,7 @@ interface Run {
   results?: Record<string, string>;
   outputs?: Record<string, string>;
   localGates?: boolean;
+  releasePr?: boolean;
 }
 
 /** Fills the workflow expressions of the script in, as the runner would before bash sees it. */
@@ -33,7 +34,11 @@ const passes = (run: Run): boolean => {
   const rendered = render(run);
   expect(rendered).not.toContain("${{");
   return Bun.spawnSync(["bash", "-e", "-c", rendered], {
-    env: { ...process.env, LOCAL_GATES: String(run.localGates ?? false) },
+    env: {
+      ...process.env,
+      LOCAL_GATES: String(run.localGates ?? false),
+      RELEASE_PR: String(run.releasePr ?? false),
+    },
     stdout: "pipe", stderr: "pipe",
   }).exitCode === 0;
 };
@@ -45,12 +50,80 @@ const documents = { ...full, library: "false" };
 const skipped = (...names: string[]): Record<string, string> => Object.fromEntries(names.map((name) => [name, "skipped"]));
 
 describe("ci-ok", () => {
-  test("runs CI work on fork pull requests and all non-PR events", () => {
-    expect(workflow.jobs.changes.if).toBe("github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository");
-    expect(gate.steps[0]?.env?.LOCAL_GATES).toBe("${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}");
+  test("runs CI work on fork PRs, same-repo release/* PRs, full-ci PRs, and all non-PR events", () => {
+    expect(workflow.jobs.changes.if).toBe(
+      "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')",
+    );
+    expect(gate.steps[0]?.env?.LOCAL_GATES).toBe(
+      "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}",
+    );
+    expect(gate.steps[0]?.env?.RELEASE_PR).toBe(
+      "${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}",
+    );
     expect(gate.if).toBe("always()");
     expect(workflow.jobs.check.if).toBe("always()");
     expect(workflow.jobs.check.needs).toEqual(["ci-ok", "changes"]);
+    const classify = workflow.jobs.changes.steps.find((step) => step.run?.includes("run_all_outputs"));
+    expect(classify?.env?.HEAD_REF).toBe("${{ github.head_ref }}");
+    expect(classify?.run).toContain('if [[ "$HEAD_REF" == release/* ]]; then');
+  });
+
+  test("evaluates changes.if, LOCAL_GATES, and RELEASE_PR across all five event shapes", () => {
+    interface Context {
+      eventName: string;
+      repo: string;
+      headRepo?: string;
+      headRef?: string;
+      labels?: string[];
+    }
+    const evalExpr = (raw: string, ctx: Context): boolean => {
+      const expr = raw.replace(/^\$\{\{\s*|\s*\}\}$/g, "");
+      const startsWith = (value: string, prefix: string) => value.startsWith(prefix);
+      const contains = (list: string[], item: string) => list.includes(item);
+      const github = {
+        event_name: ctx.eventName,
+        repository: ctx.repo,
+        head_ref: ctx.headRef ?? "",
+        event: {
+          pull_request: {
+            head: { repo: { full_name: ctx.headRepo ?? "" } },
+            labels: ctx.labels ?? [],
+          },
+        },
+      };
+      const js = expr.replace(/github\.event\.pull_request\.labels\.\*\.name/g, "github.event.pull_request.labels");
+      return Boolean(new Function("github", "startsWith", "contains", `return (${js});`)(github, startsWith, contains));
+    };
+
+    const changesIf = workflow.jobs.changes.if!;
+    const localGates = gate.steps[0]!.env!.LOCAL_GATES!;
+    const releasePr = gate.steps[0]!.env!.RELEASE_PR!;
+    const cases: Array<[string, Context, { changes: boolean; localGates: boolean; releasePr: boolean }]> = [
+      ["same-repo release/3.17.3 PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "release/3.17.3", labels: [] }, { changes: true, localGates: false, releasePr: true }],
+      ["same-repo PR with full-ci", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "fix/example", labels: ["full-ci"] }, { changes: true, localGates: false, releasePr: false }],
+      ["ordinary same-repo PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "fix/example", labels: [] }, { changes: false, localGates: true, releasePr: false }],
+      ["fork PR", { eventName: "pull_request", repo: "floor/material", headRepo: "contributor/material", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
+      ["push to main", { eventName: "push", repo: "floor/material" }, { changes: true, localGates: false, releasePr: false }],
+    ];
+    for (const [label, ctx, expected] of cases) {
+      expect({
+        changes: evalExpr(changesIf, ctx),
+        localGates: evalExpr(localGates, ctx),
+        releasePr: evalExpr(releasePr, ctx),
+      }, label).toEqual(expected);
+    }
+  });
+
+  test("release PR fails ci-ok if changes, build, package, browser, or comparators is skipped or matrix is not full", () => {
+    expect(passes({ outputs: full, results: skipped("size-comment"), releasePr: true })).toBe(true);
+    for (const job of ["changes", "build", "package", "browser", "comparators"]) {
+      expect(passes({ outputs: full, results: skipped(job), releasePr: true }), `skipped ${job}`).toBe(false);
+    }
+    expect(passes({ outputs: fast, results: skipped("comparators"), releasePr: true }), "fast tier").toBe(false);
+    expect(passes({ outputs: { ...full, full: "false" }, releasePr: true }), "full=false").toBe(false);
+    expect(passes({ outputs: { ...full, browser: "false" }, releasePr: true }), "browser=false").toBe(false);
+    // Even if LOCAL_GATES were somehow true, RELEASE_PR enforces the full matrix before it.
+    expect(passes({ outputs: {}, results: skipped(...jobs), localGates: true, releasePr: true })).toBe(false);
   });
 
   test("passes the required gate when a same-repository PR skips every CI job", () => {
