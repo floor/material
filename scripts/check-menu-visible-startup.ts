@@ -58,12 +58,17 @@ const ssrCases = [
   { name: "25 open items without an opener", long: true },
   { name: "RTL 25 open items", direction: "rtl", anchor: true, position: "bottom-start", long: true,
     viewport: { width: 800, height: 420 }, padding: "60px 80px" },
+  // One item is under the cap's 100px floor. The opener sits on the bottom
+  // edge, so the menu flips, and the menu is wider than the opener.
+  { name: "RTL 1 flipped item", direction: "rtl", anchor: true, position: "bottom-start", single: true,
+    viewport: { width: 800, height: 420 }, padding: "360px 80px" },
 ];
 const ssrPage = (fixture: typeof ssrCases[number]): Response => {
   const items = fixture.long
     ? Array.from({ length: 25 }, (_, index) => `<m-menu-item>Action ${index + 1}</m-menu-item>`).join("")
-    : '<m-menu-item>Copy</m-menu-item><m-menu-item>Paste</m-menu-item>' +
-      (fixture.nested ? '<m-menu-item label="Share"><m-menu-item>Email</m-menu-item></m-menu-item>' : "");
+    : '<m-menu-item>Copy</m-menu-item>' + (fixture.single ? ""
+      : '<m-menu-item>Paste</m-menu-item>' +
+        (fixture.nested ? '<m-menu-item label="Share"><m-menu-item>Email</m-menu-item></m-menu-item>' : ""));
   const markup = renderElement("m-menu", { open: true, position: fixture.position,
     ...(fixture.anchor ? { anchor: "opener" } : {}), ...(fixture.hostDirection ? { dir: fixture.hostDirection } : {}),
   }, items);
@@ -187,10 +192,14 @@ try {
             defineMenu();
           }, sheets);
           for (const phase of ["at upgrade", "after the first frame"]) {
-            const { box, ...appearance } = await ssrSnapshot(page);
-            const { box: expected, ...beforeAppearance } = before;
+            const { box, origin, ...appearance } = await ssrSnapshot(page);
+            const { box: expected, origin: beforeOrigin, ...beforeAppearance } = before;
             const delta = Math.max(...box.map((value, dimension) => Math.abs(value - expected[dimension]!)));
             assert(delta <= 0.5, `${phase}: shifted ${delta.toFixed(2)} px (${expected.join(", ")} -> ${box.join(", ")})`);
+            // A position try cannot carry the transform origin. The client marks
+            // a menu that opens above its opener, so this row's origin changes
+            // while the box stays put.
+            if (!fixture.single) assert.equal(origin, beforeOrigin, phase);
             assert.deepEqual(appearance, beforeAppearance, phase);
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
           }
