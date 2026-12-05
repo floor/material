@@ -590,6 +590,26 @@ $component: "#{base.$prefix}-text-field";
             width: 0;
             max-width: calc(100% - 24px);
             border-inline: 0;
+
+            &[data-label] {
+                width: auto;
+
+                // Invisible copy of the label text at the floated scale (0.75)
+                // plus 4dp cutout padding per side so server-rendered outlined
+                // fields open the notch before script measures the label.
+                &::before {
+                    @include m.typography("body-large");
+                    content: attr(data-label);
+                    display: block;
+                    height: 0;
+                    overflow: hidden;
+                    visibility: hidden;
+                    white-space: nowrap;
+                    padding-inline: 4px;
+                    font-size: calc(#{m.typography-value("body-large", "font-size", 16px)} * 0.75);
+                    letter-spacing: calc(#{m.typography-value("body-large", "letter-spacing", 0.5px)} * 0.75);
+                }
+            }
         }
 
         &-trailing {
