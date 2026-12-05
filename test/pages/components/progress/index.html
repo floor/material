@@ -260,14 +260,16 @@ scenario(interaction, {
 const resolution = section(main, "Bitmap resolution");
 let bitmapBars = [];
 const describeBar = (p) => {
-  const box = p.element.getBoundingClientRect().width;
+  // The canvas is the bitmap's box: the linear host pads 4dp a side, and a
+  // bitmap sized to the padded box is displayed squeezed across this one.
   const canvas = p.element.querySelector("canvas");
+  const box = canvas.getBoundingClientRect().width;
   return `box ${box.toFixed(1)} px · canvas.width ${canvas.width} px · dpr ${window.devicePixelRatio}`;
 };
 scenario(resolution, {
   title: "Bitmap width follows the bar",
-  lookFor: "two linear bars at 249 and 286 px, with each canvas.width beside its CSS width",
-  expected: "each bitmap is round(width x device pixel ratio) once laid out — 249 and 286 at 1x, 747 and 858 at 3x — not 2048 x ratio",
+  lookFor: "two linear bars whose canvas boxes are 241 and 278 px, with each canvas.width beside its CSS width",
+  expected: "each bitmap is round(canvas width x device pixel ratio) once laid out — 241 and 278 at 1x, 723 and 834 at 3x — not 2048 x ratio",
   mount: (body) => {
     bitmapBars = [];
     for (const width of [249, 286]) {

@@ -1,6 +1,8 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { segmentedButtonElement } from "../components/segmented-button/element";
+import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -11,6 +13,8 @@ import { attributesText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
 import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
+import { circularFirstFrame, linearFirstFrame } from "../components/progress/features/first-frame";
+import { loadingFirstFrame } from "../components/loading-indicator/features/first-frame";
 
 /** true emits an empty attribute; false, null and undefined omit it. Numbers must be finite. */
 export type RenderAttributes = Readonly<Record<string, string | number | boolean | null | undefined>>;
@@ -35,6 +39,8 @@ export type RenderOptions = { prefix?: string } & (
   | { styles?: "inline" }
   | { styles: "link"; cssBase: string }
 );
+let renderingDocument: Document | undefined;
+
 const specs = new Map<string, ElementSpec<ElementComponent>>(
   Object.values(elements).map(({ spec }) => [spec.name, spec as unknown as ElementSpec<ElementComponent>]),
 );
@@ -120,7 +126,7 @@ const validateOptions = (options: RenderOptions): string => {
  *
  * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
  * registers when it is imported, with the same root as its `renderScaffold`.
- * FAB menu opts out; menu and split-button opt out when
+ * Menu and split-button opt out when
  * they declare nested submenus. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.
@@ -190,8 +196,15 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
     showProgress?: boolean; buttons?: readonly unknown[];
   } | undefined;
   const asyncDefaults = !!(defaultsFor("button")?.showProgress || defaultsFor("card")?.buttons?.length);
-  const resolve = (name: string): ElementSpec<ElementComponent> | undefined =>
-    name.startsWith(`${prefix}-`) ? specs.get(name.slice(prefix.length + 1)) : undefined;
+  const resolve = (name: string): ElementSpec<ElementComponent> | undefined => {
+    if (!name.startsWith(`${prefix}-`)) return undefined;
+    const component = name.slice(prefix.length + 1);
+    // The general renderer supports the segmented button independently of
+    // the default client registry and the framework adapters.
+    return !shadowOnly && component === segmentedButtonElement.spec.name
+      ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
+      : specs.get(component);
+  };
   const spec = typeof tag === "string" ? resolve(tag) : undefined;
   // The scaffold renders through its own writer, once its server entry is loaded.
   const scaffoldHost = !spec && !shadowOnly && tag === scaffoldTag && scaffold !== undefined;
@@ -292,7 +305,9 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           const content = light.map(node => serializeNode(node, expand, depth + 1)).join("");
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
-        scope.mount(element);
+        renderingDocument = scope.document;
+        try { scope.mount(element); }
+        finally { renderingDocument = undefined; }
         stampDeclaredFocus(element, entry.name);
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
@@ -317,11 +332,14 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
 }
 
 // Internal cross-bundle bridge, installed only when the server entry is loaded.
-// The carousel asks it for the opening preview and the server size read, so
-// that code is not part of a browser bundle.
+// The canvas components, FAB menu and carousel ask it for their server-only
+// builders, so that code is not part of a browser bundle.
 Object.assign(globalThis, {
   [Symbol.for("mtrl.ssr")]: {
     shadow: renderShadow,
+    firstFrame: { linear: linearFirstFrame, circular: circularFirstFrame, loading: loadingFirstFrame },
+    fabMenu: (host: HTMLElement, config: Parameters<typeof renderFabMenu>[1]) =>
+      host.ownerDocument === renderingDocument ? renderFabMenu(host, config) : undefined,
     carousel: { preview: openingPreview, size: serverCarouselSize },
   },
 });

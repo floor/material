@@ -848,17 +848,13 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &__item-label {
         flex: 1;
-        text-align: left;
+        text-align: start;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         position: relative;
         z-index: 2;
         color: inherit;
-
-        @include m.rtl {
-            text-align: right;
-        }
     }
 
     // ========================================================================

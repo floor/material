@@ -64,5 +64,5 @@ test("the client only suppresses hydration warnings on hosts eligible for SSR", 
   expect(button.suppressHydrationWarning).toBe(true);
   expect(carousel.suppressHydrationWarning).toBe(true);
   expect(menu.suppressHydrationWarning).toBe(true);
-  expect(fab.suppressHydrationWarning).toBeUndefined();
+  expect(fab.suppressHydrationWarning).toBe(true);
 });

@@ -184,6 +184,8 @@ The segmented button's stylesheet sits on top of the theme. Load the theme from 
 Each segment is a native button: Tab moves between segments, and Space or Enter selects.
 Register the optional element with `defineSegmentedButton` from `material/components/segmented-button/element`.
 
+The general server renderer draws a declarative shadow root for the segmented button. Load the base theme in the page and register the component’s shadow stylesheet from `material/elements/css/segmented-button` in the browser. Framework adapters that emit light DOM use the standalone stylesheet from the example above.
+
 ### Flexible app bars
 
 Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
@@ -441,6 +443,8 @@ A spring duration longer than those bounds is cut off there; treat such an overr
 Custom elements use the same compiled sheets through the existing `registerStyles` call before they are defined. The default element stylesheet does not include the opt-in.
 
 Inline SSR drops selectors whose classes are absent from the host, so a server-rendered slider does not carry the runtime's settling transition. Linked SSR serves whole sheets and keeps it.
+
+`<m-progress>` and `<m-loading-indicator>` paint on a canvas, which a server cannot. Their server markup carries the first frame instead, in the same box — the track, the active indicator at its value and the linear stop dot, or the loading shape — and the canvas paints the same geometry on upgrade. Wave tokens set in CSS are not read on the server.
 
 The elements' pre-upgrade rules are a third Sass entry. Until its script defines it, an element is its server-rendered light DOM; these rules give the undefined host the box it will have once the shadow root arrives, scoped to `:not(:defined)`. Configure the tag prefix when the elements use another one:
 
@@ -1044,6 +1048,7 @@ The `trustedChildren` option is markup the app composed and trusts: it is writte
 
 On the element:
 
+- `icon` on `<m-fab-menu>`
 - `icon` on `<m-button>`
 - `icon` on `<m-extended-fab>`
 - `icon` on `<m-fab>`
@@ -1072,6 +1077,7 @@ On a declaration child:
 - `icon` on `<m-navigation-drawer-item>`
 - `selected-icon` on `<m-navigation-drawer-item>` — while that destination is active
 - `icon` on `<m-drawer-item>` — the deprecated name of the same declaration
+- `icon` on `<m-fab-menu-item>`
 - `selected-icon` on `<m-drawer-item>` — the deprecated name, while that destination is active
 - `leading-icon` on `<m-list-item>`
 - `leading-avatar` on `<m-list-item>` — not a person's name or an image URL
@@ -1084,8 +1090,6 @@ On a declaration child:
 - `icon` on `<m-search-suggestion>`
 - `icon` on `<m-select-option>` — written into the menu
 - `icon` on `<m-tab>`
-
-The `icon` of the FAB menu and of its items is markup too. The menu opts out of server rendering, so the server leaves those attributes escaped, and the same policy applies when the component upgrades.
 
 <!-- /markup-attributes -->
 
@@ -1261,14 +1265,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.6 kB |
-| `createButton`, without code splitting (the progress indicator included) | 15.9 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.4 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 155.3 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
+| `createButton`, without code splitting (the progress indicator included) | 16.1 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.7 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 158.0 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
-| `material/styles/base` and `material/styles/button` | 5.6 kB |
-| `material/styles`, the full stylesheet | 68.4 kB |
+| `material/styles/base` and `material/styles/button` | 5.8 kB |
+| `material/styles`, the full stylesheet | 69.1 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
