@@ -372,6 +372,11 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       order: -1;
     }
 
+    > #{c.tag('app-bar')}[slot='top']:not(:defined):not([inset-layout='wide'], [type$='-flexible']) {
+      position: relative;
+      height: auto;
+    }
+
     > [slot='bottom'] {
       order: 1;
     }
