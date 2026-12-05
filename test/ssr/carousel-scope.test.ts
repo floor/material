@@ -11,3 +11,15 @@ test("carousel rendering, server scope and slide adoption in an isolated process
   ]);
   expect(code, stdout + stderr).toBe(0);
 }, 20000);
+
+test("browser bundle of the carousel element excludes server preview and size helpers", async () => {
+  const entry = fileURLToPath(new URL("../../src/elements/carousel.ts", import.meta.url));
+  const result = await Bun.build({ entrypoints: [entry], format: "esm", target: "browser" });
+  expect(result.success).toBe(true);
+  const code = await result.outputs[0]!.text();
+  expect(code).not.toContain("openingPreview");
+  expect(code).not.toContain("serverCarouselSize");
+  expect(code).not.toContain("left:auto");
+  expect(code).not.toContain("left: auto");
+  expect(code).toContain('Symbol.for("mtrl.ssr")');
+});

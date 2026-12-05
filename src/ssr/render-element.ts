@@ -13,6 +13,7 @@ import { withServerScope } from "./server-dom";
 import { attributesText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
+import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
 import { circularFirstFrame, linearFirstFrame } from "../components/progress/features/first-frame";
 import { loadingFirstFrame } from "../components/loading-indicator/features/first-frame";
 
@@ -333,13 +334,14 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
 }
 
 // Internal cross-bundle bridge, installed only when the server entry is loaded.
-// The canvas components ask it for their first frame, so the server-only
-// markup builders are not part of a browser bundle.
+// The canvas components, FAB menu and carousel ask it for their server-only
+// builders, so that code is not part of a browser bundle.
 Object.assign(globalThis, {
   [Symbol.for("mtrl.ssr")]: {
     shadow: renderShadow,
     firstFrame: { linear: linearFirstFrame, circular: circularFirstFrame, loading: loadingFirstFrame },
     fabMenu: (host: HTMLElement, config: Parameters<typeof renderFabMenu>[1]) =>
       host.ownerDocument === renderingDocument ? renderFabMenu(host, config) : undefined,
+    carousel: { preview: openingPreview, size: serverCarouselSize },
   },
 });
