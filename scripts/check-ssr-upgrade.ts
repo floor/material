@@ -202,7 +202,14 @@ defineScaffold();`,
   <section slot="list"><h2>Messages</h2><p>Project update</p></section>
   <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
 </m-scaffold>`;
-  const markups: Record<string, string> = { stock, min700, fixed400 };
+  const slots = `<m-scaffold layout="list-detail">
+  <header slot="top" style="height:48px">Page header</header>
+  <section slot="list"><h2>Inbox</h2><p>One conversation</p></section>
+  <article slot="detail"><h2>Conversation</h2><p>Three updates</p>
+    <p>Arriving tomorrow</p><p>Reply requested</p></article>
+  <footer slot="bottom" style="height:24px">Page footer</footer>
+</m-scaffold>`;
+  const markups: Record<string, string> = { stock, min700, fixed400, slots };
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
@@ -214,7 +221,8 @@ defineScaffold();`,
     const htmlDir = mode === "rtl" ? ' dir="rtl"' : "";
     const inherited = mode === "css-rtl" ? "direction:rtl;" : "";
     const mark = url.searchParams.get("mark") ?? "stock";
-    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px;${zoomCss}}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+    const typeCss = mark === "slots" ? "h2,p{margin:0;line-height:20px;font-size:16px}" : "";
+    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px;${zoomCss}}${typeCss}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
   } });
   const boxOf = (page: Page) => page.evaluate(() => {
     const host = document.querySelector("m-scaffold")!;
@@ -244,6 +252,9 @@ defineScaffold();`,
         { name: "list-detail at 1024", width: 1024, mark: "stock" },
         { name: "list-detail at 1200", width: 1200, mark: "stock" },
         { name: "list-detail fixed 400 at 1024", width: 1024, mark: "fixed400" },
+        { name: "list-detail slots at 360", width: 360, mark: "slots" },
+        { name: "list-detail slots at 840", width: 840, mark: "slots" },
+        { name: "list-detail slots at 1200", width: 1200, mark: "slots" },
         ...(engine === "firefox" ? [] : [{ name: "list-detail min 700 at 760", width: 760, mark: "min700" }]),
       ];
       for (const row of rows) {
