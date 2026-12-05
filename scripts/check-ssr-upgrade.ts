@@ -259,7 +259,7 @@ try {
           for (const orientation of ["horizontal", "vertical"] as const) {
             const vertical = orientation === "vertical";
             for (const size of ["XS", "XL"] as const) for (const ctx of ["ltr", "dir-rtl", "css-rtl"] as const) {
-              const caseLabel = `${engine}/slider (${orientation}, ${size}, ${label}, ${ctx})`;
+              const caseLabel: string = `${engine}/slider (${orientation}, ${size}, ${label}, ${ctx})`;
               const markup = renderElement("m-slider", { ...attrs, size, orientation, ...(vertical ? { style: "height:120px" } : {}) }, "");
               pageDirection = ctx === "dir-rtl" ? "rtl" : "ltr";
               html = ctx === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
