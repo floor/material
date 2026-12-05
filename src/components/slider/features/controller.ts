@@ -483,9 +483,9 @@ export const withTracks =
         else activeTo.push(start);
       }
       const windows: [Along[], Along[]][] = [
-        [[A0], inactiveBefore],
-        [activeFrom, activeTo],
         [inactiveAfter, [A1, lastEdge]],
+        [activeFrom, activeTo],
+        [[A0], inactiveBefore],
       ];
       const bound = (which: "min" | "max", edges: Along[], units = "%"): string => edges.length === 1
         ? alongCss(edges[0]!, units)
