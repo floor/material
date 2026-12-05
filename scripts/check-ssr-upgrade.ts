@@ -177,7 +177,7 @@ const handWrittenScaffold = async (): Promise<void> => {
     plugins: [{
       name: "scaffold-upgrade",
       setup(plugin) {
-        plugin.onResolve({ filter: /^scaffold-upgrade-entry\.ts$/ }, () => ({ path: "scaffold-upgrade-entry.ts" }));
+        plugin.onResolve({ filter: /^scaffold-upgrade-entry\.ts$/ }, () => ({ path: `${import.meta.dir}/scaffold-upgrade-entry.ts` }));
         plugin.onLoad({ filter: /scaffold-upgrade-entry\.ts$/ }, () => ({
           contents: `import ${JSON.stringify(`${import.meta.dir}/../dist/elements/css/scaffold.js`)};
 import { defineScaffold } from ${JSON.stringify(`${import.meta.dir}/../dist/components/scaffold/element.js`)};
