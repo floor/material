@@ -71,12 +71,12 @@ declare global {
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
-  fetch(request) {
+  async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === "/") return new Response(fixture, { headers: { "content-type": "text/html" } });
     if (path.startsWith("/dist/")) {
       const file = Bun.file(new URL(`..${path}`, import.meta.url));
-      if (file.exists()) return new Response(file);
+      if (await file.exists()) return new Response(file);
     }
     return new Response("Not found", { status: 404 });
   },
