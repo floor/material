@@ -140,7 +140,11 @@ describe("the fast tier", () => {
 
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
-    expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
+    const menuFocusRing = result.matrix.find((group) => group.group === "menu-focus-ring")!;
+    expect(menuFocusRing.browsers).toBe("chromium webkit");
+    expect(browserShards([menuFocusRing])[0]!.browsers).toBe("chromium webkit");
+    expect(result.matrix.find((group) => group.group === "menu-deferred")!.browsers).toBe("chromium webkit");
+    expect(browserShards(result.matrix).find((shard) => shard.group === "host-03")!.browsers).toBe("chromium webkit");
     expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
