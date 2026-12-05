@@ -40,11 +40,11 @@ test("nested submenus fall back, including with custom prefixes", () => {
   for (const prefix of ["m", "ui"]) for (const name of ["menu", "split-button"]) {
     const child = `<${prefix}-menu-item>A<${prefix}-menu-item>B</${prefix}-menu-item></${prefix}-menu-item>`;
     const html = renderElement(`${prefix}-${name}`, {}, child, { prefix });
-    const shadow = root(html) as HTMLTemplateElement;
-    expect(shadow).toBeDefined();
-    expect(shadow.content.querySelector(".mtrl-menu--visible")).toBeNull();
-    expect(shadow.innerHTML).not.toContain(">B<");
-    expect(parsed(html).lastElementChild?.outerHTML).toBe(child);
+    expect(root(html)).toBeUndefined();
+    expect(parsed(html).innerHTML).toBe(child);
+    expect(root(renderElement(`${prefix}-${name}`, {}, `<${prefix}-menu-item>A</${prefix}-menu-item>`, { prefix }))).toBeDefined();
+    const nested = renderElement(`${prefix}-card`, {}, html, { prefix });
+    expect(nested.match(/shadowrootmode/g)).toHaveLength(1);
   }
 });
 
