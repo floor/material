@@ -37,6 +37,9 @@ jobs:
   # leak: the checks, the build, and the pack.
   verify:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     steps:
       # The actions are pinned by commit; the version comment says which release it is.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,6 +91,61 @@ jobs:
                 ;;
             esac
           fi
+
+      - name: The tagged commit must have a full green CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&status=completed&per_page=100")"
+          run_ids=()
+          while IFS= read -r id; do
+            [ -n "$id" ] && run_ids+=("$id")
+          done < <(node -e '
+            const data = JSON.parse(process.argv[1]);
+            for (const r of (data.workflow_runs || [])) {
+              if (r.conclusion === "success") console.log(r.id);
+            }
+          ' "$runs_json")
+          if [ "${#run_ids[@]}" -eq 0 ]; then
+            echo "::error::no green push-to-main CI run found for $GITHUB_SHA"
+            exit 1
+          fi
+          last_error=""
+          for run_id in "${run_ids[@]}"; do
+            jobs_ndjson="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" --jq '.jobs[] | {name, conclusion}')"
+            problems="$(node -e '
+              const lines = process.argv[1].split("\n").filter(Boolean);
+              const jobs = lines.map((l) => JSON.parse(l));
+              const required = [
+                ["build", (n) => n === "build"],
+                ["package", (n) => n === "package"],
+                ["browser", (n) => n === "browser" || n.startsWith("browser (")],
+                ["comparator", (n) => n === "comparator" || n === "comparators" || n.startsWith("comparator (") || n.startsWith("comparators (")],
+              ];
+              const bad = [];
+              for (const [label, match] of required) {
+                const matched = jobs.filter((j) => match(j.name));
+                if (matched.length === 0) {
+                  bad.push(`${label}: missing`);
+                  continue;
+                }
+                const failed = matched.filter((j) => j.conclusion !== "success");
+                if (failed.length > 0) {
+                  const states = [...new Set(failed.map((j) => j.conclusion || "unknown"))].join(",");
+                  bad.push(`${label}: ${states}`);
+                }
+              }
+              if (bad.length) console.log(bad.join("; "));
+            ' "$jobs_ndjson")"
+            if [ -z "$problems" ]; then
+              echo "Verified full green push-to-main CI run $run_id for $GITHUB_SHA"
+              exit 0
+            fi
+            last_error="push-to-main CI run $run_id for $GITHUB_SHA failed backstop ($problems)"
+          done
+          echo "::error::$last_error"
+          exit 1
 
       - run: bun install --frozen-lockfile
 
