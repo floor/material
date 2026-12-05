@@ -114,6 +114,11 @@ describe("observeCanvasResize", () => {
           calls++;
         });
         callback!(
+          [{ contentRect: { width: 0 } } as unknown as ResizeObserverEntry],
+          {} as ResizeObserver,
+        );
+        expect(calls).toBe(0);
+        callback!(
           [{ contentRect: { width: initialWidth } } as unknown as ResizeObserverEntry],
           {} as ResizeObserver,
         );

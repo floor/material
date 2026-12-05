@@ -220,13 +220,15 @@ async function checkPage(page: Page, engine: string) {
     const readPainted = (element: HTMLElement) => {
       const canvas = element.querySelector("canvas")!;
       const { width, height } = canvas;
-      if (!width || !height) return { width, painted: 0 };
+      const cssWidth = canvas.getBoundingClientRect().width;
+      const expectedBitmapWidth = Math.round(cssWidth * view.devicePixelRatio);
+      if (!width || !height) return { width, cssWidth, expectedBitmapWidth, painted: 0 };
       const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
       let painted = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         if (pixels[i + 3]! > 0) painted++;
       }
-      return { width, painted };
+      return { width, cssWidth, expectedBitmapWidth, painted };
     };
     const narrow1FirstFrame = readPainted(narrow1.element);
     const narrowHalfFirstFrame = readPainted(narrowHalf.element);
@@ -262,11 +264,10 @@ async function checkPage(page: Page, engine: string) {
   if (adoptedProbe.elapsedMs >= 90 || Math.abs(adoptedProbe.circularFirstFrame.extent - 60) > 2) {
     messages.push(`Adopted iframe circular (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% in <90 ms, paint ${adoptedProbe.circularFirstFrame.extent.toFixed(2)}%`);
   }
-  if (adoptedProbe.narrow1FirstFrame.width > 12 || adoptedProbe.narrow1FirstFrame.painted <= 0) {
-    messages.push(`Adopted iframe 1px bar: expected measured painted canvas, got width=${adoptedProbe.narrow1FirstFrame.width} painted=${adoptedProbe.narrow1FirstFrame.painted}`);
-  }
-  if (adoptedProbe.narrowHalfFirstFrame.width > 12 || adoptedProbe.narrowHalfFirstFrame.painted <= 0) {
-    messages.push(`Adopted iframe 0.5px bar: expected measured painted canvas, got width=${adoptedProbe.narrowHalfFirstFrame.width} painted=${adoptedProbe.narrowHalfFirstFrame.painted}`);
+  for (const [cssWidth, paint] of [[1, adoptedProbe.narrow1FirstFrame], [0.5, adoptedProbe.narrowHalfFirstFrame]] as const) {
+    if (paint.cssWidth !== cssWidth || paint.width !== paint.expectedBitmapWidth || paint.painted <= 0) {
+      messages.push(`Adopted iframe ${cssWidth}px bar: expected measured painted canvas, got width=${paint.width} painted=${paint.painted} (CSS ${paint.cssWidth}px)`);
+    }
   }
   if (adoptedProbe.widthAfterOneFrame !== adoptedProbe.linearFirstFrame.width) {
     messages.push(`Adopted iframe resize was not debounced (${adoptedProbe.resizeElapsedMs.toFixed(0)} ms): width changed immediately from ${adoptedProbe.linearFirstFrame.width} to ${adoptedProbe.widthAfterOneFrame}`);
