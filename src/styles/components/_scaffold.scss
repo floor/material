@@ -405,22 +405,24 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       }
     }
 
-    &[two-pane-min-width],
-    &[fixed-pane-width] {
-      &:not([pane='detail']) > [slot='detail'],
-      &[pane='detail'] > [slot='list'] {
-        display: css-if("#{$two}: block; else: none");
-      }
+    @supports (display: css-if("style(--a: 1): block; else: none")) {
+      &[two-pane-min-width],
+      &[fixed-pane-width] {
+        &:not([pane='detail']) > [slot='detail'],
+        &[pane='detail'] > [slot='list'] {
+          display: css-if("#{$two}: block; else: none");
+        }
 
-      > [slot='list'] {
-        flex-grow: css-if("#{$two}: 0; else: 1");
-        flex-shrink: css-if("#{$two}: 0; else: 1");
-        flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed); else: 0px");
-        margin-inline: css-if("#{$two}: 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
-      }
+        > [slot='list'] {
+          flex-grow: css-if("#{$two}: 0; else: 1");
+          flex-shrink: css-if("#{$two}: 0; else: 1");
+          flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed); else: 0px");
+          margin-inline: css-if("#{$two}: 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+        }
 
-      > [slot='detail'] {
-        margin-inline: css-if("#{$two}: 0 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+        > [slot='detail'] {
+          margin-inline: css-if("#{$two}: 0 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
+        }
       }
     }
   }
