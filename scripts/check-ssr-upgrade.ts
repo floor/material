@@ -220,6 +220,31 @@ try {
           });
         }
         console.log(`${engine}/slider: RTL first-frame and settled part boxes match (<=0.5px), ArrowLeft/ArrowRight mirror`);
+        // CSS direction: rtl without any dir attribute: handle at 50% must stay
+        // centred on the track both before and after upgrade (no :dir(rtl) mismatch).
+        pageDirection = "ltr";
+        html = `<div style="direction:rtl">${renderElement("m-slider", { value: "50", "aria-label": "Volume" }, "")}</div>`;
+        const cssRtlPage = await browser.newPage(options);
+        const cssRtlErrors: string[] = [];
+        cssRtlPage.on("pageerror", error => cssRtlErrors.push(error.message));
+        await cssRtlPage.goto(server.url.href);
+        const readCenterOffset = () => {
+          const host = document.querySelector("m-slider")!;
+          const root = host.shadowRoot!;
+          const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+          const handle = root.querySelector(".mtrl-slider__handle")!.getBoundingClientRect();
+          return (handle.x + handle.width / 2) - (track.x + track.width / 2);
+        };
+        const cssBeforeOffset = await cssRtlPage.evaluate(readCenterOffset);
+        await cssRtlPage.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
+        await cssRtlPage.waitForFunction(() => !!document.querySelector("m-slider")?.matches(":defined"));
+        await cssRtlPage.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const cssAfterOffset = await cssRtlPage.evaluate(readCenterOffset);
+        await cssRtlPage.close();
+        assert.deepEqual(cssRtlErrors, [], `${engine}/slider (css direction:rtl): page errors`);
+        assert(Math.abs(cssBeforeOffset) <= 0.5, `${engine}/slider (css direction:rtl, before): 50% handle off centre by ${cssBeforeOffset.toFixed(2)}px`);
+        assert(Math.abs(cssAfterOffset) <= 0.5, `${engine}/slider (css direction:rtl, after): 50% handle off centre by ${cssAfterOffset.toFixed(2)}px`);
+        console.log(`${engine}/slider: CSS direction:rtl 50% handle centred (before ${cssBeforeOffset.toFixed(2)}px, after ${cssAfterOffset.toFixed(2)}px)`);
       } finally {
         pageDirection = "ltr";
         html = original;
