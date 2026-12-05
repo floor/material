@@ -736,7 +736,7 @@ A server-rendered page sends each element as its tag and light DOM, and the elem
 <link rel="stylesheet" href="/node_modules/material/dist/elements/preupgrade.css">
 ```
 
-With a bundler, import `material/elements/preupgrade.css`. What the stylesheet does, its per-element files and its limits are in the [Server rendering guide](https://md3.io/docs/server-rendering/#avoiding-layout-shift); attributes, events, slots and forms are in the [Web Components guide](https://md3.io/docs/web-components/).
+With a bundler, import `material/elements/preupgrade.css`. For an opt-in component such as segmented-button, also load its own stylesheet (`material/styles/segmented-button`) before first paint. What the stylesheet does, its per-element files and its limits are in the [Server rendering guide](https://md3.io/docs/server-rendering/#avoiding-layout-shift); attributes, events, slots and forms are in the [Web Components guide](https://md3.io/docs/web-components/).
 
 The API for writing elements of your own is experimental and may change in a minor release. The elements material defines, and their attributes, properties and events, are not.
 
