@@ -55,10 +55,7 @@
   "badge": {
     "BadgeTokens.kt": {
       "unmeasured": [
-        "LargeLabelTextColor",
-        "LargeLabelTextFont",
-        "LargeShape",
-        "Shape"
+        "LargeLabelTextFont"
       ]
     }
   },
@@ -1876,18 +1873,9 @@
   "snackbar": {
     "SnackbarTokens.kt": {
       "unmeasured": [
-        "ActionFocusLabelTextColor",
-        "ActionHoverLabelTextColor",
-        "ActionLabelTextColor",
         "ActionLabelTextFont",
-        "ActionPressedLabelTextColor",
         "ContainerElevation",
-        "FocusIconColor",
-        "HoverIconColor",
-        "IconColor",
         "IconSize",
-        "PressedIconColor",
-        "SupportingTextColor",
         "SupportingTextFont"
       ]
     }
@@ -1978,7 +1966,6 @@
         "DisabledUnselectedIconOpacity",
         "DisabledUnselectedTrackOutlineColor",
         "FocusIndicatorColor",
-        "HandleShape",
         "IconHandleHeight",
         "IconHandleWidth",
         "PressedHandleHeight",
@@ -1986,8 +1973,6 @@
         "SelectedFocusHandleColor",
         "SelectedFocusIconColor",
         "SelectedFocusTrackColor",
-        "SelectedHandleColor",
-        "SelectedHandleHeight",
         "SelectedHoverHandleColor",
         "SelectedHoverIconColor",
         "SelectedHoverTrackColor",
@@ -2004,9 +1989,6 @@
         "UnselectedFocusIconColor",
         "UnselectedFocusTrackColor",
         "UnselectedFocusTrackOutlineColor",
-        "UnselectedHandleColor",
-        "UnselectedHandleHeight",
-        "UnselectedHandleWidth",
         "UnselectedHoverHandleColor",
         "UnselectedHoverIconColor",
         "UnselectedHoverTrackColor",
