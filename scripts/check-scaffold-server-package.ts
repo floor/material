@@ -36,7 +36,7 @@ assert(button.startsWith("<m-button") && button.includes("<template shadowrootmo
 const scaffoldRouting = [
   /Symbol\.for\("mtrl\.scaffold\.ssr"\)/,
   /`\$\{[A-Za-z_$][\w$]*\}-scaffold`/,
-  /" \(import material\/components\/scaffold\/server\)"/,
+  '" (import material/components/scaffold/server)"',
 ];
 const WITHOUT = [
   "ssr/index.js", "ssr/react.js", "ssr/vue.js", "ssr/solid.js", "ssr/svelte.js",
@@ -46,7 +46,7 @@ const WITHOUT = [
 for (const path of WITHOUT) {
   const built = read(path);
   const implementation = path === "ssr/index.js"
-    ? scaffoldRouting.reduce((source, routing) => source.replace(routing, ""), built)
+    ? scaffoldRouting.reduce<string>((source, routing) => source.replace(routing, ""), built)
     : built;
   assert(!implementation.toLowerCase().includes("scaffold"), `dist/${path} carries scaffold code or styles without the opt-in import`);
 }

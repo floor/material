@@ -21,7 +21,7 @@ assert(engine === "chromium" || engine === "firefox" || engine === "webkit");
 const fixtures = cases.filter(c => c.variant === "default");
 assert.deepEqual(fixtures.map(c => c.element).sort(), Object.values(elements).map(e => e.spec.name).sort());
 // Hosts that opt out of SSR carry no declarative root; the upgrade check owns them.
-const FALLBACK = ["carousel", "fab-menu"];
+const FALLBACK = ["fab-menu"];
 const specs = new Map(Object.values(elements).map(e => [e.spec.name, e.spec]));
 const directory = `analysis/ssr-prune/${engine}`;
 await mkdir(directory, { recursive: true });

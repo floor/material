@@ -1,6 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
+import { segmentedButtonElement } from "../components/segmented-button/element";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
@@ -120,7 +121,8 @@ const validateOptions = (options: RenderOptions): string => {
  *
  * `<m-scaffold>` renders through the writer `material/components/scaffold/server`
  * registers when it is imported, with the same root as its `renderScaffold`.
- * Nested submenus start closed. Async button `showProgress` or card `buttons`
+ * FAB menu opts out; menu and split-button opt out when
+ * they declare nested submenus. Nested submenus start closed. Async button `showProgress` or card `buttons`
  * global defaults conservatively opt out every element in the call, since
  * those factories can also be created inside other components.
  * Invalid attributes/options, an existing declarative root, ambiguous HTML,
@@ -189,8 +191,15 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
     showProgress?: boolean; buttons?: readonly unknown[];
   } | undefined;
   const asyncDefaults = !!(defaultsFor("button")?.showProgress || defaultsFor("card")?.buttons?.length);
-  const resolve = (name: string): ElementSpec<ElementComponent> | undefined =>
-    name.startsWith(`${prefix}-`) ? specs.get(name.slice(prefix.length + 1)) : undefined;
+  const resolve = (name: string): ElementSpec<ElementComponent> | undefined => {
+    if (!name.startsWith(`${prefix}-`)) return undefined;
+    const component = name.slice(prefix.length + 1);
+    // The general renderer supports the segmented button independently of
+    // the default client registry and the framework adapters.
+    return !shadowOnly && component === segmentedButtonElement.spec.name
+      ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
+      : specs.get(component);
+  };
   const spec = typeof tag === "string" ? resolve(tag) : undefined;
   // The scaffold renders through its own writer, once its server entry is loaded.
   const scaffoldHost = !spec && !shadowOnly && tag === scaffoldTag && scaffold !== undefined;

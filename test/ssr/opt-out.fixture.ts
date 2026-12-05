@@ -10,8 +10,8 @@ import { renderElement } from "../../src/ssr";
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
 const root = (html: string) => Array.from(parsed(html).children).find(child => child.localName === "template" && child.hasAttribute("shadowrootmode"));
 
-test("carousel and FAB menu emit only the authored host and light DOM", () => {
-  for (const name of ["carousel", "fab-menu"]) {
+test("FAB menu emits only the authored host and light DOM", () => {
+  for (const name of ["fab-menu"]) {
     const children = '<span title="A &amp; B">Light</span><template><m-button>Inert</m-button></template>';
     const html = renderElement(`m-${name}`, { id: "kept", "data-note": '"<&' }, children);
     expect(root(html), name).toBeUndefined();
@@ -25,7 +25,7 @@ test("carousel and FAB menu emit only the authored host and light DOM", () => {
 });
 
 test("opted-out factories never run; eligible light descendants still render", () => {
-  for (const { spec } of Object.values(elements).filter(({ spec }) => ["carousel", "fab-menu"].includes(spec.name))) {
+  for (const { spec } of Object.values(elements).filter(({ spec }) => ["fab-menu"].includes(spec.name))) {
     const original = spec.create;
     spec.create = () => { throw new Error("opted-out factory ran"); };
     try {
@@ -89,10 +89,10 @@ test("async defaults fall back without promises escaping the server scope", asyn
 
 test("opt-out preserves policy and validation boundaries", () => {
   configureHTML({ sanitize: html => html.replaceAll("before", "after") });
-  try { expect(renderElement("m-carousel", {}, "before")).toBe("<m-carousel>after</m-carousel>"); }
+  try { expect(renderElement("m-fab-menu", {}, "before")).toBe("<m-fab-menu>after</m-fab-menu>"); }
   finally { configureHTML(null); }
-  expect(() => renderElement("m-carousel", { onclick: "bad" })).toThrow(TypeError);
-  expect(() => renderElement("m-carousel", {}, '<template shadowrootmode="open"></template>')).toThrow("already declares");
-  expect(() => renderElement("m-carousel", {}, '<m-button onclick="bad"></m-button>')).toThrow(TypeError);
+  expect(() => renderElement("m-fab-menu", { onclick: "bad" })).toThrow(TypeError);
+  expect(() => renderElement("m-fab-menu", {}, '<template shadowrootmode="open"></template>')).toThrow("already declares");
+  expect(() => renderElement("m-fab-menu", {}, '<m-button onclick="bad"></m-button>')).toThrow(TypeError);
   expect(() => renderElement("m-carousel", {}, '<m-carousel>'.repeat(64) + '</m-carousel>'.repeat(64))).toThrow(RangeError);
 });

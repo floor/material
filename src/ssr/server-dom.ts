@@ -4,6 +4,7 @@ import "../elements";
 import * as dom from "linkedom";
 import { serverMenuDocuments } from "../components/menu/features/loader";
 import { disposeElement, mountElement } from "../elements/lifecycle";
+import { markServerDocument } from "../core/dom/server-document";
 import { createServerResources, type ServerResources } from "./resources";
 
 /** Every changed descriptor is captured before the first write, including prototypes. */
@@ -192,6 +193,8 @@ let active = false;
  * Synchronous internal scope, never a scope around asynchronous consumer work.
  * No import-time DOM installation; each call has a fresh document and registry.
  * Library teardown and leftover resources are disposed before restoring the realm.
+ * This is not an input validator: the renderer must reject asynchronous factory
+ * branches before mounting (open/menu-presentation FAB menus and nested menus).
  * The renderer and factories must keep asynchronous features out of this scope.
  * Native Promise reactions, dynamic imports and captured timers cannot be intercepted.
  */
@@ -216,6 +219,7 @@ export const withServerScope = <T>(run: (scope: ServerScope) => T extends Promis
     const native = dom.parseHTML("<!doctype html><html><head></head><body></body></html>");
     const document = native.document as unknown as Document;
     serverMenuDocuments.add(document);
+    markServerDocument(document);
     const target = new dom.EventTarget() as unknown as EventTarget;
     const window = Object.create(null) as Window;
     const globals: Record<string, unknown> = {
