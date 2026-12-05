@@ -208,11 +208,13 @@ defineScaffold();`,
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
     if (url.pathname === "/scaffold.css") return new Response(Bun.file("dist/styles/scaffold.css"));
     const width = url.searchParams.get("width") ?? "760";
+    const zoom = url.searchParams.get("zoom");
+    const zoomCss = zoom ? `zoom:${zoom};` : "";
     const mode = url.searchParams.get("dir");
     const htmlDir = mode === "rtl" ? ' dir="rtl"' : "";
     const inherited = mode === "css-rtl" ? "direction:rtl;" : "";
     const mark = url.searchParams.get("mark") ?? "stock";
-    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+    return new Response(`<!doctype html><html${htmlDir}><head><meta charset="utf-8"><link rel="stylesheet" href="/scaffold.css"><style>body{margin:0;${inherited}}#stage{width:${width}px;${zoomCss}}</style></head><body><main id="stage">${markups[mark] ?? stock}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
   } });
   const boxOf = (page: Page) => page.evaluate(() => {
     const host = document.querySelector("m-scaffold")!;
@@ -264,6 +266,33 @@ defineScaffold();`,
         const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
         const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
         const line = `${engine} ${dir} ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
+        console.log(line);
+        if (delta > 0.5) misses.push(line);
+      }
+    }
+    for (const zoom of ["0.9", "1.1"] as const) {
+      for (const row of [
+        { name: `list-detail at 840 (zoom ${zoom})`, width: 840, mark: "stock" },
+        { name: `list-detail at 1024 (zoom ${zoom})`, width: 1024, mark: "stock" },
+        { name: `list-detail at 1200 (zoom ${zoom})`, width: 1200, mark: "stock" },
+        { name: `list-detail fixed 400 at 1024 (zoom ${zoom})`, width: 1024, mark: "fixed400" },
+      ]) {
+        const viewport = { width: Math.ceil(row.width * Number(zoom)) + 16, height: 800 };
+        const address = `${pages.url.href}?width=${row.width}&dir=ltr&mark=${row.mark}&zoom=${zoom}`;
+        const inert = await browser.newPage({ viewport, javaScriptEnabled: false });
+        await inert.goto(address);
+        const before = await boxOf(inert);
+        await inert.close();
+        const page = await browser.newPage({ viewport });
+        await page.goto(address);
+        await page.addScriptTag({ url: `${pages.url}scaffold.js`, type: "module" });
+        await page.waitForFunction(() => document.querySelector("m-scaffold")?.matches(":defined"));
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))));
+        const after = await boxOf(page);
+        await page.close();
+        const axes = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+        const delta = Math.max(...axes.map(index => Math.abs(before[index]! - after[index]!)));
+        const line = `${engine} ltr ${row.name}: ${delta <= 0.5 ? "held" : `shifted ${delta.toFixed(2)} px`} (${labelled(before)} -> ${labelled(after)})`;
         console.log(line);
         if (delta > 0.5) misses.push(line);
       }
