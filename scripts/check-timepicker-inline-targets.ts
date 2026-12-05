@@ -194,7 +194,7 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
     for (const { name, markup, height } of reservationCases) {
       const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
       try {
-        await page.setContent(`<!doctype html><html dir="ltr" data-theme="baseline"><body><main style="width: 320px; margin: auto">${markup}<span id="following" style="display:inline-block;vertical-align:top">Following content</span></main></body></html>`);
+        await page.setContent(`<!doctype html><html dir="ltr" data-theme="baseline"><body><main style="width: 320px; margin: auto">${markup}<div id="following">Following content</div></main></body></html>`);
         await page.addStyleTag({ content: base + beforeUpgrade });
         const before = await reservedHeight(page);
         await page.addScriptTag({ content: code });
