@@ -42,6 +42,8 @@ describe("public configure-once Sass", () => {
   // and elements/_text-field.scss refresh the elements digest.
   // The segmented button logical corner radii in
   // components/_segmented-button.scss refresh the combined pins.
+  // The logical RTL styles in components/_drawer.scss and
+  // components/_top-app-bar.scss refresh the combined pins.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
