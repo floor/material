@@ -130,9 +130,7 @@ export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX): string => {
   const scaffold = `${prefix}-scaffold`;
   const bar = `${prefix}-app-bar`;
   const hosts = [`${scaffold}>${bar}[slot=top]`, `${scaffold}>:not(${bar})[slot=top]>${bar}`];
-  const inFlow = hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join();
-  const sized = hosts.map((host) => `${host}:not(:defined):not([inset-layout=wide],[type$=-flexible])`).join();
-  return `${inFlow}{position:static}${sized}{position:relative;height:auto}`;
+  return `${hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join()}{position:static}`;
 };
 
 // A constructed stylesheet belongs to the document whose constructor made it.

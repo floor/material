@@ -91,30 +91,21 @@
   }
 }
 
-// Fixed bars paint over a zero-height host. Flexible and wide inset bars
-// keep the layout established by the shared bar rules above.
+// Fixed bars keep `bar`'s `position: absolute` (0 px flow contribution when
+// out of flow) and its 64/112/152 px height, so any container that places the
+// bar in flow (`position: static`) reserves the upgraded bar's full height at
+// first paint. `contain: layout` keeps the actions and title anchored to the
+// bar's own box even when `position` is overridden to `static`.
 @mixin fixed {
   $leading: ':nth-last-child(1 of [slot="leading"])';
   $trailing: ':nth-last-child(-n+3 of [slot="trailing"])';
   $title: ':not([slot])';
 
   &:not([inset-layout='wide'], [type$='-flexible']) {
-    position: static;
-    isolation: isolate;
-    height: 0;
+    contain: layout;
     overflow: visible;
-    background: transparent;
     flex-wrap: wrap;
     align-content: flex-start;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0 0 auto;
-      height: 64px;
-      z-index: -1;
-      background: t.color('surface');
-    }
 
     &::after {
       content: '';
@@ -167,7 +158,7 @@
     &:is([type='medium'], [type='large']) {
       padding: 0;
 
-      &::before, &::after { height: 112px; }
+      &::after { height: 112px; }
 
       > :is(#{$leading}, #{$trailing}) {
         inset-block-start: 20px;
@@ -184,7 +175,7 @@
     }
 
     &[type='large'] {
-      &::before, &::after { height: 152px; }
+      &::after { height: 152px; }
 
       > #{$title} {
         inset-block-start: 124px;
