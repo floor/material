@@ -50,12 +50,12 @@ const pageHtml = (body: string, dir: string, css: string, width: number): string
 </head><body>${body}</body></html>`;
 
 // direction: rtl on an unpositioned ancestor, with no dir attribute. The
-// bottom bar's action has to stay put when the bar upgrades. dir=rtl on
-// that same ancestor is the control.
+// bottom bar's action has to stay put when the bar upgrades. dir=rtl on the
+// document is the control: that direction reaches the viewport.
 const bottomMarkup = `<div id="frame" style="width:360px"><m-bottom-app-bar><m-icon-button icon="${ICON}" aria-label="Search"></m-icon-button></m-bottom-app-bar></div>`;
 const bottoms = [
-  { name: "direction:rtl", frameDir: "", css: "#frame { direction: rtl }" },
-  { name: "dir=rtl", frameDir: "rtl", css: "" },
+  { name: "direction:rtl", dir: "", css: "#frame { direction: rtl }" },
+  { name: "dir=rtl", dir: "rtl", css: "" },
 ] as const;
 
 const server = Bun.serve({
@@ -68,8 +68,7 @@ const server = Bun.serve({
     if (url.pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
     if (url.searchParams.get("bottom") !== null) {
       const bottom = bottoms[Number(url.searchParams.get("bottom"))];
-      const frame = bottom.frameDir ? bottomMarkup.replace("<div ", `<div dir="${bottom.frameDir}" `) : bottomMarkup;
-      return new Response(pageHtml(frame, "", bottom.css, 800), { headers: { "Content-Type": "text/html" } });
+      return new Response(pageHtml(bottomMarkup, bottom.dir, bottom.css, 800), { headers: { "Content-Type": "text/html" } });
     }
     const bar = bars[Number(url.searchParams.get("bar"))];
     const direction = directions[Number(url.searchParams.get("dir"))];

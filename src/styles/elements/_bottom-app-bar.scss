@@ -54,7 +54,10 @@
     > :not([slot]) {
       position: absolute;
       anchor-name: --bottom-app-bar-action;
-      inset-inline-start: calc(anchor(--bottom-app-bar-action end, anchor(--bottom-app-bar start)) + 4px);
+      // The host is static, so the containing block is the viewport. anchor(start)
+      // follows that block, which stays ltr when direction is set on an ancestor.
+      // self-start follows the action, and lines it up with the upgraded bar.
+      inset-inline-start: calc(anchor(--bottom-app-bar-action self-end, anchor(--bottom-app-bar self-start)) + 4px);
       top: anchor(--bottom-app-bar center);
       translate: 0 -50%;
     }
