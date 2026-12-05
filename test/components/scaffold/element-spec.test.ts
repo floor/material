@@ -28,6 +28,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
+      "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",
     ]);
   });
 
@@ -36,9 +37,9 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(names.filter((name) => /size|visible/i.test(name))).toEqual([]);
   });
 
-  test("the three events and the nine slots, by name", () => {
+  test("the three events and the eleven slots, by name", () => {
     expect(read.events).toEqual(["panerequest", "panechange", "sizechange"]);
-    expect([...read.slots]).toEqual(["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed"]);
+    expect([...read.slots]).toEqual(["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"]);
     expect(read.form).toBe(false);
   });
 
