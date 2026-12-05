@@ -17,6 +17,51 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.1] - 2026-12-05
+
+### Changed
+
+- **Button progress.** The button's `progress` property is now a writable data property. It starts as `undefined`, updates when the indicator loads, and retains the last published indicator after teardown.
+- **Carousel idle memory.** The carousel's internal motion methods and slide record array use plain properties. In Chromium, both objects went from 0 to 200 fast-property objects out of 200 in factory and custom-element runs.
+- **Carousel idle memory.** Stateless slide helpers and the drag-start handler are created once, the window allocates its slide reuse cache when a slide first leaves it, and a finite layout looks up a stop without building a map. Default corner tokens and slide property names stay per carousel. In the gate cohort of 200 carousels with three slides each, two forced collections and no surviving elements, the middle trial saved 305.02 B of live JS heap per factory instance and 313.52 B per custom element. The ceilings are untouched.
+- **Carousel.** The carousel groups idle listener cleanup by engine module, reducing the live JavaScript heap per instance while preserving gesture and keyboard behavior.
+
+### Fixed
+
+- **Button group.** With `equal-width`, every button takes the widest label's width instead of the average, so nothing is cut; a width on the group or the custom element's host is shared out above that floor.
+- **Button.** The state layer, ripple and extended touch target stay aligned with the button when `::part(button)` is styled with `position: static`, including with `!important`. Author-set absolute, fixed and sticky positioning continues to work.
+- **Carousel.** In a horizontal carousel, Up moves focus to the previous focusable element outside the carousel and Down to the next; a full-screen carousel keeps both keys for its items.
+- **Carousel.** In a full-screen carousel, Enter and Space activate the focused item, as they do in a horizontal carousel.
+- **Carousel.** A drag in a same-origin iframe captures, moves and releases, whether the carousel was created inside the frame or by the page's factory mounted into it. A `<m-carousel>` defined in the page and mounted across documents is not covered: the page document's constructed shadow stylesheet is rejected when the element is adopted, so the carousel renders without its styles.
+- **Carousel.** Enter and Space activate a focused horizontal slide like a click, selecting it when needed. Links and buttons inside a slide keep their native keyboard behavior.
+- **Carousel.** The windowed engine builds each slide with one renderer and builds its scroller, track and layer directly, instead of a second slides feature on a detached element. `withSlides` stays exported. The index, the accessible name and the image loading are still written at mount, and that markup matches the old maker. On the 200-instance, three-slide cohort the idle heap goes from 14,789.32 B to 14,052.34 B per factory and from 16,212.98 B to 15,611.44 B per element.
+- **Carousel** renders its opening slides in declarative shadow DOM. The browser reuses the rendered slide wrappers when it measures the live carousel on upgrade. The server estimates the opening size when the host has a fluid size. The opening slides follow the page’s authored direction before upgrade.
+- **Checkbox.** Selected boxes use the filled shape without an outline by default, including when disabled, matching the 0 dp width in Compose [CheckboxTokens.kt:122–135 at `08ec699d`](https://github.com/androidx/androidx/blob/08ec699d5ada44a374a61c892f3701e941916a0f/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L122-L135). The 3.16 compatibility stylesheet restores the 2 px outline, and forced colours retain the visible outline.
+- **Checkbox.** Server-rendered mixed checkboxes include the `indeterminate` attribute, preserving the existing mixed state on upgrade.
+- **Navigation drawer.** Dense selectable and linked section labels use a 48 px-tall touch extension with room reserved for the chevron in LTR and RTL. Adjacent rows can still overlap.
+- **FAB menu renders before upgrade.** The server draws the FAB and icon when closed, and the settled actions when open. Previously the open fixture had no shadow root and both action labels were undrawn. The open and closed fixtures now measure 0.00 px of movement in Chromium and WebKit. An open list stays visible through upgrade, and an initially open menu preserves the page’s focus. With automatic presentation, the 1024 × 768 server viewport shows a menu preview. At a client width below 600 px, the live component switches to a list.
+- **List.** A segmented one-line row with a checkbox or switch stays on the 56 dp floor. The control keeps its drawn size inside the slot, and the row action remains the 48 px target. A segmented row of 80 dp or more top-aligns its text and trailing content 10 dp from the top; a shorter row stays centred. ListTokens.kt:320–321 and ListItem.kt:2027–2054, Compose Material 3 at pin 08ec699d.
+- **List.** A standard item leaves 16px between its content and each of the leading and trailing slots, in either direction, as the baseline layout on https://m3.material.io/m3/pages/lists/specs (read 2026-12-04). A segmented item keeps the 12px expressive between-space.
+- **Compact scaffold before upgrade.** The opt-in Scaffold stylesheet lets hand-written list-detail scaffolds show the selected pane with the compact insets before their custom element upgrades, keeping following content in place.
+- **Inline time picker.** Before its script runs, an inline time picker holds the box it has once upgraded. A 12-hour row holds 176px and a 24-hour row holds 160px, so the content after it stays where it is. A missing or empty label leaves out the 24 px headline row.
+- **Right-to-left drawer labels and top app bars.** Drawer labels align to the reading direction from the server paint, and top app bar spacing uses logical margins, including when the bar is slotted into a scaffold. In Chromium and WebKit, up to 266.80 px of drawer label movement and 24.00 px of app bar movement are now 0.00 px at the first frame after upgrade and once settled. The left-to-right fixtures also measure 0.00 px.
+- **Search.** An open search view announces "No suggestions" when the list is empty and the count when suggestions return. Full-screen search announces the current count from inside the dialog, including when an open docked view switches to full screen.
+- **Segmented button.** Changing a declared segment's text, icon or value keeps focus in the group when an enabled segment is available. If the group rebuilds, including when a segment is removed, focus returns to the first enabled segment at or after the previous position, falling back to the nearest enabled segment before it.
+- **Segmented button.** A declared segment's aria-label names its button. Changing or removing the label preserves focus. Without an explicit label, text segments use their text and icon-only segments use their value.
+- **Dialog.** An open server-rendered dialog shows its headline, body, actions and scrim before JavaScript loads. It becomes a native modal on upgrade without replaying the opening animation.
+- **Server first frame for progress and loading indicators.** `<m-progress>` (linear and circular, determinate and indeterminate, flat and wavy, either direction) and `<m-loading-indicator>` draw their first frame on the server as markup in the same box as the canvas — the track, the active indicator at its value and the linear stop dot, or the loading shape at its first frame — coloured by the theme's custom properties, with the canvas painting the same geometry when the element upgrades and nothing moving; wave tokens set in CSS are not read on the server, so a first frame with custom wave geometry uses the defaults. The linear drawing also stops being squeezed: the host pads 4dp a side and the canvas is width:100% of the content box, so a bitmap sized to the padded box was displayed compressed and the wave's phase drifted along the bar, and a detached factory's first measure read no width at all, leaving the first bitmap blank until the debounced resize; the bitmap is now the canvas's own box and paints at its first real box before that frame's paint. A full bar no longer paints past its box: two `clamp()` bounds were written value-first and at 100% the value sat beyond the max bound, so `clamp()` returned its first argument and the track's start and its trailing cap painted two pixels outside the bar.
+- **Server rendering: `renderElement` renders the scaffold.** `renderElement('m-scaffold')` threw "Unknown renderable tag", and a scaffold inside another element's children was written without its declarative root. Once `material/components/scaffold/server` is imported, both render with the same root and page rule as `renderScaffold`, and the scaffold's children are rendered like any other element's. Without the import, the error now names the entry. The SSR entry does not import the scaffold, so its size is unchanged apart from the hand-over.
+- **Segmented button.** `renderElement` draws the selected segment and checkmark on the server and preserves their geometry while the element upgrades in the browser.
+- **Text field and select.** Hand-written `<m-text-field>` and `<m-select>` hosts styled with the pre-upgrade sheet now keep their baseline on upgrade in WebKit instead of shifting inline siblings by 14.5 px (or 34.5 px with `maxlength` or `supporting-text`). Long labels stay within the field, and focus outlines and elevation shadows paint outside it.
+- **Text field.** Server-rendered `<m-text-field>` elements with `maxlength` now include the character counter (for example `3/20` or `0/20`) in the initial HTML, preventing a 20 px height shift when the element upgrades.
+- **Time picker dialogs.** AM and PM each reserve a reachable target of at least 48 × 48 px in dial and input mode, including the compact dialog with seconds.
+- **Inline time picker.** AM, PM and the mode switch each reserve a 48 × 48 px target in the side column. The period buttons retain their 40 px visual fill.
+- **Time picker.** Arrow keys move through allowed minutes and seconds, including values between the five-unit marks. A visible ring shows the focused value, and Enter or Space selects it. Tab can enter the dial when limits leave only allowed values between marks.
+- **Time picker.** Scroll fields now set `aria-valuemin` and `aria-valuemax` to the reachable range under `minTime` and `maxTime`, and update them when another field or AM/PM changes.
+- **Time picker.** Pressing Space on a scroll field now confirms the field and moves focus to the next field or the OK button, matching Enter.
+- **Time picker.** Tapping a dial number selects the number under the pointer. Where the 48 px targets overlap, the nearest centre wins. Dragging the hand still selects by angle and ring.
+- **Time picker.** The dial hand defaults to the Standard spatial spring. A half-turn overshoots by less than half a degree. Choose `fast-spatial` for the Expressive fast spring or `default-spatial` for the previous 450 ms spring.
+
 ## [3.17.0] - 2026-12-04
 
 Changes since 3.16.19. See the [migration guide](MIGRATING.md#upgrading-to-3170)
@@ -8031,7 +8076,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.1...HEAD
+[3.17.1]: https://github.com/floor/material/compare/v3.17.0...v3.17.1
 [3.17.0]: https://github.com/floor/material/compare/v3.16.19...v3.17.0
 [3.17.0-next.11]: https://github.com/floor/material/compare/v3.17.0-next.10...v3.17.0-next.11
 [3.17.0-next.10]: https://github.com/floor/material/compare/v3.17.0-next.9...v3.17.0-next.10

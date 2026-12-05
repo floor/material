@@ -135,7 +135,7 @@ export const GROUPS: readonly Group[] = [
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
   { group: "scaffold", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"] },
-  { group: "segmented-button", browsers: "chromium", checks: ["segmented-button:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
+  { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
   { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check"] },
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check"] },

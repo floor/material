@@ -1,6 +1,6 @@
 // scripts/fixtures/react-ssr-app.ts
 import * as React from "react";
-import { Button, Switch, Tabs, Tab, Card, Carousel, FabMenu, Toolbar, IconButton, configure } from "material/react";
+import { Button, Switch, Tabs, Tab, Card, Carousel, FabMenu, Menu, MenuItem, Toolbar, IconButton, configure } from "material/react";
 configure({ prefix: "demo" });
 const ICON = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
 export const App = ({ mismatch = false }: { mismatch?: boolean }) => {
@@ -10,6 +10,9 @@ export const App = ({ mismatch = false }: { mismatch?: boolean }) => {
     React.createElement(Carousel, { id: "fallback-0" }, React.createElement("span", null, "Light content")),
     React.createElement(FabMenu, { id: "fallback-1" }, React.createElement("span", null, "Light content")),
     React.createElement(Carousel, { id: "fallback-2" }, React.createElement("span", null, "Light content")),
+    React.createElement(Menu, { id: "fallback-optout" },
+      React.createElement(MenuItem, { value: "parent" }, "Parent",
+        React.createElement(MenuItem, { value: "child" }, "Child"))),
     React.createElement("p", { id: "text" }, mismatch ? "Client mismatch" : "Server text"),
     React.createElement(Button, { id: "button", onClick: () => setClicks(n => n + 1), style: { marginTop: 4 }, className: "save", "aria-label": "Save" }, "Save"),
     React.createElement(Button, {

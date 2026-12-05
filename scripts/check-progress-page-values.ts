@@ -63,8 +63,8 @@ async function checkPage(page: Page, engine: string) {
 
   const messages: string[] = [];
   let checked = 0;
-  const checkBars = async (bars: ReturnType<Page["locator"]>, expected: number[], title: string) => {
-    const samples = await bars.evaluateAll((elements) => elements.map((element) => {
+  const measureBars = (bars: ReturnType<Page["locator"]>) =>
+    bars.evaluateAll((elements) => elements.map((element) => {
       const current = element.getAttribute("aria-valuenow");
       const max = element.getAttribute("aria-valuemax");
       const canvas = (element.shadowRoot ?? element).querySelector("canvas")!;
@@ -94,6 +94,8 @@ async function checkPage(page: Page, engine: string) {
       }
       return { current, max, extent };
     }));
+  const checkBars = async (bars: ReturnType<Page["locator"]>, expected: number[], title: string) => {
+    const samples = await measureBars(bars);
     if (samples.length !== expected.length) messages.push(`${title}: expected ${expected.length} determinate bars, found ${samples.length}`);
     for (const [index, sample] of samples.entries()) {
       const value = expected[index]!;
@@ -103,6 +105,28 @@ async function checkPage(page: Page, engine: string) {
       checked++;
     }
   };
+  // The adopted iframe bar is detached when its creation microtask runs, so it
+  // paints after observeCanvasResize's 100 ms debounce. Poll until the painted
+  // fraction is non-zero and two consecutive readings agree; a bar that never
+  // paints falls through to checkBars and fails with the same message.
+  const waitForPainted = async (bars: ReturnType<Page["locator"]>, timeoutMs = 2000) => {
+    const deadline = Date.now() + timeoutMs;
+    let previous: number[] | null = null;
+    while (Date.now() < deadline) {
+      const current = (await measureBars(bars)).map((sample) => sample.extent);
+      if (
+        current.length > 0
+        && current.every((extent) => extent > 0)
+        && previous !== null
+        && previous.length === current.length
+        && current.every((extent, i) => Math.abs(extent - previous![i]!) <= 0.01)
+      ) {
+        return;
+      }
+      previous = current;
+      await page.waitForTimeout(25);
+    }
+  };
 
   const titles = await articles.locator("h3").allTextContents();
   assert.deepEqual([...titles].sort(), Object.keys(scenarios).sort());
@@ -110,7 +134,9 @@ async function checkPage(page: Page, engine: string) {
   for (const [index, title] of titles.entries()) {
     await checkBars(articles.nth(index).locator(determinate), scenarios[title]!, title);
   }
-  await checkBars(iframe.locator(determinate), [60], "Iframe");
+  const iframeBars = iframe.locator(determinate);
+  await waitForPainted(iframeBars);
+  await checkBars(iframeBars, [60], "Iframe");
   for (const title of ["Value scrubbing", "The wave appears and disappears with the value"]) {
     const article = articles.filter({ has: page.getByRole("heading", { name: title, exact: true }) });
     const slider = article.locator('input[type="range"]');
