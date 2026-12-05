@@ -44,7 +44,9 @@ export const renderOpenMenu = (host: HTMLElement): string => {
   // Every interpolated character is hex, including punctuation in IDs.
   const codePoints = Array.from(id, char => char.codePointAt(0)!.toString(16));
   const selector = codePoints.map(point => `\\${point} `).join("");
-  const name = `mtrl-ssr-menu-${codePoints.join("-")}`;
+  const prefix = host.localName.slice(0, -"-menu".length);
+  const name = `${prefix}-ssr-menu-${codePoints.join("-")}`;
+  const anchorName = `--${prefix}-ssr-menu-${codePoints.join("-")}`;
   menu.setAttribute("part", `${menu.getAttribute("part") ?? ""} ${name}`.trim());
   const part = `${host.localName}::part(${name})`;
   const placement = vertical
@@ -63,7 +65,7 @@ export const renderOpenMenu = (host: HTMLElement): string => {
     // Try the natural size first. If neither side has room, stretch into the
     // roomier side, limited to the content height and the live menu's floor.
     const capped = "height:auto;align-self:stretch;max-height:max-content;min-height:100px;";
-    const cap = `--${name}-cap`;
+    const cap = `${anchorName}-cap`;
     const options = (horizontal: [string, string][] = []): string => {
       const sideways = horizontal.map(([rule]) => rule);
       const constrained = sideways.map(rule => `${rule}-cap`);
@@ -80,7 +82,7 @@ export const renderOpenMenu = (host: HTMLElement): string => {
       // Only a start-aligned menu beside an RTL opener tests whether it fits
       // between the opener's two edges before aligning to the opposite edge.
       const inset = align === "end" ? "left" : "right";
-      const clamp = `--${name}-${inset}`;
+      const clamp = `${anchorName}-${inset}`;
       const width = menu.style.width ? "" : "width:max-content;";
       const bounded = align === "end" ? "left:16px;justify-self:unsafe right;" : "right:16px;justify-self:unsafe left;";
       additional += `${part}{${width}${bounded}}`;
@@ -88,8 +90,8 @@ export const renderOpenMenu = (host: HTMLElement): string => {
       if (align === "start") {
         const rtlOpener = `#${selector}:dir(rtl)`;
         const rtlFallbacks = options([
-          [`--${name}-wide`, "left:16px;justify-self:unsafe right;"],
-          [`--${name}-left`, clampCSS("left")],
+          [`${anchorName}-wide`, "left:16px;justify-self:unsafe right;"],
+          [`${anchorName}-left`, clampCSS("left")],
         ]);
         additional += `:has(${rtlOpener}) ${part},${rtlOpener}~${part},${host.localName}:has(~${rtlOpener})::part(${name}){` +
           `right:max(16px,anchor(right,16px));position-try-fallbacks:${rtlFallbacks}}`;
@@ -97,7 +99,7 @@ export const renderOpenMenu = (host: HTMLElement): string => {
     } else fallbacks = options();
   }
 
-  return `<style data-mtrl-ssr-menu>#${selector}{anchor-name:--${name}}${part}{top:48px;left:16px}` +
-    `@supports(position-anchor:--anchor){${part}{inset:auto;position-anchor:--${name};` +
+  return `<style data-mtrl-ssr-menu>#${selector}{anchor-name:${anchorName}}${part}{top:48px;left:16px}` +
+    `@supports(position-anchor:--anchor){${part}{inset:auto;position-anchor:${anchorName};` +
     `${placement}position-try-fallbacks:${fallbacks}}${additional}}</style>`;
 };
