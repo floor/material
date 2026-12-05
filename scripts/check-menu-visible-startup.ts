@@ -193,11 +193,23 @@ try {
           if (fixture.viewport) await page.setViewportSize(fixture.viewport);
           await page.goto(new URL(`/ssr?case=${index}`, server.url).href);
           await page.locator("#outside").focus();
+          // A nested menu opts out, so there is no preview box to hold still.
+          if (fixture.nested) {
+            assert.equal(await page.evaluate(() => document.querySelector("m-menu")!.shadowRoot), null,
+              "a nested menu is not server rendered");
+            await page.evaluate(async css => {
+              const { registerStyles } = await import(new URL("/element/styles.js", location.href).href) as typeof import("../src/elements/styles");
+              const { defineMenu } = await import(new URL("/element/menu.js", location.href).href) as typeof import("../src/elements/menu");
+              registerStyles(css);
+              defineMenu();
+            }, sheets);
+            await page.waitForFunction(() => document.querySelector("m-menu")!.shadowRoot !== null, undefined, { timeout: 2000 });
+            return;
+          }
           const before = await ssrSnapshot(page);
           assert.equal(before.opacity, "1");
           assert.equal(before.focus, "outside");
           assert.equal(before.running, 0);
-          if (fixture.nested) assert.equal(before.arrow?.[0], "12px", "the submenu arrow is mirrored before upgrade");
           await page.evaluate(async css => {
             const { registerStyles } = await import(new URL("/element/styles.js", location.href).href) as typeof import("../src/elements/styles");
             const { defineMenu } = await import(new URL("/element/menu.js", location.href).href) as typeof import("../src/elements/menu");
