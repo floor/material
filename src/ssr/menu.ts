@@ -98,15 +98,15 @@ export const renderOpenMenu = (host: HTMLElement): string => {
         ]);
         // Chromium applies five position-try fallbacks. The natural try stays
         // before its cap, and the natural flip stays before the flipped cap,
-        // so a short list does not pick up the cap's minimum height. The cap
-        // and the flipped cap stay inside the five, so a long list reaches
-        // one. The left-edge cap is the try that does not fit in those five.
+        // so a short list does not pick up the cap's minimum height. The
+        // left-edge cap stays inside the five, so a long list at the left
+        // edge reaches it. The flipped wide cap is the try that does not fit.
         const first = [
           `${anchorName}-wide`,
           `${anchorName}-wide-cap`,
           "flip-block",
           `${anchorName}-wide flip-block`,
-          `${anchorName}-wide-cap flip-block`,
+          `${anchorName}-left-cap`,
         ];
         const rank = new Map(first.map((item, index) => [item, index]));
         const ordered = rtlFallbacks.split(",")
