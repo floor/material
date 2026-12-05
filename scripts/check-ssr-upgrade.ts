@@ -169,8 +169,7 @@ const pixels = async (page: Page, before: Buffer, after: Buffer, regions: Box[])
 const report: object[] = [];
 let failures = 0, equal = 0, exceptions = 0;
 const started = performance.now();
-// A hand-written list-detail scaffold, with its sheet. Compact hides the
-// other pane; from 600px that rule stops and both panes stay in the flow.
+// A hand-written list-detail scaffold, with its sheet. One pane until 840px.
 const handWrittenScaffold = async (): Promise<void> => {
   const built = await Bun.build({
     entrypoints: ["scaffold-upgrade-entry.ts"], target: "browser",

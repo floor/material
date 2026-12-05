@@ -327,7 +327,8 @@ $one-column: minmax(0, 1fr);
   }
 }
 
-// Match the compact list-detail layout before the shadow panes exist.
+// One pane until 840px, where the frame starts showing two. The unselected
+// pane stays out of the flow, and the margin matches the area's padding.
 @include c.host('scaffold') {
   // The opt-in server writer leaves a page stylesheet before its light children.
   &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
@@ -336,14 +337,22 @@ $one-column: minmax(0, 1fr);
     min-block-size: 0;
     container: mtrl-preupgrade-scaffold / inline-size;
 
+    @container mtrl-preupgrade-scaffold (width < 840px) {
+      &:not([pane='detail']) > [slot='detail'],
+      &[pane='detail'] > [slot='list'] {
+        display: none;
+      }
+    }
+
     @container mtrl-preupgrade-scaffold (width < 600px) {
       > :is([slot='list'], [slot='detail']) {
         margin-inline: 16px;
       }
+    }
 
-      &:not([pane='detail']) > [slot='detail'],
-      &[pane='detail'] > [slot='list'] {
-        display: none;
+    @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
+      > :is([slot='list'], [slot='detail']) {
+        margin-inline: 24px;
       }
     }
   }
