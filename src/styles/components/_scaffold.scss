@@ -334,8 +334,8 @@ $one-column: minmax(0, 1fr);
 
 // One pane until the frame is wide enough for two. That is 840px, or
 // two-pane-min-width when the attribute sets it. The 360px pane still has to
-// leave 320px, so two panes also wait until 752px. The query cannot set the
-// host's own display, so the panes sit beside each other as inline blocks.
+// leave 320px, so two panes also wait until 752px. The host is a flex row so a
+// heading margin collapses out of a pane, as it does after upgrade.
 @property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
 @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
 $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= 752px)";
@@ -343,7 +343,9 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
 @include c.host('scaffold') {
   // The opt-in server writer leaves a page stylesheet before its light children.
   &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
     block-size: 100%;
     min-block-size: 0;
     container: mtrl-preupgrade-scaffold / inline-size;
@@ -352,17 +354,11 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     > :is([slot='list'], [slot='detail']) {
       #{$p}-preupgrade-frame: 100cqw;
       box-sizing: border-box;
-      vertical-align: top;
     }
 
     &:not([pane='detail']) > [slot='detail'],
     &[pane='detail'] > [slot='list'] {
-      display: css-if("#{$two}: inline-block; else: none");
-    }
-
-    &:not([pane='detail']) > [slot='list'],
-    &[pane='detail'] > [slot='detail'] {
-      display: css-if("#{$two}: inline-block; else: block");
+      display: css-if("#{$two}: block; else: none");
     }
 
     > [slot='list'] {
