@@ -203,6 +203,24 @@ The bar follows the window's scrolling by default. To follow a scrolling element
 
 A selector names the first element that matches it in the bar's document. It is read when the bar is created and again on every scroll, so an element rendered later is found. It does not reach into a shadow tree: pass the element there. With `scrollable: false` the bar follows nothing and the target is ignored.
 
+<!-- example: run, shows "Inbox" -->
+```typescript
+import 'material/styles';
+import { createAppBar } from 'material';
+
+const scrollTarget = document.createElement('div');
+scrollTarget.id = 'inbox-list';
+scrollTarget.style.height = '240px';
+scrollTarget.style.overflow = 'auto';
+document.body.append(scrollTarget);
+
+const appBar = createAppBar({
+  title: 'Inbox',
+  scrollTarget,
+});
+document.body.append(appBar.element);
+```
+
 ### Split-button chevron alignment
 
 A closed split button offsets its chevron toward the leading edge for optical
