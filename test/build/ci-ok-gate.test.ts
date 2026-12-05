@@ -50,7 +50,7 @@ describe("ci-ok", () => {
     expect(gate.steps[0]?.env?.LOCAL_GATES).toBe("${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}");
     expect(gate.if).toBe("always()");
     expect(workflow.jobs.check.if).toBe("always()");
-    expect(workflow.jobs.check.needs).toEqual(["ci-ok"]);
+    expect(workflow.jobs.check.needs).toEqual(["ci-ok", "changes"]);
   });
 
   test("passes the required gate when a same-repository PR skips every CI job", () => {
