@@ -56,8 +56,8 @@ assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
 
 type TraceEvent = { name?: string };
-const browser = await launchChromium({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const browser = await launchChromium({ headless: true, viewport: { width: 1280, height: 900 } });
+const page = await browser.newPage();
 const errors: string[] = [];
 page.on("pageerror", (error) => errors.push(error.message));
 await page.setContent("<!doctype html><html><head></head><body></body></html>");
