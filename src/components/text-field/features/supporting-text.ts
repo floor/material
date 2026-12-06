@@ -69,6 +69,22 @@ export interface SupportingTextComponent extends BaseComponent {
   removeSupportingText: () => SupportingTextComponent;
 }
 
+const createSupportingElement = (prefix: string, name: string, id: string): HTMLElement => {
+  const element = document.createElement("div");
+  element.className = `${prefix}-${name}__helper`;
+  element.id = id;
+  element.setAttribute("aria-live", "polite");
+  return element;
+};
+
+const updateSupportingElement = (
+  element: HTMLElement, prefix: string, name: string, text: string, isError: boolean,
+): void => {
+  element.textContent = text;
+  // The field's error state belongs to withError.
+  element.classList.toggle(`${prefix}-${name}__helper--error`, isError);
+};
+
 /**
  * Adds supporting text to a text field component
  * @param config - Configuration with supporting text settings
@@ -83,18 +99,9 @@ export const withSupportingText =
     const PREFIX = config.prefix || "mtrl";
     const COMPONENT = config.componentName || "text-field";
     let supportingElement: HTMLElement | null = null;
-    // The helper sits in the supporting text row under the field, before the
-    // counter when there is one
-    const row = supportingRow(component.element, PREFIX, COMPONENT);
-    const show = (element: HTMLElement): void => void row.ensure().prepend(element);
-    // One id for the supporting text, whichever element currently shows it,
-    // so the input's description follows the text as it is replaced
-    const supportingId = `${PREFIX}-${COMPONENT}-supporting-${Math.random().toString(36).slice(2, 9)}`;
-    const describe = (element: HTMLElement | null): void => {
-      if (!component.input) return;
-      if (element) addIdRef(component.input, "aria-describedby", supportingId);
-      else removeIdRef(component.input, "aria-describedby", supportingId);
-    };
+    let row: ReturnType<typeof supportingRow> | undefined;
+    // Reserve the draw in construction order and format the stable ID on first use.
+    let supportingId: number | string = Math.random();
 
     // The element is a polite live region, so an error is read when it appears,
     // not only when the input is next focused. A region announces
@@ -105,42 +112,43 @@ export const withSupportingText =
     // text itself is there at once, as before. Created from the config, nothing
     // is announced at load, and construction schedules nothing.
     let pendingFrame = 0;
-    const cancelFill = (): void => {
-      if (pendingFrame) cancelAnimationFrame(pendingFrame);
-      pendingFrame = 0;
-    };
-
-    const createSupportingElement = (): HTMLElement => {
-      const element = document.createElement("div");
-      element.className = `${PREFIX}-${COMPONENT}__helper`;
-      element.id = supportingId;
-      element.setAttribute("aria-live", "polite");
-      return element;
-    };
-
-    // The helper's own colour only: the field's error state (the root --error
-    // class, aria-invalid) belongs to withError, so replacing the text can't end
-    // an error the field is still in.
-    const markError = (element: HTMLElement, isError: boolean): void => {
-      element.classList.toggle(`${PREFIX}-${COMPONENT}__helper--error`, isError);
+    const show = (text: string, isError: boolean, announce: boolean): void => {
+      if (supportingElement) {
+        updateSupportingElement(supportingElement, PREFIX, COMPONENT, text, isError);
+        return;
+      }
+      if (typeof supportingId === "number") {
+        supportingId = `${PREFIX}-${COMPONENT}-supporting-${supportingId.toString(36).slice(2, 9)}`;
+      }
+      const element = createSupportingElement(PREFIX, COMPONENT, supportingId);
+      supportingElement = element;
+      updateSupportingElement(element, PREFIX, COMPONENT, text, isError);
+      row ??= supportingRow(component.element, PREFIX, COMPONENT);
+      row.ensure().prepend(element);
+      if (component.input) addIdRef(component.input, "aria-describedby", supportingId);
+      if (announce) {
+        pendingFrame = requestAnimationFrame(() => {
+          pendingFrame = 0;
+          element.replaceChildren(document.createTextNode(element.textContent ?? ""));
+        });
+      }
     };
 
     const detach = (): void => {
-      cancelFill();
+      if (pendingFrame) cancelAnimationFrame(pendingFrame);
+      pendingFrame = 0;
       if (!supportingElement) return;
       supportingElement.remove();
       supportingElement = null;
-      row.release();
-      describe(null);
+      row?.release();
+      // Remove the token we added even if the helper's DOM ID has changed.
+      if (component.input && typeof supportingId === "string") {
+        removeIdRef(component.input, "aria-describedby", supportingId);
+      }
     };
 
-    // Create initial supporting text element if provided
     if (config.supportingText) {
-      supportingElement = createSupportingElement();
-      supportingElement.textContent = config.supportingText;
-      markError(supportingElement, Boolean(config.error));
-      show(supportingElement);
-      describe(supportingElement);
+      show(config.supportingText, Boolean(config.error), false);
     }
 
     // Add lifecycle integration if available
@@ -160,25 +168,8 @@ export const withSupportingText =
       },
 
       setSupportingText(text: string, isError = false) {
-        if (!text) {
-          detach();
-          return this;
-        }
-        if (supportingElement) {
-          supportingElement.textContent = text;
-          markError(supportingElement, isError);
-          return this;
-        }
-        supportingElement = createSupportingElement();
-        supportingElement.textContent = text;
-        markError(supportingElement, isError);
-        show(supportingElement);
-        describe(supportingElement);
-        const element = supportingElement;
-        pendingFrame = requestAnimationFrame(() => {
-          pendingFrame = 0;
-          element.replaceChildren(document.createTextNode(element.textContent ?? ""));
-        });
+        if (text) show(text, isError, true);
+        else detach();
         return this;
       },
 
