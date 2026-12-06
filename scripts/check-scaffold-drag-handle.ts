@@ -215,21 +215,26 @@ let maxUpgradeCase = "";
 
 const checkSinglePane = async (page: Page) => {
   for (const dir of DIRECTIONS) {
-    for (const [layout, selected, slots] of [
-      ["list-detail", "detail", ["list", "detail"]],
-      ["supporting-pane", "main", ["main", "supporting"]],
+    for (const [layout, selected, slots, options] of [
+      ["list-detail", "detail", ["list", "detail"], {}],
+      ["list-detail", "list", ["list", "detail"], { "fixed-pane-width": "300", "two-pane-min-width": "900" }],
+      ["supporting-pane", "main", ["main", "supporting"], { "supporting-position": "leading" }],
+      ["supporting-pane", "supporting", ["main", "supporting"], { "supporting-position": "trailing" }],
+      ["split-pane", "secondary", ["primary", "secondary"], { "two-pane-min-width": "900" }],
     ] as const) {
-      const attrs = { layout, pane: selected };
+      const attrs = { layout, pane: selected, ...options };
       await mountElement(page, dir, 600, attrs, [...slots]);
       const paneWidth = () => page.locator("#sc").locator(`.mtrl-scaffold__pane--${selected}`)
         .evaluate((pane) => pane.getBoundingClientRect().width);
       const baseline = await paneWidth();
-      await mountElement(page, dir, 600, { ...attrs, resizable: "" }, [...slots]);
-      const tag = `${engineName} ${dir} ${layout} single pane`;
+      const tag = `${engineName} ${dir} ${layout} ${selected} single pane`;
       near(baseline, 552, 0.5, `${tag} baseline width`);
-      near(await paneWidth(), baseline, 0.5, `${tag} resizable width`);
-      assert(!(await readState(page)).handleVisible, `${tag} must hide the handle`);
-      checks++;
+      for (const width of [undefined, "360", "0"]) {
+        await mountElement(page, dir, 600, { ...attrs, resizable: "", ...(width === undefined ? {} : { "pane-width": width }) }, [...slots]);
+        near(await paneWidth(), baseline, 0.5, `${tag} resizable width (pane-width: ${width ?? "unset"})`);
+        assert(!(await readState(page)).handleVisible, `${tag} must hide the handle`);
+        checks++;
+      }
     }
   }
 };
@@ -277,7 +282,11 @@ const checkUpgrade = async (page: Page, mode: "ssr" | "preupgrade", dir: Directi
         bottom = Math.max(bottom, y);
       }
       image.close();
-      return right < left ? null : [left, top, right - left + 1, bottom - top + 1];
+      if (right < left) return null;
+      const style = getComputedStyle(document.getElementById("sc")!, "::after");
+      const width = parseFloat(style.width);
+      const height = parseFloat(style.height);
+      return [(left + right + 1 - width) / 2, (top + bottom + 1 - height) / 2, width, height];
     }, screenshot.toString("base64"));
   }
   assert(before.h !== null, `${engineName} ${mode} ${dir}: handle preview missing before define`);
