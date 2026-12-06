@@ -371,8 +371,11 @@ export async function dispatchPreviewRun(
       "-F", `inputs[force]=${candidateInputs.force}`,
     ] : []),
   ];
-  const headers = ["-H", "X-GitHub-Api-Version: 2026-03-10"];
-  const body = await invoke(["gh", "api", ...headers, "--method", "POST", `${endpoint}/dispatches`, "-f", "ref=next", ...inputs]);
+  const headers = ["-H", "X-GitHub-Api-Version: 2022-11-28"];
+  const body = await invoke([
+    "gh", "api", ...headers, "--method", "POST", `${endpoint}/dispatches`,
+    "-f", "ref=next", "-F", "return_run_details=true", ...inputs,
+  ]);
   if (body.trim()) {
     const response = JSON.parse(body) as { workflow_run_id: number } | null;
     assert(response && positiveId(response.workflow_run_id), `Invalid run ID in ${workflow} dispatch response`);

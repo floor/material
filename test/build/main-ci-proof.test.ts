@@ -183,11 +183,13 @@ test("dispatch takes the documented 200 response ID without a lookup", async () 
     });
     expect(run).toBe(85);
     expect(args).toHaveLength(1);
-    expect(args[0]).toContain("X-GitHub-Api-Version: 2026-03-10");
+    expect(args[0]).toContain("X-GitHub-Api-Version: 2022-11-28");
     expect(args[0]).toContain(`repos/owner/library/actions/workflows/${workflow}/dispatches`);
     expect(args[0]).toContain("ref=next");
     expect(args[0]).toContain(`inputs[expected_sha]=${dispatchTarget.sha}`);
-    expect(args[0].some(arg => arg.includes("return_run_details"))).toBe(false);
+    const details = args[0].indexOf("return_run_details=true");
+    expect(details).toBeGreaterThan(0);
+    expect(args[0][details - 1]).toBe("-F");
     expect(args[0].includes("inputs[dry_run]=true")).toBe(Boolean(candidate));
   }
   await expect(dispatchPreviewRun("ci.yml", dispatchTarget, undefined, async () => "{}"))
@@ -197,7 +199,11 @@ test("dispatch takes the documented 200 response ID without a lookup", async () 
 function emptyDispatch(mode: "unique" | "none" | "ambiguous" | "incomplete", workflow: "ci.yml" | "publish.yml" = "ci.yml") {
   let queries = 0;
   const invoke = async (args: string[]) => {
-    if (args.includes("POST")) return "";
+    if (args.includes("POST")) {
+      expect(args).toContain("X-GitHub-Api-Version: 2022-11-28");
+      expect(args).toContain("return_run_details=true");
+      return "";
+    }
     queries++;
     const [path, search] = args[args.length - 1].split("?");
     const query = new URLSearchParams(search);
