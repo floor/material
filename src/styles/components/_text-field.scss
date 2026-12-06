@@ -9,16 +9,6 @@
 $component: "#{base.$prefix}-text-field";
 $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.125px)";
 
-// The floated pullback, eased with the float itself. A registered custom
-// property interpolates as a length, so the inset it feeds moves with the
-// transform under one easing and the painted edge never jumps.
-@property --#{$component}-label-pull {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
-
 // Right to left, and every phase. The label's scale pivot is its centre, the
 // one pivot a direction cannot move: `transform-origin` has no logical form,
 // and neither `:dir()` nor `[dir]` follows a CSS `direction`, so a pivot at
@@ -82,7 +72,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         @include m.typography("body-large");
         user-select: none;
         position: absolute;
-        inset-inline-start: calc(var(--#{$component}-start, 16px) - var(--#{$component}-label-pull, 0px));
+        inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
         transform: translate(0, -50%);
         transform-origin: center top;
@@ -92,7 +82,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
             color v.motion("duration-short2") v.motion("easing-standard"),
-            --#{$component}-label-pull v.motion("duration-short4") v.motion("easing-emphasized");
+            inset-inline-start v.motion("duration-short4") v.motion("easing-emphasized");
     }
 
     // The label's unscaled width. Same type as the label, out of the flow,
@@ -726,7 +716,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // the icon at rest: the label's own inset, either direction
             --#{$component}-start: 16px;
             // The pull: the eighth the centre scale moves the start edge
-            --#{$component}-label-pull: calc(#{$label-preview-width} * 0.125);
+            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
         }
 
         // Floated from the input's own state too, as the filled variant is
@@ -737,7 +727,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // the height, down to the floor's 20px.
             transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 37.5%)) scale(0.75);
             --#{$component}-start: 16px;
-            --#{$component}-label-pull: calc(#{$label-preview-width} * 0.125);
+            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
         }
 
         // Hover state
