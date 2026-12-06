@@ -21,7 +21,7 @@
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
-import { FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
+import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
 /**
@@ -102,7 +102,7 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
     seen.add(name);
     const value = attributes[key];
     if (value === false || value === null || value === undefined) continue;
-    if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
+    if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH || name === EXTRA_WIDTH) {
       const width = paneWidth(value);
       if (width !== undefined) values.set(name, String(width));
       else if (!warnedWidth) {
@@ -128,7 +128,7 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
 /** What `scaffoldTree` reads of the same snapshot. */
 const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
-  for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary"] as const) {
+  for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra"] as const) {
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
@@ -145,6 +145,8 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     widths,
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
+    extraOpen: values.has("extra-open"),
+    extraWidth: paneWidth(values.get(EXTRA_WIDTH)),
     navigation: values.get("navigation"),
   };
 };

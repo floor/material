@@ -4,7 +4,7 @@
 export type ScaffoldLayout = "list-detail" | "supporting-pane" | "split-pane" | "feed" | "single-pane";
 
 /** Pane names across the scaffold layouts. */
-export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary";
+export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary" | "extra";
 
 /** The regions around the panes. */
 export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
@@ -80,6 +80,12 @@ export interface ScaffoldConfig {
   trailing?: HTMLElement;
   /** The content of each pane of the layout */
   panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
+  /** Request the optional trailing pane at extra-large, when all panes fit. @default false */
+  extraOpen?: boolean;
+  /** Width of the extra pane in whole CSS pixels. CSS may override it with `--mtrl-scaffold-extra-width`. @default 400 */
+  extraWidth?: number;
+  /** Accessible name of the extra pane group. @default "Side sheet" */
+  extraLabel?: string;
   /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */
   pane?: ScaffoldPane;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
@@ -123,6 +129,8 @@ export interface ScaffoldComponent {
   dismiss: () => boolean;
   /** Selects a pane with no request and no event: a value the app writes */
   setPane: (pane: ScaffoldPane) => ScaffoldComponent;
+  /** Requests or closes the optional trailing pane. */
+  setExtraOpen: (open: boolean) => ScaffoldComponent;
   /** Puts an element in a region, or empties the region with `null` */
   setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent;
   /**

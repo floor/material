@@ -417,6 +417,37 @@ try {
     }
   });
 
+  await runRow("third-pane", async () => {
+    const markup = renderScaffold(
+      { navigation: "auto", "extra-open": true },
+      `<m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item")}</m-navigation-rail>` +
+      '<div slot="list" class="pane">List</div><div slot="detail" class="pane">Detail</div><div slot="extra" class="pane">Extra</div>' +
+      `<m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>`,
+    );
+    for (const dir of ["ltr", "css-rtl"] as const) {
+      for (const [width, rail, extra] of [[500, false, 0], [1600, true, 400]] as const) {
+        await loadPage(page, wrapHtml(dir, markup), width);
+        const measure = () => page.locator("m-scaffold").evaluate((host) => {
+          const rail = host.querySelector("m-navigation-rail")!;
+          const bar = host.querySelector("m-navigation-bar")!;
+          const extra = host.shadowRoot!.querySelector(".mtrl-scaffold__pane--extra")!;
+          return {
+            rail: rail.getClientRects().length > 0,
+            bar: bar.getClientRects().length > 0,
+            extra: extra.getBoundingClientRect().width,
+          };
+        });
+        const before = await measure();
+        await defineAll(page);
+        const after = await measure();
+        const expected = { rail, bar: !rail, extra };
+        assert.deepEqual(before, expected, `${dir} @ ${width}px: navigation and extra pane before define`);
+        assert.deepEqual(after, expected, `${dir} @ ${width}px: navigation and extra pane after define`);
+        console.log(`Scaffold navigation and third pane ${engineName} ${dir} @ ${width}px: ${rail ? "rail" : "bar"}, extra ${extra}px before and after define`);
+      }
+    }
+  });
+
   // Row 6: Declarative SSR first paint (dir="rtl" and CSS-inherited direction: rtl)
   await runRow("ssr-first-paint-rtl", async () => {
     for (const dir of ["dir-rtl", "css-rtl"] as const) {
