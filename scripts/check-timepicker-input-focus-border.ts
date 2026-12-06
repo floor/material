@@ -46,8 +46,14 @@ try {
         const read = () => input.evaluate(field => {
           const style = getComputedStyle(field);
           const box = field.getBoundingClientRect();
+          const dialog = field.closest(".mtrl-time-picker__dialog");
           return {
-            focused: field.matches(":focus"), direction: getComputedStyle(field).direction, widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+            focused: field.matches(":focus"),
+            page: getComputedStyle(document.documentElement).direction,
+            dir: document.documentElement.getAttribute("dir"),
+            dialog: dialog ? getComputedStyle(dialog).direction : "",
+            field: getComputedStyle(field).direction,
+            widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
             colors: [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor],
             borderStyle: style.borderTopStyle, outlineWidth: style.outlineWidth, outlineColor: style.outlineColor,
             outlineOffset: style.outlineOffset, size: [box.width, box.height],
@@ -57,13 +63,15 @@ try {
         await input.click();
         const focused = await settle(page, { read });
         const pass = rest && focused && !rest.focused && focused.focused &&
-          rest.direction === direction && focused.direction === direction &&
+          rest.page === direction && focused.page === direction && rest.dir === null && focused.dir === null &&
+          rest.dialog === direction && focused.dialog === direction &&
+          rest.field === "ltr" && focused.field === "ltr" &&
           rest.widths.every(width => width === "0px") &&
           focused.widths.every(width => width === "2px") &&
           focused.colors.every(color => color === expected.primary) &&
           focused.borderStyle === "solid" && focused.outlineWidth === "3px" &&
           focused.outlineColor === expected.secondary && rest.size.every((value, index) => value === focused.size[index]);
-        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | rest ${rest?.widths[0]} | focused=${focused?.focused} dir=${focused?.direction} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineWidth} ${focused?.outlineColor} at ${focused?.outlineOffset}, expected 3px Secondary (${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
+        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | page=${focused?.page} dialog=${focused?.dialog} field=${focused?.field} | rest ${rest?.widths[0]} | focused=${focused?.focused} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineWidth} ${focused?.outlineColor} at ${focused?.outlineOffset}, expected 3px Secondary (${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
         console.log(line);
         if (!pass) failures.push(line);
       }
