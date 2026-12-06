@@ -397,6 +397,123 @@ try {
         console.log(line);
         if (!ok) failures.push(line);
       }
+
+      // A class on the menu lowers its stylesheet cap after the first fit.
+      // Recorded against next: a later placement has to follow the live cap.
+      {
+        const context = engine === "chromium"
+          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 450 }, reducedMotion: "reduce" })
+          : await browser!.newContext({ viewport: { width: 1280, height: 450 }, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        const changed = await page.evaluate(async () => {
+          const style = document.createElement("style");
+          style.textContent = ".cap-probe .mtrl-menu{max-height:300px;overflow-y:auto}.cap-probe .mtrl-menu.cap-lower{max-height:120px;overflow-y:auto}";
+          document.head.append(style);
+          const spacer = document.querySelector<HTMLElement>("#spacer")!;
+          spacer.style.height = "222px";
+          const host = document.querySelector<HTMLElement>("#host")!;
+          host.className = "cap-probe";
+          host.replaceChildren();
+          const opener = document.createElement("button");
+          opener.textContent = "Open";
+          opener.style.cssText = "width:240px;height:34px;display:block;border:0;padding:0";
+          host.append(opener);
+          const items = Array.from({ length: 14 }, (_, i) => ({ id: String(i + 1), text: `Item ${i + 1}` }));
+          const createMenu = (window as unknown as {
+            createMenu: (cfg: Record<string, unknown>) => { open: () => void; element: HTMLElement; destroy: () => void };
+          }).createMenu;
+          const menu = createMenu({ opener, items, offset: 8 });
+          menu.open();
+          await new Promise<void>((resolve, reject) => {
+            const start = performance.now();
+            const poll = (): void => {
+              const box = menu.element.getBoundingClientRect();
+              if (menu.element.classList.contains("mtrl-menu--visible") && box.height > 100) resolve();
+              else if (performance.now() - start > 3000) reject(new Error("class-cap menu did not open"));
+              else requestAnimationFrame(poll);
+            };
+            poll();
+          });
+          await Promise.all(menu.element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          const before = menu.element.getBoundingClientRect();
+          menu.element.classList.add("cap-lower");
+          window.dispatchEvent(new Event("resize"));
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          const after = menu.element.getBoundingClientRect();
+          const anchor = opener.getBoundingClientRect();
+          menu.destroy();
+          return {
+            beforeH: before.height,
+            beforeTop: before.top,
+            afterH: after.height,
+            afterTop: after.top,
+            gap: anchor.top - after.bottom,
+          };
+        });
+        await context.close();
+        console.log(`note  ${engine.padEnd(8)}  ltr      class-cap     before=${changed.beforeH.toFixed(1)}px after=${changed.afterH.toFixed(1)}px top=${changed.beforeTop.toFixed(1)}→${changed.afterTop.toFixed(1)} gap=${changed.gap.toFixed(2)}px`);
+      }
+
+      // A class on an ancestor lowers the menu's stylesheet cap after the first fit.
+      {
+        const context = engine === "chromium"
+          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
+          : await browser!.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        const changed = await page.evaluate(async () => {
+          const style = document.createElement("style");
+          style.textContent = ".cap-probe .mtrl-menu{max-height:300px;overflow-y:auto}.cap-probe.cap-lower .mtrl-menu{max-height:120px;overflow-y:auto}";
+          document.head.append(style);
+          const spacer = document.querySelector<HTMLElement>("#spacer")!;
+          spacer.style.height = "382px";
+          const host = document.querySelector<HTMLElement>("#host")!;
+          host.className = "cap-probe";
+          host.replaceChildren();
+          const opener = document.createElement("button");
+          opener.textContent = "Open";
+          opener.style.cssText = "width:240px;height:34px;display:block;border:0;padding:0";
+          host.append(opener);
+          const items = Array.from({ length: 14 }, (_, i) => ({ id: String(i + 1), text: `Item ${i + 1}` }));
+          const createMenu = (window as unknown as {
+            createMenu: (cfg: Record<string, unknown>) => { open: () => void; element: HTMLElement; destroy: () => void };
+          }).createMenu;
+          const menu = createMenu({ opener, container: host, items, offset: 8 });
+          menu.open();
+          await new Promise<void>((resolve, reject) => {
+            const start = performance.now();
+            const poll = (): void => {
+              const box = menu.element.getBoundingClientRect();
+              if (menu.element.classList.contains("mtrl-menu--visible") && box.height > 100) resolve();
+              else if (performance.now() - start > 3000) reject(new Error("ancestor-cap menu did not open"));
+              else requestAnimationFrame(poll);
+            };
+            poll();
+          });
+          await Promise.all(menu.element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          const before = menu.element.getBoundingClientRect();
+          host.classList.add("cap-lower");
+          window.dispatchEvent(new Event("resize"));
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          const after = menu.element.getBoundingClientRect();
+          const anchor = opener.getBoundingClientRect();
+          menu.destroy();
+          return {
+            beforeH: before.height,
+            beforeTop: before.top,
+            afterH: after.height,
+            afterTop: after.top,
+            gap: anchor.top - after.bottom,
+          };
+        });
+        await context.close();
+        console.log(`note  ${engine.padEnd(8)}  ltr      ancestor-cap  before=${changed.beforeH.toFixed(1)}px after=${changed.afterH.toFixed(1)}px top=${changed.beforeTop.toFixed(1)}→${changed.afterTop.toFixed(1)} gap=${changed.gap.toFixed(2)}px`);
+      }
     } finally {
       if (browser) await browser.close();
     }
