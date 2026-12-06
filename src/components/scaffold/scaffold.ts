@@ -102,7 +102,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   const controller = createController(
     { root, panes, grid, state, cells, regions: Object.fromEntries(regions) },
     layout,
-    { pane: options.pane, supporting: options.supportingPosition },
+    { pane: options.pane, supporting: options.supportingPosition, measureRulers: options.measureRulers },
     {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
     beside: () => regions.has("leading") || regions.has("trailing"),

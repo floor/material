@@ -31,6 +31,7 @@ export interface ScaffoldRulers {
   readonly barBottom: number;
   readonly railEdge: number;
   readonly titleRuler: number;
+  /** The frame count. Its CSS counterpart, `--mtrl-scaffold-columns`, resolves inside the layout regions. */
   readonly columns: number;
   readonly panes: Readonly<Partial<Record<ScaffoldPane, { readonly columns: number; readonly width: number }>>>;
 }
@@ -91,6 +92,8 @@ export interface ScaffoldConfig {
   margins?: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. @default false */
   safeAreas?: boolean;
+  /** Publish measured CSS rulers after the first ResizeObserver sample. Use `var(--mtrl-scaffold-rail-edge, 0px)` before that. */
+  measureRulers?: boolean;
   /** App-supplied pane names. The single pane has no default name. */
   labels?: Partial<Record<ScaffoldPane, string>>;
   /** Appended to this element when given */

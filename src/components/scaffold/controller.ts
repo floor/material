@@ -82,6 +82,7 @@ export interface ScaffoldController {
   getVisible: () => ScaffoldPane[];
   getSize: () => ScaffoldSize;
   getRulers: () => ScaffoldRulers;
+  setMeasureRulers: (enabled: boolean) => void;
   observeRegion: (region: ScaffoldRegion, element: HTMLElement | null) => void;
   show: (pane: ScaffoldPane) => boolean;
   dismiss: () => boolean;
@@ -99,7 +100,7 @@ export interface ScaffoldController {
 export const createController = (
   tree: ScaffoldTree,
   layout: ScaffoldLayout,
-  start: { pane?: ScaffoldPane; supporting?: "leading" | "trailing" },
+  start: { pane?: ScaffoldPane; supporting?: "leading" | "trailing"; measureRulers?: boolean },
   owner: ScaffoldOwner,
 ): ScaffoldController => {
   const { root, panes, grid, state, cells } = tree;
@@ -247,18 +248,39 @@ export const createController = (
   let cachedRtl = false;
   let cachedColumns = 4;
   const cachedPaneWidths = new Map<ScaffoldPane, number>(names.map((n) => [n, 0]));
-  const lastProp = new Map<string, string>();
+  let measureRulers = start.measureRulers ?? false;
+  let sampledRulers = false;
+  const published = new Map<HTMLElement, Map<string, string>>();
 
-  const setRootProp = (prop: string, value: string | null): void => {
-    const prev = lastProp.get(prop) ?? null;
-    if (prev === value) return;
-    if (value === null) {
-      root.style.removeProperty(prop);
-      lastProp.delete(prop);
-    } else {
-      root.style.setProperty(prop, value);
-      lastProp.set(prop, value);
+  const writeRuler = (node: HTMLElement, name: string, value: string): void => {
+    const property = `--${PREFIX}-scaffold-${name}`;
+    let values = published.get(node);
+    if (!values) published.set(node, values = new Map());
+    if (values.get(property) === value) return;
+    node.style.setProperty(property, value);
+    values.set(property, value);
+  };
+
+  const publishRulers = (): void => {
+    if (!measureRulers || !sampledRulers) return;
+    writeRuler(root, "bar-top", `calc(${barTopHeight}px + var(--${PREFIX}-scaffold-safe-top))`);
+    writeRuler(root, "bar-bottom", `calc(${barBottomHeight}px + var(--${PREFIX}-scaffold-safe-bottom))`);
+    writeRuler(root, "rail-edge", `${railEdge}px`);
+    writeRuler(root, "safe-start", `var(--${PREFIX}-scaffold-safe-${cachedRtl ? "right" : "left"})`);
+    writeRuler(root, "safe-end", `var(--${PREFIX}-scaffold-safe-${cachedRtl ? "left" : "right"})`);
+    for (const [pane, cell] of cells) {
+      writeRuler(cell, "pane-width", `${cachedPaneWidths.get(pane) ?? 0}px`);
     }
+  };
+
+  const clearPublishedRulers = (): void => {
+    for (const [node, values] of published) {
+      for (const [property, value] of values) {
+        if (node.style.getPropertyValue(property) === value) node.style.removeProperty(property);
+      }
+      if (node.style.length === 0) node.removeAttribute("style");
+    }
+    published.clear();
   };
 
   const buildRulers = (size: ScaffoldSize, fit: boolean): ScaffoldRulers => {
@@ -312,13 +334,10 @@ export const createController = (
           const blockSize = Math.round((box ? box.blockSize : entry.contentRect.height) * 100) / 100;
           if (target === regionNodes.top) {
             barTopHeight = blockSize;
-            setRootProp(`--${PREFIX}-scaffold-bar-top`, blockSize > 0 ? `calc(${blockSize}px + var(--${PREFIX}-scaffold-safe-top))` : null);
           } else if (target === regionNodes.bottom) {
             barBottomHeight = blockSize;
-            setRootProp(`--${PREFIX}-scaffold-bar-bottom`, blockSize > 0 ? `calc(${blockSize}px + var(--${PREFIX}-scaffold-safe-bottom))` : null);
           } else if (target === regionNodes.leading) {
             railEdge = blockSize > 0 ? inlineSize : 0;
-            setRootProp(`--${PREFIX}-scaffold-rail-edge`, railEdge > 0 ? `${railEdge}px` : null);
           } else {
             const paneName = cellByNode.get(target);
             if (paneName !== undefined && cachedPaneWidths.get(paneName) !== inlineSize) {
@@ -341,9 +360,9 @@ export const createController = (
         cachedSafeRight = parsePx(style.borderRightWidth, 0);
         cachedRtl = style.direction === "rtl";
         cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
-        setRootProp(`--${PREFIX}-scaffold-safe-start`, cachedRtl ? `var(--${PREFIX}-scaffold-safe-right)` : null);
-        setRootProp(`--${PREFIX}-scaffold-safe-end`, cachedRtl ? `var(--${PREFIX}-scaffold-safe-left)` : null);
         cachedRulers = buildRulers(size, fit);
+        sampledRulers = true;
+        publishRulers();
         if (!stateSeen) return;
         const pane = selected;
         const previousSize = lastSize;
@@ -368,27 +387,33 @@ export const createController = (
     : null;
   observer?.observe(state, { box: "border-box" });
   for (const r of ["top", "bottom", "leading"] as const) {
-    if (regionNodes[r]) observer?.observe(regionNodes[r]!);
+    if (regionNodes[r]) observer?.observe(regionNodes[r]!, { box: "border-box" });
   }
-  for (const cell of cells.values()) observer?.observe(cell);
+  for (const cell of cells.values()) observer?.observe(cell, { box: "border-box" });
 
   return {
     getPane: () => selected,
     getVisible: visible,
     getSize: () => readSize(getComputedStyle(state)),
     getRulers: () => cachedRulers,
+    setMeasureRulers(enabled) {
+      measureRulers = enabled;
+      if (enabled) publishRulers();
+      else clearPublishedRulers();
+    },
     observeRegion(region, element) {
       const prev = regionNodes[region];
       if (prev && prev !== element) observer?.unobserve(prev);
       if (element) {
         regionNodes[region] = element;
-        if (region === "top" || region === "bottom" || region === "leading") observer?.observe(element);
+        if (region === "top" || region === "bottom" || region === "leading") observer?.observe(element, { box: "border-box" });
       } else {
         delete regionNodes[region];
-        if (region === "top") { barTopHeight = 0; setRootProp(`--${PREFIX}-scaffold-bar-top`, null); }
-        else if (region === "bottom") { barBottomHeight = 0; setRootProp(`--${PREFIX}-scaffold-bar-bottom`, null); }
-        else if (region === "leading") { railEdge = 0; setRootProp(`--${PREFIX}-scaffold-rail-edge`, null); }
+        if (region === "top") barTopHeight = 0;
+        else if (region === "bottom") barBottomHeight = 0;
+        else if (region === "leading") railEdge = 0;
         cachedRulers = buildRulers(lastSize ?? "compact", lastFit);
+        publishRulers();
       }
     },
     show,
@@ -425,6 +450,7 @@ export const createController = (
     destroy() {
       destroyed = true;
       observer?.disconnect();
+      clearPublishedRulers();
     },
   };
 };

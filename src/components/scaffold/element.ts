@@ -196,6 +196,8 @@ export interface ScaffoldElement extends HTMLElement {
   margins: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. Default `false`. */
   safeAreas: boolean;
+  /** Publish measured CSS rulers after upgrade, for example `var(--mtrl-scaffold-rail-edge, 0px)`. */
+  measureRulers: boolean;
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
@@ -210,7 +212,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "margins", "safe-areas", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -229,6 +231,8 @@ export const scaffoldSpec = {
     layout: text, pane: text, "supporting-position": text,
     [TWO_PANE_MIN_WIDTH]: number, [FIXED_PANE_WIDTH]: number,
     margins: text, "safe-areas": boolean,
+    /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
+    "measure-rulers": boolean,
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text, "primary-label": text, "secondary-label": text,
   },
   properties: { pane: {} },
@@ -255,7 +259,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas", "measureRulers"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -296,6 +300,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#applyRulerAttrs();
       } else if (name === "safe-areas") {
         this.#applyRulerAttrs();
+      } else if (name === "measure-rulers") {
+        controller.setMeasureRulers(value !== null);
       } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
         if (this.layout === "supporting-pane") controller.setSupportingPosition((value ?? "trailing") as Side);
@@ -357,6 +363,13 @@ const createScaffoldClass = (): CustomElementConstructor => {
     set safeAreas(value: boolean) {
       if (value) this.setAttribute("safe-areas", "");
       else this.removeAttribute("safe-areas");
+    }
+
+    get measureRulers(): boolean {
+      return this.hasAttribute("measure-rulers");
+    }
+    set measureRulers(value: boolean) {
+      this.toggleAttribute("measure-rulers", value);
     }
 
     #applyRulerAttrs(): void {
@@ -526,7 +539,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         },
         layout,
         // The side the tree has now; the side in force is applied below, by moving a cell.
-        { pane: this.getAttribute("pane") as ScaffoldPane, supporting: sideOf(tree.getAttribute("data-supporting")) },
+        { pane: this.getAttribute("pane") as ScaffoldPane, supporting: sideOf(tree.getAttribute("data-supporting")), measureRulers: this.measureRulers },
         {
           filled: (name) => this.#filled(`pane--${name}`),
           beside: () => this.#filled("leading") || this.#filled("trailing"),

@@ -1,3 +1,7 @@
 Section: Added
 
 **Scaffold**: Exposed Material's layout rulers (`--mtrl-scaffold-margin-start`, `--mtrl-scaffold-margin-end`, `--mtrl-scaffold-spacer`, `--mtrl-scaffold-bar-top`, `--mtrl-scaffold-bar-bottom`, `--mtrl-scaffold-rail-edge`, `--mtrl-scaffold-title-ruler`, `--mtrl-scaffold-columns`, `--mtrl-scaffold-pane-columns`, `--mtrl-scaffold-pane-width`, `--mtrl-scaffold-content-start`, `--mtrl-scaffold-content-end`, `--mtrl-scaffold-content-gutter`) and physical safe-area insets (`--mtrl-scaffold-safe-top`, `--mtrl-scaffold-safe-bottom`, `--mtrl-scaffold-safe-left`, `--mtrl-scaffold-safe-right`, plus derived `--mtrl-scaffold-safe-start` and `--mtrl-scaffold-safe-end`), along with cached read-only `el.rulers` / `scaffold.getRulers()`, `margins="compact" | "standard" | "wide"` density steps, and opt-in physical safe-area padding via `safe-areas` (`safeAreas`).
+
+Use the `measure-rulers` attribute or `measureRulers` factory option to publish the measured bar, rail, pane width and logical safe inset CSS properties. They become available after upgrade, once the first ResizeObserver sample arrives. Use a fallback in first-paint styles, for example `var(--mtrl-scaffold-rail-edge, 0px)`. The physical safe insets and CSS layout rulers are available at first paint.
+
+`--mtrl-scaffold-columns` resolves inside the scaffold's layout regions. Read `rulers.columns` on the element or `getRulers().columns` on the factory for the numeric frame count.
