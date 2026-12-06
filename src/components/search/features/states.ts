@@ -136,10 +136,7 @@ export const withStates =
     if (currentText) status.textContent = "";
     const frame = requestAnimationFrame(() => {
       pendingStatus = null;
-      const structure = component.structure;
-      if (!status.textContent && (structure?.input.value || structure?.suggestionsList?.childElementCount)) {
-        status.textContent = text;
-      }
+      if (!status.textContent) status.textContent = text;
     });
     pendingStatus = { text, frame };
   };

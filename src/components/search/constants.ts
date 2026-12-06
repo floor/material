@@ -110,8 +110,6 @@ export const SEARCH_DEFAULTS = {
   VIEW_MODE: SEARCH_VIEW_MODES.DOCKED,
   /** Default placeholder/supporting text */
   PLACEHOLDER: "Search",
-  /** Default announcement for a query with no suggestions */
-  NO_SUGGESTIONS_TEXT: "No suggestions",
   /** Default value */
   VALUE: "",
   /** Whether to show clear button when input has value */

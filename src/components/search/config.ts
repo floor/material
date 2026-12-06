@@ -38,7 +38,6 @@ export const defaultConfig: SearchConfig = {
   leadingIcon: undefined, // Uses default search icon
   trailingItems: undefined,
   suggestions: undefined,
-  noSuggestionsText: SEARCH_DEFAULTS.NO_SUGGESTIONS_TEXT,
 
   // Behavior
   showClearButton: SEARCH_DEFAULTS.SHOW_CLEAR_BUTTON,

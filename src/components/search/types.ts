@@ -156,9 +156,6 @@ export interface SearchConfig {
   /** Suggestions to display in view mode */
   suggestions?: SearchSuggestion[] | string[];
 
-  /** Live-region text for a nonempty query with no suggestions. Default: "No suggestions". */
-  noSuggestionsText?: string;
-
   // === Behavior ===
 
   /** Show clear button when input has value. Default: true */
