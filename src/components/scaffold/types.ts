@@ -38,7 +38,9 @@ export interface ScaffoldRulers {
   readonly safeRight: number;
   readonly safeStart: number;
   readonly safeEnd: number;
+  /** The full-width top bar's height; a bar placed in a pane does not count. */
   readonly barTop: number;
+  /** The full-width bottom bar's height; a bar placed in a pane does not count. */
   readonly barBottom: number;
   readonly railEdge: number;
   readonly titleRuler: number;
