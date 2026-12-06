@@ -56,7 +56,7 @@ const createDatePicker = <M extends string = "single">(
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
-  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, escapeHeld = false;
+  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, escapeHeld = false, rendered = false;
   // While it is open: a modal picker's place among the open modals (Escape is
   // a key press handled there, for the topmost one), and for a docked one the
   // marker that tells the click that opened it from every later one
@@ -82,9 +82,10 @@ const createDatePicker = <M extends string = "single">(
   const help = make("div", "help", settings.supportingText || state.dateFormat, { id: `${id}-help` });
   const error = make("div", "error", undefined, { id: `${id}-error`, "aria-live": "polite" });
   const dialog = doc.createElement("dialog"); dialog.id = `${id}-dialog`; dialog.className = cls("calendar");
-  const ripple = createRipple();
+  let ripple: ReturnType<typeof createRipple> | undefined;
   let rippleControls: HTMLButtonElement[] = [];
   const clearRipples = () => {
+    if (!ripple) return;
     for (const control of rippleControls) ripple.unmount(control);
     rippleControls = [];
   };
@@ -95,7 +96,7 @@ const createDatePicker = <M extends string = "single">(
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
   const nameDialog = () => {
     const name = settings.ariaLabel?.trim();
-    if (name || !modal) {
+    if (name || !modal || !rendered) {
       dialog.removeAttribute("aria-labelledby");
       dialog.setAttribute("aria-label", name || state.label);
     } else {
@@ -104,7 +105,8 @@ const createDatePicker = <M extends string = "single">(
     }
   };
   nameDialog();
-  const announcement = make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
+  let announcement: HTMLElement | undefined;
+  let initialInputDates: { start: Date; end: Date | null } | undefined;
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
   const getValue = (): DatePickerValue => committed ? committedEnd ? [new Date(committed), new Date(committedEnd)] : new Date(committed) : null;
@@ -180,7 +182,14 @@ const createDatePicker = <M extends string = "single">(
     const previous = list();
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     clearRipples();
+    ripple ??= createRipple();
+    announcement ??= make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
     dialog.replaceChildren(renderCalendar(state), announcement);
+    if (!rendered) {
+      rendered = true;
+      initialInputDates = undefined;
+      nameDialog();
+    }
     rippleControls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(
       "button[data-action]:not(:disabled), button[data-month]:not(:disabled), button[data-year]:not(:disabled)",
     ));
@@ -227,7 +236,9 @@ const createDatePicker = <M extends string = "single">(
     if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
     opened = true; escapeHeld = false; release();
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
-    resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
+    resetDraft();
+    state.inputMode = state.variant === "modal-input";
+    state.listStart = undefined;
     let initial = committed ?? today;
     if (state.minDate && initial < state.minDate) initial = state.minDate;
     if (state.maxDate && initial > state.maxDate) initial = state.maxDate;
@@ -502,7 +513,27 @@ const createDatePicker = <M extends string = "single">(
   const showView = (v: DatePickerView) => () => { state.currentView = v; state.inputMode = false; render(); };
   const nav = (fn: () => void) => () => { navigationRequested = !opened; fn(); render(); };
   const setBound = (key: "minDate" | "maxDate") => (value: Date | string) => {
-    const date = parseDate(value); if (date && !destroyed) { state[key] = date; render(); if (state.inputMode) validateEntries(); } return api;
+    const date = parseDate(value);
+    if (!date || destroyed) return api;
+    state[key] = date;
+    render();
+    if (state.inputMode) {
+      if (rendered) validateEntries();
+      else if (initialInputDates) {
+        // Before first open, the eager input validated its initial field values.
+        // Preserve the display date that produced without creating the fields.
+        const parseEntry = (date: Date | null) => parseInputDate(
+          formatDate(date, state.dateFormat, state.locale), state.dateFormat, state.locale,
+        );
+        const start = parseEntry(initialInputDates.start);
+        const end = state.selectionMode === "range" ? parseEntry(initialInputDates.end) : null;
+        if (start && state.isAllowed(start) &&
+            (state.selectionMode !== "range" || end && end >= start && state.isAllowed(end))) {
+          setDisplayDate(start);
+        }
+      }
+    }
+    return api;
   };
   const stepMonth = (d: number) => nav(() => setDisplayDate(civilDate(state.currentYear, state.currentMonth + d, 1)));
   const api = withAPI({
@@ -529,7 +560,7 @@ const createDatePicker = <M extends string = "single">(
     },
   }, base);
   if (settings.value) assignValue(settings.value, false); else syncInput();
-  dialog.append(renderCalendar(state), announcement);
+  if (state.inputMode && committed) initialInputDates = { start: committed, end: committedEnd };
   setDisabled(!!settings.disabled);
   if (settings.required) input.required = true;
   if (settings.readOnly) setReadOnly(true);
