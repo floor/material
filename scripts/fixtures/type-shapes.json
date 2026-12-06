@@ -1837,6 +1837,20 @@
       "null"
     ]
   },
+  "SelectConfig.menu.density": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.menuDensity": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
   "SelectConfig.popupSurface": {
     "kind": "union",
     "members": [
