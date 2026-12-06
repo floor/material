@@ -23,6 +23,30 @@ export interface ScaffoldPaneBars {
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
 
+/** Margin ruler density: standard (16/24 px, M3), or our compact (8/16 px) and wide (24/32 px) steps. */
+export type ScaffoldMargins = "compact" | "standard" | "wide";
+
+/** Live layout rulers cached from the scaffold's ResizeObserver (never forces layout). */
+export interface ScaffoldRulers {
+  readonly size: ScaffoldSize;
+  readonly marginStart: number;
+  readonly marginEnd: number;
+  readonly spacer: number;
+  readonly safeTop: number;
+  readonly safeBottom: number;
+  readonly safeLeft: number;
+  readonly safeRight: number;
+  readonly safeStart: number;
+  readonly safeEnd: number;
+  readonly barTop: number;
+  readonly barBottom: number;
+  readonly railEdge: number;
+  readonly titleRuler: number;
+  /** The frame count. Its CSS counterpart, `--mtrl-scaffold-columns`, resolves inside the layout regions. */
+  readonly columns: number;
+  readonly panes: Readonly<Partial<Record<ScaffoldPane, { readonly columns: number; readonly width: number }>>>;
+}
+
 /**
  * Asked before `show()` or `dismiss()` changes the selected pane. Prevented,
  * nothing changes: neither the pane nor focus.
@@ -79,6 +103,12 @@ export interface ScaffoldConfig {
   twoPaneMinWidth?: number;
   /** Fixed pane width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size; ignored in `split-pane`. */
   fixedPaneWidth?: number;
+  /** Margin ruler density. @default "standard" */
+  margins?: ScaffoldMargins;
+  /** Pad the scaffold frame by `env(safe-area-inset-*)`. @default false */
+  safeAreas?: boolean;
+  /** Publish measured CSS rulers after the first ResizeObserver sample. Use `var(--mtrl-scaffold-rail-edge, 0px)` before that. */
+  measureRulers?: boolean;
   /** App-supplied pane names. The single pane has no default name. */
   labels?: Partial<Record<ScaffoldPane, string>>;
   /** Appended to this element when given */
@@ -97,6 +127,8 @@ export interface ScaffoldComponent {
   getVisible: () => ScaffoldPane[];
   /** The frame's size class */
   getSize: () => ScaffoldSize;
+  /** The cached layout rulers (never forces layout) */
+  getRulers: () => ScaffoldRulers;
   /**
    * Asks to select a pane (`panerequest`), then selects it and reports it
    * (`panechange`). True when the scaffold changed the pane itself.

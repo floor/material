@@ -258,6 +258,8 @@ const treeOptions = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet
     supportingPosition: values.get("supporting-position"),
     labels,
     widths,
+    margins: values.get("margins"),
+    safeAreas: values.has("safe-areas"),
     alignPaneBars: values.has("align-pane-bars"),
     ...(paneBars ? { paneBars } : {}),
   };

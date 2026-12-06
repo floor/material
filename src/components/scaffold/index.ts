@@ -15,10 +15,12 @@ export type {
   ScaffoldConfig,
   ScaffoldEvents,
   ScaffoldLayout,
+  ScaffoldMargins,
   ScaffoldPane,
   ScaffoldPaneBarEdge,
   ScaffoldPaneBars,
   ScaffoldPaneRequest,
   ScaffoldRegion,
+  ScaffoldRulers,
   ScaffoldSize,
 } from "./types";
