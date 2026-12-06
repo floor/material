@@ -1,5 +1,5 @@
-// Browser check for scaffold drag handle (#987):
-//   - Pointer drags & keyboard (ArrowLeft/Right 24px, Shift+Arrow 48px, Home/End, Enter/Space)
+// Browser check for scaffold drag handle:
+//   - Pointer drags & keyboard (ArrowLeft/Right 24px, Shift+Arrow 48px, Home/End, Enter)
 //   - Snap anchors (360, 412, "center") and tap / double-tap / long-press toggles
 //   - Toggle with no snap anchors in split-pane (cycles centered <-> last custom width)
 //   - Fixed-pane collapse (< 180px / Home / toggle) and expand back
