@@ -1296,7 +1296,7 @@ Current Chrome, Edge, Firefox and Safari. The JavaScript targets ES2022, parsed 
 
 Upgrade to the latest `mtrl` 0.10.x first, then change the package name to `material`. The [migration guide](MIGRATING.md), verified against 3.0.5, starts with silent theme fallbacks and lists renamed and removed APIs, with their replacements.
 
-Earlier upgrades have their own notes: [from 0.9.x](https://github.com/floor/material/blob/main/CHANGELOG.md#migrating-from-09x) and [the 0.8.0 changes](https://github.com/floor/material/blob/main/CHANGELOG.md#080---2026-09-15).
+Earlier upgrades have their own notes: [from 0.9.x](https://github.com/floor/material/blob/main/changelog/0.10.md#migrating-from-09x) and [the 0.8.0 changes](https://github.com/floor/material/blob/main/changelog/0.8.md#080---2026-09-15).
 
 ## Where this came from
 
