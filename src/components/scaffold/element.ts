@@ -14,11 +14,12 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
+const EXTRA_WIDTH_OPTION = `--${BLOCK}-extra-width-option`;
 const HOST = "host:scaffold";
 const STYLES = [HOST, "scaffold"] as const;
 type Side = (typeof SUPPORTING_POSITIONS)[number];
@@ -47,6 +48,8 @@ export interface ScaffoldTreeOptions {
   widths?: PaneWidths;
   margins?: string | null;
   safeAreas?: boolean;
+  extraOpen?: boolean;
+  extraWidth?: number;
 }
 
 /**
@@ -68,11 +71,27 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const marginMode = marginsOf(options.margins);
   const marginAttr = marginMode !== "standard" ? ` data-margins="${marginMode}"` : "";
   const safeAttr = options.safeAreas ? ` data-safe-areas=""` : "";
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${marginAttr}${safeAttr}>` +
+  const order = paneOrder(layout, side);
+  const extra = order.length === 2 && options.extraOpen;
+  const extraWidth = extra ? paneWidth(options.extraWidth) : undefined;
+  const extraAttr = extra ? ' data-extra-open=""' : "";
+  const widthAttr = extraWidth === undefined ? "" : ` style="${EXTRA_WIDTH_OPTION}:${extraWidth}px"`;
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${marginAttr}${safeAttr}${extraAttr}${widthAttr}>` +
     region("leading") + region("top") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
-    paneOrder(layout, side).map(cell).join("") +
+    order.map(cell).join("") + (extra ? cell("extra") : "") +
     `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
+};
+
+const placePaneCell = (doc: Document, layout: ScaffoldLayout, name: ScaffoldPane, label?: string | null): HTMLElement => {
+  const node = doc.createElement("div");
+  node.className = `${BLOCK}__pane ${BLOCK}__pane--${name}`;
+  node.setAttribute("tabindex", "-1");
+  labelPane(node, paneLabel(layout, name, label));
+  const content = doc.createElement("slot");
+  content.name = name;
+  node.append(content);
+  return node;
 };
 
 /** The same cells as the string, built with DOM calls. */
@@ -87,14 +106,6 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   const regionNode = (name: string): HTMLElement => {
     const node = doc.createElement("div");
     node.className = `${BLOCK}__${name}`;
-    node.append(slot(name));
-    return node;
-  };
-  const cell = (name: ScaffoldPane): HTMLElement => {
-    const node = doc.createElement("div");
-    node.className = `${BLOCK}__pane ${BLOCK}__pane--${name}`;
-    node.setAttribute("tabindex", "-1");
-    labelPane(node, paneLabel(layout, name, options.labels?.[name]));
     node.append(slot(name));
     return node;
   };
@@ -115,7 +126,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   root.append(
     regionNode("leading"),
     regionNode("top"),
-    block("area", [block("panes", [block("grid", [block("state", []), ...paneOrder(layout, side).map(cell)])])]),
+    block("area", [block("panes", [block("grid", [block("state", []), ...paneOrder(layout, side).map((name) => placePaneCell(doc, layout, name))])])]),
     regionNode("trailing"),
     regionNode("bottom"),
   );
@@ -192,6 +203,10 @@ export interface ScaffoldElement extends HTMLElement {
   twoPaneMinWidth: number | undefined;
   /** The optional fixed pane width in CSS pixels. */
   fixedPaneWidth: number | undefined;
+  /** Request the optional trailing pane when the extra-large scaffold has room. */
+  extraOpen: boolean;
+  /** Width of the extra pane in CSS pixels. */
+  extraWidth: number | undefined;
   /** Margin ruler density: `"compact"`, `"standard"` (default), or `"wide"`. */
   margins: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. Default `false`. */
@@ -212,7 +227,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "extra-open", EXTRA_WIDTH, "extra-label", "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -230,6 +245,7 @@ export const scaffoldSpec = {
   attributes: {
     layout: text, pane: text, "supporting-position": text,
     [TWO_PANE_MIN_WIDTH]: number, [FIXED_PANE_WIDTH]: number,
+    "extra-open": boolean, [EXTRA_WIDTH]: number, "extra-label": text,
     margins: text, "safe-areas": boolean,
     /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
     "measure-rulers": boolean,
@@ -237,7 +253,7 @@ export const scaffoldSpec = {
   },
   properties: { pane: {} },
   events: { panerequest: {} as { detail: (payload: never) => Pick<ScaffoldPaneRequest, "pane" | "from"> }, panechange: {} as { detail: (payload: never) => ScaffoldEvents["panechange"] }, sizechange: {} as { detail: (payload: never) => ScaffoldEvents["sizechange"] } },
-  slots: ["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"],
+  slots: ["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra"],
 } as const satisfies ComponentSpec;
 
 const createScaffoldClass = (): CustomElementConstructor => {
@@ -259,7 +275,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas", "measureRulers"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -296,6 +312,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
         }
       } else if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
         this.#applyWidths(this.layout);
+      } else if (name === "extra-open" || name === EXTRA_WIDTH) {
+        this.#updateExtra();
       } else if (name === "margins") {
         this.#applyRulerAttrs();
       } else if (name === "safe-areas") {
@@ -346,6 +364,34 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
     set fixedPaneWidth(value: number | undefined) {
       this.#setWidth(FIXED_PANE_WIDTH, value);
+    }
+
+    get extraOpen(): boolean {
+      return this.hasAttribute("extra-open");
+    }
+    set extraOpen(value: boolean) {
+      this.toggleAttribute("extra-open", value);
+    }
+
+    get extraWidth(): number | undefined {
+      return paneWidth(this.getAttribute(EXTRA_WIDTH));
+    }
+    set extraWidth(value: number | undefined) {
+      this.#setWidth(EXTRA_WIDTH, value);
+    }
+
+    #updateExtra(): void {
+      const tree = this.#tree;
+      if (!tree || PANES[this.layout].length !== 2) return;
+      if (this.extraOpen && !this.#cell("extra")) {
+        const cell = placePaneCell(this.ownerDocument, this.layout, "extra", this.getAttribute("extra-label"));
+        tree.querySelector(`.${BLOCK}__grid`)!.append(cell);
+        this.#controller?.observeExtra(cell);
+      }
+      const width = this.extraWidth;
+      if (width !== undefined) tree.style.setProperty(EXTRA_WIDTH_OPTION, `${width}px`);
+      else tree.style.removeProperty(EXTRA_WIDTH_OPTION);
+      this.#controller?.setExtraOpen(this.extraOpen);
     }
 
     get margins(): ScaffoldMargins {
@@ -525,6 +571,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
       const part = (name: string): HTMLElement => (tree as HTMLElement).querySelector(`.${BLOCK}__${name}`) as HTMLElement;
       const cells = new Map(names.map((name) => [name, part(`pane--${name}`)]));
+      const extra = this.#cell("extra");
+      if (extra) cells.set("extra", extra);
       for (const [name, cell] of cells) this.#labelCell(cell, layout, name, this.getAttribute(`${name}-label`));
       const fire = (type: string, detail: unknown, cancelable = false): boolean =>
         this.dispatchEvent(new CustomEvent(type, { detail, cancelable, bubbles: true, composed: true }));
@@ -557,6 +605,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         },
       );
       this.#controller = controller;
+      this.#updateExtra();
       if (layout === "supporting-pane") controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       const pane = this.getAttribute("pane");
       if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());

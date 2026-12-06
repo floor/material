@@ -81,6 +81,7 @@ $one-column: minmax(0, 1fr);
   #{$p}-frame-container-type: initial;
   #{$p}-frame-leading-padding: initial;
   #{$p}-frame-leading-display: initial;
+  #{$p}-extra-width-option: initial;
 }
 
 // A framed element receives the overrides on its slotted host.
@@ -189,6 +190,11 @@ $one-column: minmax(0, 1fr);
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
     // one: not its selected pane, not its side, not what its class wants.
+    #{$p}-third-animation: initial;
+    #{$p}-third-grid: initial;
+    #{$p}-third-display: initial;
+    #{$p}-third-columns: initial;
+    #{$p}-third-fit: initial;
     #{$p}-size: compact;
     #{$p}-step: 1px;
     // One pane: the first of the layout, unless the second is selected.
@@ -282,7 +288,7 @@ $one-column: minmax(0, 1fr);
   &__pane {
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
-    #{$p}-pane-columns: var(#{$p}-columns);
+    #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-columns));
     #{$p}-content-start: 0px;
     #{$p}-content-end: 0px;
     #{$p}-content-gutter: var(#{$p}-spacer);
@@ -319,6 +325,7 @@ $one-column: minmax(0, 1fr);
     block-size: 0;
     padding-left: 2px;
     padding-inline-start: 1px;
+    padding-block-end: var(#{$p}-third-fit, 0px);
     border-style: solid;
     border-color: transparent;
     border-top-width: var(#{$p}-safe-top);
@@ -448,21 +455,21 @@ $one-column: minmax(0, 1fr);
 // The fit, from the pane area's width: the fixed pane, the gap and 320px.
 @container (width >= 704px) {
   .#{$component}__grid {
-    grid-template-columns: var(#{$p}-columns-360, #{$one-column});
+    grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-360, #{$one-column}));
   }
 
   .#{$component}__pane {
-    display: var(#{$p}-two-360, var(#{$p}-one));
+    display: var(#{$p}-third-display, var(#{$p}-two-360, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-still-360, var(#{$p}-motion)));
 
     &--list,
     &--supporting {
-      #{$p}-pane-columns: var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns));
+      #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns)));
     }
 
     &--detail,
     &--main {
-      #{$p}-pane-columns: var(#{$p}-pane-cols-360-flex, var(#{$p}-columns));
+      #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-360-flex, var(#{$p}-columns)));
     }
   }
 
@@ -474,21 +481,21 @@ $one-column: minmax(0, 1fr);
 
 @container (width >= 756px) {
   .#{$component}__grid {
-    grid-template-columns: var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column}));
+    grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column})));
   }
 
   .#{$component}__pane {
-    display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
+    display: var(#{$p}-third-display, var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one))));
     transition: var(#{$p}-width-motion, var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion))));
 
     &--list,
     &--supporting {
-      #{$p}-pane-columns: var(#{$p}-pane-cols-412-fixed, var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns)));
+      #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-412-fixed, var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns))));
     }
 
     &--detail,
     &--main {
-      #{$p}-pane-columns: var(#{$p}-pane-cols-412-flex, var(#{$p}-pane-cols-360-flex, var(#{$p}-columns)));
+      #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-412-flex, var(#{$p}-pane-cols-360-flex, var(#{$p}-columns))));
     }
   }
 
@@ -506,13 +513,13 @@ $one-column: minmax(0, 1fr);
 // negative).
 @container (width >= 440px) {
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
-    grid-template-columns: var(#{$p}-split-columns, #{$one-column});
+    grid-template-columns: var(#{$p}-third-grid, var(#{$p}-split-columns, #{$one-column}));
   }
 
-  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
-    display: var(#{$p}-split-two, var(#{$p}-one));
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane:not(.#{$component}__pane--extra) {
+    display: var(#{$p}-third-display, var(#{$p}-split-two, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
-    #{$p}-pane-columns: var(#{$p}-pane-cols-split, var(#{$p}-columns));
+    #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-split, var(#{$p}-columns)));
 
     &--primary {
     }
@@ -525,6 +532,47 @@ $one-column: minmax(0, 1fr);
     #{$p}-fit: var(#{$p}-split-fits, 0);
     block-size: var(#{$p}-fit);
   }
+}
+
+// A paused, discrete animation selects the fit endpoint from the actual
+// pane-area width. This keeps authored CSS lengths in the comparison and works
+// before script, without a style query or a second layout observer.
+@keyframes #{$component}-extra-fit {
+  to {
+    #{$p}-third-grid: var(#{$p}-extra-grid);
+    #{$p}-third-display: block;
+    #{$p}-third-columns: 4;
+    #{$p}-third-fit: 1px;
+  }
+}
+
+@container (width >= 1600px) {
+  .#{$component}[data-extra-open]:not([data-scaffold-widths]) > .#{$component}__area {
+    #{$p}-third-animation: #{$component}-extra-fit;
+  }
+}
+
+.#{$component}[data-extra-open] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+  #{$p}-extra-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option, 400px));
+  #{$p}-extra-fixed: var(#{$p}-width-override, 412px);
+  #{$p}-extra-min: calc(var(#{$p}-extra-fixed) + 24px + 320px + 24px + var(#{$p}-extra-size));
+  #{$p}-extra-grid: var(#{$p}-extra-fixed) #{$one-column} var(#{$p}-extra-size);
+  animation: var(#{$p}-third-animation, none) 1s steps(1, end) both paused;
+  animation-delay: calc(-1s * (1 - sign(max(0px, var(#{$p}-extra-min) - 100cqw))));
+}
+
+.#{$component}[data-extra-open][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+  #{$p}-extra-grid: #{$one-column} var(#{$p}-extra-fixed) var(#{$p}-extra-size);
+}
+
+.#{$component}[data-extra-open][data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+  #{$p}-extra-min: calc(320px + 24px + 320px + 24px + var(#{$p}-extra-size));
+  #{$p}-extra-grid: #{$one-column} #{$one-column} var(#{$p}-extra-size);
+}
+
+.#{$component}__grid > .#{$component}__pane--extra {
+  display: var(#{$p}-third-display, none);
+  transition: none;
 }
 
 @include m.reduced-motion {
