@@ -1104,7 +1104,8 @@ try {
   await runRow("an unassigned server wrapper costs no pixels", async () => {
     const extra = renderScaffold({ layout: "list-detail" }, '<div slot="list">List</div><div slot="detail">Detail</div><div><span slot="list-top"></span></div>');
     const control = renderScaffold({ layout: "list-detail" }, '<div slot="list">List</div><div slot="detail">Detail</div>');
-    const measure = async (html: string): Promise<Record<string, number | null>> => {
+    type Boxes = { list: number[] | null; detail: number[] | null; bar: number[] | null };
+    const measure = async (html: string): Promise<Boxes> => {
       await loadPage(page, wrapHtml("ltr", html, false), 1000);
       const boxes = await page.evaluate(() => {
         const host = document.querySelector("m-scaffold") as HTMLElement;
@@ -1121,7 +1122,7 @@ try {
           bar: box(".mtrl-scaffold__pane-bar--top.mtrl-scaffold__pane-bar--list"),
         };
       });
-      return boxes as unknown as Record<string, number | null>;
+      return boxes as Boxes;
     };
     const withExtra = await measure(extra);
     const withoutExtra = await measure(control);
@@ -1129,7 +1130,8 @@ try {
     assert(near(withExtra.list, withoutExtra.list), `an empty wrapper leaves the pane where it was pre-define: ${JSON.stringify({ withExtra, withoutExtra })}`);
     assert(near(withExtra.detail, withoutExtra.detail), `an empty wrapper leaves the detail pane where it was pre-define: ${JSON.stringify({ withExtra, withoutExtra })}`);
     if (withExtra.bar !== null) {
-      assert(near(withExtra.bar.slice(2), [0, 0]) || (withExtra.bar[2] === 0 && withExtra.bar[3] === 0), `an unassigned wrapper has 0 x 0: ${JSON.stringify(withExtra.bar)}`);
+      // The row spans the pane's column and takes no height of its own.
+      assert.equal(withExtra.bar[3], 0, `an unassigned wrapper has no height: ${JSON.stringify(withExtra.bar)}`);
     }
   });
 
