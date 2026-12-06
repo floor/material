@@ -1969,25 +1969,29 @@
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Measurements",
-    "read": "2026-12-02"
+    "read": "2026-12-02",
+    "token": "md.comp.checkbox.container.shape"
   },
   "checkbox/box-height/default": {
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox container height",
-    "read": "2026-11-26"
+    "read": "2026-11-26",
+    "token": "md.comp.checkbox.container.size"
   },
   "checkbox/box-width/default": {
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox container width",
-    "read": "2026-11-26"
+    "read": "2026-11-26",
+    "token": "md.comp.checkbox.container.size"
   },
   "checkbox/checked-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox selected container color",
-    "read": "2026-11-26"
+    "read": "2026-11-26",
+    "token": "md.comp.checkbox.selected.container.color"
   },
   "checkbox/hit-target-height/default": {
     "value": "48dp",
@@ -2005,13 +2009,15 @@
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Measurements",
-    "read": "2026-12-02"
+    "read": "2026-12-02",
+    "token": "md.comp.checkbox.icon.size"
   },
   "checkbox/state-layer-size/selected": {
     "value": "40dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Measurements",
-    "read": "2026-12-02"
+    "read": "2026-12-02",
+    "token": "md.comp.checkbox.state-layer.size"
   },
   "checkbox/error-focus-state-layer-colour": {
     "value": "Error",
