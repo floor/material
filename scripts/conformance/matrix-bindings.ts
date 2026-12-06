@@ -67,6 +67,61 @@ const iconShapes = buttonSizes.flatMap(([size, token]): Spec[] => [
   [`corner/pressed-${size}`, "Pressed container corner radius", "shape", `filled/${size}/square pressed`,
     corner("root"), `${token}IconButtonTokens.PressedContainerShape`, `filled, square, size ${size}`],
 ]);
+const iconRestGeometry = buttonSizes.flatMap(([size, token]): Spec[] => {
+  const file = `${token}IconButtonTokens`;
+  const variant = `filled, size ${size}`;
+  const spacing = [
+    ["narrow", "Narrow", `filled/${size}/width narrow`],
+    ["default", size === "l" ? "Uniform" : "Default", `filled/${size}/rest`],
+    ["wide", "Wide", `filled/${size}/width wide`],
+  ] as const;
+  const rows: Spec[] = [
+    [`outline-width/${size}`, "Outline width", "size", `outlined/${size}/rest`,
+      css("root", "borderTopWidth"), `${file}.OutlinedOutlineWidth`, `outlined, size ${size}`],
+    [`corner/selected-round-${size}`, "Selected round toggle corner radius", "shape", `filled/${size}/toggle selected corner`,
+      corner("root"), `${file}.SelectedContainerShapeRound`, `filled, round toggle, size ${size}`],
+    [`corner/selected-square-${size}`, "Selected square toggle corner radius", "shape", `filled/${size}/square toggle selected`,
+      corner("root"), `${file}.SelectedContainerShapeSquare`, `filled, square toggle, size ${size}`],
+  ];
+  if (size !== "s") {
+    rows.push([`icon-size/size-${size}`, "Icon size", "size", `filled/${size}/rest`, width("icon"), `${file}.IconSize`, variant]);
+  }
+  for (const [mode, symbol, fixtureCase] of spacing) {
+    rows.push(
+      [`leading-space/${size}/${mode}`, "Leading space", "spacing", fixtureCase,
+        inset("icon", "root", "left"), `${file}.${symbol}LeadingSpace`, `${variant}, ${mode} width`],
+      [`trailing-space/${size}/${mode}`, "Trailing space", "spacing", fixtureCase,
+        inset("icon", "root", "right"), `${file}.${symbol}TrailingSpace`, `${variant}, ${mode} width`],
+    );
+  }
+  return rows;
+});
+
+const iconRestColours = ([
+  ["filled", "FilledIconButtonTokens"],
+  ["tonal", "FilledTonalIconButtonTokens"],
+  ["outlined", "OutlinedIconButtonTokens"],
+  ["standard", "IconButtonTokens"],
+] as const).flatMap(([variant, file]): Spec[] => {
+  const rows: Spec[] = [];
+  for (const state of ["rest", "selected", "unselected"] as const) {
+    const prefix = state === "rest" ? "" : state === "selected" ? "Selected" : "Unselected";
+    const fixtureCase = `${variant}/m/${state === "rest" ? state : `toggle ${state}`}`;
+    const description = state === "rest" ? variant : `${variant}, toggle ${state}`;
+    rows.push([`icon-colour/${variant}/${state}`, "Icon colour", "colour", fixtureCase,
+      css("icon", "color"), `${file}.${prefix}Color`, description]);
+    if (variant === "filled" || variant === "tonal" || (variant === "outlined" && state === "selected")) {
+      rows.push([`container-colour/${variant}/${state}`, "Container colour", "colour", fixtureCase,
+        colour("root"), `${file}.${prefix}ContainerColor`, description]);
+    }
+    if (variant === "outlined" && state === "unselected") {
+      rows.push([`outline-colour/${variant}/${state}`, "Outline colour", "colour", fixtureCase,
+        css("root", "borderTopColor"), `${file}.UnselectedOutlineColor`, description]);
+    }
+  }
+  return rows;
+});
+
 const iconTargets = ["xs", "s"].flatMap(size => (["Height", "Width"] as const).map((axis): Spec =>
   [`hit-target-${axis.toLowerCase()}/${size}`, `Centred pointer target ${axis.toLowerCase()}`, "size", `filled/${size}/touch target`,
     css("root", `centredHit${axis}`), undefined, `filled, size ${size}`],
@@ -284,6 +339,8 @@ export const bindings: FixtureBinding[] = [
     ["focus-ring/standard/focus", "Keyboard focus indicator", "focus", "standard/m/focus", outline("root")],
     ...iconHeights,
     ...iconShapes,
+    ...iconRestGeometry,
+    ...iconRestColours,
     ...iconTargets,
     ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],
