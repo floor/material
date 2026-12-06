@@ -1104,10 +1104,10 @@
         },
         "compose": {
           "value": "16.0dp",
-          "file": "NavigationRailBaselineItemTokens.kt",
-          "symbol": "ActiveIndicatorLeadingSpace",
+          "file": "NavigationRailHorizontalItemTokens.kt",
+          "symbol": "FullWidthLeadingSpace",
           "line": 27,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L27"
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailHorizontalItemTokens.kt#L27"
         },
         "material": {
           "value": "16px",
@@ -2487,7 +2487,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a24876032e6df171c55d60bad745fbdb8ddacce50f9731d952481655909a0519",
-    "measurementHash": "f6662db492f7256c6270784755f926c03dbb76f2b2d7eeb094eaf3022a3ea566"
+    "inputHash": "fa77a375d40f06d0663a074e02acde89d184d0a1dd5949846da9240479f71591",
+    "measurementHash": "79846bee59e78b0cc7984224ce8d67ada90f0147d74c79746514b4c647e5c4fa"
   }
 }

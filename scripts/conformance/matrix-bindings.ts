@@ -510,7 +510,7 @@ export const bindings: FixtureBinding[] = [
     ["container-elevation/modal", "Modal container elevation", "elevation", "modal/light/ltr/selected/rest/0", elevation("container"), "NavigationRailExpandedTokens.ModalContainerElevation", "modal"],
     ["container-shape/modal-expanded/rest", "Modal rail corner radius", "shape", "modal/light/ltr/selected/rest/0", corner("container"), "NavigationRailExpandedTokens.ModalContainerShape", "modal"],
     ["indicator-icon-label-gap/collapsed", "Icon to label gap", "spacing", "collapsed/light/ltr/selected/rest/0", gap("icon", "label", "bottom"), "NavigationRailBaselineItemTokens.ActiveIndicatorIconLabelSpace", "collapsed"],
-    ["indicator-leading-space/expanded", "Indicator leading padding", "spacing", "expanded/light/ltr/selected/rest/0", inset("icon", "indicator", "left"), "NavigationRailBaselineItemTokens.ActiveIndicatorLeadingSpace", "expanded"],
+    ["indicator-leading-space/expanded", "Indicator leading padding", "spacing", "expanded/light/ltr/selected/rest/0", inset("icon", "indicator", "left"), "NavigationRailHorizontalItemTokens.FullWidthLeadingSpace", "expanded"],
     ["indicator-shape/collapsed", "Active indicator corner radius", "shape", "collapsed/light/ltr/selected/rest/0", corner("indicator"), "NavigationRailBaselineItemTokens.ActiveIndicatorShape", "collapsed"],
     ["item-height/collapsed", "Item height", "size", "collapsed/light/ltr/selected/rest/0", height("item"), "NavigationRailBaselineItemTokens.ContainerHeight", "collapsed"],
     ["item-height/expanded", "Item height", "size", "expanded/light/ltr/selected/rest/0", height("item"), "NavigationRailBaselineItemTokens.ContainerHeight", "expanded"],
