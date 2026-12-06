@@ -1,3 +1,4 @@
+import { chipCoverageSpecs } from "./chips-coverage";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
@@ -381,6 +382,7 @@ export const bindings: FixtureBinding[] = [
       { part: "avatar", style: "borderTopLeftRadius", resolveRadiusPercent: true }, "InputChipTokens.AvatarShape", "input"],
     ["leading-padding-avatar/input", "Leading padding with an avatar", "spacing", "input/avatar/rest", css("action", "paddingLeft"), undefined, "input"],
     ["trailing-icon-size/input", "Trailing icon glyph width", "size", "input/trailing/rest", width("trailing icon"), "ChipsTokens.TrailingIconSize", "input"],
+    ...chipCoverageSpecs,
   ]),
   fixture("date-picker", "Date picker", [
     ["confirmation-footer/docked-day/rest", "Built-in confirmation footer", "other", "docked/single/day/light", present("confirm")],
