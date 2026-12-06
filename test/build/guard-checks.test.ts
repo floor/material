@@ -397,7 +397,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
   });
 
-  test("scripts/check-review-current.ts selects the workflow command and stays off the full matrix", () => {
+  test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
     const names = namesOf(["scripts/check-review-current.ts"]);
     expect(names).toEqual([
       "build",
@@ -407,9 +407,8 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "bun test test/build",
-      "bun run scripts/check-review-current.ts",
     ]);
-    expect(byName(["scripts/check-review-current.ts"]).get("bun run scripts/check-review-current.ts")).toEqual(["scripts/check-review-current.ts"]);
+    expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
   });
 
   test("the review-current helper stays on the wide path", () => {
@@ -468,16 +467,16 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-token-catalogue.ts",
       "scripts/check-typescale-defaults.ts",
     ]);
-    // A workflow entry is classified: `command` selects that command, `widen`
-    // keeps the full matrix and must already be named in the package.json list.
-    const workflowHandling: Record<string, "command" | "widen"> = {
+    // A workflow entry uses the always-run reporter fixtures or keeps the
+    // full matrix and must already be named in the package.json list.
+    const workflowHandling: Record<string, "reporter-fixtures" | "widen"> = {
       "scripts/check-package-size.ts": "widen",
-      "scripts/check-review-current.ts": "command",
+      "scripts/check-review-current.ts": "reporter-fixtures",
     };
     expect(Object.keys(workflowHandling).sort()).toEqual(workflowInvokedCheckScripts(root));
     for (const [file, handling] of Object.entries(workflowHandling)) {
-      if (handling === "command") {
-        expect(STANDALONE_CHECK_SCRIPTS[file]?.length ?? 0, file).toBeGreaterThan(0);
+      if (handling === "reporter-fixtures") {
+        expect(STANDALONE_CHECK_SCRIPTS[file], file).toEqual(["bun test test/build"]);
         expect(namesOf([file]), file).not.toContain("carousel:check");
         continue;
       }
