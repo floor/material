@@ -350,88 +350,10 @@ const proofMaxAge = 60 * 60 * 1000;
 
 type PreviewTarget = PublishTarget & { repositoryId: number; run?: number };
 type PreviewEvidence = Pick<PublishEvidence, "api" | "jobs">;
-type PreviewWorkflow = "publish.yml" | "ci.yml";
 
-function samePreviewRun(run: Run, target: Omit<PreviewTarget, "sha">, path = previewPath): boolean {
-  return positiveId(run.id) && run.event === "workflow_dispatch" && run.path === path &&
+function samePreviewRun(run: Run, target: Omit<PreviewTarget, "sha">): boolean {
+  return positiveId(run.id) && run.event === "workflow_dispatch" && run.path === previewPath &&
     run.repository.id === target.repositoryId && run.head_repository?.id === target.repositoryId && run.head_branch === "next";
-}
-
-export async function dispatchPreviewRun(
-  workflow: PreviewWorkflow, target: PreviewTarget, candidateInputs: { dryRun: boolean; force: boolean } | undefined,
-  invoke = command, pause: (ms: number) => Promise<void> = Bun.sleep,
-): Promise<number> {
-  const started = Date.now();
-  const endpoint = `repos/${target.repository}/actions/workflows/${workflow}`;
-  const inputs = [
-    "-f", `inputs[expected_sha]=${target.sha}`,
-    ...(candidateInputs ? [
-      "-f", `inputs[started]=${started}`,
-      "-F", `inputs[dry_run]=${candidateInputs.dryRun}`,
-      "-F", `inputs[force]=${candidateInputs.force}`,
-    ] : []),
-  ];
-  const headers = ["-H", "X-GitHub-Api-Version: 2022-11-28"];
-  const body = await invoke([
-    "gh", "api", ...headers, "--method", "POST", `${endpoint}/dispatches`,
-    "-f", "ref=next", "-F", "return_run_details=true", ...inputs,
-  ]);
-  if (body.trim()) {
-    const response = JSON.parse(body) as { workflow_run_id: number } | null;
-    assert(response && positiveId(response.workflow_run_id), `Invalid run ID in ${workflow} dispatch response`);
-    return response.workflow_run_id;
-  }
-
-  // GitHub timestamps have second precision. Include the dispatch second
-  // and treat all matching runs in it as candidates.
-  const earliest = Math.floor(started / 1000) * 1000;
-  const query = new URLSearchParams({
-    head_sha: target.sha, branch: "next", event: "workflow_dispatch",
-    created: `>=${new Date(earliest).toISOString()}`, per_page: "100",
-  });
-  const matches = new Set<number>();
-  const path = `.github/workflows/${workflow}`;
-  // Allow the runs index to catch up, including a competing dispatch that
-  // may become visible after the first result.
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await pause(3_000);
-    const list = JSON.parse(await invoke(["gh", "api", ...headers, `${endpoint}/runs?${query}`])) as {
-      total_count: number;
-      workflow_runs: Run[];
-    };
-    assert(list.total_count === list.workflow_runs.length,
-      `Ambiguous ${workflow} dispatch for ${target.sha}: run search returned incomplete results`);
-    for (const run of list.workflow_runs) {
-      if (samePreviewRun(run, target, path) && run.head_sha === target.sha && Date.parse(run.created_at ?? "") >= earliest) {
-        matches.add(run.id);
-      }
-    }
-    assert(matches.size < 2, `Ambiguous ${workflow} dispatch for ${target.sha}: matching runs ${[...matches].join(", ")}`);
-  }
-  const [id] = matches;
-  assert(id, `${workflow} dispatch returned an empty body and no new matching run for ${target.sha}`);
-  return id;
-}
-
-async function dispatchPreview() {
-  const workflow = process.argv[3];
-  const { GITHUB_REPOSITORY: repository, GITHUB_REPOSITORY_ID: repoId, GITHUB_SHA, GITHUB_REF, GITHUB_OUTPUT } = process.env;
-  const repositoryId = Number(repoId);
-  assert(repository && positiveId(repositoryId) && (workflow === "publish.yml" || workflow === "ci.yml"), "Missing dispatch workflow or repository identity");
-  const candidate = workflow === "publish.yml";
-  const revision = candidate ? process.env.PREVIEW_SHA : GITHUB_SHA;
-  assert(revision && sha.test(revision) && GITHUB_REF === (candidate ? "refs/heads/main" : "refs/heads/next"),
-    "Dispatch requires a full candidate SHA and the expected source branch");
-  if (!candidate) {
-    const started = Number(process.env.PREVIEW_STARTED);
-    const now = Date.now();
-    assert(Number.isSafeInteger(started) && started > 0 && started <= now && now < started + 55 * 60 * 1000 && GITHUB_OUTPUT,
-      "Missing output file or expired preview pass");
-  }
-  const candidateInputs = candidate ? { dryRun: process.env.DRY_RUN === "true", force: process.env.FORCE === "true" } : undefined;
-  const id = await dispatchPreviewRun(workflow, { repository, repositoryId, sha: revision }, candidateInputs);
-  console.log(`Dispatched ${workflow} run ${id} for ${revision}`);
-  if (!candidate && GITHUB_OUTPUT) await appendFile(GITHUB_OUTPUT, `run=${id}\n`);
 }
 
 async function latestPreviewRun(target: PreviewTarget, evidence: PreviewEvidence): Promise<Run | undefined> {
@@ -531,11 +453,10 @@ async function checkPublish(): Promise<void> {
 
 if (import.meta.main) {
   const mode = process.argv[2];
-  if (mode === "publish" || mode === "select-preview" || mode === "wait-preview" || mode === "dispatch-preview") {
+  if (mode === "publish" || mode === "select-preview" || mode === "wait-preview") {
     try {
       if (mode === "select-preview") await selectPreviewRun();
       else if (mode === "wait-preview") await waitForPreview();
-      else if (mode === "dispatch-preview") await dispatchPreview();
       else await checkPublish();
     } catch (error) {
       console.error(`::error::${error instanceof Error ? error.message : "publish CI verification failed"}`);

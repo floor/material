@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
-import { dispatchPreviewRun, verifyPreviewCi, verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+import { verifyPreviewCi, verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
 
 const sha = (digit: string) => digit.repeat(40);
 
@@ -168,78 +168,4 @@ test("preview proof requires the newest fresh exact-SHA dispatch and the complet
   runs = [current];
   jobs = full.filter(job => !job.name.startsWith("browser")).concat(full.filter(job => job.name.startsWith("browser")).slice(1));
   expect((await check()).message).toContain("missing green jobs: browser (");
-});
-
-
-const dispatchTarget = { repository: "owner/library", repositoryId: 7, sha: sha("a") };
-
-test("dispatch takes the documented 200 response ID without a lookup", async () => {
-  for (const workflow of ["publish.yml", "ci.yml"] as const) {
-    const args: string[][] = [];
-    const candidate = workflow === "publish.yml" ? { dryRun: true, force: false } : undefined;
-    const run = await dispatchPreviewRun(workflow, dispatchTarget, candidate, async command => {
-      args.push(command);
-      return JSON.stringify({ workflow_run_id: 85, run_url: "api-url", html_url: "web-url" });
-    });
-    expect(run).toBe(85);
-    expect(args).toHaveLength(1);
-    expect(args[0]).toContain("X-GitHub-Api-Version: 2022-11-28");
-    expect(args[0]).toContain(`repos/owner/library/actions/workflows/${workflow}/dispatches`);
-    expect(args[0]).toContain("ref=next");
-    expect(args[0]).toContain(`inputs[expected_sha]=${dispatchTarget.sha}`);
-    const details = args[0].indexOf("return_run_details=true");
-    expect(details).toBeGreaterThan(0);
-    expect(args[0][details - 1]).toBe("-F");
-    expect(args[0].includes("inputs[dry_run]=true")).toBe(Boolean(candidate));
-  }
-  await expect(dispatchPreviewRun("ci.yml", dispatchTarget, undefined, async () => "{}"))
-    .rejects.toThrow("Invalid run ID");
-});
-
-function emptyDispatch(mode: "unique" | "none" | "ambiguous" | "incomplete", workflow: "ci.yml" | "publish.yml" = "ci.yml") {
-  let queries = 0;
-  const invoke = async (args: string[]) => {
-    if (args.includes("POST")) {
-      expect(args).toContain("X-GitHub-Api-Version: 2022-11-28");
-      expect(args).toContain("return_run_details=true");
-      return "";
-    }
-    queries++;
-    const [path, search] = args[args.length - 1].split("?");
-    const query = new URLSearchParams(search);
-    expect(path).toBe(`repos/owner/library/actions/workflows/${workflow}/runs`);
-    expect(query.get("head_sha")).toBe(dispatchTarget.sha);
-    expect(query.get("branch")).toBe("next");
-    expect(query.get("event")).toBe("workflow_dispatch");
-    const timestamp = Date.parse(query.get("created")!.slice(2));
-    expect(Number.isFinite(timestamp)).toBe(true);
-    const run = {
-      id: 8, repository: { id: 7 }, head_repository: { id: 7 },
-      path: `.github/workflows/${workflow}`, event: "workflow_dispatch", head_branch: "next",
-      head_sha: dispatchTarget.sha, created_at: new Date(timestamp + 1000).toISOString(),
-    };
-    const workflow_runs = [
-      { ...run, id: 11, created_at: new Date(timestamp - 1000).toISOString() },
-      { ...run, id: 12, path: ".github/workflows/other.yml" },
-      { ...run, id: 13, head_sha: sha("b") },
-      { ...run, id: 14, head_repository: { id: 10 } },
-      { ...run, id: 15, head_branch: "main" },
-      { ...run, id: 16, event: "push" },
-    ];
-    if (mode === "ambiguous" || (mode === "unique" && queries > 1)) workflow_runs.push(run);
-    if (mode === "ambiguous" && queries > 1) workflow_runs.push({ ...run, id: 9 });
-    return JSON.stringify({ workflow_runs, total_count: workflow_runs.length + Number(mode === "incomplete") });
-  };
-  return dispatchPreviewRun(workflow, dispatchTarget, undefined, invoke, async () => {});
-}
-
-test("an empty dispatch response finds a unique new exact match after indexing", async () => {
-  expect(await emptyDispatch("unique")).toBe(8);
-  expect(await emptyDispatch("unique", "publish.yml")).toBe(8);
-});
-
-test("an empty dispatch fails clearly on competing, missing or incomplete matches", async () => {
-  await expect(emptyDispatch("ambiguous")).rejects.toThrow("matching runs 8, 9");
-  await expect(emptyDispatch("none")).rejects.toThrow("empty body and no new matching run");
-  await expect(emptyDispatch("incomplete")).rejects.toThrow("run search returned incomplete results");
 });
