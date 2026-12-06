@@ -1057,7 +1057,7 @@ try {
       return {
         rulers: host.rulers,
         barWidth: Math.round(box.width),
-        barAssigned: !!sr.querySelector('slot[name="list-top"]')?.assignedNodes().includes(bar),
+        barAssigned: !!((sr.querySelector('slot[name="list-top"]') as HTMLSlotElement | null)?.assignedNodes().includes(bar)),
         paneBar: !!sr.querySelector(".mtrl-scaffold__pane-bar--top.mtrl-scaffold__pane-bar--list"),
       };
     });
