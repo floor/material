@@ -10,9 +10,10 @@ $component: "#{base.$prefix}-text-field";
 
 // Right to left. Horizontal insets, padding and outline corners use CSS logical
 // properties, so the first paint mirrors inside a declarative shadow root
-// without script. The floated label scales from its centre. The floated inset
-// pulls that box back by an eighth of the label's own width: the side a 0.75
-// scale opens on the inline-start edge. A hidden copy carries the width,
+// without script. The label scales from its centre at rest and when floated,
+// so focus and blur do not swap the pivot while the scale is in flight. The
+// floated inset pulls that box back by an eighth of the label's own width:
+// the side a 0.75 scale opens on the inline-start edge. A hidden copy carries the width,
 // because the label cannot be its own anchor and `transform-origin` has no
 // keyword that follows a CSS `direction`. `:dir()` and `[dir]` do not either.
 // The copy's width is rounded up to 0.125px first. Chromium floors a used
@@ -69,8 +70,8 @@ $component: "#{base.$prefix}-text-field";
         position: absolute;
         inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
-        transform: translateY(-50%);
-        transform-origin: left top;
+        transform: translateY(-50%) scale(1);
+        transform-origin: center top;
         pointer-events: none;
         // The same rounded width the floated inset reads, so the scale's centre
         // and the inset are one length.
