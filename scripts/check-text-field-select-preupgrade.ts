@@ -1,12 +1,12 @@
 // Hand-written <m-text-field> and <m-select> with base + preupgrade styles.
 // Measures host, following inline sibling ("Next"), and following block sibling
-// before and after client upgrade in Chromium and WebKit. Every box must stay
-// within 0.5 px.
+// before and after client upgrade in Chromium and WebKit. The floated label's
+// inline edge is also sampled in Firefox. Every box must stay within 0.5 px.
 //
 //   bun run scripts/check-text-field-select-preupgrade.ts
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import { firefox, webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
@@ -166,13 +166,13 @@ const checkOverflow = async (page: Page, html: string, tag: string, attribute: "
   });
 };
 
-const runEngine = async (engine: "chromium" | "webkit") => {
+const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = false) => {
   const context: BrowserContext | null = engine === "chromium" ? await launchChromium({ headless: true, viewport: { width: 800, height: 720 } }) : null;
-  const browser: Browser | null = engine === "webkit" ? await webkit.launch({ headless: true }) : null;
+  const browser: Browser | null = engine === "webkit" ? await webkit.launch({ headless: true }) : engine === "firefox" ? await firefox.launch({ headless: true }) : null;
   const failures: string[] = [];
   try {
     for (const entry of CASES) {
-      if (only.length > 0) break;
+      if (edgeOnly || only.length > 0) break;
       const page: Page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
         await page.setContent(shell(entry.html), { waitUntil: "load" });
@@ -193,7 +193,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
     }
 
     for (const tag of ["m-text-field", "m-select"] as const) {
-      if (only.length > 0) break;
+      if (edgeOnly || only.length > 0) break;
       for (const variant of ["filled", "outlined"] as const) {
         for (const attribute of ["label", "value"] as const) {
           const label = `${tag} ${variant} long ${attribute}`;
@@ -216,7 +216,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       loadPaths: [resolve(root, "src/styles")], logger: sass.Logger.silent,
     }).css;
     for (const tag of ["m-text-field", "m-select"] as const) {
-      if (only.length > 0) break;
+      if (edgeOnly || only.length > 0) break;
       for (const variant of ["filled", "outlined"] as const) {
         const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
         const label = `${tag} ${variant} host paint`;
@@ -271,7 +271,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       { name: "SSR css-rtl select filled floated", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
     ] as const;
-    const rtlRows = only.length === 0 ? ssrRtlCases : ssrRtlCases.filter((item) => only.some((arg) => item.name.includes(arg)));
+    const rtlRows = edgeOnly ? [] : only.length === 0 ? ssrRtlCases : ssrRtlCases.filter((item) => only.some((arg) => item.name.includes(arg)));
     for (const item of rtlRows) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
@@ -327,7 +327,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       }
     }
 
-    for (const [name, markup] of only.length > 0 ? [] : [
+    for (const [name, markup] of edgeOnly || only.length > 0 ? [] : [
       ["preupgrade RTL text-field", `<m-text-field label="Name"></m-text-field>`],
       ["preupgrade RTL select", `<m-select label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>`],
     ] as const) {
@@ -355,7 +355,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
 
     // Transform-only float motion (no label layout reflow, no live outline notch
     // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
-    for (const item of only.length > 0 ? [] : [
+    for (const item of edgeOnly || only.length > 0 ? [] : [
       { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false },
       { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true },
       { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false },
@@ -506,6 +506,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
 const failures = [
   ...await runEngine("chromium"),
   ...await runEngine("webkit"),
+  ...await runEngine("firefox", true),
 ];
 assert.equal(failures.length, 0, failures.join("\n"));
-console.log("Text field and select pre-upgrade check passed in Chromium and WebKit.");
+console.log("Text field and select pre-upgrade check passed in Chromium and WebKit, and the label edge in Firefox.");
