@@ -203,7 +203,7 @@
     "components/menu/features/layer.js": "8dcb70bfcdd6ebdb506b230f152af761531f2cb9658901b9a6ac9b999589ef8b",
     "components/menu/features/loader.js": "3623f25f641deb5ee81036176b71184f778fa4a92fcec9fc099951636a86a99a",
     "components/menu/features/opener.js": "e376721bbc086c2c6e3d3a239bffb960d96fb3f8ec618d0cb6e214f2b205b64c",
-    "components/menu/features/position.js": "442c8b2a75edefc0b4e7e0f5d6d027c162e26319f60beb16bd2df94d39e6da42",
+    "components/menu/features/position.js": "edab030a7ff02c7e3930138289fee92ca5932b018be009c83f0dd56eee7672f7",
     "components/menu/features/registry.js": "492c02a4ff64ef203120d0003f2e2e80ac2db45cbe9fc1133bebae30e3b2a0b2",
     "components/menu/features/submenu.js": "17c776133aa3251a38ba33ab391b4295b956b034f6c077d381a522bd49d0f6e8",
     "components/menu/features/tasks.js": "3158f5f97c52e545d1a0161d7a084e7977bc54c9602f187a12d457adb065368e",
