@@ -80,6 +80,54 @@
       "radius": "28dp"
     }
   },
+  "bottom-sheet/drag-handle-colour/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "bottom-sheet/drag-handle-height/rest": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "bottom-sheet/drag-handle-opacity/rest": {
+    "value": "0.4",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "bottom-sheet/drag-handle-width/rest": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "bottom-sheet/elevation/modal/rest": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "bottom-sheet/elevation/standard/rest": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "bottom-sheet/focus-indicator-colour/handle/focus": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
   "button/container-colour/filled": {
     "value": "Primary",
     "url": "https://m3.material.io/components/buttons/specs",
