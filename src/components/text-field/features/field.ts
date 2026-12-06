@@ -39,25 +39,21 @@ export const fieldOf = (component: { element: HTMLElement; field?: HTMLElement }
 
 /**
  * The supporting text row under the field, created on first use. It holds the
- * helper (first) and the counter (last); `release` removes it once both are gone.
+ * helper (first) and the counter (last).
  */
-export const supportingRow = (root: HTMLElement, prefix: string, name: string) => {
-  const className = `${prefix}-${name}__supporting`;
-  const find = (): HTMLElement | null => root.querySelector<HTMLElement>(`:scope > .${className}`);
-  return {
-    ensure(): HTMLElement {
-      const existing = find();
-      if (existing) return existing;
-      const row = document.createElement("div");
-      row.className = className;
-      root.appendChild(row);
-      return row;
-    },
-    release(): void {
-      const row = find();
-      if (row && !row.children.length) row.remove();
-    },
-  };
+export const ensureSupportingRow = (root: HTMLElement, className: string): HTMLElement => {
+  const existing = root.querySelector<HTMLElement>(`:scope > .${className}`);
+  if (existing) return existing;
+  const row = document.createElement("div");
+  row.className = className;
+  root.appendChild(row);
+  return row;
+};
+
+/** Removes the supporting row once both the helper and counter are gone. */
+export const releaseSupportingRow = (root: HTMLElement, className: string): void => {
+  const row = root.querySelector<HTMLElement>(`:scope > .${className}`);
+  if (row && !row.children.length) row.remove();
 };
 
 /** Adds one id to an ARIA id list, keeping the ids already there */
@@ -80,70 +76,80 @@ interface SlotHost {
   lifecycle?: { destroy: () => void };
 }
 
+interface SlotOptions {
+  part: string;
+  modifier: string;
+  inputModifier?: string;
+  hidden?: boolean;
+  html?: boolean;
+}
+
+interface TextSlot {
+  component: SlotHost;
+  prefix: string;
+  name: string;
+  options: SlotOptions;
+  element: HTMLElement | null;
+}
+
+const destroyTextSlot = (slot: TextSlot, destroy: () => void): void => {
+  slot.element?.remove();
+  slot.element = null;
+  destroy.call(slot.component.lifecycle);
+};
+
+const ensureTextSlot = (slot: TextSlot): HTMLElement => {
+  if (slot.element?.parentNode) return slot.element;
+  const { component, prefix, name, options } = slot;
+  const element = document.createElement("span");
+  element.className = `${prefix}-${name}__${options.part}`;
+  if (options.hidden) element.setAttribute("aria-hidden", "true");
+  fieldOf(component).appendChild(element);
+  component.element.classList.add(`${prefix}-${name}--with-${options.modifier}`);
+  if (options.inputModifier) component.input?.classList.add(`${prefix}-${name}__input--with-${options.inputModifier}`);
+  slot.element = element;
+  return element;
+};
+
+export const setTextSlot = (slot: TextSlot, value: string): HTMLElement => {
+  const element = ensureTextSlot(slot);
+  if (slot.options.html) setHTML(element, value);
+  else element.textContent = value;
+  return element;
+};
+
+export const removeTextSlot = (slot: TextSlot): boolean => {
+  if (!slot.element) return false;
+  const { component, prefix, name, options } = slot;
+  slot.element.remove();
+  slot.element = null;
+  component.element.classList.remove(`${prefix}-${name}--with-${options.modifier}`);
+  if (options.inputModifier) component.input?.classList.remove(`${prefix}-${name}__input--with-${options.inputModifier}`);
+  return true;
+};
+
 /**
  * A span slot created on first use (prefix, suffix, leading icon).
  * One copy: the three features differ by class, hidden, and how the value is written.
  */
 export const installTextSlot = (
   component: SlotHost,
-  names: { prefix?: string; componentName?: string },
+  names: FieldConfig,
   initial: string | undefined,
-  options: { part: string; modifier: string; inputModifier?: string; hidden?: boolean; html?: boolean },
-): { element: HTMLElement | null; set: (value: string) => HTMLElement; remove: () => boolean } => {
-  const prefix = names.prefix || "mtrl";
-  const name = names.componentName || "text-field";
-  const rootClass = `${prefix}-${name}--with-${options.modifier}`;
-  const inputClass = options.inputModifier ? `${prefix}-${name}__input--with-${options.inputModifier}` : "";
-  let slot: HTMLElement | null = null;
-
-  const ensure = (): HTMLElement => {
-    if (slot?.parentNode) return slot;
-    const element = document.createElement("span");
-    element.className = `${prefix}-${name}__${options.part}`;
-    if (options.hidden) element.setAttribute("aria-hidden", "true");
-    fieldOf(component).appendChild(element);
-    component.element.classList.add(rootClass);
-    if (inputClass && component.input) component.input.classList.add(inputClass);
-    slot = element;
-    return element;
+  options: SlotOptions,
+): TextSlot => {
+  const slot: TextSlot = {
+    component,
+    prefix: names.prefix || "mtrl",
+    name: names.componentName || "text-field",
+    options,
+    element: null,
   };
-
-  const detach = (): void => {
-    slot?.remove();
-    slot = null;
-    component.element.classList.remove(rootClass);
-    if (inputClass && component.input) component.input.classList.remove(inputClass);
-  };
-
-  const write = (element: HTMLElement, value: string): void => {
-    if (options.html) setHTML(element, value);
-    else element.textContent = value;
-  };
-
-  if (initial) write(ensure(), initial);
-
-  if (component.lifecycle?.destroy) {
-    const destroy = component.lifecycle.destroy;
-    component.lifecycle.destroy = () => {
-      slot?.remove();
-      slot = null;
-      destroy.call(component.lifecycle);
-    };
+  if (initial) setTextSlot(slot, initial);
+  const lifecycle = component.lifecycle;
+  if (lifecycle?.destroy) {
+    // Keep teardown in reverse feature order, including around the trailing icon.
+    lifecycle.destroy = destroyTextSlot.bind(undefined, slot, lifecycle.destroy);
   }
-
-  return {
-    get element() {
-      return slot;
-    },
-    set(value: string) {
-      const element = ensure();
-      write(element, value);
-      return element;
-    },
-    remove() {
-      if (!slot) return false;
-      detach();
-      return true;
-    },
-  };
+  return slot;
 };

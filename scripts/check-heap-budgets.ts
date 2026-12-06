@@ -73,8 +73,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: '<m-carousel variant="multi-browse"><m-carousel-item label="S1"></m-carousel-item><m-carousel-item label="S2"></m-carousel-item><m-carousel-item label="S3"></m-carousel-item></m-carousel>',
     event: "change",
     n: 200,
-    factoryIdleMaxB: 10133,
-    elementIdleMaxB: 11368,
+    factoryIdleMaxB: 12697,
+    elementIdleMaxB: 14271,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: null,
@@ -213,7 +213,7 @@ const specsMap = Object.fromEntries(
   COMPONENT_BUDGETS.map((c) => [c.id, { tag: c.tag, factory: c.factory, html: c.html, event: c.event }]),
 );
 
-const fixtureScript = (mode: "factory" | "element"): string =>
+const fixtureScript = (mode: "factory" | "element", checkShape: boolean): string =>
   [
     'import { components as M, defineAll, registerStyles } from "/material.js";',
     mode === "element" ? `registerStyles(${JSON.stringify(styleEntries)}); defineAll();` : "",
@@ -226,7 +226,18 @@ const fixtureScript = (mode: "factory" | "element"): string =>
     "const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
     "const settle = async () => { await delay(0); await frame(); await frame(); };",
     "let mounted = [];",
+    ...(checkShape ? [
+      'const hasFast = new Function("object", "return %HasFastProperties(object)");',
+      "const fastControl = { a: 1, b: 2, c: 3 };",
+      "const dictionaryControl = { a: 1, b: 2, c: 3, d: 4 };",
+      "delete dictionaryControl.b;",
+    ] : []),
     "window.heapBench = {",
+    ...(checkShape ? [
+      "  shapeControls() {",
+      "    return [hasFast(fastControl), hasFast(dictionaryControl)];",
+      "  },",
+    ] : []),
     "  async mount(id, count, subscribed) {",
     '    if (mounted.length) throw Error("Previous cohort is still mounted");',
     "    const spec = SPECS[id];",
@@ -251,6 +262,15 @@ const fixtureScript = (mode: "factory" | "element"): string =>
     "    }",
     "    await settle();",
     '    if (!isFactory && mounted.some((host) => !host.component)) throw Error("Unbuilt " + spec.tag);',
+    ...(checkShape ? [
+      '    if (id === "switch" || id === "button" || id === "textField") {',
+      "      let fastCount = 0;",
+      "      for (const item of mounted) if (hasFast(isFactory ? item : item.component)) fastCount++;",
+      '      const shape = id + " " + (isFactory ? "factory" : "element") + " fast properties " + fastCount + "/" + mounted.length;',
+      '      console.log("[shape] " + shape + (id === "textField" ? " (report only)" : ""));',
+      '      if (id !== "textField" && fastCount !== mounted.length) throw Error(shape);',
+      "    }",
+    ] : []),
     "    return mounted.length;",
     "  },",
     "  async teardown(waitMs) {",
@@ -308,18 +328,19 @@ const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
-    const path = new URL(request.url).pathname;
+    const { pathname: path, search } = new URL(request.url);
+    const shape = search === "?shape";
     if (path === "/material.js") {
       return new Response(bundle, { headers: { "Content-Type": "text/javascript" } });
     }
     for (const mode of ["factory", "element"] as const) {
       if (path === `/${mode}.css`) return new Response(styles[mode], { headers: { "Content-Type": "text/css" } });
-      if (path === `/${mode}.js`) return new Response(fixtureScript(mode), { headers: { "Content-Type": "text/javascript" } });
+      if (path === `/${mode}.js`) return new Response(fixtureScript(mode, shape), { headers: { "Content-Type": "text/javascript" } });
       if (path === `/${mode}`) {
         return new Response(
           `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/${mode}.css">` +
             `<style>#bench{display:flex;flex-wrap:wrap}#bench>section{width:280px;min-height:48px}</style>` +
-            `<div id="bench"></div><script type="module" src="/${mode}.js"></script>`,
+            `<div id="bench"></div><script type="module" src="/${mode}.js${shape ? "?shape" : ""}"></script>`,
           { headers: { "Content-Type": "text/html" } },
         );
       }
@@ -459,9 +480,11 @@ const median = (values: number[]): number => {
 const withFreshPage = async <T>(
   mode: "factory" | "element",
   fn: (page: Page, cdp: CDPSession) => Promise<T>,
+  checkShape = false,
 ): Promise<T> => {
   const context = await launchChromium({
     headless: true,
+    ...(checkShape ? { args: ["--js-flags=--allow-natives-syntax"] } : {}),
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
@@ -469,10 +492,22 @@ const withFreshPage = async <T>(
     const page = context.pages()[0] ?? (await context.newPage());
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(String(error)));
+    if (checkShape) {
+      page.on("console", (message) => {
+        if (message.text().startsWith("[shape] ")) console.log(message.text());
+      });
+    }
     const cdp = await context.newCDPSession(page);
     await cdp.send("HeapProfiler.enable");
-    await page.goto(new URL(mode, server.url).href);
-    await page.waitForFunction(() => Boolean((window as unknown as { heapBench?: unknown }).heapBench));
+    await page.goto(new URL(checkShape ? `${mode}?shape` : mode, server.url).href);
+    if (checkShape) {
+      assert.deepEqual(errors, [], `Browser setup errors in ${mode}`);
+      const controls = await page.evaluate(() => (window as unknown as WindowBench).heapBench.shapeControls());
+      assert.equal(controls[0], true, "Three-key literal must have fast properties");
+      assert.equal(controls[1], false, "Deleting a middle key must leave dictionary properties");
+    } else {
+      await page.waitForFunction(() => Boolean((window as unknown as { heapBench?: unknown }).heapBench));
+    }
     const res = await fn(page, cdp);
     assert.deepEqual(errors, [], `Browser errors in ${mode}`);
     return res;
@@ -483,6 +518,7 @@ const withFreshPage = async <T>(
 
 interface WindowBench {
   heapBench: {
+    shapeControls(): [boolean, boolean];
     mount(id: string, count: number, subscribed: boolean): Promise<number>;
     teardown(waitMs: number): Promise<void>;
     setupEvent(kind: string): Promise<void>;
@@ -497,6 +533,8 @@ try {
   // zero surviving element hosts, and repeated-cycle round2 - round1).
   for (const spec of COMPONENT_BUDGETS) {
     const n = smoke ? 20 : spec.n;
+    // The text field keeps its live DOM accessor and remains report-only.
+    const checkShape = ["switch", "button", "textField"].includes(spec.id);
     const warmup = smoke ? 5 : Math.min(200, Math.max(20, Math.floor(n / 5)));
 
     const facIdleLive: number[] = [];
@@ -536,7 +574,7 @@ try {
         facR2R1Cdp.push(r2.cdpBytes - r1.cdpBytes);
         facR2R1Data.push(r2.split.jsDataBytes - r1.split.jsDataBytes);
         facR2R1Code.push(r2.split.codeBytes - r1.split.codeBytes);
-      });
+      }, checkShape);
 
       // Factory subscribed (live only)
       await withFreshPage("factory", async (page, cdp) => {
@@ -552,7 +590,7 @@ try {
         );
         const mounted = await gc(cdp);
         facSubLive.push((mounted - before) / n);
-      });
+      }, checkShape);
 
       // Element idle + repeated cycle (round1 -> round2) + surviving host count
       await withFreshPage("element", async (page, cdp) => {
@@ -581,7 +619,7 @@ try {
         elR2R1Code.push(r2.split.codeBytes - r1.split.codeBytes);
         const surv = await countElements(cdp, spec.tag);
         if (surv > maxSurv) maxSurv = surv;
-      });
+      }, checkShape);
     }
 
     const medFacIdle = median(facIdleLive);

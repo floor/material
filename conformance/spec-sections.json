@@ -13,6 +13,9 @@
     ],
     "https://m3.material.io/components/badges/specs": [
       "Measurements",
+      "Tokens & specs \u00b7 Badges \u00b7 Badge large label text color",
+      "Tokens & specs \u00b7 Badges \u00b7 Badge large shape",
+      "Tokens & specs \u00b7 Badges \u00b7 Badge shape",
       "Tokens & specs \u00b7 Badges \u00b7 Badge color",
       "Tokens & specs \u00b7 Badges \u00b7 Badge large color"
     ],
@@ -425,7 +428,8 @@
       "Tokens & specs \u00b7 Nav rail - Collapsed \u00b7 Nav rail collapsed container width",
       "Tokens & specs \u00b7 Nav rail - Expanded \u00b7 Nav rail expanded modal container shape",
       "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item container height",
-      "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item icon size"
+      "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item icon size",
+      "Tokens & specs \u00b7 Nav rail item - Common \u00b7 Nav rail item short container height"
     ],
     "https://m3.material.io/components/progress-indicators/specs": [
       "Configurations",
@@ -441,6 +445,18 @@
       "Measurements \u00b7 Focused search \u00b7 Contained style",
       "Measurements \u00b7 Search bar",
       "Tokens & specs \u00b7 Search - Bar \u00b7 Search bar container color"
+    ],
+    "https://m3.material.io/components/segmented-buttons/specs": [
+      "Density",
+      "Measurements",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button container height",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button icon size",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button outline color",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button outline width",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button selected container color",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button selected label text color",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button shape",
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button unselected label text color"
     ],
     "https://m3.material.io/components/side-sheets/guidelines": [
       "Measurements"
@@ -462,6 +478,15 @@
       "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar container shape",
       "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar container with single line height",
       "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar container with two lines height",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar supporting text color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar label text color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar icon color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar hover label text color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar icon hover icon color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar focus label text color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar icon focus icon color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar pressed label text color",
+      "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar icon pressed icon color",
       "Tokens & specs \u00b7 Snackbars \u00b7 Snackbar supporting text tracking"
     ],
     "https://m3.material.io/components/split-button/specs": [
@@ -482,6 +507,12 @@
       "Tokens & specs \u00b7 Switch \u00b7 Disabled track opacity",
       "Tokens & specs \u00b7 Switch \u00b7 Switch disabled selected handle color",
       "Tokens & specs \u00b7 Switch \u00b7 Switch disabled unselected track color",
+      "Tokens & specs \u00b7 Switch \u00b7 Switch handle shape",
+      "Tokens & specs \u00b7 Switch \u00b7 Switch selected handle color",
+      "Tokens & specs \u00b7 Switch \u00b7 Switch selected handle height",
+      "Tokens & specs \u00b7 Switch \u00b7 Switch unselected handle color",
+      "Tokens & specs \u00b7 Switch \u00b7 Switch unselected handle height",
+      "Tokens & specs \u00b7 Switch \u00b7 Switch unselected handle width",
       "Tokens & specs \u00b7 Switch \u00b7 Switch selected handle width",
       "Tokens & specs \u00b7 Switch \u00b7 Switch selected track color",
       "Tokens & specs \u00b7 Switch \u00b7 Switch track height",

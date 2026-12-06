@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
 <link rel="stylesheet" href="../../shared/harness.css">
 </head>
 <body>
@@ -169,8 +170,29 @@ for (const element of [false, true]) {
 
 mountSearchZoom(section(main, "Edge cases"));
 
+const states = section(main, "States");
+let pressedSearch;
+scenario(states, {
+  title: "Pressed search suggestion",
+  lookFor: "Open the search and hold the pointer down on a suggestion.",
+  expected: "The suggestion uses OnSurface at 0.10 opacity while held.",
+  mount(body) {
+    pressedSearch = createSearch({
+      placeholder: "Search files",
+      viewMode: "docked",
+      collapseOnBlur: false,
+      suggestions: ["Projects", "Recent files"],
+    });
+    body.append(pressedSearch.element);
+  },
+  measure() {
+    const option = pressedSearch.element.querySelector('[role="option"]:active');
+    return option ? getComputedStyle(option).backgroundColor : "Hold the pointer down on a suggestion";
+  },
+});
+
 const edgeExamples = new Map();
-scenario(section(main, "States"), {
+scenario(states, {
   title: "Docked results edge in forced colours",
   lookFor: "Enable forced colours and open each search from its input in a wide window.",
   expected: "The collapsed bar and the contained pill have edges. Divided search has one outer edge and a visible divider. The results of fullscreen or compact searches have no outer edge.",
@@ -199,7 +221,120 @@ scenario(section(main, "States"), {
     return `${label} results: ${readOutline(surface)}, ${detail}`;
   }).join(" · "),
 });
-const requestedSection = [scrolling, dockedExit].find(({ id }) => location.hash === `#${id}`);
+const bounds = section(main, "Docked surface bounds");
+bounds.id = "docked-bounds";
+let boundsSearches = [];
+scenario(bounds, {
+  title: "Docked surface height, header included",
+  lookFor: "two contained docked searches, one result and twenty, in a window 600 px tall",
+  expected: "the whole surface is 240 px with one result and at most two-thirds of the window (400 px at 600) with twenty — the M3 focused-search bounds and Compose DockedExpandedTableMinHeight / DockedExpandedTableMaxHeightScreenRatio count the 56 px header",
+  measure: () => boundsSearches.length ? boundsSearches.map(({ search, label }) => {
+    const surface = search.element.querySelector(".mtrl-search__surface");
+    return `${label}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  }).join(" · ") : "Mount the searches to measure the surface.",
+  mount: (body) => {
+    boundsSearches = [];
+    for (const [label, count] of [["one result", 1], ["twenty results", 20]]) {
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: count }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      body.append(wrapper);
+      search.expand();
+      boundsSearches.push({ search, label });
+    }
+  },
+});
+let shortWindowSearch;
+scenario(bounds, {
+  title: "Docked surface in a short window",
+  lookFor: "a contained docked search with twenty results in a window 300 px tall (open this page at 900×300)",
+  expected: "the two-thirds cap wins over the 240 px floor: the surface is 200 px, the cap, so it fits the window instead of overflowing — as Compose coerces min to at most max (SearchBar.kt:3474); in a 600 px window it stays 400 px",
+  measure: () => {
+    if (!shortWindowSearch) return "Mount the search to measure the surface.";
+    const surface = shortWindowSearch.element.querySelector(".mtrl-search__surface");
+    return `${window.innerWidth}×${window.innerHeight}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  },
+  mount: (body) => {
+    shortWindowSearch = createSearch({
+      variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+      fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+      suggestions: Array.from({ length: 20 }, (_, n) => ({ text: `Result ${n + 1}` })),
+    });
+    const wrapper = document.createElement("div");
+    wrapper.style.maxWidth = "420px";
+    wrapper.append(shortWindowSearch.element);
+    body.append(wrapper);
+    shortWindowSearch.expand();
+  },
+});
+
+let compactSearches = [];
+scenario(bounds, {
+  title: "Compact full screen with the compat sheet loaded",
+  lookFor: "two contained docked searches with twenty results at phone width (open this page at 390×600): one plain, one inside a data-material-compat=\"3.16\" wrapper",
+  expected: "with the compat sheet loaded the content keeps no bounds either way, like the default compact: min-height 0 px and max-height none for both, so the search fills the window",
+  measure: () => compactSearches.length ? compactSearches.map(({ search, label }) => {
+    const content = search.element.querySelector(".mtrl-search__content");
+    const style = getComputedStyle(content);
+    return `${label}: min-height ${style.minHeight} · max-height ${style.maxHeight}`;
+  }).join(" · ") : "Mount the searches to measure the content bounds.",
+  mount: (body) => {
+    compactSearches = [];
+    for (const [label, compat] of [["compat flag off", false], ["compat flag on", true]]) {
+      const frame = document.createElement("div");
+      if (compat) frame.setAttribute("data-material-compat", "3.16");
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: 20 }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      frame.append(wrapper);
+      body.append(frame);
+      search.expand();
+      compactSearches.push({ search, label });
+    }
+  },
+});
+
+let compatSearches = [];
+scenario(bounds, {
+  title: "3.16 compat restores the results-only bounds",
+  lookFor: "the same two contained docked searches inside a data-material-compat=\"3.16\" wrapper",
+  expected: "the 3.16 layer bounded the results alone: the surface is 298 px with one result and 402.02 px with twenty at 600",
+  measure: () => compatSearches.length ? compatSearches.map(({ search, label }) => {
+    const surface = search.element.querySelector(".mtrl-search__surface");
+    return `${label}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  }).join(" · ") : "Mount the searches to measure the surface.",
+  mount: (body) => {
+    compatSearches = [];
+    const frame = document.createElement("div");
+    frame.setAttribute("data-material-compat", "3.16");
+    body.append(frame);
+    for (const [label, count] of [["one result", 1], ["twenty results", 20]]) {
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: count }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      frame.append(wrapper);
+      search.expand();
+      compatSearches.push({ search, label });
+    }
+  },
+});
+
+const requestedSection = [scrolling, dockedExit, bounds].find(({ id }) => location.hash === `#${id}`);
 if (requestedSection) requestAnimationFrame(() => requestedSection.scrollIntoView());
 </script>
 </body>

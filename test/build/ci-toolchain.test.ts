@@ -33,6 +33,7 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/combined-stylesheet-pins.yml",
       ".github/workflows/heap-budgets.yml",
       ".github/workflows/publish.yml",
+      ".github/workflows/review-current.yml",
     ]);
   });
 

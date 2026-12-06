@@ -2,21 +2,34 @@
 //
 // How a press ends. Chrome on macOS takes a mouse's capture and moves it with
 // its button up before it sends the pointerup: recorded ends, by their own clock.
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createCore } from "../../../../src/components/carousel/engine/core";
 import { endlessStops } from "../../../../src/components/carousel/engine/geometry";
 import { createInput } from "../../../../src/components/carousel/engine/input";
 import { FLING_SPEED, flingDistance } from "../../../../src/components/carousel/engine/release";
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm back
+// exactly as found, even if close() throws.
+const GLOBALS = ["window", "document"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
+
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM("<!DOCTYPE html><div id=strip><p>A slide</p></div>");
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   dom.window.requestAnimationFrame = () => 1;
   dom.window.cancelAnimationFrame = () => {};
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 interface Init { buttons?: number; pointerType?: string; y?: number; button?: number }
 type Sample = readonly [time: number, x: number];
@@ -30,7 +43,7 @@ const strip = (sign = 1, axis: "x" | "y" = "x") => {
   const released: number[] = [];
   const core = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   const input = createInput({
-    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {},
+    viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {},
     onDrag: (dragging) => told.push(dragging ? "drag" : "end"),
     onRelease: (speed) => { told.push("release"); released.push(speed); },
     onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
@@ -74,7 +87,7 @@ const strip = (sign = 1, axis: "x" | "y" = "x") => {
     landing(): number {
       const stops = endlessStops(200, PITCH);
       const speed = released[0]!;
-      return Math.abs(speed) < FLING_SPEED ? stops.nearest(core.position) : stops.ahead(core.position, speed, flingDistance(speed));
+      return Math.abs(speed) < FLING_SPEED ? stops.nearest(core.position()) : stops.ahead(core.position(), speed, flingDistance(speed));
     },
   };
 };
@@ -90,18 +103,35 @@ const RECORDED: Array<{ name: string; samples: Sample[]; end: Sample; up: number
 ];
 const A1 = RECORDED[0]!;
 
+test("input teardown removes its idle listeners once", () => {
+  const { viewport, input } = strip();
+  const viewportRemove = spyOn(viewport, "removeEventListener");
+  const windowRemove = spyOn(dom.window, "removeEventListener");
+  try {
+    input.destroy();
+    expect(viewportRemove.mock.calls.map(([type]) => type)).toEqual(["pointerdown", "click", "dragstart", "wheel"]);
+    expect(windowRemove.mock.calls.map(([type]) => type)).toEqual(["keydown"]);
+    input.destroy();
+    expect(viewportRemove).toHaveBeenCalledTimes(4);
+    expect(windowRemove).toHaveBeenCalledTimes(1);
+  } finally {
+    viewportRemove.mockRestore();
+    windowRemove.mockRestore();
+  }
+});
+
 describe("the recorded ends of a mouse's throw", () => {
   for (const { name, samples, end, up, usual, from } of RECORDED) test(`${name} is thrown from its last position, once, and is not a click`, () => {
     const at = strip();
     const last = samples.at(-1)!;
     at.core.jump(from - (samples[0]![1] - last[1]));
     at.drag(samples);
-    expect(at.core.position).toBeCloseTo(from, 6);
+    expect(at.core.position()).toBeCloseTo(from, 6);
     if (usual) {
       at.fire("pointerup", end, { buttons: 0 });
       at.fire("lostpointercapture", end, { buttons: 0 }, at.viewport);
     } else at.lost(end, up);
-    expect(at.core.position).toBeCloseTo(from + last[1] - end[1], 6);
+    expect(at.core.position()).toBeCloseTo(from + last[1] - end[1], 6);
     // The trail's speed: its samples of the last 100 ms, the end's own included.
     const tail = usual ? samples : [...samples, end];
     const first = tail.find(([time]) => end[0] - time <= 100)!;
@@ -111,8 +141,8 @@ describe("the recorded ends of a mouse's throw", () => {
     expect(at.released[0]).toBeCloseTo(speed, 6);
     expect(Math.abs(speed)).toBeGreaterThan(7000);
     expect(at.told).toEqual(["drag", "end", "release"]);
-    expect(at.core.pressed).toBe(false);
-    expect(Math.abs(at.landing() - at.core.position)).toBeGreaterThan(5000);
+    expect(at.core.pressed()).toBe(false);
+    expect(Math.abs(at.landing() - at.core.position())).toBeGreaterThan(5000);
     expect(at.click()).toBe(false);
     // The next press, at rest, is a click.
     at.fire("pointerdown", [up + 2000, 400]);
@@ -131,9 +161,9 @@ describe("a press that ends without its pointerup", () => {
     for (const sign of [1, -1]) for (const axis of ["x", "y"] as const) test(`${label}: the strip follows it and is thrown, ${axis} ${sign}`, () => {
       const at = strip(sign, axis);
       at.drag(A1.samples);
-      const before = at.core.position;
+      const before = at.core.position();
       finish(at, A1.end);
-      expect(at.core.position).toBeCloseTo(before + sign * (229.10 - 7.73), 6);
+      expect(at.core.position()).toBeCloseTo(before + sign * (229.10 - 7.73), 6);
       expect(at.released).toEqual([sign * 8000]);
       at.fire("pointerup", [A1.up, 7.73], { buttons: 0 });
       at.fire("pointermove", [A1.up + 8, 300], { buttons: 0 });
@@ -143,10 +173,10 @@ describe("a press that ends without its pointerup", () => {
     test(`${label}: a hand held still rests where it is`, () => {
       const at = strip();
       at.drag(A1.samples);
-      const before = at.core.position;
+      const before = at.core.position();
       finish(at, [3487.6 + 101, 229.10 - 5]);
       expect(at.released).toEqual([0]);
-      expect(at.core.position).toBe(before);
+      expect(at.core.position()).toBe(before);
       // It was a drag: one click is not a choice, and the next is.
       expect(at.click()).toBe(false);
       expect(at.click()).toBe(true);
@@ -162,10 +192,10 @@ describe("a press that ends without its pointerup", () => {
   ] as typeof ends) for (const last of [0, 5, -5.9]) test(`${label}: held still for ${hold} ms, then ${last} px away, rests`, () => {
     const at = strip();
     at.drag([[1000, 700], [1030, 600], [1060, 500]]);
-    const before = at.core.position;
+    const before = at.core.position();
     finish(at, [1060 + hold, 500 - last]);
     expect(at.released).toEqual([0]);
-    expect(at.core.position).toBe(before);
+    expect(at.core.position()).toBe(before);
     at.fire("pointerup", [1065 + hold, 500 - last], { buttons: 0 });
     expect(at.released).toEqual([0]);
   });
@@ -175,9 +205,9 @@ describe("a press that ends without its pointerup", () => {
       for (const last of [6, -6, 115, 230]) {
         const at = strip();
         at.drag([[1000, 700], [1030, 600], [1060, 500]]);
-        const before = at.core.position;
+        const before = at.core.position();
         finish(at, [1060 + 115, 500 - last]);
-        expect(at.core.position).toBeCloseTo(before + last, 6);
+        expect(at.core.position()).toBeCloseTo(before + last, 6);
         // Nothing else in the window: the last samples, the press's too.
         expect(at.released[0]).toBeCloseTo((200 + last) / 675 * 1000, 6);
         expect(at.click()).toBe(false);
@@ -187,9 +217,9 @@ describe("a press that ends without its pointerup", () => {
     for (const late of [240, 250]) test(`${label}: 400 px away after ${late} ms is followed and thrown`, () => {
       const at = strip();
       at.drag([[1000, 700], [1030, 600], [1060, 500]]);
-      const before = at.core.position;
+      const before = at.core.position();
       finish(at, [1060 + late, 100]);
-      expect(at.core.position).toBeCloseTo(before + 400, 6);
+      expect(at.core.position()).toBeCloseTo(before + 400, 6);
       expect(at.released.length).toBe(1);
       expect(Math.abs(at.released[0]!)).toBeGreaterThan(400);
       expect(at.click()).toBe(false);
@@ -197,14 +227,14 @@ describe("a press that ends without its pointerup", () => {
     for (const late of [251, 260, 10_000]) test(`${label}: 400 px away after ${late} ms, it rests where the hand last pressed`, () => {
       const at = strip();
       at.drag([[1000, 700], [1030, 600], [1060, 500]]);
-      const before = at.core.position;
+      const before = at.core.position();
       finish(at, [1060 + late, 100]);
-      expect(at.core.position).toBe(before);
+      expect(at.core.position()).toBe(before);
       expect(at.released).toEqual([0]);
       // Nor does what follows it move the strip.
       at.fire("pointermove", [1070 + late, 50], { buttons: 0 });
       at.fire("pointerup", [1080 + late, 50], { buttons: 0 });
-      expect(at.core.position).toBe(before);
+      expect(at.core.position()).toBe(before);
       expect(at.released).toEqual([0]);
       expect(at.click()).toBe(false);
     });
@@ -213,7 +243,7 @@ describe("a press that ends without its pointerup", () => {
       at.fire("pointerdown", [1000, 300]);
       finish(at, [1300, 100]);
       expect(at.released).toEqual([0]);
-      expect(at.core.position).toBe(0);
+      expect(at.core.position()).toBe(0);
       expect(at.click()).toBe(true);
     });
   }
@@ -231,7 +261,7 @@ describe("a press that ends without its pointerup", () => {
     at.fire("pointerdown", press);
     for (const move of moves) at.fire("pointermove", move);
     at.lost(end, up);
-    expect(at.core.position).toBeCloseTo(press[1] - end[1], 6);
+    expect(at.core.position()).toBeCloseTo(press[1] - end[1], 6);
     expect(at.released.length).toBe(1);
     expect(at.landing() / PITCH).toBeCloseTo(landing, 6);
     expect(at.click()).toBe(false);
@@ -240,9 +270,9 @@ describe("a press that ends without its pointerup", () => {
   test("a lost capture without a position, as WebKit's: the trail's speed, from where it is", () => {
     const at = strip();
     at.drag(A1.samples);
-    const before = at.core.position;
+    const before = at.core.position();
     at.fire("lostpointercapture", [3500, 0], { buttons: 0, y: 0 }, at.viewport);
-    expect(at.core.position).toBe(before);
+    expect(at.core.position()).toBe(before);
     expect(at.released).toEqual([8000]);
     expect(at.click()).toBe(false);
   });
@@ -251,10 +281,10 @@ describe("a press that ends without its pointerup", () => {
     test(`${how}: the trail's speed, from where it is`, () => {
       const at = strip();
       at.drag(A1.samples);
-      const before = at.core.position;
+      const before = at.core.position();
       at[how](3500);
       at.fire("pointerup", [3600, 7.73], { buttons: 0 });
-      expect(at.core.position).toBe(before);
+      expect(at.core.position()).toBe(before);
       expect(at.released).toEqual([8000]);
     });
     test(`${how}: a hand held still rests where it is`, () => {
@@ -282,10 +312,10 @@ describe("a press that ends without its pointerup", () => {
   test("a cancelled press rests where it is, however fast", () => {
     const at = strip();
     at.drag(A1.samples);
-    const before = at.core.position;
+    const before = at.core.position();
     at.fire("pointercancel", A1.end, { buttons: 0 });
     at.fire("lostpointercapture", A1.end, { buttons: 0 }, at.viewport);
-    expect(at.core.position).toBe(before);
+    expect(at.core.position()).toBe(before);
     expect(at.released).toEqual([0]);
     expect(at.click()).toBe(true);
   });
@@ -309,7 +339,7 @@ describe("a press that ends without its pointerup", () => {
       at.viewport.dispatchEvent(event);
     }
     expect(at.released).toEqual([]);
-    expect(at.core.pressed).toBe(true);
+    expect(at.core.pressed()).toBe(true);
   });
 
   test("a press short of a drag is still a click, and one that caught a moving strip is not", () => {
@@ -322,8 +352,60 @@ describe("a press that ends without its pointerup", () => {
     press();
     expect(at.released).toEqual([0]);
     expect(at.click()).toBe(true);
-    at.core.moveTo(at.core.position + 1000);
+    at.core.moveTo(at.core.position() + 1000);
     press();
     expect(at.click()).toBe(false);
+  });
+
+  test("an outside pointerup whose page handler stops propagation still releases the drag", () => {
+    const at = strip();
+    const outside = dom.window.document.createElement("div");
+    dom.window.document.body.append(outside);
+    outside.addEventListener("pointerup", (event) => event.stopPropagation());
+    at.drag(A1.samples);
+    at.fire("pointerup", A1.end, { buttons: 0 }, outside);
+    expect(at.core.pressed()).toBe(false);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
+
+  test("an outside pointercancel whose page handler stops propagation still cancels the drag", () => {
+    const at = strip();
+    const outside = dom.window.document.createElement("div");
+    dom.window.document.body.append(outside);
+    outside.addEventListener("pointercancel", (event) => event.stopPropagation());
+    at.drag(A1.samples);
+    at.fire("pointercancel", A1.end, { buttons: 0 }, outside);
+    expect(at.core.pressed()).toBe(false);
+    expect(at.released).toEqual([0]);
+    expect(at.told).toEqual(["drag", "end", "release"]);
+  });
+
+  test("onDrag(false) runs before releasePointerCapture on teardown", () => {
+    const at = strip();
+    const order: string[] = [];
+    let captured = false;
+    at.viewport.setPointerCapture = () => { captured = true; };
+    at.viewport.hasPointerCapture = () => captured;
+    at.viewport.releasePointerCapture = () => { captured = false; order.push("releasePointerCapture"); };
+    const wrapped = createInput({
+      viewport: at.viewport, core: at.core, axis: "x", sign: () => 1, takes: () => true,
+      onPress: () => {}, onCatch: () => {},
+      onDrag: (dragging) => order.push(dragging ? "onDrag(true)" : "onDrag(false)"),
+      onRelease: () => order.push("onRelease"),
+      onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+    });
+    at.input.destroy();
+    at.drag(A1.samples);
+    at.fire("pointerup", A1.end, { buttons: 0 });
+    expect(order).toEqual(["onDrag(true)", "onDrag(false)", "releasePointerCapture", "onRelease"]);
+    wrapped.destroy();
+  });
+
+  test("a touch pointermove with buttons=0 leaves like a mouse move with buttons=0", () => {
+    const at = strip();
+    at.drag(A1.samples, { pointerType: "touch" });
+    at.fire("pointermove", A1.end, { pointerType: "touch", buttons: 0 });
+    expect(at.core.pressed()).toBe(false);
+    expect(at.told).toEqual(["drag", "end", "release"]);
   });
 });

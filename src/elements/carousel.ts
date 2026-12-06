@@ -17,26 +17,32 @@
  * `index` property is the live one, and `change` reports the item the user
  * scrolls, swipes or arrows to.
  *
- * `engine` names an engine registered with `registerCarouselEngine`
- * (`material/components/carousel/windowed-engine`) and is read once, when the
- * carousel is built: call it before the markup upgrades, which is before
- * `defineCarousel` or the import that defines the elements. A name that is not
- * registered by then scrolls natively. A server writes no more than the host
- * and its items, with an engine or without, and runs none.
+ * The carousel moves its slides itself and keeps only those near its
+ * position in the page. `engine`, next.8's way to choose that, is accepted and
+ * changes nothing. A server renders the opening window; the browser adopts
+ * those slides and measures the carousel on upgrade.
  *
- * `loop` is the factory's option of that name, for such an engine. Native
- * scrolling ignores it.
+ * `loop` is the factory's option of that name: the strip has no ends.
+ * Use `no-snap` or `snap="false"` to stop between slides. Without either
+ * attribute the factory defaults apply: uncontained carousels coast and
+ * other variants snap. Set `snap` to enable it for an uncontained carousel.
+ * Like `loop`, these options are read when the carousel is created. Changing
+ * an attribute rebuilds the carousel.
  *
  * The carousel fills the host's height, as the factory fills its
  * container's: give `<m-carousel>` a height.
  *
- * Parts: `carousel`, `scroller`, `track`, `item`, `content`, `title`, `snap`.
+ * Parts: `carousel`, `scroller`, `track`, `item`, `content`, `title`.
  *
  * @module elements
  */
 
-import createCarousel from "../components/carousel";
-import { carouselEngine, warnEngineChange } from "../components/carousel/engines";
+import { shadowHost } from "../core/dom/shadow-host";
+import { buildCarousel } from "../components/carousel/carousel";
+import { PREVIEW_STYLE } from "../components/carousel/engine/slides";
+import type { InitialCarouselRender } from "../components/carousel/engine/windowed";
+import { markStaticServerMount } from "./lifecycle";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { CarouselChangePayload, CarouselComponent, CarouselConfig, CarouselSlide } from "../components/carousel/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -48,8 +54,8 @@ interface DeclaredItem {
   slide: CarouselSlide;
 }
 
-/** The factory's config, with the slides and the engine's name as the element declares them. */
-type CarouselElementConfig = Omit<CarouselConfig, "slides" | "engine"> & { slides?: DeclaredItem[]; engine?: string };
+/** The factory's config, with the slides as the element declares them, and next.8's engine name. */
+type CarouselElementConfig = Omit<CarouselConfig, "slides" | "engine"> & { slides?: DeclaredItem[]; engine?: string; initialRender?: InitialCarouselRender };
 
 /** The value of each item, in order: the slides API knows items by index only. */
 const itemValues = new WeakMap<CarouselComponent, string[]>();
@@ -98,12 +104,27 @@ const declaredItems = (host: HTMLElement): DeclaredItem[] => {
   return items;
 };
 
-const readCarousel = (host: HTMLElement): Config => ({ slides: declaredItems(host) }) satisfies CarouselElementConfig;
+const previews = new WeakMap<HTMLElement, InitialCarouselRender>();
+
+const readCarousel = (host: HTMLElement): Config => {
+  let initialRender = previews.get(host);
+  if (initialRender) previews.delete(host);
+  // The opening size is read on the server. The browser bundle only looks
+  // the reader up; the server entry installs it on the bridge.
+  const sized = (globalThis as unknown as Record<symbol, { carousel?: { size?: (host: HTMLElement) => { size: number } | undefined } } | undefined>)[Symbol.for("mtrl.ssr")]
+    ?.carousel?.size?.(host);
+  if (sized) initialRender = sized;
+  return {
+    slides: declaredItems(host),
+    ...(initialRender ? { initialRender } : {}),
+    ...(host.hasAttribute("no-snap") ? { snap: false } : {}),
+  } satisfies CarouselElementConfig;
+};
 
 const create = (config: CarouselElementConfig): CarouselComponent => {
-  const { engine: name, slides: items = [], ...options } = config;
-  const engine = name ? carouselEngine(name) : undefined;
-  const component = createCarousel({ ...options, ...(engine ? { engine } : {}), slides: items.map((item) => item.slide) });
+  // `engine` is next.8's, and changes nothing.
+  const { engine: _engine, slides: items = [], initialRender, ...options } = config;
+  const component = buildCarousel({ ...options, slides: items.map((item) => item.slide) }, initialRender);
   itemValues.set(component, items.map((item) => item.value));
   return component;
 };
@@ -149,18 +170,31 @@ const updateCarousel = (host: HTMLElement, component: CarouselComponent): boolea
 
 const carouselSpec = {
   name: "carousel",
-  // Its geometry depends on measured layout.
-  ssr: false,
+  keep: {
+    capture(root) {
+      const host = shadowHost(root) as HTMLElement | null;
+      if (!host?.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return null;
+      const layer = root.querySelector('[part="carousel"] > [part="scroller"] > [part="track"] > [part="layer"]');
+      if (layer) {
+        const style = root.querySelector<HTMLStyleElement>(`[part="carousel"] > style[${PREVIEW_STYLE}]`) ?? undefined;
+        previews.set(host, { elements: Array.from(layer.children) as HTMLElement[], style });
+      }
+      return null;
+    },
+  },
   create: (config) => create(config as CarouselElementConfig),
   styles: ["carousel"],
   hostStyles: ":host{display:block}",
   attributes: {
     wheel: { type: "boolean", config: "wheel", update: (c, v) => void c.setWheel(!!v) },
     variant: { type: "string", config: "variant" },
-    // The name of a registered engine, read when the carousel is built: a
-    // change after that is for the next one.
-    engine: { type: "string", config: "engine", update: warnEngineChange },
+    /** @deprecated next.8's engine name: accepted, and changes nothing. Removal in 4.0. */
+    engine: { type: "string", config: "engine", update: () => {} },
     loop: { type: "boolean", config: "loop" },
+    /** Snap to a slide on release. Omit to use the variant's default. */
+    snap: { type: "boolean-value", config: "snap" },
+    /** Disable snapping, including when `snap` is set. */
+    "no-snap": { type: "boolean" },
     index: { type: "number", config: "initialSlide", update: (c, v) => void c.goTo(Number(v ?? 0)) },
     "item-width": { type: "number", config: "itemWidth" },
     gap: { type: "number", config: "gap" },
@@ -193,6 +227,7 @@ const carouselSpec = {
   observeChildren: updateCarousel,
 } satisfies ElementSpec<CarouselComponent>;
 
+markStaticServerMount(carouselSpec);
 export const carouselElement = defineElement<CarouselComponent>(carouselSpec);
 export type CarouselSpec = typeof carouselSpec;
 /** `<m-carousel>` as a ref or a query returns it. */

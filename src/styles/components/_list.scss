@@ -22,6 +22,7 @@
 @use "../abstract/direction" as d;
 
 $component: "#{base.$prefix}-list";
+$divider-height: 1px;
 .#{$component} {
   --#{base.$prefix}-list-item-offset: 0px;
   position: relative;
@@ -32,15 +33,20 @@ $component: "#{base.$prefix}-list";
   width: 100%;
   color: t.color("on-surface");
   padding-block: 8px;
-  &__content { display: flex; flex-direction: column; }
+  &__content {
+    --#{$component}-target-gap: 0px;
+    display: flex;
+    flex-direction: column;
+  }
   &__item {
     position: relative;
     display: flex;
     align-items: center;
-    // md.comp.list.list-item.between-space is 12dp. The 16dp inset on either
-    // side of the row is leading-space and stays. Specs read 2026-11-27:
-    // https://m3.material.io/components/lists/specs
-    gap: 12px;
+    // Baseline layout: 16dp between the content and each slot
+    // (ListItem.kt LeadingContentEndPadding :1287 and TrailingContentStartPadding :1291).
+    // https://m3.material.io/m3/pages/lists/specs Baseline Layout, read 2026-12-04.
+    // The 16dp inset on either side of the row is leading-space and stays.
+    gap: 16px;
     box-sizing: border-box;
     min-width: 0;
     // Density takes 4dp a step off the row and 2dp a side off its vertical
@@ -106,22 +112,31 @@ $component: "#{base.$prefix}-list";
     background: transparent;
     cursor: pointer;
     &::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: t.color("on-surface"); opacity: 0; }
-    // A row a density has taken under 48dp keeps a 48dp tall target: the hit
-    // area reaches above and below the row, never sideways into a neighbour's.
+    // Reach 48dp on open sides. A neighbouring row owns its painted box,
+    // so the extension can reach only as far as the gap on that side.
     &::after {
+      $outset: calc((100% - 48px) / 2);
       content: "";
       position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      height: 48px;
-      transform: translateY(-50%);
+      inset-inline: 0;
+      inset-block-start: max(#{$outset}, var(--#{$component}-target-start, -24px));
+      inset-block-end: max(#{$outset}, var(--#{$component}-target-end, -24px));
     }
     &:hover:not(:disabled)::before { opacity: v.state("hover-state-layer-opacity"); }
     &:active:not(:disabled)::before { opacity: v.state("pressed-state-layer-opacity"); }
     &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); }
     &:focus-visible::before { opacity: v.state("focus-state-layer-opacity"); }
     &:disabled { cursor: default; }
+  }
+  $gap: var(--#{$component}-target-gap);
+  &__item + &__item > &__action { --#{$component}-target-start: calc(-1 * #{$gap}); }
+  &__item:has(+ &__item) > &__action { --#{$component}-target-end: calc(-1 * #{$gap}); }
+  // A separator between rows leaves its thickness and a gap on each side.
+  &__item ~ &__divider + &__item > &__action {
+    --#{$component}-target-start: calc(-#{$divider-height} - 2 * #{$gap});
+  }
+  &__item:has(+ &__divider ~ &__item) > &__action {
+    --#{$component}-target-end: calc(-#{$divider-height} - 2 * #{$gap});
   }
   // Single-select listbox options (withSingleSelectListbox). A row is the
   // `role="option"` itself, with no inner action, so it paints the state layer
@@ -188,8 +203,33 @@ $component: "#{base.$prefix}-list";
   // A segmented row has 10dp of its own top and bottom space whatever its lines
   // (ListTokens ItemTopSpace and ItemBottomSpace). `rowSpacing: 'lines'` keeps
   // the row's earlier space: 8dp, and 12dp on a three-line row.
+  // Expressive ListItem uses ItemBetweenSpace, 12dp, on both slots.
+  // https://m3.material.io/m3/pages/lists/specs Expressive Measurements, read 2026-12-04.
   &--segmented > &__content > &__item {
+    gap: 12px;
     padding-block: f.density(10px, 0px, 2px);
+    // ListItem.kt:1306–1346 and 2087–2118 drop the control's 48 dp minimum
+    // inside the slot. The row action stays the 48 px target. A 48 px
+    // checkbox or switch plus this 10 dp padding is 68 px, over the 56 dp
+    // one-line floor (ListTokens.kt:320–321 at pin 08ec699d).
+    .#{base.$prefix}-checkbox:not(:has(> .#{base.$prefix}-checkbox__label)) {
+      min-width: 18px;
+      min-height: 18px;
+      padding: 0;
+    }
+    .#{base.$prefix}-switch:not(:has(.#{base.$prefix}-switch__label, .#{base.$prefix}-switch__helper)) {
+      width: auto;
+      padding: 0;
+      .#{base.$prefix}-switch__container {
+        width: auto;
+        min-height: 32px;
+      }
+    }
+  }
+  // ListItem.kt:2027–2054 and ListItemDefaults.kt:1180–1188 center a segmented
+  // row below 80 dp and top-align it at 80 dp, 10 dp from the top.
+  &--segmented > &__content > &__item--top-aligned {
+    align-items: flex-start;
   }
   &--segmented.#{$component}--row-spacing-lines > &__content > &__item {
     padding-block: f.density(8px, 0px, 2px);
@@ -198,6 +238,7 @@ $component: "#{base.$prefix}-list";
     padding-block: f.density(12px, 0px, 2px);
   }
   &--segmented > &__content {
+    --#{$component}-target-gap: max(0px, var(--#{base.$prefix}-list-segmented-gap, 2px));
     gap: var(--#{base.$prefix}-list-segmented-gap, 2px);
     // Unselected trailing icon is on-surface. Leading stays on-surface-variant.
     // md.comp.list.list-item.unselected.trailing-icon.color. Specs read 2026-11-27.
@@ -290,7 +331,7 @@ $component: "#{base.$prefix}-list";
   }
   // Specs table, read 2026-11-25: full width, or inset 16dp at the start and
   // 24dp at the end, with nothing above or below. Logical margins mirror.
-  &__divider { height: 1px; min-height: 1px; background: t.color("outline-variant"); margin-block: 0; }
+  &__divider { height: $divider-height; min-height: $divider-height; background: t.color("outline-variant"); margin-block: 0; }
   &__divider--inset { margin-inline-start: 16px; margin-inline-end: 16px; }
   &__subheader { @include m.typography("label-large"); color: t.color("on-surface-variant"); padding: 16px 16px 8px; }
   &__empty { @include m.typography("body-medium"); color: t.color("on-surface-variant"); padding: 16px; }

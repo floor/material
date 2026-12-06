@@ -53,15 +53,25 @@ export const observeCanvasResize = (
   // Use ResizeObserver if available
   if (typeof ResizeObserver !== 'undefined') {
     // canvas.style.width may be a percentage, so remember the last box.
-    // seen starts at -1 so the first real width draws: construction may have
-    // measured nothing.
+    // A zero-width box can connect while hidden. Wait for the first positive
+    // width and paint it immediately, even when it is below the later resize
+    // threshold. Subsequent resizes keep the 100 ms debounce.
     let seen = -1;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const width = entry.contentRect.width;
-        if (Math.abs(width - seen) > 2) {
+        const initial = seen < 0;
+        if (initial ? width > 0 : Math.abs(width - seen) > 2) {
           seen = width;
-          debouncedResize();
+          if (initial) {
+            if (timeoutId) {
+              clearTimeout(timeoutId);
+              timeoutId = null;
+            }
+            onResize();
+          } else {
+            debouncedResize();
+          }
         }
       }
     });

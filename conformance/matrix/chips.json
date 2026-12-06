@@ -1,0 +1,1113 @@
+{
+  "component": {
+    "id": "chips",
+    "name": "Chips",
+    "properties": [
+      {
+        "id": "chips/avatar-corner/input",
+        "property": "Avatar corner radius",
+        "aspect": "shape",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-12-01",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "InputChipTokens.kt",
+          "symbol": "AvatarShape",
+          "line": 99,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L99",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The page gives a 12dp avatar radius. The pinned CornerFull token is circular and the pinned AvatarSize is 24dp.",
+        "issue": null
+      },
+      {
+        "id": "chips/avatar-size/input",
+        "property": "Avatar size",
+        "aspect": "size",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "InputChipTokens.kt",
+          "symbol": "AvatarSize",
+          "line": 102,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L102"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-corner/assist",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "AssistChipTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AssistChipTokens.kt#L27",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-corner/filter",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "FilterChipTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilterChipTokens.kt#L27",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-corner/input",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "InputChipTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L30",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-corner/suggestion",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "variant": "suggestion",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "SuggestionChipTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SuggestionChipTokens.kt#L27",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-height/assist",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "AssistChipTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AssistChipTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-height/filter",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "FilterChipTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilterChipTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-height/input",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "InputChipTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L27"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/container-height/suggestion",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "suggestion",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "SuggestionChipTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SuggestionChipTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/element-gap/assist",
+        "property": "Leading icon to label gap",
+        "aspect": "spacing",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Assist chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "HorizontalSpacing",
+          "line": 1956,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1956"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "HorizontalSpacing sets the gap from the leading icon to the label.",
+        "issue": null
+      },
+      {
+        "id": "chips/element-gap/filter-with-icons",
+        "property": "Leading icon to label gap",
+        "aspect": "spacing",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "4dp",
+          "file": "Chip.kt",
+          "symbol": "CompactHorizontalSpacing",
+          "line": 2238,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2238"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The pinned FilterChipDefaults.horizontalArrangement uses CompactHorizontalSpacing when both icons are present.",
+        "issue": null
+      },
+      {
+        "id": "chips/element-gap/suggestion",
+        "property": "Leading icon to label gap",
+        "aspect": "spacing",
+        "variant": "suggestion",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Suggestion chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "HorizontalSpacing",
+          "line": 2918,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2918"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "HorizontalSpacing sets the gap from the leading icon to the label.",
+        "issue": null
+      },
+      {
+        "id": "chips/icon-size/assist",
+        "property": "Leading icon size",
+        "aspect": "size",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "AssistChipTokens.kt",
+          "symbol": "IconSize",
+          "line": 112,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AssistChipTokens.kt#L112"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/icon-size/filter",
+        "property": "Leading icon glyph width",
+        "aspect": "size",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "ChipsTokens.kt",
+          "symbol": "LeadingIconSize",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/icon-size/input",
+        "property": "Leading icon glyph width",
+        "aspect": "size",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "ChipsTokens.kt",
+          "symbol": "LeadingIconSize",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/icon-size/suggestion",
+        "property": "Leading icon glyph width",
+        "aspect": "size",
+        "variant": "suggestion",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Suggestion chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "ChipsTokens.kt",
+          "symbol": "LeadingIconSize",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-icon-glyph-size/assist",
+        "property": "Leading icon glyph width",
+        "aspect": "size",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Assist chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "ChipsTokens.kt",
+          "symbol": "LeadingIconSize",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L54"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding-avatar/input",
+        "property": "Leading padding with an avatar",
+        "aspect": "spacing",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "4dp",
+          "file": "Chip.kt",
+          "symbol": "start",
+          "line": 2683,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2683"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The pinned contentPadding selects the 4dp start inset when the chip has an avatar.",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding-with-icon/assist",
+        "property": "Leading padding with an icon",
+        "aspect": "spacing",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Assist chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "ContentPadding",
+          "line": 1962,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1962"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding-with-icon/filter",
+        "property": "Leading padding with an icon",
+        "aspect": "spacing",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "ContentPadding",
+          "line": 2269,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2269"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding-with-icon/suggestion",
+        "property": "Leading padding with an icon",
+        "aspect": "spacing",
+        "variant": "suggestion",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Suggestion chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "ContentPadding",
+          "line": 2915,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding/assist",
+        "property": "Leading padding without an icon",
+        "aspect": "spacing",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Assist chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "ContentPadding",
+          "line": 1962,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L1962"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding/filter",
+        "property": "Leading padding without an icon",
+        "aspect": "spacing",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "ContentPadding",
+          "line": 2269,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2269"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+        "issue": null
+      },
+      {
+        "id": "chips/leading-padding/suggestion",
+        "property": "Leading padding without an icon",
+        "aspect": "spacing",
+        "variant": "suggestion",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Suggestion chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Chip.kt",
+          "symbol": "ContentPadding",
+          "line": 2915,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The pinned Compose defaults apply 8dp horizontal content padding with and without a leading icon.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-colour/filter",
+        "property": "Selected container tone",
+        "aspect": "colour",
+        "variant": "filter",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · Chip - Filter · Filter chip (selected) outline color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "FilterChipTokens.kt",
+          "symbol": "FlatSelectedContainerColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilterChipTokens.kt#L73",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/filter-compat-3-16/selected",
+        "property": "Selected filter chip corner radius in 3.16 compatibility",
+        "aspect": "shape",
+        "variant": "filter-compat-3-16",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The selected corner radius is not stated by part in text. The reading uses the published 3.16 compatibility sheet.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/filter/selected",
+        "property": "Selected filter chip corner radius",
+        "aspect": "shape",
+        "variant": "filter",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ChipsTokens.kt",
+          "symbol": "SelectedShape",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L76",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The selected corner radius is not stated by part in text.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/input-compat-3-16/selected",
+        "property": "Selected input chip corner radius in 3.16 compatibility",
+        "aspect": "shape",
+        "variant": "input-compat-3-16",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The selected corner radius is not stated by part in text. The reading uses the published 3.16 compatibility sheet.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-corner/input/selected",
+        "property": "Selected input chip corner radius",
+        "aspect": "shape",
+        "variant": "input",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ChipsTokens.kt",
+          "symbol": "SelectedShape",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L76",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The selected corner radius is not stated by part in text.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-focus-ring-corner/filter-compat-3-16/focus",
+        "property": "Selected filter chip focus ring radius in 3.16 compatibility",
+        "aspect": "focus",
+        "variant": "filter-compat-3-16",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "13px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The keyboard focus ring radius is not stated by part in text. This is the computed CSS radius of the generated ring. The painted radius is bounded by the ring box.",
+        "issue": null
+      },
+      {
+        "id": "chips/selected-focus-ring-corner/filter/focus",
+        "property": "Selected filter chip focus ring radius",
+        "aspect": "focus",
+        "variant": "filter",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Filter chip measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "10004px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The keyboard focus ring radius is not stated by part in text. This is the computed CSS radius of the generated ring. The painted radius is bounded by the ring box.",
+        "issue": null
+      },
+      {
+        "id": "chips/trailing-icon-size/input",
+        "property": "Trailing icon glyph width",
+        "aspect": "size",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Input chip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "ChipsTokens.kt",
+          "symbol": "TrailingIconSize",
+          "line": 82,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt#L82"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "a33d77383fddc7e429fe4e9f3fb026b9293f1d4ee89fc94474d925172b81c12e",
+    "measurementHash": "419c0c5d102bf8d8d77cb40f39998e27b31966ca15c0c1e18be266bdd8bbf0f3"
+  }
+}

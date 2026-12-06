@@ -1,0 +1,232 @@
+import { expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { matrixInputs } from "../../scripts/conformance/matrix-inputs";
+import { planMatrixCases, planMatrixInputs } from "../../scripts/conformance-plan/case-plan";
+import type { FixtureBinding } from "../../scripts/conformance/matrix-types";
+
+const reference = {
+  materialCommit: "a".repeat(40),
+  measured: "2026-12-03",
+  reference: { compose: { commit: "b".repeat(40), version: "1.5.0" } },
+};
+
+async function withComponentInputs(run: (fixture: {
+  write: (path: string, value: string) => Promise<void>;
+  changed: () => Promise<string[]>;
+}) => Promise<void>) {
+  const root = await mkdtemp(join(tmpdir(), "material-matrix-inputs-"));
+  const write = async (path: string, value: string) => {
+    const file = join(root, path);
+    await mkdir(dirname(file), { recursive: true });
+    await Bun.write(file, value);
+  };
+  const makeBinding = (id: string): FixtureBinding => ({
+    fixture: id, id, name: id, rows: [
+      { key: "height", property: "Height", aspect: "size", case: "rest", probe: { part: "root", box: "height" } },
+    ],
+  });
+  const reader = {
+    bindings: ["button", "card", "badge"].map(makeBinding),
+    matrixRowId: (component: string, key: string) => `${component}/${key}`,
+  };
+  try {
+    await Promise.all([
+      write("src/components/button/button.ts", "export const height = 40;"),
+      write("src/components/card/card.ts", "import { height } from '../button/button'; export const minimum = height;"),
+      write("src/components/badge/badge.ts", "export const height = 24;"),
+      ...["button", "card", "badge"].map(id => write(`scripts/conformance/${id}.ts`, "fixture")),
+      write("conformance/reference.json", JSON.stringify(reference)),
+      write("conformance/overrides.json", "{}"),
+      write("conformance/spec-values.json", '{"badge/height":{"value":"24dp"}}'),
+      write("package.json", "{}"),
+    ]);
+    const baseline = await matrixInputs(root, reader);
+    const changed = async () => [...await matrixInputs(root, reader)]
+      .filter(([id, hash]) => hash !== baseline.get(id)).map(([id]) => id);
+
+    await run({ write, changed });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("component input changes follow source dependencies and leave unrelated records valid", () => withComponentInputs(async ({ write, changed }) => {
+  await write("src/components/button/button.ts", "export const height = 41;");
+  expect(await changed()).toEqual(["button", "card"]);
+
+  await write("src/components/button/button.ts", "export const height = 40;");
+  await write("src/unknown-global-input.txt", "Shared input");
+  expect(await changed()).toEqual(["button", "card", "badge"]);
+}));
+
+test.each([
+  ["materialCommit", "c".repeat(40)],
+  ["measured", "2026-12-04"],
+])("changing publication %s does not stale any measurement", (key, value) => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/reference.json", JSON.stringify({ ...reference, [key]: value }));
+  expect(await changed()).toEqual([]);
+}));
+
+test("editing one row reference only stales that row's component record", () => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/spec-values.json", '{"badge/height":{"value":"25dp"}}');
+  expect(await changed()).toEqual(["badge"]);
+}));
+
+test("changing the shared Compose pin still stales all component records", () => withComponentInputs(async ({ write, changed }) => {
+  const compose = { ...reference.reference.compose, commit: "d".repeat(40) };
+  await write("conformance/reference.json", JSON.stringify({ ...reference, reference: { compose } }));
+  expect(await changed()).toEqual(["button", "card", "badge"]);
+}));
+
+const caseReader = (): { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string } => ({
+  bindings: [{
+    fixture: "button", id: "button", name: "Button", rows: [
+      { key: "height", property: "Height", aspect: "size", case: "compact", probe: { part: "root", box: "height" } },
+      { key: "width", property: "Width", aspect: "size", case: "compact", probe: { part: "root", box: "width" } },
+      { key: "expands", property: "Expansion", aspect: "size", case: "compact", probe: { part: "root", widthPair: "expanded" } },
+      { key: "expanded-width", property: "Width", aspect: "size", case: "other", probe: { part: "root", box: "width" } },
+    ],
+  }, {
+    fixture: "card", id: "card", name: "Card", rows: [
+      { key: "height", property: "Height", aspect: "size", case: "rest", probe: { part: "root", box: "height" } },
+    ],
+  }],
+  matrixRowId: (component, key) => `${component}/${key}`,
+});
+
+const compact = `import { height } from "../shared"; export { height };`;
+const fixtures: Record<string, string> = {
+  "src/factories/compact.ts": compact,
+  "src/factories/expanded.ts": "export { width } from './remove';",
+  "src/factories/other.ts": "export const width = 70;",
+  "src/factories/card.ts": "export { height } from '../shared';",
+  "src/factories/remove.ts": "export const width = 64;",
+  "src/shared.ts": "export const height = 48;",
+  "src/unrelated.ts": "export const value = 0;",
+  "src/styles/main.scss": ":root { color: black; }",
+  "scripts/conformance/button.ts": "fixture",
+  "scripts/conformance/card.ts": "fixture",
+  "scripts/conformance/fixture-cases.ts": "export const cases = ['compact'];",
+  "conformance/reference.json": "{}",
+  "conformance/overrides.json": "{}",
+  "conformance/spec-values.json": "{}",
+  "package.json": "{}",
+};
+const caseRoots = {
+  button: { compact: ["src/factories/compact.ts"], expanded: ["src/factories/expanded.ts"], other: ["src/factories/other.ts"] },
+  card: { rest: ["src/factories/card.ts"] },
+};
+
+async function withCasePlan(run: (plant: {
+  edit: (path: string, text: string) => Promise<void>;
+  remove: (path: string) => Promise<void>;
+  reader: ReturnType<typeof caseReader>;
+  changed: () => Promise<string[]>;
+  plan: () => ReturnType<typeof planMatrixInputs>;
+}) => Promise<void>) {
+  const root = await mkdtemp(join(tmpdir(), "material-matrix-case-plan-"));
+  const edit = async (path: string, text: string) => {
+    const file = join(root, path);
+    await mkdir(dirname(file), { recursive: true });
+    await Bun.write(file, text);
+  };
+  const reader = caseReader();
+  const plan = () => planMatrixInputs(root, reader, caseRoots);
+  const receipts = async () => new Map([...(await plan()).rows].map(([id, row]) => [id, row.hash]));
+  try {
+    await Promise.all(Object.entries(fixtures).map(([path, text]) => edit(path, text)));
+    const baseline = await receipts();
+    await run({
+      reader, edit, plan, remove: path => rm(join(root, path)),
+      changed: async () => [...await receipts()].filter(([id, hash]) => hash !== baseline.get(id)).map(([id]) => id).sort(),
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("unrelated source edits leave case receipts stable", () => withCasePlan(async ({ edit, changed }) => {
+  await edit("src/unrelated.ts", "export const value = 1;");
+  expect(await changed()).toEqual([]);
+}));
+
+test("a changed shared runtime import invalidates all and only its consumers", () => withCasePlan(async ({ edit, changed, plan }) => {
+  expect((await plan()).leafToRows.get("src/shared.ts")).toEqual(["button/height", "button/width", "button/expands", "card/height"]);
+  await edit("src/shared.ts", "export const height = 49;");
+  expect(await changed()).toEqual(["button/expands", "button/height", "button/width", "card/height"]);
+}));
+
+test("a removed import leaf invalidates its consumers", () => withCasePlan(async ({ remove, changed, plan }) => {
+  expect((await plan()).leafToRows.get("src/factories/remove.ts")).toEqual(["button/expands"]);
+  await remove("src/factories/remove.ts");
+  const after = await plan();
+  expect(after.leafToRows.has("src/factories/remove.ts")).toBe(false);
+  expect(after.cases.get(JSON.stringify(["button", "expanded"]))?.sourceScope).toBe("whole-source");
+  expect(await changed()).toEqual(["button/expands"]);
+}));
+
+test("a probe edit invalidates only its row", () => withCasePlan(async ({ reader, changed }) => {
+  reader.bindings[0]!.rows[0]!.probe = { part: "target", box: "height" };
+  expect(await changed()).toEqual(["button/height"]);
+}));
+
+test("an effective reference edit invalidates only its row", () => withCasePlan(async ({ edit, changed }) => {
+  await edit("conformance/spec-values.json", '{"button/width":{"value":"48dp"}}');
+  expect(await changed()).toEqual(["button/width"]);
+}));
+
+test("a paired reading includes the second case even without its own row", () => withCasePlan(async ({ edit, changed }) => {
+  await edit("src/factories/expanded.ts", "export const width = 65;");
+  expect(await changed()).toEqual(["button/expands"]);
+}));
+
+test("transitive build scripts invalidate every measurement they can affect", () => withCasePlan(async ({ edit, plan }) => {
+  await edit("scripts/build.ts", 'import "./build-styles";');
+  await edit("scripts/build-styles.ts", 'import "./optional-style-profiles";');
+  const leaf = "scripts/optional-style-profiles.ts";
+  await edit(leaf, "export const pattern = 1;");
+  const baseline = await plan();
+  const ids = [...baseline.rows.keys()];
+  expect(baseline.leafToRows.get(leaf)).toEqual(ids);
+
+  await edit(leaf, "export const pattern = 2;");
+  const next = await plan();
+  expect(ids.filter(id => baseline.rows.get(id)?.hash !== next.rows.get(id)?.hash)).toEqual(ids);
+}));
+
+test("fixture support files remain shared planner inputs", () => withCasePlan(async ({ edit, changed, plan }) => {
+  const file = "scripts/conformance/fixture-cases.ts";
+  const baseline = await plan();
+  const rows = [...baseline.rows.keys()].sort();
+  expect([...(baseline.leafToRows.get(file) ?? [])].sort()).toEqual(rows);
+  await edit(file, "export const cases = ['expanded'];");
+  expect(await changed()).toEqual(rows);
+}));
+
+test("the browser-free plan collects exactly the case modes and the pair", () => {
+  const reader = caseReader();
+  reader.bindings[0]!.rows.push(
+    { key: "colour", property: "Colour", aspect: "colour", case: "compact", probe: { part: "root", style: "color" } },
+    { key: "shape", property: "Shape", aspect: "shape", case: "compact", probe: { part: "root", style: "borderRadius" } },
+    { key: "behavior", property: "Behavior", aspect: "other", case: "behavior", probe: { part: "root", read: "present" } },
+  );
+  const { cases, rows } = planMatrixCases(reader);
+  expect([...cases.values()].map(item => [item.fixture, item.id, [...item.modes]])).toEqual([
+    ["button", "compact", ["standard", "theme", "metric"]],
+    ["button", "expanded", ["standard"]],
+    ["button", "other", ["standard"]],
+    ["button", "behavior", ["behavior"]],
+    ["card", "rest", ["standard"]],
+  ]);
+  expect(rows.get("button/expands")?.cases.map(item => item.id)).toEqual(["compact", "expanded"]);
+});
+
+test("an unresolved runtime import falls back to the full source", () => withCasePlan(async ({ edit, plan }) => {
+  await edit("src/factories/compact.ts", 'export const load = (name: string) => import(name);');
+  const current = await plan();
+  const compact = current.cases.get(JSON.stringify(["button", "compact"]));
+  expect(compact?.sourceScope).toBe("whole-source");
+  expect(compact?.leaves).toContain("src/unrelated.ts");
+}));

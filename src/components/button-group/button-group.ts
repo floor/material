@@ -57,7 +57,7 @@ type GroupButton = ButtonComponent & {
  * The Button Group component provides a container for grouping related action buttons.
  * A standard group holds related actions, each button acting on its own; a
  * connected group (`kind: "connected"`, with `selection`) is M3's replacement for
- * the segmented button, which material 3.0.0 removed.
+ * the segmented button, which is deprecated.
  *
  * Per Material Design 3 specifications:
  * - Standard groups space their buttons (18/12/8/8/8dp by size) and a
@@ -144,6 +144,23 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
     const valueOf = (button: GroupButton): string => {
       const config = button._groupConfig;
       return String(config?.value ?? config?.id ?? button._groupIndex);
+    };
+
+    // Equal width gives every text button the widest one's natural width.
+    // The group lays out as a grid whose columns share one width: in an
+    // auto-sized grid the fr tracks resolve to the widest item's max-content,
+    // so no width is measured or written — labels can change and an
+    // ancestor's CSS zoom scales rendering without touching the share. Icon
+    // buttons take an auto track of their own, and a column is one width
+    // already, so the vertical orientation is left as it lays out.
+    const equalWidth = Boolean(baseConfig.equalWidth);
+    const applyEqualWidthTracks = () => {
+      if (!equalWidth) return;
+      // Written once per render from the item kinds: text buttons share the
+      // fr tracks, icon buttons keep their own width.
+      component.element.style.gridTemplateColumns = buttons
+        .map(button => button.element.classList.contains(`${baseConfig.prefix}-button`) ? "1fr" : "auto")
+        .join(" ");
     };
 
     // The buttons carry the M3 toggle colours and shapes themselves; the group
@@ -298,6 +315,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       component.element.appendChild(button.element);
       buttons.push(button);
     });
+    applyEqualWidthTracks();
 
     // Initial selection, without events
     if (selection !== 'none') {
@@ -457,7 +475,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       select(value: string) {
         // A value no button carries clears the selection, as for the other
         // selection components, silently, with a warning in
-        // development; the segmented button did the same. A required
+        // development; the segmented button does the same. A required
         // group cannot be emptied, so there it changes nothing: collapsing the
         // selection to one value is a side effect the caller did not ask for.
         if (selection !== 'none' && !buttons.some(button => valueOf(button) === value)) {
@@ -503,6 +521,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
 
       destroy() {
         pressMotion?.cancel();
+
+        if (equalWidth) component.element.style.removeProperty("grid-template-columns");
 
         // Destroy all buttons
         buttons.forEach(button => {

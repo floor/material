@@ -306,6 +306,12 @@ export interface MenuConfig {
   listbox?: boolean;
 
   /**
+   * Show a ripple on pointer press. Set false to keep the static pressed layer.
+   * @default true
+   */
+  ripple?: boolean;
+
+  /**
    * When true, renders a compact menu with smaller items and tighter spacing.
    * Useful in dense UIs like toolbars and action bars where the standard
    * 48px item height is too large.
@@ -748,7 +754,7 @@ export interface MenuFeatureHost {
     closeSubmenu: (level: number) => void;
     closeAllSubmenus: () => void;
     hasOpenSubmenu: () => boolean;
-    getActiveSubmenus: () => Array<{ element: HTMLElement }>;
+    getActiveSubmenus: () => Array<{ element: HTMLElement; menuItem: HTMLElement }>;
   };
 }
 

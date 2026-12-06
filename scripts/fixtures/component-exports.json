@@ -624,7 +624,7 @@
     {
       "name": "CarouselEngineFactory",
       "kind": "type",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "CarouselEvents",
@@ -678,17 +678,17 @@
     {
       "name": "CarouselEngineFactory",
       "kind": "type",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "registerCarouselEngine",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated"
     },
     {
       "name": "windowedEngine",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated"
     }
   ],
   "checkbox": [
@@ -4614,6 +4614,11 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldMargins",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldPane",
       "kind": "type",
       "status": "public"
@@ -4625,6 +4630,11 @@
     },
     {
       "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRulers",
       "kind": "type",
       "status": "public"
     },
@@ -4832,6 +4842,138 @@
       "status": "public"
     }
   ],
+  "segmented-button": [
+    {
+      "name": "createSegment",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "createSegmentedButton",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "Density",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "Segment",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentConfig",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonComponent",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonConfig",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonEvent",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonEventType",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SelectionMode",
+      "kind": "value",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/constants": [
+    {
+      "name": "DEFAULT_CHECKMARK_ICON",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_CLASSES",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_DEFAULTS",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_DENSITY",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_EVENTS",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_ICONS",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_MODES",
+      "kind": "value",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/element": [
+    {
+      "name": "defineSegmentedButton",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentAttributes",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "segmentDeclaration",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "segmentedButtonElement",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonElement",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonSpec",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonValue",
+      "kind": "type",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/server": [],
   "select": [
     {
       "name": "createSelect",

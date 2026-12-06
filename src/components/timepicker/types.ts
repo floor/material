@@ -56,7 +56,9 @@ export enum TIME_PICKER_TYPE {
   /** Clock dial-based time picker */
   DIAL = 'dial',
   /** Text input-based time picker */
-  INPUT = 'input'
+  INPUT = 'input',
+  /** Scroll fields that snap to a value (M3 Expressive) */
+  SCROLL = 'scroll'
 }
 
 /**
@@ -83,7 +85,7 @@ export enum TIME_FORMAT {
 
 /** A time format as the enum or its string value, `'12h'` or `'24h'` */
 export type TimeFormat = TIME_FORMAT | `${TIME_FORMAT}`;
-/** A time picker type as the enum or its string value, `'dial'` or `'input'` */
+/** A time picker type as the enum or its string value, `'dial'`, `'input'` or `'scroll'` */
 export type TimePickerType = TIME_PICKER_TYPE | `${TIME_PICKER_TYPE}`;
 /** An orientation as the enum or its string value, `'vertical'` or `'horizontal'` */
 export type TimePickerOrientation = TIME_PICKER_ORIENTATION | `${TIME_PICKER_ORIENTATION}`;
@@ -126,6 +128,16 @@ export interface TimePickerConfig {
   type?: TimePickerType;
 
   /**
+   * Shows the picker in the page, in its own element, instead of a dialog: no
+   * Cancel and OK, and each choice commits, with `input` then `change`. For the
+   * scroll and input types; M3 has no inline dial, so a dial becomes a scroll
+   * picker. It is always open: `open()`, `close()` and `toggle()` do nothing.
+   * Read once.
+   * @default false
+   */
+  inline?: boolean;
+
+  /**
    * Time format to use (12h or 24h)
    * @default TIME_FORMAT.AMPM
    */
@@ -137,7 +149,7 @@ export interface TimePickerConfig {
    */
   orientation?: TimePickerOrientation;
 
-  /** Dial hand spring. Use `default-spatial` to keep the previous motion. */
+  /** Dial hand spring override. `fast-spatial` uses Expressive fast motion. `default-spatial` uses the 450 ms spring. */
   dialSpring?: "fast-spatial" | "default-spatial";
 
   /**
@@ -245,6 +257,11 @@ export interface TimePickerConfig {
   keyboardIcon?: string;
 
   /**
+   * Custom icon for the button that goes back to the scroll fields
+   */
+  scrollIcon?: string;
+
+  /**
    * `change` listener registered at creation. The user commits a new time on
    * OK; setValue is silent. The argument is `{ value }` (HH:MM, or HH:MM:SS).
    */
@@ -303,11 +320,14 @@ export type ResolvedTimePickerConfig = TimePickerConfig &
       | "open"
       | "clockIcon"
       | "keyboardIcon"
+      | "scrollIcon"
       | "prefix"
     >
   > & {
     /** The dialog title's id, unique per picker. */
     titleId?: string;
+    /** What the toggle goes to from the input type. */
+    alternate?: TIME_PICKER_TYPE;
   };
 
 /**
@@ -382,7 +402,7 @@ export interface TimePickerComponent {
   setValue: (time: string) => TimePickerComponent;
 
   /**
-   * Sets the time picker type (dial or input)
+   * Sets the time picker type (dial, input or scroll)
    * @param type - Time picker type
    * @returns The time picker component for chaining
    */

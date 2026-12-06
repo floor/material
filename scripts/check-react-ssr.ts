@@ -329,7 +329,13 @@ try {
       assert.deepEqual(await inert.evaluate(() => [0, 1, 2].map(index => {
         const host = document.getElementById(`fallback-${index}`)!;
         return { root: !!host.shadowRoot, template: !!host.querySelector("template"), light: host.innerHTML };
-      })), [0, 1, 2].map(() => ({ root: false, template: false, light: "<span>Light content</span>" })), "React SSR respects element opt-out");
+      })), [true, true, true].map(root => ({ root, template: false, light: "<span>Light content</span>" })),
+        "React SSR renders carousels and the FAB menu while preserving authored light DOM");
+      assert.deepEqual(await inert.evaluate(() => {
+        const host = document.getElementById("fallback-optout")!;
+        return { root: !!host.shadowRoot, template: !!host.querySelector("template"), nested: !!host.querySelector("demo-menu-item demo-menu-item") };
+      }), { root: false, template: false, nested: true },
+        "React SSR respects element opt-out for a menu with a nested submenu");
       assert.deepEqual(await inert.evaluate(readGlobalHost), GLOBAL_HOST_DOM);
       assert.equal(await inert.getByRole("tab", { name: "Trips", selected: true }).count(), 1, "Declaration children reach the renderer");
       assert.equal(await inert.getByRole("switch", { name: "Wi-Fi" }).isChecked(), true);

@@ -21,7 +21,8 @@
  * @module elements
  */
 
-import { MOUNT, DISPOSE } from "./lifecycle";
+import { MOUNT, DISPOSE, hasStaticServerMount, isServerMount } from "./lifecycle";
+import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
@@ -426,6 +427,7 @@ const hasContent = (host: HTMLElement): boolean =>
 
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
+  const staticServer = hasStaticServerMount(spec);
   // The live properties an attribute is the default of, and those attributes.
   const backed = [...(spec.model ? [spec.model] : []), ...(spec.defaults ?? [])];
   const backing = new Set(backed.map(kebab));
@@ -464,7 +466,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (declared && spec.keep) this.#kept = spec.keep.capture(declared, () => { this.#kept = null; });
       this.attachShadow({ mode: "open", delegatesFocus: true });
       this.internals = spec.form && typeof this.attachInternals === "function" ? this.attachInternals() : null;
-      if (backed.length) {
+      if (backed.length && (!staticServer || !isServerDocument(this.ownerDocument))) {
         // Every event the host dispatches, from the factory or a spec's setup,
         // reports a user change: silent changes dispatch nothing. A state
         // event reports one beside the model.
@@ -739,7 +741,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const cleanup = spec.setup?.(this, component);
       if (cleanup) this.#cleanup.push(cleanup);
 
-      {
+      if (!staticServer || !isServerMount(this)) {
         // A definition in <head> runs before the parser reaches the template.
         // Watch even elements with no slot, or with a slot already populated.
         // Content arriving later than creation needs a container the factory builds.
@@ -807,6 +809,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         for (const child of Array.from(node.querySelectorAll("*"))) this.#namePart(child);
       };
       for (const child of Array.from(root.children)) nameAll(child);
+      if (staticServer && isServerMount(this)) return;
       this.#parts ??= new MutationObserver((records) => {
         for (const record of records) {
           for (const node of Array.from(record.addedNodes)) if (node.nodeType === 1) nameAll(node as Element);

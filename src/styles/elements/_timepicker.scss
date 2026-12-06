@@ -1,6 +1,42 @@
 // src/styles/elements/_timepicker.scss
-// <m-timepicker> before upgrade: nothing. It opens in the top layer once upgraded,
-// and reserves no space in the page.
+// <m-timepicker> before upgrade. A dialog picker opens in the top layer and
+// reserves no space. An inline one is already in the page, and the host is
+// display:contents once upgraded, so the reservation is a block in its place.
 @use 'config' as c;
+@use '../abstract/mixins' as m;
 
 @include c.overlay('timepicker');
+
+// A 12-hour row is set by the 152px period column, a 24-hour row by the
+// 136px fields. Render the label into the reservation with the live
+// headline typography so its wrapped lines and 8px gap take space.
+@include c.host('timepicker') {
+  &[inline] {
+    display: contents;
+
+    &::before {
+      content: "";
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding-block-end: 152px;
+    }
+
+    &[label]:not([label=""])::before {
+      @include m.typography('label-medium');
+      content: attr(label);
+      visibility: hidden;
+      padding-block-end: 160px;
+    }
+
+    &[format="24h"] {
+      &::before {
+        padding-block-end: 136px;
+      }
+
+      &[label]:not([label=""])::before {
+        padding-block-end: 144px;
+      }
+    }
+  }
+}

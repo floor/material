@@ -5,7 +5,7 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
-import { COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
+import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
@@ -19,6 +19,38 @@ describe("the browser matrix", () => {
   test("names each group once, and each check in exactly one group", () => {
     expect(new Set(GROUPS.map((group) => group.group)).size).toBe(GROUPS.length);
     expect(new Set(every).size).toBe(every.length);
+  });
+
+  test("packs the full matrix into 22 shards with every group and engine", () => {
+    const shards = browserShards(GROUPS);
+    expect(shards).toHaveLength(22);
+    expect(shards.find(shard => shard.group === "ssr-upgrade")).toEqual({
+      group: "ssr-upgrade",
+      browsers: "chromium webkit",
+      groups: [{ group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] }],
+    });
+    expect(shards.flatMap(shard => shard.groups).sort((a, b) => a.group.localeCompare(b.group)))
+      .toEqual([...GROUPS].sort((a, b) => a.group.localeCompare(b.group)));
+    for (const shard of shards) {
+      expect(shard.browsers.split(" ")).toEqual([...new Set(shard.groups.flatMap(group => group.browsers.split(" ")))].sort());
+    }
+  });
+
+  test("keeps long carousel groups isolated and preserves their engine sets", () => {
+    const shards = browserShards(GROUPS);
+    for (const name of ["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys"]) {
+      expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
+    }
+    expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
+    expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
+  });
+
+  test("packages only the selected check and retains its arguments and engines", () => {
+    const selected = pick(["scripts/check-theme-documents.ts"]).matrix;
+    expect(selected).toHaveLength(1);
+    const group = { ...selected[0], args: "--fixture-arg" };
+    expect(browserShards([group]).flatMap(shard => shard.groups)).toEqual([group]);
+    expect(browserShards([])).toEqual([]);
   });
 
   test("runs only scripts package.json defines", () => {
@@ -63,14 +95,16 @@ describe("what each check covers", () => {
 
 describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
-    const result = pick(["src/components/carousel/features/scroll.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
+    const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-keyboard:check", "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
-    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-keyboard", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check",
+      "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+    expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
-    expect(result.matrix.find((group) => group.group === "carousel-keyboard")).toMatchObject({
-      browsers: "chromium firefox webkit", checks: ["carousel-keyboard:check"],
+    expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
+      browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"],
     });
   });
 
@@ -111,8 +145,12 @@ describe("the fast tier", () => {
 
   test("a group keeps its engines and its arguments", () => {
     const result = pick(["src/components/menu/menu.ts"]);
-    expect(result.matrix.find((group) => group.group === "menu-focus-ring")!.browsers).toBe("webkit");
-    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBe("--matrix --check");
+    const menuFocusRing = result.matrix.find((group) => group.group === "menu-focus-ring")!;
+    expect(menuFocusRing.browsers).toBe("chromium webkit");
+    expect(browserShards([menuFocusRing])[0]!.browsers).toBe("chromium webkit");
+    expect(result.matrix.find((group) => group.group === "menu-deferred")!.browsers).toBe("chromium webkit");
+    expect(browserShards(result.matrix).find((shard) => shard.group === "host-03")!.browsers).toBe("chromium webkit");
+    expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
   test("documents and unit tests run no browser check", () => {
@@ -128,9 +166,15 @@ describe("the fast tier", () => {
   });
 
   test("a changed check script runs the checks that use it", () => {
-    const result = pick(["scripts/check-carousel.ts"]);
+    const result = pick(["scripts/check-carousel-click-drag.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
+  });
+
+  test("changing the pre-upgrade scorer runs its caller's browser check", () => {
+    const result = pick(["scripts/preupgrade-score.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toEqual(["preupgrade:check"]);
   });
 });
 
@@ -181,11 +225,14 @@ describe("what runs the full matrix", () => {
 });
 
 describe("the conformance data", () => {
-  test("the conformance data and its modules run the conformance check, with its arguments", () => {
-    const result = pick(["conformance/matrix.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
+  test("the conformance data and its modules run the scoped matrix check", () => {
+    const result = pick(["conformance/matrix/button.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks).toEqual(["conformance"]);
-    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["conformance"], args: "--matrix --check" }]);
+    expect(result.checks).toEqual(["matrix:check", "matrix:variants:check"]);
+    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] }]);
+    expect(browserShards(result.matrix)).toEqual([
+      { group: "conformance-matrix", browsers: "chromium firefox webkit", groups: result.matrix },
+    ]);
   });
 });
 

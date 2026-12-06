@@ -6,7 +6,8 @@
 // slide that comes back soon has its picture decoded and its content alive.
 
 import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
-import { withSlides } from "../features/slides";
+import { createSlideElement } from "../features/slides";
+import { getHTMLPolicy } from "../../../core/dom/html";
 import type { Layout, Placement } from "./geometry";
 
 /** Slides out of the window whose elements are kept */
@@ -23,6 +24,14 @@ export interface SlideRecord {
   told: [start: number, inset: number, fade: number, hidden: number] | null;
 }
 
+export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
+
+const transformOf = (start: number, sign: number, vertical: boolean): string =>
+  vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
+const clipOf = (inset: number, vertical: boolean, corner: string): string =>
+  inset > 0 ? `inset(${insetOf(inset, vertical)} round ${corner})` : "";
+
 type Pins = Array<SlideRecord | null | undefined>;
 
 interface Host {
@@ -38,30 +47,65 @@ export interface SlidesOptions {
   onChange: () => void;
 }
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions) => {
-  // The carousel's own slides feature draws the wrappers, and one more of it
-  // off the page draws each slide: markup, names and URL rules are one.
-  const empty = { ...config, slides: [] };
-  const { scroller, layer } = withSlides(empty)({ element: host.element, getClass: host.getClass });
-  const maker = withSlides(empty)({ element: document.createElement("div"), getClass: host.getClass });
+/**
+ * A slide's content meets the policy at the call that gives it, as it did
+ * when every slide was in the page: a refusal comes there, and a slide that
+ * never comes into the page does not hide it. Nothing is created.
+ */
+const check = (slide: CarouselSlide): CarouselSlide => {
+  const { content } = slide;
+  if (typeof content === "string") {
+    if (content) getHTMLPolicy()?.sanitize(content);
+  } else if (content !== undefined && typeof (content as Node | null)?.nodeType !== "number") {
+    throw new TypeError("A carousel slide's content is a string or a node");
+  }
+  return slide;
+};
+const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
+
+const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
+
+// The element layer annotates these nodes with parts after the slide renderer runs.
+const sameContent = (server: Node, client: Node): boolean => {
+  if (server.nodeType !== client.nodeType || server.nodeName !== client.nodeName) return false;
+  if (client.nodeType !== 1) return server.isEqualNode(client);
+  const a = server as Element;
+  const b = client as Element;
+  const attrs = Array.from(a.attributes).filter(attr => attr.name !== "part");
+  return attrs.length === b.attributes.length && attrs.every(attr => b.getAttribute(attr.name) === attr.value)
+    && sameChildren(a, b);
+};
+
+const sameChildren = (a: Node, b: Node): boolean =>
+  a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
+
+export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+  // The wrappers are the scroller, the track and the layer. A slide's markup
+  // comes from one renderer; the index, the name and the image loading are
+  // written again at mount.
+  const prefix = host.getClass("carousel");
+  const scroller = document.createElement("div");
+  scroller.className = `${prefix}__scroller`;
+  const track = document.createElement("div");
+  track.className = `${prefix}__track`;
+  const layer = document.createElement("div");
+  layer.className = `${prefix}__layer`;
+  track.appendChild(layer);
+  scroller.appendChild(track);
+  host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
   const fadeProperty = `--${config.prefix}-carousel-fade`;
 
   let records: SlideRecord[] = [];
   /** The slides in the page, in order */
   let mounted: SlideRecord[] = [];
-  const kept = new Set<SlideRecord>();
+  let kept: Set<SlideRecord> | undefined;
   /** The window in the page, until the collection changes */
   let current: unknown[] = [];
   const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
 
-  const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
-  const make = (record: SlideRecord): HTMLElement => {
-    maker.slides.addSlide({ ...record.slide, loading: loadingOf(record) });
-    const element = maker.slideElements[0]!;
-    maker.slides.removeSlide(0);
-    return element;
-  };
+  const make = (record: SlideRecord): HTMLElement =>
+    createSlideElement(prefix, { ...record.slide, loading: loadingOf(record) }, record.index);
   /**
    * The author's name of a slide, its place and the total: most of the slides
    * are not in the page to be counted. Native scrolling, whose slides all are,
@@ -80,18 +124,18 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   /** Gives up an element: the next time, the slide is drawn again. */
   const drop = (record: SlideRecord): void => {
-    kept.delete(record);
+    kept?.delete(record);
     record.element?.remove();
     record.element = null;
   };
   const mount = (record: SlideRecord): void => {
-    if (!kept.delete(record)) record.element = make(record);
+    if (!kept?.delete(record)) record.element = make(record);
     record.told = null;
     label(record);
   };
   const unmount = (record: SlideRecord): void => {
     record.element!.remove();
-    kept.add(record);
+    (kept ??= new Set()).add(record);
     if (kept.size > KEPT) drop(kept.values().next().value!);
   };
 
@@ -167,12 +211,12 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     if (hidden) return;
     if (told[0] !== start) {
       told[0] = start;
-      element.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+      element.style.transform = transformOf(start, sign, vertical);
     }
     if (told[1] !== inset) {
       told[1] = inset;
-      element.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
-      element.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
+      element.style.clipPath = clipOf(inset, vertical, corner);
+      element.style.setProperty(insetProperty, insetOf(inset, vertical));
     }
     if (told[2] !== fade) {
       told[2] = fade;
@@ -191,13 +235,12 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   const place = (index: number | undefined): number =>
     index !== undefined && index >= 0 && index <= records.length ? index : records.length;
-  const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide, index: 0, occurrence: 0, element: null, told: null });
-
   const api: SlidesAPI = {
     addSlide: (slide, index) => api.addSlides([slide], index),
     addSlides(added, index) {
       if (!added.length) return api;
-      records.splice(place(index), 0, ...added.map(toRecord));
+      const made = added.map(toRecord);
+      records.splice(place(index), 0, ...made);
       changed();
       return api;
     },
@@ -214,7 +257,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     updateSlide(index, slide) {
       const record = records[index];
       if (!record) return api;
-      record.slide = slide;
+      record.slide = check(slide);
       record.element?.replaceChildren(...make(record).childNodes);
       label(record);
       return api;
@@ -227,13 +270,31 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
 
   records = (config.slides ?? []).map(toRecord);
   reindex();
+  if (adopted) {
+    for (const element of adopted) {
+      const index = Number(element.dataset.index);
+      const record = records[index];
+      if (!record || record.element || String(index) !== element.dataset.index
+        || element.localName !== "div" || element.className !== `${prefix}__item`
+        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
+        || element.tabIndex !== 0) continue;
+      const expected = make(record);
+      // The declarations may have changed since serialization. Keep the
+      // wrapper when it still describes this slot and refresh stale content.
+      if (!sameChildren(element, expected)) element.replaceChildren(...expected.childNodes);
+      record.element = element;
+      label(record);
+      layer.append(element);
+      mounted.push(record);
+    }
+  }
 
   return {
     api,
     scroller,
     layer,
     nameOf,
-    get records() { return records; },
+    records,
     /** The slide an event happened on */
     recordOf(target: EventTarget | null | undefined): SlideRecord | null {
       return mounted.find(({ element }) => element!.contains(target as Node | null)) ?? null;
@@ -243,8 +304,15 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
      * changed. Pinned slides are mounted and shown, wherever they are; the first
      * is the focused one.
      */
-    draw(layout: Layout, position: number, sign: number, pins: Pins): boolean {
-      const changed = reconcile(...layout.range(position), !layout.stops.bounds, pins);
+    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }): boolean {
+      let [first, last] = layout.range(position);
+      if (preview && last - first + 1 > preview.limit) {
+        const occurrence = layout.stops.bounds ? preview.index
+          : preview.index + records.length * Math.round(((first + last) / 2 - preview.index) / records.length);
+        first = Math.max(first, Math.min(last - preview.limit + 1, occurrence - Math.floor(preview.limit / 2)));
+        last = first + preview.limit - 1;
+      }
+      const changed = reconcile(first, last, !layout.stops.bounds, pins);
       const at = layout.place(position);
       for (const record of mounted) {
         at(record.occurrence, placement);

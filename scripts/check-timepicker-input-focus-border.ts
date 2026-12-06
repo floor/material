@@ -14,10 +14,14 @@ const { page } = harness;
 const failures: string[] = [];
 
 try {
+  for (const direction of ["ltr", "rtl"] as const) {
   for (const mode of ["light", "dark"] as const) {
     for (const format of ["12h", "24h"] as const) {
-      const expected = await page.evaluate(({ mode, format }) => {
+      const expected = await page.evaluate(({ mode, format, direction }) => {
         document.documentElement.dataset.themeMode = mode;
+        // Inherited from a CSS declaration, not the dir attribute.
+        document.documentElement.removeAttribute("dir");
+        document.documentElement.style.direction = direction;
         const fixture = window as unknown as Fixture;
         fixture.measuredPicker?.destroy();
         fixture.measuredPicker = fixture.mtrl.createTimePicker({
@@ -34,7 +38,7 @@ try {
         const colors = { primary: role("primary"), secondary: role("secondary") };
         probe.remove();
         return colors;
-      }, { mode, format });
+      }, { mode, format, direction });
       const dialog = page.locator(".mtrl-time-picker__dialog[open]");
       for (const part of format === "24h" ? ["hours", "minutes", "seconds"] : ["hours", "minutes"]) {
         const input = dialog.locator(`.mtrl-time-picker__${part}[type="number"]`);
@@ -43,7 +47,7 @@ try {
           const style = getComputedStyle(field);
           const box = field.getBoundingClientRect();
           return {
-            focused: field.matches(":focus"), widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+            focused: field.matches(":focus"), direction: getComputedStyle(field).direction, widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
             colors: [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor],
             borderStyle: style.borderTopStyle, outlineWidth: style.outlineWidth, outlineColor: style.outlineColor,
             outlineOffset: style.outlineOffset, size: [box.width, box.height],
@@ -53,16 +57,18 @@ try {
         await input.click();
         const focused = await settle(page, { read });
         const pass = rest && focused && !rest.focused && focused.focused &&
+          rest.direction === direction && focused.direction === direction &&
           rest.widths.every(width => width === "0px") &&
           focused.widths.every(width => width === "2px") &&
           focused.colors.every(color => color === expected.primary) &&
           focused.borderStyle === "solid" && focused.outlineWidth === "3px" &&
           focused.outlineColor === expected.secondary && rest.size.every((value, index) => value === focused.size[index]);
-        const line = `${engine} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | rest ${rest?.widths[0]} | focused=${focused?.focused} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineWidth} ${focused?.outlineColor} at ${focused?.outlineOffset}, expected 3px Secondary (${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
+        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | rest ${rest?.widths[0]} | focused=${focused?.focused} dir=${focused?.direction} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineWidth} ${focused?.outlineColor} at ${focused?.outlineOffset}, expected 3px Secondary (${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
         console.log(line);
         if (!pass) failures.push(line);
       }
     }
+  }
   }
 } finally {
   await harness.close();

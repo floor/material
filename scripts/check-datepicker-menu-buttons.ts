@@ -296,17 +296,17 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const mMenuBtn = mDialog.querySelector<HTMLButtonElement>(".mtrl-datepicker__year-menu")!;
         const mMenuRect = mMenuBtn.getBoundingClientRect();
         const mTextRange = document.createRange();
-        mTextRange.selectNode(mMenuBtn.firstChild!);
+        mTextRange.selectNodeContents(mMenuBtn.firstChild!);
         const mLabelRect = mTextRange.getBoundingClientRect();
-        const mNextRect = mDialog
-          .querySelector<HTMLButtonElement>('[data-action="next"]')!
-          .getBoundingClientRect();
+        const mNext = mDialog.querySelector<HTMLButtonElement>('[data-action="next"]')!;
+        const mNextRect = mNext.getBoundingClientRect();
+        const mTargetExtension = (parseFloat(getComputedStyle(mNext, "::after").width) - mNextRect.width) / 2;
         const mStartEdge =
           d === "ltr" ? mMenuRect.left - mDialogRect.left : mDialogRect.right - mMenuRect.right;
         const mLabelEdge =
           d === "ltr" ? mLabelRect.left - mDialogRect.left : mDialogRect.right - mLabelRect.right;
         const mEndEdge =
-          d === "ltr" ? mDialogRect.right - mNextRect.right : mNextRect.left - mDialogRect.left;
+          d === "ltr" ? mDialogRect.right - mNextRect.right - mTargetExtension : mNextRect.left - mDialogRect.left - mTargetExtension;
 
         mMenuBtn.click();
         const mMenuBtnOpen = mDialog.querySelector<HTMLButtonElement>(
@@ -317,9 +317,9 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const mYearsHeight = mYears.getBoundingClientRect().height;
         const mYearsDivider = getComputedStyle(mYears).borderBottomWidth;
         const mSelectedYear = mYears.querySelector<HTMLElement>('[aria-pressed="true"]')!;
-        const mPillBefore = getComputedStyle(mSelectedYear, "::before");
-        const mPillWidth = mPillBefore.width;
-        const mPillHeight = mPillBefore.height;
+        const mPillStyle = getComputedStyle(mSelectedYear);
+        const mPillWidth = mPillStyle.width;
+        const mPillHeight = mPillStyle.height;
         const mManyItems = Array.from(mYears.querySelectorAll<HTMLElement>("[data-year]"));
         const mManyRow0Top = mManyItems[0]!.offsetTop;
         const mManyRowPitch = mManyItems[3]!.offsetTop - mManyItems[0]!.offsetTop;
@@ -401,7 +401,7 @@ for (const [engineName, launcher] of Object.entries(engines)) {
             : dDialogRect.right - (rect.left + rect.right) / 2;
         const textStartDist = (node: Node) => {
           const r = document.createRange();
-          r.selectNode(node);
+          r.selectNodeContents(node);
           return startDist(r.getBoundingClientRect());
         };
         const dPrevSvgRect = dPrevBtn.querySelector("svg")!.getBoundingClientRect();
@@ -411,17 +411,26 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const arrowButtons = [dPrevBtn, dNextBtn, dPrevYearBtn, dNextYearBtn];
         const targetBoxes = () => Object.fromEntries(arrowButtons.map(button => {
           const { x, y, width, height } = button.getBoundingClientRect();
-          return [button.dataset.action!, { x, y, width, height }];
+          const hit = getComputedStyle(button, "::after");
+          const targetWidth = Number.parseFloat(hit.width);
+          const targetHeight = Number.parseFloat(hit.height);
+          const cx = x + width / 2;
+          const cy = y + height / 2;
+          // Sample one pixel inside each edge so integer hit-test rounding
+          // does not pick the neighbouring control at a shared boundary.
+          const takesEdges = [[cx - 23, cy], [cx + 23, cy], [cx, cy - 23], [cx, cy + 23]]
+            .every(([px, py]) => button.contains(document.elementFromPoint(px!, py!)));
+          return [button.dataset.action!, { x, y, width, height, targetWidth, targetHeight, takesEdges }];
         }));
         const targetsAre48 = (boxes: ReturnType<typeof targetBoxes>) =>
-          Object.values(boxes).every(({ width, height }) =>
-            Math.abs(width - 48) < 0.02 && Math.abs(height - 48) < 0.02);
+          Object.values(boxes).every(({ targetWidth, targetHeight, takesEdges }) =>
+            Math.abs(targetWidth - 48) < 0.02 && Math.abs(targetHeight - 48) < 0.02 && takesEdges);
         const dTargets = targetBoxes();
         const dAllTargets48 = targetsAre48(dTargets);
         // Measure the label itself, independent of how flex lays out its siblings.
         const labelWidth = (button: HTMLButtonElement): number => {
           const range = document.createRange();
-          range.selectNode(button.firstChild!);
+          range.selectNodeContents(button.firstChild!);
           return range.getBoundingClientRect().width;
         };
         const dMonthTextWidth = labelWidth(dMonthBtn);
@@ -500,9 +509,9 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         const dCheckSize = Math.round(dCheckRect.width);
 
         const sTextRange = document.createRange();
-        sTextRange.selectNode(dSelectedMonth.lastChild!);
+        sTextRange.selectNode(Array.from(dSelectedMonth.childNodes).find(node => node.nodeType === Node.TEXT_NODE)!);
         const uTextRange = document.createRange();
-        uTextRange.selectNode(dUnselectedMonth.lastChild!);
+        uTextRange.selectNode(Array.from(dUnselectedMonth.childNodes).find(node => node.nodeType === Node.TEXT_NODE)!);
         const sRect = dSelectedMonth.getBoundingClientRect();
         const uRect = dUnselectedMonth.getBoundingClientRect();
         const sLabelOffset =
@@ -697,13 +706,13 @@ for (const [engineName, launcher] of Object.entries(engines)) {
       await page.locator('[data-action="year"]').click();
       const yearOutlineAfterMouseOpen = await page.evaluate(() => {
         const year = document.querySelector<HTMLElement>('[data-year="2025"]')!;
-        return getComputedStyle(year, "::before").outlineStyle;
+        return getComputedStyle(year).outlineStyle;
       });
       // Keyboard step in year list -> focus ring must show on 2026
       await page.keyboard.press(v === "docked" ? "ArrowDown" : "ArrowRight");
       const yearOutlineAfterKey = await page.evaluate(() => {
         const year = document.querySelector<HTMLElement>('[data-year="2026"]')!;
-        return getComputedStyle(year, "::before").outlineStyle;
+        return getComputedStyle(year).outlineStyle;
       });
       // Real mouse click on year 2025 -> returns to day view with no focus ring on year menu button
       await page.locator('[data-year="2025"]').click();

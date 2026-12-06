@@ -7,25 +7,43 @@
 // same merge as before. The user config is not rebuilt, so a prototype
 // getter, a non-enumerable class, and a symbol still arrive, and null and
 // false stay as given.
-import { afterAll, expect, test } from 'bun:test';
+import { installGlobals } from '../../dom-globals';
+import { afterAll, expect, test, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { clearGlobalDefaults, setComponentDefaults } from '../../../src/core/config/global';
+import createTooltip from '../../../src/components/tooltip';
+import { createBaseConfig } from '../../../src/components/tooltip/config';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
-for (const name of ['window', 'document', 'HTMLElement', 'HTMLButtonElement', 'Element', 'Node', 'Event', 'MouseEvent', 'FocusEvent', 'KeyboardEvent', 'CustomEvent', 'MutationObserver']) {
-  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-}
-globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
-globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+const globals = {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  HTMLButtonElement: dom.window.HTMLButtonElement,
+  Element: dom.window.Element,
+  Node: dom.window.Node,
+  Event: dom.window.Event,
+  MouseEvent: dom.window.MouseEvent,
+  FocusEvent: dom.window.FocusEvent,
+  KeyboardEvent: dom.window.KeyboardEvent,
+  CustomEvent: dom.window.CustomEvent,
+  MutationObserver: dom.window.MutationObserver,
+  getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+};
+
+let restoreDOM: (() => void) | undefined;
+beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+});
+afterEach(() => restoreDOM?.());
 afterAll(() => dom.window.close());
 
-const { default: createTooltip } = await import('../../../src/components/tooltip');
-const { createBaseConfig } = await import('../../../src/components/tooltip/config');
 
-const target = document.createElement('button');
+const target = dom.window.document.createElement('button');
 target.textContent = 'Save';
-document.body.append(target);
+dom.window.document.body.append(target);
 
 test('a spread that leaves variant undefined keeps the default class', () => {
   const options: { variant?: string } = {};

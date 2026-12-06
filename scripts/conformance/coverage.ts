@@ -1,9 +1,10 @@
 /** Component token coverage against the committed conformance matrix. */
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import reference from "../../conformance/reference.json";
 import { readComposeTokens, type ComposeToken } from "./compose-tokens";
 import { bindings, matrixRowId } from "./matrix-bindings";
+import { readMatrix } from "./matrix-store";
 
 type Kind = "colour-role" | "typography-role" | "shape" | "elevation" | "dp" | "opacity" | "duration" | "easing" | "other";
 type Value = { kind: Kind; value: number | string };
@@ -27,9 +28,10 @@ type Decision =
   | { status: "not-applicable"; reason: string };
 type Entry = Value & { component: string; file: string; token: string } & Decision;
 
-const directory = join(import.meta.dir, "../../conformance");
+const root = resolve(import.meta.dir, "../..");
+const directory = join(root, "conformance");
 const snapshotPath = join(directory, "compose-tokens-1.5.0.json");
-const coveragePath = join(directory, "coverage.json");
+const coveragePath = "analysis/conformance-coverage.json";
 const { artifact, version, commit, sources } = reference.reference.compose;
 const pin = { artifact, version, commit, sha256: sources[0]!.sha256 };
 const hashes: Record<string, string> = reference.tokenHashes;
@@ -226,27 +228,33 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
   return `${summary.slice(0, -2)},\n  "entries": [\n${records}\n  ]\n}\n`;
 }
 
-const review = await Bun.file(join(directory, "coverage-map.json")).json() as Review;
-const [command, source, ...remaining] = process.argv.slice(2);
-if (command === "--snapshot" && source && !remaining.length) {
-  const files = [...new Set([...Object.values(review).flatMap(Object.keys), ...foundationFiles])].sort();
-  const data = await snapshot(source, files);
-  await Bun.write(snapshotPath, JSON.stringify(data, null, 2) + "\n");
-  console.log(`Wrote ${files.length} pinned Compose token files to the coverage snapshot`);
-} else if ((!command || command === "--check") && !source) {
-  const matrix = await Bun.file(join(directory, "matrix.json")).json() as Matrix;
-  const inventory = await Bun.file(snapshotPath).json() as Snapshot;
-  const generated = coverage(matrix, inventory, review);
-  if (command === "--check") {
-    const committed = Bun.file(coveragePath);
-    if (!(await committed.exists()) || await committed.text() !== generated) {
-      throw new Error("conformance/coverage.json is stale. Run bun run scripts/conformance/coverage.ts");
+/** Derive the report from the records and reviewed token inventory. */
+export async function generateCoverage(matrix?: Matrix): Promise<string> {
+  const [measured, inventory, review] = await Promise.all([
+    matrix ?? readMatrix<Matrix["components"][number]["properties"][number]>(root),
+    Bun.file(snapshotPath).json() as Promise<Snapshot>,
+    Bun.file(join(directory, "coverage-map.json")).json() as Promise<Review>,
+  ]);
+  return coverage(measured, inventory, review);
+}
+
+if (import.meta.main) {
+  const [command, source, ...remaining] = process.argv.slice(2);
+  if (command === "--snapshot" && source && !remaining.length) {
+    const review = await Bun.file(join(directory, "coverage-map.json")).json() as Review;
+    const files = [...new Set([...Object.values(review).flatMap(Object.keys), ...foundationFiles])].sort();
+    const data = await snapshot(source, files);
+    await Bun.write(snapshotPath, JSON.stringify(data, null, 2) + "\n");
+    console.log(`Wrote ${files.length} pinned Compose token files to the coverage snapshot`);
+  } else if ((!command || command === "--check") && !source) {
+    const generated = await generateCoverage();
+    if (command === "--check") {
+      console.log("Compose token coverage matches the matrix records and the pinned inventory");
+    } else {
+      await Bun.write(join(root, coveragePath), generated);
+      console.log(`Wrote ${coveragePath}`);
     }
-    console.log("Compose token coverage matches conformance/coverage.json");
   } else {
-    await Bun.write(coveragePath, generated);
-    console.log("Wrote conformance/coverage.json");
+    throw new Error("Usage: bun run scripts/conformance/coverage.ts [--check | --snapshot <token directory>]");
   }
-} else {
-  throw new Error("Usage: bun run scripts/conformance/coverage.ts [--check | --snapshot <token directory>]");
 }

@@ -40,12 +40,40 @@
 // with no padding of its own: Firefox does not evaluate a container's queries
 // again when only its padding changes, and kept two panes on load a few pixels
 // under the threshold.
+@use "sass:string";
 @use "../../styles/abstract/base" as base;
 @use "../../styles/abstract/mixins" as m;
+@use "../elements/config" as c;
+
+@function css-if($body) {
+  @return string.unquote("if(#{$body})");
+}
 
 $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
 $one-column: minmax(0, 1fr);
+
+// Reset the measured properties as well so a nested scaffold does not inherit
+// its parent's measurements before it has samples of its own.
+@mixin scaffold-safe-rulers {
+  // Safe-area rulers: always exposed as physical insets (M3 scaffold/bars,
+  // grids-spacing/grids). Padding is opt-in via [data-safe-areas].
+  #{$p}-safe-top: var(#{$p}-safe-area-top, env(safe-area-inset-top, 0px));
+  #{$p}-safe-bottom: var(#{$p}-safe-area-bottom, env(safe-area-inset-bottom, 0px));
+  #{$p}-safe-left: var(#{$p}-safe-area-left, env(safe-area-inset-left, 0px));
+  #{$p}-safe-right: var(#{$p}-safe-area-right, env(safe-area-inset-right, 0px));
+  #{$p}-safe-start: initial;
+  #{$p}-safe-end: initial;
+  #{$p}-bar-top: initial;
+  #{$p}-bar-bottom: initial;
+  #{$p}-rail-edge: initial;
+  #{$p}-pane-width: initial;
+}
+
+@mixin scaffold-ruler-size($columns, $margin) {
+  #{$p}-columns: #{$columns};
+  #{$p}-margin-default: #{$margin};
+}
 
 // Reset the frame's private overrides on every standalone scaffold.
 :host,
@@ -77,6 +105,48 @@ $one-column: minmax(0, 1fr);
     "leading top trailing"
     "leading area trailing"
     "leading bottom trailing";
+  @include scaffold-safe-rulers;
+
+  // Frame rulers: spacer 24px (Compose PaneScaffoldDirective.kt:68,73),
+  // columns 4/8/12 (M3 grids figures), margins 16/24px (M3 breakpoints).
+  #{$p}-spacer: 24px;
+  #{$p}-columns: initial;
+  #{$p}-margin-default: 16px;
+
+  // Resolve margin-start/end and title-ruler on all direct region/area children
+  // so @container updates to --mtrl-scaffold-margin-default take effect there
+  // and inherit into slotted bars, rails, and panes.
+  &__area,
+  &__top,
+  &__bottom,
+  &__leading,
+  &__trailing {
+    // The frame is the query container, so its regions publish the column count.
+    @include scaffold-ruler-size(4, 16px);
+    #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
+    #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+    #{$p}-title-ruler: calc(var(#{$p}-rail-edge, 0px) + var(#{$p}-margin-start));
+  }
+
+  // Opt-in physical safe-area padding: keeps bars, rails and panes clear of
+  // system UI in both LTR and RTL (including CSS-inherited direction: rtl).
+  &[data-safe-areas] {
+    padding-top: var(#{$p}-safe-top);
+    padding-bottom: var(#{$p}-safe-bottom);
+    padding-left: var(#{$p}-safe-left);
+    padding-right: var(#{$p}-safe-right);
+  }
+
+  // Library margin density steps using Compose MeasurementTokens
+  // (Space100=8dp, Space200=16dp, Space300=24dp, Space400=32dp); M3 specifies
+  // only that margin rulers may be made narrower or wider.
+  &[data-margins="compact"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+    #{$p}-margin-default: 8px;
+  }
+
+  &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+    #{$p}-margin-default: 24px;
+  }
 
   &__top {
     grid-area: top;
@@ -114,7 +184,7 @@ $one-column: minmax(0, 1fr);
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: 0;
-    padding-inline: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, 16px)) var(#{$p}-margin-trailing, 16px);
+    padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
     // Everything the parts below read is declared here, on the scaffold's own
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
@@ -133,6 +203,18 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-412: initial;
     #{$p}-fits-412: initial;
     #{$p}-still-412: initial;
+    // What split-pane sets from 600px (or twoPaneMinWidth).
+    #{$p}-split-two: initial;
+    #{$p}-split-fits: initial;
+    #{$p}-split-still: initial;
+    #{$p}-split-columns: initial;
+    // Two-pane column splits (library choices: 4+4 at expanded, 4+8 at large+,
+    // 4+4 / 6+6 for split-pane; M3 gives 4/8/12 frame columns only).
+    #{$p}-pane-cols-360-fixed: initial;
+    #{$p}-pane-cols-360-flex: initial;
+    #{$p}-pane-cols-412-fixed: initial;
+    #{$p}-pane-cols-412-flex: initial;
+    #{$p}-pane-cols-split: initial;
     // Two panes, the fixed one first: list-detail, and a supporting pane at
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
@@ -143,9 +225,26 @@ $one-column: minmax(0, 1fr);
   }
 
   &[data-pane="detail"] > &__area,
-  &[data-pane="supporting"] > &__area {
+  &[data-pane="supporting"] > &__area,
+  &[data-pane="secondary"] > &__area {
     #{$p}-first: none;
     #{$p}-second: block;
+  }
+
+  // Split-pane: size the secondary track on __panes, where 50cqw resolves
+  // against the outer frame (.mtrl-scaffold), not __panes itself. This works
+  // identically in factory mode and inside <m-scaffold>'s shadow root without
+  // document-scoped @property. __grid inherits the tracks via subgrid once the
+  // fit query admits two panes.
+  &[data-layout="split-pane"] > &__area > &__panes {
+    display: grid;
+    grid-template-columns: #{$one-column} minmax(0, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 24px;
+
+    > .#{$component}__grid {
+      grid-column: 1 / -1;
+    }
   }
 
   &[data-layout="supporting-pane"][data-supporting="trailing"] > &__area {
@@ -183,6 +282,10 @@ $one-column: minmax(0, 1fr);
   &__pane {
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
+    #{$p}-pane-columns: var(#{$p}-columns);
+    #{$p}-content-start: 0px;
+    #{$p}-content-end: 0px;
+    #{$p}-content-gutter: var(#{$p}-spacer);
     display: var(#{$p}-one);
     transition: var(#{$p}-width-motion, var(#{$p}-motion));
     min-inline-size: 0;
@@ -194,7 +297,8 @@ $one-column: minmax(0, 1fr);
     outline: none;
 
     &--detail,
-    &--supporting {
+    &--supporting,
+    &--secondary {
       #{$p}-one: var(#{$p}-second);
     }
   }
@@ -202,12 +306,25 @@ $one-column: minmax(0, 1fr);
   // The element the queries style, for the factory to read: the class by
   // inheritance, its width by class and its height by fit, so one size
   // observer on it sees either change whatever the scaffold's own box does.
+  // Border widths mirror physical safe-area insets (resolved to px in
+  // getComputedStyle for any CSS unit) and asymmetric padding-left vs
+  // padding-inline-start shifts border-box width by 2px when direction flips
+  // (including CSS-inherited direction: rtl), waking the same ResizeObserver.
   &__state {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
+    box-sizing: content-box;
     inline-size: var(#{$p}-step);
     block-size: 0;
+    padding-left: 2px;
+    padding-inline-start: 1px;
+    border-style: solid;
+    border-color: transparent;
+    border-top-width: var(#{$p}-safe-top);
+    border-bottom-width: var(#{$p}-safe-bottom);
+    border-left-width: var(#{$p}-safe-left);
+    border-right-width: var(#{$p}-safe-right);
     visibility: hidden;
     pointer-events: none;
   }
@@ -233,19 +350,44 @@ $one-column: minmax(0, 1fr);
     display: block;
   }
 
+  .#{$component}__area,
+  .#{$component}__top,
+  .#{$component}__bottom,
+  .#{$component}__leading,
+  .#{$component}__trailing {
+    @include scaffold-ruler-size(8, 24px);
+  }
+
+  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+    #{$p}-margin-default: 16px;
+  }
+
+  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+    #{$p}-margin-default: 32px;
+  }
+
   .#{$component}__area {
-    padding-inline: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, 24px)) var(#{$p}-margin-trailing, 24px);
     #{$p}-size: medium;
     #{$p}-step: 2px;
+  }
+
+  .#{$component}[data-layout="split-pane"]:not([data-scaffold-widths]) > .#{$component}__area {
+    #{$p}-split-two: block;
+    #{$p}-split-fits: 1px;
+    #{$p}-split-still: none;
+    #{$p}-split-columns: subgrid;
+    #{$p}-pane-cols-split: 4;
   }
 }
 
 @container (width >= 840px) {
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
     #{$p}-still-360: none;
+    #{$p}-pane-cols-360-fixed: 4;
+    #{$p}-pane-cols-360-flex: 4;
   }
 
   .#{$component}__area {
@@ -255,7 +397,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 1200px) {
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
@@ -264,6 +406,22 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-412: block;
     #{$p}-fits-412: 1px;
     #{$p}-still-412: none;
+    #{$p}-pane-cols-360-fixed: initial;
+    #{$p}-pane-cols-360-flex: initial;
+    #{$p}-pane-cols-412-fixed: 4;
+    #{$p}-pane-cols-412-flex: 8;
+  }
+
+  .#{$component}[data-layout="split-pane"]:not([data-scaffold-widths]) > .#{$component}__area {
+    #{$p}-pane-cols-split: 6;
+  }
+
+  .#{$component}__area,
+  .#{$component}__top,
+  .#{$component}__bottom,
+  .#{$component}__leading,
+  .#{$component}__trailing {
+    #{$p}-columns: 12;
   }
 
   .#{$component}__area {
@@ -296,6 +454,16 @@ $one-column: minmax(0, 1fr);
   .#{$component}__pane {
     display: var(#{$p}-two-360, var(#{$p}-one));
     transition: var(#{$p}-width-motion, var(#{$p}-still-360, var(#{$p}-motion)));
+
+    &--list,
+    &--supporting {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns));
+    }
+
+    &--detail,
+    &--main {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-360-flex, var(#{$p}-columns));
+    }
   }
 
   .#{$component}__state {
@@ -312,6 +480,16 @@ $one-column: minmax(0, 1fr);
   .#{$component}__pane {
     display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion))));
+
+    &--list,
+    &--supporting {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-412-fixed, var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns)));
+    }
+
+    &--detail,
+    &--main {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-412-flex, var(#{$p}-pane-cols-360-flex, var(#{$p}-columns)));
+    }
   }
 
   .#{$component}__state {
@@ -320,8 +498,335 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+// Split-pane fit floor: 440px is this library's constant, not a Material
+// value. It admits two panes at 600px (no rail = 552px, 80px collapsed rail
+// = 472px) and at 839/840px with a 280px expanded rail (511/512px, leaving
+// ~104px for the leading pane), while falling back to one pane when an
+// expanded rail at 600px leaves 272px (where the leading pane would be
+// negative).
+@container (width >= 440px) {
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+    grid-template-columns: var(#{$p}-split-columns, #{$one-column});
+  }
+
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
+    display: var(#{$p}-split-two, var(#{$p}-one));
+    transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
+    #{$p}-pane-columns: var(#{$p}-pane-cols-split, var(#{$p}-columns));
+
+    &--primary {
+    }
+
+    &--secondary {
+    }
+  }
+
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__state {
+    #{$p}-fit: var(#{$p}-split-fits, 0);
+    block-size: var(#{$p}-fit);
+  }
+}
+
 @include m.reduced-motion {
   .#{$component}__pane {
     transition: none;
+  }
+}
+
+// One pane until the frame is wide enough for two: 840px by default (412px
+// list from 1200px), or two-pane-min-width when set (still waiting until the
+// fixed pane + 24px gap + 320px detail + 48px margins fit). Standard @container
+// rules on a flex host form the baseline for every engine (ignoring whitespace
+// between panes); if() is layered only on custom width attributes after plain
+// declarations so engines without if() keep the standard baseline.
+@property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
+@property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
+@property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
+$two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-fit)";
+
+@include c.host('scaffold') {
+  // Pre-upgrade ruler properties and opt-in physical safe-area padding on the
+  // hand-written host so slotted bars, rails and panes read the same rulers
+  // and boxes before upgrade.
+  &:not([data-mtrl-ssr], :has(> style:first-child)) {
+    @include scaffold-safe-rulers;
+    #{$p}-spacer: 24px;
+    #{$p}-columns: initial;
+    #{$p}-margin-default: 16px;
+
+    &[safe-areas] {
+      padding-top: var(#{$p}-safe-top);
+      padding-bottom: var(#{$p}-safe-bottom);
+      padding-left: var(#{$p}-safe-left);
+      padding-right: var(#{$p}-safe-right);
+    }
+
+    > * {
+      @include scaffold-ruler-size(4, 16px);
+      #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
+      #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+      #{$p}-title-ruler: calc(var(#{$p}-rail-edge, 0px) + var(#{$p}-margin-start));
+      #{$p}-pane-columns: var(#{$p}-columns);
+      #{$p}-content-start: 0px;
+      #{$p}-content-end: 0px;
+      #{$p}-content-gutter: var(#{$p}-spacer);
+    }
+
+    &[margins='compact'] > * {
+      #{$p}-margin-default: 8px;
+    }
+
+    &[margins='wide'] > * {
+      #{$p}-margin-default: 24px;
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > * {
+        @include scaffold-ruler-size(8, 24px);
+      }
+
+      &[margins='compact'] > * {
+        #{$p}-margin-default: 16px;
+      }
+
+      &[margins='wide'] > * {
+        #{$p}-margin-default: 32px;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      > * {
+        #{$p}-columns: 12;
+      }
+    }
+  }
+
+  // The opt-in server writer leaves a page stylesheet before its light children.
+  &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
+    display: flex;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 0;
+    container: mtrl-preupgrade-scaffold / inline-size;
+    #{$p}-preupgrade-min: 840px;
+    #{$p}-preupgrade-min: attr(two-pane-min-width px, 840px);
+    #{$p}-preupgrade-fixed: 360px;
+    #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
+    #{$p}-preupgrade-fit: 752px;
+    #{$p}-preupgrade-fit: calc(var(#{$p}-preupgrade-fixed) + 392px);
+
+    // A single flex line puts these bars beside the panes, so the frame is
+    // short until upgrade. Each bar takes its own row, above and below.
+    > [slot='top'],
+    > [slot='bottom'] {
+      flex-basis: 100%;
+      flex-grow: 0;
+      flex-shrink: 0;
+    }
+
+    > [slot='top'] {
+      order: -1;
+    }
+
+    > #{c.tag('app-bar')}[slot='top']:not(:defined) {
+      position: static;
+    }
+
+    > [slot='bottom'] {
+      order: 1;
+    }
+
+    > :is([slot='leading'], [slot='trailing']) {
+      display: none;
+      min-block-size: 0;
+    }
+
+    > :is([slot='list'], [slot='detail']) {
+      #{$p}-preupgrade-frame: 100cqw;
+      box-sizing: border-box;
+      min-inline-size: 0;
+      min-block-size: 0;
+      flex: 1 1 0;
+      margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    }
+
+    // When a leading or trailing rail is present, use a matching 4-column grid
+    // (auto leading, auto fixed-pane, 1fr flex-pane, auto trailing) so descendant
+    // @container rules switch between 1-pane (col 2/4) and 2-pane (col 2 + col 3)
+    // without styling the container itself.
+    &:has(> [slot='leading'], > [slot='trailing']) {
+      display: grid;
+      grid-template-columns: auto auto #{$one-column} auto;
+      grid-template-rows: auto #{$one-column} auto;
+
+      > [slot='leading'] {
+        grid-column: 1;
+        grid-row: 1 / 4;
+      }
+
+      > [slot='top'] {
+        grid-column: 2 / 4;
+        grid-row: 1;
+        order: 0;
+      }
+
+      > :is([slot='list'], [slot='detail']) {
+        grid-column: 2 / 4;
+        grid-row: 2;
+      }
+
+      > [slot='bottom'] {
+        grid-column: 2 / 4;
+        grid-row: 3;
+        order: 0;
+      }
+
+      > [slot='trailing'] {
+        grid-column: 4;
+        grid-row: 1 / 4;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 840px) {
+      &:not([pane='detail']) > [slot='detail'],
+      &[pane='detail'] > [slot='list'] {
+        display: none;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > :is([slot='leading'], [slot='trailing']) {
+        display: block;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 840px) {
+      > [slot='list'] {
+        flex: 0 0 360px;
+        flex-basis: var(#{$p}-preupgrade-fixed, 360px);
+        margin-inline: var(#{$p}-margin-start) 24px;
+        #{$p}-pane-columns: 4;
+      }
+
+      > [slot='detail'] {
+        flex: 1 1 0;
+        margin-inline: 0 var(#{$p}-margin-end);
+        #{$p}-pane-columns: 4;
+      }
+
+      &:has(> [slot='leading'], > [slot='trailing']) > [slot='list'] {
+        grid-column: 2;
+        inline-size: var(#{$p}-preupgrade-fixed, 360px);
+      }
+
+      &:has(> [slot='leading'], > [slot='trailing']) > [slot='detail'] {
+        grid-column: 3;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      &:not([fixed-pane-width]) > :is([slot='list'], [slot='detail']) {
+        #{$p}-preupgrade-fixed: 412px;
+        #{$p}-preupgrade-fit: 804px;
+      }
+
+      &:not([fixed-pane-width]) > [slot='list'] {
+        flex-basis: 412px;
+        #{$p}-pane-columns: 4;
+      }
+
+      &:not([fixed-pane-width]):has(> [slot='leading'], > [slot='trailing']) > [slot='list'] {
+        inline-size: 412px;
+      }
+
+      &:not([fixed-pane-width]) > [slot='detail'] {
+        #{$p}-pane-columns: 8;
+      }
+    }
+
+    @supports (display: css-if("style(--a: 1): block; else: none")) {
+      &[two-pane-min-width],
+      &[fixed-pane-width] {
+        &:not([pane='detail']) > [slot='detail'],
+        &[pane='detail'] > [slot='list'] {
+          display: css-if("#{$two}: block; else: none");
+        }
+
+        > [slot='list'] {
+          flex-grow: css-if("#{$two}: 0; else: 1");
+          flex-shrink: css-if("#{$two}: 0; else: 1");
+          flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 0px");
+          margin-inline: css-if("#{$two}: var(#{$p}-margin-start) 24px; else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
+        }
+
+        > [slot='detail'] {
+          margin-inline: css-if("#{$two}: 0 var(#{$p}-margin-end); else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
+        }
+      }
+    }
+  }
+
+  // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
+  // existing pre-upgrade styles are untouched.
+  &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 0;
+    container: mtrl-preupgrade-scaffold / inline-size;
+
+    > [slot='top'],
+    > [slot='bottom'] {
+      flex-basis: 100%;
+      flex-grow: 0;
+      flex-shrink: 0;
+    }
+
+    > [slot='top'] { order: -2; }
+    > [slot='leading'] { order: -1; flex: 0 0 auto; }
+    > [slot='primary'] { order: 0; }
+    > [slot='secondary'] { order: 1; }
+    > [slot='trailing'] { order: 2; flex: 0 0 auto; }
+    > [slot='bottom'] { order: 3; }
+
+    > :is([slot='leading'], [slot='trailing']) {
+      display: none;
+      min-block-size: 0;
+    }
+
+    > :is([slot='primary'], [slot='secondary']) {
+      box-sizing: border-box;
+      min-inline-size: 0;
+      min-block-size: 0;
+      flex: 1 1 0;
+      margin-inline: 16px;
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 600px) {
+      &:not([pane='secondary']) > [slot='secondary'],
+      &[pane='secondary'] > [slot='primary'] {
+        display: none;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > :is([slot='leading'], [slot='trailing']) {
+        display: block;
+      }
+
+      > [slot='primary'] {
+        flex: 1 1 0;
+        margin-inline: 24px;
+      }
+
+      > [slot='secondary'] {
+        flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+        margin-inline: 0 24px;
+      }
+    }
   }
 }

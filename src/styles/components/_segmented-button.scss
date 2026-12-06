@@ -1,0 +1,388 @@
+// src/styles/components/_segmented-button.scss
+@use "../../styles/abstract/base" as base;
+@use "../../styles/abstract/variables" as v;
+@use "../../styles/abstract/functions" as f;
+@use "../../styles/abstract/mixins" as m;
+@use "../../styles/abstract/theme" as t;
+@use "../../styles/elements/config" as c;
+
+$component: "#{base.$prefix}-segmented-button";
+$segment: "#{$component}__segment";
+
+// =============================================================================
+// SEGMENTED BUTTON
+// =============================================================================
+// Deprecated: Material 3 Expressive replaces segmented buttons with connected
+// button groups. This is the Material 3 outlined segmented button
+// (m3.material.io/components/segmented-buttons/specs; Compose SegmentedButton
+// and OutlinedSegmentedButtonTokens):
+//
+// - two to five segments of equal width, each with its own 1dp outline;
+//   neighbours overlap by the outline width (SegmentedButtonRow's
+//   spacedBy(-BorderWidth))
+// - 40dp high; density lowers the height only, 4dp a step: 36, 32 and 28dp
+//   at -1, -2 and -3, where it stops; the 48dp target stays
+// - full corners on the outer ends, square inner corners
+// - 12dp start and end padding, 8dp between the icon or checkmark and the
+//   label, 18dp icons, label large
+// - a selected segment takes secondary-container and shows a checkmark: before
+//   the label of a text-only segment, in place of the icon when it has one
+//
+// The sheet is opt-in and stands alone: a segment carries only this
+// component's classes, and every piece of it (container, outline, state
+// layer, focus ring, label type, target) is drawn here. A segment is a native
+// <button>. The base reset's button rule (background, border, padding, font),
+// which the all-in-one stylesheet carries unlayered and so ahead of any
+// layer, is restated here with the same values and nothing paints through
+// those properties: the container and outline are a pseudo-element, the
+// padding is on the content.
+// =============================================================================
+
+// Linked SSR uses this existing sheet for the host rule as well as the
+// segment rules. The standalone page sheet supplies the same host layout.
+:host, #{c.tag('segmented-button')}[data-mtrl-ssr] {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.#{$component} {
+  // OutlinedSegmentedButtonTokens.ContainerHeight
+  --#{base.$prefix}-segmented-button-height: 40px;
+  // The shared density scale lowers the height 4dp a step, to 28dp at -3
+  --#{base.$prefix}-segmented-button-height-scale: #{f.density(var(--#{base.$prefix}-segmented-button-height), 28px)};
+  // Shape: CornerFull at the outer ends, half the scaled height
+  --#{base.$prefix}-segmented-button-radius: calc(var(--#{base.$prefix}-segmented-button-height-scale) / 2);
+  // OutlinedSegmentedButtonTokens.OutlineWidth and IconSize
+  --#{base.$prefix}-segmented-button-outline-width: 1px;
+  --#{base.$prefix}-segmented-button-icon-size: 18px;
+
+  // Equal columns as wide as the widest segment, as the row's weight(1f)
+  // under an intrinsic minimum width gives
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
+  vertical-align: middle;
+
+  .#{$segment} {
+    // The base reset's button rule, restated: the same values whether or not
+    // a reset is loaded, and in whichever layer
+    appearance: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+
+    position: relative;
+    // The container sits under the content, inside the segment
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    // ButtonDefaults.MinWidth
+    min-width: 58px;
+    height: var(--#{base.$prefix}-segmented-button-height-scale);
+    margin: 0;
+    color: t.color("on-surface");
+    text-decoration: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color v.motion("spring-default-effects-duration") v.motion("spring-default-effects-easing");
+
+    // The outer ends round off; the inner corners are square
+    $round: var(--#{base.$prefix}-segmented-button-radius);
+    border-radius: 0;
+
+    &:first-child {
+      border-start-start-radius: $round;
+      border-end-start-radius: $round;
+    }
+
+    &:last-child {
+      border-start-end-radius: $round;
+      border-end-end-radius: $round;
+    }
+
+    &:only-child {
+      border-radius: $round;
+    }
+
+    // Neighbouring outlines overlap into one line
+    & + .#{$segment} {
+      margin-inline-start: calc(-1 * var(--#{base.$prefix}-segmented-button-outline-width));
+    }
+
+    // Container and outline, under the content
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      box-sizing: border-box;
+      border: var(--#{base.$prefix}-segmented-button-outline-width) solid t.color("outline");
+      border-radius: inherit;
+      background-color: transparent;
+      pointer-events: none;
+      transition:
+        background-color v.motion("spring-default-effects-duration") v.motion("spring-default-effects-easing"),
+        border-color v.motion("spring-default-effects-duration") v.motion("spring-default-effects-easing");
+    }
+
+    // State layer in the content colour: hover 0.08, focus 0.10, pressed
+    // 0.10. The ripple is the press where there is one.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-color: currentColor;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity v.motion("duration-short2") v.motion("easing-standard");
+    }
+
+    &:hover::after {
+      opacity: f.get-state-opacity("hover");
+    }
+
+    &:focus-visible::after {
+      opacity: f.get-state-opacity("focus");
+    }
+
+    &:active:not(:has(> .#{base.$prefix}-ripple))::after {
+      opacity: f.get-state-opacity("pressed");
+    }
+
+    // Focus indicator: 3dp secondary ring, 2dp outside, above the neighbours
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring($wrap: false);
+      z-index: 1;
+    }
+
+    // Disabled: content on-surface 38%, outline on-surface 12%
+    // (OutlinedSegmentedButtonTokens.Disabled*)
+    &:disabled {
+      cursor: default;
+      pointer-events: none;
+      color: t.alpha("on-surface", 0.38);
+
+      &::before {
+        border-color: t.alpha("on-surface", 0.12);
+      }
+    }
+  }
+
+  // Selected: secondary-container, on-secondary-container content. A
+  // disabled selected segment keeps its container.
+  .#{$segment}--selected {
+    color: t.color("on-secondary-container");
+
+    &::before {
+      background-color: t.color("secondary-container");
+    }
+
+    &:disabled {
+      color: t.alpha("on-surface", 0.38);
+    }
+  }
+
+  // The content: 12dp from the segment's outer edge, as Compose measures
+  // ContentPadding with the outline drawn inside it (Modifier.border takes no
+  // layout space); 8dp between the icon or checkmark and the label
+  &__content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 12px;
+
+    // The 48dp target reaches above and below a lower segment
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 48px;
+      transform: translateY(-50%);
+    }
+  }
+
+  &__text {
+    @include m.typography("label-large");
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--#{base.$prefix}-segmented-button-icon-size);
+    height: var(--#{base.$prefix}-segmented-button-icon-size);
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  // The checkmark before a text-only segment's label. Its slot is always
+  // reserved, as SegmentedButtonContent measures the icon slot whether or not
+  // it shows, so selecting a segment never resizes the row. Unselected, the
+  // label moves back by half the slot to sit centred; selected, the checkmark
+  // scales in from its bottom start corner and fades in
+  // (SegmentedButtonDefaults.Icon) while the label slides to its place.
+  &__checkmark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--#{base.$prefix}-segmented-button-icon-size);
+    height: var(--#{base.$prefix}-segmented-button-icon-size);
+    visibility: hidden;
+    transform-origin: 0 100%;
+
+    @include m.rtl {
+      transform-origin: 100% 100%;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+  }
+
+  // Half the icon slot (icon and spacing), toward the start
+  $half-slot: calc((var(--#{base.$prefix}-segmented-button-icon-size) + 8px) / 2);
+
+  .#{$component}__checkmark + .#{$component}__text {
+    translate: calc(-1 * #{$half-slot}) 0;
+    transition: translate v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  // Declared before the selected rule, which outranks it on every arm
+  @include m.rtl-selector(".#{$component} .#{$component}__checkmark + .#{$component}__text") {
+    translate: #{$half-slot} 0;
+  }
+
+  .#{$segment}--selected .#{$component}__checkmark {
+    visibility: visible;
+    animation: #{$component}-checkmark-in v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+
+    + .#{$component}__text {
+      translate: none;
+    }
+  }
+}
+
+// A checkmark already painted by SSR keeps its size when the client rebuilds
+// the selected segment. Later selection changes use the ordinary animation.
+:host([data-mtrl-ssr]) .#{$segment}--selected:not([data-mtrl-selection-changed]) .#{$component}__checkmark {
+  animation: none;
+}
+
+@keyframes #{$component}-checkmark-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// =============================================================================
+// BEFORE UPGRADE: <m-segmented-button>:not(:defined)
+// =============================================================================
+// The element is an opt-in entry: the default `elements/preupgrade.css` does
+// not carry it, so light-DOM markup gets its final box from this sheet.
+// The declarative root has its own layout. Keep these rules off its host
+// even while the element is undefined.
+//
+// As above: equal columns as wide as the widest segment; 40px high, 4px less
+// per density step down to 28px; each segment overlapping its neighbour by
+// the 1px outline, which is drawn inside it and takes no layout space; 12px
+// from the segment's edge to the content, an 18px icon or checkmark slot 8px
+// before the label; the 58px minimum.
+$pre-height: 40px;
+$pre-floor: 28px;
+$pre-densities: ('comfortable': 36px, 'compact': 32px);
+$pre-outline: 1px;
+$pre-padding: 12px;
+$pre-gap: 8px;
+$pre-icon: 18px;
+
+$pre-host: "#{c.tag('segmented-button')}:not(:defined, [data-mtrl-ssr])";
+
+#{$pre-host} {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  vertical-align: middle;
+  height: f.density($pre-height, $pre-floor);
+  border-radius: $pre-height * 0.5;
+  box-shadow: inset 0 0 0 $pre-outline t.color('outline');
+  white-space: nowrap;
+
+  // The upgraded row's baseline is its first segment's: the bottom of the
+  // 18px checkmark or icon, laid out even while hidden, centred in the
+  // segment. A zero-width box in the first cell gives the same one; the
+  // segments are placed in their columns explicitly so it can share it.
+  &::before {
+    content: '';
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    width: 0;
+    height: calc(50% + #{$pre-icon * 0.5});
+  }
+
+  // The alias attributes write out their steps, as the factory sets them on
+  // its own root after upgrade.
+  @each $density, $value in $pre-densities {
+    &[density='#{$density}'] { height: $value; }
+  }
+}
+
+#{$pre-host} > * {
+  visibility: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 58px;
+  padding-block: 0;
+  // Room for the icon or checkmark before the label, reserved whether or
+  // not the segment is selected.
+  padding-inline: $pre-padding + $pre-icon + $pre-gap $pre-padding;
+  @include m.typography('label-large');
+
+  & + * { margin-inline-start: -$pre-outline; }
+
+  // Two to five segments; any further ones follow on the same row.
+  @for $column from 1 through 5 {
+    &:nth-child(#{$column}) { grid-row: 1; grid-column: $column; }
+  }
+
+  &[icon]:empty { padding-inline-start: $pre-padding + $pre-icon; }
+}

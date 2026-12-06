@@ -109,11 +109,21 @@ export const stopBefore = (stops: number[], position: number): number => {
 /** The stops of a strip with ends: one per slide, and slides at an end share one. */
 export const finiteStops = (snaps: number[], end: number, pitch: number): Stops => {
   const stops = [...new Set(snaps)].sort((a, b) => a - b);
-  const last = new Map(snaps.map((stop, i) => [stop, i]));
   return {
     bounds: [0, end],
     of: (index) => snaps[index]!,
-    indexAt: (stop, index) => snaps[index] === stop ? index : last.get(stop) ?? index,
+    indexAt: (stop, index) => {
+      if (snaps[index] === stop) return index;
+      // The former Map could match NaN, which lastIndexOf cannot.
+      if (Number.isNaN(stop)) {
+        for (let at = snaps.length - 1; at >= 0; at--) {
+          if (Number.isNaN(snaps[at])) return at;
+        }
+        return index;
+      }
+      const last = snaps.lastIndexOf(stop);
+      return last < 0 ? index : last;
+    },
     nearest: (position) => {
       const at = stopBefore(stops, position);
       const after = stops[at + 1];
@@ -164,7 +174,8 @@ const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions)
   const itemSize = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
   const pitch = itemSize + gap;
   const endless = !!loop && count * pitch >= size + itemSize;
-  const end = Math.max(0, padding + count * pitch + padding - gap - size);
+  // The uncontained default pads the start only. Explicit padding stays symmetric.
+  const end = Math.max(0, padding + count * pitch + (config.padding ?? 0) - gap - size);
   const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
   return {
     itemSize,

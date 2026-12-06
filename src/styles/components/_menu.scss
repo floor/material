@@ -1,4 +1,5 @@
 // src/styles/components/_menu.scss
+@use "sass:map";
 @use "../../styles/abstract/base" as base;
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/mixins" as m;
@@ -9,6 +10,18 @@
 $prefix: base.$prefix;
 
 $component: "#{$prefix}-menu";
+
+@mixin supporting-text-size($role, $compat: false) {
+    $type: v.typography($role);
+    $size: m.typography-value($role, "font-size", map.get($type, "font-size"));
+    $line: m.typography-value($role, "line-height", map.get($type, "line-height"));
+    @if $compat {
+        $size: var(--#{$prefix}-compat-menu-dense-supporting-text-size, #{$size});
+        $line: var(--#{$prefix}-compat-menu-dense-supporting-text-line-height, #{$line});
+    }
+    font-size: var(--#{$prefix}-menu-supporting-text-size, #{$size});
+    line-height: var(--#{$prefix}-menu-supporting-text-line-height, #{$line});
+}
 
 // Right to left. An ancestor's dir, which needs no script, and
 // --rtl, which position.ts sets from the computed direction, for a menu in
@@ -341,6 +354,7 @@ $component: "#{$prefix}-menu";
 
         &-supporting {
             @include m.typography("body-medium");
+            @include supporting-text-size("body-medium");
             color: t.color("on-surface-variant");
             white-space: nowrap;
             overflow: hidden;
@@ -394,10 +408,8 @@ $component: "#{$prefix}-menu";
     // -------------------------------------------------------------------------
     // The M3 expressive vertical menu (Compose SegmentedMenuTokens and
     // StandardMenuTokens / VibrantMenuTokens). A 16dp container holding 44dp
-    // items 2dp apart; an item is a 4dp rectangle at rest and rounds to 12dp
-    // as it is hovered, focused, pressed or selected, which is the expressive
-    // state this variant is for. The first and last items round to 12dp on
-    // their outer corners so the column reads as one block.
+    // items 2dp apart. The selected item has 12dp corners. Other items keep
+    // 4dp corners, with 12dp at the column's outer ends.
     // -------------------------------------------------------------------------
     &--vertical {
         // Standard: surface-based, the lower-emphasis mapping
@@ -474,23 +486,8 @@ $component: "#{$prefix}-menu";
                 padding-inline-end: 48px;
             }
 
-            // The shape is the state: 4dp at rest, 12dp once it is touched
-            &:hover,
-            &:focus-visible,
-            &--active,
-            &:active {
-                border-radius: v.shape("medium");
-            }
-
-            // The ends of the column round outwards, so the items read as one
-            // (a block edge, not an inline one: the pair mirrors to itself,
-            // so the arms form needs no direction arm).
-            &:first-child {
-                @include d.corners($start-start: v.shape("medium"), $start-end: v.shape("medium"), $arm: false);
-            }
-
-            &:last-child {
-                @include d.corners($end-start: v.shape("medium"), $end-end: v.shape("medium"), $arm: false);
+            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+                border-radius: var(--#{$prefix}-compat-menu-item-state-radius, #{v.shape("extra-small")});
             }
 
             &--selected {
@@ -527,6 +524,17 @@ $component: "#{$prefix}-menu";
                         }
                     }
                 }
+            }
+
+            // The ends of the column round outwards, so the items read as one
+            // (a block edge, not an inline one: the pair mirrors to itself,
+            // so the arms form needs no direction arm).
+            &:first-child {
+                @include d.corners($start-start: v.shape("medium"), $start-end: v.shape("medium"), $arm: false);
+            }
+
+            &:last-child {
+                @include d.corners($end-start: v.shape("medium"), $end-end: v.shape("medium"), $arm: false);
             }
 
             // M3 puts a selected item's check before its label, never at the
@@ -582,11 +590,7 @@ $component: "#{$prefix}-menu";
             }
 
             &-supporting {
-                @include m.typography("body-medium"); // ItemSupportingTextFont
                 color: var(--#{$prefix}-menu-supporting);
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
             }
 
             &--selected {
@@ -644,7 +648,7 @@ $component: "#{$prefix}-menu";
 
             // A corner facing a gap is the group's own shape, 8dp
             // (SegmentedMenuTokens.GroupShape). The outside of the menu
-            // follows the container shape, including its inactive state.
+            // follows the container shape, even while a submenu is open.
             border-radius: v.shape("small");
 
             // Block edges again: the pairs mirror to themselves
@@ -654,6 +658,17 @@ $component: "#{$prefix}-menu";
 
             &:last-child {
                 @include d.corners($end-start: v.shape("large"), $end-end: v.shape("large"), $arm: false);
+            }
+
+            // Only the ends of the whole menu retain the larger item corners.
+            // A selected item's shape takes precedence at either end of a gap.
+            $gap-edge: var(--#{$prefix}-compat-menu-group-edge-radius, #{v.shape("extra-small")});
+            &:not(:first-child) > ul > .#{$component}__item:first-child:where(:not(.#{$component}__item--selected)) {
+                @include d.corners($start-start: $gap-edge, $start-end: $gap-edge, $arm: false);
+            }
+
+            &:not(:last-child) > ul > .#{$component}__item:last-child:where(:not(.#{$component}__item--selected)) {
+                @include d.corners($end-start: $gap-edge, $end-end: $gap-edge, $arm: false);
             }
 
             // its own margin would add to the list gap
@@ -669,13 +684,19 @@ $component: "#{$prefix}-menu";
             }
         }
         &.#{$component}--inactive .#{$component}__group {
-            border-radius: v.shape("small");
+            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            &:first-child {
+                @include d.corners($start-start: $outer, $start-end: $outer, $arm: false);
+            }
+
+            &:last-child {
+                @include d.corners($end-start: $outer, $end-end: $outer, $arm: false);
+            }
         }
     }
 
     // -------------------------------------------------------------------------
-    // The active submenu uses the M3 menus large corner (16dp). The parent
-    // steps back to the small corner (8dp) while that submenu is open.
+    // Both the active submenu and its parent default to the large container corner.
     // -------------------------------------------------------------------------
     &--vertical {
         transition:
@@ -694,7 +715,7 @@ $component: "#{$prefix}-menu";
         }
 
         &.#{$component}--inactive {
-            border-radius: v.shape("small");
+            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
         }
     }
 
@@ -715,6 +736,10 @@ $component: "#{$prefix}-menu";
                 padding-inline-end: 36px;
             }
 
+            &-supporting {
+                @include supporting-text-size("body-small", $compat: true);
+            }
+
             &-icon svg {
                 width: 16px;
                 height: 16px;
@@ -723,6 +748,30 @@ $component: "#{$prefix}-menu";
 
         .#{$component}__divider {
             margin: 4px 0;
+        }
+    }
+
+    // A choice keeps the press indication while its surface fades. The
+    // ripple owns that indication while it exists. Keyboard choices and
+    // static presses use the same opacity on the item's layer.
+    .#{$component}__item--chosen.#{$component}__item {
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-color: currentColor;
+            opacity: v.state("pressed-state-layer-opacity");
+            pointer-events: none;
+        }
+
+        &:has(> .#{$prefix}-ripple > .#{$prefix}-ripple-wave)::before {
+            opacity: 0;
+        }
+
+        > .#{$prefix}-ripple > .#{$prefix}-ripple-wave {
+            opacity: v.state("pressed-state-layer-opacity");
+            transition: none;
         }
     }
 

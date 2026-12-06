@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM, type DOMWindow } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 
 type Direction = typeof import("../../../src/core/dom/direction");
 type Read = { element: Element; direction: string };
@@ -17,7 +18,7 @@ const marked = (element: Element): boolean => element.classList.contains("mtrl-r
 const withPages = async (run: (fixture: Fixture) => Promise<void>): Promise<void> => {
   const source = new JSDOM(undefined, { pretendToBeVisual: true }).window;
   const destination = new JSDOM(undefined, { pretendToBeVisual: true }).window;
-  const previous = { MutationObserver: globalThis.MutationObserver, getComputedStyle: globalThis.getComputedStyle };
+  const saved = snapshotGlobals(["MutationObserver", "getComputedStyle"]);
   const reads: Read[] = [];
   globalThis.MutationObserver = source.MutationObserver;
   const nativeComputed = source.getComputedStyle.bind(source);
@@ -40,7 +41,7 @@ const withPages = async (run: (fixture: Fixture) => Promise<void>): Promise<void
   } finally {
     source.close();
     destination.close();
-    Object.assign(globalThis, previous);
+    restoreGlobals(saved);
   }
 };
 
@@ -332,13 +333,18 @@ test("a document discarded while its group is indexed is collectable and pruned 
       expect(preGcFlipReads).toBe(documents.length + 1);
 
       scrubStack();
-      for (let round = 0; round < 5; round++) {
+      // Collect and prune until the documents are gone, not at a fixed moment:
+      // under load a full GC can land after the last round, and sampling then
+      // reads live documents. The poll is bounded so a real leak still fails.
+      const aliveDocuments = () => documents.filter((document) => document.deref()).length;
+      const deadline = performance.now() + 2000;
+      while (aliveDocuments() > 0 && performance.now() < deadline) {
         scrubStack();
         await settle();
         Bun.gc(true);
       }
 
-      const alive = documents.filter((document) => document.deref()).length;
+      const alive = aliveDocuments();
       expect(alive).toBe(0);
       expect(sizeAfterLive).toBe(1);
       expect(sizeAfterMount).toBe(documents.length + 1);
