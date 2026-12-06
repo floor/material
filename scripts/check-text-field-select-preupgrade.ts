@@ -272,7 +272,6 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
     ] as const;
     const rtlRows = only.length === 0 ? ssrRtlCases : ssrRtlCases.filter((item) => only.some((arg) => item.name.includes(arg)));
-    if (only.length > 0 && rtlRows.length === 0) failures.push(`${engine} no RTL row matched ${only.join(", ")}`);
     for (const item of rtlRows) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
@@ -416,6 +415,83 @@ const runEngine = async (engine: "chromium" | "webkit") => {
         const ok = widthOk && notchOk && boxOk;
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(36)}  widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
         if (!ok) failures.push(`${engine} ${item.name}: widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
+      } finally {
+        await page.close();
+      }
+    }
+
+    // The floated label's inline-start edge through focus and blur. Width can
+    // stay put while the box translates, so the motion rows above do not see it.
+    const edgeCases = [
+      { name: "edge ltr text-field filled", dir: "ltr", markup: `<m-text-field label="Account reference"></m-text-field>` },
+      { name: "edge dir-rtl text-field filled", dir: "dir-rtl", markup: `<m-text-field label="Account reference"></m-text-field>` },
+      { name: "edge css-rtl text-field filled", dir: "css-rtl", markup: `<m-text-field label="Account reference"></m-text-field>` },
+      { name: "edge ltr select filled", dir: "ltr", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
+      { name: "edge dir-rtl select filled", dir: "dir-rtl", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
+      { name: "edge css-rtl select filled", dir: "css-rtl", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
+    ] as const;
+    const edgeRows = only.length === 0 ? edgeCases : edgeCases.filter((item) => only.some((arg) => item.name.includes(arg)));
+    if (only.length > 0 && rtlRows.length === 0 && edgeRows.length === 0) failures.push(`${engine} no row matched ${only.join(", ")}`);
+    for (const item of edgeRows) {
+      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
+      try {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const htmlDir = item.dir === "dir-rtl" ? ' dir="rtl"' : "";
+        const subjectStyle = item.dir === "css-rtl" ? ' style="direction:rtl"' : "";
+        await page.setContent(`<!doctype html><html lang="en"${htmlDir} data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject"${subjectStyle}>${item.markup}</div></body></html>`);
+        await page.evaluate(() => document.fonts.ready);
+        await page.addScriptTag({ content: js });
+        await page.evaluate(() => window.upgradeFields());
+        await page.waitForTimeout(80);
+        const result = await page.evaluate(() => new Promise<{
+          rest: number;
+          focusExtreme: number;
+          blurExtreme: number;
+          focusDrift: number;
+          blurDrift: number;
+        }>((done) => {
+          const host = document.querySelector("#subject > *")!;
+          const root = host.shadowRoot!;
+          const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
+          const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
+          const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+          const edge = () => {
+            const fb = field.getBoundingClientRect();
+            const lb = label.getBoundingClientRect();
+            return getComputedStyle(field).direction === "rtl" ? fb.right - lb.right : lb.left - fb.left;
+          };
+          const rest = edge();
+          let focusExtreme = rest;
+          let blurExtreme = rest;
+          const track = (which: "focus" | "blur") => {
+            const value = edge();
+            if (which === "focus" && Math.abs(value - rest) > Math.abs(focusExtreme - rest)) focusExtreme = value;
+            if (which === "blur" && Math.abs(value - rest) > Math.abs(blurExtreme - rest)) blurExtreme = value;
+          };
+          input.focus();
+          const started = performance.now();
+          let blurred = false;
+          const sample = () => {
+            if (!blurred && performance.now() - started >= 350) {
+              input.blur();
+              blurred = true;
+            }
+            track(blurred ? "blur" : "focus");
+            if (performance.now() - started < 700) requestAnimationFrame(sample);
+            else done({
+              rest,
+              focusExtreme,
+              blurExtreme,
+              focusDrift: Math.abs(focusExtreme - rest),
+              blurDrift: Math.abs(blurExtreme - rest),
+            });
+          };
+          requestAnimationFrame(sample);
+        }));
+        const ok = result.focusDrift <= LIMIT && result.blurDrift <= LIMIT;
+        const line = `rest=${result.rest.toFixed(2)} focus ${result.rest.toFixed(2)}→${result.focusExtreme.toFixed(2)} blur ${result.rest.toFixed(2)}→${result.blurExtreme.toFixed(2)}`;
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(32)}  ${line}`);
+        if (!ok) failures.push(`${engine} ${item.name}: ${line}`);
       } finally {
         await page.close();
       }
