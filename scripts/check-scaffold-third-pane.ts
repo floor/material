@@ -1,0 +1,201 @@
+// Run each row independently so an early failure cannot hide a later one.
+// bun run scripts/check-scaffold-third-pane.ts --row=width|fit|landmark|default --engine=chromium|firefox|webkit
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
+import * as sass from "sass";
+import type { ScaffoldElement } from "../src/components/scaffold/element";
+import { renderScaffold } from "../src/components/scaffold/server";
+import { registerStyles } from "../src/elements/styles";
+
+const root = resolve(import.meta.dir, "..");
+const engines = { chromium, firefox, webkit };
+const directions = ["ltr", "rtl"] as const;
+type Direction = typeof directions[number];
+const paneContent = '<div slot="list">List</div><div slot="detail">Detail</div>';
+const extraContent = '<div slot="extra">Extra content</div>';
+
+const compile = (entry: string): string => sass.compileString(`@use "${entry}";`, {
+  loadPaths: [resolve(root, "src/styles")],
+  style: "compressed",
+  logger: sass.Logger.silent,
+}).css;
+
+const browserEntry = async (): Promise<string> => {
+  const sheets = {
+    scaffold: compile("components/scaffold"),
+    "side-sheet": compile("components/side-sheet"),
+  };
+  const entry = resolve(root, "scaffold-third-pane-entry.ts");
+  const build = await Bun.build({
+    entrypoints: [entry],
+    target: "browser",
+    format: "iife",
+    plugins: [{
+      name: "scaffold-third-pane-check",
+      setup(plugin) {
+        plugin.onResolve({ filter: /scaffold-third-pane-entry\.ts$/ }, () => ({ path: entry }));
+        plugin.onLoad({ filter: /scaffold-third-pane-entry\.ts$/ }, () => ({
+          contents: `
+import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+import { defineSideSheet } from ${JSON.stringify(resolve(root, "src/elements/side-sheet.ts"))};
+import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
+registerStyles(${JSON.stringify(sheets)});
+defineSideSheet();
+defineScaffold();
+`,
+          loader: "ts",
+        }));
+      },
+    }],
+  });
+  assert(build.success, String(build.logs));
+  return build.outputs[0]!.text();
+};
+
+const open = async (
+  browser: Browser, js: string, width: number, direction: Direction, markup: string,
+): Promise<Page> => {
+  const page = await browser.newPage({ viewport: { width: 2000, height: 600 }, reducedMotion: "reduce" });
+  await page.setContent(
+    `<!doctype html><style>body{margin:0}.frame{width:${width}px;height:400px;direction:${direction}}</style>` +
+    `<div class="frame">${markup}</div>`,
+  );
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  return page;
+};
+
+const measure = (page: Page) => page.locator("m-scaffold").evaluate((element: ScaffoldElement) => {
+  const root = element.shadowRoot!;
+  const box = (suffix: string): DOMRect | null => {
+    const node = root.querySelector(`.mtrl-scaffold__${suffix}`);
+    return node?.getClientRects().length ? node.getBoundingClientRect() : null;
+  };
+  const area = box("panes");
+  const detail = box("pane--detail");
+  const extra = box("pane--extra");
+  const direction = getComputedStyle(element).direction;
+  const gap = extra && detail ? direction === "rtl" ? detail.left - extra.right : extra.left - detail.right : null;
+  const edge = extra && area ? direction === "rtl" ? extra.left - area.left : area.right - extra.right : null;
+  return {
+    direction,
+    dirAttribute: element.getAttribute("dir"),
+    paneArea: area?.width ?? null,
+    visible: element.visible,
+    detailWidth: detail?.width ?? null,
+    extraWidth: extra?.width ?? null,
+    gap,
+    trailingInset: edge,
+  };
+});
+
+const read = (value: unknown) => console.log(`READ ${JSON.stringify(value)}`);
+const twoPanes = ["list", "detail"];
+const threePanes = [...twoPanes, "extra"];
+
+const width = async (browser: Browser, js: string) => {
+  const cases = directions.flatMap((direction) => [null, 460].map((override) => ({ direction, override })));
+  const readings = [];
+  for (const { direction, override } of cases) {
+    const style = override === null ? "" : ` style="--mtrl-scaffold-extra-width:${override}px"`;
+    const page = await open(browser, js, 1800, direction,
+      `<m-scaffold extra-open${style}>${paneContent}${extraContent}</m-scaffold>`);
+    const value = await measure(page);
+    readings.push({
+      override, direction: value.direction, dirAttribute: value.dirAttribute,
+      visible: value.visible, extraWidth: value.extraWidth, gap: value.gap, trailingInset: value.trailingInset,
+    });
+    await page.close();
+  }
+  read(readings);
+  assert.deepEqual(readings, cases.map(({ direction, override }) => ({
+    override, direction, dirAttribute: null, visible: threePanes,
+    extraWidth: override ?? 400, gap: 24, trailingInset: 0,
+  })), "the trailing extra pane uses 400px by default and honors a 460px CSS width without clamping");
+};
+
+const fit = async (browser: Browser, js: string) => {
+  // 1600 - two 24px margins - 372px rail = 1180px of pane space.
+  // 412px fixed + two 24px gaps + 400px extra leaves exactly 320px.
+  const cases = directions.flatMap((direction) => [
+    { direction, frame: 1599, rail: 0, paneArea: 1551, detailWidth: 1115, fits: false },
+    { direction, frame: 1600, rail: 372, paneArea: 1180, detailWidth: 320, fits: true },
+    { direction, frame: 1600, rail: 373, paneArea: 1179, detailWidth: 743, fits: false },
+  ]);
+  const readings = [];
+  for (const { direction, frame, rail } of cases) {
+    const leading = rail === 0 ? "" : `<div slot="leading" style="width:${rail}px">Rail</div>`;
+    const page = await open(browser, js, frame, direction,
+      `<m-scaffold extra-open>${leading}${paneContent}${extraContent}</m-scaffold>`);
+    const value = await measure(page);
+    readings.push({
+      frame, rail, direction: value.direction, dirAttribute: value.dirAttribute,
+      paneArea: value.paneArea, visible: value.visible, detailWidth: value.detailWidth, extraWidth: value.extraWidth,
+    });
+    await page.close();
+  }
+  read(readings);
+  assert.deepEqual(readings, cases.map(({ frame, rail, direction, paneArea, detailWidth, fits }) => ({
+    frame, rail, direction, dirAttribute: null, paneArea,
+    visible: fits ? threePanes : twoPanes, detailWidth, extraWidth: fits ? 400 : null,
+  })), "extra starts at 1600px and drops out before the flexible pane would shrink below 320px");
+};
+
+const landmark = async (browser: Browser, js: string) => {
+  const sheet = '<m-side-sheet slot="extra" variant="standard" open headline="Filters">Filter content</m-side-sheet>';
+  const page = await open(browser, js, 1800, "ltr", `<m-scaffold extra-open>${paneContent}${sheet}</m-scaffold>`);
+  const scaffold = page.locator("m-scaffold");
+  const extra = scaffold.locator(".mtrl-scaffold__pane--extra");
+  const sideSheet = scaffold.locator("m-side-sheet");
+  const actual = {
+    group: await extra.and(scaffold.getByRole("group", { name: "Side sheet", exact: true })).count(),
+    assignedSheet: await extra.locator('slot[name="extra"]').evaluateAll((slots) =>
+      slots.some((slot) => (slot as HTMLSlotElement).assignedElements().some((node) => node.localName === "m-side-sheet"))),
+    sheetLandmarks: await sideSheet.getByRole("complementary").or(sideSheet.getByRole("dialog")).count(),
+    totalLandmarks: await scaffold.getByRole("complementary").or(scaffold.getByRole("dialog")).count(),
+  };
+  read(actual);
+  assert.deepEqual(actual, { group: 1, assignedSheet: true, sheetLandmarks: 1, totalLandmarks: 1 },
+    "extra is a named group and the side sheet supplies the only landmark or dialog");
+  await page.close();
+};
+
+const defaultScaffold = async (browser: Browser, js: string) => {
+  // Hold the sheet input fixed so the comparison locks the emitted SSR markup
+  // bytes without pinning the optional stylesheet that implements new layouts.
+  registerStyles({ scaffold: "/* fixed stylesheet input for the default markup check */" });
+  const html = renderScaffold();
+  const sha256 = createHash("sha256").update(html).digest("hex");
+  const page = await open(browser, js, 1800, "ltr", `<m-scaffold>${paneContent}</m-scaffold>`);
+  const live = await page.locator("m-scaffold").evaluate((host: ScaffoldElement) => ({
+    visible: host.visible,
+    cells: host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane").length,
+    extraSlot: host.shadowRoot!.querySelector('slot[name="extra"]') !== null,
+    extraState: host.shadowRoot!.querySelector("[data-extra-open], [data-extra-rail]") !== null,
+  }));
+  const actual = { bytes: Buffer.byteLength(html), sha256, live };
+  read(actual);
+  assert.deepEqual(actual, {
+    bytes: 1229,
+    sha256: "1c4da50c1264624bc4f15ab6899121cb0d98170ff3f816d000c0a6d49c5999d3",
+    live: { visible: twoPanes, cells: 2, extraSlot: false, extraState: false },
+  }, "the default scaffold preserves its markup bytes and has only two live panes");
+  await page.close();
+};
+
+const rows = { width, fit, landmark, default: defaultScaffold };
+const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const engine = option("engine") ?? "chromium";
+const row = option("row");
+assert(Object.hasOwn(engines, engine), `Unknown engine: ${engine}`);
+assert(row && Object.hasOwn(rows, row), "Choose --row=width, fit, landmark, or default");
+const js = await browserEntry();
+const browser = await engines[engine as keyof typeof engines].launch({ headless: true });
+try {
+  await rows[row as keyof typeof rows](browser, js);
+  console.log(`Scaffold third pane ${row} check passed in ${engine}.`);
+} finally {
+  await browser.close();
+}
