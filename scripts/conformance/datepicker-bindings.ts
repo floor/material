@@ -76,11 +76,6 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["modal/range-container-elevation", "Range selection container elevation", "elevation", "modal/range/day/light", elevation("surface"), "DatePickerModalTokens.RangeSelectionContainerElevation"], // md.comp.date-picker.modal.range-selection.container.elevation
   ["modal/range-container-corner", "Range selection container shape", "shape", "modal/range/day/light", corner("surface"), "DatePickerModalTokens.RangeSelectionContainerShape"], // md.comp.date-picker.modal.range-selection.container.shape
   ["modal/range-in-range-label-colour", "Range selection date in range label text color", "colour", "modal/range/day/light", css("rangeLabel", "color")], // md.comp.date-picker.modal.range-selection.date.in-range.label-text.color
-  ["modal/range-subhead-colour", "Range selection month subhead color", "colour", "modal/range/day/light", css("subhead", "color")], // md.comp.date-picker.modal.range-selection.month.subhead.color
-  ["modal/range-subhead-size", "Range selection month subhead size", "typography", "modal/range/day/light", css("subhead", "fontSize")], // md.comp.date-picker.modal.range-selection.month.subhead.size
-  ["modal/range-subhead-line-height", "Range selection month subhead line height", "typography", "modal/range/day/light", css("subhead", "lineHeight")], // md.comp.date-picker.modal.range-selection.month.subhead.line-height
-  ["modal/range-subhead-tracking", "Range selection month subhead tracking", "typography", "modal/range/day/light", css("subhead", "letterSpacing")], // md.comp.date-picker.modal.range-selection.month.subhead.tracking
-  ["modal/range-subhead-weight", "Range selection month subhead weight", "typography", "modal/range/day/light", css("subhead", "fontWeight")], // md.comp.date-picker.modal.range-selection.month.subhead.weight
   ["docked/container-width", "Container width", "size", "docked/single/day/light", { part: "surface", box: "width" }], // md.comp.date-picker.docked.container.width
   ["docked/container-height", "Container height", "size", "docked/single/day/light", { part: "surface", box: "height" }], // md.comp.date-picker.docked.container.height
   ["docked/container-corner", "Container shape", "shape", "docked/single/day/light", corner("surface")], // md.comp.date-picker.docked.container.shape
