@@ -525,10 +525,19 @@ export const withMenu =
     // listbox, so such a select stays a menu button.
     const listbox = !state.options.some((option) => option && option.hasSubmenu);
 
-    const menuClass = `${config.prefix || "mtrl"}-select__menu`;
+    const prefix = config.prefix || "mtrl";
+    const menuClass = `${prefix}-select__menu`;
     const configuredMenuStyle = config.menu?.variant !== undefined || config.menu?.color !== undefined;
     const baselineSurface = config.popupSurface === "baseline" ||
       (config.popupSurface !== "expressive" && !configuredMenuStyle);
+    // A caller's own class stays. The modifier is the select's cap, and it
+    // has to survive that spread: the measurement clone copies this class.
+    const { class: callerClass, ...menuOptions } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    const menuRootClass = [
+      baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+      callerClass,
+      `${prefix}-menu--select`,
+    ].filter((name): name is string => !!name).join(" ");
 
     const menu = createOnDemandMenu(
       {
@@ -538,7 +547,7 @@ export const withMenu =
         positionTarget: component.textField.field,
         position: (config.placement || "bottom-start") as MenuPosition,
         width: "100%",
-        class: baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+        class: menuRootClass,
         closeOnSelect: true,
         closeOnClickOutside: true,
         closeOnEscape: true,
@@ -547,7 +556,7 @@ export const withMenu =
         container: component.element,
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
-        ...(config.menu ?? {}),
+        ...menuOptions,
         prepareSurface: compat?.select(component.element, config),
       },
       initialItems,

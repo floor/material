@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Select.** A select menu that flips above its field now measures with the same 20rem height cap as the painted menu, so it opens flush against the field instead of floating above it. A later placement reads that cap without clearing the open menu, so a transition on the cap does not grow the menu over the field. (#1035)
+**Select.** A select menu carries its 20rem height cap on the menu itself, so the menu that is measured and the menu that is painted share that cap, and a select near the bottom of the screen opens flush against its field. (#1035)
