@@ -39,7 +39,7 @@
     {
      "token":"md.comp.button.focus.indicator.outline.offset",
      "set":"md.comp.button",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/buttons/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -47,7 +47,7 @@
     {
      "token":"md.comp.button.focus.indicator.thickness",
      "set":"md.comp.button",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/buttons/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -3431,7 +3431,7 @@
     {
      "token":"md.comp.icon-button.focus.indicator.outline.offset",
      "set":"md.comp.icon-button",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/icon-buttons/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -3439,7 +3439,7 @@
     {
      "token":"md.comp.icon-button.focus.indicator.thickness",
      "set":"md.comp.icon-button",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/icon-buttons/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5742,7 +5742,7 @@
     {
      "token":"md.comp.button-group.connected.xlarge.selected.inner-corner.corner-size",
      "set":"md.comp.button-group.connected.xlarge",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5774,7 +5774,7 @@
     {
      "token":"md.comp.button-group.connected.large.selected.inner-corner.corner-size",
      "set":"md.comp.button-group.connected.large",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5790,7 +5790,7 @@
     {
      "token":"md.comp.button-group.connected.medium.selected.inner-corner.corner-size",
      "set":"md.comp.button-group.connected.medium",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5814,7 +5814,7 @@
     {
      "token":"md.comp.button-group.connected.small.selected.inner-corner.corner-size",
      "set":"md.comp.button-group.connected.small",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[
@@ -5844,7 +5844,7 @@
     {
      "token":"md.comp.button-group.connected.xsmall.selected.inner-corner.corner-size",
      "set":"md.comp.button-group.connected.xsmall",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5884,7 +5884,7 @@
     {
      "token":"md.comp.button-group.standard.xsmall.pressed.item.width.multiplier",
      "set":"md.comp.button-group.standard.xsmall",
-     "value":"15dp",
+     "value":"15%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5908,7 +5908,7 @@
     {
      "token":"md.comp.button-group.standard.small.pressed.item.width.multiplier",
      "set":"md.comp.button-group.standard.small",
-     "value":"15dp",
+     "value":"15%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5932,7 +5932,7 @@
     {
      "token":"md.comp.button-group.standard.medium.pressed.item.width.multiplier",
      "set":"md.comp.button-group.standard.medium",
-     "value":"15dp",
+     "value":"15%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5956,7 +5956,7 @@
     {
      "token":"md.comp.button-group.standard.large.pressed.item.width.multiplier",
      "set":"md.comp.button-group.standard.large",
-     "value":"15dp",
+     "value":"15%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -5980,7 +5980,7 @@
     {
      "token":"md.comp.button-group.standard.xlarge.pressed.item.width.multiplier",
      "set":"md.comp.button-group.standard.xlarge",
-     "value":"15dp",
+     "value":"15%",
      "page":"https://m3.material.io/components/button-groups/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -6205,7 +6205,7 @@
     {
      "token":"md.comp.split-button.xsmall.trailing-button.inner-corner.selected.corner-size",
      "set":"md.comp.split-button.xsmall",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/split-button/specs",
      "read":"2026-12-06",
      "compose":[
@@ -6235,7 +6235,7 @@
     {
      "token":"md.comp.split-button.xsmall.outer-corner.corner-size",
      "set":"md.comp.split-button.xsmall",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/split-button/specs",
      "read":"2026-12-06",
      "compose":[
@@ -6255,7 +6255,7 @@
     {
      "token":"md.comp.split-button.small.trailing-button.inner-corner.selected.corner-size",
      "set":"md.comp.split-button.small",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/split-button/specs",
      "read":"2026-12-06",
      "compose":[
@@ -6295,7 +6295,7 @@
     {
      "token":"md.comp.split-button.medium.trailing-button.inner-corner.selected.corner-size",
      "set":"md.comp.split-button.medium",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/split-button/specs",
      "read":"2026-12-06",
      "compose":[
@@ -6335,7 +6335,7 @@
     {
      "token":"md.comp.split-button.large.trailing-button.inner-corner.selected.corner-size",
      "set":"md.comp.split-button.large",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/split-button/specs",
      "read":"2026-12-06",
      "compose":[
@@ -6395,7 +6395,7 @@
     {
      "token":"md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size",
      "set":"md.comp.split-button.xlarge",
-     "value":"50dp",
+     "value":"50%",
      "page":"https://m3.material.io/components/split-button/specs",
      "read":"2026-12-06",
      "compose":[
@@ -8704,7 +8704,7 @@
     {
      "token":"md.comp.outlined-segmented-button.focus.indicator.outline.offset",
      "set":"md.comp.outlined-segmented-button",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/segmented-buttons/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -8712,7 +8712,7 @@
     {
      "token":"md.comp.outlined-segmented-button.focus.indicator.thickness",
      "set":"md.comp.outlined-segmented-button",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/segmented-buttons/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -10099,7 +10099,7 @@
     {
      "token":"md.comp.fab.surface.focus.indicator.outline.offset",
      "set":"md.comp.fab.surface",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/floating-action-button/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -10107,7 +10107,7 @@
     {
      "token":"md.comp.fab.surface.focus.indicator.thickness",
      "set":"md.comp.fab.surface",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/floating-action-button/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -10123,7 +10123,7 @@
     {
      "token":"md.comp.fab.branded.indicator.outline.offset",
      "set":"md.comp.fab.branded",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/floating-action-button/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -10131,7 +10131,7 @@
     {
      "token":"md.comp.fab.branded.focus.indicator.thickness",
      "set":"md.comp.fab.branded",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/floating-action-button/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -11772,7 +11772,7 @@
     {
      "token":"md.comp.extended-fab.surface.focus.indicator.outline.offset",
      "set":"md.comp.extended-fab.surface",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/extended-fab/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -11780,7 +11780,7 @@
     {
      "token":"md.comp.extended-fab.surface.focus.indicator.thickness",
      "set":"md.comp.extended-fab.surface",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/extended-fab/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -11796,7 +11796,7 @@
     {
      "token":"md.comp.extended-fab.branded.focus.indicator.outline.offset",
      "set":"md.comp.extended-fab.branded",
-     "value":"OuterOffset",
+     "value":"2dp",
      "page":"https://m3.material.io/components/extended-fab/specs",
      "read":"2026-12-06",
      "compose":[]
@@ -11804,7 +11804,7 @@
     {
      "token":"md.comp.extended-fab.branded.focus.indicator.thickness",
      "set":"md.comp.extended-fab.branded",
-     "value":"Thickness",
+     "value":"3dp",
      "page":"https://m3.material.io/components/extended-fab/specs",
      "read":"2026-12-06",
      "compose":[]

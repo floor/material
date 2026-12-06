@@ -198,6 +198,8 @@ function displayRef(ref: string, sys: Map<string, Record<string, unknown>>): str
   if (ref.startsWith("md.sys.state.")) {
     const base = sys.get(ref);
     if (base && typeof base.opacity === "number") return String(base.opacity);
+    const length = base?.length as { value: number; unit?: string } | undefined;
+    if (length) return `${length.value}${length.unit === "PERCENT" ? "%" : "dp"}`;
     return pascal(ref.split(".").pop()!);
   }
   if (ref.startsWith("md.sys.measurement.")) {
@@ -212,8 +214,8 @@ function displayRef(ref: string, sys: Map<string, Record<string, unknown>>): str
 
 function valueOf(payload: Record<string, unknown> | undefined, sys: Map<string, Record<string, unknown>>): string | null {
   if (!payload) return null;
-  const length = payload.length as { value: number } | undefined;
-  if (length) return `${length.value}dp`;
+  const length = payload.length as { value: number; unit?: string } | undefined;
+  if (length) return `${length.value}${length.unit === "PERCENT" ? "%" : "dp"}`;
   if (typeof payload.opacity === "number") return String(payload.opacity);
   if (typeof payload.tokenName === "string") return displayRef(payload.tokenName, sys);
   if (payload.type) return "type";
