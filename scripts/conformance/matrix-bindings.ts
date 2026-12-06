@@ -149,6 +149,35 @@ const groupHeights = ["standard", "connected/round", "connected/square"].flatMap
     `Button${token}Tokens.ContainerHeight`, `${variant.replace("/", " ")}, size ${size}`,
   ]),
 );
+const groupGeometry = buttonSizes.flatMap(([size, token]): Spec[] => {
+  const button = `Button${token}Tokens`;
+  const standard = `standard/${size}/rest`;
+  const small = (symbol: string) => size === "s" ? `ConnectedButtonGroupSmallTokens.${symbol}` : undefined;
+  return [
+    ...(size === "s" ? [] : [[`gap/standard/${size}`, "Button gap", "spacing", standard, css("group", "columnGap"), undefined, `standard, size ${size}`] as Spec]),
+    [size === "s" ? "gap/connected" : `gap/connected/${size}`, "Button gap", "spacing", `connected/round/${size}/rest`, css("group", "columnGap"), small("BetweenSpace"), `connected, size ${size}`],
+    [`round-corner/standard/${size}`, "Round item corner", "shape", standard, corner("middle"), `${button}.ContainerShapeRound`, `standard round, size ${size}`],
+    [`square-corner/standard/${size}`, "Square item corner", "shape", `standard/square/${size}/rest`, corner("middle"), `${button}.ContainerShapeSquare`, `standard square, size ${size}`],
+    [`pressed-corner/standard/${size}`, "Pressed item corner", "shape", `standard/${size}/pressed (middle)`, corner("middle"), `${button}.PressedContainerShape`, `standard, size ${size}`],
+    [`width-change/standard/${size}/pressed`, "Pressed item width change", "size", `standard/${size}/pressed (middle)`,
+      css("middle", "pressedWidthChange"), undefined, `standard, size ${size}`],
+    [`padding-start/standard/${size}`, "Item start padding", "spacing", standard, css("middle", "paddingLeft"), `${button}.LeadingSpace`, `standard, size ${size}`],
+    [`padding-end/standard/${size}`, "Item end padding", "spacing", standard, css("middle", "paddingRight"), `${button}.TrailingSpace`, `standard, size ${size}`],
+    [`icon-size/standard/${size}`, "Item icon size", "size", `standard/${size}/label icon`, width("middleIcon"), `${button}.IconSize`, `standard, size ${size}`],
+    [`icon-gap/standard/${size}`, "Item icon-to-label gap", "spacing", `standard/${size}/label icon`, css("middle", "columnGap"), `${button}.IconLabelSpace`, `standard, size ${size}`],
+    [`outline/standard/${size}`, "Outlined item stroke", "shape", `standard/${size}/outlined`, css("middle", "borderTopWidth"), `${button}.OutlinedOutlineWidth`, `standard, size ${size}`],
+    ...(["round", "square"] as const).flatMap((shape): Spec[] => [
+      [`selected-corner/standard/${shape}/${size}`, "Selected item corner", "shape", `standard/${shape}/${size}/selected`, corner("first"),
+        `${button}.SelectedContainerShape${shape === "round" ? "Round" : "Square"}`, `standard ${shape}, size ${size}`],
+      [`outer-start/connected/${shape}/${size}`, "Leading outer corner", "shape", `connected/${shape}/${size}/rest`, corner("first"), undefined, `connected ${shape}, size ${size}`],
+      [`outer-end/connected/${shape}/${size}`, "Trailing outer corner", "shape", `connected/${shape}/${size}/rest`, css("last", "borderTopRightRadius"), undefined, `connected ${shape}, size ${size}`],
+      [`inner-corner/connected/${shape}/${size}`, "Resting inner corner", "shape", `connected/${shape}/${size}/rest`, corner("middle"),
+        shape === "round" ? small("InnerCornerCornerSize") : undefined, `connected ${shape}, size ${size}`],
+      [`selected-inner/connected/${shape}/${size}`, "Selected inner corner", "shape", `connected/${shape}/${size}/selected`, css("first", "innerRadiusPercent"),
+        shape === "round" ? small("SelectedInnerCornerCornerSizePercent") : undefined, `connected ${shape}, size ${size}`],
+    ]),
+  ];
+});
 const iconHeights = buttonSizes.map(([size, token]): Spec => [
   `container-height/${size}`, "Container height", "size", `filled/${size}/rest`, height("root"),
   `${token}IconButtonTokens.ContainerHeight`, `filled, size ${size}`,
@@ -306,15 +335,21 @@ export const bindings: FixtureBinding[] = [
     ["item-size/standard/rest", "Per-item size", "size", "standard/mixed-options", different("first", "middle", "height")],
     ["item-width/standard/rest", "Per-item width option", "size", "standard/mixed-options", present("wideItem")],
     ...groupHeights,
+    ...groupGeometry,
+    ["group-height/standard/s", "Group height", "size", "standard/s/rest", height("group"), "ButtonGroupSmallTokens.ContainerHeight", "standard, size s"],
+    ["group-height/connected/s", "Group height", "size", "connected/round/s/rest", height("group"), "ConnectedButtonGroupSmallTokens.ContainerHeight", "connected, size s"],
+    ["single-corner/connected/s", "Single round connected item", "shape", "connected/m/min width s", corner("first"), "ConnectedButtonGroupSmallTokens.ContainerShape", "connected round, size s"],
+    ...(["xs", "s"] as const).map((size): Spec =>
+      [`minimum-width/connected/${size}`, "Minimum item width", "size", `connected/m/min width ${size}`, css("first", "minWidth"), undefined, `connected, size ${size}`],
+    ),
     ...["standard", "connected"].map((kind): Spec =>
       [`button-height/${kind}/s/density-minus-3`, "Button height at density −3", "density",
         `${kind}/s/density -3`, height("middle"), undefined, `${kind}, size s`],
     ),
     ["gap/standard", "Button gap", "spacing", "standard/s/rest", css("group", "columnGap"), "ButtonGroupSmallTokens.BetweenSpace", "standard"],
-    ["gap/connected", "Button gap", "spacing", "connected/round/s/rest", css("group", "columnGap"), undefined, "connected"],
     ...(["xs", "s", "m", "l", "xl"] as const).map((size): Spec => [
       `pressed-corner/${size}`, "Pressed inner corner", "shape",
-      `connected/${size}/pressed (middle)`, corner("middle"), undefined, `connected, size ${size}`,
+      `connected/${size}/pressed (middle)`, corner("middle"), size === "s" ? "ConnectedButtonGroupSmallTokens.PressedInnerCornerCornerSize" : undefined, `connected, size ${size}`,
     ]),
   ]),
   fixture("card", "Card", [
