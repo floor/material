@@ -250,6 +250,7 @@
     ".mtrl-button:focus",
     ".mtrl-button:focus-visible",
     ".mtrl-button:focus-visible::before",
+    ".mtrl-button:has(>.mtrl-ripple>.mtrl-ripple-wave.active:not(.fade-out))::before",
     ".mtrl-button:hover::before",
     ".mtrl-button[disabled].mtrl-button--progress .mtrl-button__progress",
     ".mtrl-button__icon",
