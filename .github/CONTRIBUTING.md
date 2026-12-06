@@ -358,6 +358,12 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    npx -y -p node@22.23.3 -p npm@10.9.9 -- bun run release:prepare --version x.y.z --trailer "Agent: …"
    ```
 
+   Stable releases from 3.17.3 generate `changelog.json` from the same
+   entries as the new Markdown section. Use `bun run changelog:json x.y.z`
+   to regenerate the index if that section changes before publication.
+   The stable release assembler names any older fragment that still needs
+   conversion to `.changes/template.txt` before it writes either file.
+
    It groups the `.changes/` fragments into the new dated section after
    `[Unreleased]`, moves the comparison links and deletes the fragments (the
    same assembler as `bun run changelog:assemble <version> <YYYY-MM-DD>`),
