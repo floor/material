@@ -83,6 +83,7 @@ const server = Bun.serve({
     const attrs = {
       id: "sc", layout: f.layout, adapt: f.useDefault ? undefined : "reflow",
       "supporting-position": f.leading ? "leading" : undefined,
+      "extra-open": f.extra ? "extra-open" : undefined,
     };
     const markup = f.api === "declarative" ? renderScaffold(attrs, "", { trustedChildren: children })
       : f.api === "factory" ? children
@@ -143,7 +144,7 @@ async function measure(page: Page, row: Row, f: Fixture) {
     registerStyles({ scaffold: css });
     if (f.api === "factory") {
       factory = createScaffold({
-        layout: f.layout, adapt: f.useDefault ? undefined : "reflow",
+        layout: f.layout, adapt: f.useDefault ? undefined : "reflow", extraOpen: f.extra,
         container: fixture, panes: Object.fromEntries(paneNames.map((name) => [name, content(name)])),
       });
     } else {
