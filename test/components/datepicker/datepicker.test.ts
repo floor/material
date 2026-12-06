@@ -1,12 +1,9 @@
 import { installGlobals } from "../../dom-globals";
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDatePicker from "../../../src/components/datepicker";
 import type { DatePickerComponent, DatePickerConfig } from "../../../src/components/datepicker";
-import { renderCalendar } from "../../../src/components/datepicker/render";
-import type { DatePickerState } from "../../../src/components/datepicker/types";
-import { civilDate, dtf, getFirstDayOfWeek, getLocaleDateFormat, parseDate, resolveLocale } from "../../../src/components/datepicker/utils";
-import { createRipple } from "../../../src/core/compose/features/ripple";
 import { datepickerElement } from "../../../src/elements/datepicker";
 
 let dom: JSDOM;
@@ -576,87 +573,61 @@ test("builds the calendar on the first open, not at creation; destroy works befo
   modal.destroy();
 });
 
-test("calendar API, value setters, minDate and maxDate before first open match the pre-change dialog DOM, focus and accessible name across all variants", () => {
-  const normalize = (html: string) => html.replace(/mtrl-datepicker-\d+/g, "mtrl-datepicker-N");
-  for (const variant of ["docked", "modal", "modal-input", "fullscreen"] as const) {
-    const picker = mount({ variant });
+// Snapshots were recorded by running this test against the factory at
+// 1233c25ca35d2a31fbc3619c9d99c2e66bc223c7, before deferring the calendar.
+const firstOpenActions: Record<string, (picker: DatePickerComponent) => void> = {
+  "no calls": () => {},
+  setValue: picker => { picker.setValue("2026-06-15"); },
+  setMinDate: picker => { picker.setMinDate("2026-09-20"); },
+  setMaxDate: picker => { picker.setMaxDate("2026-09-10"); },
+  goToDate: picker => { picker.calendar.goToDate("2026-08-10"); },
+  nextMonth: picker => { picker.calendar.nextMonth(); },
+  prevYear: picker => { picker.calendar.prevYear(); },
+  showYearView: picker => { picker.calendar.showYearView(); },
+  "disable then enable": picker => { picker.disable(); picker.open(); picker.enable(); },
+  "setReadOnly then clear": picker => { picker.setReadOnly(true); picker.open(); picker.setReadOnly(false); },
+  "combined calls": picker => {
     picker.setMinDate("2026-01-05");
     picker.setMaxDate("2026-12-20");
     picker.setValue("2026-06-15");
-    picker.calendar.goToDate(new Date(2026, 7, 10));
+    picker.calendar.goToDate("2026-08-10");
     picker.calendar.nextMonth();
     picker.calendar.prevYear();
-    if (variant !== "fullscreen") picker.calendar.showYearView();
+    picker.calendar.showYearView();
     picker.disable();
     picker.enable();
     picker.setReadOnly(true);
     picker.setReadOnly(false);
+  },
+};
 
-    const dialog = picker.element.querySelector("dialog")!;
-    expect(dialog.children.length).toBe(0);
-    picker.open();
-    expect(picker.isOpen()).toBe(true);
-    expect(dialog.contains(document.activeElement)).toBe(true);
+describe("first-open parity with the eager date picker", () => {
+  for (const variant of ["docked", "modal", "modal-input", "fullscreen"] as const) {
+    for (const [sequence, prepare] of Object.entries(firstOpenActions)) {
+      test(`${variant}, ${sequence}`, () => {
+        setSystemTime(new Date(2026, 8, 1, 12));
+        try {
+          const picker = mount({ variant, locale: "en-US" });
+          prepare(picker);
+          picker.open();
 
-    if (variant === "docked") {
-      expect(dialog.getAttribute("aria-label")).toBe("Select date");
-      expect(dialog.getAttribute("aria-labelledby")).toBeNull();
-    } else {
-      const labelledBy = dialog.getAttribute("aria-labelledby");
-      expect(labelledBy).toMatch(/^mtrl-datepicker-\d+-title$/);
-      expect(dialog.querySelector(`#${labelledBy}`)?.textContent).toBe("Select date");
-      expect(dialog.getAttribute("aria-label")).toBeNull();
+          const dialog = query(picker, "dialog");
+          const focused = document.activeElement;
+          const nameFrom = dialog.getAttribute("aria-labelledby");
+          const normalize = (html: string) => html.replace(/mtrl-datepicker-\d+/g, "mtrl-datepicker-N");
+          const html = normalize(dialog.innerHTML);
+          expect(picker.isOpen()).toBe(true);
+          expect(dialog.contains(focused)).toBe(true);
+          expect({
+            name: nameFrom ? document.getElementById(nameFrom)?.textContent : dialog.getAttribute("aria-label"),
+            focus: normalize((focused!.cloneNode(false) as Element).outerHTML),
+            htmlBytes: Buffer.byteLength(html),
+            htmlSha256: createHash("sha256").update(html).digest("hex"),
+          }).toMatchSnapshot();
+        } finally {
+          setSystemTime();
+        }
+      });
     }
-
-    if (variant === "modal-input") {
-      // showYearView() before open() is retained so the first open shows the year view.
-      expect(dialog.querySelector(".mtrl-datepicker__years")).not.toBeNull();
-      expect((document.activeElement as HTMLElement | null)?.hasAttribute("data-year")).toBe(true);
-      expect(dialog.querySelector('[data-entry="start"]')).toBeNull();
-    }
-
-    // Build the exact pre-change (1233c25ca) dialog DOM via the shared renderer.
-    const locale = resolveLocale(undefined);
-    const minDate = parseDate("2026-01-05")!;
-    const maxDate = parseDate("2026-12-20")!;
-    const selectedDate = parseDate("2026-06-15")!;
-    const expectedState: DatePickerState = {
-      id: "mtrl-datepicker-0",
-      prefix: "mtrl",
-      label: "Select date",
-      selectedDate,
-      rangeEndDate: null,
-      currentView: variant === "fullscreen" ? "day" : "year",
-      currentMonth: 8,
-      currentYear: 2025,
-      focusedDate: civilDate(2026, 8, 1),
-      minDate,
-      maxDate,
-      locale,
-      firstDayOfWeek: getFirstDayOfWeek(locale),
-      dateFormat: getLocaleDateFormat(locale),
-      variant,
-      selectionMode: "single",
-      inputMode: false,
-      specialDates: [],
-      isAllowed: date => date >= minDate && date <= maxDate,
-      ...(variant === "fullscreen" ? { listStart: parseDate("2026-01-01")!, listLength: 9 } : {}),
-    };
-    const refDialog = document.createElement("dialog");
-    const announcement = document.createElement("div");
-    announcement.className = "mtrl-datepicker__sr-only";
-    announcement.setAttribute("aria-live", "polite");
-    announcement.setAttribute("aria-atomic", "true");
-    announcement.textContent = dtf(locale, { month: "long", year: "numeric" }).format(civilDate(2025, 8, 1));
-    refDialog.append(renderCalendar(expectedState), announcement);
-    const refRipple = createRipple();
-    const controls = Array.from(refDialog.querySelectorAll<HTMLButtonElement>(
-      "button[data-action]:not(:disabled), button[data-month]:not(:disabled), button[data-year]:not(:disabled)",
-    ));
-    for (const control of controls) refRipple.mount(control);
-
-    expect(normalize(dialog.innerHTML)).toBe(normalize(refDialog.innerHTML));
-    for (const control of controls) refRipple.unmount(control);
-    picker.destroy();
   }
 });
