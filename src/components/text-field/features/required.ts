@@ -60,9 +60,6 @@ export const withRequired =
       } else {
         shown?.remove();
       }
-      // The width copy has to include the asterisk, or the floated inset is short by it
-      const sizer = label.getElement().parentElement?.querySelector<HTMLElement>(`.${PREFIX}-${NAME}__sizer`);
-      if (sizer) sizer.textContent = label.getElement().textContent ?? "";
     };
 
     // The label's own setter writes textContent, which would drop the asterisk,

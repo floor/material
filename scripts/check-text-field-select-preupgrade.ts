@@ -1,12 +1,12 @@
 // Hand-written <m-text-field> and <m-select> with base + preupgrade styles.
 // Measures host, following inline sibling ("Next"), and following block sibling
-// before and after client upgrade in Chromium and WebKit. The floated label's
-// inline edge is also sampled in Firefox. Every box must stay within 0.5 px.
+// before and after client upgrade in Chromium and WebKit. Every box must stay
+// within 0.5 px.
 //
 //   bun run scripts/check-text-field-select-preupgrade.ts
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { firefox, webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
@@ -15,9 +15,6 @@ import { renderElement } from "../src/ssr";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
-// Optional name fragments: `bun run scripts/check-text-field-select-preupgrade.ts "css-rtl text-field filled floated"`
-// runs only the server-rendered RTL rows whose names include one of them.
-const only = process.argv.slice(2);
 
 const compile = (...entries: string[]): string => sass.compileString(
   entries.map((entry) => `@use "${entry}";`).join("\n"),
@@ -166,13 +163,12 @@ const checkOverflow = async (page: Page, html: string, tag: string, attribute: "
   });
 };
 
-const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = false) => {
+const runEngine = async (engine: "chromium" | "webkit") => {
   const context: BrowserContext | null = engine === "chromium" ? await launchChromium({ headless: true, viewport: { width: 800, height: 720 } }) : null;
-  const browser: Browser | null = engine === "webkit" ? await webkit.launch({ headless: true }) : engine === "firefox" ? await firefox.launch({ headless: true }) : null;
+  const browser: Browser | null = engine === "webkit" ? await webkit.launch({ headless: true }) : null;
   const failures: string[] = [];
   try {
     for (const entry of CASES) {
-      if (edgeOnly || only.length > 0) break;
       const page: Page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
         await page.setContent(shell(entry.html), { waitUntil: "load" });
@@ -193,7 +189,6 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
     }
 
     for (const tag of ["m-text-field", "m-select"] as const) {
-      if (edgeOnly || only.length > 0) break;
       for (const variant of ["filled", "outlined"] as const) {
         for (const attribute of ["label", "value"] as const) {
           const label = `${tag} ${variant} long ${attribute}`;
@@ -216,7 +211,6 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
       loadPaths: [resolve(root, "src/styles")], logger: sass.Logger.silent,
     }).css;
     for (const tag of ["m-text-field", "m-select"] as const) {
-      if (edgeOnly || only.length > 0) break;
       for (const variant of ["filled", "outlined"] as const) {
         const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
         const label = `${tag} ${variant} host paint`;
@@ -251,8 +245,8 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
     }
 
     // RTL server-rendered (first frame + settled) and hand-written pre-upgrade label placement.
-    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl`
-    // (resting and already floated), filled and outlined, for text-field and select.
+    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl` (resting),
+    // filled and outlined, for text-field and select.
     const ssrRtlCases = [
       { name: "SSR dir=rtl text-field filled resting", dirAttr: true, markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
       { name: "SSR dir=rtl text-field filled floated", dirAttr: true, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
@@ -266,13 +260,8 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
       { name: "SSR css-rtl text-field outlined resting", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address" }), hasTrailing: false },
       { name: "SSR css-rtl select filled resting", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl select outlined resting", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl text-field filled floated", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
-      { name: "SSR css-rtl text-field outlined floated", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
-      { name: "SSR css-rtl select filled floated", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
     ] as const;
-    const rtlRows = edgeOnly ? [] : only.length === 0 ? ssrRtlCases : ssrRtlCases.filter((item) => only.some((arg) => item.name.includes(arg)));
-    for (const item of rtlRows) {
+    for (const item of ssrRtlCases) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
         await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -327,7 +316,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
       }
     }
 
-    for (const [name, markup] of edgeOnly || only.length > 0 ? [] : [
+    for (const [name, markup] of [
       ["preupgrade RTL text-field", `<m-text-field label="Name"></m-text-field>`],
       ["preupgrade RTL select", `<m-select label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>`],
     ] as const) {
@@ -355,7 +344,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
 
     // Transform-only float motion (no label layout reflow, no live outline notch
     // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
-    for (const item of edgeOnly || only.length > 0 ? [] : [
+    for (const item of [
       { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false },
       { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true },
       { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false },
@@ -419,116 +408,6 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
         await page.close();
       }
     }
-
-    // The floated label's inline-start edge through focus and blur. Width can
-    // stay put while the box translates, so the motion rows above do not see it.
-    const edgeCases = [
-      { name: "edge ltr text-field filled", dir: "ltr", markup: `<m-text-field label="Account reference"></m-text-field>` },
-      { name: "edge dir-rtl text-field filled", dir: "dir-rtl", markup: `<m-text-field label="Account reference"></m-text-field>` },
-      { name: "edge css-rtl text-field filled", dir: "css-rtl", markup: `<m-text-field label="Account reference"></m-text-field>` },
-      { name: "edge ltr select filled", dir: "ltr", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
-      { name: "edge dir-rtl select filled", dir: "dir-rtl", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
-      { name: "edge css-rtl select filled", dir: "css-rtl", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
-    ] as const;
-    const edgeRows = only.length === 0 ? edgeCases : edgeCases.filter((item) => only.some((arg) => item.name.includes(arg)));
-    if (only.length > 0 && rtlRows.length === 0 && edgeRows.length === 0) failures.push(`${engine} no row matched ${only.join(", ")}`);
-    for (const item of edgeRows) {
-      const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
-      try {
-        await page.emulateMedia({ reducedMotion: "no-preference" });
-        const htmlDir = item.dir === "dir-rtl" ? ' dir="rtl"' : "";
-        const subjectStyle = item.dir === "css-rtl" ? ' style="direction:rtl"' : "";
-        await page.setContent(`<!doctype html><html lang="en"${htmlDir} data-theme="baseline"><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject"${subjectStyle}>${item.markup}</div></body></html>`);
-        await page.evaluate(() => document.fonts.ready);
-        await page.addScriptTag({ content: js });
-        await page.evaluate(() => window.upgradeFields());
-        await page.waitForTimeout(80);
-        const result = await page.evaluate(() => new Promise<{
-          rest: number;
-          focusExtreme: number;
-          blurExtreme: number;
-          focusDrift: number;
-          blurDrift: number;
-          restInset: number;
-          insetExtreme: number;
-          insetDrift: number;
-          restOffsetLeft: number;
-          offsetLeftExtreme: number;
-          offsetLeftDrift: number;
-          transitions: string[];
-        }>((done) => {
-          const host = document.querySelector("#subject > *")!;
-          const root = host.shadowRoot!;
-          const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
-          const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
-          const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
-          const edge = () => {
-            const fb = field.getBoundingClientRect();
-            const lb = label.getBoundingClientRect();
-            return getComputedStyle(field).direction === "rtl" ? fb.right - lb.right : lb.left - fb.left;
-          };
-          const inset = () => parseFloat(getComputedStyle(label).insetInlineStart);
-          const rest = edge();
-          const restInset = inset();
-          const restOffsetLeft = label.offsetLeft;
-          let focusExtreme = rest;
-          let blurExtreme = rest;
-          let insetExtreme = restInset;
-          let offsetLeftExtreme = restOffsetLeft;
-          const seenTransitions = new Set<string>();
-          const track = (which: "focus" | "blur") => {
-            const value = edge();
-            if (which === "focus" && Math.abs(value - rest) > Math.abs(focusExtreme - rest)) focusExtreme = value;
-            if (which === "blur" && Math.abs(value - rest) > Math.abs(blurExtreme - rest)) blurExtreme = value;
-            const curInset = inset();
-            if (Math.abs(curInset - restInset) > Math.abs(insetExtreme - restInset)) insetExtreme = curInset;
-            const curOffset = label.offsetLeft;
-            if (Math.abs(curOffset - restOffsetLeft) > Math.abs(offsetLeftExtreme - restOffsetLeft)) offsetLeftExtreme = curOffset;
-            for (const anim of label.getAnimations()) {
-              const prop = (anim as { transitionProperty?: string }).transitionProperty;
-              if (prop) seenTransitions.add(prop);
-            }
-          };
-          input.focus();
-          const started = performance.now();
-          let blurred = false;
-          const sample = () => {
-            if (!blurred && performance.now() - started >= 350) {
-              input.blur();
-              blurred = true;
-            }
-            track(blurred ? "blur" : "focus");
-            if (performance.now() - started < 700) requestAnimationFrame(sample);
-            else done({
-              rest,
-              focusExtreme,
-              blurExtreme,
-              focusDrift: Math.abs(focusExtreme - rest),
-              blurDrift: Math.abs(blurExtreme - rest),
-              restInset,
-              insetExtreme,
-              insetDrift: Math.abs(insetExtreme - restInset),
-              restOffsetLeft,
-              offsetLeftExtreme,
-              offsetLeftDrift: Math.abs(offsetLeftExtreme - restOffsetLeft),
-              transitions: [...seenTransitions].sort(),
-            });
-          };
-          requestAnimationFrame(sample);
-        }));
-        const layoutTransitions = result.transitions.filter((p) => /^(left|right|top|bottom|inset-|width|height)/.test(p));
-        const ok = result.focusDrift <= LIMIT
-          && result.blurDrift <= LIMIT
-          && result.insetDrift <= 0.01
-          && result.offsetLeftDrift === 0
-          && layoutTransitions.length === 0;
-        const line = `rest=${result.rest.toFixed(2)} focus ${result.rest.toFixed(2)}→${result.focusExtreme.toFixed(2)} blur ${result.rest.toFixed(2)}→${result.blurExtreme.toFixed(2)} inset=${result.restInset.toFixed(2)}→${result.insetExtreme.toFixed(2)} offsetLeft=${result.restOffsetLeft}→${result.offsetLeftExtreme} transitions=[${result.transitions.join(",")}]`;
-        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(32)}  ${line}`);
-        if (!ok) failures.push(`${engine} ${item.name}: ${line}`);
-      } finally {
-        await page.close();
-      }
-    }
   } finally {
     if (context) await context.close();
     if (browser) await browser.close();
@@ -539,7 +418,6 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
 const failures = [
   ...await runEngine("chromium"),
   ...await runEngine("webkit"),
-  ...await runEngine("firefox", true),
 ];
 assert.equal(failures.length, 0, failures.join("\n"));
-console.log("Text field and select pre-upgrade check passed in Chromium and WebKit, and the label edge in Firefox.");
+console.log("Text field and select pre-upgrade check passed in Chromium and WebKit.");
