@@ -2840,6 +2840,7 @@
     "--mtrl-sys-color-surface-container-low",
     "--mtrl-sys-color-surface-container-lowest",
     "--mtrl-sys-color-surface-dim",
+    "--mtrl-sys-color-surface-tint",
     "--mtrl-sys-color-surface-variant",
     "--mtrl-sys-color-tertiary",
     "--mtrl-sys-color-tertiary-container",

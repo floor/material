@@ -40,7 +40,7 @@ function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contra
   let total = 0;
   for (const state of grid(themeAxes[theme])) {
     const key = stateKey(state);
-    const actual = roleColors(sheetList, state, parents);
+    const actual = roleColors(sheetList, state, parents, fixture.roles);
     const explicit = state.el.contrast === "medium" || state.el.contrast === "high";
     const unthemedChild = state.target === "element" && state.el.theme === null;
     const wantKey = mode === "without" && explicit && !unthemedChild
@@ -52,7 +52,7 @@ function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contra
       total++;
       if (sample.length < 12) {
         const index = actual.findIndex((hex, i) => hex !== want[i]);
-        sample.push(`${key} ${THEME_ROLES[index]} ${actual[index]} != ${want[index]} (${wantKey})`);
+        sample.push(`${key} ${fixture.roles[index]} ${actual[index]} != ${want[index]} (${wantKey})`);
       }
     }
   }
@@ -62,7 +62,7 @@ function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contra
 describe("explicit contrast levels are opt-in", () => {
   test("the fixture is origin/next's resolved colours", () => {
     expect(fixture.commit).toBe(ORIGIN_COMMIT);
-    expect(fixture.roles).toEqual([...THEME_ROLES]);
+    expect(fixture.roles).toEqual(THEME_ROLES.filter(role => role !== "surface-tint"));
     expect(fixture.states).toBe(STATE_COUNT);
     expect(grid([null, "baseline", "ocean"])).toHaveLength(STATE_COUNT);
   });
