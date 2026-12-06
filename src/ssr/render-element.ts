@@ -179,7 +179,10 @@ const scaffoldAttributes = (attributes: RenderAttributes, writer: ScaffoldWriter
 };
 
 interface ScaffoldWriter {
-  readonly root: (attributes: Readonly<Record<string, string | number | boolean | null | undefined>>) => string;
+  readonly root: (
+    attributes: Readonly<Record<string, string | number | boolean | null | undefined>>,
+    children?: string | ReadonlySet<string>,
+  ) => string;
   readonly pageStyle: (prefix: string) => string;
 }
 const scaffoldWriter = (): ScaffoldWriter | undefined => {

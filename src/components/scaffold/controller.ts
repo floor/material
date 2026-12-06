@@ -296,6 +296,24 @@ export const createController = (
     published.clear();
   };
 
+  // A rebuild that moves no value keeps the cached object, so a pane-only
+  // change (a pane bar appearing, for example) never replaces the snapshot.
+  const sameRulers = (a: ScaffoldRulers, b: ScaffoldRulers): boolean => {
+    if (a.size !== b.size || a.marginStart !== b.marginStart || a.marginEnd !== b.marginEnd ||
+        a.spacer !== b.spacer || a.safeTop !== b.safeTop || a.safeBottom !== b.safeBottom ||
+        a.safeLeft !== b.safeLeft || a.safeRight !== b.safeRight || a.safeStart !== b.safeStart ||
+        a.safeEnd !== b.safeEnd || a.barTop !== b.barTop || a.barBottom !== b.barBottom ||
+        a.railEdge !== b.railEdge || a.titleRuler !== b.titleRuler || a.columns !== b.columns) {
+      return false;
+    }
+    const names = Object.keys(a.panes) as ScaffoldPane[];
+    for (const name of names) {
+      const left = a.panes[name];
+      const right = b.panes[name];
+      if (!left || !right || left.columns !== right.columns || left.width !== right.width) return false;
+    }
+    return Object.keys(b.panes).length === names.length;
+  };
   const buildRulers = (size: ScaffoldSize, fit: boolean): ScaffoldRulers => {
     const safeStart = cachedRtl ? cachedSafeRight : cachedSafeLeft;
     const safeEnd = cachedRtl ? cachedSafeLeft : cachedSafeRight;
@@ -373,7 +391,8 @@ export const createController = (
         cachedSafeRight = parsePx(style.borderRightWidth, 0);
         cachedRtl = style.direction === "rtl";
         cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
-        cachedRulers = buildRulers(size, fit);
+        const rebuilt = buildRulers(size, fit);
+        if (!sameRulers(rebuilt, cachedRulers)) cachedRulers = rebuilt;
         sampledRulers = true;
         publishRulers();
         if (!stateSeen) return;
@@ -425,7 +444,8 @@ export const createController = (
         if (region === "top") barTopHeight = 0;
         else if (region === "bottom") barBottomHeight = 0;
         else if (region === "leading") railEdge = 0;
-        cachedRulers = buildRulers(lastSize ?? "compact", lastFit);
+        const rebuilt = buildRulers(lastSize ?? "compact", lastFit);
+        if (!sameRulers(rebuilt, cachedRulers)) cachedRulers = rebuilt;
         publishRulers();
       }
     },
