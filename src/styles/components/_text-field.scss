@@ -9,17 +9,17 @@
 $component: "#{base.$prefix}-text-field";
 
 // Right to left. Horizontal insets, padding and outline corners use CSS logical
-// properties so the first paint mirrors inside a declarative shadow root
-// without script. Only the floating-label pivot (`transform-origin`) has no
-// logical keyword, so this mixin mirrors it via `:dir(rtl)`, `[dir='rtl']`
-// and `--rtl`.
-@mixin mirrored {
-    &:dir(rtl),
-    [dir='rtl'] &,
-    &.#{$component}--rtl {
-        @content;
-    }
-}
+// properties, so the first paint mirrors inside a declarative shadow root
+// without script. The label scales from its centre at rest and when floated,
+// so focus and blur do not swap the pivot while the scale is in flight. The
+// floated inset pulls that box back by an eighth of the label's own width:
+// the side a 0.75 scale opens on the inline-start edge. A hidden copy carries the width,
+// because the label cannot be its own anchor and `transform-origin` has no
+// keyword that follows a CSS `direction`. `:dir()` and `[dir]` do not either.
+// The copy's width is rounded up to 0.125px first. Chromium floors a used
+// inset onto a 1/64px step, and an unrounded eighth misses that step, so the
+// scaled edge sits 0.01px off the content. 0.125px times an eighth is one
+// step, so the floored inset and the centre of the scale still meet.
 
 // Autofill detection animations
 @keyframes onAutoFillStart {
@@ -59,6 +59,8 @@ $component: "#{base.$prefix}-text-field";
         position: relative;
         display: flex;
         flex-direction: column;
+        // One label width per field, so a page of fields does not share an anchor
+        anchor-scope: --#{$component}-label-w;
     }
 
     // Label
@@ -75,8 +77,17 @@ $component: "#{base.$prefix}-text-field";
         transition:
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
-            color v.motion("duration-short2") v.motion("easing-standard"),
-            inset-inline-start v.motion("duration-short4") v.motion("easing-emphasized");
+            color v.motion("duration-short2") v.motion("easing-standard");
+    }
+
+    // The label's unscaled width. Same type as the label, out of the flow,
+    // and absent from the accessibility tree. The floated inset reads it.
+    &__sizer {
+        @include m.typography("body-large");
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+        anchor-name: --#{$component}-label-w;
     }
 
     // Input element
@@ -837,10 +848,26 @@ $component: "#{base.$prefix}-text-field";
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
     }
 
-    @include mirrored {
-        .#{$component}__label {
-            transform-origin: var(--#{$component}-label-origin-x, right) top;
+    // Before client direction is measured inside a shadow root (server-rendered
+    // already-floated fields), scale from the centre and pull the inline-start
+    // inset back by an eighth of the label's width so CSS-only `direction: rtl`
+    // paints at the inline-start edge without JS. Once connected (`data-mtrl-dir`),
+    // the inset stays fixed and the float transition is strictly transform-only.
+    :host &:not([data-mtrl-dir]) {
+        &:not(.#{$component}--empty) .#{$component}__label,
+        &.#{$component}--focused .#{$component}__label,
+        &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+            width: #{"round(up, anchor-size(--#{$component}-label-w width), 0.125px)"};
+            transform-origin: center top;
+            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{ "round(up, anchor-size(--#{$component}-label-w width), 0.125px)" } * 0.125);
         }
+    }
+
+    &:dir(rtl) .#{$component}__label,
+    [dir="rtl"] & .#{$component}__label,
+    &[data-mtrl-dir="rtl"] .#{$component}__label,
+    &.#{$component}--rtl .#{$component}__label {
+        transform-origin: var(--#{$component}-label-origin-x, right) top;
     }
 
     // Disabled is resolved before error. TextFieldDefaults
