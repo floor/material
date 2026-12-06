@@ -1414,14 +1414,14 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerExtraSmall",
+          "value": "CornerSmall",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "8px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1589,14 +1589,14 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerExtraSmall",
+          "value": "CornerSmall",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "8px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -4654,7 +4654,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "941bf5f06f35f46e048fa8a932e5a1eec315cccfb7237c42b6f784ef1b42fcb1",
-    "measurementHash": "2726690a74e1827cffb540ef4674626fab2ef4f0b1696c8ad08c2356156032c3"
+    "inputHash": "b8f9a112fa9215d0d8d9587e2dce8e7e5cc55d80d28f6ad0c2600e8a247c15ea",
+    "measurementHash": "7064b6eee375db3a9929680140ea2aab888befd1a2648f0ebf553178f122afdf"
   }
 }
