@@ -7007,5 +7007,1670 @@
     "url": "https://m3.material.io/components/tooltips/specs",
     "section": "Plain tooltip measurements",
     "read": "2026-12-01"
+  },
+  "chips/label-colour/assist/rest": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-font/assist/rest": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "chips/outline-colour/assist/rest": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-width/assist/rest": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/flat-elevation/assist/rest": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/label-colour/assist/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/assist/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/assist/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/assist/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/assist/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/assist/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/assist/dragged": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/assist/dragged": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/assist/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-opacity/assist/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/assist/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-opacity/assist/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-colour/assist/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-opacity/assist/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-outline/assist": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-indicator/assist": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/dragged-elevation/assist": {
+    "value": "Level4",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "4dp"
+    }
+  },
+  "chips/icon-colour/assist/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/filter/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-font/filter/rest": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "chips/outline-colour/filter/rest": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-width/filter/rest": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/flat-elevation/filter/rest": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/label-colour/filter/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/filter/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/filter/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/filter/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/filter/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/filter/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/filter/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/filter/dragged": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/filter/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-opacity/filter/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/filter/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-opacity/filter/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-colour/filter/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-opacity/filter/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-outline/filter": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-indicator/filter": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/dragged-elevation/filter": {
+    "value": "Level4",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "4dp"
+    }
+  },
+  "chips/icon-colour/filter/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-box/filter": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/input/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-font/input/rest": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "chips/outline-colour/input/rest": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-width/input/rest": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/flat-elevation/input/rest": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/label-colour/input/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/input/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/input/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/input/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/input/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/input/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/input/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/input/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/input/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-opacity/input/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/input/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-opacity/input/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-colour/input/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-opacity/input/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-outline/input": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-indicator/input": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/dragged-elevation/input": {
+    "value": "Level4",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "4dp"
+    }
+  },
+  "chips/icon-colour/input/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-box/input": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/suggestion/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-font/suggestion/rest": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "chips/outline-colour/suggestion/rest": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-width/suggestion/rest": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/flat-elevation/suggestion/rest": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/label-colour/suggestion/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/suggestion/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/suggestion/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/suggestion/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/suggestion/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/suggestion/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/suggestion/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/suggestion/dragged": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-colour/suggestion/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/label-opacity/suggestion/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-colour/suggestion/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-opacity/suggestion/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-colour/suggestion/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/outline-opacity/suggestion/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-outline/suggestion": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/focus-indicator/suggestion": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/dragged-elevation/suggestion": {
+    "value": "Level4",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "4dp"
+    }
+  },
+  "chips/icon-colour/suggestion/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/icon-box/suggestion": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-colour/assist/rest": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-elevation/assist/rest": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-elevation/assist/hover": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "2dp"
+    }
+  },
+  "chips/elevated-elevation/assist/focus": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-elevation/assist/pressed": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-colour/assist/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-opacity/assist/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-elevation/assist/disabled": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/elevated-colour/filter/rest": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-elevation/filter/rest": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-elevation/filter/hover": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "2dp"
+    }
+  },
+  "chips/elevated-elevation/filter/focus": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-elevation/filter/pressed": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-colour/filter/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-opacity/filter/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-elevation/filter/disabled": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/elevated-colour/suggestion/rest": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-elevation/suggestion/rest": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-elevation/suggestion/hover": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "2dp"
+    }
+  },
+  "chips/elevated-elevation/suggestion/focus": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-elevation/suggestion/pressed": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/elevated-colour/suggestion/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-opacity/suggestion/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/elevated-elevation/suggestion/disabled": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/selected-label/filter": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-outline-width/filter": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-disabled-colour/filter": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-disabled-opacity/filter": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/filter/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/filter/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/filter/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/filter/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/filter/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/filter/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/filter/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/filter/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/filter/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/filter/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/filter/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/filter/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/filter/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/filter/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/filter/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/filter/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/filter/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/filter/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/filter/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/filter/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-opacity/filter/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-container/input": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/input": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-outline-width/input": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-disabled-colour/input": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-disabled-opacity/input": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/input/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/input/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/input/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/input/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/input/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/input/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-label/input/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/input/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-icon/input/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/input/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/input/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/input/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/input/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-trailing/input/dragged": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/input/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/input/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/input/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/input/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/input/dragged": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-colour/input/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-opacity/input/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/selected-hover-elevation/filter": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "chips/selected-focus-elevation/filter": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/selected-pressed-elevation/filter": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/flat-focus-elevation/filter": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/flat-hover-elevation/filter": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/flat-pressed-elevation/filter": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/elevated-selected-colour/filter": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-height": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-label": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "chips/shared-elevation": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "chips/shared-pressed-shape": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "chips/shared-unselected-shape": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "chips/shared-selected-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "chips/shared-selected-colour": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-selected-label": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-selected-icon": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-selected-trailing": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-selected-outline": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-selected-disabled-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-selected-disabled-opacity": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-unselected-label": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-unselected-icon": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-unselected-trailing": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-unselected-outline": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-unselected-outline-width": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-disabled-label": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-disabled-icon": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-disabled-trailing": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-disabled-outline": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-disabled-outline-opacity": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-dragged-elevation": {
+    "value": "Level4",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "4dp"
+    }
+  },
+  "chips/shared-focus-indicator": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-avatar-size": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/shared-avatar-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "chips/avatar-opacity/input/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/trailing-icon-box/input": {
+    "value": "18dp",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/close-target/input": {
+    "value": "48dp minimum",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/assist/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/assist/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/assist/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/assist/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/assist/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/assist/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/assist/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/assist/dragged": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Assist chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/selected/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/selected/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/selected/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/selected/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/selected/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/selected/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/filter/selected/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/filter/selected/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Filter chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/selected/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/selected/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/selected/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/selected/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/selected/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/selected/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/input/selected/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/input/selected/dragged": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Input chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/suggestion/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/suggestion/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/suggestion/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/suggestion/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/suggestion/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/suggestion/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-opacity/suggestion/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
+  },
+  "chips/state-layer-colour/suggestion/dragged": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/chips/specs",
+    "section": "Suggestion chip measurements",
+    "read": "2026-12-06"
   }
 }
