@@ -15,7 +15,7 @@ interface LifecycleElementComponent extends ElementComponent {
   };
 }
 
-import { addIdRef, removeIdRef, supportingRow } from "./field";
+import { addIdRef, ensureSupportingRow, releaseSupportingRow, removeIdRef } from "./field";
 
 /**
  * Configuration for supporting text feature
@@ -99,7 +99,8 @@ export const withSupportingText =
     const PREFIX = config.prefix || "mtrl";
     const COMPONENT = config.componentName || "text-field";
     let supportingElement: HTMLElement | null = null;
-    let row: ReturnType<typeof supportingRow> | undefined;
+    let rowRoot: HTMLElement | undefined;
+    let rowClass = "";
     // Reserve the draw in construction order and format the stable ID on first use.
     let supportingId: number | string = Math.random();
 
@@ -123,8 +124,11 @@ export const withSupportingText =
       const element = createSupportingElement(PREFIX, COMPONENT, supportingId);
       supportingElement = element;
       updateSupportingElement(element, PREFIX, COMPONENT, text, isError);
-      row ??= supportingRow(component.element, PREFIX, COMPONENT);
-      row.ensure().prepend(element);
+      if (!rowRoot) {
+        rowRoot = component.element;
+        rowClass = `${PREFIX}-${COMPONENT}__supporting`;
+      }
+      ensureSupportingRow(rowRoot, rowClass).prepend(element);
       if (component.input) addIdRef(component.input, "aria-describedby", supportingId);
       if (announce) {
         pendingFrame = requestAnimationFrame(() => {
@@ -140,7 +144,7 @@ export const withSupportingText =
       if (!supportingElement) return;
       supportingElement.remove();
       supportingElement = null;
-      row?.release();
+      if (rowRoot) releaseSupportingRow(rowRoot, rowClass);
       // Remove the token we added even if the helper's DOM ID has changed.
       if (component.input && typeof supportingId === "string") {
         removeIdRef(component.input, "aria-describedby", supportingId);
