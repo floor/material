@@ -63,7 +63,7 @@ export async function checkTextField(page: Page): Promise<void> {
   console.log("Passed text field label: floats from the input's own value (filled, outlined) and dims with a disabled input.");
 }
 
-export async function checkTextFieldLabelGeometry(page: Page, paddingTolerance = 0.01): Promise<void> {
+export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
   const measured = await page.evaluate(async () => {
     const { createTextField } = (window as unknown as FieldWindow).inputs;
     const filled = createTextField({ label: "Email", variant: "filled", value: "a@b.c" });
@@ -130,8 +130,7 @@ export async function checkTextFieldLabelGeometry(page: Page, paddingTolerance =
   if (Math.abs(measured.filledTop - 8) > 0.5) failures.push("filled label top");
   for (const { direction, width, labelWidth, padding } of measured.notches) {
     assert.equal(labelWidth, width, "the outlined label width exercises subpixel notch sizing");
-    // WebKit's transformed border box sits about 0.05px off the layout position.
-    if (padding.some((px) => Math.abs(px - 4) > paddingTolerance)) failures.push(`${direction} ${width}px outlined notch padding`);
+    if (padding.some((px) => Math.abs(px - 4) > 0.01)) failures.push(`${direction} ${width}px outlined notch padding`);
   }
   if (measured.animation) {
     const { restingTop, startTop, midpointTop } = measured.animation;
