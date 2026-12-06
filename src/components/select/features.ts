@@ -533,9 +533,15 @@ export const withMenu =
 
     // The select shows a leading check unless the caller turns it off. A menu
     // on its own stays unmarked. menu-density is the menu's scale, not the
-    // field's density.
-    const menuDensity = menuDensityStep(config.menu?.density ?? config.menuDensity);
-    const selectedIndicator = config.menu?.selectedIndicator ?? config.selectedIndicator ?? "check";
+    // field's density. The menu option may carry the step as a string, so it
+    // is read here and not spread through.
+    const {
+      density: menuOptionDensity,
+      selectedIndicator: menuOptionIndicator,
+      ...menuRest
+    } = config.menu ?? {};
+    const menuDensity = menuDensityStep(menuOptionDensity ?? config.menuDensity);
+    const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
     const menu = createOnDemandMenu(
       {
         opener: component.textField,
@@ -553,7 +559,7 @@ export const withMenu =
         container: component.element,
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
-        ...(config.menu ?? {}),
+        ...menuRest,
         selectedIndicator,
         ...(menuDensity === undefined ? {} : { density: menuDensity }),
         prepareSurface: compat?.select(component.element, config),
