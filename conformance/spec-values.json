@@ -350,6 +350,228 @@
     "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall leading space",
     "read": "2026-11-26"
   },
+  "button/container-colour/elevated/rest": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Elevated · Button elevated container color",
+    "read": "2026-12-06"
+  },
+  "button/container-colour/tonal/rest": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
+    "read": "2026-12-06"
+  },
+  "button/container-elevation/elevated/rest": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Elevated · Button elevated elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "button/container-elevation/tonal/rest": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "button/icon-colour/elevated/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Elevated · Button elevated icon color",
+    "read": "2026-12-06"
+  },
+  "button/icon-colour/filled/rest": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
+    "read": "2026-12-06"
+  },
+  "button/icon-colour/outlined/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Outlined · Button outlined icon color",
+    "read": "2026-12-06"
+  },
+  "button/icon-colour/text/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Text · Button text icon color",
+    "read": "2026-12-06"
+  },
+  "button/icon-colour/tonal/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
+    "read": "2026-12-06"
+  },
+  "button/label-colour/elevated/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Elevated · Button elevated label color",
+    "read": "2026-12-06"
+  },
+  "button/label-colour/filled/rest": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
+    "read": "2026-12-06"
+  },
+  "button/label-colour/outlined/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Outlined · Button outlined label color",
+    "read": "2026-12-06"
+  },
+  "button/label-colour/text/rest": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Text · Button text label color",
+    "read": "2026-12-06"
+  },
+  "button/label-colour/tonal/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
+    "read": "2026-12-06"
+  },
+  "button/outline-colour/outlined/rest": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Outlined · Button outlined outline color",
+    "read": "2026-12-06"
+  },
+  "button/outline-width/outlined/s": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Small · Button small outline width",
+    "read": "2026-12-06"
+  },
+  "button/padding-end/l": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Large · Button large trailing space",
+    "read": "2026-12-06"
+  },
+  "button/padding-end/m": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Medium · Button medium trailing space",
+    "read": "2026-12-06"
+  },
+  "button/padding-end/s": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+    "read": "2026-12-06"
+  },
+  "button/padding-end/xl": {
+    "value": "64dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge trailing space",
+    "read": "2026-12-06"
+  },
+  "button/padding-end/xs": {
+    "value": "12dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall trailing space",
+    "read": "2026-12-06"
+  },
+  "button/round-corner/l": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "button/round-corner/m": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "button/round-corner/s": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "button/round-corner/xl": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "button/round-corner/xs": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Button corner radius",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "button/container-colour/tonal": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
+    "read": "2026-12-06"
+  },
+  "button/container-elevation/tonal": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "button/icon-colour/tonal": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
+    "read": "2026-12-06"
+  },
+  "button/label-colour/tonal": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
+    "read": "2026-12-06"
+  },
+  "button/outline-width/outlined/l": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Large · Button large outline width",
+    "read": "2026-12-06"
+  },
+  "button/outline-width/outlined/xl": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge outline width",
+    "read": "2026-12-06"
+  },
+  "button/outline-width/outlined/xs": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/buttons/specs",
+    "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall outline width",
+    "read": "2026-12-06"
+  },
   "button-group/button-height/connected/round/l": {
     "value": "96dp",
     "url": "https://m3.material.io/components/button-groups/specs",

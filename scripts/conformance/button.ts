@@ -30,7 +30,7 @@ type MountOptions = {
   size?: string;
   shape?: string;
   disabled?: boolean;
-  icon?: boolean;
+  icon?: string;
 };
 
 /**
@@ -40,7 +40,7 @@ type MountOptions = {
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const { variant, size, shape, disabled, icon } = (config ?? {}) as MountOptions;
   const create = mtrl.createButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-  const button = create({ text: "Button", variant, size, shape, disabled, icon: icon ? mtrl.__icon : undefined });
+  const button = create({ text: "Button", variant, size, shape, disabled, icon });
   host.append(button.element);
 };
 
@@ -86,12 +86,23 @@ for (const size of SIZES) {
   cases.push({
     id: `filled/${size}/icon rest`,
     mount,
-    config: { variant: "filled", size, icon: true },
+    config: { variant: "filled", size, icon: ICON },
     parts,
     properties: [
       "height", "paddingLeft", "paddingRight", "paddingTop", "paddingBottom", "columnGap", "gap",
-      "fontSize", "lineHeight", "fontWeight", "letterSpacing",
+      "fontSize", "lineHeight", "fontWeight", "letterSpacing", "color",
     ],
+  });
+}
+
+// Measure icon paint on an icon-bearing control for each remaining variant.
+for (const variant of VARIANTS.filter(variant => variant !== "filled")) {
+  cases.push({
+    id: `${variant}/m/icon rest`,
+    mount,
+    config: { variant, size: "m", icon: ICON },
+    parts,
+    properties: ["color"],
   });
 }
 
@@ -156,11 +167,6 @@ const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "button", engine });
-// The icon SVG rides on the module namespace: a mount is rebuilt from source
-// inside the page, so it reads nothing from here but its arguments.
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   const rows = await harness.measure(chosen);
   console.log(JSON.stringify({ component: "button", source: harness.source, engine, rows }, null, 2));
