@@ -54,7 +54,7 @@ const level = (n: number): Cite["resolved"] => ({ elevation: `${n}dp` });
 /** Case id. Matches the fixture's existing ids, including filter/selected/focus. */
 export const chipCaseId = (flags: Flags): string => {
   const state = flags.state ?? "rest";
-  const parts = [flags.kind];
+  const parts: string[] = [flags.kind];
   if (flags.elevated) parts.push("elevated");
   if (flags.avatar) parts.push("avatar");
   else if (flags.icon && flags.trailing) parts.push("icons");
