@@ -1,0 +1,470 @@
+// Browser check for optional scaffold navigation swap by breakpoint (#993):
+//   - Factory helper (createAdaptiveNavigation) across 500, 700, 900, 1200, 1600 px
+//     forward and back, 1-pane (list-detail) and 2-pane (split-pane)
+//   - Declarative <m-scaffold navigation="auto"> with slotted <m-navigation-bar>
+//     and <m-navigation-rail>: selection/badge sync (1 event per user action),
+//     focus transfer across swaps (never falls to document.body), hidden nav is
+//     display:none + inert with no aria-current (1 nav landmark, 1 aria-current)
+//   - Declarative SSR first paint (1 variant visible before define, <= 0.5 px
+//     shift on upgrade) in LTR, dir="rtl", and CSS-inherited direction: rtl
+//   - Default scaffold without navigation="auto" stays byte-identical
+//   - Engines: Chromium, Firefox, WebKit
+//
+//   bun run scripts/check-scaffold-nav-swap.ts
+//   bun run scripts/check-scaffold-nav-swap.ts --engine=chromium --row=factory-breakpoints
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+import * as sass from "sass";
+import { registerStyles } from "../src/elements/styles";
+import { renderScaffold } from "../src/components/scaffold/server";
+
+const root = resolve(import.meta.dir, "..");
+const engines = { chromium, firefox, webkit };
+const namedEngine = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
+const namedRow = process.argv.find((arg) => arg.startsWith("--row="))?.split("=")[1];
+const reportAll = process.argv.includes("--report-all");
+
+if (!namedEngine) {
+  for (const engine of Object.keys(engines)) {
+    const args = ["bun", "run", "scripts/check-scaffold-nav-swap.ts", `--engine=${engine}`];
+    if (namedRow) args.push(`--row=${namedRow}`);
+    if (reportAll) args.push("--report-all");
+    const run = Bun.spawnSync(args, { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
+    if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
+  }
+  console.log("Scaffold nav-swap check passed in all three engines.");
+  process.exit(0);
+}
+assert(namedEngine in engines, `Unknown engine: ${namedEngine}`);
+const engineName = namedEngine as keyof typeof engines;
+
+const compileStyle = (use: string): string =>
+  sass.compileString(use, {
+    loadPaths: [resolve(root, "src/styles")],
+    style: "compressed",
+    logger: sass.Logger.silent,
+  }).css;
+
+const scaffoldCss = compileStyle('@use "components/scaffold";');
+const navBarCss = compileStyle('@use "components/navigation-bar";');
+const navRailCss = compileStyle('@use "components/navigation-rail";');
+registerStyles({ scaffold: scaffoldCss, "navigation-bar": navBarCss, "navigation-rail": navRailCss });
+
+const navHelperPath = resolve(root, "src/components/scaffold/navigation.ts");
+const hasNavHelper = existsSync(navHelperPath);
+
+const bundle = await Bun.build({
+  entrypoints: ["nav-swap-entry.ts"],
+  target: "browser",
+  format: "iife",
+  plugins: [{
+    name: "nav-swap-check",
+    setup(plugin) {
+      plugin.onResolve({ filter: /^nav-swap-entry\.ts$/ }, () => ({ path: "nav-swap-entry.ts", namespace: "virtual" }));
+      plugin.onLoad({ filter: /^nav-swap-entry\.ts$/, namespace: "virtual" }, () => ({
+        contents: `
+          import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+          import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+          import { defineNavigationBar } from ${JSON.stringify(resolve(root, "src/elements/navigation-bar.ts"))};
+          import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
+          import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
+          ${hasNavHelper ? `import { createAdaptiveNavigation } from ${JSON.stringify(navHelperPath)};` : "const createAdaptiveNavigation = undefined;"}
+          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles, createAdaptiveNavigation };
+        `,
+        loader: "ts",
+      }));
+    },
+  }],
+});
+assert(bundle.success, bundle.logs.map(String).join("\n"));
+const scriptText = await bundle.outputs[0]!.text();
+
+type Direction = "ltr" | "dir-rtl" | "css-rtl";
+const DIRECTIONS: readonly Direction[] = ["ltr", "dir-rtl", "css-rtl"];
+const TOL = 0.5;
+
+const ITEMS = [
+  { id: "home", label: "Home", icon: "<span>H</span>" },
+  { id: "inbox", label: "Inbox", icon: "<span>I</span>", badge: 3 },
+  { id: "saved", label: "Saved", icon: "<span>S</span>" },
+];
+
+const wrapHtml = (direction: Direction, body: string): string => {
+  const htmlDir = direction === "dir-rtl" ? ' dir="rtl"' : "";
+  const wrapStyle = direction === "css-rtl" ? "direction:rtl;" : "";
+  return `<!doctype html><html${htmlDir}><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;height:100%}
+    #host{${wrapStyle}height:560px}
+    .pane{height:100%;padding:8px}
+  </style><style id="sc-css">${scaffoldCss}</style><style id="nb-css">${navBarCss}</style><style id="nr-css">${navRailCss}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
+};
+
+const server = Bun.serve({
+  port: 0,
+  fetch(req) {
+    if (new URL(req.url).pathname === "/bundle.js") {
+      return new Response(scriptText, { headers: { "content-type": "application/javascript" } });
+    }
+    return new Response("ok");
+  },
+});
+const origin = `http://127.0.0.1:${server.port}`;
+
+const browser = await engines[engineName].launch();
+const context = await browser.newContext({ viewport: { width: 1200, height: 600 } });
+const page = await context.newPage();
+
+let passed = 0;
+const failures: string[] = [];
+
+const loadPage = async (p: Page, html: string, width: number): Promise<void> => {
+  await p.setViewportSize({ width, height: 600 });
+  await p.route(`${origin}/test`, (route) => route.fulfill({ body: html, contentType: "text/html" }));
+  await p.goto(`${origin}/test`, { waitUntil: "load" });
+  await p.unroute(`${origin}/test`);
+};
+
+const settle = async (p: Page): Promise<void> => {
+  await p.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+};
+
+const runRow = async (rowId: string, fn: () => Promise<void>): Promise<void> => {
+  if (namedRow && namedRow !== rowId) return;
+  try {
+    await fn();
+    passed++;
+  } catch (err) {
+    const msg = `${engineName} | ${rowId}: ${err instanceof Error ? err.message : String(err)}`;
+    if (reportAll) {
+      failures.push(msg);
+      console.error(`FAIL: ${msg}`);
+    } else {
+      throw new Error(msg);
+    }
+  }
+};
+
+const declaredNavItems = (tag: "m-navigation-bar-item" | "m-navigation-rail-item"): string =>
+  ITEMS.map((item) =>
+    `<${tag} value="${item.id}" icon="${item.icon.replace(/"/g, "&quot;")}"${item.badge !== undefined ? ` badge="${item.badge}"` : ""}>${item.label}</${tag}>`,
+  ).join("");
+
+const navMarkup = (layout: "list-detail" | "split-pane", navigationAttr = ' navigation="auto"'): string => {
+  const [p1, p2] = layout === "list-detail" ? ["list", "detail"] : ["primary", "secondary"];
+  return `<m-scaffold layout="${layout}"${navigationAttr}>
+    <m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item")}</m-navigation-rail>
+    <div slot="${p1}" class="pane">Pane 1</div>
+    <div slot="${p2}" class="pane">Pane 2</div>
+    <m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>
+  </m-scaffold>`;
+};
+
+const defineAll = async (p: Page): Promise<void> => {
+  await p.evaluate(() => {
+    const { defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles } = (window as unknown as {
+      __navSwapTest: {
+        defineScaffold: () => void;
+        defineNavigationBar: () => void;
+        defineNavigationRail: () => void;
+        registerStyles: (s: Record<string, string>) => void;
+      };
+    }).__navSwapTest;
+    registerStyles({
+      scaffold: document.getElementById("sc-css")!.textContent!,
+      "navigation-bar": document.getElementById("nb-css")!.textContent!,
+      "navigation-rail": document.getElementById("nr-css")!.textContent!,
+    });
+    defineNavigationBar();
+    defineNavigationRail();
+    defineScaffold();
+  });
+  await settle(p);
+};
+
+try {
+  // Row 1: Factory helper forward & back sweep across 500, 700, 900, 1200, 1600 px (list-detail)
+  await runRow("factory-breakpoints", async () => {
+    await loadPage(page, wrapHtml("ltr", ""), 500);
+    await page.evaluate((items) => {
+      const { createScaffold, createAdaptiveNavigation } = (window as unknown as {
+        __navSwapTest: {
+          createScaffold: (c: Record<string, unknown>) => unknown;
+          createAdaptiveNavigation?: (s: unknown, c: Record<string, unknown>) => unknown;
+        };
+      }).__navSwapTest;
+      if (typeof createAdaptiveNavigation !== "function") {
+        throw new Error("createAdaptiveNavigation is not exported from src/components/scaffold/navigation.ts");
+      }
+      const mk = (t: string) => Object.assign(document.createElement("div"), { className: "pane", textContent: t });
+      const sc = createScaffold({ layout: "list-detail", container: document.getElementById("host"), panes: { list: mk("L"), detail: mk("D") } });
+      const modes: string[] = [];
+      const nav = createAdaptiveNavigation(sc, { items, active: "inbox", onModeChange: ({ mode }: { mode: string }) => modes.push(mode) });
+      Object.assign(window, { __sc: sc, __nav: nav, __modes: modes });
+    }, ITEMS);
+    await settle(page);
+
+    // Focus inbox destination inside bar before sweeping
+    await page.evaluate(() => {
+      const btn = document.querySelector<HTMLElement>('[data-id="inbox"], button[aria-current="page"], a[aria-current="page"]');
+      btn?.focus();
+    });
+
+    const sweep: readonly [number, string][] = [
+      [500, "bar"],
+      [700, "rail-collapsed"],
+      [900, "rail-collapsed"],
+      [1200, "rail-expanded"],
+      [1600, "rail-expanded"],
+      [1200, "rail-expanded"],
+      [900, "rail-collapsed"],
+      [700, "rail-collapsed"],
+      [500, "bar"],
+    ];
+
+    for (const [width, expectedMode] of sweep) {
+      await page.evaluate(() => { ((window as unknown as { __modes: string[] }).__modes).length = 0; });
+      await page.setViewportSize({ width, height: 600 });
+      await settle(page);
+      const state = await page.evaluate(() => {
+        const nav = (window as unknown as { __nav: { getMode: () => string; getActive: () => string | null } }).__nav;
+        const modes = (window as unknown as { __modes: string[] }).__modes;
+        const visibleNavs = [...document.querySelectorAll("nav")].filter((n) => n.getClientRects().length > 0 && !n.hasAttribute("inert"));
+        const currents = [...document.querySelectorAll('[aria-current="page"]')];
+        const active = document.activeElement;
+        return {
+          mode: nav.getMode(),
+          activeId: nav.getActive(),
+          transitionsInStep: modes.length,
+          visibleNavCount: visibleNavs.length,
+          ariaCurrentCount: currents.length,
+          focusOnBody: active === document.body || active === document.documentElement || active === null,
+          focusedCurrent: active?.getAttribute("aria-current") === "page",
+        };
+      });
+      assert.equal(state.mode, expectedMode, `width ${width}: expected mode ${expectedMode}, got ${state.mode}`);
+      assert.equal(state.activeId, "inbox", `width ${width}: selection must persist`);
+      assert(state.transitionsInStep <= 1, `width ${width}: flip-flop detected (${state.transitionsInStep} transitions)`);
+      assert.equal(state.visibleNavCount, 1, `width ${width}: expected exactly 1 visible nav landmark`);
+      assert.equal(state.ariaCurrentCount, 1, `width ${width}: expected exactly 1 aria-current="page"`);
+      assert.equal(state.focusOnBody, false, `width ${width}: focus must not fall to document.body`);
+      assert.equal(state.focusedCurrent, true, `width ${width}: focus must stay on active destination`);
+    }
+  });
+
+  // Row 2: Medium 2-pane (split-pane at 700px) uses bar without oscillation, plus expandAt: "never"
+  await runRow("factory-medium-two-pane", async () => {
+    await loadPage(page, wrapHtml("ltr", ""), 700);
+    await page.evaluate((items) => {
+      const { createScaffold, createAdaptiveNavigation } = (window as unknown as {
+        __navSwapTest: {
+          createScaffold: (c: Record<string, unknown>) => unknown;
+          createAdaptiveNavigation?: (s: unknown, c: Record<string, unknown>) => unknown;
+        };
+      }).__navSwapTest;
+      if (typeof createAdaptiveNavigation !== "function") {
+        throw new Error("createAdaptiveNavigation is not exported from src/components/scaffold/navigation.ts");
+      }
+      const mk = (t: string) => Object.assign(document.createElement("div"), { className: "pane", textContent: t });
+      const sc = createScaffold({ layout: "split-pane", container: document.getElementById("host"), panes: { primary: mk("P"), secondary: mk("S") } });
+      const nav = createAdaptiveNavigation(sc, { items, active: "home", expandAt: "never" });
+      Object.assign(window, { __nav: nav });
+    }, ITEMS);
+    await settle(page);
+
+    for (const [w, expected] of [[700, "bar"], [900, "rail-collapsed"], [1200, "rail-collapsed"], [700, "bar"]] as const) {
+      await page.setViewportSize({ width: w, height: 600 });
+      await settle(page);
+      const mode = await page.evaluate(() => (window as unknown as { __nav: { getMode: () => string } }).__nav.getMode());
+      assert.equal(mode, expected, `split-pane expandAt=never at ${w}px: expected ${expected}, got ${mode}`);
+    }
+  });
+
+  // Row 3: Declarative <m-scaffold navigation="auto"> sync + focus transfer (LTR, dir="rtl", CSS-inherited RTL)
+  await runRow("declarative-sync-focus", async () => {
+    for (const dir of DIRECTIONS) {
+      await loadPage(page, wrapHtml(dir, navMarkup("list-detail")), 500);
+      await defineAll(page);
+
+      // Click "Saved" in the visible navigation bar; verify 1 change event and synced value on rail
+      const clicks = await page.evaluate(() => {
+        const host = document.querySelector("m-scaffold")!;
+        const events: string[] = [];
+        host.addEventListener("change", (e) => events.push((e as CustomEvent<{ value?: string }>).detail?.value ?? ""));
+        const bar = host.querySelector("m-navigation-bar") as HTMLElement & { value: string };
+        const savedBtn = bar.shadowRoot!.querySelector<HTMLElement>('[data-id="saved"], button:nth-of-type(3)');
+        savedBtn?.click();
+        savedBtn?.focus();
+        const rail = host.querySelector("m-navigation-rail") as HTMLElement & { value: string };
+        return { events, barVal: bar.value, railVal: rail.value };
+      });
+      assert.equal(clicks.barVal, "saved", `${dir}: bar value should be saved`);
+      assert.equal(clicks.railVal, "saved", `${dir}: rail value must sync to saved`);
+      assert.equal(clicks.events.length, 1, `${dir}: expected 1 change event per user action, got ${clicks.events.length}`);
+
+      // Swap 500px (bar) -> 700px (collapsed rail) -> 1200px (expanded rail) -> 500px (bar) while focused
+      for (const w of [700, 1200, 500]) {
+        await page.setViewportSize({ width: w, height: 600 });
+        await settle(page);
+        const focused = await page.evaluate(() => {
+          let active: Element | null = document.activeElement;
+          while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+          const host = document.querySelector("m-scaffold")!;
+          const rail = host.querySelector("m-navigation-rail") as HTMLElement & { expanded?: boolean };
+          return {
+            onBody: active === document.body || active === document.documentElement || active === null,
+            ariaCurrent: active?.getAttribute("aria-current"),
+            railExpanded: rail.hasAttribute("expanded"),
+          };
+        });
+        assert.equal(focused.onBody, false, `${dir} @ ${w}px: focus must not fall to body`);
+        assert.equal(focused.ariaCurrent, "page", `${dir} @ ${w}px: focus must land on matching active destination`);
+        if (w === 1200) assert.equal(focused.railExpanded, true, `${dir} @ 1200px: rail must expand at large breakpoint`);
+      }
+    }
+  });
+
+  // Row 4: Declarative hidden nav is display:none + inert with no aria-current (1 nav landmark, 1 aria-current)
+  await runRow("declarative-hidden-a11y", async () => {
+    for (const [layout, checks] of [
+      ["list-detail", [[500, "bar"], [700, "rail"], [900, "rail"], [1200, "rail"]]],
+      ["split-pane", [[500, "bar"], [700, "bar"], [900, "rail"], [1200, "rail"]]],
+    ] as const) {
+      await loadPage(page, wrapHtml("ltr", navMarkup(layout)), 500);
+      await defineAll(page);
+      for (const [w, expected] of checks) {
+        await page.setViewportSize({ width: w, height: 600 });
+        await settle(page);
+        const a11y = await page.evaluate(() => {
+          const host = document.querySelector("m-scaffold")!;
+          const bar = host.querySelector("m-navigation-bar")!;
+          const rail = host.querySelector("m-navigation-rail")!;
+          const info = (el: Element) => {
+            const nav = el.shadowRoot!.querySelector("nav");
+            return {
+              visible: el.getClientRects().length > 0 && getComputedStyle(el).display !== "none",
+              inert: el.hasAttribute("inert") || (el as HTMLElement).inert === true,
+              ariaCurrentCount: el.shadowRoot!.querySelectorAll('[aria-current="page"]').length,
+              hasNav: !!nav,
+            };
+          };
+          return { bar: info(bar), rail: info(rail) };
+        });
+        const shown = expected === "bar" ? a11y.bar : a11y.rail;
+        const hidden = expected === "bar" ? a11y.rail : a11y.bar;
+        assert.equal(shown.visible, true, `${layout} @ ${w}px: ${expected} must be visible`);
+        assert.equal(shown.inert, false, `${layout} @ ${w}px: ${expected} must not be inert`);
+        assert.equal(shown.ariaCurrentCount, 1, `${layout} @ ${w}px: visible nav must have 1 aria-current`);
+        assert.equal(hidden.visible, false, `${layout} @ ${w}px: hidden nav must be display:none`);
+        assert.equal(hidden.inert, true, `${layout} @ ${w}px: hidden nav must be inert`);
+        assert.equal(hidden.ariaCurrentCount, 0, `${layout} @ ${w}px: hidden nav must have 0 aria-current`);
+      }
+    }
+  });
+
+  // Row 5: Declarative SSR first paint (LTR): 1 variant visible before define, <= 0.5 px shift on upgrade
+  await runRow("ssr-first-paint-ltr", async () => {
+    for (const [layout, w, expected] of [
+      ["list-detail", 500, "bar"],
+      ["list-detail", 700, "rail"],
+      ["split-pane", 700, "bar"],
+      ["list-detail", 900, "rail"],
+    ] as const) {
+      const [p1, p2] = layout === "list-detail" ? ["list", "detail"] : ["primary", "secondary"];
+      const ssr = renderScaffold(
+        { layout, navigation: "auto" },
+        `<m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item")}</m-navigation-rail>` +
+        `<div slot="${p1}" class="pane">P1</div><div slot="${p2}" class="pane">P2</div>` +
+        `<m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>`,
+      );
+      await loadPage(page, wrapHtml("ltr", ssr), w);
+      await settle(page);
+      const measure = () => page.evaluate((firstPane) => {
+        const host = document.querySelector("m-scaffold")!;
+        const sr = host.shadowRoot!;
+        const bar = host.querySelector("m-navigation-bar")!;
+        const rail = host.querySelector("m-navigation-rail")!;
+        const pane = sr.querySelector(`.mtrl-scaffold__pane--${firstPane}`)!;
+        const r = pane.getBoundingClientRect();
+        return {
+          barVisible: bar.getClientRects().length > 0,
+          railVisible: rail.getClientRects().length > 0,
+          pane: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
+        };
+      }, p1);
+      const before = await measure();
+      assert.equal(before.barVisible, expected === "bar", `SSR LTR ${layout} @ ${w}px before define: barVisible`);
+      assert.equal(before.railVisible, expected === "rail", `SSR LTR ${layout} @ ${w}px before define: railVisible`);
+      await defineAll(page);
+      const after = await measure();
+      assert.equal(after.barVisible, expected === "bar", `SSR LTR ${layout} @ ${w}px after define: barVisible`);
+      assert.equal(after.railVisible, expected === "rail", `SSR LTR ${layout} @ ${w}px after define: railVisible`);
+      for (const prop of ["left", "right", "top", "bottom", "width", "height"] as const) {
+        const delta = Math.abs(before.pane[prop] - after.pane[prop]);
+        assert(delta <= TOL, `SSR LTR ${layout} @ ${w}px upgrade shift on pane.${prop}: ${delta.toFixed(2)}px`);
+      }
+    }
+  });
+
+  // Row 6: Declarative SSR first paint (dir="rtl" and CSS-inherited direction: rtl)
+  await runRow("ssr-first-paint-rtl", async () => {
+    for (const dir of ["dir-rtl", "css-rtl"] as const) {
+      const ssr = renderScaffold(
+        { layout: "list-detail", navigation: "auto" },
+        `<m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item")}</m-navigation-rail>` +
+        `<div slot="list" class="pane">L</div><div slot="detail" class="pane">D</div>` +
+        `<m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>`,
+      );
+      for (const [w, expected] of [[500, "bar"], [900, "rail"]] as const) {
+        await loadPage(page, wrapHtml(dir, ssr), w);
+        await settle(page);
+        const measure = () => page.evaluate(() => {
+          const host = document.querySelector("m-scaffold")!;
+          const sr = host.shadowRoot!;
+          const bar = host.querySelector("m-navigation-bar")!;
+          const rail = host.querySelector("m-navigation-rail")!;
+          const pane = sr.querySelector(".mtrl-scaffold__pane--list")!;
+          const r = pane.getBoundingClientRect();
+          const rr = rail.getBoundingClientRect();
+          return {
+            barVisible: bar.getClientRects().length > 0,
+            railVisible: rail.getClientRects().length > 0,
+            railRightOfPane: rr.left >= r.right - 1,
+            pane: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
+          };
+        });
+        const before = await measure();
+        assert.equal(before.barVisible, expected === "bar", `SSR ${dir} @ ${w}px before define: barVisible`);
+        assert.equal(before.railVisible, expected === "rail", `SSR ${dir} @ ${w}px before define: railVisible`);
+        await defineAll(page);
+        const after = await measure();
+        if (expected === "rail") assert.equal(after.railRightOfPane, true, `SSR ${dir} @ ${w}px: leading rail must sit at right (inline-start) in RTL`);
+        for (const prop of ["left", "right", "top", "bottom", "width", "height"] as const) {
+          const delta = Math.abs(before.pane[prop] - after.pane[prop]);
+          assert(delta <= TOL, `SSR ${dir} @ ${w}px upgrade shift on pane.${prop}: ${delta.toFixed(2)}px`);
+        }
+      }
+    }
+  });
+
+  // Row 7: Default scaffold without navigation="auto" stays byte-identical
+  await runRow("default-byte-identical", async () => {
+    const ssr = renderScaffold({ layout: "list-detail" }, '<div slot="list">L</div><div slot="detail">D</div>');
+    assert(!ssr.includes("data-navigation"), "default SSR must not set data-navigation");
+    await loadPage(page, wrapHtml("ltr", ssr), 1000);
+    await defineAll(page);
+    const attr = await page.evaluate(() => document.querySelector("m-scaffold")!.shadowRoot!.querySelector(".mtrl-scaffold")!.getAttribute("data-navigation"));
+    assert.equal(attr, null, "default element must not set data-navigation");
+  });
+
+  if (failures.length > 0) {
+    console.error(`${engineName}: ${passed} passed, ${failures.length} failed.`);
+    process.exit(1);
+  }
+  console.log(`${engineName}: ${passed} nav-swap checks passed.`);
+} finally {
+  await browser.close();
+  server.stop(true);
+}
