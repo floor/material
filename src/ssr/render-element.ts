@@ -181,7 +181,6 @@ const scaffoldAttributes = (attributes: RenderAttributes, writer: ScaffoldWriter
 interface ScaffoldWriter {
   readonly root: (
     attributes: Readonly<Record<string, string | number | boolean | null | undefined>>,
-    children?: string | ReadonlySet<string>,
   ) => string;
   readonly pageStyle: (prefix: string) => string;
 }
@@ -283,7 +282,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             ? Array.from(attrs)
             : Array.from(element.attributes, a => [a.name, a.value] as const);
           const content = Array.from(element.childNodes, node => serializeNode(node, expand, depth + 1)).join("");
-          const root = scaffold.root(Object.fromEntries(authored), content);
+          const root = scaffold.root(Object.fromEntries(authored));
           return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
             `${scaffold.pageStyle(prefix)}${content}</${element.localName}>`;
         }

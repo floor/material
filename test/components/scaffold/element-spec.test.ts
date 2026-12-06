@@ -26,7 +26,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(plain).toEqual([
       "layout=layout:string", "supportingPosition=supporting-position:string",
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
-      "alignPaneBars=align-pane-bars:boolean",
+      "alignPaneBars=align-pane-bars:boolean", "paneBars=pane-bars:tokens",
       "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
@@ -53,7 +53,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
   test("every slot of the spec is a slot of some layout's tree, and every slot of a tree is in the spec", () => {
     const inTrees = new Set(Object.keys(PANES).flatMap((layout) =>
-      [...scaffoldTree({ layout, paneBars: true }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
+      [...scaffoldTree({ layout, paneBars: new Set(read.slots) }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
     expect([...inTrees].sort()).toEqual([...read.slots].sort());
   });
 

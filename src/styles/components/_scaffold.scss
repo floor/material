@@ -288,7 +288,7 @@ $pane-names: list, detail, main, supporting, feed, primary, secondary;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-auto-columns: $one-column;
 
-    // Pane-bar wrappers exist in the grid only when populated (both factory and element).
+    // A declaration reserves this row even when its pane-bar slot is empty.
     @each $name in $pane-names {
       &:has(> .#{$component}__pane-bar--top.#{$component}__pane-bar--#{$name}) > .#{$component}__pane--#{$name} {
         grid-row-start: 2;

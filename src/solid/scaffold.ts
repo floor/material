@@ -38,26 +38,7 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = input => {
       attributes[attribute.name] = toAttribute(attribute.type,
         attribute.shadowed && value === undefined ? snapshot[attribute.name] : value);
     }
-    // A slot on a child is readable before it renders: nodes carry the
-    // attribute, and a lazy child is resolved once here.
-    const names = new Set<string>();
-    const visit = (value: unknown): void => {
-      if (value === null || value === undefined) return;
-      if (typeof value === "function") {
-        try { visit((value as () => unknown)()); } catch { /* a lazy child left for the client */ }
-        return;
-      }
-      if (Array.isArray(value)) {
-        for (const item of value) visit(item);
-        return;
-      }
-      if (typeof value === "object" && "getAttribute" in (value as object)) {
-        const slot = (value as Element).getAttribute("slot");
-        if (slot) names.add(slot);
-      }
-    };
-    visit(owned.children);
-    root = ssr(`<template shadowrootmode="open">${writer.root(attributes, names)}</template>`);
+    root = ssr(`<template shadowrootmode="open">${writer.root(attributes)}</template>`);
   }
   const rules = scaffoldPageRules(prefix);
   const pageStyle = component(Dynamic, { component: "style", children: rules });

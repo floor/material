@@ -14,6 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
@@ -38,54 +39,7 @@ const paneOf = (layout: ScaffoldLayout, value: string | null | undefined): Scaff
 const escape = (text: string): string => text.replace(/[&<"\r]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const PANE_NAMES: readonly ScaffoldPane[] = ["list", "detail", "main", "supporting", "feed", "primary", "secondary"];
-const PANE_BAR_SLOT_SET = new Set(PANE_NAMES.flatMap((name) => [`${name}-top`, `${name}-bottom`]));
 const ALIGN_PANE_BARS = "align-pane-bars";
-
-const hasPaneBar = (paneBars: boolean | ReadonlySet<string> | undefined, slotName: string): boolean =>
-  paneBars === true || (paneBars instanceof Set && paneBars.has(slotName));
-
-// The role demotion is reversible: a bar moved back out of a pane region gets
-// its banner role back, so the page keeps exactly one banner in every state.
-const paneBannerRoles = new WeakMap<Element, { node: Element; role: string | null }[]>();
-// The nodes this element demoted, so one that leaves the scaffold (by any
-// move, not only a slot change) can be restored when the observer next runs.
-const demotedPaneBars = new Set<Element>();
-
-const demotePaneBanner = (node: Element): void => {
-  const changes: { node: Element; role: string | null }[] = [];
-  const demote = (target: Element): void => {
-    const role = target.getAttribute("role");
-    if (role !== "banner") return;
-    changes.push({ node: target, role });
-    target.setAttribute("role", "group");
-  };
-  demote(node);
-  for (const banner of node.querySelectorAll('[role="banner"]')) demote(banner);
-  const sr = (node as HTMLElement).shadowRoot;
-  if (sr) {
-    for (const banner of sr.querySelectorAll('[role="banner"]')) demote(banner);
-  }
-  if (changes.length > 0) {
-    const previous = paneBannerRoles.get(node);
-    paneBannerRoles.set(node, previous ? [...previous, ...changes] : changes);
-    demotedPaneBars.add(node);
-  } else if (node.localName.includes("-") && typeof customElements !== "undefined" && !customElements.get(node.localName)) {
-    void customElements.whenDefined(node.localName).then(() => {
-      if (node.isConnected && PANE_BAR_SLOT_SET.has(node.getAttribute("slot") ?? "")) demotePaneBanner(node);
-    });
-  }
-};
-
-const restorePaneBanner = (node: Element): void => {
-  const changes = paneBannerRoles.get(node);
-  if (!changes) return;
-  paneBannerRoles.delete(node);
-  demotedPaneBars.delete(node);
-  for (const change of changes) {
-    if (change.role === null) change.node.removeAttribute("role");
-    else change.node.setAttribute("role", change.role);
-  }
-};
 
 /** What the tree is made from: the host's attributes, by name. */
 export interface ScaffoldTreeOptions {
@@ -99,8 +53,8 @@ export interface ScaffoldTreeOptions {
   safeAreas?: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
   alignPaneBars?: boolean;
-  /** Pane-bar slots to emit (`true` for all of the layout, or a set of active slot names). Omitted for a byte-identical default tree. */
-  paneBars?: boolean | ReadonlySet<string>;
+  /** Only the pane-bar slots to emit in this tree. */
+  paneBars?: ReadonlySet<string>;
 }
 
 /**
@@ -117,7 +71,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
     const label = paneLabel(layout, name, options.labels?.[name]);
     const naming = label === null ? "" : ` role="group" aria-label="${escape(label)}"`;
     const bar = (edge: "top" | "bottom"): string =>
-      hasPaneBar(options.paneBars, `${name}-${edge}`)
+      options.paneBars?.has(`${name}-${edge}`)
         ? `<div class="${BLOCK}__pane-bar ${BLOCK}__pane-bar--${edge} ${BLOCK}__pane-bar--${name}"><slot name="${name}-${edge}"></slot></div>`
         : "";
     return bar("top") +
@@ -153,7 +107,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   };
   const cell = (name: ScaffoldPane): HTMLElement[] => {
     const bar = (edge: "top" | "bottom"): HTMLElement | null => {
-      if (!hasPaneBar(options.paneBars, `${name}-${edge}`)) return null;
+      if (!options.paneBars?.has(`${name}-${edge}`)) return null;
       const node = doc.createElement("div");
       node.className = `${BLOCK}__pane-bar ${BLOCK}__pane-bar--${edge} ${BLOCK}__pane-bar--${name}`;
       node.append(slot(`${name}-${edge}`));
@@ -275,6 +229,8 @@ export interface ScaffoldElement extends HTMLElement {
   measureRulers: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
   alignPaneBars: boolean;
+  /** Declared pane-bar rows, reflected as a space-separated `pane-bars` attribute. */
+  paneBars: readonly string[];
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
@@ -289,7 +245,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, ALIGN_PANE_BARS, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, ALIGN_PANE_BARS, PANE_BARS, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -308,6 +264,8 @@ export const scaffoldSpec = {
     layout: text, pane: text, "supporting-position": text,
     [TWO_PANE_MIN_WIDTH]: number, [FIXED_PANE_WIDTH]: number,
     [ALIGN_PANE_BARS]: boolean,
+    /** Declare a bar to render it before upgrade. A declaration reserves its row even without a child. */
+    [PANE_BARS]: { type: "tokens" },
     margins: text, "safe-areas": boolean,
     /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
     "measure-rulers": boolean,
@@ -334,6 +292,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #widths: { key: string; release?: () => void } | undefined;
     #warnedWidth = false;
     #childObserver: MutationObserver | null = null;
+    #paneBanners = createPaneBannerRoles();
 
     constructor() {
       super();
@@ -344,7 +303,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas", "measureRulers", "alignPaneBars"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas", "measureRulers", "alignPaneBars", "paneBars"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -358,6 +317,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     disconnectedCallback(): void {
       this.#childObserver?.disconnect();
       this.#childObserver = null;
+      this.#paneBanners.clear();
       this.#controller?.destroy();
       this.#controller = null;
       this.#widths?.release?.();
@@ -383,6 +343,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
         }
       } else if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
         this.#applyWidths(this.layout);
+      } else if (name === PANE_BARS) {
+        this.#syncPaneBars(this.layout);
       } else if (name === ALIGN_PANE_BARS) {
         if (this.#tree) {
           if (value !== null) this.#tree.setAttribute("data-align-pane-bars", "");
@@ -438,6 +400,14 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
     set fixedPaneWidth(value: number | undefined) {
       this.#setWidth(FIXED_PANE_WIDTH, value);
+    }
+
+    get paneBars(): readonly string[] {
+      return [...declaredPaneBars(this.getAttribute(PANE_BARS))];
+    }
+    set paneBars(value: readonly string[]) {
+      if (value?.length) this.setAttribute(PANE_BARS, value.join(" "));
+      else this.removeAttribute(PANE_BARS);
     }
 
     get alignPaneBars(): boolean {
@@ -586,26 +556,26 @@ const createScaffoldClass = (): CustomElementConstructor => {
       return !!slot && slot.assignedNodes().length > 0;
     }
 
-    #paneBarSlots(): Set<string> {
-      const active = new Set<string>();
-      for (const child of this.children) {
-        const slot = child.getAttribute("slot");
-        if (slot && PANE_BAR_SLOT_SET.has(slot)) active.add(slot);
-      }
-      return active;
-    }
-
     #syncPaneBars(layout: ScaffoldLayout): void {
       const tree = this.#tree;
       if (!tree) return;
       const grid = tree.querySelector<HTMLElement>(`.${BLOCK}__grid`);
       if (!grid) return;
-      const active = this.#paneBarSlots();
+      const active = declaredPaneBars(this.getAttribute(PANE_BARS));
+      const known = paneBarSlots(PANES[layout]);
+      const assigned = new Set<Element>();
+      for (const child of this.children) {
+        const name = child.getAttribute("slot");
+        if (name && known.has(name)) {
+          active.add(name);
+          assigned.add(child);
+        }
+      }
       const doc = this.ownerDocument;
       for (const pane of PANES[layout]) {
         const cell = tree.querySelector<HTMLElement>(`.${BLOCK}__pane--${pane}`);
         if (!cell) continue;
-        for (const edge of ["top", "bottom"] as const) {
+        for (const edge of PANE_BAR_EDGES) {
           const slotName = `${pane}-${edge}`;
           const existing = grid.querySelector<HTMLElement>(`:scope > .${BLOCK}__pane-bar--${edge}.${BLOCK}__pane-bar--${pane}`);
           if (active.has(slotName)) {
@@ -623,17 +593,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           }
         }
       }
-      for (const child of this.children) {
-        const slot = child.getAttribute("slot");
-        if (slot && PANE_BAR_SLOT_SET.has(slot)) demotePaneBanner(child);
-        else restorePaneBanner(child);
-      }
-      // A node moved out of the scaffold entirely is no longer pane-local, so
-      // its demotion is undone here too, not only on a slot attribute change.
-      for (const node of Array.from(demotedPaneBars)) {
-        const slot = node.getAttribute("slot");
-        if (!slot || !PANE_BAR_SLOT_SET.has(slot) || !this.contains(node)) restorePaneBanner(node);
-      }
+      this.#paneBanners.sync(assigned);
     }
 
     /** Keeps the tree that is there when it is this layout's, writes it otherwise, and wires it. */
@@ -648,7 +608,6 @@ const createScaffoldClass = (): CustomElementConstructor => {
       let tree = root.querySelector<HTMLElement>(`.${BLOCK}[data-layout="${layout}"]`);
       if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${BLOCK}__pane--${name}`))) {
         root.querySelector(`.${BLOCK}`)?.remove();
-        const paneBars = this.#paneBarSlots();
         tree = placeTree(this.ownerDocument, {
           layout,
           supportingPosition: this.getAttribute("supporting-position"),
@@ -656,7 +615,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           margins: this.getAttribute("margins"),
           safeAreas: this.hasAttribute("safe-areas"),
           alignPaneBars: this.hasAttribute(ALIGN_PANE_BARS),
-          ...(paneBars.size ? { paneBars } : {}),
+          paneBars: declaredPaneBars(this.getAttribute(PANE_BARS)),
         });
         root.append(tree);
       }

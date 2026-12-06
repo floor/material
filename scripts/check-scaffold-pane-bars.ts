@@ -75,6 +75,7 @@ const bundle = await Bun.build({
 assert(bundle.success, bundle.logs.map(String).join("\n"));
 const scriptText = await bundle.outputs[0]!.text();
 
+type PaneBarSetter = (pane: string, edge: "top" | "bottom", node: HTMLElement | null) => void;
 type Direction = "ltr" | "dir-rtl" | "css-rtl";
 type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 
@@ -223,7 +224,7 @@ try {
     await runRow(`list-detail factory 2-pane + 1-pane (${dir})`, async () => {
       await loadPage(page, wrapHtml(dir, ""), 1000);
       await page.evaluate(() => {
-        const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => { show: (p: string) => boolean } } }).__scaffoldTest;
+        const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => { show: (p: string) => boolean; setPaneBar: PaneBarSetter } } }).__scaffoldTest;
         const makeBar = (cls: string, id: string) => {
           const el = document.createElement("div");
           el.className = cls;
@@ -239,15 +240,17 @@ try {
           el.textContent = text;
           return el;
         };
-        (window as unknown as { __sc: unknown }).__sc = createScaffold({
+        const scaffold = createScaffold({
           layout: "list-detail",
           container: document.getElementById("host"),
           panes: { list: makePane("List"), detail: makePane("Detail") },
-          paneBars: {
-            list: { top: makeBar("bar", "btn-list-top"), bottom: makeBar("bar-bottom", "btn-list-bottom") },
-            detail: { top: makeBar("bar", "btn-detail-top"), bottom: makeBar("bar-bottom", "btn-detail-bottom") },
-          },
+          paneBars: ["list-top", "list-bottom", "detail-top", "detail-bottom"],
         });
+        (window as unknown as { __sc: unknown }).__sc = scaffold;
+        scaffold.setPaneBar("list", "top", makeBar("bar", "btn-list-top"));
+        scaffold.setPaneBar("list", "bottom", makeBar("bar-bottom", "btn-list-bottom"));
+        scaffold.setPaneBar("detail", "top", makeBar("bar", "btn-detail-top"));
+        scaffold.setPaneBar("detail", "bottom", makeBar("bar-bottom", "btn-detail-bottom"));
       });
       await settle(page);
       const two = await measureFactory(page, ["list", "detail"]);
@@ -458,15 +461,18 @@ try {
     // 4d. Factory: only list has top+bottom bars -> detail spans full height; dynamic setPaneBar updates
     await loadPage(page, wrapHtml("ltr", ""), 1000);
     await page.evaluate(() => {
-      const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => unknown } }).__scaffoldTest;
+      const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => { setPaneBar: PaneBarSetter } } }).__scaffoldTest;
       const bar = (cls: string) => Object.assign(document.createElement("div"), { className: cls });
       const pane = (t: string) => Object.assign(document.createElement("div"), { className: "pane-content", textContent: t });
-      (window as unknown as { __sc: unknown }).__sc = createScaffold({
+      const sc = createScaffold({
         layout: "list-detail",
         container: document.getElementById("host"),
         panes: { list: pane("List"), detail: pane("Detail") },
-        paneBars: { list: { top: bar("bar"), bottom: bar("bar-bottom") } },
+        paneBars: ["list-top", "list-bottom"],
       });
+      (window as unknown as { __sc: unknown }).__sc = sc;
+      sc.setPaneBar("list", "top", bar("bar"));
+      sc.setPaneBar("list", "bottom", bar("bar-bottom"));
     });
     await settle(page);
     const mf1 = await measureFactory(page, ["list", "detail"]);
@@ -547,7 +553,7 @@ try {
     for (const layout of ["list-detail", "supporting-pane", "split-pane"] as const) {
       const [p1, p2] = layout === "list-detail" ? ["list", "detail"] : layout === "supporting-pane" ? ["main", "supporting"] : ["primary", "secondary"];
       await runRow(`SSR upgrade delta (${layout}, ${dir})`, async () => {
-        const ssr = renderScaffold({ layout },
+        const ssr = renderScaffold({ layout, "pane-bars": `${p1}-top ${p2}-top` },
           `<div slot="${p1}-top" class="bar">T1</div><div slot="${p1}" class="pane-content">P1</div>` +
           `<div slot="${p2}-top" class="bar">T2</div><div slot="${p2}" class="pane-content">P2</div>`,
         );
@@ -698,7 +704,7 @@ try {
       // 10b. Factory mode
       await loadPage(page, wrapHtml(dir, ""), 1000);
       await page.evaluate(() => {
-        const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => unknown } }).__scaffoldTest;
+        const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => { setPaneBar: PaneBarSetter } } }).__scaffoldTest;
         const make = (cls: string, id: string) => {
           const d = document.createElement("div");
           d.className = cls;
@@ -708,16 +714,18 @@ try {
           d.append(b);
           return d;
         };
-        (window as unknown as { __sc: unknown }).__sc = createScaffold({
+        const scaffold = createScaffold({
           layout: "supporting-pane",
           supportingPosition: "trailing",
           container: document.getElementById("host"),
           panes: { main: make("pane-content", "fmp"), supporting: make("pane-content", "fsp") },
-          paneBars: {
-            main: { top: make("bar", "fmt"), bottom: make("bar-bottom", "fmb") },
-            supporting: { top: make("bar", "fst"), bottom: make("bar-bottom", "fsb") },
-          },
+          paneBars: ["main-top", "main-bottom", "supporting-top", "supporting-bottom"],
         });
+        (window as unknown as { __sc: unknown }).__sc = scaffold;
+        scaffold.setPaneBar("main", "top", make("bar", "fmt"));
+        scaffold.setPaneBar("main", "bottom", make("bar-bottom", "fmb"));
+        scaffold.setPaneBar("supporting", "top", make("bar", "fst"));
+        scaffold.setPaneBar("supporting", "bottom", make("bar-bottom", "fsb"));
       });
       await settle(page);
       await page.evaluate(() => { (window as unknown as { __sc: { setSupportingPosition: (s: string) => void } }).__sc.setSupportingPosition("leading"); });
@@ -815,7 +823,7 @@ try {
     const factoryBanners = await page.evaluate(() => {
       const { createScaffold, createTopAppBar } = (window as unknown as {
         __scaffoldTest: {
-          createScaffold: (c: Record<string, unknown>) => { element: HTMLElement };
+          createScaffold: (c: Record<string, unknown>) => { setPaneBar: PaneBarSetter; element: HTMLElement };
           createTopAppBar: (c: Record<string, unknown>) => { element: HTMLElement };
         };
       }).__scaffoldTest;
@@ -825,11 +833,10 @@ try {
         container: document.getElementById("host"),
         top: createTopAppBar({ title: "Document Bar" }).element,
         panes: { list: pane("List"), detail: pane("Detail") },
-        paneBars: {
-          list: { top: createTopAppBar({ title: "List Bar" }).element },
-          detail: { top: createTopAppBar({ title: "Detail Bar" }).element },
-        },
+        paneBars: ["list-top", "detail-top"],
       });
+      sc.setPaneBar("list", "top", createTopAppBar({ title: "List Bar" }).element);
+      sc.setPaneBar("detail", "top", createTopAppBar({ title: "Detail Bar" }).element);
       const banners = [...sc.element.querySelectorAll('[role="banner"]')];
       const paneBarRoles = [...sc.element.querySelectorAll(".mtrl-scaffold__pane-bar .mtrl-top-app-bar")].map((el) => el.getAttribute("role"));
       return { bannerCount: banners.length, paneBarRoles };
@@ -1003,8 +1010,9 @@ try {
         layout: "list-detail",
         container: document.getElementById("host"),
         panes: { list: pane("List"), detail: pane("Detail") },
-        paneBars: { list: { top: bar } },
+        paneBars: ["list-top"],
       });
+      sc.setPaneBar("list", "top", bar);
       const role = () => (bar as HTMLElement).getAttribute("role");
       const banners = () => [...sc.element.querySelectorAll('[role="banner"]')].length;
       const states: Record<string, { role: string | null; banners: number }> = {};
@@ -1024,24 +1032,15 @@ try {
   });
 
   // 16. Round 2, finding 3: the server scan reads direct children's slot attribute only.
-  await runRow("server slot scan reads direct children only, attribute name case-insensitive", async () => {
-    const wrappers = (children: string): number => {
-      const html = renderScaffold({ layout: "list-detail" }, children);
-      const tree = html.slice(html.indexOf("</style>") + "</style>".length, html.indexOf("</template>"));
-      return (tree.match(/name="list-top"/g) ?? []).length;
+  await runRow("server uses only declared pane-bar slots", async () => {
+    const markup = '<div SLOT="list-top">Direct</div><div><span slot="detail-top">Nested</span></div>';
+    const slots = (declaration?: string): string[] => {
+      const html = renderScaffold({ "pane-bars": declaration }, markup);
+      const root = html.slice(html.indexOf("</style>"), html.indexOf("</template>"));
+      return [...root.matchAll(/name="([a-z]+-(?:top|bottom))"/g)].map((match) => match[1]!);
     };
-    assert.equal(wrappers('<div SLOT="list-top">x</div>'), 1, "a direct child's uppercase SLOT attribute must be recognized");
-    assert.equal(wrappers('<div slot="list-top">x</div>'), 1, "a direct child's slot attribute counts");
-    // The superset rule: any start tag's slot attribute counts, because the
-    // server is not a parser; the extra wrapper costs no space and upgrade
-    // removes it. Comments, text and raw text still count for nothing.
-    assert.equal(wrappers('<div><span slot="list-top"></span></div>'), 1, "a nested slot attribute emits the wrapper (superset)");
-    assert.equal(wrappers('<div slot="list&#45;top">x</div>'), 1, "a character reference in the value is decoded first");
-    assert.equal(wrappers('<ul><li>one<li>two<div slot="list-top">x</div></ul>'), 1, "omitted end tags do not hide a direct child");
-    assert.equal(wrappers('<div data-slot="list-top"></div>'), 0, "a data-slot attribute must not count");
-    assert.equal(wrappers("<!-- <div slot=\"list-top\"></div> -->"), 0, "an HTML comment must not count");
-    assert.equal(wrappers('<pre>&lt;div slot="list-top"&gt;&lt;/div&gt;</pre>'), 0, "an escaped code example must not count");
-    assert.equal(wrappers('text slot="list-top" text'), 0, "plain text must not count");
+    assert.deepEqual(slots(), []);
+    assert.deepEqual(slots(" list-top\tlist-top\n detail-bottom feed-top bogus "), ["list-top", "detail-bottom"]);
   });
 
   // 18. Round 4, finding 1: a bar that leaves the scaffold regains its banner role.
@@ -1090,8 +1089,9 @@ try {
         layout: "list-detail",
         container: document.getElementById("host"),
         panes: { list: pane("List"), detail: pane("Detail") },
-        paneBars: { list: { top: bar } },
+        paneBars: ["list-top"],
       });
+      sc.setPaneBar("list", "top", bar);
       sc.setPaneBar("list", "top", null);
       document.body.append(bar);
       return { role: bar.getAttribute("role"), banners: [...document.querySelectorAll('[role="banner"]')].length };
@@ -1144,11 +1144,11 @@ try {
     const restore = installGlobals({ DOMParser: realm.window.DOMParser });
     let generic: string;
     try {
-      generic = renderElement("m-scaffold", {}, fixture);
+      generic = renderElement("m-scaffold", { "pane-bars": "list-top" }, fixture);
     } finally {
       restore();
     }
-    const direct = renderScaffold({}, fixture);
+    const direct = renderScaffold({ "pane-bars": "list-top" }, fixture);
     assert.equal(generic, direct, "renderElement and renderScaffold must write the same markup for the same children");
     await loadPage(page, wrapHtml("ltr", generic, false), 1000);
     const before = await page.evaluate(() => {
@@ -1448,9 +1448,10 @@ try {
 
   if (failures.length > 0) {
     console.error(`${engineName}: ${passed} passed, ${failures.length} failed.`);
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    console.log(`${engineName}: ${passed} pane-bars checks passed (max upgrade delta = ${maxUpgradeDelta.toFixed(4)}px, case: ${maxUpgradeCase}).`);
   }
-  console.log(`${engineName}: ${passed} pane-bars checks passed (max upgrade delta = ${maxUpgradeDelta.toFixed(4)}px, case: ${maxUpgradeCase}).`);
 } finally {
   await browser.close();
   server.stop(true);

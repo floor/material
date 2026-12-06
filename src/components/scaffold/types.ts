@@ -12,13 +12,8 @@ export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
 /** The edges of a single pane that can hold a pane-scoped bar. */
 export type ScaffoldPaneBarEdge = "top" | "bottom";
 
-/** Optional top and bottom bars scoped to a single pane. */
-export interface ScaffoldPaneBars {
-  /** A bar above this pane's scrollable body */
-  top?: HTMLElement;
-  /** A bar below this pane's scrollable body */
-  bottom?: HTMLElement;
-}
+/** A declaration for a pane's top or bottom bar. */
+export type ScaffoldPaneBarSlot = `${ScaffoldPane}-${ScaffoldPaneBarEdge}`;
 
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
@@ -93,8 +88,8 @@ export interface ScaffoldConfig {
   trailing?: HTMLElement;
   /** The content of each pane of the layout */
   panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
-  /** Optional bars scoped to individual panes, above or below each pane's body */
-  paneBars?: Partial<Record<ScaffoldPane, ScaffoldPaneBars>>;
+  /** Declares pane-bar rows, including empty rows. Fill them with `setPaneBar`. */
+  paneBars?: readonly ScaffoldPaneBarSlot[];
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. @default false */
   alignPaneBars?: boolean;
   /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */

@@ -18,7 +18,7 @@ export type {
   ScaffoldMargins,
   ScaffoldPane,
   ScaffoldPaneBarEdge,
-  ScaffoldPaneBars,
+  ScaffoldPaneBarSlot,
   ScaffoldPaneRequest,
   ScaffoldRegion,
   ScaffoldRulers,

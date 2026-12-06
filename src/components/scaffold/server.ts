@@ -18,6 +18,7 @@
  * and call `defineScaffold()`.
  * @module components/scaffold/server
  */
+import { declaredPaneBars, PANE_BARS } from "./pane-bars";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
@@ -125,136 +126,8 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
 const attributeText = (values: ReadonlyMap<string, string>): string =>
   Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
 
-/** Pane-bar slot names recognized in server-rendered children. */
-const PANE_BAR_SLOT_SET = new Set([
-  "list-top", "list-bottom", "detail-top", "detail-bottom",
-  "main-top", "main-bottom", "supporting-top", "supporting-bottom",
-  "feed-top", "feed-bottom", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom",
-]);
-
-const VOID_TAGS = new Set([
-  "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
-]);
-const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "title"]);
-// Assembled so no source literal starts like a custom property, which the
-// style tests read as a prefix-less one.
-const COMMENT_END = "-" + "->";
-
-const NAMED_REFERENCES: Readonly<Record<string, string>> = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
-};
-
-/** An attribute value with its character references resolved, as the parser would read it. */
-const decodeReferences = (value: string): string =>
-  value.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (match, dec: string | undefined, hex: string | undefined, named: string | undefined) => {
-    if (dec !== undefined) return String.fromCodePoint(Number(dec));
-    if (hex !== undefined) return String.fromCodePoint(parseInt(hex, 16));
-    return NAMED_REFERENCES[named ?? ""] ?? match;
-  });
-
-/**
- * Collects pane-bar slot names written anywhere in the light DOM markup, so a
- * server-rendered pane bar is assigned before upgrade. This is a superset on
- * purpose: the server is not an HTML parser, so it cannot know the parser's
- * direct-child tree (optional end tags, character references). It scans start
- * tags at any depth for a `slot` attribute, its name compared
- * case-insensitively, its value decoded as the parser would; comments, text
- * and raw-text contents are skipped. A wrapper nothing is assigned to costs
- * no space, and upgrade removes it, as it does today.
- */
-const paneBarSlotsIn = (html: string): Set<string> | undefined => {
-  if (!/slot/i.test(html)) return undefined;
-  let found: Set<string> | undefined;
-  let index = 0;
-  const length = html.length;
-  while (index < length) {
-    const lt = html.indexOf("<", index);
-    if (lt === -1) break;
-    if (html.startsWith("<!--", lt)) {
-      const end = html.indexOf(COMMENT_END, lt + 4);
-      index = end === -1 ? length : end + COMMENT_END.length;
-      continue;
-    }
-    if (html.startsWith("<!", lt) || html.startsWith("<?", lt)) {
-      const end = html.indexOf(">", lt);
-      index = end === -1 ? length : end + 1;
-      continue;
-    }
-    let cursor = lt + 1;
-    const closing = html[cursor] === "/";
-    if (closing) cursor += 1;
-    const nameStart = cursor;
-    while (cursor < length && /[A-Za-z0-9:-]/.test(html[cursor]!)) cursor += 1;
-    const tagName = html.slice(nameStart, cursor).toLowerCase();
-    if (tagName === "") {
-      index = cursor + 1;
-      continue;
-    }
-    const attributes: { name: string; value: string }[] = [];
-    let selfClosing = false;
-    while (cursor < length) {
-      while (cursor < length && /\s/.test(html[cursor]!)) cursor += 1;
-      if (cursor >= length) break;
-      if (html[cursor] === ">") {
-        cursor += 1;
-        break;
-      }
-      if (html[cursor] === "/" && html[cursor + 1] === ">") {
-        selfClosing = true;
-        cursor += 2;
-        break;
-      }
-      const attributeStart = cursor;
-      while (cursor < length && !/[\s=>/]/.test(html[cursor]!)) cursor += 1;
-      const attributeName = html.slice(attributeStart, cursor);
-      let value = "";
-      const afterName = cursor;
-      while (cursor < length && /\s/.test(html[cursor]!)) cursor += 1;
-      if (html[cursor] === "=") {
-        cursor += 1;
-        while (cursor < length && /\s/.test(html[cursor]!)) cursor += 1;
-        const quote = html[cursor];
-        if (quote === '"' || quote === "'") {
-          const end = html.indexOf(quote, cursor + 1);
-          value = html.slice(cursor + 1, end === -1 ? length : end);
-          cursor = end === -1 ? length : end + 1;
-        } else {
-          const valueStart = cursor;
-          while (cursor < length && !/[\s>]/.test(html[cursor]!)) cursor += 1;
-          value = html.slice(valueStart, cursor);
-        }
-      } else {
-        cursor = afterName;
-      }
-      if (attributeName !== "") attributes.push({ name: attributeName, value });
-    }
-    if (closing) {
-      index = cursor;
-      continue;
-    }
-    const slot = attributes.find((attribute) => attribute.name.toLowerCase() === "slot");
-    if (slot) {
-      const value = decodeReferences(slot.value);
-      if (PANE_BAR_SLOT_SET.has(value)) {
-        found ??= new Set();
-        found.add(value);
-      }
-    }
-    index = cursor;
-    if (selfClosing || VOID_TAGS.has(tagName)) continue;
-    if (RAW_TEXT_TAGS.has(tagName)) {
-      const end = html.toLowerCase().indexOf(`</${tagName}`, cursor);
-      if (end === -1) break;
-      index = html.indexOf(">", end) + 1;
-      if (index === 0) break;
-      continue;
-    }
-  }
-  return found;
-};
-
 /** What `scaffoldTree` reads of the same snapshot. */
-const treeOptions = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet<string>): ScaffoldTreeOptions => {
+const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary"] as const) {
     const label = values.get(`${pane}-label`);
@@ -274,7 +147,7 @@ const treeOptions = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
     alignPaneBars: values.has("align-pane-bars"),
-    ...(paneBars ? { paneBars } : {}),
+    paneBars: declaredPaneBars(values.get(PANE_BARS)),
   };
 };
 
@@ -311,27 +184,24 @@ const sheetText = (): string => {
 };
 
 /** The root and the template, written from a snapshot this call already took. */
-const writeRoot = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet<string>): string => {
-  const options = treeOptions(values, paneBars);
+const writeRoot = (values: ReadonlyMap<string, string>): string => {
+  const options = treeOptions(values);
   const { widths } = options;
   const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"` : "";
   const rules = widths ? paneWidthRules(widths) : "";
   return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
 };
 
-const writeTemplate = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet<string>): string =>
-  `<template shadowrootmode="open">${writeRoot(values, paneBars)}</template>`;
+const writeTemplate = (values: ReadonlyMap<string, string>): string =>
+  `<template shadowrootmode="open">${writeRoot(values)}</template>`;
 
 /**
  * The declarative root's inner markup: the host's rule, the stylesheet and the
  * tree, in that order. `scaffoldTemplate` wraps it; the framework adapters put
  * it in a `<template>` of their own.
  */
-export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}, children: string | ReadonlySet<string> = ""): string {
-  const paneBars = typeof children === "string"
-    ? paneBarSlotsIn(children)
-    : children.size > 0 ? children : undefined;
-  return writeRoot(snapshot(attributes), paneBars);
+export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string {
+  return writeRoot(snapshot(attributes));
 }
 
 /**
@@ -356,16 +226,17 @@ export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX): string {
 
 /**
  * A whole `<m-scaffold>`, ready to be put in a page: the host with what the app
- * gave, its declarative root, the page rule and the app's children.
+ * gave, its declarative root, the page rule and the app's children. Declare
+ * bar slots with `"pane-bars": "list-top detail-top"` to show them before
+ * upgrade. An empty declared slot still reserves its pane's place in that row.
  */
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
   const { prefix, trusted } = optionsOf(options);
   const body = childrenOf(children, "Children");
   const values = snapshot(attributes);
   const light = throughPolicy(body);
-  const paneBars = paneBarSlotsIn(light + trusted);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values, paneBars)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";
