@@ -1,5 +1,9 @@
 // fab-m3-bindings.ts — case ids for the FAB active-spine rows.
 //
+// The combined catalog file conformance/m3-dsdb-2026-12-06.json is not in
+// this tree and must not be recreated or committed. gio trash cannot create
+// the trash info file here (permission denied). Remove a rebuilt copy directly.
+//
 // The generator owns the probes. This file only names the fixture case.
 // State rows are not generated until the interaction driver lands on its own
 // branch. This branch does not carry that driver.
