@@ -18,8 +18,12 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
-  const start = new Date(year, month, 12);
-  const end = new Date(year, month, 18);
+  // Anchor the range so a middle cell is always the last of its week row: the
+  // continuation band paints only on row-edge cells, and a Monday-to-Friday
+  // middle window contains none. The first Saturday from the 10th is one.
+  const saturday = 10 + ((6 - new Date(year, month, 10).getDay() + 7) % 7);
+  const start = new Date(year, month, saturday - 2);
+  const end = new Date(year, month, saturday + 2);
   const create = mtrl.createDatePicker as unknown as (settings: DatePickerConfig) => DatePickerComponent;
   const picker = create({
     variant: config.variant,
