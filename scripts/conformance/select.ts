@@ -44,6 +44,7 @@ const parts=[
   part("support",".mtrl-select .mtrl-text-field__supporting"),part("helper",".mtrl-select .mtrl-text-field__helper"),part("indicatorIcon",".mtrl-select .mtrl-text-field__trailing-icon svg"),
   part("trailing",".mtrl-select .mtrl-text-field__trailing-icon"),part("placeholder",input,"::placeholder"),
   part("popup",popup),part("option",option),part("layer",option,"::before"),part("optionIcon",option+" .mtrl-menu__item-icon"),
+  part("optionText",option+" .mtrl-menu__item-text"),
   part("selected",popup+" .mtrl-menu__item--selected"),part("disabledOption",popup+" .mtrl-menu__item--disabled"),
 ];
 const cases:Case[]=[];
@@ -51,7 +52,7 @@ for(const variant of ["filled","outlined"] as const){
   const base:Data={variant,direction:"ltr",state:"rest"};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
     cases.push({
-      id:`${variant}/${id}`,mount,config,scheme,density,properties:fieldProperties,
+      id:`${variant}/${id}`,mount,config,scheme,density,properties:[...fieldProperties,"webkitTextFillColor"],
       before:config.popup?380:0,state:config.state,focusTarget:config.state==="focus"?input:undefined,
       parts:config.state==="hover"
         ? [part("hoverTarget",field),...parts,...interaction("verifiedState",field,"hover")]

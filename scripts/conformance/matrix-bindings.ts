@@ -1,5 +1,6 @@
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
+import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec } from "./matrix-types";
 
@@ -548,24 +549,7 @@ export const bindings: FixtureBinding[] = [
       "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor"],
   ]),
   fixture("select", "Select", [
-    ["option-height/filled/popup-inline", "Inline popup option height", "size", "filled/light/popup", height("option")],
-    ["option-height/filled/popup-top-layer", "Top-layer popup option height", "size", "filled/popup-top", height("option")],
-    ["menu-container-shape/filled/popup", "Popup corner radius", "shape", "filled/light/popup", corner("popup")],
-    ["trailing-icon-colour/filled/focus", "Focused trailing icon tone", "colour", "filled/light/focus", css("indicatorIcon", "color"), "FilledAutocompleteTokens.TextFieldFocusTrailingIconColor"],
-    ["trailing-icon-colour/filled/error-focus", "Error focus trailing icon tone", "colour", "filled/light/error-focus", css("indicatorIcon", "color"), "FilledAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
-    ["option-height/outlined/popup-inline", "Inline popup option height", "size", "outlined/light/popup", height("option")],
-    ["option-height/outlined/popup-top-layer", "Top-layer popup option height", "size", "outlined/popup-top", height("option")],
-    ["menu-container-shape/outlined/popup", "Popup corner radius", "shape", "outlined/light/popup", corner("popup")],
-    ["trailing-icon-colour/outlined/focus", "Focused trailing icon tone", "colour", "outlined/light/focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldFocusTrailingIconColor"],
-    ["trailing-icon-colour/outlined/error-focus", "Error focus trailing icon tone", "colour", "outlined/light/error-focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
-    ["menu-container-colour/filled/popup", "Popup tone", "colour", "filled/light/popup", colour("popup"), "FilledAutocompleteTokens.MenuContainerColor"],
-    ["label-colour/outlined/hover", "Hovered outlined label tone", "colour", "outlined/light/hover", css("label", "color"), "OutlinedAutocompleteTokens.FieldHoverLabelTextColor"],
-    ["field-height/filled", "Field height", "size", "filled/light/rest", height("field"), undefined, "filled"],
-    ["trailing-icon/filled", "Trailing icon size", "size", "filled/light/rest", width("indicatorIcon"), "FilledAutocompleteTokens.TextFieldTrailingIconSize", "filled"],
-    ["field-height/outlined", "Field height", "size", "outlined/light/rest", height("field"), undefined, "outlined"],
-    ["field-colour/outlined", "Field tone", "colour", "outlined/light/rest", colour("field"), undefined, "outlined"],
-    ["trailing-icon/outlined", "Trailing icon size", "size", "outlined/light/rest", width("indicatorIcon"), "OutlinedAutocompleteTokens.TextFieldTrailingIconSize", "outlined"],
-    ["menu-container-colour/outlined/popup", "Popup tone", "colour", "outlined/light/popup", colour("popup"), "OutlinedAutocompleteTokens.MenuContainerColor", "outlined"],
+    ...selectCoverageSpecs,
   ]),
   fixture("side-sheet", "Side sheet", [
     ["headline-colour/standard/rest", "Headline tone", "colour", "standard/ltr/start/light", css("title", "color")],
