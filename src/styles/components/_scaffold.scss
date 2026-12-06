@@ -34,7 +34,8 @@
 //
 // At extra-large, Material 3 allows a standard side sheet as a third pane
 // (breakpoints/large-extra-large, read 2026-12-06). Its default width is
-// 400px. The 320px reflow floor still applies to every flexible pane.
+// 400px. The library’s 320px floor for every flexible pane follows
+// https://www.w3.org/TR/WCAG22/#reflow (1.4.10).
 //
 // The class's choices reach the panes as inherited custom properties; the fit
 // queries choose between those and the one-pane values. A property the class
@@ -579,6 +580,18 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+@keyframes #{$component}-preview-extra-fit {
+  to {
+    #{$p}-preview-extra-visibility: visible;
+    #{$p}-preview-extra-width: var(#{$p}-preview-extra-size);
+    #{$p}-preview-extra-gap: 24px;
+    #{$p}-preview-extra-trailing: var(#{$p}-margin-end);
+    #{$p}-preview-extra-end: 0px;
+    #{$p}-preview-extra-columns: 4;
+    #{$p}-preview-extra-flex: 1 1 0;
+  }
+}
+
 // One pane until the frame is wide enough for two: 840px by default (412px
 // list from 1200px), or two-pane-min-width when set (still waiting until the
 // fixed pane + 24px gap + 320px detail + 48px margins fit). Standard @container
@@ -917,31 +930,51 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
 
   &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open]:has(> [slot='extra']):is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
     #{$p}-extra-width-option: 400px;
-    #{$p}-extra-width-option: attr(extra-width px, 400px);
+    #{$p}-preview-extra-fixed: 412px;
+    @supports (width: attr(extra-width px, 400px)) {
+      #{$p}-extra-width-option: attr(extra-width px, 400px);
+      #{$p}-preview-extra-fixed: attr(fixed-pane-width px, 412px);
+    }
+
+    &[layout='split-pane'] { #{$p}-preview-extra-fixed: 320px; }
 
     @container mtrl-preupgrade-scaffold (width >= 1600px) {
+      > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='primary'], [slot='secondary'], [slot='extra']) {
+        #{$p}-preview-extra-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option));
+        #{$p}-preview-extra-min: calc(var(#{$p}-preview-extra-fixed) + 24px + 320px + 24px +
+          var(#{$p}-preview-extra-size) + var(#{$p}-margin-start) + var(#{$p}-margin-end));
+        align-self: start;
+        animation: #{$component}-preview-extra-fit 1s steps(1, end) both paused;
+        animation-delay: calc(-1s * (1 - sign(max(0px, var(#{$p}-preview-extra-min) - 100cqw))));
+      }
+
       > [slot='extra'] {
         box-sizing: border-box;
         display: block;
+        visibility: var(#{$p}-preview-extra-visibility, hidden);
         order: 2;
         min-inline-size: 0;
-        flex: 0 0 var(#{$p}-extra-width, var(#{$p}-extra-width-option));
-        margin-inline: 24px var(#{$p}-margin-end);
+        flex: 0 0 var(#{$p}-preview-extra-width, 0px);
+        inline-size: var(#{$p}-preview-extra-width, 0px);
+        margin-inline: var(#{$p}-preview-extra-gap, 0px) var(#{$p}-preview-extra-trailing, 0px);
         #{$p}-pane-columns: 4;
       }
 
       > [slot='bottom'] { order: 4; }
       &[layout='split-pane'] > [slot='trailing'] { order: 3; }
       > :is([slot='detail'], [slot='supporting'], [slot='secondary']) {
-        margin-inline-end: 0;
-        #{$p}-pane-columns: 4;
+        margin-inline-end: var(#{$p}-preview-extra-end, var(#{$p}-margin-end));
       }
-      &[layout='supporting-pane'] > [slot='main'] { #{$p}-pane-columns: 4; }
+      > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='primary'], [slot='secondary']) {
+        #{$p}-pane-columns: var(#{$p}-preview-extra-columns, var(#{$p}-columns));
+      }
       &[layout='supporting-pane'][supporting-position='leading'] {
         > [slot='supporting'] { margin-inline: var(#{$p}-margin-start) 24px; }
         > [slot='main'] { margin-inline: 0; }
       }
-      &[layout='split-pane'] > :is([slot='primary'], [slot='secondary']) { flex: 1 1 0; }
+      &[layout='split-pane'] > [slot='secondary'] {
+        flex: var(#{$p}-preview-extra-flex, 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+      }
     }
 
     &:is(:not([layout]), [layout='list-detail']):has(> [slot='leading'], > [slot='trailing']) {
@@ -952,7 +985,6 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       @container mtrl-preupgrade-scaffold (width >= 1600px) {
         > [slot='extra'] {
           grid-area: 2 / 4;
-          inline-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option));
         }
       }
     }

@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 import * as sass from "sass";
 import type { ScaffoldElement } from "../src/components/scaffold/element";
+import type { ScaffoldComponent, ScaffoldConfig } from "../src/components/scaffold/types";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
 
@@ -39,11 +40,13 @@ const browserEntry = async (): Promise<string> => {
         plugin.onLoad({ filter: /scaffold-third-pane-entry\.ts$/ }, () => ({
           contents: `
 import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
 import { defineSideSheet } from ${JSON.stringify(resolve(root, "src/elements/side-sheet.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 registerStyles(${JSON.stringify(sheets)});
 defineSideSheet();
 defineScaffold();
+Object.assign(window, { createScaffold });
 `,
           loader: "ts",
         }));
@@ -275,7 +278,59 @@ const lifecycle = async (browser: Browser, js: string) => {
   assert.deepEqual(opened, { visible: threePanes, rulers: [4, 4, 4] }, "the existing rulers sample the open pane");
   assert.deepEqual(closed, { visible: twoPanes, focus: "List", changes: [threePanes, twoPanes] },
     "closing reports both visibility transitions and restores focus to the selected pane");
+
+  await host.evaluate((element: ScaffoldElement) => { element.extraOpen = true; });
+  await button.focus();
+  await page.waitForFunction(() => {
+    const element = document.querySelector("m-scaffold") as ScaffoldElement & { changes: string[][] };
+    return element.changes.length === 3;
+  });
+  await page.locator(".frame").evaluate((frame: HTMLElement) => { frame.style.width = "1599px"; });
+  await page.waitForFunction(() => {
+    const element = document.querySelector("m-scaffold") as ScaffoldElement & { changes: string[][] };
+    return element.changes.length === 4;
+  });
+  const narrowed = await host.evaluate((element: ScaffoldElement) => ({
+    visible: element.visible,
+    focus: element.shadowRoot!.activeElement?.getAttribute("aria-label"),
+  }));
+  read({ narrowed });
+  assert.deepEqual(narrowed, { visible: twoPanes, focus: "List" },
+    "losing the extra pane on resize restores focus to the selected pane");
   await page.close();
+
+  const factoryPage = await open(browser, js, 1800, "ltr", "");
+  await factoryPage.addStyleTag({ content: compile("components/scaffold") });
+  const factory = await factoryPage.evaluate(() => {
+    const { createScaffold } = window as unknown as { createScaffold: (options: ScaffoldConfig) => ScaffoldComponent };
+    const container = document.querySelector<HTMLElement>(".frame")!;
+    const content = () => document.createElement("div");
+    const plain = createScaffold({ container, extraOpen: true });
+    const extraCellOnDefault = plain.element.querySelector(".mtrl-scaffold__pane--extra") !== null;
+    plain.destroy();
+
+    const configured = createScaffold({
+      container, extraWidth: 460, extraLabel: "Filters",
+      panes: { list: content(), detail: content(), extra: content() },
+    });
+    try {
+      const closed = configured.getVisible();
+      configured.setExtraOpen(true);
+      const shown = configured.getVisible();
+      const pane = configured.element.querySelector(".mtrl-scaffold__pane--extra")!;
+      return {
+        extraCellOnDefault, closed, shown,
+        width: pane.getBoundingClientRect().width, label: pane.getAttribute("aria-label"),
+      };
+    } finally {
+      configured.destroy();
+    }
+  });
+  read({ factory });
+  assert.deepEqual(factory, {
+    extraCellOnDefault: false, closed: twoPanes, shown: threePanes, width: 460, label: "Filters",
+  }, "factory lazily creates the configurable extra cell and exposes it on request");
+  await factoryPage.close();
 };
 
 const defaultScaffold = async (browser: Browser, js: string) => {
