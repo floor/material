@@ -1,0 +1,3773 @@
+{
+ "schema": 1,
+ "artifact": "flutter/flutter",
+ "tag": "3.50.2",
+ "commit": "7ba05ddf9b7af365a5d690bd7c42718d74a17a75",
+ "tokenDataVersion": "6_1_0",
+ "read": "2026-12-06",
+ "licence": "Flutter is distributed under the BSD-3-Clause licence: Copyright 2014 The Flutter Authors. Redistribution and use in source and binary forms, with or without modification, are permitted provided that the copyright notice, the list of conditions and the disclaimer are retained. https://github.com/flutter/flutter/blob/3.50.2/LICENSE",
+ "note": "The 14 button-family gen_defaults token files and the explicit-pointer mapping onto the active M3 spine (see FLUTTER-MAPPING.md, read 2026-12-06).",
+ "files": {
+  "button_elevated.json": {
+   "md.comp.elevated-button.container.color": "surfaceContainerLow",
+   "md.comp.elevated-button.container.elevation": "md.sys.elevation.level1",
+   "md.comp.elevated-button.container.height": 40.0,
+   "md.comp.elevated-button.container.shadow-color": "shadow",
+   "md.comp.elevated-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.elevated-button.disabled.container.color": "onSurface",
+   "md.comp.elevated-button.disabled.container.elevation": "md.sys.elevation.level0",
+   "md.comp.elevated-button.disabled.container.opacity": 0.12,
+   "md.comp.elevated-button.disabled.label-text.color": "onSurface",
+   "md.comp.elevated-button.disabled.label-text.opacity": 0.38,
+   "md.comp.elevated-button.focus.container.elevation": "md.sys.elevation.level1",
+   "md.comp.elevated-button.focus.indicator.color": "secondary",
+   "md.comp.elevated-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.elevated-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.elevated-button.focus.label-text.color": "primary",
+   "md.comp.elevated-button.focus.state-layer.color": "primary",
+   "md.comp.elevated-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.elevated-button.hover.container.elevation": "md.sys.elevation.level2",
+   "md.comp.elevated-button.hover.label-text.color": "primary",
+   "md.comp.elevated-button.hover.state-layer.color": "primary",
+   "md.comp.elevated-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.elevated-button.label-text.color": "primary",
+   "md.comp.elevated-button.label-text.text-style": "labelLarge",
+   "md.comp.elevated-button.pressed.container.elevation": "md.sys.elevation.level1",
+   "md.comp.elevated-button.pressed.label-text.color": "primary",
+   "md.comp.elevated-button.pressed.state-layer.color": "primary",
+   "md.comp.elevated-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.elevated-button.with-icon.disabled.icon.color": "onSurface",
+   "md.comp.elevated-button.with-icon.disabled.icon.opacity": 0.38,
+   "md.comp.elevated-button.with-icon.focus.icon.color": "primary",
+   "md.comp.elevated-button.with-icon.hover.icon.color": "primary",
+   "md.comp.elevated-button.with-icon.icon.color": "primary",
+   "md.comp.elevated-button.with-icon.icon.size": 18.0,
+   "md.comp.elevated-button.with-icon.pressed.icon.color": "primary"
+  },
+  "button_filled.json": {
+   "md.comp.filled-button.container.color": "primary",
+   "md.comp.filled-button.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-button.container.height": 40.0,
+   "md.comp.filled-button.container.shadow-color": "shadow",
+   "md.comp.filled-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.filled-button.disabled.container.color": "onSurface",
+   "md.comp.filled-button.disabled.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-button.disabled.container.opacity": 0.12,
+   "md.comp.filled-button.disabled.label-text.color": "onSurface",
+   "md.comp.filled-button.disabled.label-text.opacity": 0.38,
+   "md.comp.filled-button.focus.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-button.focus.indicator.color": "secondary",
+   "md.comp.filled-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.filled-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.filled-button.focus.label-text.color": "onPrimary",
+   "md.comp.filled-button.focus.state-layer.color": "onPrimary",
+   "md.comp.filled-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.filled-button.hover.container.elevation": "md.sys.elevation.level1",
+   "md.comp.filled-button.hover.label-text.color": "onPrimary",
+   "md.comp.filled-button.hover.state-layer.color": "onPrimary",
+   "md.comp.filled-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.filled-button.label-text.color": "onPrimary",
+   "md.comp.filled-button.label-text.text-style": "labelLarge",
+   "md.comp.filled-button.pressed.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-button.pressed.label-text.color": "onPrimary",
+   "md.comp.filled-button.pressed.state-layer.color": "onPrimary",
+   "md.comp.filled-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.filled-button.with-icon.disabled.icon.color": "onSurface",
+   "md.comp.filled-button.with-icon.disabled.icon.opacity": 0.38,
+   "md.comp.filled-button.with-icon.focus.icon.color": "onPrimary",
+   "md.comp.filled-button.with-icon.hover.icon.color": "onPrimary",
+   "md.comp.filled-button.with-icon.icon.color": "onPrimary",
+   "md.comp.filled-button.with-icon.icon.size": 18.0,
+   "md.comp.filled-button.with-icon.pressed.icon.color": "onPrimary"
+  },
+  "button_filled_tonal.json": {
+   "md.comp.filled-tonal-button.container.color": "secondaryContainer",
+   "md.comp.filled-tonal-button.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-tonal-button.container.height": 40.0,
+   "md.comp.filled-tonal-button.container.shadow-color": "shadow",
+   "md.comp.filled-tonal-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.filled-tonal-button.disabled.container.color": "onSurface",
+   "md.comp.filled-tonal-button.disabled.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-tonal-button.disabled.container.opacity": 0.12,
+   "md.comp.filled-tonal-button.disabled.label-text.color": "onSurface",
+   "md.comp.filled-tonal-button.disabled.label-text.opacity": 0.38,
+   "md.comp.filled-tonal-button.focus.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-tonal-button.focus.indicator.color": "secondary",
+   "md.comp.filled-tonal-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.filled-tonal-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.filled-tonal-button.focus.label-text.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.focus.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.filled-tonal-button.hover.container.elevation": "md.sys.elevation.level1",
+   "md.comp.filled-tonal-button.hover.label-text.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.hover.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.filled-tonal-button.label-text.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.label-text.text-style": "labelLarge",
+   "md.comp.filled-tonal-button.pressed.container.elevation": "md.sys.elevation.level0",
+   "md.comp.filled-tonal-button.pressed.label-text.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.pressed.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.filled-tonal-button.with-icon.disabled.icon.color": "onSurface",
+   "md.comp.filled-tonal-button.with-icon.disabled.icon.opacity": 0.38,
+   "md.comp.filled-tonal-button.with-icon.focus.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.with-icon.hover.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.with-icon.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-button.with-icon.icon.size": 18.0,
+   "md.comp.filled-tonal-button.with-icon.pressed.icon.color": "onSecondaryContainer"
+  },
+  "button_outlined.json": {
+   "md.comp.outlined-button.container.height": 40.0,
+   "md.comp.outlined-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.outlined-button.disabled.label-text.color": "onSurface",
+   "md.comp.outlined-button.disabled.label-text.opacity": 0.38,
+   "md.comp.outlined-button.disabled.outline.color": "onSurface",
+   "md.comp.outlined-button.disabled.outline.opacity": 0.12,
+   "md.comp.outlined-button.focus.indicator.color": "secondary",
+   "md.comp.outlined-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.outlined-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.outlined-button.focus.label-text.color": "primary",
+   "md.comp.outlined-button.focus.outline.color": "primary",
+   "md.comp.outlined-button.focus.state-layer.color": "primary",
+   "md.comp.outlined-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.outlined-button.hover.label-text.color": "primary",
+   "md.comp.outlined-button.hover.outline.color": "outline",
+   "md.comp.outlined-button.hover.state-layer.color": "primary",
+   "md.comp.outlined-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.outlined-button.label-text.color": "primary",
+   "md.comp.outlined-button.label-text.text-style": "labelLarge",
+   "md.comp.outlined-button.outline.color": "outline",
+   "md.comp.outlined-button.outline.width": 1.0,
+   "md.comp.outlined-button.pressed.label-text.color": "primary",
+   "md.comp.outlined-button.pressed.outline.color": "outline",
+   "md.comp.outlined-button.pressed.state-layer.color": "primary",
+   "md.comp.outlined-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.outlined-button.with-icon.disabled.icon.color": "onSurface",
+   "md.comp.outlined-button.with-icon.disabled.icon.opacity": 0.38,
+   "md.comp.outlined-button.with-icon.focus.icon.color": "primary",
+   "md.comp.outlined-button.with-icon.hover.icon.color": "primary",
+   "md.comp.outlined-button.with-icon.icon.color": "primary",
+   "md.comp.outlined-button.with-icon.icon.size": 18.0,
+   "md.comp.outlined-button.with-icon.pressed.icon.color": "primary"
+  },
+  "button_text.json": {
+   "md.comp.text-button.container.height": 40.0,
+   "md.comp.text-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.text-button.disabled.label-text.color": "onSurface",
+   "md.comp.text-button.disabled.label-text.opacity": 0.38,
+   "md.comp.text-button.focus.indicator.color": "secondary",
+   "md.comp.text-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.text-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.text-button.focus.label-text.color": "primary",
+   "md.comp.text-button.focus.state-layer.color": "primary",
+   "md.comp.text-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.text-button.hover.label-text.color": "primary",
+   "md.comp.text-button.hover.state-layer.color": "primary",
+   "md.comp.text-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.text-button.label-text.color": "primary",
+   "md.comp.text-button.label-text.text-style": "labelLarge",
+   "md.comp.text-button.pressed.label-text.color": "primary",
+   "md.comp.text-button.pressed.state-layer.color": "primary",
+   "md.comp.text-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.text-button.with-icon.disabled.icon.color": "onSurface",
+   "md.comp.text-button.with-icon.disabled.icon.opacity": 0.38,
+   "md.comp.text-button.with-icon.focus.icon.color": "primary",
+   "md.comp.text-button.with-icon.hover.icon.color": "primary",
+   "md.comp.text-button.with-icon.icon.color": "primary",
+   "md.comp.text-button.with-icon.icon.size": 18.0,
+   "md.comp.text-button.with-icon.pressed.icon.color": "primary"
+  },
+  "icon_button.json": {
+   "md.comp.icon-button.disabled.icon.color": "onSurface",
+   "md.comp.icon-button.disabled.icon.opacity": 0.38,
+   "md.comp.icon-button.focus.indicator.color": "secondary",
+   "md.comp.icon-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.icon-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.icon-button.icon.size": 24.0,
+   "md.comp.icon-button.selected.focus.icon.color": "primary",
+   "md.comp.icon-button.selected.focus.state-layer.color": "primary",
+   "md.comp.icon-button.selected.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.icon-button.selected.hover.icon.color": "primary",
+   "md.comp.icon-button.selected.hover.state-layer.color": "primary",
+   "md.comp.icon-button.selected.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.icon-button.selected.icon.color": "primary",
+   "md.comp.icon-button.selected.pressed.icon.color": "primary",
+   "md.comp.icon-button.selected.pressed.state-layer.color": "primary",
+   "md.comp.icon-button.selected.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.icon-button.state-layer.height": 40.0,
+   "md.comp.icon-button.state-layer.shape": "md.sys.shape.corner.full",
+   "md.comp.icon-button.state-layer.width": 40.0,
+   "md.comp.icon-button.unselected.focus.icon.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.focus.state-layer.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.icon-button.unselected.hover.icon.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.hover.state-layer.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.icon-button.unselected.icon.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.pressed.icon.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.pressed.state-layer.color": "onSurfaceVariant",
+   "md.comp.icon-button.unselected.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity"
+  },
+  "icon_button_filled.json": {
+   "md.comp.filled-icon-button.container.color": "primary",
+   "md.comp.filled-icon-button.container.height": 40.0,
+   "md.comp.filled-icon-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.filled-icon-button.container.width": 40.0,
+   "md.comp.filled-icon-button.disabled.container.color": "onSurface",
+   "md.comp.filled-icon-button.disabled.container.opacity": 0.12,
+   "md.comp.filled-icon-button.disabled.icon.color": "onSurface",
+   "md.comp.filled-icon-button.disabled.icon.opacity": 0.38,
+   "md.comp.filled-icon-button.focus.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.focus.indicator.color": "secondary",
+   "md.comp.filled-icon-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.filled-icon-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.filled-icon-button.focus.state-layer.color": "onPrimary",
+   "md.comp.filled-icon-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.filled-icon-button.hover.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.hover.state-layer.color": "onPrimary",
+   "md.comp.filled-icon-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.filled-icon-button.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.icon.size": 24.0,
+   "md.comp.filled-icon-button.pressed.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.pressed.state-layer.color": "onPrimary",
+   "md.comp.filled-icon-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.filled-icon-button.selected.container.color": "primary",
+   "md.comp.filled-icon-button.toggle.selected.focus.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.selected.focus.state-layer.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.selected.hover.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.selected.hover.state-layer.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.selected.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.selected.pressed.icon.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.selected.pressed.state-layer.color": "onPrimary",
+   "md.comp.filled-icon-button.toggle.unselected.focus.icon.color": "primary",
+   "md.comp.filled-icon-button.toggle.unselected.focus.state-layer.color": "primary",
+   "md.comp.filled-icon-button.toggle.unselected.hover.icon.color": "primary",
+   "md.comp.filled-icon-button.toggle.unselected.hover.state-layer.color": "primary",
+   "md.comp.filled-icon-button.toggle.unselected.icon.color": "primary",
+   "md.comp.filled-icon-button.toggle.unselected.pressed.icon.color": "primary",
+   "md.comp.filled-icon-button.toggle.unselected.pressed.state-layer.color": "primary",
+   "md.comp.filled-icon-button.unselected.container.color": "surfaceContainerHighest"
+  },
+  "icon_button_filled_tonal.json": {
+   "md.comp.filled-tonal-icon-button.container.color": "secondaryContainer",
+   "md.comp.filled-tonal-icon-button.container.height": 40.0,
+   "md.comp.filled-tonal-icon-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.filled-tonal-icon-button.container.width": 40.0,
+   "md.comp.filled-tonal-icon-button.disabled.container.color": "onSurface",
+   "md.comp.filled-tonal-icon-button.disabled.container.opacity": 0.12,
+   "md.comp.filled-tonal-icon-button.disabled.icon.color": "onSurface",
+   "md.comp.filled-tonal-icon-button.disabled.icon.opacity": 0.38,
+   "md.comp.filled-tonal-icon-button.focus.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.focus.indicator.color": "secondary",
+   "md.comp.filled-tonal-icon-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.filled-tonal-icon-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.filled-tonal-icon-button.focus.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.filled-tonal-icon-button.hover.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.hover.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.filled-tonal-icon-button.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.icon.size": 24.0,
+   "md.comp.filled-tonal-icon-button.pressed.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.pressed.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.filled-tonal-icon-button.selected.container.color": "secondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.focus.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.focus.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.hover.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.hover.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.pressed.icon.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.selected.pressed.state-layer.color": "onSecondaryContainer",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.focus.icon.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.focus.state-layer.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.hover.icon.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.hover.state-layer.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.icon.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.pressed.icon.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.toggle.unselected.pressed.state-layer.color": "onSurfaceVariant",
+   "md.comp.filled-tonal-icon-button.unselected.container.color": "surfaceContainerHighest"
+  },
+  "icon_button_outlined.json": {
+   "md.comp.outlined-icon-button.container.height": 40.0,
+   "md.comp.outlined-icon-button.container.shape": "md.sys.shape.corner.full",
+   "md.comp.outlined-icon-button.container.width": 40.0,
+   "md.comp.outlined-icon-button.disabled.icon.color": "onSurface",
+   "md.comp.outlined-icon-button.disabled.icon.opacity": 0.38,
+   "md.comp.outlined-icon-button.disabled.selected.container.color": "onSurface",
+   "md.comp.outlined-icon-button.disabled.selected.container.opacity": 0.12,
+   "md.comp.outlined-icon-button.disabled.unselected.outline.color": "onSurface",
+   "md.comp.outlined-icon-button.disabled.unselected.outline.opacity": 0.12,
+   "md.comp.outlined-icon-button.focus.indicator.color": "secondary",
+   "md.comp.outlined-icon-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.outlined-icon-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.outlined-icon-button.focus.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.outlined-icon-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.outlined-icon-button.icon.size": 24.0,
+   "md.comp.outlined-icon-button.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity",
+   "md.comp.outlined-icon-button.selected.container.color": "inverseSurface",
+   "md.comp.outlined-icon-button.selected.focus.icon.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.selected.focus.state-layer.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.selected.hover.icon.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.selected.hover.state-layer.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.selected.icon.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.selected.pressed.icon.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.selected.pressed.state-layer.color": "onInverseSurface",
+   "md.comp.outlined-icon-button.unselected.focus.icon.color": "onSurfaceVariant",
+   "md.comp.outlined-icon-button.unselected.focus.state-layer.color": "onSurfaceVariant",
+   "md.comp.outlined-icon-button.unselected.hover.icon.color": "onSurfaceVariant",
+   "md.comp.outlined-icon-button.unselected.hover.state-layer.color": "onSurfaceVariant",
+   "md.comp.outlined-icon-button.unselected.icon.color": "onSurfaceVariant",
+   "md.comp.outlined-icon-button.unselected.outline.color": "outline",
+   "md.comp.outlined-icon-button.unselected.outline.width": 1.0,
+   "md.comp.outlined-icon-button.unselected.pressed.icon.color": "onSurface",
+   "md.comp.outlined-icon-button.unselected.pressed.state-layer.color": "onSurface"
+  },
+  "segmented_button_outlined.json": {
+   "md.comp.outlined-segmented-button.container.height": 40.0,
+   "md.comp.outlined-segmented-button.disabled.icon.color": "onSurface",
+   "md.comp.outlined-segmented-button.disabled.icon.opacity": 0.38,
+   "md.comp.outlined-segmented-button.disabled.label-text.color": "onSurface",
+   "md.comp.outlined-segmented-button.disabled.label-text.opacity": 0.38,
+   "md.comp.outlined-segmented-button.disabled.outline.color": "onSurface",
+   "md.comp.outlined-segmented-button.disabled.outline.opacity": 0.12,
+   "md.comp.outlined-segmented-button.focus.indicator.color": "secondary",
+   "md.comp.outlined-segmented-button.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.outlined-segmented-button.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.outlined-segmented-button.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.outlined-segmented-button.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.outlined-segmented-button.label-text.text-style": "labelLarge",
+   "md.comp.outlined-segmented-button.outline.color": "outline",
+   "md.comp.outlined-segmented-button.outline.width": 1.0,
+   "md.comp.outlined-segmented-button.pressed.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.outlined-segmented-button.selected.container.color": "secondaryContainer",
+   "md.comp.outlined-segmented-button.selected.focus.icon.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.focus.label-text.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.focus.state-layer.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.hover.icon.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.hover.label-text.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.hover.state-layer.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.label-text.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.pressed.icon.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.pressed.label-text.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.pressed.state-layer.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.selected.with-icon.icon.color": "onSecondaryContainer",
+   "md.comp.outlined-segmented-button.shape": "md.sys.shape.corner.full",
+   "md.comp.outlined-segmented-button.unselected.focus.icon.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.focus.label-text.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.focus.state-layer.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.hover.icon.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.hover.label-text.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.hover.state-layer.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.label-text.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.pressed.icon.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.pressed.label-text.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.pressed.state-layer.color": "onSurface",
+   "md.comp.outlined-segmented-button.unselected.with-icon.icon.color": "onSurface",
+   "md.comp.outlined-segmented-button.with-icon.icon.size": 18.0
+  },
+  "fab_primary.json": {
+   "md.comp.fab.primary.container.color": "primaryContainer",
+   "md.comp.fab.primary.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.container.height": 56.0,
+   "md.comp.fab.primary.container.shadow-color": "shadow",
+   "md.comp.fab.primary.container.shape": "md.sys.shape.corner.large",
+   "md.comp.fab.primary.container.width": 56.0,
+   "md.comp.fab.primary.focus.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.focus.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.focus.indicator.color": "secondary",
+   "md.comp.fab.primary.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.fab.primary.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.fab.primary.focus.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.fab.primary.hover.container.elevation": "md.sys.elevation.level4",
+   "md.comp.fab.primary.hover.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.hover.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.fab.primary.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.icon.size": 24.0,
+   "md.comp.fab.primary.lowered.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.lowered.focus.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.lowered.hover.container.elevation": "md.sys.elevation.level2",
+   "md.comp.fab.primary.lowered.pressed.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.pressed.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.pressed.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.pressed.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity"
+  },
+  "fab_small_primary.json": {
+   "md.comp.fab.primary.small.container.color": "primaryContainer",
+   "md.comp.fab.primary.small.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.small.container.height": 40.0,
+   "md.comp.fab.primary.small.container.shadow-color": "shadow",
+   "md.comp.fab.primary.small.container.shape": "md.sys.shape.corner.medium",
+   "md.comp.fab.primary.small.container.width": 40.0,
+   "md.comp.fab.primary.small.focus.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.small.focus.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.focus.indicator.color": "secondary",
+   "md.comp.fab.primary.small.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.fab.primary.small.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.fab.primary.small.focus.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.fab.primary.small.hover.container.elevation": "md.sys.elevation.level4",
+   "md.comp.fab.primary.small.hover.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.hover.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.fab.primary.small.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.icon.size": 24.0,
+   "md.comp.fab.primary.small.lowered.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.small.lowered.focus.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.small.lowered.hover.container.elevation": "md.sys.elevation.level2",
+   "md.comp.fab.primary.small.lowered.pressed.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.small.pressed.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.small.pressed.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.pressed.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.small.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity"
+  },
+  "fab_large_primary.json": {
+   "md.comp.fab.primary.large.container.color": "primaryContainer",
+   "md.comp.fab.primary.large.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.large.container.height": 96.0,
+   "md.comp.fab.primary.large.container.shadow-color": "shadow",
+   "md.comp.fab.primary.large.container.shape": "md.sys.shape.corner.extra-large",
+   "md.comp.fab.primary.large.container.width": 96.0,
+   "md.comp.fab.primary.large.focus.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.large.focus.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.focus.indicator.color": "secondary",
+   "md.comp.fab.primary.large.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.fab.primary.large.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.fab.primary.large.focus.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.fab.primary.large.hover.container.elevation": "md.sys.elevation.level4",
+   "md.comp.fab.primary.large.hover.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.hover.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.fab.primary.large.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.icon.size": 36.0,
+   "md.comp.fab.primary.large.lowered.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.large.lowered.focus.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.large.lowered.hover.container.elevation": "md.sys.elevation.level2",
+   "md.comp.fab.primary.large.lowered.pressed.container.elevation": "md.sys.elevation.level1",
+   "md.comp.fab.primary.large.pressed.container.elevation": "md.sys.elevation.level3",
+   "md.comp.fab.primary.large.pressed.icon.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.pressed.state-layer.color": "onPrimaryContainer",
+   "md.comp.fab.primary.large.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity"
+  },
+  "fab_extended_primary.json": {
+   "md.comp.extended-fab.primary.container.color": "primaryContainer",
+   "md.comp.extended-fab.primary.container.elevation": "md.sys.elevation.level3",
+   "md.comp.extended-fab.primary.container.height": 56.0,
+   "md.comp.extended-fab.primary.container.shadow-color": "shadow",
+   "md.comp.extended-fab.primary.container.shape": "md.sys.shape.corner.large",
+   "md.comp.extended-fab.primary.focus.container.elevation": "md.sys.elevation.level3",
+   "md.comp.extended-fab.primary.focus.icon.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.focus.indicator.color": "secondary",
+   "md.comp.extended-fab.primary.focus.indicator.outline.offset": "md.sys.state.focus-indicator.outer-offset",
+   "md.comp.extended-fab.primary.focus.indicator.thickness": "md.sys.state.focus-indicator.thickness",
+   "md.comp.extended-fab.primary.focus.label-text.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.focus.state-layer.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.focus.state-layer.opacity": "md.sys.state.focus.state-layer-opacity",
+   "md.comp.extended-fab.primary.hover.container.elevation": "md.sys.elevation.level4",
+   "md.comp.extended-fab.primary.hover.icon.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.hover.label-text.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.hover.state-layer.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.hover.state-layer.opacity": "md.sys.state.hover.state-layer-opacity",
+   "md.comp.extended-fab.primary.icon.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.icon.size": 24.0,
+   "md.comp.extended-fab.primary.label-text.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.label-text.text-style": "labelLarge",
+   "md.comp.extended-fab.primary.lowered.container.elevation": "md.sys.elevation.level1",
+   "md.comp.extended-fab.primary.lowered.focus.container.elevation": "md.sys.elevation.level1",
+   "md.comp.extended-fab.primary.lowered.hover.container.elevation": "md.sys.elevation.level2",
+   "md.comp.extended-fab.primary.lowered.pressed.container.elevation": "md.sys.elevation.level1",
+   "md.comp.extended-fab.primary.pressed.container.elevation": "md.sys.elevation.level3",
+   "md.comp.extended-fab.primary.pressed.icon.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.pressed.label-text.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.pressed.state-layer.color": "onPrimaryContainer",
+   "md.comp.extended-fab.primary.pressed.state-layer.opacity": "md.sys.state.pressed.state-layer-opacity"
+  }
+ },
+ "mapping": {
+  "note": "Each Flutter token's outcome against the active M3 spine: how it maps (exact active name, explicit dsdb deprecation pointer, or the two-pair state-name alias focus/focused and hover/hovered applied inside a pointed set), its target active tokens, and the value verdict. No similarity matching.",
+  "tokens": {
+   "md.comp.elevated-button.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.large.container.height",
+     "md.comp.button.medium.container.height",
+     "md.comp.button.small.container.height",
+     "md.comp.button.xlarge.container.height",
+     "md.comp.button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.elevated-button.container.shadow-color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.disabled.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.disabled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.disabled.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.disabled.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.disabled.container.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.disabled.container.opacity"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.elevated-button.disabled.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.disabled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.disabled.label-text.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.disabled.label-text.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.focus.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.focused.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.focus.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.focused.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.hover.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.hovered.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.elevated.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.elevated-button.pressed.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.pressed.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.pressed.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.elevated.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.elevated-button.with-icon.disabled.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.with-icon.disabled.icon.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.with-icon.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.with-icon.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.with-icon.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.with-icon.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.elevated-button.with-icon.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.large.container.height",
+     "md.comp.button.medium.container.height",
+     "md.comp.button.small.container.height",
+     "md.comp.button.xlarge.container.height",
+     "md.comp.button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.filled-button.container.shadow-color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.disabled.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.disabled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.disabled.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.disabled.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.disabled.container.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.disabled.container.opacity"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.filled-button.disabled.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.disabled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.disabled.label-text.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.disabled.label-text.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.focus.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.focused.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.focus.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.focused.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.hover.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.hovered.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.filled.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.filled-button.pressed.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.pressed.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.pressed.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.filled.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-button.with-icon.disabled.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.with-icon.disabled.icon.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.with-icon.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.with-icon.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.with-icon.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.with-icon.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-button.with-icon.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.large.container.height",
+     "md.comp.button.medium.container.height",
+     "md.comp.button.small.container.height",
+     "md.comp.button.xlarge.container.height",
+     "md.comp.button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.container.shadow-color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.disabled.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.disabled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.disabled.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.disabled.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.disabled.container.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.disabled.container.opacity"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.disabled.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.disabled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.disabled.label-text.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.disabled.label-text.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.focus.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.focused.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.focus.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.focused.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.hover.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.hovered.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.tonal.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.filled-tonal-button.pressed.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.pressed.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.pressed.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.tonal.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-button.with-icon.disabled.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.with-icon.disabled.icon.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.with-icon.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.with-icon.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.with-icon.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.with-icon.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-button.with-icon.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.large.container.height",
+     "md.comp.button.medium.container.height",
+     "md.comp.button.small.container.height",
+     "md.comp.button.xlarge.container.height",
+     "md.comp.button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.outlined-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.disabled.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.disabled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-button.disabled.label-text.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.disabled.label-text.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-button.disabled.outline.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.disabled.outline.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.disabled.outline.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.focus.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.focused.label-text.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.focus.outline.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.focused.outline.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.focused.state-layer.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-button.hover.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.hovered.label-text.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.hover.outline.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.hovered.outline.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.hovered.state-layer.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.outlined.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-button.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.label-text.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.outlined-button.outline.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.outline.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.outline.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.pressed.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.pressed.label-text.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.pressed.outline.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.pressed.outline.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.pressed.state-layer.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.outlined.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-button.with-icon.disabled.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.with-icon.disabled.icon.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.with-icon.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.with-icon.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.with-icon.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.with-icon.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-button.with-icon.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.large.container.height",
+     "md.comp.button.medium.container.height",
+     "md.comp.button.small.container.height",
+     "md.comp.button.xlarge.container.height",
+     "md.comp.button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.text-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.disabled.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.text.disabled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.disabled.label-text.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.text.disabled.label-text.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.focus.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.text.focused.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.text.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.text.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.hover.label-text.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.text.hovered.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.text.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.button.text.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.text.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.text-button.pressed.label-text.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.text.pressed.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.text.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.button.text.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.text-button.with-icon.disabled.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.with-icon.disabled.icon.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.with-icon.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.with-icon.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.with-icon.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.with-icon.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.text-button.with-icon.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.icon-button.disabled.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.disabled.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.disabled.icon.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.disabled.icon.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.focus.indicator.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.focus.indicator.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.focus.indicator.outline.offset": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.focus.indicator.outline.offset"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.focus.indicator.thickness": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.focus.indicator.thickness"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.icon.size": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.icon.size"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.selected.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.selected.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.selected.focus.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.selected.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.selected.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.selected.hover.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.selected.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.selected.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.selected.pressed.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.selected.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.selected.pressed.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.selected.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.selected.pressed.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.state-layer.height": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.state-layer.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.state-layer.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.focus.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.hover.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.icon-button.unselected.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.unselected.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.unselected.pressed.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.unselected.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.unselected.pressed.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.icon-button.unselected.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.icon-button.unselected.pressed.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.filled-icon-button.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.large.container.height",
+     "md.comp.icon-button.medium.container.height",
+     "md.comp.icon-button.small.container.height",
+     "md.comp.icon-button.xlarge.container.height",
+     "md.comp.icon-button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.container.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.disabled.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.disabled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.disabled.container.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.disabled.container.opacity"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.disabled.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.disabled.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.disabled.icon.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.disabled.icon.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.focus.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.filled.focused.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.filled.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.filled.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.hover.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.filled.hovered.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.filled.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.filled.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.icon.size": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.large.icon.size",
+     "md.comp.icon-button.medium.icon.size",
+     "md.comp.icon-button.small.icon.size",
+     "md.comp.icon-button.xlarge.icon.size",
+     "md.comp.icon-button.xsmall.icon.size"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.pressed.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.selected.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.selected.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-icon-button.toggle.selected.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.selected.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.selected.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.selected.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.selected.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.selected.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.selected.pressed.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.toggle.unselected.pressed.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-icon-button.unselected.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.filled.unselected.container.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.large.container.height",
+     "md.comp.icon-button.medium.container.height",
+     "md.comp.icon-button.small.container.height",
+     "md.comp.icon-button.xlarge.container.height",
+     "md.comp.icon-button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.container.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.disabled.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.disabled.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.disabled.container.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.disabled.container.opacity"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.disabled.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.disabled.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.disabled.icon.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.disabled.icon.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.focus.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.tonal.focused.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.tonal.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.tonal.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.hover.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.tonal.hovered.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.tonal.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.tonal.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.icon.size": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.large.icon.size",
+     "md.comp.icon-button.medium.icon.size",
+     "md.comp.icon-button.small.icon.size",
+     "md.comp.icon-button.xlarge.icon.size",
+     "md.comp.icon-button.xsmall.icon.size"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.pressed.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.selected.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.selected.container.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.selected.pressed.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.pressed.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.toggle.unselected.pressed.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.filled-tonal-icon-button.unselected.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.tonal.unselected.container.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.large.container.height",
+     "md.comp.icon-button.medium.container.height",
+     "md.comp.icon-button.small.container.height",
+     "md.comp.icon-button.xlarge.container.height",
+     "md.comp.icon-button.xsmall.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.container.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.disabled.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.disabled.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.disabled.icon.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.disabled.icon.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.disabled.selected.container.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.disabled.selected.container.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.disabled.unselected.outline.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.disabled.unselected.outline.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.focused.state-layer.opacity"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.icon.size": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.large.icon.size",
+     "md.comp.icon-button.medium.icon.size",
+     "md.comp.icon-button.small.icon.size",
+     "md.comp.icon-button.xlarge.icon.size",
+     "md.comp.icon-button.xsmall.icon.size"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.focus.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.focused.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.hover.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.hovered.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.pressed.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.selected.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.selected.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.focus.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.focused.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.hover.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.hovered.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.outline.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.outline.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.outline.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.outlined-icon-button.unselected.pressed.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.pressed.icon.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-icon-button.unselected.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.icon-button.outlined.unselected.pressed.state-layer.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.container.height": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.container.height"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.disabled.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.disabled.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.disabled.icon.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.disabled.icon.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.disabled.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.disabled.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.disabled.label-text.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.disabled.label-text.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.disabled.outline.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.disabled.outline.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.disabled.outline.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.disabled.outline.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.focus.indicator.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.focus.indicator.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.focus.indicator.outline.offset": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.focus.indicator.outline.offset"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.focus.indicator.thickness": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.focus.indicator.thickness"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.focus.state-layer.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.focus.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.hover.state-layer.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.hover.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.outlined-segmented-button.outline.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.outline.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.outline.width": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.outline.width"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.pressed.state-layer.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.container.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.focus.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.focus.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.focus.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.focus.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.focus.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.focus.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.hover.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.hover.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.hover.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.hover.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.hover.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.hover.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.pressed.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.pressed.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.pressed.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.pressed.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.selected.with-icon.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.selected.with-icon.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.shape": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.shape"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.focus.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.focus.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.focus.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.focus.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.focus.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.focus.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.hover.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.hover.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.hover.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.hover.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.hover.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.hover.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.pressed.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.pressed.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.pressed.label-text.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.pressed.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.unselected.with-icon.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.unselected.with-icon.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.outlined-segmented-button.with-icon.icon.size": {
+    "how": "exact",
+    "targets": [
+     "md.comp.outlined-segmented-button.with-icon.icon.size"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.container.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.container.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.fab.primary.container.elevation": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.container.height": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.container.shadow-color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.container.width": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.focus.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.hover.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.icon.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.fab.primary.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.lowered.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.lowered.focus.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.lowered.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.lowered.pressed.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.fab.primary.pressed.container.elevation": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.pressed.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.pressed.icon.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.fab.primary.pressed.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.pressed.state-layer.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.fab.primary.pressed.state-layer.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.fab.primary.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.container.height",
+     "md.comp.fab.small.container.height"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.container.shadow-color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.container.shape": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.container.shape",
+     "md.comp.fab.small.container.shape"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.container.width": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.container.width",
+     "md.comp.fab.small.container.width"
+    ],
+    "verdict": "mixed",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.focus.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.focus.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.hover.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.hover.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.icon.size": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.icon.size",
+     "md.comp.fab.small.icon.size"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.lowered.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.lowered.focus.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.lowered.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.lowered.pressed.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.small.pressed.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.pressed.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.small.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.container.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.container.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.container.height": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.large.container.height"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.container.shadow-color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.container.shape": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.large.container.shape"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.container.width": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.large.container.width"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.focus.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.focus.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.focus.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.focus.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.focused.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.hover.container.elevation": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.hover.icon.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.hover.state-layer.color": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.hover.state-layer.opacity": {
+    "how": "synonym",
+    "targets": [
+     "md.comp.fab.primary-container.hovered.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.icon.size": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.large.icon.size"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.lowered.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.lowered.focus.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.lowered.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.lowered.pressed.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "pointer-no-token"
+   },
+   "md.comp.fab.primary.large.pressed.container.elevation": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.pressed.icon.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.icon.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.pressed.state-layer.color": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.state-layer.color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.fab.primary.large.pressed.state-layer.opacity": {
+    "how": "pointer",
+    "targets": [
+     "md.comp.fab.primary-container.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.container.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.container.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.container.elevation": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.container.height": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.container.shadow-color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.container.shadow-color"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.container.shape": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.indicator.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.indicator.outline.offset": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.indicator.thickness": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.label-text.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.focus.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.hover.icon.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.hover.label-text.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.hover.state-layer.color": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.hover.state-layer.opacity": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.icon.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.icon.size": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.label-text.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.label-text.text-style": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.lowered.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.lowered.focus.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.lowered.hover.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.lowered.pressed.container.elevation": {
+    "how": null,
+    "targets": [],
+    "verdict": "unmapped",
+    "reason": "no-pointer"
+   },
+   "md.comp.extended-fab.primary.pressed.container.elevation": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.pressed.container.elevation"
+    ],
+    "verdict": "equal",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.pressed.icon.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.pressed.icon.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.pressed.label-text.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.pressed.label-text.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.pressed.state-layer.color": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.pressed.state-layer.color"
+    ],
+    "verdict": "different",
+    "reason": null
+   },
+   "md.comp.extended-fab.primary.pressed.state-layer.opacity": {
+    "how": "exact",
+    "targets": [
+     "md.comp.extended-fab.primary.pressed.state-layer.opacity"
+    ],
+    "verdict": "equal",
+    "reason": null
+   }
+  }
+ }
+}
