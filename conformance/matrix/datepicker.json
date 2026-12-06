@@ -35,17 +35,126 @@
         "issue": null
       },
       {
-        "id": "datepicker/container-height/docked-day/rest",
-        "property": "Docked day picker height",
-        "aspect": "size",
-        "variant": "docked-day",
+        "id": "datepicker/docked/container-colour",
+        "property": "Container color",
+        "aspect": "colour",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "460dp",
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Container color",
+          "token": "md.comp.date-picker.docked.container.color",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Docked picker anatomy",
-          "read": "2026-11-26"
+          "value": "SurfaceContainerHigh",
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerHigh",
+          "engines": null,
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/container-corner",
+        "property": "Container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Container shape",
+          "token": "md.comp.date-picker.docked.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerLarge"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/container-elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Container elevation",
+          "token": "md.comp.date-picker.docked.container.elevation",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Level3"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/container-height",
+        "property": "Container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "456dp",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Container height (md.comp.date-picker.docked.container.height)",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -66,16 +175,2266 @@
         "issue": null
       },
       {
-        "id": "datepicker/modal-colour",
-        "property": "Modal tone",
+        "id": "datepicker/docked/container-width",
+        "property": "Container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Container width",
+          "token": "md.comp.date-picker.docked.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "360dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-container-corner",
+        "property": "Date container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Date container shape",
+          "token": "md.comp.date-picker.docked.date.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-container-height",
+        "property": "Date container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Date container height",
+          "token": "md.comp.date-picker.docked.date.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "48dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-container-width",
+        "property": "Date container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Date container width",
+          "token": "md.comp.date-picker.docked.date.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "48dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-focus-layer-colour",
+        "property": "Date unselected focus state layer color",
         "aspect": "colour",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainerHigh",
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date unselected focus state layer color",
+          "token": "md.comp.date-picker.docked.date.unselected.focus.state-layer.color",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Container color",
-          "read": "2026-11-26",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-focus-layer-opacity",
+        "property": "Date focus state layer opacity",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date focus state layer opacity",
+          "token": "md.comp.date-picker.docked.date.focus.state-layer.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-hover-layer-colour",
+        "property": "Date unselected hover state layer color",
+        "aspect": "colour",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date unselected hover state layer color",
+          "token": "md.comp.date-picker.docked.date.unselected.hover.state-layer.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-hover-layer-opacity",
+        "property": "Date hover state layer opacity",
+        "aspect": "colour",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date hover state layer opacity",
+          "token": "md.comp.date-picker.docked.date.hover.state-layer.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.08"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-label-line-height",
+        "property": "Date label text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date label text line height",
+          "token": "md.comp.date-picker.docked.date.label-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "24.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-label-size",
+        "property": "Date label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date label text size",
+          "token": "md.comp.date-picker.docked.date.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "16dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-label-tracking",
+        "property": "Date label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date label text tracking",
+          "token": "md.comp.date-picker.docked.date.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.5dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-label-weight",
+        "property": "Date label text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date label text weight",
+          "token": "md.comp.date-picker.docked.date.label-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-outside-label-colour",
+        "property": "Date unselected outside month label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date unselected outside month label text color",
+          "token": "md.comp.date-picker.docked.date.unselected.outside-month.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-outside-label-opacity",
+        "property": "Date unselected outside month label text opacity",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date unselected outside month label text opacity",
+          "token": "md.comp.date-picker.docked.date.unselected.outside-month.label-text.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.38"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-pressed-layer-colour",
+        "property": "Date unselected pressed state layer color",
+        "aspect": "colour",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date unselected pressed state layer color",
+          "token": "md.comp.date-picker.docked.date.unselected.pressed.state-layer.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-pressed-layer-opacity",
+        "property": "Date pressed state layer opacity",
+        "aspect": "colour",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date pressed state layer opacity",
+          "token": "md.comp.date-picker.docked.date.pressed.state-layer.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-selected-container-colour",
+        "property": "Date selected container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Date selected container color",
+          "token": "md.comp.date-picker.docked.date.selected.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-selected-label-colour",
+        "property": "Date selected label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date selected label text color",
+          "token": "md.comp.date-picker.docked.date.selected.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnPrimary",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-state-layer-corner",
+        "property": "Date state layer shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date state layer shape",
+          "token": "md.comp.date-picker.docked.date.state-layer.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-state-layer-height",
+        "property": "Date state layer height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date state layer height",
+          "token": "md.comp.date-picker.docked.date.state-layer.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-state-layer-width",
+        "property": "Date state layer width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 State layer \u00b7 Date state layer width",
+          "token": "md.comp.date-picker.docked.date.state-layer.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-today-label-colour",
+        "property": "Date today label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date today label text color",
+          "token": "md.comp.date-picker.docked.date.today.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-today-outline-colour",
+        "property": "Date today container outline color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Date today container outline color",
+          "token": "md.comp.date-picker.docked.date.today.container.outline.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-today-outline-width",
+        "property": "Date today container outline width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Date today container outline width",
+          "token": "md.comp.date-picker.docked.date.today.container.outline.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "1dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/date-unselected-label-colour",
+        "property": "Date unselected label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Date unselected label text color",
+          "token": "md.comp.date-picker.docked.date.unselected.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/header-height",
+        "property": "Header height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Header \u00b7 Header height",
+          "token": "md.comp.date-picker.docked.header.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "64dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-corner",
+        "property": "Menu button container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Menu button container shape",
+          "token": "md.comp.date-picker.docked.menu-button.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-height",
+        "property": "Menu button container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Menu button container height",
+          "token": "md.comp.date-picker.docked.menu-button.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-icon-colour",
+        "property": "Menu button icon color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Icon \u00b7 Menu button icon color",
+          "token": "md.comp.date-picker.docked.menu-button.icon.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-icon-size",
+        "property": "Menu button icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Icon \u00b7 Menu button icon size",
+          "token": "md.comp.date-picker.docked.menu-button.icon.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "18dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-label-colour",
+        "property": "Menu button label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu button label text color",
+          "token": "md.comp.date-picker.docked.menu-button.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-label-size",
+        "property": "Menu button label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu button label text size",
+          "token": "md.comp.date-picker.docked.menu-button.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "14dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-label-tracking",
+        "property": "Menu button label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu button label text tracking",
+          "token": "md.comp.date-picker.docked.menu-button.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-height",
+        "property": "Menu list item container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Menu list item container height",
+          "token": "md.comp.date-picker.docked.menu.list-item.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "48dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-icon-colour",
+        "property": "Menu list item selected leading icon color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Leading icon \u00b7 Menu list item selected leading icon color",
+          "token": "md.comp.date-picker.docked.menu.list-item.selected.leading-icon.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-icon-size",
+        "property": "Menu list item selected leading icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Leading icon \u00b7 Menu list item selected leading icon size",
+          "token": "md.comp.date-picker.docked.menu.list-item.selected.leading-icon.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "24dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-label-colour",
+        "property": "Menu list item label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu list item label text color",
+          "token": "md.comp.date-picker.docked.menu.list-item.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-label-size",
+        "property": "Menu list item label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu list item label text size",
+          "token": "md.comp.date-picker.docked.menu.list-item.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "16dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-label-tracking",
+        "property": "Menu list item label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu list item label text tracking",
+          "token": "md.comp.date-picker.docked.menu.list-item.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.5dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-list-item-selected-colour",
+        "property": "Menu list item selected container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Menu list item selected container color",
+          "token": "md.comp.date-picker.docked.menu.list-item.selected.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "SurfaceVariant",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/weekdays-label-colour",
+        "property": "Weekdays label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Weekdays label text color",
+          "token": "md.comp.date-picker.docked.weekdays.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/weekdays-label-line-height",
+        "property": "Weekdays label text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Weekdays label text line height",
+          "token": "md.comp.date-picker.docked.weekdays.label-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "24.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/weekdays-label-size",
+        "property": "Weekdays label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Weekdays label text size",
+          "token": "md.comp.date-picker.docked.weekdays.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "16dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/weekdays-label-tracking",
+        "property": "Weekdays label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Weekdays label text tracking",
+          "token": "md.comp.date-picker.docked.weekdays.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.5dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/docked/weekdays-label-weight",
+        "property": "Weekdays label text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Weekdays label text weight",
+          "token": "md.comp.date-picker.docked.weekdays.label-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/container-colour",
+        "property": "Container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Container color",
+          "token": "md.comp.date-input.modal.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "SurfaceContainerHigh",
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L24",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainerHigh",
+          "engines": null,
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/container-corner",
+        "property": "Container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Container shape",
+          "token": "md.comp.date-input.modal.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerExtraLarge"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L33",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/container-elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Container elevation",
+          "token": "md.comp.date-input.modal.container.elevation",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Level3"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L27",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/container-height",
+        "property": "Container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Container height",
+          "token": "md.comp.date-input.modal.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "512dp"
+        },
+        "compose": {
+          "value": "512.0dp",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L30"
+        },
+        "material": {
+          "value": "320px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/container-width",
+        "property": "Container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Container width",
+          "token": "md.comp.date-input.modal.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "328dp"
+        },
+        "compose": {
+          "value": "328.0dp",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L39"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/header-height",
+        "property": "Header container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Header container height",
+          "token": "md.comp.date-input.modal.header.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "120dp"
+        },
+        "compose": {
+          "value": "120.0dp",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "HeaderContainerHeight",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L42"
+        },
+        "material": {
+          "value": "120px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/header-width",
+        "property": "Header container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Header container width",
+          "token": "md.comp.date-input.modal.header.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "328dp"
+        },
+        "compose": {
+          "value": "328.0dp",
+          "file": "DateInputModalTokens.kt",
+          "symbol": "HeaderContainerWidth",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DateInputModalTokens.kt#L45"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/headline-colour",
+        "property": "Header headline color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Headline \u00b7 Header headline color",
+          "token": "md.comp.date-input.modal.header.headline.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/headline-line-height",
+        "property": "Header headline line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Headline \u00b7 Header headline line height",
+          "token": "md.comp.date-input.modal.header.headline.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineLarge",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/headline-size",
+        "property": "Header headline size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Headline \u00b7 Header headline size",
+          "token": "md.comp.date-input.modal.header.headline.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "32dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineLarge",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/headline-tracking",
+        "property": "Header headline tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Headline \u00b7 Header headline tracking",
+          "token": "md.comp.date-input.modal.header.headline.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineLarge",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/headline-weight",
+        "property": "Header headline weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Headline \u00b7 Header headline weight",
+          "token": "md.comp.date-input.modal.header.headline.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/support-colour",
+        "property": "Header supporting text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text color",
+          "token": "md.comp.date-input.modal.header.supporting-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/support-line-height",
+        "property": "Header supporting text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text line height",
+          "token": "md.comp.date-input.modal.header.supporting-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "20.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/support-size",
+        "property": "Header supporting text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text size",
+          "token": "md.comp.date-input.modal.header.supporting-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "14dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/support-tracking",
+        "property": "Header supporting text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text tracking",
+          "token": "md.comp.date-input.modal.header.supporting-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/input/support-weight",
+        "property": "Header supporting text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text weight",
+          "token": "md.comp.date-input.modal.header.supporting-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "500"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/container-colour",
+        "property": "Container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Container color",
+          "token": "md.comp.date-picker.modal.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "SurfaceContainerHigh",
           "resolved": {
             "light": "#ECE6F0",
             "dark": "#2B2930",
@@ -111,19 +2470,17 @@
         "issue": null
       },
       {
-        "id": "datepicker/modal-corner",
-        "property": "Modal corner radius",
+        "id": "datepicker/modal/container-corner",
+        "property": "Container shape",
         "aspect": "shape",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerExtraLarge",
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Container shape",
+          "token": "md.comp.date-picker.modal.container.shape",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Container shape",
-          "read": "2026-11-26",
-          "resolved": {
-            "radius": "28dp"
-          }
+          "value": "CornerExtraLarge"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -143,23 +2500,93 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
         "note": "",
         "issue": null
       },
       {
-        "id": "datepicker/modal-width",
-        "property": "Modal width",
+        "id": "datepicker/modal/container-elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Container elevation",
+          "token": "md.comp.date-picker.modal.container.elevation",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Level3"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L27",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/container-height",
+        "property": "Container height",
         "aspect": "size",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "360dp",
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Container height",
+          "token": "md.comp.date-picker.modal.container.height",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Container width",
-          "read": "2026-11-26"
+          "value": "524dp"
+        },
+        "compose": {
+          "value": "568.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L30"
+        },
+        "material": {
+          "value": "568px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/container-width",
+        "property": "Container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Container width",
+          "token": "md.comp.date-picker.modal.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "360dp"
         },
         "compose": {
           "value": "360.0dp",
@@ -180,16 +2607,1889 @@
         "issue": null
       },
       {
-        "id": "datepicker/year-width",
-        "property": "Selected year indicator width",
+        "id": "datepicker/modal/date-container-corner",
+        "property": "Date container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Date container shape",
+          "token": "md.comp.date-picker.modal.date.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateContainerShape",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L42",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-container-height",
+        "property": "Date container height",
         "aspect": "size",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Date container height",
+          "token": "md.comp.date-picker.modal.date.container.height",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Year selection year container width",
-          "read": "2026-11-26"
+          "value": "40dp"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateContainerHeight",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L39"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-container-width",
+        "property": "Date container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Date container width",
+          "token": "md.comp.date-picker.modal.date.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateContainerWidth",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L45"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-focus-layer-colour",
+        "property": "Date unselected focus state layer color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date unselected focus state layer color",
+          "token": "md.comp.date-picker.modal.date.unselected.focus.state-layer.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-focus-layer-opacity",
+        "property": "Date focus state layer opacity",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date focus state layer opacity",
+          "token": "md.comp.date-picker.modal.date.focus.state-layer.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-hover-layer-colour",
+        "property": "Date unselected hover state layer color",
+        "aspect": "colour",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date unselected hover state layer color",
+          "token": "md.comp.date-picker.modal.date.unselected.hover.state-layer.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-hover-layer-opacity",
+        "property": "Date hover state layer opacity",
+        "aspect": "colour",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date hover state layer opacity",
+          "token": "md.comp.date-picker.modal.date.hover.state-layer.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.08"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-label-line-height",
+        "property": "Date label text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date label text line height",
+          "token": "md.comp.date-picker.modal.date.label-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "24.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-label-size",
+        "property": "Date label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date label text size",
+          "token": "md.comp.date-picker.modal.date.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "16dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-label-tracking",
+        "property": "Date label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date label text tracking",
+          "token": "md.comp.date-picker.modal.date.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.5dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-label-weight",
+        "property": "Date label text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date label text weight",
+          "token": "md.comp.date-picker.modal.date.label-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-pressed-layer-colour",
+        "property": "Date unselected pressed state layer color",
+        "aspect": "colour",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date unselected pressed state layer color",
+          "token": "md.comp.date-picker.modal.date.unselected.pressed.state-layer.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-pressed-layer-opacity",
+        "property": "Date pressed state layer opacity",
+        "aspect": "colour",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date pressed state layer opacity",
+          "token": "md.comp.date-picker.modal.date.pressed.state-layer.opacity",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-selected-container-colour",
+        "property": "Date selected container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Date selected container color",
+          "token": "md.comp.date-picker.modal.date.selected.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateSelectedContainerColor",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L51",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-selected-label-colour",
+        "property": "Date selected label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date selected label text color",
+          "token": "md.comp.date-picker.modal.date.selected.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnPrimary",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-state-layer-corner",
+        "property": "Date state layer shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date state layer shape",
+          "token": "md.comp.date-picker.modal.date.state-layer.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateStateLayerShape",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L60",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-state-layer-height",
+        "property": "Date state layer height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date state layer height",
+          "token": "md.comp.date-picker.modal.date.state-layer.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateStateLayerHeight",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L57"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-state-layer-width",
+        "property": "Date state layer width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Date state layer width",
+          "token": "md.comp.date-picker.modal.date.state-layer.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateStateLayerWidth",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L63"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-today-label-colour",
+        "property": "Date today label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date today label text color",
+          "token": "md.comp.date-picker.modal.date.today.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-today-outline-colour",
+        "property": "Date today container outline color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Date today container outline color",
+          "token": "md.comp.date-picker.modal.date.today.container.outline.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-today-outline-width",
+        "property": "Date today container outline width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Date today container outline width",
+          "token": "md.comp.date-picker.modal.date.today.container.outline.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "1dp"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateTodayContainerOutlineWidth",
+          "line": 69,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L69"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/date-unselected-label-colour",
+        "property": "Date unselected label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Date unselected label text color",
+          "token": "md.comp.date-picker.modal.date.unselected.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/header-height",
+        "property": "Header container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Header container height",
+          "token": "md.comp.date-picker.modal.header.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "120dp"
+        },
+        "compose": {
+          "value": "120.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "HeaderContainerHeight",
+          "line": 78,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L78"
+        },
+        "material": {
+          "value": "120px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/header-width",
+        "property": "Header container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Header container width",
+          "token": "md.comp.date-picker.modal.header.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "360dp"
+        },
+        "compose": {
+          "value": "360.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "HeaderContainerWidth",
+          "line": 81,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L81"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/headline-colour",
+        "property": "Header headline color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Header headline color",
+          "token": "md.comp.date-picker.modal.header.headline.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/headline-line-height",
+        "property": "Header headline line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Header headline line height",
+          "token": "md.comp.date-picker.modal.header.headline.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineLarge",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/headline-size",
+        "property": "Header headline size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Header headline size",
+          "token": "md.comp.date-picker.modal.header.headline.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "32dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineLarge",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/headline-tracking",
+        "property": "Header headline tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Header headline tracking",
+          "token": "md.comp.date-picker.modal.header.headline.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineLarge",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/headline-weight",
+        "property": "Header headline weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Header headline weight",
+          "token": "md.comp.date-picker.modal.header.headline.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "32px",
+            "weight": "400",
+            "lineHeight": "40px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-container-corner",
+        "property": "Range selection container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection container shape",
+          "token": "md.comp.date-picker.modal.range-selection.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerNone"
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "RangeSelectionContainerShape",
+          "line": 108,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L108",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-container-elevation",
+        "property": "Range selection container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection container elevation",
+          "token": "md.comp.date-picker.modal.range-selection.container.elevation",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Level0"
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "RangeSelectionContainerElevation",
+          "line": 105,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L105",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-header-height",
+        "property": "Range selection header container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection header container height",
+          "token": "md.comp.date-picker.modal.range-selection.header.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "128dp"
+        },
+        "compose": {
+          "value": "128.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "RangeSelectionHeaderContainerHeight",
+          "line": 114,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L114"
+        },
+        "material": {
+          "value": "129px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-headline-line-height",
+        "property": "Range selection header headline line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Range selection header headline line height",
+          "token": "md.comp.date-picker.modal.range-selection.header.headline.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "28.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleLarge",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-headline-size",
+        "property": "Range selection header headline size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Range selection header headline size",
+          "token": "md.comp.date-picker.modal.range-selection.header.headline.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "22dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleLarge",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-headline-tracking",
+        "property": "Range selection header headline tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Range selection header headline tracking",
+          "token": "md.comp.date-picker.modal.range-selection.header.headline.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleLarge",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-headline-weight",
+        "property": "Range selection header headline weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Headline \u00b7 Range selection header headline weight",
+          "token": "md.comp.date-picker.modal.range-selection.header.headline.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-in-range-label-colour",
+        "property": "Range selection date in range label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Range selection date in range label text color",
+          "token": "md.comp.date-picker.modal.range-selection.date.in-range.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSecondaryContainer",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-indicator-colour",
+        "property": "Range selection active indicator container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection active indicator container color",
+          "token": "md.comp.date-picker.modal.range-selection.active-indicator.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "SecondaryContainer",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "RangeSelectionActiveIndicatorContainerColor",
+          "line": 96,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L96",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-indicator-corner",
+        "property": "Range selection active indicator container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection active indicator container shape",
+          "token": "md.comp.date-picker.modal.range-selection.active-indicator.container.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "RangeSelectionActiveIndicatorContainerShape",
+          "line": 102,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L102",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-indicator-height",
+        "property": "Range selection active indicator container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection active indicator container height",
+          "token": "md.comp.date-picker.modal.range-selection.active-indicator.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "40dp"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "RangeSelectionActiveIndicatorContainerHeight",
+          "line": 99,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L99"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/support-colour",
+        "property": "Header supporting text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text color",
+          "token": "md.comp.date-picker.modal.header.supporting-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/support-line-height",
+        "property": "Header supporting text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text line height",
+          "token": "md.comp.date-picker.modal.header.supporting-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "20.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/support-size",
+        "property": "Header supporting text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text size",
+          "token": "md.comp.date-picker.modal.header.supporting-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "14dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/support-tracking",
+        "property": "Header supporting text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text tracking",
+          "token": "md.comp.date-picker.modal.header.supporting-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.1dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/support-weight",
+        "property": "Header supporting text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text weight",
+          "token": "md.comp.date-picker.modal.header.supporting-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "500"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/weekdays-label-colour",
+        "property": "Weekdays label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Weekdays label text color",
+          "token": "md.comp.date-picker.modal.weekdays.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurface",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/weekdays-label-line-height",
+        "property": "Weekdays label text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Weekdays label text line height",
+          "token": "md.comp.date-picker.modal.weekdays.label-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "24.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/weekdays-label-size",
+        "property": "Weekdays label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Weekdays label text size",
+          "token": "md.comp.date-picker.modal.weekdays.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "16dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/weekdays-label-tracking",
+        "property": "Weekdays label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Weekdays label text tracking",
+          "token": "md.comp.date-picker.modal.weekdays.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.5dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/weekdays-label-weight",
+        "property": "Weekdays label text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Weekdays label text weight",
+          "token": "md.comp.date-picker.modal.weekdays.label-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-container-height",
+        "property": "Year selection year container height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Year selection year container height",
+          "token": "md.comp.date-picker.modal.year-selection.year.container.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "36dp"
+        },
+        "compose": {
+          "value": "36.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "SelectionYearContainerHeight",
+          "line": 132,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L132"
+        },
+        "material": {
+          "value": "36px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-container-width",
+        "property": "Year selection year container width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Year selection year container width",
+          "token": "md.comp.date-picker.modal.year-selection.year.container.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "72dp"
         },
         "compose": {
           "value": "72.0dp",
@@ -208,11 +4508,386 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-label-line-height",
+        "property": "Year selection year label text line height",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Year selection year label text line height",
+          "token": "md.comp.date-picker.modal.year-selection.year.label-text.line-height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "24.0dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-label-size",
+        "property": "Year selection year label text size",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Year selection year label text size",
+          "token": "md.comp.date-picker.modal.year-selection.year.label-text.size",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "16dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-label-tracking",
+        "property": "Year selection year label text tracking",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Year selection year label text tracking",
+          "token": "md.comp.date-picker.modal.year-selection.year.label-text.tracking",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "0.5dp"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-label-weight",
+        "property": "Year selection year label text weight",
+        "aspect": "typography",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Year selection year label text weight",
+          "token": "md.comp.date-picker.modal.year-selection.year.label-text.weight",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "400"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-selected-container-colour",
+        "property": "Year selection year selected container color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Year selection year selected container color",
+          "token": "md.comp.date-picker.modal.year-selection.year.selected.container.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "Primary",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "SelectionYearSelectedContainerColor",
+          "line": 141,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L141",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-selected-label-colour",
+        "property": "Year selection year selected label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Year selection year selected label text color",
+          "token": "md.comp.date-picker.modal.year-selection.year.selected.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnPrimary",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-state-layer-corner",
+        "property": "Year selection year state layer shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Year selection year state layer shape",
+          "token": "md.comp.date-picker.modal.year-selection.year.state-layer.shape",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "CornerFull"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "SelectionYearStateLayerShape",
+          "line": 150,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L150",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-state-layer-height",
+        "property": "Year selection year state layer height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Year selection year state layer height",
+          "token": "md.comp.date-picker.modal.year-selection.year.state-layer.height",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "36dp"
+        },
+        "compose": {
+          "value": "36.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "SelectionYearStateLayerHeight",
+          "line": 147,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L147"
+        },
+        "material": {
+          "value": "36px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-state-layer-width",
+        "property": "Year selection year state layer width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 State layer \u00b7 Year selection year state layer width",
+          "token": "md.comp.date-picker.modal.year-selection.year.state-layer.width",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "72dp"
+        },
+        "compose": {
+          "value": "72.0dp",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "SelectionYearStateLayerWidth",
+          "line": 153,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L153"
+        },
+        "material": {
+          "value": "72px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/modal/year-unselected-label-colour",
+        "property": "Year selection year unselected label text color",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "read": "2026-12-06",
+          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Label text \u00b7 Year selection year unselected label text color",
+          "token": "md.comp.date-picker.modal.year-selection.year.unselected.label-text.color",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "value": "OnSurfaceVariant",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "16c40b70f8c9bf3a05963eb050dc1385408c64f01abd4e938395a5903d8893a9",
-    "measurementHash": "cfaf5162f904920e89aae482c0263477e6cc49753bec06b5b05433aa1847d1cf"
+    "inputHash": "f4cac052f0db2792fd4ca92669b77dab7ea974fe6e774583b635f6c625b24326",
+    "measurementHash": "cc04f39935ff8a8cd114133dd4c3656684920947bfba77fa201bb6ff17971190"
   }
 }
