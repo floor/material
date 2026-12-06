@@ -25,3 +25,10 @@ test("canonical elevation geometry identifies levels three through five", () => 
   expect(elevationRole("0px 2px 3px 0px rgba(0, 0, 0, 0.3), 0px 6px 10px 4px rgba(0, 0, 0, 0.15)")).toBe("Level4");
   expect(elevationRole("rgb(0, 0, 0) 0px 4px 4px 0px, rgb(0, 0, 0) 0px 8px 12px 6px")).toBe("Level5");
 });
+
+test("a docked sheet's solid overshoot guard is not read as elevation geometry", () => {
+  expect(elevationRole("rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgba(0, 0, 0, 0.14) 0px 1px 3px 1px"))
+    .toBe("Level1");
+  expect(elevationRole("rgb(247, 242, 250) 0px -32px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgba(0, 0, 0, 0.14) 0px 1px 3px 1px"))
+    .toBe("Level1");
+});
