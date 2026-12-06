@@ -3,8 +3,8 @@ import { segmentedButtonElement } from "../../src/components/segmented-button/el
 import { elements } from "../../src/elements";
 
 const specs = [...Object.values(elements), segmentedButtonElement].map(element => element.spec);
-const readme = await Bun.file(new URL("../../README.md", import.meta.url)).text();
-const table = readme.split("### Factory stylesheets\n")[1]?.split(/^### /m)[0] ?? "";
+const reference = await Bun.file(new URL("../fixtures/readme-contracts.md", import.meta.url)).text();
+const table = reference.split("### Factory stylesheets\n")[1]?.split(/^#{1,3} /m)[0] ?? "";
 const rows = new Map<string, string[]>();
 
 for (const row of table.split("\n").filter(line => line.startsWith("|")).slice(2)) {

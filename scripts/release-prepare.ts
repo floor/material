@@ -3,7 +3,7 @@
  * `release:prepare`: one command writes one release commit.
  *
  * It holds the version bump, the assembled changelog, the conformance
- * version, and the size tables — SIZES.md, README.md and npm-readme.md —
+ * version, and the size tables — SIZES.md and README.md —
  * filled from a measurement of this tree. CI on the release pull request
  * measures the same tree again and fails when a committed value differs
  * (scripts/size-report.ts, release mode), so the tables are a pre-fill, not

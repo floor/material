@@ -16,13 +16,13 @@ export const PACKAGE_STAGE = ".package-stage";
 
 /**
  * Copy what npm packs: the manifest's `files` entries before their `!`
- * exclusions, plus the four files npm always includes.
+ * exclusions, plus the root manifest, README and license.
  */
 export async function stagePackageFiles(stage: string): Promise<void> {
   await rm(stage, { recursive: true, force: true });
   await mkdir(stage, { recursive: true });
   const manifest = await Bun.file("package.json").json() as { files: string[] };
-  const always = ["package.json", "README.md", "npm-readme.md", "LICENSE"];
+  const always = ["package.json", "README.md", "LICENSE"];
   for (const path of [...manifest.files.filter(entry => !entry.startsWith("!")), ...always]) {
     await cp(path, join(stage, path), { recursive: true });
   }

@@ -29,7 +29,7 @@ const NORMALISED = "Measured at <commit> on <date>. Regenerate with";
 export const normalisedTable = (path: string, text: string): string =>
   path === "SIZES.md" ? text.replace(MEASURED_AT, NORMALISED) : text;
 
-/** The three tables for a measured tree: SIZES.md, README.md and npm-readme.md. */
+/** The release size tables in SIZES.md and README.md. */
 export async function buildReleaseTables(
   root: string,
   analysisDir: string,
