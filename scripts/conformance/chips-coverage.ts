@@ -111,15 +111,20 @@ function add(
   flags: Flags,
   probe: Probe,
   token: string | undefined,
-  section: string,
+  _section: string,
   value: string,
   resolved?: Cite["resolved"],
 ): void {
   const variant = flags.kind;
-  rows.push([key, property, aspect, ensureChipCase(flags), probe, token, variant]);
   const named = m3Token(key);
+  rows.push([key, named ? `${property} · ${named}` : property, aspect, ensureChipCase(flags), probe, token, variant]);
+  const page = flags.kind === "assist" ? "Assist chip measurements"
+    : flags.kind === "filter" ? "Filter chip measurements"
+    : flags.kind === "input" ? "Input chip measurements"
+    : flags.kind === "suggestion" ? "Suggestion chip measurements"
+    : "Measurements";
   chipSpecCitations[`chips/${key}`] = {
-    value, url, section: `Tokens & specs · ${named ?? section}`, read, ...(resolved ? { resolved } : {}),
+    value, url, section: page, read, ...(resolved ? { resolved } : {}),
   };
 }
 
