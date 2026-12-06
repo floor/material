@@ -4638,18 +4638,6 @@
     "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button unselected label text color",
     "read": "2026-12-03"
   },
-  "select/field-height/filled": {
-    "value": "56dp",
-    "url": "https://m3.material.io/components/text-fields/specs",
-    "section": "Filled text field measurements · Default container height",
-    "read": "2026-12-01"
-  },
-  "select/trailing-icon/filled": {
-    "value": "24dp",
-    "url": "https://m3.material.io/components/text-fields/specs",
-    "section": "Tokens & specs · Text field - Filled · md.comp.filled-text-field.trailing-icon.size",
-    "read": "2026-12-01"
-  },
   "slider/active-colour/xs": {
     "value": "Primary",
     "url": "https://m3.material.io/components/sliders/specs",
@@ -5441,6 +5429,864 @@
     "url": "https://m3.material.io/components/text-fields/specs",
     "section": "Tokens & specs · Text field - Filled · md.comp.filled-text-field.disabled.leading-icon.opacity",
     "read": "2026-11-27"
+  },
+  "select/active-indicator-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-colour/filled/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.focus.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-colour/filled/error-hover": {
+    "value": "OnErrorContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.hover.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-colour/filled/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-colour/filled/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-colour/filled/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.hover.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-colour/filled/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-height/filled/disabled": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-height/filled/focus": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-height/filled/hover": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.hover.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-height/filled/rest": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "select/active-indicator-opacity/filled/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.active-indicator.opacity",
+    "read": "2026-12-06"
+  },
+  "select/caret-colour/filled/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.focus.caret.color",
+    "read": "2026-12-06"
+  },
+  "select/caret-colour/filled/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.caret.color",
+    "read": "2026-12-06"
+  },
+  "select/caret-colour/outlined/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.focus.caret.color",
+    "read": "2026-12-06"
+  },
+  "select/caret-colour/outlined/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.caret.color",
+    "read": "2026-12-06"
+  },
+  "select/container-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.container.color",
+    "read": "2026-12-06"
+  },
+  "select/container-colour/filled/rest": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.container.color",
+    "read": "2026-12-06"
+  },
+  "select/container-opacity/filled/disabled": {
+    "value": "0.04",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.container.opacity",
+    "read": "2026-12-06"
+  },
+  "select/container-shape/filled/rest": {
+    "value": "CornerExtraSmallTop",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "4dp"
+    }
+  },
+  "select/container-shape/outlined/rest": {
+    "value": "CornerExtraSmall",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "4dp"
+    }
+  },
+  "select/field-colour/outlined": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.container.color",
+    "read": "2026-12-06"
+  },
+  "select/field-height/filled": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.container.height",
+    "read": "2026-12-06"
+  },
+  "select/field-height/outlined": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.container.height",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/error-focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.focus.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/error-hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.hover.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/error-rest": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.hover.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/filled/rest": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/error-focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.focus.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/error-hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.hover.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/error-rest": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.hover.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-colour/outlined/rest": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.input-text.color",
+    "read": "2026-12-06"
+  },
+  "select/input-opacity/filled/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.input-text.opacity",
+    "read": "2026-12-06"
+  },
+  "select/input-opacity/outlined/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.input-text.opacity",
+    "read": "2026-12-06"
+  },
+  "select/input-typography/filled/rest": {
+    "value": "BodyLarge",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.input-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "16pt",
+      "weight": "400",
+      "lineHeight": "24pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "select/input-typography/outlined/rest": {
+    "value": "BodyLarge",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.input-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "16pt",
+      "weight": "400",
+      "lineHeight": "24pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "select/label-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/filled/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.focus.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/filled/error-hover": {
+    "value": "OnErrorContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.hover.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/filled/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/filled/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/filled/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.hover.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/filled/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.focus.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/error-hover": {
+    "value": "OnErrorContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.hover.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.hover.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-colour/outlined/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/label-opacity/filled/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.label-text.opacity",
+    "read": "2026-12-06"
+  },
+  "select/label-opacity/outlined/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.label-text.opacity",
+    "read": "2026-12-06"
+  },
+  "select/label-typography/filled/rest": {
+    "value": "BodyLarge",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "16pt",
+      "weight": "400",
+      "lineHeight": "24pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "select/label-typography/outlined/rest": {
+    "value": "BodyLarge",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "16pt",
+      "weight": "400",
+      "lineHeight": "24pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "select/menu-container-colour/filled/popup": {
+    "value": "SurfaceContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.container.color",
+    "read": "2026-12-06"
+  },
+  "select/menu-container-colour/outlined/popup": {
+    "value": "SurfaceContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.container.color",
+    "read": "2026-12-06"
+  },
+  "select/menu-container-elevation/filled/popup": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "select/menu-container-elevation/outlined/popup": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "select/menu-container-shape/filled/popup": {
+    "value": "CornerExtraSmall",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "4dp"
+    }
+  },
+  "select/menu-container-shape/outlined/popup": {
+    "value": "CornerExtraSmall",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "4dp"
+    }
+  },
+  "select/option-height/filled/popup-inline": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.container.height",
+    "read": "2026-12-06"
+  },
+  "select/option-height/filled/popup-top-layer": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.container.height",
+    "read": "2026-12-06"
+  },
+  "select/option-height/outlined/popup-inline": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.container.height",
+    "read": "2026-12-06"
+  },
+  "select/option-height/outlined/popup-top-layer": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.container.height",
+    "read": "2026-12-06"
+  },
+  "select/option-label-colour/filled/popup": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/option-label-colour/outlined/popup": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.label-text.color",
+    "read": "2026-12-06"
+  },
+  "select/option-label-typography/filled/popup": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.label-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "select/option-label-typography/outlined/popup": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.label-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "select/option-leading-icon-colour/filled/popup": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.with-leading-icon.leading-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/option-leading-icon-colour/outlined/popup": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.with-leading-icon.leading-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/option-leading-icon-size/filled/popup": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.with-leading-icon.leading-icon.size",
+    "read": "2026-12-06"
+  },
+  "select/option-leading-icon-size/outlined/popup": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.with-leading-icon.leading-icon.size",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.focus.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/error-hover": {
+    "value": "OnErrorContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.hover.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.hover.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-colour/outlined/rest": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.outline.color",
+    "read": "2026-12-06"
+  },
+  "select/outline-opacity/outlined/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.outline.opacity",
+    "read": "2026-12-06"
+  },
+  "select/outline-width/outlined/disabled": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.outline.width",
+    "read": "2026-12-06"
+  },
+  "select/outline-width/outlined/focus": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.outline.width",
+    "read": "2026-12-06"
+  },
+  "select/outline-width/outlined/hover": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.hover.outline.width",
+    "read": "2026-12-06"
+  },
+  "select/outline-width/outlined/rest": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.outline.width",
+    "read": "2026-12-06"
+  },
+  "select/populated-label-line-height/filled/popup": {
+    "value": "16sp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.populated.line-height",
+    "read": "2026-12-06"
+  },
+  "select/populated-label-line-height/outlined/popup": {
+    "value": "16sp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.populated.line-height",
+    "read": "2026-12-06"
+  },
+  "select/populated-label-size/filled/popup": {
+    "value": "12sp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.populated.size",
+    "read": "2026-12-06"
+  },
+  "select/populated-label-size/outlined/popup": {
+    "value": "12sp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.populated.size",
+    "read": "2026-12-06"
+  },
+  "select/selected-option-colour/filled/popup": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.menu.list-item.selected.container.color",
+    "read": "2026-12-06"
+  },
+  "select/selected-option-colour/outlined/popup": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.menu.list-item.selected.container.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.focus.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/error-hover": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.hover.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.hover.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/filled/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.focus.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/error-hover": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.hover.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/focus": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.hover.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-colour/outlined/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.supporting-text.color",
+    "read": "2026-12-06"
+  },
+  "select/supporting-opacity/filled/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.supporting-text.opacity",
+    "read": "2026-12-06"
+  },
+  "select/supporting-opacity/outlined/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.supporting-text.opacity",
+    "read": "2026-12-06"
+  },
+  "select/supporting-typography/filled/rest": {
+    "value": "BodySmall",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.supporting-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "12pt",
+      "weight": "400",
+      "lineHeight": "16pt",
+      "tracking": "0.4pt"
+    }
+  },
+  "select/supporting-typography/outlined/rest": {
+    "value": "BodySmall",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.supporting-text.type",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "12pt",
+      "weight": "400",
+      "lineHeight": "16pt",
+      "tracking": "0.4pt"
+    }
+  },
+  "select/trailing-icon-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/filled/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.focus.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/filled/error-hover": {
+    "value": "OnErrorContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.hover.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/filled/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.error.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/filled/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/filled/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.hover.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/filled/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/error-focus": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.focus.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/error-hover": {
+    "value": "OnErrorContainer",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.hover.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/error-rest": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.error.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.hover.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-colour/outlined/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.trailing-icon.color",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-opacity/filled/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.disabled.trailing-icon.opacity",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon-opacity/outlined/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.disabled.trailing-icon.opacity",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon/filled": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.trailing-icon.size",
+    "read": "2026-12-06"
+  },
+  "select/trailing-icon/outlined": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/text-fields/specs",
+    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.trailing-icon.size",
+    "read": "2026-12-06"
   },
   "text-field/leading-icon-opacity/outlined/disabled": {
     "value": "0.38",

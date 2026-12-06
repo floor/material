@@ -86,6 +86,12 @@ export type Part = {
   centredHitHeight?: boolean;
   /** Measure the pointer hit width centred on this part. */
   centredHitWidth?: boolean;
+  /**
+   * Styles to report in the element's painted size: a floated label keeps its
+   * computed font metrics and scales with a transform, so the listed px values
+   * are multiplied by the resolved transform scale.
+   */
+  applyScaleTo?: string[];
 };
 
 export type Case = {
@@ -459,6 +465,16 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             const style: Record<string, string> = {};
             for (const property of properties) {
               style[property] = computed.getPropertyValue(property) || computed[property as keyof CSSStyleDeclaration]?.toString() || "";
+            }
+            if (part.applyScaleTo?.length) {
+              const matrix = /^matrix\(([^,]+),/.exec(computed.transform);
+              const scale = matrix ? Number.parseFloat(matrix[1]!) : 1;
+              if (Number.isFinite(scale) && scale !== 1) {
+                for (const property of part.applyScaleTo) {
+                  const px = /^([\d.]+)px$/.exec(style[property] ?? "");
+                  if (px) style[property] = `${Math.round(Number.parseFloat(px[1]!) * scale * 100) / 100}px`;
+                }
+              }
             }
             if (part.centredHitHeight) style.centredHitHeight = centredHitSize(element, rect, true);
             if (part.centredHitWidth) style.centredHitWidth = centredHitSize(element, rect, false);

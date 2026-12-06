@@ -2532,134 +2532,8 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt#L617-L623"
     }
   },
-  "select/field-colour/outlined": {
-    "reason": "The released palette uses a transparent field container; the outlined text field lists no container role.",
-    "compose": {
-      "value": "transparent",
-      "file": "ExposedDropdownMenu.kt",
-      "symbol": "outlinedTextFieldColors",
-      "line": 676,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ExposedDropdownMenu.kt#L676"
-    },
-    "spec": {
-      "value": null,
-      "url": "https://m3.material.io/components/text-fields/specs",
-      "section": "Outlined text field color",
-      "read": "2026-11-26"
-    }
-  },
-  "select/field-height/filled": {
-    "reason": "The filled field anchors the select popup. The page gives a 56 dp default container height and Compose sets that minimum on the filled TextField.",
-    "compose": {
-      "value": "56dp",
-      "file": "TextFieldDefaults.kt",
-      "symbol": "MinHeight",
-      "line": 83,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
-    }
-  },
-  "select/field-height/outlined": {
-    "reason": "The released field sets a 56dp minimum height.",
-    "compose": {
-      "value": "56dp",
-      "file": "TextFieldDefaults.kt",
-      "symbol": "MinHeight",
-      "line": 1000,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
-    },
-    "spec": {
-      "value": "56dp",
-      "url": "https://m3.material.io/components/text-fields/specs",
-      "section": "Tokens & specs · md.comp.outlined-text-field.container.height",
-      "read": "2026-11-26"
-    }
-  },
-  "select/label-colour/outlined/hover": {
-    "reason": "The outlined hover label uses the OnSurfaceVariant role in the autocomplete reference.",
-    "spec": {
-      "value": "OnSurfaceVariant",
-      "url": "https://m3.material.io/components/text-fields/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
-  },
-  "select/menu-container-colour/filled/popup": {
-    "reason": "The baseline autocomplete menu uses SurfaceContainer.",
-    "spec": {
-      "value": "SurfaceContainer",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-28"
-    }
-  },
-  "select/menu-container-colour/outlined/popup": {
-    "reason": "The baseline autocomplete menu uses SurfaceContainer.",
-    "compose": {
-      "value": "SurfaceContainer",
-      "file": "MenuTokens.kt",
-      "symbol": "ContainerColor",
-      "line": 22,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MenuTokens.kt#L22"
-    },
-    "spec": {
-      "value": "SurfaceContainer",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-28"
-    }
-  },
-  "select/menu-container-shape/filled/popup": {
-    "reason": "The baseline autocomplete menu gives a corner size independently of the expressive Material menu.",
-    "spec": {
-      "value": "CornerExtraSmall",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-28",
-      "resolved": {
-        "radius": "4dp"
-      }
-    },
-    "compose": {
-      "value": "CornerExtraSmall",
-      "file": "FilledAutocompleteTokens.kt",
-      "symbol": "MenuContainerShape",
-      "line": 30,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L30",
-      "resolved": {
-        "radius": "4dp"
-      }
-    }
-  },
-  "select/menu-container-shape/outlined/popup": {
-    "reason": "The baseline autocomplete menu gives a corner size independently of the expressive Material menu.",
-    "spec": {
-      "value": "CornerExtraSmall",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-28",
-      "resolved": {
-        "radius": "4dp"
-      }
-    },
-    "compose": {
-      "value": "CornerExtraSmall",
-      "file": "OutlinedAutocompleteTokens.kt",
-      "symbol": "MenuContainerShape",
-      "line": 30,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L30",
-      "resolved": {
-        "radius": "4dp"
-      }
-    }
-  },
   "select/option-height/filled/popup-inline": {
-    "reason": "The inline select shares the baseline dropdown item's 48 dp minimum with the top layer.",
-    "spec": {
-      "value": "48dp",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
-      "read": "2026-11-28"
-    },
+    "reason": "The M3 select menu item carries no released autocomplete token; the baseline dropdown item's 48 dp minimum is the Compose reference.",
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
@@ -2669,13 +2543,7 @@
     }
   },
   "select/option-height/filled/popup-top-layer": {
-    "reason": "The M3 baseline menu and Compose DropdownMenuItem both use a 48 dp minimum.",
-    "spec": {
-      "value": "48dp",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
-      "read": "2026-11-28"
-    },
+    "reason": "The M3 select menu item carries no released autocomplete token; the baseline dropdown item's 48 dp minimum is the Compose reference.",
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
@@ -2685,13 +2553,7 @@
     }
   },
   "select/option-height/outlined/popup-inline": {
-    "reason": "The inline select shares the baseline dropdown item's 48 dp minimum with the top layer.",
-    "spec": {
-      "value": "48dp",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
-      "read": "2026-11-28"
-    },
+    "reason": "The M3 select menu item carries no released autocomplete token; the baseline dropdown item's 48 dp minimum is the Compose reference.",
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
@@ -2701,102 +2563,13 @@
     }
   },
   "select/option-height/outlined/popup-top-layer": {
-    "reason": "The M3 baseline menu and Compose DropdownMenuItem both use a 48 dp minimum.",
-    "spec": {
-      "value": "48dp",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) · Measurements · List item height",
-      "read": "2026-11-28"
-    },
+    "reason": "The M3 select menu item carries no released autocomplete token; the baseline dropdown item's 48 dp minimum is the Compose reference.",
     "compose": {
       "value": "48dp",
       "file": "Menu.kt",
       "symbol": "MenuListItemContainerHeight",
       "line": 2166,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
-    }
-  },
-  "select/trailing-icon-colour/filled/error-focus": {
-    "reason": "The reference uses the matching released autocomplete colour role.",
-    "spec": {
-      "value": "Error",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    },
-    "compose": {
-      "value": "Error",
-      "file": "FilledAutocompleteTokens.kt",
-      "symbol": "TextFieldErrorFocusTrailingIconColor",
-      "line": 100,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L100"
-    }
-  },
-  "select/trailing-icon-colour/filled/focus": {
-    "reason": "The reference uses the matching released autocomplete colour role.",
-    "spec": {
-      "value": "OnSurfaceVariant",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    },
-    "compose": {
-      "value": "OnSurfaceVariant",
-      "file": "FilledAutocompleteTokens.kt",
-      "symbol": "TextFieldFocusTrailingIconColor",
-      "line": 154,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L154"
-    }
-  },
-  "select/trailing-icon-colour/outlined/error-focus": {
-    "reason": "The reference uses the matching released autocomplete colour role.",
-    "spec": {
-      "value": "Error",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    },
-    "compose": {
-      "value": "Error",
-      "file": "OutlinedAutocompleteTokens.kt",
-      "symbol": "TextFieldErrorFocusTrailingIconColor",
-      "line": 87,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L87"
-    }
-  },
-  "select/trailing-icon-colour/outlined/focus": {
-    "reason": "The reference uses the matching released autocomplete colour role.",
-    "spec": {
-      "value": "OnSurfaceVariant",
-      "url": "https://m3.material.io/components/menus/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    },
-    "compose": {
-      "value": "OnSurfaceVariant",
-      "file": "OutlinedAutocompleteTokens.kt",
-      "symbol": "TextFieldFocusTrailingIconColor",
-      "line": 144,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L144"
-    }
-  },
-  "select/trailing-icon/filled": {
-    "reason": "The fixture measures the trailing glyph. ExposedDropdownMenu.kt:462–463 uses the default Compose Icon, and the filled autocomplete token gives its 24 dp size."
-  },
-  "select/trailing-icon/outlined": {
-    "reason": "The supplied dropdown icon uses the default icon size.",
-    "compose": {
-      "value": "24dp",
-      "file": "Icon.kt",
-      "symbol": "DefaultIconSizeModifier",
-      "line": 219,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Icon.kt#L219"
-    },
-    "spec": {
-      "value": "24dp",
-      "url": "https://m3.material.io/components/text-fields/specs",
-      "section": "Tokens & specs · md.comp.outlined-text-field.trailing-icon.size",
-      "read": "2026-11-26"
     }
   },
   "side-sheet/action-row/modal/rest": {
@@ -3963,6 +3736,26 @@
       "url": "https://m3.material.io/components/divider/specs",
       "section": "Tokens & specs · Divider · Divider color",
       "read": "2026-11-26"
+    }
+  },
+  "select/field-height/filled": {
+    "reason": "The filled field anchors the select popup. The page gives a 56 dp default container height and Compose sets that minimum on the filled TextField.",
+    "compose": {
+      "value": "56dp",
+      "file": "TextFieldDefaults.kt",
+      "symbol": "MinHeight",
+      "line": 83,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
+    }
+  },
+  "select/field-height/outlined": {
+    "reason": "The released field sets a 56dp minimum height.",
+    "compose": {
+      "value": "56dp",
+      "file": "TextFieldDefaults.kt",
+      "symbol": "MinHeight",
+      "line": 1000,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
     }
   }
 }
