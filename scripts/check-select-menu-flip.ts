@@ -309,6 +309,94 @@ try {
         console.log(line);
         if (!ok) failures.push(line);
       }
+
+      // A stylesheet transition on max-height. The first placement fits the
+      // menu to the room above the opener. Positioning it again, with the
+      // opener and the viewport unchanged, must leave that fitted height in
+      // place: clearing the live cap to remeasure it starts the transition,
+      // and the menu then grows through the opener.
+      {
+        const context = engine === "chromium"
+          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 450 } })
+          : await browser!.newContext({ viewport: { width: 1280, height: 450 } });
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        const held = await page.evaluate(async () => {
+          const style = document.createElement("style");
+          style.textContent = ".mtrl-menu.mtrl-menu{max-height:300px;transition:max-height 240ms linear;overflow-y:auto}";
+          document.head.append(style);
+          const spacer = document.querySelector<HTMLElement>("#spacer")!;
+          spacer.style.height = "222px";
+          const host = document.querySelector<HTMLElement>("#host")!;
+          host.replaceChildren();
+          const opener = document.createElement("button");
+          opener.textContent = "Open";
+          opener.style.cssText = "width:240px;height:34px;display:block;border:0;padding:0";
+          host.append(opener);
+          const items = Array.from({ length: 14 }, (_, i) => ({ id: String(i + 1), text: `Item ${i + 1}` }));
+          const createMenu = (window as unknown as {
+            createMenu: (cfg: Record<string, unknown>) => {
+              open: () => void;
+              element: HTMLElement;
+              destroy: () => void;
+            };
+          }).createMenu;
+          const menu = createMenu({ opener, items, offset: 8 });
+          menu.open();
+          const opened = await new Promise<boolean>((resolve) => {
+            const start = performance.now();
+            const poll = (): void => {
+              const box = menu.element.getBoundingClientRect();
+              if (menu.element.classList.contains("mtrl-menu--visible") && box.height > 100) resolve(true);
+              else if (performance.now() - start > 3000) resolve(false);
+              else requestAnimationFrame(poll);
+            };
+            poll();
+          });
+          await Promise.all(menu.element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          const anchor = opener.getBoundingClientRect();
+          const fitted = anchor.top - 8 - 48;
+          const before = menu.element.getBoundingClientRect();
+          let transitions = 0;
+          let resizes = 0;
+          const onTransition = (): void => { transitions += 1; };
+          menu.element.addEventListener("transitionrun", onTransition);
+          const observer = new ResizeObserver(() => { resizes += 1; });
+          observer.observe(menu.element);
+          await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          transitions = 0;
+          resizes = 0;
+          // The same positioner a resize runs, with the opener and the viewport unchanged.
+          window.dispatchEvent(new Event("resize"));
+          await new Promise<void>((resolve) => setTimeout(resolve, 400));
+          const after = menu.element.getBoundingClientRect();
+          observer.disconnect();
+          menu.element.removeEventListener("transitionrun", onTransition);
+          menu.destroy();
+          return {
+            opened,
+            fitted,
+            before: before.height,
+            after: after.height,
+            beforeTop: before.top,
+            afterTop: after.top,
+            transitions,
+            resizes,
+          };
+        });
+        await context.close();
+        const ok = held.opened
+          && Math.abs(held.before - held.fitted) <= GAP_TOLERANCE
+          && Math.abs(held.after - held.before) <= GAP_TOLERANCE
+          && Math.abs(held.afterTop - held.beforeTop) <= GAP_TOLERANCE
+          && held.transitions === 0
+          && held.resizes === 0;
+        const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ltr      cap-transition before=${held.before.toFixed(1)}px after=${held.after.toFixed(1)}px fitted=${held.fitted.toFixed(1)}px top=${held.beforeTop.toFixed(1)}→${held.afterTop.toFixed(1)} transitions=${held.transitions} resizes=${held.resizes}`;
+        console.log(line);
+        if (!ok) failures.push(line);
+      }
     } finally {
       if (browser) await browser.close();
     }
