@@ -89,6 +89,14 @@ window.groupFixture = {
     }
     root.toggleAttribute("data-half", !!options.half);
     buttons = [...root.querySelectorAll("button")];
+    if (options.squeeze) {
+      for (const label of root.querySelectorAll(".mtrl-button__text")) {
+        label.style.display = "inline-block";
+        label.style.maxWidth = "8px";
+        label.style.overflow = "hidden";
+        label.style.whiteSpace = "nowrap";
+      }
+    }
     if (options.control) {
       if (mode === "factory") control = reference.element;
       control.toggleAttribute("data-half", !!options.half);
@@ -183,7 +191,7 @@ type Frame = Reading & {
   phase: string; time: number; frameTime?: number; index: number; originalButtons: boolean;
   animationTimes: (number | null)[];
 };
-type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; half?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean };
+type Setup = { size?: string; dir?: string; equal?: boolean; control?: boolean; half?: boolean; font?: boolean; icon?: boolean; zoom?: number; disabled?: boolean; squeeze?: boolean };
 declare global {
   interface Window { groupFixture: {
     mount(mode: string, options: Setup): Reading;
@@ -310,7 +318,11 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number, logCol
   const iconRoom = Math.min(...frames.flatMap(frame => frame.buttons.flatMap(button => button.iconRoom ?? [])));
   assert.ok(iconRoom >= -0.5, `the icon has ${iconRoom.toFixed(2)} px of room`);
   const interval = secondDown.time - releases[0].time;
-  assert.ok(drift <= 0.5 && clip <= 0.5 && jump <= 1,
+  // scrollWidth and clientWidth are integers. At a fractional zoom Firefox can
+  // report a 1px difference for one in-flight sample while the button box is
+  // unchanged. A larger cut still fails, including at that zoom.
+  const clipLimit = setup.zoom !== undefined && setup.zoom !== 1 ? 1 : 0.5;
+  assert.ok(drift <= 0.5 && clip <= clipLimit && jump <= 1,
     `gap ${interval.toFixed(1)} ms, drift ${drift.toFixed(2)} px, clip ${clip} px, boundary jump ${jump.toFixed(2)} px`);
 }
 
@@ -425,6 +437,16 @@ try {
       await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
       await check("icon room", () => rapid(page, "factory", { size: "xs", icon: true }, 16));
       await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
+      await check("squeezed label", async () => {
+        let message = "";
+        try {
+          await rapid(page, "factory", { zoom: 0.84109, squeeze: true }, 16);
+        } catch (error) {
+          message = error instanceof Error ? error.message : String(error);
+        }
+        const found = message.match(/clip (\d+(?:\.\d+)?) px/);
+        assert.ok(found !== null && Number(found[1]) > 1, `a squeezed label must fail the clip limit, got ${message}`);
+      });
       await check("caller opacity", () => callerMotion(page));
       await check("caller width", () => callerWidth(page));
       for (const mode of ["factory", "element"]) {
@@ -458,7 +480,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 37 : 36} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 38 : 37} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }
