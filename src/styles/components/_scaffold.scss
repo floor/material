@@ -32,6 +32,10 @@
 //   the selected one, whatever the class. 320px is this library's floor, not a
 //   Material value.
 //
+// At extra-large, Material 3 allows a standard side sheet as a third pane
+// (breakpoints/large-extra-large, read 2026-12-06). Its default width is
+// 400px. The 320px reflow floor still applies to every flexible pane.
+//
 // The class's choices reach the panes as inherited custom properties; the fit
 // queries choose between those and the one-pane values. A property the class
 // has not set is invalid, so its fallback (one pane) applies.
@@ -643,6 +647,11 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     }
   }
 
+  // Only an authored opening request exposes the extra slot before definition.
+  &:not([data-mtrl-ssr], :has(> style:first-child)) > [slot='extra'] {
+    display: none;
+  }
+
   // The opt-in server writer leaves a page stylesheet before its light children.
   &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
     display: flex;
@@ -871,4 +880,82 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       }
     }
   }
+  // The open extra slot shares the existing hand-written preview row. Use
+  // logical margins so the additional gap and the trailing pane mirror together.
+  &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open][layout='supporting-pane'] {
+    display: flex;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+    block-size: 100%;
+    container: mtrl-preupgrade-scaffold / inline-size;
+
+    > :is([slot='top'], [slot='bottom']) { flex: 0 0 100%; }
+    > [slot='top'] { order: -2; }
+    > [slot='bottom'] { order: 4; }
+    > :is([slot='leading'], [slot='trailing']) { display: none; }
+    > :is([slot='main'], [slot='supporting']) {
+      min-inline-size: 0;
+      flex: 1 1 0;
+      margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 840px) {
+      &:not([pane='supporting']) > [slot='supporting'],
+      &[pane='supporting'] > [slot='main'] { display: none; }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 840px) {
+      > [slot='main'] { margin-inline-end: 0; }
+      > [slot='supporting'] { flex: 0 0 360px; margin-inline-start: 24px; }
+      &[supporting-position='leading'] > [slot='supporting'] { order: -1; }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      > [slot='supporting'] { flex-basis: 412px; }
+    }
+  }
+
+  &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open]:has(> [slot='extra']):is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
+    #{$p}-extra-width-option: 400px;
+    #{$p}-extra-width-option: attr(extra-width px, 400px);
+
+    @container mtrl-preupgrade-scaffold (width >= 1600px) {
+      > [slot='extra'] {
+        box-sizing: border-box;
+        display: block;
+        order: 2;
+        min-inline-size: 0;
+        flex: 0 0 var(#{$p}-extra-width, var(#{$p}-extra-width-option));
+        margin-inline: 24px var(#{$p}-margin-end);
+        #{$p}-pane-columns: 4;
+      }
+
+      > [slot='bottom'] { order: 4; }
+      &[layout='split-pane'] > [slot='trailing'] { order: 3; }
+      > :is([slot='detail'], [slot='supporting'], [slot='secondary']) {
+        margin-inline-end: 0;
+        #{$p}-pane-columns: 4;
+      }
+      &[layout='supporting-pane'] > [slot='main'] { #{$p}-pane-columns: 4; }
+      &[layout='supporting-pane'][supporting-position='leading'] {
+        > [slot='supporting'] { margin-inline: var(#{$p}-margin-start) 24px; }
+        > [slot='main'] { margin-inline: 0; }
+      }
+      &[layout='split-pane'] > :is([slot='primary'], [slot='secondary']) { flex: 1 1 0; }
+    }
+
+    &:is(:not([layout]), [layout='list-detail']):has(> [slot='leading'], > [slot='trailing']) {
+      grid-template-columns: auto auto #{$one-column} auto auto;
+      > [slot='trailing'] { grid-column: 5; }
+      > :is([slot='top'], [slot='bottom']) { grid-column: 2 / 5; }
+
+      @container mtrl-preupgrade-scaffold (width >= 1600px) {
+        > [slot='extra'] {
+          grid-area: 2 / 4;
+          inline-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option));
+        }
+      }
+    }
+  }
+
 }
