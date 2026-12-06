@@ -137,7 +137,14 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
   const fixed = values.get(FIXED_PANE_WIDTH);
   const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
     ? undefined : paneWidths(min, fixed);
-  return { layout, pane: values.get("pane"), supportingPosition: values.get("supporting-position"), labels, widths };
+  return {
+    layout,
+    pane: values.get("pane"),
+    supportingPosition: values.get("supporting-position"),
+    labels,
+    widths,
+    alignPaneBars: values.has("align-pane-bars"),
+  };
 };
 
 /**

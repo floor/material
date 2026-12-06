@@ -40,7 +40,7 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const query = (width: number, rules: string): string => `@container(width>=${width}px){${rules}}`;
   const splitMin = widths.min ?? 600;
   const splitArea = `${scope}[data-layout="split-pane"]${areaPart}`;
-  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid}`;
+  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid;${P}-col-second-split:var(${P}-col-second-two,2)}`;
   const extraSplitRule = splitMin === min ? "" : query(splitMin, splitDecl);
   if (widths.fixed === undefined) {
     // The stock fit queries still apply. Only the frame's eligibility moves.
@@ -48,7 +48,8 @@ export const paneWidthRules = (widths: PaneWidths): string => {
       `${P}-fixed-${width}:${on ? `${width}px` : "initial"};` +
       `${P}-two-${width}:${on ? "block" : "initial"};` +
       `${P}-fits-${width}:${on ? "1px" : "initial"};` +
-      `${P}-still-${width}:${on ? "none" : "initial"}`;
+      `${P}-still-${width}:${on ? "none" : "initial"};` +
+      `${P}-col-second-${width}:${on ? `var(${P}-col-second-two,2)` : "initial"}`;
     const fixedArea = `${scope}:not([data-layout="split-pane"])${areaPart}`;
     return query(min, `${fixedArea}{${flags(360, true)}}${splitMin === min ? splitDecl : ""}`) +
       query(Math.max(min, 1200), `${fixedArea}{${flags(360, false)};${flags(412, true)}}`) +
@@ -63,12 +64,13 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const fit = `${P}-width-fit`;
   const still = `${P}-width-still`;
   const columns = `${P}-width-columns`;
-  return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${columns}:${COLUMN} var(${width})}` +
+  const colSecond = `${P}-width-col-second`;
+  return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${colSecond}:initial;${columns}:${COLUMN} var(${width})}` +
     `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN}}` +
-    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none}${splitMin === min ? splitDecl : ""}`) +
+    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none;${colSecond}:var(${P}-col-second-two,2)}${splitMin === min ? splitDecl : ""}`) +
     query(widths.fixed + 24 + 320,
-      `${grid}{grid-template-columns:var(${columns},${COLUMN})}` +
-      `${grid}>.${BLOCK}__pane{display:var(${two},var(${P}-one));${P}-width-motion:var(${still})}` +
+      `${grid}{grid-template-columns:var(${columns},${COLUMN});${P}-col-second:var(${colSecond},1)}` +
+      `${grid}>:is(.${BLOCK}__pane,.${BLOCK}__pane-bar){display:var(${two},var(${P}-one));${P}-width-motion:var(${still})}` +
       `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}`) +
     extraSplitRule;
 };

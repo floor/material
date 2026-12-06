@@ -8,7 +8,7 @@ import { createController, labelPane, paneLabel, PANES, paneOrder } from "./cont
 import { paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
-  ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRegion,
+  ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
 
 /** The regions in the order they are on screen, with the panes' area among them. */
@@ -62,6 +62,32 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     cells.set(name, cell);
     grid.append(cell);
   }
+  // Pane-scoped bars exist in the grid only while they hold something, so a
+  // default scaffold with no pane bars stays byte-identical in DOM.
+  const paneBarBoxes = new Map<string, HTMLElement>();
+  const placePaneBar = (pane: ScaffoldPane, edge: ScaffoldPaneBarEdge, element: HTMLElement | null): void => {
+    if (!cells.has(pane)) return;
+    const key = `${pane}:${edge}`;
+    paneBarBoxes.get(key)?.remove();
+    paneBarBoxes.delete(key);
+    if (!element) return;
+    const box = make("__pane-bar");
+    box.classList.add(cls(`__pane-bar--${edge}`), cls(`__pane-bar--${pane}`));
+    box.setAttribute("data-filled", "");
+    box.append(element);
+    paneBarBoxes.set(key, box);
+    const cell = cells.get(pane) as HTMLElement;
+    if (edge === "top") grid.insertBefore(box, cell);
+    else grid.insertBefore(box, cell.nextSibling);
+  };
+  if (options.paneBars) {
+    for (const name of cells.keys()) {
+      const bars = options.paneBars[name];
+      if (bars?.top) placePaneBar(name, "top", bars.top);
+      if (bars?.bottom) placePaneBar(name, "bottom", bars.bottom);
+    }
+  }
+  if (options.alignPaneBars) root.setAttribute("data-align-pane-bars", "");
   root.append(area);
 
   // Regions exist in the tree only while they hold something.
@@ -147,6 +173,10 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     },
     setRegion(region, element) {
       if (!destroyed) place(region, element);
+      return api;
+    },
+    setPaneBar(pane, edge, element) {
+      if (!destroyed) placePaneBar(pane, edge, element);
       return api;
     },
     setSupportingPosition(next) {

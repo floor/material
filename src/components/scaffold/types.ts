@@ -9,6 +9,17 @@ export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | 
 /** The regions around the panes. */
 export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
 
+/** The edges of a single pane that can hold a pane-scoped bar. */
+export type ScaffoldPaneBarEdge = "top" | "bottom";
+
+/** Optional top and bottom bars scoped to a single pane. */
+export interface ScaffoldPaneBars {
+  /** A bar above this pane's scrollable body */
+  top?: HTMLElement;
+  /** A bar below this pane's scrollable body */
+  bottom?: HTMLElement;
+}
+
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
 
@@ -56,6 +67,10 @@ export interface ScaffoldConfig {
   trailing?: HTMLElement;
   /** The content of each pane of the layout */
   panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
+  /** Optional bars scoped to individual panes, above or below each pane's body */
+  paneBars?: Partial<Record<ScaffoldPane, ScaffoldPaneBars>>;
+  /** Aligns all panes to the pane-bar rows even when only one pane has a bar. @default false */
+  alignPaneBars?: boolean;
   /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */
   pane?: ScaffoldPane;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
@@ -93,6 +108,8 @@ export interface ScaffoldComponent {
   setPane: (pane: ScaffoldPane) => ScaffoldComponent;
   /** Puts an element in a region, or empties the region with `null` */
   setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent;
+  /** Puts a bar above or below a single pane, or removes it with `null` */
+  setPaneBar: (pane: ScaffoldPane, edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => ScaffoldComponent;
   /**
    * Moves the supporting pane to the other side, in `supporting-pane` only.
    * The panes keep their content, their scroll and the focus inside them.

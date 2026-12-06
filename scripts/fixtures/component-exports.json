@@ -4619,6 +4619,16 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneBarEdge",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneBars",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldPaneRequest",
       "kind": "type",
       "status": "public"

@@ -1658,6 +1658,13 @@
       "\"supporting\""
     ]
   },
+  "ScaffoldPaneBarEdge": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
+    ]
+  },
   "ScaffoldRegion": {
     "kind": "union",
     "members": [

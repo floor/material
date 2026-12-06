@@ -52,6 +52,7 @@
 $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
 $one-column: minmax(0, 1fr);
+$pane-names: list, detail, main, supporting, feed, primary, secondary;
 
 // Reset the frame's private overrides on every standalone scaffold.
 :host,
@@ -61,11 +62,24 @@ $one-column: minmax(0, 1fr);
   #{$p}-frame-leading-display: initial;
 }
 
+// Reset pane-bar row overrides on standalone/factory scaffolds so a scaffold
+// nested inside <m-scaffold> never inherits the outer host's pane-bar rows.
+.#{$component} {
+  @each $name in $pane-names {
+    #{$p}-#{$name}-top: initial;
+    #{$p}-#{$name}-bottom: initial;
+  }
+}
+
 // A framed element receives the overrides on its slotted host.
 :host > .#{$component} {
   #{$p}-frame-container-type: inherit;
   #{$p}-frame-leading-padding: inherit;
   #{$p}-frame-leading-display: inherit;
+  @each $name in $pane-names {
+    #{$p}-#{$name}-top: inherit;
+    #{$p}-#{$name}-bottom: inherit;
+  }
 }
 
 .#{$component} {
@@ -144,6 +158,14 @@ $one-column: minmax(0, 1fr);
     #{$p}-split-fits: initial;
     #{$p}-split-still: initial;
     #{$p}-split-columns: initial;
+    // Column placement for panes and pane-scoped bars. Generic hook
+    // --mtrl-scaffold-col-second-two defaults to 2 (can be set to 3 by a
+    // 3-track grid such as a drag handle).
+    #{$p}-col-first: 1;
+    #{$p}-col-second: 1;
+    #{$p}-col-second-360: initial;
+    #{$p}-col-second-412: initial;
+    #{$p}-col-second-split: initial;
     // Two panes, the fixed one first: list-detail, and a supporting pane at
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
@@ -205,13 +227,27 @@ $one-column: minmax(0, 1fr);
     block-size: 100%;
     column-gap: 24px;
     grid-template-columns: $one-column;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-auto-columns: $one-column;
+
+    // Factory mode: pane-bar wrappers carry data-filled only when populated.
+    @each $name in $pane-names {
+      &:has(> .#{$component}__pane-bar--top.#{$component}__pane-bar--#{$name}[data-filled]) > .#{$component}__pane--#{$name} {
+        grid-row-start: 2;
+      }
+      &:has(> .#{$component}__pane-bar--bottom.#{$component}__pane-bar--#{$name}[data-filled]) > .#{$component}__pane--#{$name} {
+        grid-row-end: 3;
+      }
+    }
   }
 
   &__pane {
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
     display: var(#{$p}-one);
+    grid-column: var(#{$p}-col-first, 1);
+    grid-row-start: 1;
+    grid-row-end: 4;
     transition: var(#{$p}-width-motion, var(#{$p}-motion));
     min-inline-size: 0;
     min-block-size: 0;
@@ -221,11 +257,64 @@ $one-column: minmax(0, 1fr);
     // place to continue from, not a control.
     outline: none;
 
+    @each $name in $pane-names {
+      &--#{$name} {
+        grid-row-start: var(#{$p}-#{$name}-top, 1);
+        grid-row-end: var(#{$p}-#{$name}-bottom, 4);
+      }
+    }
+
     &--detail,
     &--supporting,
     &--secondary {
       #{$p}-one: var(#{$p}-second);
+      grid-column: var(#{$p}-col-second, 1);
     }
+  }
+
+  &__pane-bar {
+    #{$p}-one: var(#{$p}-first);
+    #{$p}-width-motion: initial;
+    display: var(#{$p}-one);
+    grid-column: var(#{$p}-col-first, 1);
+    transition: var(#{$p}-width-motion, var(#{$p}-motion));
+    min-inline-size: 0;
+
+    &--top {
+      grid-row: 1;
+
+      > .#{base.$prefix}-top-app-bar {
+        position: static;
+      }
+    }
+
+    &--bottom {
+      grid-row: 3;
+    }
+
+    &--detail,
+    &--supporting,
+    &--secondary {
+      #{$p}-one: var(#{$p}-second);
+      grid-column: var(#{$p}-col-second, 1);
+    }
+  }
+
+  &[data-layout="supporting-pane"][data-supporting="leading"] > &__area > &__panes > &__grid {
+    > .#{$component}__pane--supporting,
+    > .#{$component}__pane-bar--supporting {
+      grid-column: var(#{$p}-col-first, 1);
+    }
+
+    > .#{$component}__pane--main,
+    > .#{$component}__pane-bar--main {
+      grid-column: var(#{$p}-col-second, 1);
+    }
+  }
+
+  &[data-align-pane-bars] > &__area > &__panes > &__grid > &__pane {
+    grid-row-start: 2;
+    grid-row-end: 3;
   }
 
   // The element the queries style, for the factory to read: the class by
@@ -244,7 +333,8 @@ $one-column: minmax(0, 1fr);
 
 // Where the entering pane starts from: outside its box at the trailing side.
 @starting-style {
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     translate: var(#{$p}-from);
   }
 }
@@ -273,6 +363,7 @@ $one-column: minmax(0, 1fr);
     #{$p}-split-fits: 1px;
     #{$p}-split-still: none;
     #{$p}-split-columns: subgrid;
+    #{$p}-col-second-split: var(#{$p}-col-second-two, 2);
   }
 }
 
@@ -282,6 +373,7 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
     #{$p}-still-360: none;
+    #{$p}-col-second-360: var(#{$p}-col-second-two, 2);
   }
 
   .#{$component}__area {
@@ -296,10 +388,12 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
     #{$p}-still-360: initial;
+    #{$p}-col-second-360: initial;
     #{$p}-fixed-412: 412px;
     #{$p}-two-412: block;
     #{$p}-fits-412: 1px;
     #{$p}-still-412: none;
+    #{$p}-col-second-412: var(#{$p}-col-second-two, 2);
   }
 
   .#{$component}__area {
@@ -327,9 +421,11 @@ $one-column: minmax(0, 1fr);
 @container (width >= 704px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-columns-360, #{$one-column});
+    #{$p}-col-second: var(#{$p}-col-second-360, 1);
   }
 
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     display: var(#{$p}-two-360, var(#{$p}-one));
     transition: var(#{$p}-width-motion, var(#{$p}-still-360, var(#{$p}-motion)));
   }
@@ -343,9 +439,11 @@ $one-column: minmax(0, 1fr);
 @container (width >= 756px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column}));
+    #{$p}-col-second: var(#{$p}-col-second-412, var(#{$p}-col-second-360, 1));
   }
 
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion))));
   }
@@ -365,9 +463,10 @@ $one-column: minmax(0, 1fr);
 @container (width >= 440px) {
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     grid-template-columns: var(#{$p}-split-columns, #{$one-column});
+    #{$p}-col-second: var(#{$p}-col-second-split, 1);
   }
 
-  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > :is(.#{$component}__pane, .#{$component}__pane-bar) {
     display: var(#{$p}-split-two, var(#{$p}-one));
     transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
   }
@@ -379,7 +478,8 @@ $one-column: minmax(0, 1fr);
 }
 
 @include m.reduced-motion {
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     transition: none;
   }
 }
@@ -555,6 +655,105 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       > [slot='secondary'] {
         flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
         margin-inline: 0 24px;
+      }
+    }
+  }
+
+  // Hand-written list-detail pre-upgrade layout with pane-scoped bars: isolated
+  // via :has() so default pre-upgrade scaffolds without pane bars are untouched.
+  // All responsive changes target children (not the container itself) so
+  // @container queries apply identically in Chromium, Firefox, and WebKit.
+  &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    column-gap: 0;
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 0;
+    container: mtrl-preupgrade-scaffold / inline-size;
+
+    > [slot='top'] {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+
+    > [slot='bottom'] {
+      grid-column: 1 / -1;
+      grid-row: 5;
+    }
+
+    > :is([slot='list-top'], [slot='detail-top']) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      min-inline-size: 0;
+      margin-inline: 16px;
+    }
+
+    > :is([slot='list'], [slot='detail']) {
+      grid-column: 1 / -1;
+      grid-row: 2 / 5;
+      box-sizing: border-box;
+      min-inline-size: 0;
+      min-block-size: 0;
+      margin-inline: 16px;
+    }
+
+    > :is([slot='list-bottom'], [slot='detail-bottom']) {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      min-inline-size: 0;
+      margin-inline: 16px;
+    }
+
+    &:has(> [slot='list-top']) > [slot='list'],
+    &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
+      grid-row-start: 3;
+    }
+
+    &:has(> [slot='list-bottom']) > [slot='list'],
+    &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
+      grid-row-end: 4;
+    }
+
+    &:has(> [slot='detail-top']) > [slot='detail'] {
+      grid-row-start: 3;
+    }
+
+    &:has(> [slot='detail-bottom']) > [slot='detail'] {
+      grid-row-end: 4;
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 840px) {
+      &:not([pane='detail']) > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']),
+      &[pane='detail'] > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
+        display: none;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > :is([slot='list'], [slot='list-top'], [slot='list-bottom'], [slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
+        margin-inline: 24px;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 840px) {
+      > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
+        grid-column: 1;
+        inline-size: 360px;
+        inline-size: var(#{$p}-preupgrade-fixed, 360px);
+        margin-inline: 24px;
+      }
+
+      > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
+        grid-column: 2;
+        margin-inline: 0 24px;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      &:not([fixed-pane-width]) > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
+        inline-size: 412px;
       }
     }
   }
