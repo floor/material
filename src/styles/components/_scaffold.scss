@@ -591,6 +591,9 @@ $pane-names: list, detail, main, supporting, feed, primary, secondary;
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > :is(.#{$component}__pane, .#{$component}__pane-bar) {
     display: var(#{$p}-split-two, var(#{$p}-one));
     transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
+  }
+
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
     #{$p}-pane-columns: var(#{$p}-pane-cols-split, var(#{$p}-columns));
 
     &--primary {
