@@ -429,6 +429,10 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
       { name: "edge ltr select filled", dir: "ltr", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
       { name: "edge dir-rtl select filled", dir: "dir-rtl", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
       { name: "edge css-rtl select filled", dir: "css-rtl", markup: `<m-select label="Account reference"><m-select-option value="a">Alpha</m-select-option></m-select>` },
+      ...(["ltr", "css-rtl"] as const).flatMap(dir => [
+        { name: `edge SSR ${dir} text-field filled`, dir, initiallyFloated: true, markup: renderElement("m-text-field", { label: "Account reference", value: "Ada" }) },
+        { name: `edge SSR ${dir} select filled`, dir, initiallyFloated: true, markup: renderElement("m-select", { label: "Account reference", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>') },
+      ]),
     ] as const;
     const edgeRows = only.length === 0 ? edgeCases : edgeCases.filter((item) => only.some((arg) => item.name.includes(arg)));
     if (only.length > 0 && rtlRows.length === 0 && edgeRows.length === 0) failures.push(`${engine} no row matched ${only.join(", ")}`);
@@ -443,7 +447,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
         await page.addScriptTag({ content: js });
         await page.evaluate(() => window.upgradeFields());
         await page.waitForTimeout(80);
-        const result = await page.evaluate(() => new Promise<{
+        const result = await page.evaluate(initiallyFloated => new Promise<{
           rest: number;
           focusExtreme: number;
           blurExtreme: number;
@@ -457,7 +461,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
           offsetLeftDrift: number;
           transitions: string[];
         }>((done) => {
-          const host = document.querySelector("#subject > *")!;
+          const host = document.querySelector("#subject > *")! as HTMLElement & { value: string | null };
           const root = host.shadowRoot!;
           const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
           const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
@@ -489,15 +493,19 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
               if (prop) seenTransitions.add(prop);
             }
           };
-          input.focus();
+          // For a floated SSR label, clear first to exercise the first unfloat
+          // after upgrade, then refloat. The ordinary fixture starts at rest.
+          if (initiallyFloated) host.value = host.localName === "m-select" ? null : "";
+          else input.focus();
           const started = performance.now();
-          let blurred = false;
+          let reversed = false;
           const sample = () => {
-            if (!blurred && performance.now() - started >= 350) {
-              input.blur();
-              blurred = true;
+            if (!reversed && performance.now() - started >= 350) {
+              if (initiallyFloated) input.focus();
+              else input.blur();
+              reversed = true;
             }
-            track(blurred ? "blur" : "focus");
+            track(reversed === initiallyFloated ? "focus" : "blur");
             if (performance.now() - started < 700) requestAnimationFrame(sample);
             else done({
               rest,
@@ -515,7 +523,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
             });
           };
           requestAnimationFrame(sample);
-        }));
+        }), "initiallyFloated" in item && item.initiallyFloated);
         const layoutTransitions = result.transitions.filter((p) => /^(left|right|top|bottom|inset-|width|height)/.test(p));
         const ok = result.focusDrift <= LIMIT
           && result.blurDrift <= LIMIT
