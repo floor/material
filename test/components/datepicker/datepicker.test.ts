@@ -52,6 +52,16 @@ describe("Material date picker", () => {
     expect(subheads).toEqual(['August 2026', 'September 2026', 'October 2026', 'November 2026']);
   });
 
+  test("the live region is reused when the open calendar changes month", () => {
+    const picker = mount({ variant: "docked", value: "2026-09-15" });
+    picker.open();
+    const live = query(picker, '.mtrl-datepicker__sr-only[aria-live="polite"]');
+    expect(live.textContent).toContain("September");
+    picker.calendar.nextMonth();
+    expect(query(picker, '.mtrl-datepicker__sr-only[aria-live="polite"]')).toBe(live);
+    expect(live.textContent).toContain("October");
+  });
+
   test("full screen: Save commits the range, Close discards the draft", () => {
     const picker = mount({ variant: "fullscreen", selectionMode: "range", value: ["2026-09-10", "2026-09-15"] });
     picker.open(); day(picker, '2026-10-02').click(); day(picker, '2026-10-20').click(); click(picker, '.mtrl-datepicker__save');
