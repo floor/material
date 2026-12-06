@@ -581,8 +581,21 @@ $one-column: minmax(0, 1fr);
 }
 
 @keyframes #{$component}-preview-extra-fit {
+  // WebKit needs explicit starting values for properties consumed on the
+  // same element as this animation.
+  from {
+    #{$p}-preview-extra-visibility: hidden;
+    #{$p}-preview-extra-position: absolute;
+    #{$p}-preview-extra-width: 0px;
+    #{$p}-preview-extra-gap: 0px;
+    #{$p}-preview-extra-trailing: 0px;
+    #{$p}-preview-extra-end: var(#{$p}-margin-end);
+    #{$p}-preview-extra-columns: var(#{$p}-columns);
+    #{$p}-preview-extra-flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+  }
   to {
     #{$p}-preview-extra-visibility: visible;
+    #{$p}-preview-extra-position: static;
     #{$p}-preview-extra-width: var(#{$p}-preview-extra-size);
     #{$p}-preview-extra-gap: 24px;
     #{$p}-preview-extra-trailing: var(#{$p}-margin-end);
@@ -952,6 +965,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         box-sizing: border-box;
         display: block;
         visibility: var(#{$p}-preview-extra-visibility, hidden);
+        position: var(#{$p}-preview-extra-position, absolute);
         order: 2;
         min-inline-size: 0;
         flex: 0 0 var(#{$p}-preview-extra-width, 0px);

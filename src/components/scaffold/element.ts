@@ -14,12 +14,11 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { EXTRA_WIDTH, EXTRA_WIDTH_OPTION, FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
-const EXTRA_WIDTH_OPTION = `--${BLOCK}-extra-width-option`;
 const HOST = "host:scaffold";
 const STYLES = [HOST, "scaffold"] as const;
 type Side = (typeof SUPPORTING_POSITIONS)[number];

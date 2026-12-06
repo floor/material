@@ -208,35 +208,48 @@ const firstPaint = async (browser: Browser, js: string) => {
     { layout: "split-pane", panes: ["primary", "secondary"] },
   ] as const;
   const readings = [];
+  const scenarios = [
+    { frame: 1800, width: 400, expected: 400 },
+    { frame: 1600, width: 850, expected: 0 },
+  ];
   for (const { layout, panes } of layouts) {
-    for (const direction of directions) {
+    for (const direction of ["ltr", "rtl", "dir-rtl"] as const) {
       const content = [...panes, "extra"].map((pane) => `<div slot="${pane}">${pane}</div>`).join("");
+      const dir = direction === "dir-rtl" ? ' dir="rtl"' : "";
+      const cssDirection = direction === "rtl" ? "direction:rtl" : "";
       for (const path of ["server", "hand-written"] as const) {
-        const markup = path === "server" ? renderScaffold({ layout, "extra-open": true }, content)
-          : `<m-scaffold layout="${layout}" extra-open>${content}</m-scaffold>`;
-        const page = await browser.newPage({ viewport: { width: 2000, height: 600 }, reducedMotion: "reduce" });
-        await page.setContent(`<!doctype html><style>body{margin:0}.frame{width:1800px;height:400px;direction:${direction}}${css}</style><div class="frame">${markup}</div>`);
-        const boxes = () => page.locator("m-scaffold > div[slot]").evaluateAll((nodes) =>
-          nodes.map((node) => {
-            const { x, y, width, height } = node.getBoundingClientRect();
-            return { x, y, width, height };
+        for (const { frame, width, expected } of scenarios) {
+          if (width > 400 && layout !== "list-detail") continue;
+          const style = width === 400 ? "" : `--mtrl-scaffold-extra-width:${width}px`;
+          const markup = path === "server" ? renderScaffold({ layout, "extra-open": true, style }, content)
+            : `<m-scaffold layout="${layout}" extra-open style="${style}">${content}</m-scaffold>`;
+          const page = await browser.newPage({ viewport: { width: 2000, height: 600 }, reducedMotion: "reduce" });
+          await page.setContent(`<!doctype html><style>body{margin:0}.frame{width:${frame}px;height:400px;${cssDirection}}${css}</style><div class="frame"${dir}>${markup}</div>`);
+          const boxes = () => page.locator("m-scaffold > div[slot]").evaluateAll((nodes) =>
+            nodes.map((node) => {
+              const { x, y, width, height } = node.getBoundingClientRect();
+              if (getComputedStyle(node).visibility === "hidden" || !node.getClientRects().length) {
+                return { x: 0, y: 0, width: 0, height: 0 };
+              }
+              return { x, y, width, height };
+            }));
+          const before = await boxes();
+          await page.addScriptTag({ content: js });
+          await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+          const after = await boxes();
+          const drift = Math.max(...before.flatMap((box, index) => {
+            const next = after[index]!;
+            return [box.x - next.x, box.y - next.y, box.width - next.width, box.height - next.height].map(Math.abs);
           }));
-        const before = await boxes();
-        await page.addScriptTag({ content: js });
-        await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-        const after = await boxes();
-        const drift = Math.max(...before.flatMap((box, index) => {
-          const next = after[index]!;
-          return [box.x - next.x, box.y - next.y, box.width - next.width, box.height - next.height].map(Math.abs);
-        }));
-        readings.push({ layout, direction, path, before, after, drift });
-        await page.close();
+          readings.push({ layout, direction, path, expected, before, after, drift });
+          await page.close();
+        }
       }
     }
   }
   read(readings);
-  for (const { layout, direction, path, before, drift } of readings) {
-    assert.equal(before[2]?.width, 400, `${path} ${layout} ${direction}: extra paints before define`);
+  for (const { layout, direction, path, expected, before, drift } of readings) {
+    assert.equal(before[2]?.width, expected, `${path} ${layout} ${direction}: extra has its expected width before define`);
     assert(drift <= 0.5, `${path} ${layout} ${direction}: a pane moved ${drift}px on upgrade`);
   }
 };

@@ -5,6 +5,7 @@ export const WIDTHS_ATTRIBUTE = "data-scaffold-widths";
 export const TWO_PANE_MIN_WIDTH = "two-pane-min-width";
 export const FIXED_PANE_WIDTH = "fixed-pane-width";
 export const EXTRA_WIDTH = "extra-width";
+export const EXTRA_WIDTH_OPTION = `--${PREFIX}-scaffold-extra-width-option`;
 
 export interface PaneWidths {
   min?: number;
