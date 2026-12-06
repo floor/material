@@ -4,15 +4,15 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
-import { createController, labelPane, marginsOf, paneLabel, PANES, paneOrder } from "./controller";
+import { alignOf, createController, labelPane, marginsOf, paneLabel, PANES, paneOrder } from "./controller";
 import { paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
   ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
 
-/** The regions in the order they are on screen, with the panes' area among them. */
-const ORDER = ["leading", "top", "area", "trailing", "bottom"] as const;
+/** The regions in the order they are on screen (and Tab order: FAB after panes, before bottom bar). */
+const ORDER = ["leading", "top", "top-rail", "area", "trailing", "bottom-rail", "fab", "bottom"] as const;
 
 /**
  * Creates a scaffold: the frame of a page. It holds bars, rails and panes and
@@ -84,13 +84,25 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     root.insertBefore(box, after ?? null);
     regionObserver?.(region, box);
   };
-  for (const region of ["leading", "top", "trailing", "bottom"] as ScaffoldRegion[]) {
-    const element = options[region];
+  const initialRegions: readonly [ScaffoldRegion, HTMLElement | undefined][] = [
+    ["leading", options.leading],
+    ["top", options.top],
+    ["top-rail", options.topRail],
+    ["trailing", options.trailing],
+    ["bottom-rail", options.bottomRail],
+    ["fab", options.fab],
+    ["bottom", options.bottom],
+  ];
+  for (const [region, element] of initialRegions) {
     if (element) place(region, element);
   }
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
+  const fabPos = alignOf(options.fabPosition);
+  if (fabPos !== "end") root.setAttribute("data-fab-position", fabPos);
+  const bottomAlign = alignOf(options.bottomRailAlign);
+  if (bottomAlign !== "end") root.setAttribute("data-bottom-rail-align", bottomAlign);
 
   const widths = options.twoPaneMinWidth === undefined && options.fixedPaneWidth === undefined
     ? undefined : paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth);

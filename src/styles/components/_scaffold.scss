@@ -100,10 +100,12 @@ $one-column: minmax(0, 1fr);
   // columns empty.
   container-type: var(#{$p}-frame-container-type, inline-size);
   grid-template-columns: auto $one-column auto;
-  grid-template-rows: auto $one-column auto;
+  grid-template-rows: auto auto $one-column auto auto;
   grid-template-areas:
     "leading top trailing"
+    "leading top-rail trailing"
     "leading area trailing"
+    "leading bottom-rail trailing"
     "leading bottom trailing";
   @include scaffold-safe-rulers;
 
@@ -118,6 +120,9 @@ $one-column: minmax(0, 1fr);
   // and inherit into slotted bars, rails, and panes.
   &__area,
   &__top,
+  &__top-rail,
+  &__bottom-rail,
+  &__fab,
   &__bottom,
   &__leading,
   &__trailing {
@@ -140,11 +145,11 @@ $one-column: minmax(0, 1fr);
   // Library margin density steps using Compose MeasurementTokens
   // (Space100=8dp, Space200=16dp, Space300=24dp, Space400=32dp); M3 specifies
   // only that margin rulers may be made narrower or wider.
-  &[data-margins="compact"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+  &[data-margins="compact"] > :is(&__area, &__top, &__top-rail, &__bottom-rail, &__fab, &__bottom, &__leading, &__trailing) {
     #{$p}-margin-default: 8px;
   }
 
-  &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+  &[data-margins="wide"] > :is(&__area, &__top, &__top-rail, &__bottom-rail, &__fab, &__bottom, &__leading, &__trailing) {
     #{$p}-margin-default: 24px;
   }
 
@@ -157,6 +162,69 @@ $one-column: minmax(0, 1fr);
     > .#{base.$prefix}-top-app-bar {
       position: static;
     }
+  }
+
+  // In-flow top and bottom rail regions (M3 scaffold/rails: toolbars, chat
+  // inputs). Zero block padding on the wrapper keeps empty slots at 0px;
+  // children take FabSpacing (16dp, Compose Scaffold.kt:369-370) block margin.
+  &__top-rail,
+  &__bottom-rail {
+    display: flex;
+    align-items: center;
+    gap: var(#{$p}-rail-gap, 8px);
+    min-inline-size: 0;
+    box-sizing: border-box;
+    padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+
+    > :not(slot),
+    ::slotted(*) {
+      margin-block: var(#{$p}-rail-spacing, 16px);
+    }
+  }
+
+  &__top-rail {
+    grid-area: top-rail;
+    justify-content: flex-start;
+  }
+
+  &__bottom-rail {
+    grid-area: bottom-rail;
+    justify-content: flex-end;
+  }
+
+  &[data-bottom-rail-align="start"] > &__bottom-rail {
+    justify-content: flex-start;
+  }
+
+  &[data-bottom-rail-align="center"] > &__bottom-rail {
+    justify-content: center;
+  }
+
+  // Floating FAB overlaid on the pane area (Compose Scaffold.kt:200-244,
+  // 291-299, 369-370, 377): no extra grid row, logical inline-end by default
+  // (mirrored in LTR, dir="rtl" and CSS-inherited direction: rtl), 16px
+  // FabSpacing above bottom-rail/bottom bar/safe-bottom.
+  &__fab {
+    grid-area: area;
+    align-self: end;
+    justify-self: end;
+    z-index: 4;
+    pointer-events: none;
+
+    > :not(slot),
+    ::slotted(*) {
+      display: block;
+      margin: 0 16px 16px;
+      pointer-events: auto;
+    }
+  }
+
+  &[data-fab-position="start"] > &__fab {
+    justify-self: start;
+  }
+
+  &[data-fab-position="center"] > &__fab {
+    justify-self: center;
   }
 
   &__bottom {
@@ -291,6 +359,9 @@ $one-column: minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
     // The pane scrolls in its own cell, which keeps its offset while hidden.
+    // End padding clears a floating FAB (fabHeight + 16px from ResizeObserver).
+    box-sizing: border-box;
+    padding-block-end: var(#{$p}-fab-clearance, 0px);
     overflow: auto;
     // Focus is moved here when the pane that held it is hidden; it is a
     // place to continue from, not a control.
@@ -352,17 +423,20 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}__area,
   .#{$component}__top,
+  .#{$component}__top-rail,
+  .#{$component}__bottom-rail,
+  .#{$component}__fab,
   .#{$component}__bottom,
   .#{$component}__leading,
   .#{$component}__trailing {
     @include scaffold-ruler-size(8, 24px);
   }
 
-  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__top-rail, .#{$component}__bottom-rail, .#{$component}__fab, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
     #{$p}-margin-default: 16px;
   }
 
-  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__top-rail, .#{$component}__bottom-rail, .#{$component}__fab, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
     #{$p}-margin-default: 32px;
   }
 
@@ -418,6 +492,9 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}__area,
   .#{$component}__top,
+  .#{$component}__top-rail,
+  .#{$component}__bottom-rail,
+  .#{$component}__fab,
   .#{$component}__bottom,
   .#{$component}__leading,
   .#{$component}__trailing {
@@ -826,6 +903,88 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       > [slot='secondary'] {
         flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
         margin-inline: 0 24px;
+      }
+    }
+  }
+
+  // Hand-written single-pane pre-upgrade layout: 5-row grid matching
+  // .mtrl-scaffold so top-rail, bottom-rail and floating fab upgrade with 0px
+  // shift in LTR, dir="rtl", and CSS-inherited direction: rtl.
+  &:not([data-mtrl-ssr], :has(> style:first-child))[layout='single-pane'] {
+    display: grid;
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 0;
+    container: mtrl-preupgrade-scaffold / inline-size;
+    grid-template-columns: auto #{$one-column} auto;
+    grid-template-rows: auto auto #{$one-column} auto auto;
+    grid-template-areas:
+      "leading top trailing"
+      "leading top-rail trailing"
+      "leading area trailing"
+      "leading bottom-rail trailing"
+      "leading bottom trailing";
+
+    > :is([slot='leading'], [slot='trailing']) {
+      display: none;
+      min-block-size: 0;
+    }
+
+    > [slot='leading'] { grid-area: leading; }
+    > [slot='trailing'] { grid-area: trailing; }
+    > [slot='top'] { grid-area: top; min-inline-size: 0; }
+    > [slot='bottom'] { grid-area: bottom; min-inline-size: 0; }
+
+    > #{c.tag('app-bar')}[slot='top']:not(:defined) {
+      position: static;
+    }
+
+    > [slot='main'] {
+      grid-area: area;
+      box-sizing: border-box;
+      min-inline-size: 0;
+      min-block-size: 0;
+      margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    }
+
+    > [slot='top-rail'] {
+      grid-area: top-rail;
+      box-sizing: border-box;
+      min-inline-size: 0;
+      max-inline-size: calc(100% - var(#{$p}-margin-start) - var(#{$p}-margin-end));
+      justify-self: start;
+      margin-block: var(#{$p}-rail-spacing, 16px);
+      margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    }
+
+    > [slot='bottom-rail'] {
+      grid-area: bottom-rail;
+      box-sizing: border-box;
+      min-inline-size: 0;
+      max-inline-size: calc(100% - var(#{$p}-margin-start) - var(#{$p}-margin-end));
+      justify-self: end;
+      margin-block: var(#{$p}-rail-spacing, 16px);
+      margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    }
+
+    &[bottom-rail-align='start'] > [slot='bottom-rail'] { justify-self: start; }
+    &[bottom-rail-align='center'] > [slot='bottom-rail'] { justify-self: center; }
+
+    > [slot='fab'] {
+      grid-area: area;
+      align-self: end;
+      justify-self: end;
+      z-index: 4;
+      display: block;
+      margin: 0 16px 16px;
+    }
+
+    &[fab-position='start'] > [slot='fab'] { justify-self: start; }
+    &[fab-position='center'] > [slot='fab'] { justify-self: center; }
+
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > :is([slot='leading'], [slot='trailing']) {
+        display: block;
       }
     }
   }

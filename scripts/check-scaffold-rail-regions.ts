@@ -328,10 +328,11 @@ try {
       assert.equal(lm.role, null, `[${namedEngine} focus-landmarks] ${lm.sel} carries no landmark role`);
     }
 
+    const tabKey = process.platform === "darwin" && namedEngine === "webkit" ? "Alt+Tab" : "Tab";
     await page.locator("#f-leading").focus();
     const order: string[] = [await page.evaluate(() => document.activeElement?.id ?? "")];
     for (let i = 0; i < 6; i++) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey);
       order.push(await page.evaluate(() => document.activeElement?.id ?? ""));
     }
     assert.deepEqual(
@@ -356,7 +357,7 @@ try {
           <m-scaffold id="s" layout="single-pane">
             <header slot="top" id="t" style="height:64px">Top</header>
             <div slot="top-rail" id="tr" style="height:48px;width:100%">TR</div>
-            <div slot="main" id="m" style="height:100%">Main</div>
+            <div slot="main" id="m" style="height:120px">Main</div>
             <div slot="bottom-rail" id="br" style="height:56px;width:240px">BR</div>
             <button slot="fab" id="fab" style="width:56px;height:56px;border:0;padding:0">F</button>
             <nav slot="bottom" id="b" style="height:80px">Nav</nav>
@@ -399,7 +400,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 500, height: 700 } });
     await page.setContent(`<!doctype html><html><head><style>html,body{margin:0}${css}#w1,#w2{width:400px;height:600px}</style></head><body>
       <div id="w1">
-        <m-scaffold id="s1" layout="single-pane">
+        <m-scaffold id="s1" layout="single-pane" measure-rulers>
           <header slot="top" style="height:64px">Top</header>
           <div slot="top-rail" style="height:48px">TR</div>
           <div slot="main" id="m1">M</div>

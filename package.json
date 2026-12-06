@@ -761,6 +761,7 @@
     "scaffold-server:check": "bun run scripts/check-scaffold-server.ts",
     "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts",
     "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
+    "scaffold-rail-regions:check": "bun run scripts/check-scaffold-rail-regions.ts",
     "segmented-button:check": "bun run scripts/check-segmented-button.ts",
     "segmented-button-aria-label:check": "bun run scripts/check-segmented-button-aria-label.ts",
     "segmented-button-adapters:check": "bun run scripts/check-segmented-button-adapters.ts",

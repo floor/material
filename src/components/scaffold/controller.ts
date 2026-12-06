@@ -2,7 +2,7 @@
 import { PREFIX } from "../../core/config";
 import { shadowHost } from "../../core/dom/shadow-host";
 import { warnDev } from "../../core/utils/warn";
-import type { ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldRegion, ScaffoldRulers, ScaffoldSize } from "./types";
+import type { ScaffoldFabPosition, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldRegion, ScaffoldRulers, ScaffoldSize } from "./types";
 
 /** Where the supporting pane can sit. */
 export const SUPPORTING_POSITIONS = ["leading", "trailing"] as const;
@@ -10,8 +10,14 @@ export const SUPPORTING_POSITIONS = ["leading", "trailing"] as const;
 /** Margin density options. */
 export const MARGINS = ["compact", "standard", "wide"] as const;
 
+/** Alignment options for the floating FAB and bottom rail controls. */
+export const RAIL_ALIGNS = ["start", "center", "end"] as const;
+
 export const marginsOf = (value: string | null | undefined): ScaffoldMargins =>
   (MARGINS as readonly string[]).includes(value ?? "") ? (value as ScaffoldMargins) : "standard";
+
+export const alignOf = (value: string | null | undefined): ScaffoldFabPosition =>
+  (RAIL_ALIGNS as readonly string[]).includes(value ?? "") ? (value as ScaffoldFabPosition) : "end";
 
 /** The panes of each layout, the first one first: the pane `dismiss()` returns to. */
 export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
@@ -238,6 +244,10 @@ export const createController = (
 
   let barTopHeight = 0;
   let barBottomHeight = 0;
+  let topRailHeight = 0;
+  let bottomRailHeight = 0;
+  let fabClearance = 0;
+  let lastFabClearance = "";
   let railEdge = 0;
   let cachedMarginStart = 16;
   let cachedMarginEnd = 16;
@@ -261,10 +271,25 @@ export const createController = (
     values.set(property, value);
   };
 
+  const syncFabClearance = (): void => {
+    const next = fabClearance > 0 ? `${fabClearance}px` : "";
+    if (next === lastFabClearance) return;
+    const prop = `--${PREFIX}-scaffold-fab-clearance`;
+    if (next) {
+      root.style.setProperty(prop, next);
+    } else {
+      root.style.removeProperty(prop);
+      if (root.style.length === 0) root.removeAttribute("style");
+    }
+    lastFabClearance = next;
+  };
+
   const publishRulers = (): void => {
     if (!measureRulers || !sampledRulers) return;
-    writeRuler(root, "bar-top", `calc(${barTopHeight}px + var(--${PREFIX}-scaffold-safe-top))`);
-    writeRuler(root, "bar-bottom", `calc(${barBottomHeight}px + var(--${PREFIX}-scaffold-safe-bottom))`);
+    const totalTop = Math.round((barTopHeight + topRailHeight) * 100) / 100;
+    const totalBottom = Math.round((barBottomHeight + bottomRailHeight) * 100) / 100;
+    writeRuler(root, "bar-top", `calc(${totalTop}px + var(--${PREFIX}-scaffold-safe-top))`);
+    writeRuler(root, "bar-bottom", `calc(${totalBottom}px + var(--${PREFIX}-scaffold-safe-bottom))`);
     writeRuler(root, "rail-edge", `${railEdge}px`);
     writeRuler(root, "safe-start", `var(--${PREFIX}-scaffold-safe-${cachedRtl ? "right" : "left"})`);
     writeRuler(root, "safe-end", `var(--${PREFIX}-scaffold-safe-${cachedRtl ? "left" : "right"})`);
@@ -304,8 +329,8 @@ export const createController = (
       safeRight: cachedSafeRight,
       safeStart,
       safeEnd,
-      barTop: Math.round((barTopHeight + cachedSafeTop) * 100) / 100,
-      barBottom: Math.round((barBottomHeight + cachedSafeBottom) * 100) / 100,
+      barTop: Math.round((barTopHeight + topRailHeight + cachedSafeTop) * 100) / 100,
+      barBottom: Math.round((barBottomHeight + bottomRailHeight + cachedSafeBottom) * 100) / 100,
       railEdge,
       titleRuler: Math.round((railEdge + cachedMarginStart) * 100) / 100,
       columns: cachedColumns,
@@ -336,6 +361,12 @@ export const createController = (
             barTopHeight = blockSize;
           } else if (target === regionNodes.bottom) {
             barBottomHeight = blockSize;
+          } else if (target === regionNodes["top-rail"]) {
+            topRailHeight = blockSize;
+          } else if (target === regionNodes["bottom-rail"]) {
+            bottomRailHeight = blockSize;
+          } else if (target === regionNodes.fab) {
+            fabClearance = blockSize;
           } else if (target === regionNodes.leading) {
             railEdge = blockSize > 0 ? inlineSize : 0;
           } else {
@@ -362,6 +393,7 @@ export const createController = (
         cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
         cachedRulers = buildRulers(size, fit);
         sampledRulers = true;
+        syncFabClearance();
         publishRulers();
         if (!stateSeen) return;
         const pane = selected;
@@ -385,8 +417,9 @@ export const createController = (
         }
       })
     : null;
+  const OBSERVED_REGIONS = ["top", "bottom", "leading", "top-rail", "bottom-rail", "fab"] as const;
   observer?.observe(state, { box: "border-box" });
-  for (const r of ["top", "bottom", "leading"] as const) {
+  for (const r of OBSERVED_REGIONS) {
     if (regionNodes[r]) observer?.observe(regionNodes[r]!, { box: "border-box" });
   }
   for (const cell of cells.values()) observer?.observe(cell, { box: "border-box" });
@@ -406,11 +439,14 @@ export const createController = (
       if (prev && prev !== element) observer?.unobserve(prev);
       if (element) {
         regionNodes[region] = element;
-        if (region === "top" || region === "bottom" || region === "leading") observer?.observe(element, { box: "border-box" });
+        if ((OBSERVED_REGIONS as readonly string[]).includes(region)) observer?.observe(element, { box: "border-box" });
       } else {
         delete regionNodes[region];
         if (region === "top") barTopHeight = 0;
         else if (region === "bottom") barBottomHeight = 0;
+        else if (region === "top-rail") topRailHeight = 0;
+        else if (region === "bottom-rail") bottomRailHeight = 0;
+        else if (region === "fab") { fabClearance = 0; syncFabClearance(); }
         else if (region === "leading") railEdge = 0;
         cachedRulers = buildRulers(lastSize ?? "compact", lastFit);
         publishRulers();

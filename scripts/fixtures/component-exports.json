@@ -4609,6 +4609,11 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldFabPosition",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldLayout",
       "kind": "type",
       "status": "public"
@@ -4625,6 +4630,11 @@
     },
     {
       "name": "ScaffoldPaneRequest",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRailAlign",
       "kind": "type",
       "status": "public"
     },

@@ -13,10 +13,10 @@
 import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
-import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { alignOf, createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
 import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
-import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
+import type { ScaffoldEvents, ScaffoldFabPosition, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRailAlign, ScaffoldRulers, ScaffoldSize } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";
@@ -47,6 +47,8 @@ export interface ScaffoldTreeOptions {
   widths?: PaneWidths;
   margins?: string | null;
   safeAreas?: boolean;
+  fabPosition?: string | null;
+  bottomRailAlign?: string | null;
 }
 
 /**
@@ -68,11 +70,15 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const marginMode = marginsOf(options.margins);
   const marginAttr = marginMode !== "standard" ? ` data-margins="${marginMode}"` : "";
   const safeAttr = options.safeAreas ? ` data-safe-areas=""` : "";
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${marginAttr}${safeAttr}>` +
-    region("leading") + region("top") +
+  const fabPos = alignOf(options.fabPosition);
+  const fabAttr = fabPos !== "end" ? ` data-fab-position="${fabPos}"` : "";
+  const bottomAlign = alignOf(options.bottomRailAlign);
+  const bottomAlignAttr = bottomAlign !== "end" ? ` data-bottom-rail-align="${bottomAlign}"` : "";
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${marginAttr}${safeAttr}${fabAttr}${bottomAlignAttr}>` +
+    region("leading") + region("top") + region("top-rail") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     paneOrder(layout, side).map(cell).join("") +
-    `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
+    `</div></div></div>` + region("trailing") + region("bottom-rail") + region("fab") + region("bottom") + `</div>`;
 };
 
 /** The same cells as the string, built with DOM calls. */
@@ -112,11 +118,18 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
+  const fabPos = alignOf(options.fabPosition);
+  if (fabPos !== "end") root.setAttribute("data-fab-position", fabPos);
+  const bottomAlign = alignOf(options.bottomRailAlign);
+  if (bottomAlign !== "end") root.setAttribute("data-bottom-rail-align", bottomAlign);
   root.append(
     regionNode("leading"),
     regionNode("top"),
+    regionNode("top-rail"),
     block("area", [block("panes", [block("grid", [block("state", []), ...paneOrder(layout, side).map(cell)])])]),
     regionNode("trailing"),
+    regionNode("bottom-rail"),
+    regionNode("fab"),
     regionNode("bottom"),
   );
   return root;
@@ -198,6 +211,10 @@ export interface ScaffoldElement extends HTMLElement {
   safeAreas: boolean;
   /** Publish measured CSS rulers after upgrade, for example `var(--mtrl-scaffold-rail-edge, 0px)`. */
   measureRulers: boolean;
+  /** Inline alignment of the floating FAB (`"start"`, `"center"`, or `"end"`). Default `"end"`. */
+  fabPosition: ScaffoldFabPosition;
+  /** Inline alignment of controls inside the bottom rail region (`"start"`, `"center"`, or `"end"`). Default `"end"`. */
+  bottomRailAlign: ScaffoldRailAlign;
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
@@ -212,7 +229,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "margins", "safe-areas", "measure-rulers", "fab-position", "bottom-rail-align", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -233,11 +250,13 @@ export const scaffoldSpec = {
     margins: text, "safe-areas": boolean,
     /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
     "measure-rulers": boolean,
+    "fab-position": text,
+    "bottom-rail-align": text,
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text, "primary-label": text, "secondary-label": text,
   },
   properties: { pane: {} },
   events: { panerequest: {} as { detail: (payload: never) => Pick<ScaffoldPaneRequest, "pane" | "from"> }, panechange: {} as { detail: (payload: never) => ScaffoldEvents["panechange"] }, sizechange: {} as { detail: (payload: never) => ScaffoldEvents["sizechange"] } },
-  slots: ["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"],
+  slots: ["leading", "top", "top-rail", "trailing", "bottom-rail", "fab", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"],
 } as const satisfies ComponentSpec;
 
 const createScaffoldClass = (): CustomElementConstructor => {
@@ -259,7 +278,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas", "measureRulers"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "margins", "safeAreas", "measureRulers", "fabPosition", "bottomRailAlign"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -296,9 +315,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         }
       } else if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
         this.#applyWidths(this.layout);
-      } else if (name === "margins") {
-        this.#applyRulerAttrs();
-      } else if (name === "safe-areas") {
+      } else if (name === "margins" || name === "safe-areas" || name === "fab-position" || name === "bottom-rail-align") {
         this.#applyRulerAttrs();
       } else if (name === "measure-rulers") {
         controller.setMeasureRulers(value !== null);
@@ -372,6 +389,24 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.toggleAttribute("measure-rulers", value);
     }
 
+    get fabPosition(): ScaffoldFabPosition {
+      return alignOf(this.getAttribute("fab-position"));
+    }
+    set fabPosition(value: ScaffoldFabPosition) {
+      const pos = alignOf(value);
+      if (pos === "end") this.removeAttribute("fab-position");
+      else this.setAttribute("fab-position", pos);
+    }
+
+    get bottomRailAlign(): ScaffoldRailAlign {
+      return alignOf(this.getAttribute("bottom-rail-align"));
+    }
+    set bottomRailAlign(value: ScaffoldRailAlign) {
+      const align = alignOf(value);
+      if (align === "end") this.removeAttribute("bottom-rail-align");
+      else this.setAttribute("bottom-rail-align", align);
+    }
+
     #applyRulerAttrs(): void {
       const tree = this.#tree;
       if (!tree) return;
@@ -380,6 +415,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       else tree.setAttribute("data-margins", mode);
       if (this.hasAttribute("safe-areas")) tree.setAttribute("data-safe-areas", "");
       else tree.removeAttribute("data-safe-areas");
+      const fabPos = alignOf(this.getAttribute("fab-position"));
+      if (fabPos === "end") tree.removeAttribute("data-fab-position");
+      else tree.setAttribute("data-fab-position", fabPos);
+      const bottomAlign = alignOf(this.getAttribute("bottom-rail-align"));
+      if (bottomAlign === "end") tree.removeAttribute("data-bottom-rail-align");
+      else tree.setAttribute("data-bottom-rail-align", bottomAlign);
     }
 
     #warnWidth(): void {
@@ -504,6 +545,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
           pane: this.getAttribute("pane"),
           margins: this.getAttribute("margins"),
           safeAreas: this.hasAttribute("safe-areas"),
+          fabPosition: this.getAttribute("fab-position"),
+          bottomRailAlign: this.getAttribute("bottom-rail-align"),
         });
         root.append(tree);
       }
@@ -535,7 +578,15 @@ const createScaffoldClass = (): CustomElementConstructor => {
           grid: part("grid"),
           state: part("state"),
           cells,
-          regions: { top: part("top"), bottom: part("bottom"), leading: part("leading"), trailing: part("trailing") },
+          regions: {
+            top: part("top"),
+            bottom: part("bottom"),
+            leading: part("leading"),
+            trailing: part("trailing"),
+            "top-rail": part("top-rail"),
+            "bottom-rail": part("bottom-rail"),
+            fab: part("fab"),
+          },
         },
         layout,
         // The side the tree has now; the side in force is applied below, by moving a cell.

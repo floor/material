@@ -27,6 +27,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
       "layout=layout:string", "supportingPosition=supporting-position:string",
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
       "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
+      "fabPosition=fab-position:string", "bottomRailAlign=bottom-rail-align:string",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
       "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",
@@ -40,7 +41,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
   test("the three events and the eleven slots, by name", () => {
     expect(read.events).toEqual(["panerequest", "panechange", "sizechange"]);
-    expect([...read.slots]).toEqual(["leading", "top", "trailing", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"]);
+    expect([...read.slots]).toEqual(["leading", "top", "top-rail", "trailing", "bottom-rail", "fab", "bottom", "list", "detail", "main", "supporting", "feed", "primary", "secondary"]);
     expect(read.form).toBe(false);
   });
 

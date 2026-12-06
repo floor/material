@@ -7,7 +7,13 @@ export type ScaffoldLayout = "list-detail" | "supporting-pane" | "split-pane" | 
 export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary";
 
 /** The regions around the panes. */
-export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
+export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing" | "top-rail" | "bottom-rail" | "fab";
+
+/** Horizontal alignment for the floating FAB (`FabPosition`, Compose `Scaffold.kt:317-346`). */
+export type ScaffoldFabPosition = "start" | "center" | "end";
+
+/** Horizontal alignment for controls in the bottom rail region. */
+export type ScaffoldRailAlign = "start" | "center" | "end";
 
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
@@ -78,6 +84,16 @@ export interface ScaffoldConfig {
   leading?: HTMLElement;
   /** A rail at the trailing side. Not rendered under 600px. */
   trailing?: HTMLElement;
+  /** In-flow top rail region between the top bar and panes (e.g. secondary toolbar). */
+  topRail?: HTMLElement;
+  /** In-flow bottom rail region between the panes and bottom bar (e.g. toolbar or chat input). */
+  bottomRail?: HTMLElement;
+  /** Floating action button overlaid on the body, 16px above the bottom rail or bottom bar. */
+  fab?: HTMLElement;
+  /** Inline alignment of the floating FAB (mirrored in RTL). @default "end" */
+  fabPosition?: ScaffoldFabPosition;
+  /** Inline alignment of controls inside the bottom rail region (mirrored in RTL). @default "end" */
+  bottomRailAlign?: ScaffoldRailAlign;
   /** The content of each pane of the layout */
   panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
   /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */

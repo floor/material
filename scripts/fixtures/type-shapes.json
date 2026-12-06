@@ -1636,6 +1636,14 @@
       "undefined"
     ]
   },
+  "ScaffoldFabPosition": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"end\"",
+      "\"start\""
+    ]
+  },
   "ScaffoldLayout": {
     "kind": "union",
     "members": [
@@ -1666,12 +1674,23 @@
       "\"supporting\""
     ]
   },
+  "ScaffoldRailAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"end\"",
+      "\"start\""
+    ]
+  },
   "ScaffoldRegion": {
     "kind": "union",
     "members": [
       "\"bottom\"",
+      "\"bottom-rail\"",
+      "\"fab\"",
       "\"leading\"",
       "\"top\"",
+      "\"top-rail\"",
       "\"trailing\""
     ]
   },
@@ -1683,6 +1702,20 @@
       "\"extra-large\"",
       "\"large\"",
       "\"medium\""
+    ]
+  },
+  "ScaffoldTreeOptions.bottomRailAlign": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.fabPosition": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
     ]
   },
   "ScaffoldTreeOptions.layout": {
