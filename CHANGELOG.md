@@ -17,6 +17,52 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.3-next.0] - 2026-12-06
+
+Size: 1,056,234 B packed (+3,723 B since 3.17.2).
+
+### Changed
+
+- **Date picker** builds its calendar elements on the first open, not at creation. `open()` still renders the calendar, focus, and accessible name synchronously in the same frame, and calendar API calls, value setters, `setMinDate`, and `setMaxDate` before the first open are reflected when it opens.
+- **Text field.** The character counter and outline prepare their strings on first use, and the placement observer map is created when placement starts.
+- **Text field.** The helper ID and supporting row are prepared when the field first needs helper text.
+- **Text field.** Helper text and character counters share the code that creates and releases their supporting row.
+- **Text field.** Leading icons, prefixes, and suffixes share their slot implementation, reducing allocations for fields that omit these decorations.
+- **Text field.** The helper text and error features share a live internal read with lower allocation overhead.
+
+### Fixed
+
+- **App bar.** An overlay app bar keeps the next grid item in the same row through upgrade. In-flow bars still reserve space for their surface.
+- **App bar.** Creating a bottom app bar or an app bar no longer reads the scroll position during creation. A connected upgrade was flushing layout once per bar. The bottom app bar reads the position only when auto-hide is on, on the frame after it connects. The app bar takes the same first reading on that frame, and a page that is already scrolled still shows the scrolled state then. A scroll state set by the caller is kept.
+- **App bar actions before upgrade.** The default, small, medium and large bars keep their actions on the same row when a long title wraps. Wrapped titles in medium and large bars start below the action row. The bottom app bar also keeps its first action in place when it inherits right-to-left direction.
+- **Pre-upgrade app bar height in flow.** Keep fixed pre-upgrade `<m-app-bar>` and `<m-top-app-bar>` hosts at their bar height (`64 px`, `112 px`, `152 px`) with `position: absolute` and `contain: layout` instead of collapsing the host to `height: 0`. Out-of-flow overlay bars still contribute `0 px` to layout; a page or container that places the bar in flow by styling both `::part(top-app-bar)` and `:not(:defined)` with `position: static` (including `<m-scaffold>` for `slot="top"` and hand-written auto-sized grid rows) reserves the upgraded bar's full height at first paint with zero shift on upgrade.
+- **App bars before upgrade.** The default app bar and top app bar keep their 64 px height before upgrade. The bottom app bar draws its surface and actions at the bottom of its positioned container.
+- **Center, medium and large top app bars before upgrade.** Fixed hosts keep their respective 64, 112 and 152 px heights. In-flow bars reserve that height from first paint, and overlay bars take no space in flow.
+- **Scaffold**: a custom `two-pane-min-width` now keeps the same one-pane or two-pane layout before upgrade in Firefox. At 760 px with a 700 px minimum the list was 712 px wide before upgrade and 360 px after; both are now 360 px. At 860 px with a 900 px minimum Firefox showed two panes before upgrade and one after; both are now one pane. At 899 px with that minimum and the detail pane active, the pane was 875 px wide before upgrade and 851 px after; both are now 851 px.
+
+## [3.17.2] - 2026-12-05
+
+### Changed
+
+- **Carousel client bundle.** Server-only carousel preview and initial-size helpers move behind the SSR bridge so browser bundles no longer carry them.
+
+### Fixed
+
+- **FAB menu server preview across window sizes.** Server-rendered open FAB menus with `presentation="auto"` now switch between the menu and list presentations at 600 px in CSS before upgrade, and short viewports below 230 px cap the preview height to match the upgraded menu and list.
+- **List.** Tapping inside a dense row selects that row in both standard and segmented lists. Compact rows keep a 48 px touch target where space permits.
+- **RTL server-rendered menu flip.** A start-aligned RTL server-rendered menu now tries flipping to the opposite vertical side before capping its height on the preferred side, matching client placement when the preferred side cannot fit the menu at its natural height.
+- **Pre-upgrade layout shift checks.** The scorer now uses movement of a previously visible box's start position. The app bar and top app bar fixtures score zero on the fixed styles. A forced 90 px movement still exceeds the stage threshold and scores 0.0050625 over the full viewport, matching Chromium.
+- **Progress.** A progress bar created detached and connected or adopted into a document or iframe in a later task now paints on its first real layout frame instead of waiting for `observeCanvasResize`'s 100 ms debounce. Subsequent resize events keep the 100 ms debounce.
+- **Progress indicator.** An adopted bar paints as soon as its first positive width is measured, including at 1 px and 0.5 px. Later resizes still use the existing debounce.
+- **RTL text field and select before upgrade.** Text field and select labels, affixes, icons, outline corners, and pre-upgrade surrogates use CSS logical properties and `:dir(rtl)` label pivot so server-rendered and hand-written fields stay in place on upgrade in right-to-left pages.
+- Hand-written list-detail scaffolds now reserve their pre-upgrade single-pane and two-pane layout across compact, medium, expanded (840 px), large (1,200 px), `fixed-pane-width`, and `two-pane-min-width` widths using a flex + `@container` baseline (ignoring whitespace between panes and holding in Firefox) with progressive `if()` support for custom cutoffs (#950, #971). Top and bottom slot bars take their own rows in that flex layout, so the frame keeps the upgraded height before script.
+- **Slider.** Horizontal sliders now place their track segments, stop indicators, inset icon, handles and value indicators with logical `inset-inline-start`, logical corner radii and `margin-inline-start: -7px` handle centring (no `:dir(rtl)` selector, so both `dir="rtl"` and CSS `direction: rtl` stay centred). Server-rendered sliders in RTL pages now match their upgraded geometry within 0.5 px on first frame and settled in Chromium and WebKit, while keyboard and pointer input continue to follow the reading direction.
+- Discrete sliders now render their tick dots in server-rendered markup before upgrade, using a normalised SVG viewBox with `non-scaling-stroke` so tick count and positions match without a measured layout width (#975).
+- **Menu and split button.** Open menus draw their items at first paint, including when they declare nested submenus. Split buttons with submenu declarations also render on the server. Nested submenus start closed.
+- **Text field and select.** Server-rendered outlined `<m-text-field>` and `<m-select>` controls now size their outline notch before client upgrade via a hidden scaled label copy on `.mtrl-text-field__outline-notch[data-label]::before`, so the notch width matches the upgraded element within 0.5 px (resting and floated, LTR and RTL) while keeping transform-only `scale(0.75)` float motion and continuous resting outlines.
+- **Time picker.** A closed dialog time picker takes no space in the page before or after upgrade, including when rendered on the server. Inline pickers still reserve space for their content.
+- **Inline time picker labels.** The pre-upgrade reservation follows the label as it wraps. At 240 px, two- and three-line labels used to move following content by 16 and 32 px. All three label lengths now measure 0.00 px in 12-hour and 24-hour format, in LTR and RTL, in Chromium, Firefox, and WebKit.
+
 ## [3.17.1] - 2026-12-05
 
 ### Changed
@@ -8076,7 +8122,9 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.3-next.0...HEAD
+[3.17.3-next.0]: https://github.com/floor/material/compare/v3.17.2...v3.17.3-next.0
+[3.17.2]: https://github.com/floor/material/compare/v3.17.1...v3.17.2
 [3.17.1]: https://github.com/floor/material/compare/v3.17.0...v3.17.1
 [3.17.0]: https://github.com/floor/material/compare/v3.16.19...v3.17.0
 [3.17.0-next.11]: https://github.com/floor/material/compare/v3.17.0-next.10...v3.17.0-next.11

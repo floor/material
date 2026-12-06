@@ -14,7 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import { EXTRA_WIDTH, EXTRA_WIDTH_OPTION, FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { EXTRA_WIDTH, EXTRA_WIDTH_OPTION, FIXED_PANE_WIDTH, frameLayoutWidth, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
 
@@ -49,6 +49,8 @@ export interface ScaffoldTreeOptions {
   safeAreas?: boolean;
   extraOpen?: boolean;
   extraWidth?: number;
+  /** Optional breakpoint-driven navigation swap (`"auto"`). Omitted by default. */
+  navigation?: string | null;
 }
 
 /**
@@ -75,7 +77,8 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const extraWidth = extra ? paneWidth(options.extraWidth) : undefined;
   const extraAttr = extra ? ' data-extra-open=""' : "";
   const widthAttr = extraWidth === undefined ? "" : ` style="${EXTRA_WIDTH_OPTION}:${extraWidth}px"`;
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${marginAttr}${safeAttr}${extraAttr}${widthAttr}>` +
+  const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${marginAttr}${safeAttr}${navAttr}${extraAttr}${widthAttr}>` +
     region("leading") + region("top") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     order.map(cell).join("") + (extra ? cell("extra") : "") +
@@ -122,6 +125,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
+  if (options.navigation === "auto") root.setAttribute("data-navigation", "auto");
   root.append(
     regionNode("leading"),
     regionNode("top"),
@@ -212,6 +216,8 @@ export interface ScaffoldElement extends HTMLElement {
   safeAreas: boolean;
   /** Publish measured CSS rulers after upgrade, for example `var(--mtrl-scaffold-rail-edge, 0px)`. */
   measureRulers: boolean;
+  /** Optional breakpoint-driven navigation swap (`"auto"`). Default `null` (off). */
+  navigation: "auto" | null;
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
@@ -226,7 +232,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "extra-open", EXTRA_WIDTH, "extra-label", "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "extra-open", EXTRA_WIDTH, "extra-label", "margins", "safe-areas", "measure-rulers", "navigation", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -248,6 +254,8 @@ export const scaffoldSpec = {
     margins: text, "safe-areas": boolean,
     /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
     "measure-rulers": boolean,
+    /** Optional breakpoint-driven navigation swap (`"auto"`). */
+    navigation: text,
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text, "primary-label": text, "secondary-label": text,
   },
   properties: { pane: {} },
@@ -262,8 +270,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #controller: ScaffoldController | null = null;
     #tree: HTMLElement | null = null;
     #reflection: readonly [string, string] | null = null;
-    #widths: { key: string; release?: () => void } | undefined;
+    #widths: { key: string; navigation: boolean; release?: () => void } | undefined;
     #warnedWidth = false;
+    #navFocus: { from: HTMLElement; id: string } | null = null;
+    #navSyncing = false;
+    #navInitialized = false;
+    #navCleanup: (() => void) | null = null;
 
     constructor() {
       super();
@@ -274,7 +286,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers", "navigation"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -286,6 +298,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
 
     disconnectedCallback(): void {
+      this.#navCleanup?.();
+      this.#navCleanup = null;
+      this.#navFocus = null;
+      this.#navInitialized = false;
       this.#controller?.destroy();
       this.#controller = null;
       this.#widths?.release?.();
@@ -319,6 +335,11 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#applyRulerAttrs();
       } else if (name === "measure-rulers") {
         controller.setMeasureRulers(value !== null);
+      } else if (name === "navigation") {
+        this.#applyNavAttr();
+        this.#applyWidths(this.layout);
+        this.#setupNavListeners();
+        this.#syncNavSwap(controller.getSize());
       } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
         if (this.layout === "supporting-pane") controller.setSupportingPosition((value ?? "trailing") as Side);
@@ -417,6 +438,220 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.toggleAttribute("measure-rulers", value);
     }
 
+    get navigation(): "auto" | null {
+      return this.getAttribute("navigation") === "auto" ? "auto" : null;
+    }
+    set navigation(value: "auto" | null) {
+      if (value === "auto") this.setAttribute("navigation", "auto");
+      else this.removeAttribute("navigation");
+    }
+
+    #applyNavAttr(): void {
+      const tree = this.#tree;
+      if (!tree) return;
+      if (this.navigation === "auto") tree.setAttribute("data-navigation", "auto");
+      else tree.removeAttribute("data-navigation");
+    }
+
+    #slottedNavs(): { bar: (HTMLElement & { value?: string | null }) | null; rail: (HTMLElement & { value?: string | null }) | null } {
+      let bar: (HTMLElement & { value?: string | null }) | null = null;
+      let rail: (HTMLElement & { value?: string | null }) | null = null;
+      for (const child of this.children) {
+        if (!(child instanceof HTMLElement)) continue;
+        const slot = child.getAttribute("slot");
+        if (slot === "bottom" && !bar) bar = child;
+        else if (slot === "leading" && !rail) rail = child;
+      }
+      return { bar, rail };
+    }
+
+    #navDestId(nav: HTMLElement, target: Element | null): string | null {
+      if (!(target instanceof HTMLElement)) return null;
+      const byAttr = target.getAttribute("data-id") ?? target.closest<HTMLElement>("[data-id]")?.getAttribute("data-id");
+      if (byAttr) return byAttr;
+      const sr = nav.shadowRoot;
+      if (!sr) return null;
+      const controls = Array.from(sr.querySelectorAll<HTMLElement>("nav button, nav a"));
+      const idx = controls.indexOf(target);
+      if (idx < 0) return null;
+      const items = Array.from(nav.children);
+      return items[idx]?.getAttribute("value") ?? items[idx]?.textContent?.trim() ?? null;
+    }
+
+    #focusNavDest(nav: HTMLElement, id: string): void {
+      const sr = nav.shadowRoot;
+      if (!sr) return;
+      const byCurrent = sr.querySelector<HTMLElement>('[aria-current="page"]');
+      if (byCurrent && (byCurrent.getAttribute("data-id") === id || this.#navDestId(nav, byCurrent) === id)) {
+        byCurrent.focus({ preventScroll: true });
+        return;
+      }
+      const byAttr = sr.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+      if (byAttr) {
+        byAttr.focus({ preventScroll: true });
+        return;
+      }
+      const items = Array.from(nav.children);
+      const idx = items.findIndex((item) => (item.getAttribute("value") ?? item.textContent?.trim()) === id);
+      const controls = Array.from(sr.querySelectorAll<HTMLElement>("nav button, nav a"));
+      (controls[idx] ?? byCurrent ?? controls[0])?.focus({ preventScroll: true });
+    }
+
+    #setHiddenNavAriaCurrent(nav: HTMLElement, hidden: boolean, activeVal: string | null): void {
+      const sr = nav.shadowRoot;
+      if (!sr) return;
+      if (hidden) {
+        for (const el of sr.querySelectorAll("[aria-current]")) el.removeAttribute("aria-current");
+      } else if (activeVal !== null && sr.querySelectorAll('[aria-current="page"]').length === 0) {
+        const byAttr = sr.querySelector<HTMLElement>(`[data-id="${CSS.escape(activeVal)}"]`);
+        if (byAttr) {
+          byAttr.setAttribute("aria-current", "page");
+        } else {
+          const items = Array.from(nav.children);
+          const idx = items.findIndex((item) => (item.getAttribute("value") ?? item.textContent?.trim()) === activeVal);
+          const controls = Array.from(sr.querySelectorAll<HTMLElement>("nav button, nav a"));
+          if (idx >= 0 && controls[idx]) controls[idx]!.setAttribute("aria-current", "page");
+        }
+      }
+    }
+
+    #setupNavListeners(): void {
+      this.#navCleanup?.();
+      this.#navCleanup = null;
+      if (this.navigation !== "auto") return;
+      const onChange = (event: Event): void => {
+        if (this.#navSyncing) return;
+        const { bar, rail } = this.#slottedNavs();
+        if (!bar || !rail) return;
+        const source = event.target === bar ? bar : event.target === rail ? rail : null;
+        if (!source) return;
+        const other = source === bar ? rail : bar;
+        const detail = (event as CustomEvent<{ value?: string }>).detail;
+        const nextVal = detail?.value ?? source.value ?? source.getAttribute("value");
+        if (nextVal === undefined || nextVal === null) return;
+        this.#navSyncing = true;
+        try {
+          if (other.value !== nextVal) other.value = nextVal;
+          // Hidden nav must not retain aria-current.
+          if (other.hasAttribute("inert")) this.#setHiddenNavAriaCurrent(other, true, null);
+        } finally {
+          this.#navSyncing = false;
+        }
+      };
+      const onFocusIn = (event: FocusEvent): void => {
+        const { bar, rail } = this.#slottedNavs();
+        const path = event.composedPath();
+        const nav = bar && path.includes(bar) ? bar : rail && path.includes(rail) ? rail : null;
+        if (!nav) {
+          this.#navFocus = null;
+          return;
+        }
+        const deep = path[0] instanceof Element ? path[0] : null;
+        const id = this.#navDestId(nav, deep) ?? nav.value ?? nav.getAttribute("value");
+        if (id) this.#navFocus = { from: nav, id };
+      };
+      const onFocusOut = (event: FocusEvent): void => {
+        if (event.relatedTarget) {
+          const { bar, rail } = this.#slottedNavs();
+          const rt = event.relatedTarget as Node;
+          if ((!bar || !bar.contains(rt)) && (!rail || !rail.contains(rt))) this.#navFocus = null;
+        }
+      };
+      const onPointerDown = (event: PointerEvent): void => {
+        const { bar, rail } = this.#slottedNavs();
+        const path = event.composedPath();
+        if ((!bar || !path.includes(bar)) && (!rail || !path.includes(rail))) this.#navFocus = null;
+      };
+      this.addEventListener("change", onChange);
+      this.addEventListener("focusin", onFocusIn);
+      this.addEventListener("focusout", onFocusOut);
+      this.ownerDocument.addEventListener("pointerdown", onPointerDown, true);
+      const HostResizeObserver = this.ownerDocument.defaultView?.ResizeObserver ?? globalThis.ResizeObserver;
+      let navResize: ResizeObserver | null = null;
+      if (typeof HostResizeObserver === "function") {
+        navResize = new HostResizeObserver(() => this.#syncNavSwap(this.size));
+        navResize.observe(this);
+      }
+      this.#navCleanup = () => {
+        this.removeEventListener("change", onChange);
+        this.removeEventListener("focusin", onFocusIn);
+        this.removeEventListener("focusout", onFocusOut);
+        this.ownerDocument.removeEventListener("pointerdown", onPointerDown, true);
+        navResize?.disconnect();
+      };
+    }
+
+    #syncNavSwap(size: ScaffoldSize): void {
+      const { bar, rail } = this.#slottedNavs();
+      if (!bar || !rail) return;
+      if (this.navigation !== "auto") {
+        bar.inert = false;
+        bar.removeAttribute("inert");
+        rail.inert = false;
+        rail.removeAttribute("inert");
+        return;
+      }
+      // M3 breakpoints (read 2026-12-06): Compact -> bar; Medium 1-pane -> collapsed rail;
+      // Medium 2-pane (where two panes fit without the rail) -> bar; Expanded -> collapsed rail;
+      // Large/XL -> expanded rail.
+      const widths: PaneWidths | undefined =
+        this.twoPaneMinWidth !== undefined || this.fixedPaneWidth !== undefined
+          ? { min: this.twoPaneMinWidth, fixed: this.fixedPaneWidth }
+          : undefined;
+      const threshold = mediumTwoPaneThreshold(this.layout, widths);
+      const mediumTwoPane = threshold <= 600
+        ? true
+        : threshold >= 840
+          ? false
+          : frameLayoutWidth(this) >= threshold;
+      const wantRail = size === "expanded" || size === "large" || size === "extra-large"
+        || (size === "medium" && !mediumTwoPane);
+      const wantExpanded = size === "large" || size === "extra-large";
+
+      const shown = wantRail ? rail : bar;
+      const hidden = wantRail ? bar : rail;
+      const activeVal = (shown.value ?? hidden.value ?? shown.getAttribute("value") ?? hidden.getAttribute("value")) || null;
+
+      // Capture focus if currently inside the outgoing nav OR dropped to body when CSS hid it.
+      const docActive = this.ownerDocument.activeElement;
+      const focusDropped = docActive === null || docActive === this.ownerDocument.body || docActive === this.ownerDocument.documentElement;
+      let moveFocusId: string | null = null;
+      if (this.#navFocus && this.#navFocus.from === hidden && (focusDropped || hidden.contains(docActive) || docActive === hidden)) {
+        moveFocusId = this.#navFocus.id;
+      }
+
+      hidden.inert = true;
+      hidden.setAttribute("inert", "");
+      this.#setHiddenNavAriaCurrent(hidden, true, null);
+
+      shown.inert = false;
+      shown.removeAttribute("inert");
+      this.#navSyncing = true;
+      try {
+        if (activeVal !== null && shown.value !== activeVal) shown.value = activeVal;
+        this.#setHiddenNavAriaCurrent(shown, false, activeVal);
+      } finally {
+        this.#navSyncing = false;
+      }
+
+      if (wantRail) {
+        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(".mtrl-navigation-rail") : null;
+        if (railInner) railInner.style.transition = "none";
+        if (wantExpanded) rail.setAttribute("expanded", "");
+        else rail.removeAttribute("expanded");
+        if (railInner) {
+          void railInner.offsetWidth;
+          railInner.style.transition = "";
+        }
+      }
+      this.#navInitialized = true;
+
+      if (moveFocusId) {
+        this.#focusNavDest(shown, moveFocusId);
+        this.#navFocus = { from: shown, id: moveFocusId };
+      }
+    }
+
     #applyRulerAttrs(): void {
       const tree = this.#tree;
       if (!tree) return;
@@ -448,7 +683,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (min === undefined && fixed === undefined && !tree.hasAttribute(WIDTHS_ATTRIBUTE) && !this.#widths) return;
       const widths = paneWidths(min, fixed, () => this.#warnWidth());
       const key = widths && PANES[layout].length > 1 ? widthKey(widths) : undefined;
-      if (key !== undefined && this.#widths?.key === key) {
+      const navigation = this.navigation === "auto";
+      if (key !== undefined && this.#widths?.key === key && (!navigation || this.#widths.navigation)) {
         tree.setAttribute(WIDTHS_ATTRIBUTE, key);
         return;
       }
@@ -456,10 +692,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#widths = undefined;
       if (key !== undefined && widths) {
         const root = this.shadowRoot as ShadowRoot;
-        const served = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`)?.sheet;
+        const style = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`);
+        const servedNavigation = style?.hasAttribute("data-scaffold-nav-widths") ?? false;
+        const served = (!navigation || servedNavigation) && style?.sheet;
         const release = served ? undefined : acquirePaneWidths(root, widths);
         if (served || release) {
-          this.#widths = { key, release };
+          this.#widths = { key, navigation: servedNavigation || !!release, release };
           tree.setAttribute(WIDTHS_ATTRIBUTE, key);
           return;
         }
@@ -549,11 +787,14 @@ const createScaffoldClass = (): CustomElementConstructor => {
           pane: this.getAttribute("pane"),
           margins: this.getAttribute("margins"),
           safeAreas: this.hasAttribute("safe-areas"),
+          navigation: this.getAttribute("navigation"),
         });
         root.append(tree);
       }
       this.#tree = tree;
       this.#applyRulerAttrs();
+      this.#applyNavAttr();
+      this.#setupNavListeners();
       // A root the server wrote brings its stylesheet, and one styled before keeps
       // it. Otherwise the registered one is adopted; a sheet constructed in
       // another document cannot be, and its text goes in a style element.
@@ -597,7 +838,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
           selected: (pane) => {
             if ((this.getAttribute("pane") ?? names[0]) !== pane) this.#reflect("pane", pane);
           },
-          sized: (size) => this.#reflect("size", size),
+          sized: (size) => {
+            this.#reflect("size", size);
+            if (this.navigation === "auto") this.#syncNavSwap(size);
+          },
           // A report carries what was sampled and writes nothing.
           changed: (pane, visible) => fire("panechange", { pane, visible }),
           resized: (size) => fire("sizechange", { size }),
@@ -605,6 +849,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       );
       this.#controller = controller;
       this.#updateExtra();
+      if (this.navigation === "auto") this.#syncNavSwap(controller.getSize());
       if (layout === "supporting-pane") controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       const pane = this.getAttribute("pane");
       if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());

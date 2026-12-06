@@ -17,6 +17,7 @@ $contrast-emit: all !default;
 // Base theme definition with common properties and structure
 @mixin create-theme($name) {
   [data-theme="#{$name}"] {
+    @include surface-tint;
     @content;
   }
 }

@@ -28,6 +28,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
       "extraOpen=extra-open:boolean", "extraWidth=extra-width:number", "extraLabel=extra-label:string",
       "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
+      "navigation=navigation:string",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
       "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",

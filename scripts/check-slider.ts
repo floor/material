@@ -17,6 +17,7 @@ declare global {
     elementReady: boolean;
     slider: SliderComponent;
     mount: (config: SliderConfig, width: number, theme: string, mode: string) => void;
+    tapTrace: { began: number | null; samples: [number, number][] };
   }
 }
 
@@ -295,23 +296,31 @@ try {
   await moving.waitForTimeout(60); // stays: the first render and the spring are under test
   assert(!(await moving.locator(".mtrl-slider--settling").count()), "the first render settles");
   const track = (await moving.locator(".mtrl-slider__container").boundingBox())!;
+  // Capture the settled center before clicking. The first sampled frame can
+  // arrive after the spring has already moved the handle.
+  const from = await moving.getByRole("slider").evaluate(handle => new Promise<number>(resolve => {
+    requestAnimationFrame(() => {
+      const box = handle.getBoundingClientRect();
+      resolve(box.x + box.width / 2);
+    });
+  }));
   await moving.evaluate(() => {
     const handle = document.querySelector('[role="slider"]')!;
-    const samples: [number, number][] = [];
-    (window as unknown as { samples: typeof samples }).samples = samples;
-    const start = performance.now();
-    const frame = () => {
+    const trace: Window["tapTrace"] = { began: null, samples: [] };
+    window.tapTrace = trace;
+    document.addEventListener("pointerdown", () => { trace.began = performance.now(); }, { capture: true, once: true });
+    const frame = (timestamp: number) => {
       const box = handle.getBoundingClientRect();
-      samples.push([performance.now() - start, box.x + box.width / 2]);
-      if (performance.now() - start < 900) requestAnimationFrame(frame);
+      trace.samples.push([timestamp, box.x + box.width / 2]);
+      if (trace.began === null || timestamp - trace.began < 900) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
   await moving.mouse.click(track.x + track.width * 0.8, track.y + track.height / 2);
   await moving.waitForTimeout(1000); // stays: the first render and the spring are under test
-  const samples = await moving.evaluate(() => (window as unknown as { samples: [number, number][] }).samples);
-  const from = samples[0]![1], to = samples[samples.length - 1]![1];
-  const began = samples.find(([, x]) => Math.abs(x - from) > 0.5)![0];
+  const { began, samples } = await moving.evaluate(() => window.tapTrace);
+  assert(began !== null, "the tap reached the slider page");
+  const to = samples[samples.length - 1]![1];
   const peak = samples.reduce((a, b) => (b[1] > a[1] ? b : a));
   const overshoot = (peak[1] - to) / (to - from) * 100, peakAfter = peak[0] - began;
   const settledAfter = samples.find(([t, x]) => t > peak[0] && Math.abs(x - to) < 0.5)![0] - began;

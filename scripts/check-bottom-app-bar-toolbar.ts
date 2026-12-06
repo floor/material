@@ -97,10 +97,11 @@ try {
   // The shared config merge also carries the isolated-defaults path.
   // The shared direction tracker now skips server documents. Keep the
   // measured legacy size pinned separately from the opt-in entry.
+  // Deferring the first scroll reading moved this entry from 13,236 to 13,361 raw bytes.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 13_236, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_361, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {

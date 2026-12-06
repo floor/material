@@ -96,12 +96,24 @@ export const createBottomAppBar = (
   // Flag to track visibility
   let isVisible = true;
 
-  // Previous scroll position for determining scroll direction
-  let prevScrollY = window.scrollY;
+  // Previous scroll position for determining scroll direction. It is read on
+  // the frame after creation, or by the first scroll if that arrives first.
+  // Reading window.scrollY here flushed layout once per connected upgrade,
+  // including when autoHide is off and the value was never used.
+  let prevScrollY = 0;
+  let haveScroll = false;
 
   // Handle scrolling behavior if autoHide is enabled
   if (componentConfig.autoHide) {
+    const remember = (): void => {
+      prevScrollY = window.scrollY;
+      haveScroll = true;
+    };
     const handleScroll = () => {
+      if (!haveScroll) {
+        remember();
+        return;
+      }
       const currentScrollY = window.scrollY;
 
       // Determine scroll direction
@@ -120,12 +132,17 @@ export const createBottomAppBar = (
       prevScrollY = currentScrollY;
     };
 
-    // Add scroll event listener
+    // Add scroll event listener. The first reading waits for a frame so the
+    // connected upgrade does not flush layout.
     window.addEventListener("scroll", handleScroll, { passive: true });
+    const frame = window.requestAnimationFrame(() => {
+      if (!haveScroll) remember();
+    });
 
     // Clean up event listener on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", handleScroll);
       originalDestroy();
     };
