@@ -207,7 +207,8 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     // flush layout by reading the scroll position. The listener is added
     // after that reading: onScroll may throw, and a bar that was never
     // returned must leave nothing listening. The server has no frame and no
-    // layout, so the same steps run before create returns.
+    // layout, and a bare document has no animation frame, so the same steps
+    // run before create returns.
     const view = owner.defaultView;
     let listening = false;
     let stopped = false;
@@ -219,15 +220,18 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
       listening = true;
     };
-    const frame = !isServerDocument(owner) && view
-      ? view.requestAnimationFrame(arm)
-      : (arm(), 0);
+    const schedule = !isServerDocument(owner) && view
+      && typeof view.requestAnimationFrame === "function"
+      && typeof view.cancelAnimationFrame === "function"
+      ? view
+      : null;
+    const frame = schedule ? schedule.requestAnimationFrame(arm) : (arm(), 0);
 
     // Stop following on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
       stopped = true;
-      view?.cancelAnimationFrame(frame);
+      schedule?.cancelAnimationFrame(frame);
       if (listening) listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
       originalDestroy();
     };
