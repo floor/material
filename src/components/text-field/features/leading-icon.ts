@@ -1,7 +1,7 @@
 // src/components/text-field/features/leading-icon.ts
 
 import { BaseComponent, ElementComponent } from '../../../core/compose/component';
-import { installTextSlot } from './field';
+import { installTextSlot, removeTextSlot, setTextSlot } from './field';
 /**
  * Extended element component with input field
  */
@@ -69,6 +69,14 @@ export interface LeadingIconFeature {
  */
 export interface LeadingIconComponent extends BaseComponent, LeadingIconFeature {}
 
+const leadingIconSlot = {
+  part: "leading-icon",
+  modifier: "leading-icon",
+  inputModifier: "leading-icon",
+  hidden: true,
+  html: true,
+};
+
 /**
  * Adds leading icon to a text field component
  * @param config - Configuration with leading icon settings
@@ -78,22 +86,16 @@ export interface LeadingIconComponent extends BaseComponent, LeadingIconFeature 
 export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T) =>
   <C extends InputElementComponent>(component: C): C & LeadingIconFeature => {
     // Decorative: the label names the field, and a leading icon takes no action.
-    const slot = installTextSlot(component, config, config.leadingIcon, {
-      part: "leading-icon",
-      modifier: "leading-icon",
-      inputModifier: "leading-icon",
-      hidden: true,
-      html: true,
-    });
+    const slot = installTextSlot(component, config, config.leadingIcon, leadingIconSlot);
     return {
       ...component,
       leadingIcon: slot.element,
       setLeadingIcon(html: string) {
-        this.leadingIcon = slot.set(html);
+        this.leadingIcon = setTextSlot(slot, html);
         return this;
       },
       removeLeadingIcon() {
-        if (slot.remove()) this.leadingIcon = null;
+        if (removeTextSlot(slot)) this.leadingIcon = null;
         return this;
       },
     };
