@@ -164,7 +164,7 @@ describe("the assembled section", () => {
   });
 
   test("reproduces today's 3.14.1 section", async () => {
-    const current = await Bun.file("CHANGELOG.md").text();
+    const current = "# Changelog\n\n## [Unreleased]\n\n" + await Bun.file("changelog/3.14.md").text();
     const lines = current.split("\n");
     const start = lines.indexOf("## [3.14.1] - 2026-11-13");
     expect(start).toBeGreaterThan(-1);
