@@ -268,6 +268,9 @@ try {
     await mountElement(page, dir, 1200, { layout: "list-detail", resizable: "" }, ["list", "detail"]);
     const handle = page.locator("#sc").locator(".mtrl-scaffold__handle");
     await handle.focus();
+    // Blocker 5: default accessible name names the controlled pane ("Resize List pane")
+    const defaultLabel = await handle.getAttribute("aria-label");
+    assert(defaultLabel && /list/i.test(defaultLabel), `${engineName} ${dir}: default handle label must name controlled pane, got ${JSON.stringify(defaultLabel)}`);
     // Grow by 24px (ArrowRight in LTR, ArrowLeft in RTL)
     await page.keyboard.press(isRtl ? "ArrowLeft" : "ArrowRight");
     let st = await readState(page);
@@ -283,10 +286,10 @@ try {
     assert.equal(st.list, null, `${engineName} ${dir} collapsed list is hidden`);
     assert.equal(st.valuetext, "Collapsed");
     assert.equal(st.handleVisible, true, `${engineName} ${dir} handle remains visible when collapsed`);
-    // Enter expands it back
+    // Enter restores the exact width before collapse (484px)
     await page.keyboard.press("Enter");
     st = await readState(page);
-    assert(st.paneWidth !== null && st.paneWidth >= 180, `${engineName} ${dir} Enter expands fixed pane`);
+    near(st.paneWidth!, 484, 1, `${engineName} ${dir} Enter restores width before collapse (484px)`);
     assert.notEqual(st.list, null);
     // End jumps to max
     await page.keyboard.press("End");
@@ -392,23 +395,39 @@ try {
     checks += 3;
   }
 
-  // 6. Declarative SSR and hand-written pre-upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl (Condition 6)
+  // 6. Declarative SSR and hand-written pre-upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl (Blocker 4)
   for (const mode of ["ssr", "preupgrade"] as const) {
     for (const dir of DIRECTIONS) {
       await page.setViewportSize({ width: 1240, height: 600 });
       await page.goto(`${server.url.href}?mode=${mode}&dir=${dir}&w=1200`);
-      const readBoxes = () => page.evaluate(() => {
+      const readBoxes = () => page.evaluate((m) => {
         const sc = document.getElementById("sc")!;
+        const scRect = sc.getBoundingClientRect();
         const p1 = sc.querySelector('[slot="primary"]')!.getBoundingClientRect();
         const p2 = sc.querySelector('[slot="secondary"]')!.getBoundingClientRect();
-        const h = sc.shadowRoot?.querySelector(".mtrl-scaffold__handle")?.getBoundingClientRect();
+        const sr = sc.shadowRoot;
+        let h: number[] | null = null;
+        if (sr) {
+          const pill = sr.querySelector(".mtrl-scaffold__handle-pill")?.getBoundingClientRect();
+          if (pill && pill.width > 0 && pill.height > 0) h = [pill.left, pill.top, pill.width, pill.height];
+        } else if (m === "preupgrade") {
+          const cs = getComputedStyle(sc, "::after");
+          const w = parseFloat(cs.width);
+          const ht = parseFloat(cs.height);
+          const left = parseFloat(cs.left);
+          const top = parseFloat(cs.top);
+          if (cs.content !== "none" && cs.display !== "none" && w > 0 && ht > 0 && Number.isFinite(left) && Number.isFinite(top)) {
+            h = [scRect.left + left - w / 2, scRect.top + top - ht / 2, w, ht];
+          }
+        }
         return {
           p1: [p1.left, p1.top, p1.width, p1.height],
           p2: [p2.left, p2.top, p2.width, p2.height],
-          h: h ? [h.left, h.top, h.width, h.height] : null,
+          h,
         };
-      });
+      }, mode);
       const before = await readBoxes();
+      assert(before.h !== null, `${engineName} ${mode} ${dir}: handle preview missing before define`);
       await page.evaluate((cssText) => {
         const { defineScaffold, registerStyles } = (window as unknown as {
           __dragTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void };
@@ -418,15 +437,120 @@ try {
       }, css);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const after = await readBoxes();
+      assert(after.h !== null, `${engineName} ${mode} ${dir}: handle missing after define`);
       const d1 = Math.max(...before.p1.map((v, i) => Math.abs(v - after.p1[i]!)));
       const d2 = Math.max(...before.p2.map((v, i) => Math.abs(v - after.p2[i]!)));
-      const dh = mode === "ssr" && before.h && after.h ? Math.max(...before.h.map((v, i) => Math.abs(v - after.h![i]!))) : 0;
+      const dh = Math.max(...before.h.map((v, i) => Math.abs(v - after.h[i]!)));
       const d = Math.max(d1, d2, dh);
       const tag = `${engineName} ${mode} ${dir} 1200px`;
       if (d > maxUpgradeDelta) { maxUpgradeDelta = d; maxUpgradeCase = tag; }
-      assert(d <= 0.5, `${tag} shifted ${d.toFixed(2)}px`);
+      assert(d <= 0.5, `${tag} shifted ${d.toFixed(2)}px (p1=${d1.toFixed(2)}, p2=${d2.toFixed(2)}, handle=${dh.toFixed(2)})`);
       checks++;
     }
+  }
+
+  // 7. Blocker 1: fixed-pane-width and two-pane-min-width + resizable show the handle and support arrows
+  {
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "", "fixed-pane-width": "400" }, ["list", "detail"]);
+    let st = await readState(page);
+    assert.equal(st.handleVisible, true, `${engineName}: fixed-pane-width=400 + resizable must show handle`);
+    near(st.list!.width, 400, 1, `${engineName}: fixed-pane-width=400 initial width`);
+    await page.locator("#sc").locator(".mtrl-scaffold__handle").focus();
+    await page.keyboard.press("ArrowRight");
+    st = await readState(page);
+    near(st.list!.width, 424, 1, `${engineName}: fixed-pane-width=400 + ArrowRight -> 424`);
+
+    await mountElement(page, "ltr", 800, { layout: "list-detail", resizable: "", "two-pane-min-width": "760" }, ["list", "detail"]);
+    st = await readState(page);
+    assert.equal(st.handleVisible, true, `${engineName}: two-pane-min-width=760 at 800px + resizable must show handle`);
+    near(st.list!.width, 360, 1, `${engineName}: two-pane-min-width=760 at 800px initial width`);
+    await page.locator("#sc").locator(".mtrl-scaffold__handle").focus();
+    await page.keyboard.press("ArrowRight");
+    st = await readState(page);
+    near(st.list!.width, 384, 1, `${engineName}: two-pane-min-width=760 + ArrowRight -> 384`);
+    checks += 2;
+  }
+
+  // 8. Blocker 2: runtime handle-label change keeps live width, removal restores default, persistent survives 1200>900>500>1200
+  {
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "", "resize-mode": "persistent" }, ["list", "detail"]);
+    await page.evaluate(() => {
+      const sc = document.getElementById("sc") as HTMLElement & { setPaneWidth: (w: number) => void };
+      sc.setPaneWidth(500);
+      sc.setAttribute("handle-label", "Custom splitter");
+    });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    let st = await readState(page);
+    near(st.list!.width, 500, 1, `${engineName}: changing handle-label must preserve live width 500px`);
+    let hLabel = await page.locator("#sc").locator(".mtrl-scaffold__handle").getAttribute("aria-label");
+    assert.equal(hLabel, "Custom splitter");
+
+    await page.evaluate(() => { document.getElementById("sc")!.removeAttribute("handle-label"); });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    hLabel = await page.locator("#sc").locator(".mtrl-scaffold__handle").getAttribute("aria-label");
+    assert(hLabel && hLabel !== "Custom splitter" && /list/i.test(hLabel), `${engineName}: removing handle-label restores default pane label, got ${JSON.stringify(hLabel)}`);
+
+    // 1200 -> set 808 -> 900 -> 500 -> 1200 must restore 808
+    await page.evaluate(() => {
+      (document.getElementById("sc") as HTMLElement & { setPaneWidth: (w: number) => void }).setPaneWidth(808);
+    });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    for (const w of [900, 500, 1200]) {
+      await page.evaluate((px) => { document.getElementById("host")!.style.width = `${px}px`; }, w);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    }
+    st = await readState(page);
+    near(st.list!.width, 808, 1, `${engineName}: persistent width 808px survives 1200>900>500>1200 sweep`);
+    checks += 3;
+  }
+
+  // 9. Blocker 3: collapsing focused pane moves focus to handle; collapsed handle has 48/48 unclipped centerline hits
+  {
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "" }, ["list", "detail"]);
+    const focusAndHit = await page.evaluate(async () => {
+      const sc = document.getElementById("sc") as HTMLElement & { setPaneWidth: (w: number) => void };
+      const btn = document.createElement("button");
+      btn.id = "list-btn";
+      btn.textContent = "Item";
+      sc.querySelector('[slot="list"]')!.append(btn);
+      btn.focus();
+      sc.setPaneWidth(0);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const sr = sc.shadowRoot!;
+      const handle = sr.querySelector(".mtrl-scaffold__handle")!;
+      const focusedHandle = document.activeElement === sc && sr.activeElement === handle;
+      const r = handle.getBoundingClientRect();
+      const midY = r.top + r.height / 2;
+      let hits = 0;
+      for (let i = 0; i < 48; i++) {
+        const x = r.left + i + 0.5;
+        const el = sr.elementFromPoint(x, midY);
+        if (el === handle || (el && handle.contains(el))) hits++;
+      }
+      return { focusedHandle, hits, width: r.width, height: r.height };
+    });
+    assert.equal(focusAndHit.focusedHandle, true, `${engineName}: collapsing focused pane must move focus to handle`);
+    assert.equal(focusAndHit.hits, 48, `${engineName}: collapsed handle centerline hit count must be 48/48, got ${focusAndHit.hits}/48`);
+    checks += 2;
+  }
+
+  // 10. Blocker 5: APG Enter collapses and restores exact pre-collapse width even with snap-anchors enabled
+  {
+    await mountElement(page, "ltr", 1200, { layout: "list-detail", resizable: "", "snap-anchors": "true" }, ["list", "detail"]);
+    // Tap to 564 (center), then Enter collapses to 0, then Enter restores 564
+    const c = await getHandleCenter(page);
+    await page.mouse.click(c.x, c.y);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    let st = await readState(page);
+    near(st.paneWidth!, 564, 1, `${engineName}: pointer tap cycles 412 -> 564`);
+    await page.locator("#sc").locator(".mtrl-scaffold__handle").focus();
+    await page.keyboard.press("Enter");
+    st = await readState(page);
+    assert.equal(st.paneWidth, 0, `${engineName}: APG Enter collapses from 564 to 0 even with snap-anchors`);
+    await page.keyboard.press("Enter");
+    st = await readState(page);
+    near(st.paneWidth!, 564, 1, `${engineName}: APG Enter restores 564 (not 360)`);
+    checks += 2;
   }
 
   console.log(`${engineName}: ${checks} drag-handle checks passed (max upgrade delta = ${maxUpgradeDelta.toFixed(4)}px, case: ${maxUpgradeCase}).`);
