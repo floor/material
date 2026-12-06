@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { webkit, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
@@ -47,44 +49,54 @@ const check = async (page: Page, engine: string, url: string) => {
   console.log(`${engine}: lazy icon-button tooltip follows focus, dismisses on Escape, and passes through neighbor clicks.`);
 };
 
+const bundleEntry = async () => {
+  const outdir = await mkdtemp(join(tmpdir(), "mtrl-icon-button-tooltip-"));
+  try {
+    const build = await Bun.build({
+      entrypoints: ["icon-button-tooltip-entry.ts"],
+      outdir,
+      target: "browser",
+      format: "esm",
+      splitting: true,
+      plugins: [{
+        name: "icon-button-tooltip",
+        setup(plugin) {
+          plugin.onResolve({ filter: /^icon-button-tooltip-entry\.ts$/ }, () => ({ path: "icon-button-tooltip-entry.ts", namespace: "virtual" }));
+          plugin.onLoad({ filter: /.*/, namespace: "virtual" }, () => ({
+            contents: `
+              import createIconButton from ${JSON.stringify(resolve("src/components/icon-button/icon-button.ts"))};
+              const button = createIconButton({ ariaLabel: "Save", tooltip: true });
+              button.element.setAttribute("aria-describedby", "hint");
+              document.querySelector("main").prepend(button.element);
+              const next = document.getElementById("neighbor");
+              next.addEventListener("click", () => { next.dataset.clicked = "true"; });
+            `,
+            loader: "ts",
+          }));
+        },
+      }],
+    });
+    assert(build.success, String(build.logs));
+    const scripts = new Map(await Promise.all(build.outputs.map(async chunk => [`/${chunk.path.split("/").pop()}`, await chunk.text()] as const)));
+    const entry = build.outputs.find(chunk => chunk.kind === "entry-point");
+    assert(entry);
+    return { scripts, entryPath: entry.path.split("/").pop() };
+  } finally {
+    await rm(outdir, { recursive: true, force: true });
+  }
+};
+
 const startCase = async () => {
   const css = sass.compileString('@use "components/icon-button"; @use "components/tooltip";', {
     loadPaths: [resolve("src/styles")], logger: sass.Logger.silent,
   }).css;
-  const build = await Bun.build({
-    entrypoints: ["icon-button-tooltip-entry.ts"],
-    outdir: "/icon-button-tooltip",
-    target: "browser",
-    format: "esm",
-    splitting: true,
-    plugins: [{
-      name: "icon-button-tooltip",
-      setup(plugin) {
-        plugin.onResolve({ filter: /^icon-button-tooltip-entry\.ts$/ }, () => ({ path: "icon-button-tooltip-entry.ts", namespace: "virtual" }));
-        plugin.onLoad({ filter: /.*/, namespace: "virtual" }, () => ({
-          contents: `
-            import createIconButton from ${JSON.stringify(resolve("src/components/icon-button/icon-button.ts"))};
-            const button = createIconButton({ ariaLabel: "Save", tooltip: true });
-            button.element.setAttribute("aria-describedby", "hint");
-            document.querySelector("main").prepend(button.element);
-            const next = document.getElementById("neighbor");
-            next.addEventListener("click", () => { next.dataset.clicked = "true"; });
-          `,
-          loader: "ts",
-        }));
-      },
-    }],
-  });
-  assert(build.success, String(build.logs));
-  const scripts = new Map(await Promise.all(build.outputs.map(async chunk => [`/${chunk.path.split("/").pop()}`, await chunk.text()])));
-  const entry = build.outputs.find(chunk => chunk.kind === "entry-point");
-  assert(entry);
+  const { scripts, entryPath } = await bundleEntry();
   const html = `<!doctype html><meta charset="utf-8"><style>${css}
     main { padding: 120px; }
     #neighbor { position: fixed; top: 300px; left: 300px; width: 40px; height: 24px; }
   </style><main><span hidden id="hint">Saves changes to this file.</span>
   <button id="neighbor" aria-label="Neighbor"></button></main>
-  <script type="module" src="/${entry.path.split("/").pop()}"></script>`;
+  <script type="module" src="/${entryPath}"></script>`;
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const path = new URL(request.url).pathname;
     const script = scripts.get(path);
