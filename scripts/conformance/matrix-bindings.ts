@@ -538,6 +538,8 @@ export const bindings: FixtureBinding[] = [
       "LinearProgressIndicatorTokens.StopSize", "flat linear"],
     ["stop-trailing-space/linear", "Stop indicator trailing space", "spacing", "linear/flat/half/light", canvasReading("stopTrailing"),
       "LinearProgressIndicatorTokens.StopTrailingSpace", "flat linear"],
+    ["stop-trailing-space/linear-wavy", "Stop indicator trailing space", "spacing", "linear/wavy/half/light", canvasReading("stopTrailing"),
+      "LinearProgressIndicatorTokens.StopTrailingSpace", "wavy linear"],
     ["active-colour", "Active indicator colour", "colour", "linear/flat/half/light", canvasReading("activeColor"),
       "ProgressIndicatorTokens.ActiveIndicatorColor", "flat linear"],
     ["active-shape", "Active indicator shape", "shape", "linear/flat/half/light", canvasReading("activeShape"),

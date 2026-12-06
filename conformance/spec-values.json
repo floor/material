@@ -3725,6 +3725,12 @@
     "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
     "read": "2026-12-06"
   },
+  "progress/stop-trailing-space/linear-wavy": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+    "read": "2026-12-06"
+  },
   "progress/track-colour": {
     "value": "SecondaryContainer",
     "url": "https://m3.material.io/components/progress-indicators/specs",

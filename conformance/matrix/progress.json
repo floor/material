@@ -350,6 +350,37 @@
         "issue": null
       },
       {
+        "id": "progress/stop-trailing-space/linear-wavy",
+        "property": "Stop indicator trailing space",
+        "aspect": "spacing",
+        "variant": "wavy linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "StopTrailingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L42"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "progress/track-colour",
         "property": "Track colour",
         "aspect": "colour",
@@ -804,7 +835,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "df4e10f4c92f481144e3ad908b791cae87d8ceeb6eec282e32c1210d79cbd7fe",
-    "measurementHash": "cd06fc21d4af2f899bf4aaf01b785d9d4949df49bae55f8bf563fc2155108f25"
+    "inputHash": "9e6182cf39311395a1b9426411e05caad4da16bc44951189ed4b9980375f5422",
+    "measurementHash": "5bfd9364b74b302ae6ef2538c5bc48dcf61fbc8a592ddc1e5c7f7d504344c239"
   }
 }
