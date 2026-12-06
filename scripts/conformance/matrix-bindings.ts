@@ -160,7 +160,7 @@ const groupGeometry = buttonSizes.flatMap(([size, token]): Spec[] => {
     [`square-corner/standard/${size}`, "Square item corner", "shape", `standard/square/${size}/rest`, corner("middle"), `${button}.ContainerShapeSquare`, `standard square, size ${size}`],
     [`pressed-corner/standard/${size}`, "Pressed item corner", "shape", `standard/${size}/pressed (middle)`, corner("middle"), `${button}.PressedContainerShape`, `standard, size ${size}`],
     [`width-change/standard/${size}/pressed`, "Pressed item width change", "size", `standard/${size}/pressed (middle)`,
-      { part: "middle", widthPair: standard, percentChange: true }, undefined, `standard, size ${size}`],
+      css("middle", "pressedWidthChange"), undefined, `standard, size ${size}`],
     [`padding-start/standard/${size}`, "Item start padding", "spacing", standard, css("middle", "paddingLeft"), `${button}.LeadingSpace`, `standard, size ${size}`],
     [`padding-end/standard/${size}`, "Item end padding", "spacing", standard, css("middle", "paddingRight"), `${button}.TrailingSpace`, `standard, size ${size}`],
     [`icon-size/standard/${size}`, "Item icon size", "size", `standard/${size}/label icon`, width("middleIcon"), `${button}.IconSize`, `standard, size ${size}`],
@@ -173,7 +173,7 @@ const groupGeometry = buttonSizes.flatMap(([size, token]): Spec[] => {
       [`outer-end/connected/${shape}/${size}`, "Trailing outer corner", "shape", `connected/${shape}/${size}/rest`, css("last", "borderTopRightRadius"), undefined, `connected ${shape}, size ${size}`],
       [`inner-corner/connected/${shape}/${size}`, "Resting inner corner", "shape", `connected/${shape}/${size}/rest`, corner("middle"),
         shape === "round" ? small("InnerCornerCornerSize") : undefined, `connected ${shape}, size ${size}`],
-      [`selected-inner/connected/${shape}/${size}`, "Selected inner corner", "shape", `connected/${shape}/${size}/selected`, { part: "first", style: "borderTopRightRadius", radiusPercentOfHeight: true },
+      [`selected-inner/connected/${shape}/${size}`, "Selected inner corner", "shape", `connected/${shape}/${size}/selected`, css("first", "innerRadiusPercent"),
         shape === "round" ? small("SelectedInnerCornerCornerSizePercent") : undefined, `connected ${shape}, size ${size}`],
     ]),
   ];

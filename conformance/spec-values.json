@@ -1273,143 +1273,143 @@
   "button-group/minimum-width/connected/s": {
     "value": "48dp minimum",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Minimum widths",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/minimum-width/connected/xs": {
     "value": "48dp minimum",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Minimum widths",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-end/connected/round/l": {
     "value": "48dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at L (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.large.container.shape"
   },
   "button-group/outer-end/connected/round/m": {
     "value": "28dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at M (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.medium.container.shape"
   },
   "button-group/outer-end/connected/round/s": {
     "value": "20dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at S (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.small.container.shape"
   },
   "button-group/outer-end/connected/round/xl": {
     "value": "68dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at XL (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.xlarge.container.shape"
   },
   "button-group/outer-end/connected/round/xs": {
     "value": "16dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at XS (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.xsmall.container.shape"
   },
   "button-group/outer-end/connected/square/l": {
     "value": "16dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at L",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-end/connected/square/m": {
     "value": "8dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at M",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-end/connected/square/s": {
     "value": "8dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at S",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-end/connected/square/xl": {
     "value": "20dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at XL",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-end/connected/square/xs": {
     "value": "4dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at XS",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-start/connected/round/l": {
     "value": "48dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at L (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.large.container.shape"
   },
   "button-group/outer-start/connected/round/m": {
     "value": "28dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at M (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.medium.container.shape"
   },
   "button-group/outer-start/connected/round/s": {
     "value": "20dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at S (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.small.container.shape"
   },
   "button-group/outer-start/connected/round/xl": {
     "value": "68dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at XL (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.xlarge.container.shape"
   },
   "button-group/outer-start/connected/round/xs": {
     "value": "16dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Round outer corner at XS (half the container height)",
+    "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container shape",
     "read": "2026-12-06",
     "token": "md.comp.button-group.connected.xsmall.container.shape"
   },
   "button-group/outer-start/connected/square/l": {
     "value": "16dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at L",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-start/connected/square/m": {
     "value": "8dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at M",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-start/connected/square/s": {
     "value": "8dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at S",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-start/connected/square/xl": {
     "value": "20dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at XL",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outer-start/connected/square/xs": {
     "value": "4dp",
     "url": "https://m3.material.io/components/button-groups/specs",
-    "section": "Measurements · Connected button group · Square outer corner at XS",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "button-group/outline/standard/l": {

@@ -166,11 +166,37 @@ cases.push({
 });
 
 const chosen = selectFixtureCases(cases);
+const chosenIds = new Set(chosen.map(({ id }) => id));
+const restByPress = new Map(SIZES.map(size => [`standard/${size}/pressed (middle)`, `standard/${size}/rest`]));
+const comparisonIds = new Set(chosen.flatMap(({ id }) => {
+  const rest = restByPress.get(id);
+  return rest ? [rest] : [];
+}));
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "button-group", engine });
 try {
-  const rows = await harness.measure(chosen);
+  const measurements = await harness.measure(cases.filter(({ id }) => chosenIds.has(id) || comparisonIds.has(id)));
+  const byId = new Map(measurements.map(row => [row.id, row]));
+  const rows = measurements.filter(({ id }) => chosenIds.has(id));
+  for (const { id, parts } of rows) {
+    const rest = restByPress.get(id);
+    if (rest) {
+      const baseline = byId.get(rest)?.parts.middle?.rect.width;
+      const middle = parts.middle;
+      if (!baseline || !middle) throw new Error(`${id}: missing resting or pressed button box`);
+      // CSS layout quantizes the two box widths separately. Report change
+      // to one decimal place so subpixel layout precision isn't a drift.
+      middle.style.pressedWidthChange = `${Math.round(1000 * (middle.rect.width - baseline) / baseline) / 10}%`;
+    }
+    if (id.startsWith("connected/") && id.endsWith("/selected")) {
+      const first = parts.first;
+      const radius = first?.style.borderTopRightRadius;
+      if (!first?.rect.height || !radius) throw new Error(`${id}: missing selected inner corner`);
+      first.style.innerRadiusPercent = radius.endsWith("px")
+        ? `${Math.round(10000 * Number.parseFloat(radius) / first.rect.height) / 100}%` : radius;
+    }
+  }
   console.log(JSON.stringify({ component: "button-group", source: harness.source, engine, rows }, null, 2));
 } finally {
   await harness.close();
