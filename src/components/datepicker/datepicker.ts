@@ -106,6 +106,7 @@ const createDatePicker = <M extends string = "single">(
   };
   nameDialog();
   let announcement: HTMLElement | undefined;
+  let initialInputDates: { start: Date; end: Date | null } | undefined;
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
   const getValue = (): DatePickerValue => committed ? committedEnd ? [new Date(committed), new Date(committedEnd)] : new Date(committed) : null;
@@ -184,7 +185,11 @@ const createDatePicker = <M extends string = "single">(
     ripple ??= createRipple();
     announcement ??= make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
     dialog.replaceChildren(renderCalendar(state), announcement);
-    if (!rendered) { rendered = true; nameDialog(); }
+    if (!rendered) {
+      rendered = true;
+      initialInputDates = undefined;
+      nameDialog();
+    }
     rippleControls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(
       "button[data-action]:not(:disabled), button[data-month]:not(:disabled), button[data-year]:not(:disabled)",
     ));
@@ -508,7 +513,27 @@ const createDatePicker = <M extends string = "single">(
   const showView = (v: DatePickerView) => () => { state.currentView = v; state.inputMode = false; render(); };
   const nav = (fn: () => void) => () => { navigationRequested = !opened; fn(); render(); };
   const setBound = (key: "minDate" | "maxDate") => (value: Date | string) => {
-    const date = parseDate(value); if (date && !destroyed) { state[key] = date; render(); if (state.inputMode) validateEntries(); } return api;
+    const date = parseDate(value);
+    if (!date || destroyed) return api;
+    state[key] = date;
+    render();
+    if (state.inputMode) {
+      if (rendered) validateEntries();
+      else if (initialInputDates) {
+        // Before first open, the eager input validated its initial field values.
+        // Preserve the display date that produced without creating the fields.
+        const parseEntry = (date: Date | null) => parseInputDate(
+          formatDate(date, state.dateFormat, state.locale), state.dateFormat, state.locale,
+        );
+        const start = parseEntry(initialInputDates.start);
+        const end = state.selectionMode === "range" ? parseEntry(initialInputDates.end) : null;
+        if (start && state.isAllowed(start) &&
+            (state.selectionMode !== "range" || end && end >= start && state.isAllowed(end))) {
+          setDisplayDate(start);
+        }
+      }
+    }
+    return api;
   };
   const stepMonth = (d: number) => nav(() => setDisplayDate(civilDate(state.currentYear, state.currentMonth + d, 1)));
   const api = withAPI({
@@ -535,6 +560,7 @@ const createDatePicker = <M extends string = "single">(
     },
   }, base);
   if (settings.value) assignValue(settings.value, false); else syncInput();
+  if (state.inputMode && committed) initialInputDates = { start: committed, end: committedEnd };
   setDisabled(!!settings.disabled);
   if (settings.required) input.required = true;
   if (settings.readOnly) setReadOnly(true);
