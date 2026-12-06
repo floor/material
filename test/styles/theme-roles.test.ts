@@ -35,10 +35,13 @@ const themeFiles = readdirSync("src/styles/themes")
 describe("theme color-role parity", () => {
   const baselineCss = sass.compileString('@use "themes/baseline";', options).css;
   const baselineLight = roles(baselineCss, '[data-theme=baseline]');
-  const baselineDark = roles(baselineCss, '[data-theme=baseline][data-theme-mode=dark]');
+  const baselineDark = [...new Set([
+    ...baselineLight, ...roles(baselineCss, '[data-theme=baseline][data-theme-mode=dark]'),
+  ])].sort();
 
   test("the baseline theme declares a role set", () => {
     expect(baselineLight.length).toBeGreaterThan(20);
+    expect(baselineLight).toContain("--mtrl-sys-color-surface-tint");
     expect(baselineDark.length).toBeGreaterThan(20);
   });
 
