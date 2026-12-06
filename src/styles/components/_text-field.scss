@@ -15,6 +15,10 @@ $component: "#{base.$prefix}-text-field";
 // scale opens on the inline-start edge. A hidden copy carries the width,
 // because the label cannot be its own anchor and `transform-origin` has no
 // keyword that follows a CSS `direction`. `:dir()` and `[dir]` do not either.
+// The copy's width is rounded up to 0.125px first. Chromium floors a used
+// inset onto a 1/64px step, and an unrounded eighth misses that step, so the
+// scaled edge sits 0.01px off the content. 0.125px times an eighth is one
+// step, so the floored inset and the centre of the scale still meet.
 
 // Autofill detection animations
 @keyframes onAutoFillStart {
@@ -68,6 +72,9 @@ $component: "#{base.$prefix}-text-field";
         transform: translateY(-50%);
         transform-origin: left top;
         pointer-events: none;
+        // The same rounded width the floated inset reads, so the scale's centre
+        // and the inset are one length.
+        width: #{"round(up, anchor-size(--#{$component}-label-w width), 0.125px)"};
         color: t.color("on-surface-variant");
         transition:
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
@@ -851,7 +858,7 @@ $component: "#{base.$prefix}-text-field";
     &.#{$component}--focused .#{$component}__label,
     &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
         transform-origin: center top;
-        inset-inline-start: calc(var(--#{$component}-start, 16px) - anchor-size(--#{$component}-label-w width) * 0.125);
+        inset-inline-start: calc(var(--#{$component}-start, 16px) - #{ "round(up, anchor-size(--#{$component}-label-w width), 0.125px)" } * 0.125);
     }
 
     // Disabled is resolved before error. TextFieldDefaults
