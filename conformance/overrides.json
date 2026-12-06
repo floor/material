@@ -1126,7 +1126,7 @@
     "spec": {
       "value": "CornerFull",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Input chip measurements",
+      "section": "Input chip measurements · md.comp.input-chip.with-avatar.avatar.shape",
       "read": "2026-12-01",
       "resolved": {
         "radius": "12dp"
@@ -1138,7 +1138,7 @@
     "spec": {
       "value": "24dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Input chip measurements",
+      "section": "Input chip measurements · md.comp.input-chip.with-avatar.avatar.size",
       "read": "2026-12-01"
     }
   },
@@ -1146,7 +1146,7 @@
     "spec": {
       "value": "CornerSmall",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.assist-chip.container.shape",
       "read": "2026-11-26",
       "resolved": {
         "radius": "8dp"
@@ -1157,7 +1157,7 @@
     "spec": {
       "value": "CornerSmall",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.filter-chip.container.shape",
       "read": "2026-11-26",
       "resolved": {
         "radius": "8dp"
@@ -1168,7 +1168,7 @@
     "spec": {
       "value": "CornerSmall",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.input-chip.container.shape",
       "read": "2026-11-26",
       "resolved": {
         "radius": "8dp"
@@ -1179,7 +1179,7 @@
     "spec": {
       "value": "CornerSmall",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.suggestion-chip.container.shape",
       "read": "2026-11-26",
       "resolved": {
         "radius": "8dp"
@@ -1190,7 +1190,7 @@
     "spec": {
       "value": "32dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.assist-chip.container.height",
       "read": "2026-11-26"
     }
   },
@@ -1198,7 +1198,7 @@
     "spec": {
       "value": "32dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.filter-chip.container.height",
       "read": "2026-11-26"
     }
   },
@@ -1206,7 +1206,7 @@
     "spec": {
       "value": "32dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.input-chip.container.height",
       "read": "2026-11-26"
     }
   },
@@ -1214,7 +1214,7 @@
     "spec": {
       "value": "32dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.suggestion-chip.container.height",
       "read": "2026-11-26"
     }
   },
@@ -1270,7 +1270,7 @@
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Measurements",
+      "section": "Measurements · md.comp.assist-chip.with-icon.icon.size",
       "read": "2026-11-26"
     }
   },
@@ -1278,7 +1278,7 @@
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Filter chip measurements",
+      "section": "Filter chip measurements · md.comp.filter-chip.with-icon.icon.size",
       "read": "2026-12-01"
     }
   },
@@ -1286,7 +1286,7 @@
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Input chip measurements",
+      "section": "Input chip measurements · md.comp.input-chip.with-leading-icon.leading-icon.size",
       "read": "2026-12-01"
     }
   },
@@ -1294,7 +1294,7 @@
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Suggestion chip measurements",
+      "section": "Suggestion chip measurements · md.comp.suggestion-chip.with-leading-icon.leading-icon.size",
       "read": "2026-12-01"
     }
   },
@@ -1302,7 +1302,7 @@
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Assist chip measurements",
+      "section": "Assist chip measurements · md.comp.assist-chip.with-icon.icon.size",
       "read": "2026-12-01"
     }
   },
@@ -1422,7 +1422,7 @@
     "spec": {
       "value": "18dp",
       "url": "https://m3.material.io/components/chips/specs",
-      "section": "Input chip measurements",
+      "section": "Input chip measurements · md.comp.input-chip.with-trailing-icon.trailing-icon.size",
       "read": "2026-12-01"
     }
   },

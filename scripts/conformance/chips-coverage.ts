@@ -117,9 +117,145 @@ function add(
 ): void {
   const variant = flags.kind;
   rows.push([key, property, aspect, ensureChipCase(flags), probe, token, variant]);
+  const named = m3Token(key);
   chipSpecCitations[`chips/${key}`] = {
-    value, url, section: `Tokens & specs · ${section}`, read, ...(resolved ? { resolved } : {}),
+    value, url, section: `Tokens & specs · ${named ?? section}`, read, ...(resolved ? { resolved } : {}),
   };
+}
+
+/** The M3 chips token this row measures. Names are the catalog tokenName, read 2026-12-06. */
+function m3Token(key: string): string | undefined {
+  const shared: Record<string, string> = {
+    "shared-height": "md.comp.assist-chip.container.height",
+    "shared-label": "md.comp.assist-chip.label-text.type",
+    "shared-elevation": "md.comp.assist-chip.flat.container.elevation",
+    "shared-pressed-shape": "md.comp.assist-chip.container.shape",
+    "shared-unselected-shape": "md.comp.suggestion-chip.container.shape",
+    "shared-selected-colour": "md.comp.filter-chip.flat.selected.container.color",
+    "shared-selected-label": "md.comp.filter-chip.selected.label-text.color",
+    "shared-selected-icon": "md.comp.filter-chip.with-leading-icon.selected.leading-icon.color",
+    "shared-selected-trailing": "md.comp.filter-chip.with-trailing-icon.selected.trailing-icon.color",
+    "shared-selected-outline": "md.comp.filter-chip.flat.selected.outline.width",
+    "shared-selected-disabled-colour": "md.comp.filter-chip.flat.disabled.selected.container.color",
+    "shared-selected-disabled-opacity": "md.comp.filter-chip.flat.disabled.selected.container.opacity",
+    "shared-unselected-label": "md.comp.suggestion-chip.label-text.color",
+    "shared-unselected-icon": "md.comp.suggestion-chip.with-leading-icon.leading-icon.color",
+    "shared-unselected-trailing": "md.comp.input-chip.with-trailing-icon.unselected.trailing-icon.color",
+    "shared-unselected-outline": "md.comp.suggestion-chip.flat.outline.color",
+    "shared-unselected-outline-width": "md.comp.suggestion-chip.flat.outline.width",
+    "shared-disabled-label": "md.comp.suggestion-chip.disabled.label-text.color",
+    "shared-disabled-icon": "md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.color",
+    "shared-disabled-trailing": "md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.color",
+    "shared-disabled-outline": "md.comp.suggestion-chip.flat.disabled.outline.color",
+    "shared-disabled-outline-opacity": "md.comp.suggestion-chip.flat.disabled.outline.opacity",
+    "shared-dragged-elevation": "md.comp.assist-chip.dragged.container.elevation",
+    "shared-focus-indicator": "md.comp.assist-chip.focus.indicator.color",
+    "shared-avatar-size": "md.comp.input-chip.with-avatar.avatar.size",
+    "shared-avatar-shape": "md.comp.input-chip.with-avatar.avatar.shape",
+    "selected-hover-elevation/filter": "md.comp.filter-chip.flat.selected.hover.container.elevation",
+    "selected-focus-elevation/filter": "md.comp.filter-chip.flat.selected.focus.container.elevation",
+    "selected-pressed-elevation/filter": "md.comp.filter-chip.flat.selected.pressed.container.elevation",
+    "flat-focus-elevation/filter": "md.comp.filter-chip.flat.unselected.focus.container.elevation",
+    "flat-hover-elevation/filter": "md.comp.filter-chip.flat.unselected.hover.container.elevation",
+    "flat-pressed-elevation/filter": "md.comp.filter-chip.flat.unselected.pressed.container.elevation",
+    "elevated-selected-colour/filter": "md.comp.filter-chip.elevated.selected.container.color",
+    "avatar-opacity/input/disabled": "md.comp.input-chip.with-avatar.disabled.avatar.opacity",
+    "trailing-icon-box/input": "md.comp.input-chip.with-trailing-icon.trailing-icon.size",
+    "icon-box/filter": "md.comp.filter-chip.with-icon.icon.size",
+    "icon-box/input": "md.comp.input-chip.with-leading-icon.leading-icon.size",
+    "icon-box/suggestion": "md.comp.suggestion-chip.with-leading-icon.leading-icon.size",
+    "focus-outline/assist": "md.comp.assist-chip.flat.focus.outline.color",
+    "focus-outline/filter": "md.comp.filter-chip.flat.unselected.focus.outline.color",
+    "focus-outline/input": "md.comp.input-chip.unselected.focus.outline.color",
+    "focus-outline/suggestion": "md.comp.suggestion-chip.flat.focus.outline.color",
+    "focus-indicator/assist": "md.comp.assist-chip.focus.indicator.color",
+    "focus-indicator/filter": "md.comp.filter-chip.focus.indicator.color",
+    "focus-indicator/input": "md.comp.input-chip.focus.indicator.color",
+    "focus-indicator/suggestion": "md.comp.suggestion-chip.focus.indicator.color",
+    "dragged-elevation/assist": "md.comp.assist-chip.dragged.container.elevation",
+    "dragged-elevation/filter": "md.comp.filter-chip.dragged.container.elevation",
+    "dragged-elevation/input": "md.comp.input-chip.dragged.container.elevation",
+    "dragged-elevation/suggestion": "md.comp.suggestion-chip.dragged.container.elevation",
+    "selected-container/input": "md.comp.input-chip.selected.container.color",
+  };
+  if (shared[key]) return shared[key];
+  const parts = key.split("/");
+  const kind = parts[1];
+  if (!kind || kind === "input" && parts[0] === "close-target") return undefined;
+  if (!["assist", "filter", "input", "suggestion"].includes(kind)) return undefined;
+  const comp = `md.comp.${kind}-chip`;
+  const state = parts[2];
+  const selectable = kind === "filter" || kind === "input";
+  const head = parts[0]!;
+  if (head === "label-colour") {
+    if (state === "rest") return selectable ? `${comp}.unselected.label-text.color` : `${comp}.label-text.color`;
+    if (state === "disabled") return `${comp}.disabled.label-text.color`;
+    return selectable ? `${comp}.unselected.${state}.label-text.color` : `${comp}.${state}.label-text.color`;
+  }
+  if (head === "label-opacity" && state === "disabled") return `${comp}.disabled.label-text.opacity`;
+  if (head === "label-font") return `${comp}.label-text.type`;
+  if (head === "outline-colour" || head === "outline-opacity" || head === "outline-width") {
+    const leaf = head === "outline-width" ? "width" : head === "outline-opacity" ? "opacity" : "color";
+    if (kind === "input") {
+      if (state === "rest") return `${comp}.unselected.outline.${leaf}`;
+      if (state === "disabled") return `${comp}.disabled.unselected.outline.${leaf}`;
+    }
+    if (kind === "filter") {
+      if (state === "rest") return `${comp}.flat.unselected.outline.${leaf}`;
+      if (state === "disabled") return `${comp}.flat.disabled.unselected.outline.${leaf}`;
+    }
+    if (state === "rest") return `${comp}.flat.outline.${leaf}`;
+    if (state === "disabled") return `${comp}.flat.disabled.outline.${leaf}`;
+  }
+  if (head === "flat-elevation") return kind === "input" ? `${comp}.container.elevation` : `${comp}.flat.container.elevation`;
+  if (head === "icon-colour" || head === "icon-opacity") {
+    const leaf = head === "icon-opacity" ? "opacity" : "color";
+    if (kind === "assist") {
+      if (state === "rest") return `${comp}.with-icon.icon.${leaf}`;
+      if (state === "disabled") return `${comp}.with-icon.disabled.icon.${leaf}`;
+      return `${comp}.with-icon.${state}.icon.${leaf}`;
+    }
+    if (state === "rest") return `${comp}.with-leading-icon.${selectable ? "unselected." : ""}leading-icon.${leaf}`;
+    if (state === "disabled") return `${comp}.with-leading-icon.disabled.leading-icon.${leaf}`;
+    return `${comp}.with-leading-icon.${selectable ? "unselected." : ""}${state}.leading-icon.${leaf}`;
+  }
+  if (head === "elevated-colour" || head === "elevated-opacity" || head === "elevated-elevation") {
+    const leaf = head === "elevated-elevation" ? "elevation" : head === "elevated-opacity" ? "opacity" : "color";
+    if (kind === "filter" && state === "rest" && leaf === "color") return `${comp}.elevated.unselected.container.color`;
+    if (state === "rest") return `${comp}.elevated.container.${leaf}`;
+    if (state === "disabled") return `${comp}.elevated.disabled.container.${leaf}`;
+    return `${comp}.elevated.${state}.container.${leaf}`;
+  }
+  if (head === "selected-label") {
+    if (!state) return `${comp}.selected.label-text.color`;
+    return `${comp}.selected.${state}.label-text.color`;
+  }
+  if (head === "selected-outline-width") return kind === "filter" ? `${comp}.flat.selected.outline.width` : `${comp}.selected.outline.width`;
+  if (head === "selected-disabled-colour") return kind === "filter" ? `${comp}.flat.disabled.selected.container.color` : `${comp}.disabled.selected.container.color`;
+  if (head === "selected-disabled-opacity") return kind === "filter" ? `${comp}.flat.disabled.selected.container.opacity` : `${comp}.disabled.selected.container.opacity`;
+  if (head === "selected-icon") {
+    const where = state && state !== "rest" ? `${state}.` : "";
+    return `${comp}.with-leading-icon.selected.${where}leading-icon.color`;
+  }
+  if (head === "selected-trailing") {
+    const where = state && state !== "rest" ? `${state}.` : "";
+    return `${comp}.with-trailing-icon.selected.${where}trailing-icon.color`;
+  }
+  if (head === "trailing-colour" || head === "trailing-opacity") {
+    const leaf = head === "trailing-opacity" ? "opacity" : "color";
+    if (state === "disabled") return `${comp}.with-trailing-icon.disabled.trailing-icon.${leaf}`;
+    if (!state || state === "rest") return `${comp}.with-trailing-icon.unselected.trailing-icon.${leaf}`;
+    return `${comp}.with-trailing-icon.unselected.${state}.trailing-icon.${leaf}`;
+  }
+  if (head === "state-layer-opacity" || head === "state-layer-colour") {
+    const leaf = head === "state-layer-opacity" ? "opacity" : "color";
+    const selected = parts[2] === "selected";
+    const layerState = selected ? parts[3] : state;
+    if (selected) return `${comp}.selected.${layerState}.state-layer.${leaf}`;
+    if (selectable) return `${comp}.unselected.${layerState}.state-layer.${leaf}`;
+    return `${comp}.${layerState}.state-layer.${leaf}`;
+  }
+  return undefined;
 }
 
 const setName: Record<Kind, string> = {
@@ -418,9 +554,18 @@ function bindStateLayers(kind: Kind): void {
     add(`state-layer-opacity/${kind}/${state}`, "State layer opacity", "colour", { kind, state }, probe,
       `StateTokens.${opacity[state][1]}`, `${set} · ${state} state layer opacity`, opacity[state][0]);
     const layerRole = kind === "assist" ? "OnSurface" : "OnSurfaceVariant";
-    if (state !== "pressed") {
-      add(`state-layer-colour/${kind}/${state}`, "State layer colour", "colour", { kind, state }, colour("chip ::after"),
-        undefined, `${set} · ${state} state layer color`, layerRole);
+    const colourProbe = state === "pressed" ? colour("ripple") : colour("chip ::after");
+    add(`state-layer-colour/${kind}/${state}`, "State layer colour", "colour", { kind, state }, colourProbe,
+      undefined, `${set} · ${state} state layer color`, layerRole);
+  }
+  if (kind === "filter" || kind === "input") {
+    for (const state of ["hover", "focus", "pressed", "dragged"] as const) {
+      const probe = state === "pressed" ? paintOpacity("ripple", "backgroundColor") : paintOpacity("chip ::after", "backgroundColor");
+      add(`state-layer-opacity/${kind}/selected/${state}`, "Selected state layer opacity", "colour",
+        { kind, selected: true, state }, probe, `StateTokens.${opacity[state][1]}`, `${set} · selected ${state} state layer opacity`, opacity[state][0]);
+      const colourProbe = state === "pressed" ? colour("ripple") : colour("chip ::after");
+      add(`state-layer-colour/${kind}/selected/${state}`, "Selected state layer colour", "colour",
+        { kind, selected: true, state }, colourProbe, undefined, `${set} · selected ${state} state layer color`, "OnSecondaryContainer");
     }
   }
 }
@@ -431,44 +576,6 @@ for (const kind of ["filter", "input"] as const) bindSelectable(kind);
 bindFilterElevations();
 bindShared();
 for (const kind of ["assist", "filter", "input", "suggestion"] as const) bindStateLayers(kind);
-
-const heights = ["assist", "filter", "input", "suggestion"] as const;
-for (const kind of heights) {
-  chipSpecCitations[`chips/container-height/${kind}`] = {
-    value: "32dp", url, section: `Tokens & specs · ${setName[kind]} · container height`, read,
-  };
-  chipSpecCitations[`chips/container-corner/${kind}`] = {
-    value: "CornerSmall", url, section: `Tokens & specs · ${setName[kind]} · container shape`, read, resolved: small,
-  };
-}
-for (const kind of ["assist", "filter", "suggestion"] as const) {
-  chipSpecCitations[`chips/leading-padding/${kind}`] = {
-    value: "16dp", url, section: `Tokens & specs · ${setName[kind]} · left and right padding`, read,
-  };
-  chipSpecCitations[`chips/leading-padding-with-icon/${kind}`] = {
-    value: "8dp", url, section: `Tokens & specs · ${setName[kind]} · left and right padding with icon`, read,
-  };
-}
-chipSpecCitations["chips/element-gap/assist"] = { value: "8dp", url, section: "Tokens & specs · Chip - Assist · padding between elements", read };
-chipSpecCitations["chips/element-gap/filter-with-icons"] = { value: "8dp", url, section: "Tokens & specs · Chip - Filter · padding between elements", read };
-chipSpecCitations["chips/element-gap/suggestion"] = { value: "8dp", url, section: "Tokens & specs · Chip - Suggestion · padding between elements", read };
-chipSpecCitations["chips/leading-padding-avatar/input"] = { value: "4dp", url, section: "Tokens & specs · Chip - Input · left padding for avatar", read };
-chipSpecCitations["chips/icon-size/assist"] = { value: "18dp", url, section: "Tokens & specs · Chip - Assist · icon size", read };
-chipSpecCitations["chips/leading-icon-glyph-size/assist"] = { value: "18dp", url, section: "Tokens & specs · Chip - Assist · icon size", read };
-chipSpecCitations["chips/icon-size/filter"] = { value: "18dp", url, section: "Tokens & specs · Chip - Filter · icon size", read };
-chipSpecCitations["chips/icon-size/input"] = { value: "18dp", url, section: "Tokens & specs · Chip - Input · icon size", read };
-chipSpecCitations["chips/icon-size/suggestion"] = { value: "18dp", url, section: "Tokens & specs · Chip - Suggestion · icon size", read };
-chipSpecCitations["chips/avatar-size/input"] = { value: "24dp", url, section: "Tokens & specs · Chip - Input · avatar size", read };
-chipSpecCitations["chips/avatar-corner/input"] = {
-  value: "CornerFull", url, section: "Tokens & specs · Chip - Input · avatar shape", read, resolved: full,
-};
-chipSpecCitations["chips/trailing-icon-size/input"] = { value: "18dp", url, section: "Tokens & specs · Chip - Input · icon size", read };
-chipSpecCitations["chips/selected-corner/filter/selected"] = {
-  value: "CornerFull", url, section: "Tokens & specs · Chip - Filter · selected container shape", read, resolved: full,
-};
-chipSpecCitations["chips/selected-corner/input/selected"] = {
-  value: "CornerFull", url, section: "Tokens & specs · Chip - Input · selected container shape", read, resolved: full,
-};
 
 export const chipCoverageSpecs: RowSpec[] = rows;
 export const chipExtraCases: ChipExtra[] = extras;
