@@ -1187,12 +1187,6 @@
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.elevation.level3"
  },
- "datepicker/docked/container-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Docked · Container · Container height (md.comp.date-picker.docked.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "456dp"
- },
  "datepicker/docked/container-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Container width (md.comp.date-picker.docked.container.width)",
