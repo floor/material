@@ -72,13 +72,15 @@ const clearOfPointer = async (page: Page, fixture: string, when: string): Promis
 };
 let html = "";
 let pageDirection = "ltr";
+let stageWidth = 600;
+let stageStyle = "";
 let preupgrade = false;
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const path = new URL(request.url).pathname;
   if (path === "/fixture.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
   if (path === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
-  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:${stageWidth}px;margin:0;padding-top:${CLEAR}px}#stage{width:${stageWidth}px;${stageStyle}}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 // Chromium keeps its profile inside the worktree (browser-profile.ts); the
 // other engines launch as before.
@@ -105,9 +107,9 @@ const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => 
     }];
   });
 });
-const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true): Promise<void> => {
+const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true, tolerance = 1, caseLabel?: string): Promise<void> => {
   const options = { viewport: { width: 1024, height: 768 }, reducedMotion };
-  const label = `${engine}/carousel (${pageDirection}, ${reducedMotion})`;
+  const label = `${engine}/carousel (${caseLabel ?? pageDirection}, ${reducedMotion})`;
   const authored = parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
   const labels = Array.from(authored.querySelectorAll("*")).filter(node => node.localName.endsWith("carousel-item")).map(node => (node.textContent ?? "").replace(/\s+/g, " ").trim());
   assert(labels.length > 1 && new Set(labels).size === labels.length, `${label}: the fixture's slide names must be unique`);
@@ -138,7 +140,7 @@ const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no
   before.forEach((slide, index) => {
     const next = after[index]!;
     assert.equal(slide.text, next.text, `${label}: slide ${index} must retain its authored label`);
-    const moved = Math.abs(slide.x - next.x) > 1 || Math.abs(slide.y - next.y) > 1 || Math.abs(slide.width - next.width) > 1 || Math.abs(slide.height - next.height) > 1;
+    const moved = Math.abs(slide.x - next.x) > tolerance || Math.abs(slide.y - next.y) > tolerance || Math.abs(slide.width - next.width) > tolerance || Math.abs(slide.height - next.height) > tolerance;
     assert.equal(moved, false, `${label}: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
   });
 };
@@ -200,6 +202,7 @@ defineScaffold();`,
   <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p><p>The notes run longer than the list, so this pane is the taller one.</p><p>A second paragraph keeps the detail pane taller after the margins collapse.</p><p>A third paragraph keeps the height difference obvious in both engines.</p></article>
 </m-scaffold>`;
   const min900 = min700.replace('two-pane-min-width="700"', 'two-pane-min-width="900"');
+  const min900Detail = min900.replace("<m-scaffold ", '<m-scaffold pane="detail" ');
   const fixed400 = `<m-scaffold layout="list-detail" fixed-pane-width="400">
   <section slot="list"><h2>Messages</h2><p>Project update</p></section>
   <article slot="detail"><h2>Selected conversation</h2><p>Ready to review.</p></article>
@@ -211,7 +214,7 @@ defineScaffold();`,
     <p>Arriving tomorrow</p><p>Reply requested</p></article>
   <footer slot="bottom" style="height:24px">Page footer</footer>
 </m-scaffold>`;
-  const markups: Record<string, string> = { stock, min700, min900, fixed400, slots };
+  const markups: Record<string, string> = { stock, min700, min900, min900Detail, fixed400, slots };
   const pages = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/scaffold.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
@@ -258,7 +261,13 @@ defineScaffold();`,
         { name: "list-detail slots at 360", width: 360, mark: "slots" },
         { name: "list-detail slots at 840", width: 840, mark: "slots" },
         { name: "list-detail slots at 1200", width: 1200, mark: "slots" },
-        ...(engine === "firefox" ? [] : [{ name: "list-detail min 700 at 760", width: 760, mark: "min700" }]),
+        // A custom minimum between the panes and 840 px, and one above 840 px.
+        // Firefox has no if(), so these are the rows that used to skip it.
+        { name: "list-detail min 700 at 760", width: 760, mark: "min700" },
+        { name: "list-detail min 900 at 860", width: 860, mark: "min900" },
+        // Below a custom cutoff above 840 px, the active detail pane keeps the
+        // two-pane end margin unless the one-pane rule restores both sides.
+        { name: "list-detail min 900 detail at 899", width: 899, mark: "min900Detail" },
       ];
       for (const row of rows) {
         const viewport = { width: row.width, height: 800 };
@@ -489,8 +498,30 @@ try {
             console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
           }
         }
+        for (const [variantLabel, width, attrs] of [
+          ["authored-width", 600, { variant: "multi-browse", style: "width:600px;height:200px" }],
+          ["fluid-width", 1024, { variant: "multi-browse", style: "height:200px" }],
+        ] as const) {
+          for (const [dirLabel, dir, css] of [
+            ["LTR", "ltr", ""],
+            ["document RTL", "rtl", ""],
+            ["CSS-inherited RTL", "ltr", "direction:rtl"],
+          ] as const) {
+            pageDirection = dir;
+            stageWidth = width;
+            stageStyle = css;
+            html = renderElement("m-carousel", attrs, rtlChildren);
+            const description = `${variantLabel}, ${dirLabel}`;
+            for (const motion of ["no-preference", "reduce"] as const) {
+              await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, motion, false, 0.5, description);
+              console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
+            }
+          }
+        }
       } finally {
         pageDirection = "ltr";
+        stageWidth = 600;
+        stageStyle = "";
         html = original;
       }
     }

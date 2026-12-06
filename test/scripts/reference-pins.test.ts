@@ -7,7 +7,7 @@ const root = join(import.meta.dir, "../..");
 const reference = JSON.parse(readFileSync(join(root, "conformance/reference-pins.json"), "utf8"));
 
 describe("pinned reference files", () => {
-  for (const name of ["m3", "flutter"]) {
+  for (const name of ["m3", "flutter", "accessibility"]) {
     test(`${name} is present, pinned and unchanged`, () => {
       const pin = reference.pins[name];
       expect(pin).toBeTruthy();
@@ -30,6 +30,15 @@ describe("pinned reference files", () => {
     }
     expect(components.every(component => typeof component.deprecatedCount === "number")).toBe(true);
     expect(components.reduce((sum, component) => sum + component.deprecatedCount, 0)).toBe(716);
+  });
+
+  test("the accessibility file keeps value rows and the behaviour checklist apart", () => {
+    const accessibility = JSON.parse(readFileSync(join(root, reference.pins.accessibility.file), "utf8"));
+    const components = Object.values(accessibility.components as Record<string, { values: unknown[]; behaviour: { category: string; check: string }[] }>);
+    expect(components.flatMap(component => component.values).length).toBe(14);
+    const behaviour = components.flatMap(component => component.behaviour);
+    expect(behaviour.length).toBe(60);
+    expect(behaviour.every(item => item.category.length > 0 && item.check.length > 0)).toBe(true);
   });
 
   test("the flutter file carries its 450 tokens and the pointer mapping", () => {

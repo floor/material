@@ -14,6 +14,10 @@
  * option dispatches `change` with its value. The listbox opens in the top
  * layer (the factory's `layer: "top"`), inside the element's shadow root.
  * Set `popup-surface="expressive"` to keep the expressive popup surface.
+ * The menu shows a leading check on the selected option.
+ * `selected-indicator="none"` turns it off. `menu-density` from 0 to -3
+ * shortens only the menu's top and bottom padding; the field's `density`
+ * is separate.
  *
  * `label` has no setter on the select: changing it recreates it, keeping the
  * value. The field is read-only, which takes it out of constraint validation:
@@ -127,6 +131,8 @@ const selectSpec = {
       update: (c, v) => void c.textField.setVariant((v === "outlined" ? "outlined" : "filled") as TextFieldVariant),
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
+    "selected-indicator": { type: "string", config: "selectedIndicator" },
+    "menu-density": { type: "string", config: "menuDensity" },
     label: { type: "string", config: "label" },
     "popup-surface": { type: "string", config: "popupSurface" },
     // The default value; not called once the element is dirty.
