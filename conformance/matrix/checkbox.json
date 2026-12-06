@@ -142,6 +142,51 @@
         "issue": null
       },
       {
+        "id": "checkbox/checked-icon-colour",
+        "property": "Selected icon tone",
+        "aspect": "colour",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 91,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L91",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "checkbox/density/minus-one",
         "property": "Box height",
         "aspect": "density",
@@ -330,7 +375,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f3ce7c1c767e494130f791f9adb992c2b3e5dc3ce489948c8a6c14c933a18570",
-    "measurementHash": "8f1e1c57f35ac626701b91a2de9d28b6788b95a05d810937799180fc015a51fe"
+    "inputHash": "84627c014fe6df91177b6fec324d5c92eac2119d014e373c86ba36fe799ae6f7",
+    "measurementHash": "9d9d5b39dc092fc5ce0d6b78ba1ba4d49f90ea2f69ded052f6c7c6e84a90b2f8"
   }
 }
