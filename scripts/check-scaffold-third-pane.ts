@@ -259,7 +259,7 @@ const lifecycle = async (browser: Browser, js: string) => {
   });
   const opened = await host.evaluate((element: ScaffoldElement) => ({
     visible: element.visible,
-    rulers: Object.values(element.rulers.panes).map((pane) => pane.columns),
+    rulers: ["list", "detail", "extra"].map((pane) => element.rulers.panes[pane as "list" | "detail" | "extra"]?.columns),
   }));
   await host.evaluate((element: ScaffoldElement) => { element.extraOpen = false; });
   await page.waitForFunction(() => {
@@ -278,3 +278,53 @@ const lifecycle = async (browser: Browser, js: string) => {
   await page.close();
 };
 
+const defaultScaffold = async (browser: Browser, js: string) => {
+  // Hold the sheet input fixed so the comparison locks the emitted SSR markup
+  // bytes without pinning the optional stylesheet that implements new layouts.
+  registerStyles({ scaffold: "/* fixed stylesheet input for the default markup check */" });
+  const html = renderScaffold();
+  const sha256 = createHash("sha256").update(html).digest("hex");
+  const page = await open(browser, js, 1800, "ltr", `<m-scaffold>${paneContent}</m-scaffold>`);
+  const live = await page.locator("m-scaffold").evaluate((host: ScaffoldElement) => ({
+    visible: host.visible,
+    cells: host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane").length,
+    extraSlot: host.shadowRoot!.querySelector('slot[name="extra"]') !== null,
+    extraState: host.shadowRoot!.querySelector("[data-extra-open], [data-extra-rail]") !== null,
+  }));
+  const actual = { bytes: Buffer.byteLength(html), sha256, live };
+  read(actual);
+  assert.deepEqual(actual, {
+    bytes: 1229,
+    sha256: "1c4da50c1264624bc4f15ab6899121cb0d98170ff3f816d000c0a6d49c5999d3",
+    live: { visible: twoPanes, cells: 2, extraSlot: false, extraState: false },
+  }, "the default scaffold preserves its markup bytes and has only two live panes");
+  await page.close();
+};
+
+const rows = { width, fit, landmark, placement, firstPaint, lifecycle, default: defaultScaffold };
+const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const engine = option("engine");
+const row = option("row");
+assert(!engine || Object.hasOwn(engines, engine), `Unknown engine: ${engine}`);
+if (!row || !engine) {
+  assert(!row || Object.hasOwn(rows, row), `Unknown row: ${row}`);
+  for (const name of row ? [row] : Object.keys(rows)) {
+    for (const browser of engine ? [engine] : Object.keys(engines)) {
+      const run = Bun.spawnSync(["bun", "run", import.meta.path, `--row=${name}`, `--engine=${browser}`], {
+        cwd: root, stdio: ["ignore", "inherit", "inherit"],
+      });
+      if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
+    }
+  }
+  console.log("Scaffold third pane checks passed.");
+} else {
+  assert(Object.hasOwn(rows, row), `Unknown row: ${row}`);
+  const js = await browserEntry();
+  const browser = await engines[engine as keyof typeof engines].launch({ headless: true });
+  try {
+    await rows[row as keyof typeof rows](browser, js);
+    console.log(`Scaffold third pane ${row} check passed in ${engine}.`);
+  } finally {
+    await browser.close();
+  }
+}
