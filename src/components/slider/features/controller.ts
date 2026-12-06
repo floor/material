@@ -228,6 +228,8 @@ export const withTracks =
   const segments = Array.from({ length: 3 }, () => element("slider__segment", track));
   const ticks = Array.from({ length: 3 }, () => element("slider__ticks", visual));
   ticks[1].classList.add(component.getClass("slider__ticks--active"));
+  // Text labels for the ticks, one span per labelled value (tickLabels).
+  const tickLabelLayer = element("slider__tick-labels", visual);
   const createTickPath = (layer: HTMLElement) => {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
@@ -413,6 +415,23 @@ export const withTracks =
     placeInsetIcon(parts, width);
     const discrete = !!config.ticks && state.step > 0 && state.max > state.min;
     ticks.forEach(tick => { tick.hidden = !discrete; });
+    tickLabelLayer.hidden = !discrete;
+    tickLabelLayer.textContent = "";
+    if (discrete && config.tickLabels) {
+      const labels: [number, string][] = Array.isArray(config.tickLabels)
+        ? config.tickLabels.map((text, index) => [state.min + index * state.step, text])
+        : Object.entries(config.tickLabels).map(([value, text]) => [Number(value), text]);
+      // Only values on the track get a label; an entry past max would sit outside it.
+      const inRange = labels.filter(([value]) => value >= state.min && value <= state.max);
+      for (const [value, text] of inRange) {
+        const label = document.createElement("span");
+        label.className = component.getClass("slider__tick-label");
+        label.textContent = text;
+        label.style.position = "absolute";
+        at(label, `${((value - state.min) / (state.max - state.min)) * 100}%`);
+        tickLabelLayer.append(label);
+      }
+    }
     if (discrete) {
       const steps = (state.max - state.min) / state.step;
       const lastStep = Math.floor(steps);

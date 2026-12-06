@@ -1029,3 +1029,28 @@ describe('slider options and setters agree', () => {
     expect(end.element.querySelector('.mtrl-slider__icon--end')).not.toBeNull();
   });
 });
+
+describe('slider tick labels', () => {
+  const tickTexts = (slider: { element: HTMLElement }) =>
+    Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__tick-label'))
+      .map(label => label.textContent);
+
+  test('tickLabels as an array or a record is rendered as text; omitting it adds none', async () => {
+    const array = await mount({ ticks: true, min: 0, max: 100, step: 50, value: 50, tickLabels: ['Off', 'Mid', 'Full'] });
+    expect(tickTexts(array)).toEqual(['Off', 'Mid', 'Full']);
+    const record = await mount({ ticks: true, min: 0, max: 100, step: 50, value: 50, tickLabels: { 0: 'Off', 100: 'Full' } });
+    expect(tickTexts(record)).toEqual(['Off', 'Full']);
+    const none = await mount({ ticks: true, min: 0, max: 100, step: 50, value: 50 });
+    expect(tickTexts(none)).toEqual([]);
+  });
+
+  test('each label is placed at its value along the track', async () => {
+    const slider = await mount({ ticks: true, min: 0, max: 100, step: 50, value: 50, tickLabels: { 0: 'Off', 50: 'Mid', 100: 'Full' } });
+    const labels = Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__tick-label'));
+    expect(labels.map(label => label.style.insetInlineStart)).toEqual(['0%', '50%', '100%']);
+  });
+
+  test('labels past max are not rendered outside the track', async () => {
+    const slider = await mount({ ticks: true, min: 0, max: 100, step: 50, value: 50, tickLabels: ['Off', 'Mid', 'Full', 'Extra'] });
+    expect(tickTexts(slider)).toEqual(['Off', 'Mid', 'Full']);
+  });});
