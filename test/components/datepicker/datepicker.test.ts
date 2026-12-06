@@ -580,14 +580,14 @@ const firstOpenActions: Record<string, (picker: DatePickerComponent) => void> = 
   setValue: picker => { picker.setValue("2026-06-15"); },
   setMinDate: picker => { picker.setMinDate("2026-09-20"); },
   setMaxDate: picker => { picker.setMaxDate("2026-09-10"); },
-  goToDate: picker => { picker.calendar.goToDate("2026-08-10"); },
+  goToDate: picker => { picker.calendar.goToDate(new Date(2026, 7, 10)); },
   nextMonth: picker => { picker.calendar.nextMonth(); },
   prevYear: picker => { picker.calendar.prevYear(); },
   showYearView: picker => { picker.calendar.showYearView(); },
   "disable then enable": picker => { picker.disable(); picker.open(); picker.enable(); },
   "setReadOnly then clear": picker => { picker.setReadOnly(true); picker.open(); picker.setReadOnly(false); },
   "navigate then set a bound": picker => {
-    picker.calendar.goToDate("2026-08-10");
+    picker.calendar.goToDate(new Date(2026, 7, 10));
     picker.setMinDate("2026-01-05");
   },
   "set value, navigate, then set a bound": picker => {
@@ -599,7 +599,7 @@ const firstOpenActions: Record<string, (picker: DatePickerComponent) => void> = 
     picker.setMinDate("2026-01-05");
     picker.setMaxDate("2026-12-20");
     picker.setValue("2026-06-15");
-    picker.calendar.goToDate("2026-08-10");
+    picker.calendar.goToDate(new Date(2026, 7, 10));
     picker.calendar.nextMonth();
     picker.calendar.prevYear();
     picker.calendar.showYearView();
