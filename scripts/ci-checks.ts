@@ -503,7 +503,7 @@ export const componentFolders = async (): Promise<Set<string>> => {
 // browser check runs) and `browser_matrix`.
 if (import.meta.main && process.argv[2] === "select") {
   const list = process.env.CI_CHANGED_FILES;
-  const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
+  const files = process.env.CI_EVENT_NAME !== "workflow_call" && list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
   const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
   const components = await componentFolders();
   const result = select({

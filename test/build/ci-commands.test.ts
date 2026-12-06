@@ -138,21 +138,19 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const { changes, browser } = workflow.jobs;
     const pin = changes.steps.find(step => step.id === "nightly_next")!;
     expect(changes.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
-    expect(pin.if).toBe("github.event_name == 'schedule'");
+    expect(pin.if).toBe("inputs.sha == '' && github.event_name == 'schedule'");
     expect(pin.run).toContain("refs/heads/next");
 
-    const next = "${{ needs.changes.outputs.nightly_next_revision }}";
+    const next = "${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}";
     for (const [name, job] of Object.entries(workflow.jobs)) {
       const checkout = job.steps.find(step => step.uses?.startsWith("actions/checkout@"));
       if (!checkout) continue;
       if (name === "changes") {
         expect(job.steps.indexOf(pin)).toBeLessThan(job.steps.indexOf(checkout));
-        expect(checkout.with?.ref).toBe("${{ steps.nightly_next.outputs.sha }}");
+        expect(checkout.with?.ref).toBe("${{ inputs.sha || steps.nightly_next.outputs.sha || github.sha }}");
       } else {
         expect([job.needs].flat()).toContain("changes");
-        expect(checkout.with?.ref).toBe(name === "browser"
-          ? "${{ needs.changes.outputs.nightly_next_revision || github.sha }}"
-          : next);
+        expect(checkout.with?.ref).toBe(next);
       }
     }
     const rootJobs = [workflow.jobs.static, workflow.jobs.tests, workflow.jobs.build];
@@ -163,7 +161,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(fetch.if).toBeUndefined();
     expect(fetch.env?.CI_ARTIFACT_TREE).toBe("${{ needs.build.outputs.tree }}");
     const baseline = browser.steps.find(step => step.name === "Base revision for the opt-in bar prototype");
-    expect(baseline?.with?.ref).toStartWith("${{ needs.changes.outputs.nightly_next_revision ||");
+    expect(baseline?.with?.ref).toStartWith("${{ inputs.sha || needs.changes.outputs.nightly_next_revision ||");
     const run = browser.steps.find(step => step.name === "Run browser shard");
     expect(run?.env?.PROTOTYPE_BASE_SHA).toBe(baseline?.with?.ref);
   });
@@ -176,7 +174,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     }
     expect(check.permissions).toEqual({ statuses: "write" });
     const status = check.steps.find(step => step.name === "Publish nightly status")!;
-    expect(status.if).toBe("github.event_name == 'schedule'");
+    expect(status.if).toBe("inputs.sha == '' && github.event_name == 'schedule'");
     expect(status.env).toEqual({
       GH_TOKEN: "${{ github.token }}",
       NIGHTLY_NEXT_REVISION: "${{ needs.changes.outputs.nightly_next_revision }}",
@@ -228,7 +226,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const collect = browser.steps.find(step => step.name === "Collect Firefox twin artifact")!;
     const upload = browser.steps.find(step => step.name === "Firefox twin artifact")!;
     const determinism = browser.steps.find(step => step.name === "Conformance matrix determinism (nightly)")!;
-    const cap = /^\$\{\{ matrix\.group == 'conformance-matrix' && github\.event_name == 'schedule' && (\d+) \|\| 25 \}\}$/.exec(String(browser["timeout-minutes"]));
+    const cap = /^\$\{\{ matrix\.group == 'conformance-matrix' && inputs\.sha == '' && github\.event_name == 'schedule' && (\d+) \|\| 25 \}\}$/.exec(String(browser["timeout-minutes"]));
     expect(Number(cap?.[1])).toBeGreaterThanOrEqual(Number(check["timeout-minutes"]) + Number(determinism["timeout-minutes"]) + 20);
     expect(check.id).toBe("firefox_twin");
     expect(collect.env?.FIREFOX_OUTCOME).toBe("${{ steps.firefox_twin.outcome }}");
@@ -269,19 +267,19 @@ describe("CI (.github/workflows/ci.yml)", () => {
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
   // The changes job gates entry into CI and can prove that main is covered.
-  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (inputs.sha != '' || github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
   test("uses only the declared job filters and fails on check errors", () => {
     const browser = workflow.jobs.browser;
     const nightlySteps = ["conformance-firefox:check"].map(command =>
       browser.steps.find(step => commandsOf(browser, step).includes(command)),
     );
     for (const step of nightlySteps) {
-      expect(step?.if).toBe("always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+      expect(step?.if).toBe("always() && matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'");
       expect(step?.["timeout-minutes"]).toBe(24);
       expect(step?.["continue-on-error"]).toBeUndefined();
     }
     const nightlyRtl = workflow.jobs.browser.steps.find(step => step.run === "bun run conformance-rtl:check");
-    expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'");
     expect(nightlyRtl?.["timeout-minutes"]).toBe(24);
     expect(nightlyRtl?.["continue-on-error"]).toBeUndefined();
     // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
@@ -298,8 +296,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const stepFilters: Record<string, string> = {
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
-      "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
-      "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
+      "browser:Run browser shard": "inputs.sha != '' || matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
+      "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'",
     };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
@@ -433,7 +431,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
 
   test("runs on the merge queue, with every job and the same required check", () => {
     const raw = workflow as unknown as { on: Record<string, unknown> };
-    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule"]);
+    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule", "workflow_call"]);
     // No job is limited to an event that leaves the merge queue out of the gate.
     for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
     const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
@@ -476,6 +474,38 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(pack.steps.find(step => step.name === "Matrix provenance on a release candidate")).toEqual({
       name: "Matrix provenance on a release candidate", if: "steps.release.outputs.candidate == 'true'", run: "bun run matrix:provenance",
     });
+  });
+
+  test("a disabled schedule exits before the registry decision and called CI", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const job = release.jobs["preview-decision"];
+    const flags = job.steps.find(step => step.id === "flags")!;
+    expect(flags.env?.PREVIEW_TRIGGER).toBe("${{ github.event_name }}");
+    expect(job.steps.find(step => step.id === "decision")?.if).toBe("steps.flags.outputs.skip != 'true'");
+    expect(job.outputs?.mode).toBe("${{ steps.flags.outputs.skip == 'true' && 'skip' || steps.decision.outputs.mode }}");
+    expect(release.jobs["preview-ci"].if).toBe("needs.preview-decision.outputs.mode == 'build'");
+  });
+
+  test("requires build, package, browsers and comparators for a preview call", () => {
+    const gate = workflow.jobs["ci-ok"].steps[0];
+    expect(gate.env?.PREVIEW).toBe("${{ inputs.sha != '' }}");
+    const run = (skipped?: string) => {
+      const body = gate.run!
+        .replace(/\$\{\{ needs\.([\w-]+)\.result \}\}/g, (_match, job) =>
+          job === skipped || job === "size-comment" ? "skipped" : "success")
+        .replace(/\$\{\{ needs\.changes\.outputs\.covered \}\}/g, "false")
+        .replace(/\$\{\{ needs\.changes\.outputs\.(?:full|browser) \}\}/g, "true")
+        .replace(/\$\{\{ needs\.changes\.outputs\.forced == .*? \}\}/g, "true");
+      return Bun.spawnSync(["bash", "-ec", body], {
+        env: { ...process.env, PREVIEW: "true", RELEASE_PR: "false", LOCAL_GATES: "false" },
+      });
+    };
+    expect(run().exitCode).toBe(0);
+    for (const job of ["build", "package", "browser", "comparators"]) {
+      const result = run(job);
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout.toString()).toContain(`requires ${job} to succeed (got skipped)`);
+    }
   });
 
   test("requires matrix provenance before packing the tarball to publish", async () => {

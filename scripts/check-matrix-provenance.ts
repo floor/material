@@ -61,7 +61,7 @@ async function readRemovedIds(root: string): Promise<string[]> {
 /** The row ids of the last release tag's matrix, or null when git has no tag. */
 async function lastReleaseRowIds(root: string): Promise<string[] | null> {
   const git = (args: string[]) => Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "ignore" });
-  const tag = git(["describe", "--tags", "--abbrev=0", "--match", "v*"]);
+  const tag = git(["describe", "--tags", "--abbrev=0", "--match", "v*", "--exclude", "v*-next.*"]);
   if (tag.exitCode !== 0) return null;
   const name = tag.stdout.toString().trim();
   if (!name) return null;

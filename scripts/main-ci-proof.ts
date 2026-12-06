@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { previewVersion } from "./next-preview";
 
 const artifact = "pr-merge-proof";
 const receiptFile = `${artifact}.json`;
@@ -302,7 +303,7 @@ function ghEvidence(repository: string): PublishEvidence {
       if (await command(["git", "rev-parse", "--is-shallow-repository"]) === "true") {
         await command(["git", "fetch", "--quiet", "--unshallow", "--tags", "origin"]);
       }
-      const tag = await command(["git", "describe", "--tags", "--match", "v*", "--abbrev=0", before]);
+      const tag = await command(["git", "describe", "--tags", "--match", "v*", "--exclude", "v*-next.*", "--abbrev=0", before]);
       const commit = await command(["git", "rev-parse", `${tag}^{commit}`]);
       return { tag, commit };
     },
@@ -343,6 +344,40 @@ async function checkPush(): Promise<void> {
   await appendFile(GITHUB_OUTPUT, "covered=true\n");
 }
 
+export async function verifyPreviewCi(
+  target: { sha: string; version: string; ciResult: string },
+  isAncestor: (revision: string) => Promise<boolean>,
+) {
+  if (!sha.test(target.sha) || !previewVersion.test(target.version)) {
+    return { ok: false, message: "A full preview SHA and an x.y.z-next.N version are required" };
+  }
+  if (target.ciResult !== "success") {
+    return { ok: false, message: `Called CI concluded ${target.ciResult || "without a result"}` };
+  }
+  if (!await isAncestor(target.sha)) {
+    return { ok: false, message: `${target.sha} is no longer on origin/next` };
+  }
+  return { ok: true, message: `Called CI passed for ${target.version} at ${target.sha} on origin/next` };
+}
+
+async function checkPreview(): Promise<void> {
+  const { PREVIEW_SHA = "", PREVIEW_VERSION = "", PREVIEW_CI_RESULT = "" } = process.env;
+  const result = await verifyPreviewCi(
+    { sha: PREVIEW_SHA, version: PREVIEW_VERSION, ciResult: PREVIEW_CI_RESULT },
+    async revision => {
+      await command(["git", "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/next:refs/remotes/origin/next"]);
+      const result = Bun.spawnSync(
+        ["git", "merge-base", "--is-ancestor", revision, "refs/remotes/origin/next"],
+        { stderr: "pipe" },
+      );
+      if (result.exitCode > 1) throw new Error(result.stderr.toString().trim());
+      return result.exitCode === 0;
+    },
+  );
+  if (!result.ok) throw new Error(result.message);
+  console.log(result.message);
+}
+
 async function checkPublish(): Promise<void> {
   const { GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
   assert(GITHUB_REPOSITORY && GITHUB_SHA && sha.test(GITHUB_SHA), "GITHUB_REPOSITORY and GITHUB_SHA are required");
@@ -356,9 +391,9 @@ async function checkPublish(): Promise<void> {
 }
 
 if (import.meta.main) {
-  if (process.argv[2] === "publish") {
+  if (process.argv[2] === "publish" || process.argv[2] === "preview") {
     try {
-      await checkPublish();
+      await (process.argv[2] === "preview" ? checkPreview() : checkPublish());
     } catch (error) {
       console.error(`::error::${error instanceof Error ? error.message : "publish CI verification failed"}`);
       process.exitCode = 1;

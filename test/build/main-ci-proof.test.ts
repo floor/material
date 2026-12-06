@@ -1,7 +1,7 @@
 // test/build/main-ci-proof.test.ts
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+import { verifyPreviewCi, verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
 
 const sha = (digit: string) => digit.repeat(40);
 
@@ -126,4 +126,18 @@ test.each<[string, (run: ReturnType<typeof fixture>["state"]["queueRun"]) => voi
 test("falls back to the pull request proof when the merge queue left no run", async () => {
   const { check } = fixture();
   expect(await check()).toEqual({ covered: true, run: 85, pull: 42, tree: sha("f") });
+});
+
+test("preview proof requires successful called CI and a pinned revision on next", async () => {
+  const target = { sha: sha("a"), version: "3.18.0-next.1", ciResult: "success" };
+  const onNext = async (revision: string) => revision === target.sha;
+  expect((await verifyPreviewCi(target, onNext)).ok).toBe(true);
+  expect((await verifyPreviewCi(target, async () => false)).message).toContain("no longer on origin/next");
+
+  const unexpectedAncestry = async () => { throw new Error("ancestry must not be queried"); };
+  for (const ciResult of ["failure", "skipped", "cancelled", ""]) {
+    expect((await verifyPreviewCi({ ...target, ciResult }, unexpectedAncestry)).ok).toBe(false);
+  }
+  expect((await verifyPreviewCi({ ...target, sha: "abc123" }, unexpectedAncestry)).ok).toBe(false);
+  expect((await verifyPreviewCi({ ...target, version: "3.18.0" }, unexpectedAncestry)).ok).toBe(false);
 });
