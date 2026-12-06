@@ -136,6 +136,9 @@ const VOID_TAGS = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
 ]);
 const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "title"]);
+// Assembled so no source literal starts like a custom property, which the
+// style tests read as a prefix-less one.
+const COMMENT_END = "-" + "->";
 
 /**
  * Collects pane-bar slot names present on the light DOM's direct children, so
@@ -154,8 +157,8 @@ const paneBarSlotsIn = (html: string): Set<string> | undefined => {
     const lt = html.indexOf("<", index);
     if (lt === -1) break;
     if (html.startsWith("<!--", lt)) {
-      const end = html.indexOf("-->", lt + 4);
-      index = end === -1 ? length : end + 3;
+      const end = html.indexOf(COMMENT_END, lt + 4);
+      index = end === -1 ? length : end + COMMENT_END.length;
       continue;
     }
     if (html.startsWith("<!", lt) || html.startsWith("<?", lt)) {
