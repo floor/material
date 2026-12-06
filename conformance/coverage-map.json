@@ -391,50 +391,7 @@
   },
   "carousel": {},
   "checkbox": {
-    "CheckboxTokens.kt": {
-      "unmeasured": [
-        "FocusIndicatorColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedDisabledContainerOutlineWidth",
-        "SelectedDisabledIconColor",
-        "SelectedErrorContainerColor",
-        "SelectedErrorFocusContainerColor",
-        "SelectedErrorFocusIconColor",
-        "SelectedErrorHoverContainerColor",
-        "SelectedErrorHoverIconColor",
-        "SelectedErrorIconColor",
-        "SelectedErrorPressedContainerColor",
-        "SelectedErrorPressedIconColor",
-        "SelectedFocusContainerColor",
-        "SelectedFocusIconColor",
-        "SelectedFocusOutlineWidth",
-        "SelectedHoverContainerColor",
-        "SelectedHoverIconColor",
-        "SelectedHoverOutlineWidth",
-        "SelectedIconColor",
-        "SelectedOutlineWidth",
-        "SelectedPressedContainerColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedOutlineWidth",
-        "StateLayerShape",
-        "UnselectedDisabledContainerOpacity",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedDisabledOutlineWidth",
-        "UnselectedErrorFocusOutlineColor",
-        "UnselectedErrorHoverOutlineColor",
-        "UnselectedErrorOutlineColor",
-        "UnselectedErrorPressedOutlineColor",
-        "UnselectedFocusOutlineColor",
-        "UnselectedFocusOutlineWidth",
-        "UnselectedHoverOutlineColor",
-        "UnselectedHoverOutlineWidth",
-        "UnselectedOutlineColor",
-        "UnselectedOutlineWidth",
-        "UnselectedPressedOutlineColor",
-        "UnselectedPressedOutlineWidth"
-      ]
-    }
+    "CheckboxTokens.kt": {}
   },
   "chips": {
     "AssistChipTokens.kt": {

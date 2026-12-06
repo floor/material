@@ -3,7 +3,7 @@
   "read": "2026-11-26",
   "updated": "2026-12-06",
   "updatedPages": [
-    "https://m3.material.io/components/text-fields/specs"
+    "https://m3.material.io/components/checkbox/specs"
   ],
   "pages": {
     "https://m3.material.io/components/app-bars/specs": [
@@ -175,7 +175,9 @@
       "Measurements"
     ],
     "https://m3.material.io/components/checkbox/specs": [
+      "Color",
       "Measurements",
+      "States",
       "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox container height",
       "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox container width",
       "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected container color"

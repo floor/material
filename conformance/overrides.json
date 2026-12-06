@@ -1123,6 +1123,326 @@
   "checkbox/state-layer-size/selected": {
     "reason": "The painted state layer has the diameter named in the measurements table. Checkbox.kt:492 passes half the pinned diameter as the ripple radius."
   },
+  "checkbox/focus-indicator-colour/unselected/focus": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/foundations/interaction/states/applying-states",
+      "section": "Keyboard focus indicator",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-disabled-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-disabled-container-opacity": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-disabled-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-disabled-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-focus-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-focus-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-hover-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-hover-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-pressed-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-error-pressed-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-focus-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-focus-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-focus-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-hover-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-hover-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-hover-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-pressed-container-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-pressed-icon-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/selected-pressed-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/state-layer-shape/default": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Measurements",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-disabled-container-opacity": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-disabled-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-disabled-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-error-focus-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-error-hover-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-error-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-error-pressed-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-focus-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-focus-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-hover-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-hover-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-pressed-outline-colour": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "Color",
+      "read": "2026-12-06"
+    }
+  },
+  "checkbox/unselected-pressed-outline-width": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/checkbox/specs",
+      "section": "States",
+      "read": "2026-12-06"
+    }
+  },
   "chips/avatar-corner/input": {
     "spec": {
       "value": "CornerFull",
