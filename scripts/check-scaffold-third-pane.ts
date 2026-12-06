@@ -1,5 +1,5 @@
 // Run each row independently so an early failure cannot hide a later one.
-// bun run scripts/check-scaffold-third-pane.ts --row=width|fit|landmark|default --engine=chromium|firefox|webkit
+// bun run scripts/check-scaffold-third-pane.ts --row=width|fit|landmark|placement|default --engine=chromium|firefox|webkit
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
@@ -162,6 +162,40 @@ const landmark = async (browser: Browser, js: string) => {
   await page.close();
 };
 
+const placement = async (browser: Browser, js: string) => {
+  const page = await open(browser, js, 1800, "rtl",
+    `<m-scaffold extra-open>${paneContent}${extraContent}</m-scaffold>`);
+  const actual = await page.locator("m-scaffold").evaluate((host: ScaffoldElement) => {
+    const root = host.shadowRoot!;
+    const cells = [...root.querySelectorAll(".mtrl-scaffold__pane")].flatMap((cell) => {
+      if (!cell.getClientRects().length) return [];
+      const { left, right } = cell.getBoundingClientRect();
+      return [{ pane: cell.querySelector("slot")?.name ?? null, left, right }];
+    }).sort((a, b) => a.left - b.left);
+    return {
+      direction: getComputedStyle(host).direction,
+      hasDirAttribute: host.closest("[dir]") !== null,
+      areaLeft: root.querySelector(".mtrl-scaffold__panes")!.getBoundingClientRect().left,
+      cells,
+    };
+  });
+  read(actual);
+  assert.deepEqual({
+    direction: actual.direction,
+    hasDirAttribute: actual.hasDirAttribute,
+    leftToRight: actual.cells.map(({ pane }) => pane),
+    flushLeft: actual.cells[0]?.left === actual.areaLeft,
+    nonOverlapping: actual.cells.slice(1).every((cell, index) => actual.cells[index]!.right <= cell.left),
+  }, {
+    direction: "rtl",
+    hasDirAttribute: false,
+    leftToRight: ["extra", "detail", "list"],
+    flushLeft: true,
+    nonOverlapping: true,
+  }, "CSS-inherited RTL places extra at the left edge, before detail and list");
+  await page.close();
+};
+
 const defaultScaffold = async (browser: Browser, js: string) => {
   // Hold the sheet input fixed so the comparison locks the emitted SSR markup
   // bytes without pinning the optional stylesheet that implements new layouts.
@@ -185,12 +219,12 @@ const defaultScaffold = async (browser: Browser, js: string) => {
   await page.close();
 };
 
-const rows = { width, fit, landmark, default: defaultScaffold };
+const rows = { width, fit, landmark, placement, default: defaultScaffold };
 const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const engine = option("engine") ?? "chromium";
 const row = option("row");
 assert(Object.hasOwn(engines, engine), `Unknown engine: ${engine}`);
-assert(row && Object.hasOwn(rows, row), "Choose --row=width, fit, landmark, or default");
+assert(row && Object.hasOwn(rows, row), "Choose --row=width, fit, landmark, placement, or default");
 const js = await browserEntry();
 const browser = await engines[engine as keyof typeof engines].launch({ headless: true });
 try {
