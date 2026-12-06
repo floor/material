@@ -279,8 +279,8 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           const authored = scaffoldHost && depth === 0
             ? Array.from(attrs)
             : Array.from(element.attributes, a => [a.name, a.value] as const);
-          const root = scaffold.root(Object.fromEntries(authored));
           const content = Array.from(element.childNodes, node => serializeNode(node, expand, depth + 1)).join("");
+          const root = scaffold.root(Object.fromEntries(authored), content);
           return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
             `${scaffold.pageStyle(prefix)}${content}</${element.localName}>`;
         }

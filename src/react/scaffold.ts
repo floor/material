@@ -38,9 +38,18 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<Scaf
         attributes[attribute.name] = toAttribute(attribute.type, values[key]);
       }
       for (const [name, value] of serverDefaults(described, key => values[key])) attributes[name] ??= value;
+      // A pane-bar slot declared on a child is visible here, before the child
+      // renders, so the server root carries the wrapper it will be assigned to.
+      const slots = new Set<string>();
+      React.Children.forEach(props.children, (child) => {
+        if (React.isValidElement(child)) {
+          const slot = (child.props as { slot?: unknown }).slot;
+          if (typeof slot === "string") slots.add(slot);
+        }
+      });
       template = React.createElement("template", {
         shadowrootmode: "open",
-        dangerouslySetInnerHTML: { __html: writer.root(attributes) },
+        dangerouslySetInnerHTML: { __html: writer.root(attributes, slots) },
       });
     }
     const rules = scaffoldPageRules(prefix);

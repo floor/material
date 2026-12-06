@@ -44,7 +44,13 @@ export const MScaffold = defineComponent({
           attributes[name] = value ?? (shadowed ? toAttribute(type,
             values.modelValue !== undefined ? values.modelValue : values[name]) : undefined);
         }
-        root = `<template shadowrootmode="open">${writer.root(attributes)}</template>`;
+        // A slot declared on a default-slot child is readable here, before it renders.
+        const names = new Set<string>();
+        for (const vnode of slots.default?.() ?? []) {
+          const slot = (vnode.props as { slot?: unknown } | null)?.slot;
+          if (typeof slot === "string") names.add(slot);
+        }
+        root = `<template shadowrootmode="open">${writer.root(attributes, names)}</template>`;
       }
       const rules = scaffoldPageRules(prefix);
       const pageStyle = isBrowser ? h("style", rules) : h("style", { innerHTML: rules });

@@ -140,17 +140,31 @@ const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "title"]);
 // style tests read as a prefix-less one.
 const COMMENT_END = "-" + "->";
 
+const NAMED_REFERENCES: Readonly<Record<string, string>> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+};
+
+/** An attribute value with its character references resolved, as the parser would read it. */
+const decodeReferences = (value: string): string =>
+  value.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (match, dec: string | undefined, hex: string | undefined, named: string | undefined) => {
+    if (dec !== undefined) return String.fromCodePoint(Number(dec));
+    if (hex !== undefined) return String.fromCodePoint(parseInt(hex, 16));
+    return NAMED_REFERENCES[named ?? ""] ?? match;
+  });
+
 /**
- * Collects pane-bar slot names present on the light DOM's direct children, so
- * default SSR emits no unused bar nodes. A small tag scanner, not a regex over
- * the markup: only a direct child's `slot` attribute counts, its name compared
- * case-insensitively (HTML attribute names are), and comments, text, nested
- * elements and raw-text contents are skipped.
+ * Collects pane-bar slot names written anywhere in the light DOM markup, so a
+ * server-rendered pane bar is assigned before upgrade. This is a superset on
+ * purpose: the server is not an HTML parser, so it cannot know the parser's
+ * direct-child tree (optional end tags, character references). It scans start
+ * tags at any depth for a `slot` attribute, its name compared
+ * case-insensitively, its value decoded as the parser would; comments, text
+ * and raw-text contents are skipped. A wrapper nothing is assigned to costs
+ * no space, and upgrade removes it, as it does today.
  */
 const paneBarSlotsIn = (html: string): Set<string> | undefined => {
   if (!/slot/i.test(html)) return undefined;
   let found: Set<string> | undefined;
-  let depth = 0;
   let index = 0;
   const length = html.length;
   while (index < length) {
@@ -215,15 +229,15 @@ const paneBarSlotsIn = (html: string): Set<string> | undefined => {
       if (attributeName !== "") attributes.push({ name: attributeName, value });
     }
     if (closing) {
-      if (depth > 0) depth -= 1;
       index = cursor;
       continue;
     }
-    if (depth === 0) {
-      const slot = attributes.find((attribute) => attribute.name.toLowerCase() === "slot");
-      if (slot && PANE_BAR_SLOT_SET.has(slot.value)) {
+    const slot = attributes.find((attribute) => attribute.name.toLowerCase() === "slot");
+    if (slot) {
+      const value = decodeReferences(slot.value);
+      if (PANE_BAR_SLOT_SET.has(value)) {
         found ??= new Set();
-        found.add(slot.value);
+        found.add(value);
       }
     }
     index = cursor;
@@ -235,7 +249,6 @@ const paneBarSlotsIn = (html: string): Set<string> | undefined => {
       if (index === 0) break;
       continue;
     }
-    depth += 1;
   }
   return found;
 };
@@ -314,8 +327,11 @@ const writeTemplate = (values: ReadonlyMap<string, string>, paneBars?: ReadonlyS
  * tree, in that order. `scaffoldTemplate` wraps it; the framework adapters put
  * it in a `<template>` of their own.
  */
-export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string {
-  return writeRoot(snapshot(attributes));
+export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}, children: string | ReadonlySet<string> = ""): string {
+  const paneBars = typeof children === "string"
+    ? paneBarSlotsIn(children)
+    : children.size > 0 ? children : undefined;
+  return writeRoot(snapshot(attributes), paneBars);
 }
 
 /**
