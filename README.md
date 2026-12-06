@@ -31,8 +31,8 @@ npm install material
 ```
 
 - **Measured against Material 3.** For 3.17.2, the [published matrix](conformance/matrix/index.json)
-  has 886 rows across 38 component records, measured in Chromium and WebKit against the Material 3
-  specification and Compose Material 3 1.5.0. It covers 601 of 2,113 applicable Compose tokens (28.44%) and shows all 98 rows that differ from either reference.
+  has 886 rows across 38 component records, measured in Chromium and WebKit against the Material Design 3
+  guidelines (m3.material.io), read on a stated date, and Jetpack Compose Material 3 1.5.0, Google's own Material 3 library for Android. It covers 601 of 2,113 applicable Compose Material 3 component tokens (28.44%) and shows all 98 rows that differ from either reference.
 - **One implementation across stacks.** Form controls participate in native forms and overlays use the browser's top layer.
 - **Server rendering.** Declarative shadow DOM on Node and Bun, styled at first paint.
 - **Size budgets in CI.** See [Sizes](#sizes) for what a bundler keeps.
