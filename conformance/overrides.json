@@ -248,15 +248,6 @@
       "read": "2026-11-28"
     }
   },
-  "button-group/gap/connected": {
-    "reason": "The website gives the connected group spacing.",
-    "spec": {
-      "value": "2dp",
-      "url": "https://m3.material.io/components/button-groups/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
-  },
   "button-group/item-size/standard/rest": {
     "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
     "spec": {

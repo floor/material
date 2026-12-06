@@ -333,91 +333,13 @@
     }
   },
   "button-group": {
-    "ButtonGroupSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight"
-      ]
-    },
-    "ButtonLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonMediumTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonXLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonXSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ConnectedButtonGroupSmallTokens.kt": {
-      "unmeasured": [
-        "BetweenSpace",
-        "ContainerHeight",
-        "ContainerShape",
-        "InnerCornerCornerSize",
-        "PressedInnerCornerCornerSize",
-        "SelectedInnerCornerCornerSizePercent"
-      ]
-    }
+    "ButtonGroupSmallTokens.kt": {},
+    "ButtonLargeTokens.kt": {},
+    "ButtonMediumTokens.kt": {},
+    "ButtonSmallTokens.kt": {},
+    "ButtonXLargeTokens.kt": {},
+    "ButtonXSmallTokens.kt": {},
+    "ConnectedButtonGroupSmallTokens.kt": {}
   },
   "card": {
     "ElevatedCardTokens.kt": {

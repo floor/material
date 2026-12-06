@@ -209,7 +209,14 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   if ("widthPair" in probe) {
     const other = cases.get(probe.widthPair);
     if (!other) throw new Error(`${id}: missing width comparison ${probe.widthPair}`);
-    return `${px(rect.width)} / ${px(getPart(other, probe.part, id).rect.width)}`;
+    const baseline = getPart(other, probe.part, id).rect.width;
+    if (probe.percentChange) {
+      if (baseline <= 0) throw new Error(`${id}: percentage width comparison needs a positive baseline`);
+      // CSS layout quantizes the two box widths separately. A tenth of a
+      // percentage point keeps that quantization below the probe resolution.
+      return `${Math.round(1000 * (rect.width - baseline) / baseline) / 10}%`;
+    }
+    return `${px(rect.width)} / ${px(baseline)}`;
   }
   if ("box" in probe) return px(rect[probe.box]);
   if ("inset" in probe) {
@@ -231,6 +238,9 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
+  if (probe.radiusPercentOfHeight && value.endsWith("px") && rect.height > 0) {
+    return `${decimal(100 * Number.parseFloat(value) / rect.height)}%`;
+  }
   const radiusPercent = probe.resolveRadiusPercent ? /^([\d.]+)%$/.exec(value) : null;
   if (radiusPercent) {
     const fraction = Number(radiusPercent[1]) / 100;
@@ -383,6 +393,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       file, symbol: token.token, line,
       url: `https://github.com/androidx/androidx/blob/${pin.reference.compose.commit}/${kotlin}/tokens/${file}#L${line}`,
     };
+    if ("style" in binding.probe && binding.probe.radiusPercentOfHeight && token.token.endsWith("Percent")) {
+      return { ...reference, value: `${Number.parseFloat(token.resolved)}%` };
+    }
     const shape = /^ShapeKeyTokens\.(Corner\w+)$/.exec(token.raw)?.[1] ??
       /^ShapeTokens\.CornerValue(\w+)$/.exec(token.raw)?.[1]?.replace(/^/, "Corner");
     if (shape && binding.aspect === "shape") {

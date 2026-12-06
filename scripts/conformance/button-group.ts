@@ -44,14 +44,16 @@ type MountOptions = {
   count?: number;
   selectFirst?: boolean;
   mixed?: boolean;
+  withLabelIcon?: boolean;
 };
 
 /** One mount for every case, taking its options as the case's data. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const { kind, size, variant, shape, density, orientation, selection, count, selectFirst, mixed } = (config ?? {}) as MountOptions;
+  const { kind, size, variant, shape, density, orientation, selection, count, selectFirst, mixed, withLabelIcon } = (config ?? {}) as MountOptions;
   const create = mtrl.createButtonGroup as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   const buttons = Array.from({ length: count ?? 3 }, (_, index) => ({
     text: `B${index + 1}`, value: `b${index + 1}`,
+    ...(withLabelIcon ? { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>' } : {}),
     ...(mixed && index === 0 ? { variant: "filled", size: "l", width: "wide" } : {}),
   }));
   const group = create({ kind, size, variant, shape, density, orientation, selection, buttons });
@@ -71,7 +73,13 @@ const cases: Case[] = [{
 
 // Standard groups: the padding between buttons per size (18/12/8/8/8 dp).
 for (const size of SIZES) {
-  cases.push({ id: `standard/${size}/rest`, mount, config: { kind: "standard", size }, parts, properties });
+  cases.push(
+    { id: `standard/${size}/rest`, mount, config: { kind: "standard", size }, parts, properties },
+    { id: `standard/square/${size}/rest`, mount, config: { kind: "standard", shape: "square", size }, parts, properties },
+    { id: `standard/${size}/outlined`, mount, config: { kind: "standard", size, variant: "outlined" }, parts, properties },
+    { id: `standard/${size}/label icon`, mount, config: { kind: "standard", size, withLabelIcon: true }, properties,
+      parts: [...parts, { name: "middleIcon", selector: ".mtrl-button:nth-child(2) .mtrl-button__icon" }] },
+  );
 }
 
 // Connected groups, round and square: the 2 dp gap and the inner corners
@@ -84,7 +92,12 @@ for (const shape of ["round", "square"] as const) {
 
 // A connected group selects: the selected button becomes a pill (50 % corner).
 for (const shape of ["round", "square"] as const) {
-  cases.push({ id: `connected/${shape}/m/selected`, mount, config: { kind: "connected", size: "m", shape, selection: "single", selectFirst: true }, parts, properties });
+  for (const size of SIZES) {
+    cases.push({ id: `connected/${shape}/${size}/selected`, mount,
+      config: { kind: "connected", size, shape, selection: "single", selectFirst: true }, parts, properties });
+    cases.push({ id: `standard/${shape}/${size}/selected`, mount,
+      config: { kind: "standard", size, shape, selection: "single", selectFirst: true }, parts, properties });
+  }
 }
 
 // Density: four levels on a small group, whose buttons start at 40 dp.
@@ -122,8 +135,8 @@ cases.push({ id: "connected/m/vertical", mount, config: { kind: "connected", siz
 // group's pressed button widens while its neighbours narrow.
 for (const size of SIZES) {
   cases.push({ id: `connected/${size}/pressed (middle)`, state: "pressed", mount, config: { kind: "connected", size }, parts, properties });
+  cases.push({ id: `standard/${size}/pressed (middle)`, state: "pressed", mount, config: { kind: "standard", size }, parts, properties });
 }
-cases.push({ id: "standard/m/pressed (middle)", state: "pressed", mount, config: { kind: "standard", size: "m" }, parts, properties });
 
 // A standard group's toggle swaps its resting shape on selection (round to
 // square, as a standalone toggle button does).
