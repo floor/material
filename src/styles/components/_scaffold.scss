@@ -139,6 +139,11 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-412: initial;
     #{$p}-fits-412: initial;
     #{$p}-still-412: initial;
+    // What split-pane sets from 600px (or twoPaneMinWidth).
+    #{$p}-split-two: initial;
+    #{$p}-split-fits: initial;
+    #{$p}-split-still: initial;
+    #{$p}-split-columns: initial;
     // Two panes, the fixed one first: list-detail, and a supporting pane at
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
@@ -149,9 +154,26 @@ $one-column: minmax(0, 1fr);
   }
 
   &[data-pane="detail"] > &__area,
-  &[data-pane="supporting"] > &__area {
+  &[data-pane="supporting"] > &__area,
+  &[data-pane="secondary"] > &__area {
     #{$p}-first: none;
     #{$p}-second: block;
+  }
+
+  // Split-pane: size the secondary track on __panes, where 50cqw resolves
+  // against the outer frame (.mtrl-scaffold), not __panes itself. This works
+  // identically in factory mode and inside <m-scaffold>'s shadow root without
+  // document-scoped @property. __grid inherits the tracks via subgrid once the
+  // fit query admits two panes.
+  &[data-layout="split-pane"] > &__area > &__panes {
+    display: grid;
+    grid-template-columns: #{$one-column} minmax(0, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 24px;
+
+    > .#{$component}__grid {
+      grid-column: 1 / -1;
+    }
   }
 
   &[data-layout="supporting-pane"][data-supporting="trailing"] > &__area {
@@ -200,7 +222,8 @@ $one-column: minmax(0, 1fr);
     outline: none;
 
     &--detail,
-    &--supporting {
+    &--supporting,
+    &--secondary {
       #{$p}-one: var(#{$p}-second);
     }
   }
@@ -244,10 +267,17 @@ $one-column: minmax(0, 1fr);
     #{$p}-size: medium;
     #{$p}-step: 2px;
   }
+
+  .#{$component}[data-layout="split-pane"]:not([data-scaffold-widths]) > .#{$component}__area {
+    #{$p}-split-two: block;
+    #{$p}-split-fits: 1px;
+    #{$p}-split-still: none;
+    #{$p}-split-columns: subgrid;
+  }
 }
 
 @container (width >= 840px) {
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
@@ -261,7 +291,7 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 1200px) {
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
@@ -326,6 +356,28 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+// Split-pane fit floor: 440px is this library's constant, not a Material
+// value. It admits two panes at 600px (no rail = 552px, 80px collapsed rail
+// = 472px) and at 839/840px with a 280px expanded rail (511/512px, leaving
+// ~104px for the leading pane), while falling back to one pane when an
+// expanded rail at 600px leaves 272px (where the leading pane would be
+// negative).
+@container (width >= 440px) {
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+    grid-template-columns: var(#{$p}-split-columns, #{$one-column});
+  }
+
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
+    display: var(#{$p}-split-two, var(#{$p}-one));
+    transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
+  }
+
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__state {
+    #{$p}-fit: var(#{$p}-split-fits, 0);
+    block-size: var(#{$p}-fit);
+  }
+}
+
 @include m.reduced-motion {
   .#{$component}__pane {
     transition: none;
@@ -370,6 +422,10 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
 
     > [slot='top'] {
       order: -1;
+    }
+
+    > #{c.tag('app-bar')}[slot='top']:not(:defined) {
+      position: static;
     }
 
     > [slot='bottom'] {
@@ -440,6 +496,69 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         > [slot='detail'] {
           margin-inline: css-if("#{$two}: 0 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
         }
+      }
+    }
+  }
+
+  // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
+  // existing pre-upgrade styles are untouched.
+  &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 0;
+    container: mtrl-preupgrade-scaffold / inline-size;
+
+    > [slot='top'],
+    > [slot='bottom'] {
+      flex-basis: 100%;
+      flex-grow: 0;
+      flex-shrink: 0;
+    }
+
+    > [slot='top'] { order: -2; }
+    > [slot='leading'] { order: -1; flex: 0 0 auto; }
+    > [slot='primary'] { order: 0; }
+    > [slot='secondary'] { order: 1; }
+    > [slot='trailing'] { order: 2; flex: 0 0 auto; }
+    > [slot='bottom'] { order: 3; }
+
+    > :is([slot='leading'], [slot='trailing']) {
+      display: none;
+      min-block-size: 0;
+    }
+
+    > :is([slot='primary'], [slot='secondary']) {
+      box-sizing: border-box;
+      min-inline-size: 0;
+      min-block-size: 0;
+      flex: 1 1 0;
+      margin-inline: 16px;
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 600px) {
+      &:not([pane='secondary']) > [slot='secondary'],
+      &[pane='secondary'] > [slot='primary'] {
+        display: none;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 600px) {
+      > :is([slot='leading'], [slot='trailing']) {
+        display: block;
+      }
+
+      > [slot='primary'] {
+        flex: 1 1 0;
+        margin-inline: 24px;
+      }
+
+      > [slot='secondary'] {
+        flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+        margin-inline: 0 24px;
       }
     }
   }

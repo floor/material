@@ -1642,6 +1642,7 @@
       "\"feed\"",
       "\"list-detail\"",
       "\"single-pane\"",
+      "\"split-pane\"",
       "\"supporting-pane\""
     ]
   },
@@ -1652,6 +1653,8 @@
       "\"feed\"",
       "\"list\"",
       "\"main\"",
+      "\"primary\"",
+      "\"secondary\"",
       "\"supporting\""
     ]
   },
