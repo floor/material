@@ -9,17 +9,12 @@
 $component: "#{base.$prefix}-text-field";
 
 // Right to left. Horizontal insets, padding and outline corners use CSS logical
-// properties so the first paint mirrors inside a declarative shadow root
-// without script. Only the floating-label pivot (`transform-origin`) has no
-// logical keyword, so this mixin mirrors it via `:dir(rtl)`, `[dir='rtl']`
-// and `--rtl`.
-@mixin mirrored {
-    &:dir(rtl),
-    [dir='rtl'] &,
-    &.#{$component}--rtl {
-        @content;
-    }
-}
+// properties, so the first paint mirrors inside a declarative shadow root
+// without script. The floated label scales from its centre. The floated inset
+// pulls that box back by an eighth of the label's own width: the side a 0.75
+// scale opens on the inline-start edge. A hidden copy carries the width,
+// because the label cannot be its own anchor and `transform-origin` has no
+// keyword that follows a CSS `direction`. `:dir()` and `[dir]` do not either.
 
 // Autofill detection animations
 @keyframes onAutoFillStart {
@@ -59,6 +54,8 @@ $component: "#{base.$prefix}-text-field";
         position: relative;
         display: flex;
         flex-direction: column;
+        // One label width per field, so a page of fields does not share an anchor
+        anchor-scope: --#{$component}-label-w;
     }
 
     // Label
@@ -77,6 +74,16 @@ $component: "#{base.$prefix}-text-field";
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
             color v.motion("duration-short2") v.motion("easing-standard"),
             inset-inline-start v.motion("duration-short4") v.motion("easing-emphasized");
+    }
+
+    // The label's unscaled width. Same type as the label, out of the flow,
+    // and absent from the accessibility tree. The floated inset reads it.
+    &__label-sizer {
+        @include m.typography("body-large");
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+        anchor-name: --#{$component}-label-w;
     }
 
     // Input element
@@ -837,10 +844,14 @@ $component: "#{base.$prefix}-text-field";
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
     }
 
-    @include mirrored {
-        .#{$component}__label {
-            transform-origin: var(--#{$component}-label-origin-x, right) top;
-        }
+    // Scale from the centre, then give the eighth back on the inline-start
+    // side. The same rule covers a CSS direction and a dir attribute: neither
+    // has to be known for the origin, which stays put when the field upgrades.
+    &:not(.#{$component}--empty) .#{$component}__label,
+    &.#{$component}--focused .#{$component}__label,
+    &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+        transform-origin: center top;
+        inset-inline-start: calc(var(--#{$component}-start, 16px) - anchor-size(--#{$component}-label-w width) * 0.125);
     }
 
     // Disabled is resolved before error. TextFieldDefaults
