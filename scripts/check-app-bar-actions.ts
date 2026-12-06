@@ -7,12 +7,13 @@
 //   bun run build && bun run scripts/check-app-bar-actions.ts
 
 import assert from "node:assert/strict";
-import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import { firefox, webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 
 const ICON = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
 const TITLE = "Quarterly material shipment and the coastal warehouse inventory that wraps past the actions";
 const LIMIT = 0.5;
+const gridOnly = process.argv.includes("--grid-only");
 
 const bars = ["m-app-bar", "m-top-app-bar"].flatMap(tag =>
   ["", "small", "center", "medium", "large"].map(type => ({ name: `${tag} ${type || "default"}`, tag, type })));
@@ -78,7 +79,8 @@ const server = Bun.serve({
       const gridRule = inFlow
         ? "m-app-bar::part(top-app-bar), m-app-bar:not(:defined) { position: static; }"
         : "";
-      const body = `<div id="grid" style="position:relative;display:grid;grid-template-rows:auto 1fr;width:400px;height:300px;margin-top:24px">${markup("m-app-bar", type, "single", true, 1)}<div id="following">Next row</div></div>`;
+      const followingPlacement = url.searchParams.has("auto") ? "" : ' style="grid-row:2"';
+      const body = `<div id="grid" style="position:relative;display:grid;grid-template-rows:auto 1fr;width:400px;height:300px;margin-top:24px">${markup("m-app-bar", type, "single", true, 1)}<div id="following"${followingPlacement}>Next row</div></div>`;
       return new Response(pageHtml(body, direction.dir, `${direction.css} ${gridRule}`, 400), { headers: { "Content-Type": "text/html" } });
     }
     const bar = bars[Number(url.searchParams.get("bar"))];
@@ -141,7 +143,7 @@ const compare = (engine: string, direction: string, bar: string, action: string,
   }
 };
 
-const check = async (page: Page, engine: string) => {
+const checkActions = async (page: Page, engine: string) => {
   const cases: { title: Title; leading: boolean; trailing: number }[] = [
     { title: "text", leading: true, trailing: 2 },
     ...(["single", "wrapped"] as const).flatMap(title =>
@@ -189,11 +191,16 @@ const check = async (page: Page, engine: string) => {
     }));
     compare(engine, bottom.name, "bottom-app-bar", "action", before, await measureBottom(page));
   }
+};
+
+const checkGrid = async (page: Page, engine: string) => {
   await page.setViewportSize({ width: 400, height: 800 });
-  for (const inFlow of [true, false]) {
+  for (const grid of ["in-flow", "overlay", "overlay auto-placement"]) {
+    const inFlow = grid === "in-flow";
+    const placement = grid === "overlay auto-placement" ? "&auto=1" : "";
     for (const type of ["", "center", "medium", "large"]) {
       for (const [dirIndex, direction] of directions.entries()) {
-        const url = `${server.url.href}?grid=1&inflow=${Number(inFlow)}&type=${type}&dir=${dirIndex}`;
+        const url = `${server.url.href}?grid=1&inflow=${Number(inFlow)}&type=${type}&dir=${dirIndex}${placement}`;
         await page.goto(url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
@@ -202,7 +209,7 @@ const check = async (page: Page, engine: string) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
         const after = await measure(page);
-        const row = `grid ${inFlow ? "in-flow" : "overlay"} m-app-bar ${type || "default"}`;
+        const row = `grid ${grid} m-app-bar ${type || "default"}`;
         if (inFlow) compare(engine, direction.name, row, "host", before.host, after.host);
         compare(engine, direction.name, row, "surface", before.surface, after.surface);
         compare(engine, direction.name, row, "following content", before.following, after.following);
@@ -219,16 +226,21 @@ const options = { viewport: { width: 400, height: 800 }, deviceScaleFactor: 1, r
 try {
   const chromium = await launchChromium(options);
   try {
-    await check(await chromium.newPage(), "chromium");
+    const page = await chromium.newPage();
+    if (!gridOnly) await checkActions(page, "chromium");
+    await checkGrid(page, "chromium");
   } finally {
     await chromium.close();
   }
-  const browser: Browser = await webkit.launch();
-  try {
-    const context: BrowserContext = await browser.newContext(options);
-    await check(await context.newPage(), "webkit");
-  } finally {
-    await browser.close();
+  for (const engine of [firefox, webkit]) {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage(options);
+      if (!gridOnly && engine === webkit) await checkActions(page, engine.name());
+      await checkGrid(page, engine.name());
+    } finally {
+      await browser.close();
+    }
   }
 } finally {
   server.stop(true);
