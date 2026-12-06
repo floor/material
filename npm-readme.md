@@ -12,7 +12,7 @@ Material Design 3 components for the web: as web components, as React, Vue, Svel
 - **One implementation, every stack.** A button looks and behaves the same as an element, as a framework component and as a factory.
 - **Zero dependencies.** Installing `material` installs nothing else; the frameworks are optional peers.
 - **Server rendering.** Elements and framework components render to declarative shadow DOM on Node and Bun.
-- **Measured sizes.** A size budget per component, enforced on every pull request.
+- **Measured sizes.** Component gzip budgets and published [size measurements](#sizes).
 
 ## Install
 
@@ -200,3 +200,5 @@ Versions of `material` up to 1.0.4 are an earlier, separate library (GPL-3), sti
 MIT, see [LICENSE](https://github.com/floor/material/blob/main/LICENSE).
 
 Third-party notices: the package ships Material Symbols and Material Icons glyphs, copyright Google LLC, under the Apache License 2.0; [NOTICE](https://github.com/floor/material/blob/main/NOTICE) includes the licence text and lists the files that declare them.
+
+An independent project, not affiliated with Google.

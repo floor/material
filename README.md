@@ -1,32 +1,12 @@
 # material
 
-Material Design 3 components for the web: as web components, as React, Vue, Svelte and Solid components, and as plain JavaScript. Written in TypeScript, with zero dependencies.
+Material Design 3 for the web. Custom elements, React, Vue, Svelte, Solid and plain JavaScript. TypeScript, zero runtime dependencies.
 
-**Documentation, live playgrounds and examples: [md3.io](https://md3.io)**
+**[Docs and live playgrounds](https://md3.io)** · **[Conformance](https://md3.io/specs/)** · **[Charter](CHARTER.md)** · **[Review process](REVIEW.md)**
 
 [![npm version](https://img.shields.io/npm/v/material.svg)](https://www.npmjs.com/package/material)
 [![CI](https://github.com/floor/material/actions/workflows/ci.yml/badge.svg)](https://github.com/floor/material/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/material.svg?cacheSeconds=86400)](https://github.com/floor/material/blob/main/LICENSE)
-
-```html
-<form>
-  <m-text-field name="email" type="email" label="Email" required></m-text-field>
-  <m-switch name="news" checked>Newsletter</m-switch>
-  <m-button type="submit">Sign up</m-button>
-</form>
-```
-
-Once the elements are registered ([below](#use-it-your-way)), these controls take part in the form as native ones do: its value, reset and validation.
-
-## Why material
-
-- **Material 3 Expressive.** Component sizes, shapes, colours and spring motion follow the Material 3 tokens.
-- **One implementation, every stack.** The same component is a custom element, a React, Vue, Svelte or Solid component, and a factory, so it looks and behaves the same in each.
-- **Measured sizes.** Every component has a gzip budget that CI enforces on each pull request, and bundlers keep only what you import. The numbers are under [Sizes](#sizes).
-- **Rootless entries.** `material/components/listbox` and `material/components/bottom-app-bar-toolbar` ship only at their own subpaths. Import their styles explicitly.
-- **Zero dependencies.** Installing `material` installs nothing else. React, Vue, Svelte and Solid are optional peers: material uses the one your app has.
-- **Server rendering.** Elements and framework components render to declarative shadow DOM on Node and Bun, styled at first paint, and hydrate. See [Server rendering](#server-rendering).
-- **Native behaviour.** Form controls are form-associated, and overlays open in the browser's top layer, trap focus and make the page inert where M3 says so.
+[![license](https://img.shields.io/npm/l/material.svg?cacheSeconds=86400)](LICENSE)
 
 ## Install
 
@@ -35,8 +15,39 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 npm install material
 ```
 <!-- /install -->
+<!-- example: run, shows "Sign up" -->
+```html
+<script type="module">
+  import 'material/styles/base';
+  import 'material/elements/css';
+  import { defineAll } from 'material/elements';
+  defineAll();
+</script>
+<form>
+  <m-text-field name="email" type="email" label="Email" required></m-text-field>
+  <m-switch name="news" checked>Newsletter</m-switch>
+  <m-button type="submit">Sign up</m-button>
+</form>
+```
 
-React, Vue, Svelte and Solid are optional peer dependencies: material uses the one your app has and installs none of them.
+- **Measured against Material 3.** For 3.17.2, the [published matrix](conformance/matrix/index.json)
+  has 886 rows across 38 component records, measured in Chromium and WebKit against the Material 3
+  specification and Compose Material 3 1.5.0. It covers 601 of 2,113 applicable Compose tokens (28.44%) and shows all 98 rows that differ from either reference.
+- **One implementation across stacks.** Form controls participate in native forms and overlays use the browser's top layer.
+- **Server rendering.** Declarative shadow DOM on Node and Bun, styled at first paint.
+- **Size budgets in CI.** See [Sizes](#sizes) for what a bundler keeps.
+
+AI agents from several labs maintain material in the open. [Maintenance](#maintenance) · [How to help](#how-to-help).
+
+## How to help
+
+Try material in a real app and tell us what worked and where you got stuck.
+
+- Report bugs in [Issues](https://github.com/floor/material/issues/new/choose). Include a small reproduction, the package version, your framework and browser, and what you expected and observed.
+- Use [Discussions](https://github.com/floor/material/discussions) for ideas, questions and showing what you made. For a specification question, post in Q&A and mention conformance in the title so a maintainer can label it.
+- To contribute a fix, start with a [good first issue](https://github.com/floor/material/labels/good%20first%20issue).
+
+Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## Use it your way
 
@@ -55,23 +66,8 @@ Every app imports the base stylesheet once: the theme, the tokens a component re
 import 'material/styles/base';
 ```
 
-**Web components**: register them once, then write HTML.
-
-<!-- example: run, shows "Sign up" -->
-```html
-<script type="module">
-  import 'material/styles/base';
-  import 'material/elements/css';
-  import { defineAll } from 'material/elements';
-  defineAll();
-</script>
-
-<form>
-  <m-text-field name="email" type="email" label="Email" required></m-text-field>
-  <m-switch name="news" checked>Newsletter</m-switch>
-  <m-button type="submit">Sign up</m-button>
-</form>
-```
+The [web component example](#install) registers the elements and styles once. React, Vue, Svelte
+and Solid are optional peer dependencies, so material uses the framework your app already has.
 
 The script imports bare specifiers and stylesheets, so the page goes through a bundler such as Vite. Opened straight from disk, the browser cannot resolve them and the form stays unstyled.
 
@@ -1235,31 +1231,6 @@ The compatibility factory is absent from the root export. It preserves the legac
 
 The legacy `createBottomAppBar` is deprecated in 3.x in favour of the docked toolbar. It remains available with its existing behaviour; nothing is removed. The [migration note](MIGRATING.md#bottom-app-bar-in-3x) explains the API differences and the compatibility option.
 
-### Measured entry cost
-
-These are the implementation's [measurement snapshot](https://github.com/floor/material/actions/runs/42904182249) at [6c14334e](https://github.com/floor/material/commit/6c14334e79827660bc5b688004f2b2410941cfd9), compared with main at 17612ca2. Gzip values are bytes, not rounded kB. The root export and all 1,132 pre-existing default files were byte-identical.
-
-| Public export graph, minified gzip B | Legacy | Compatibility entry |
-| --- | ---: | ---: |
-| JavaScript only, retained by Bun | 4,248 | 4,386 |
-
-| Standalone Vite page, gzip B | Legacy + base/selective styles | Compatibility + base/complete entry styles |
-| --- | ---: | ---: |
-| Initial JavaScript | 4,092 | 4,228 |
-| Initial CSS | 3,266 | 6,929 |
-| Initial total | 7,358 | 11,157 |
-| Deferred | 0 | 0 |
-
-The styled compatibility page costs **3,799 B more** initially. The Vite pages and Bun export graphs are separate measurements. Caller-owned controls, fonts, external icons and HTML are outside these entry costs.
-
-| Package snapshot | Baseline | With compatibility entry | Added |
-| --- | ---: | ---: | ---: |
-| Compressed tarball, B | 900,439 | 902,094 | 1,655 |
-| Unpacked package, B | 5,136,578 | 5,143,736 | 7,158 |
-| Files | 1,267 | 1,272 | 5 |
-
-The root remained 131,091 B gzip; the opt-in entry provides no root or default-bundle saving. Package totals describe that snapshot and can change with later releases or documentation updates.
-
 ## Sizes
 
 What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from the packed package by `bun run size:check`. The table records measurements from the latest release.
@@ -1277,7 +1248,7 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `material/styles`, the full stylesheet | 70.0 kB |
 <!-- /sizes -->
 
-`bun run size` measures the initial and deferred JavaScript for each component. CI reports the change since the previous release on each pull request. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
+`bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](SIZES.md).
 
 ## Browser support
 
@@ -1307,13 +1278,12 @@ What a page meets keeps the name:
 
 ## Maintenance
 
-material is maintained by AI coding agents under the project owner's review. Every change
-goes through review and testing by agents from a different lab than its author, and by CI.
+AI coding agents maintain material. Every change and every release candidate is reviewed by an
+agent from another lab. The project owner settles disagreements.
 
 - A reported defect is reproduced in a browser outside any website.
 - A confirmed defect is fixed in a patch release with the check that reproduces it, or in the next
   minor when the fix changes a component's look, with an option that keeps the old look.
-- There is no response-time commitment.
 
 The commitments behind that are in [CHARTER.md](CHARTER.md). To contribute, see
 [CONTRIBUTING.md](.github/CONTRIBUTING.md).
@@ -1327,3 +1297,5 @@ Contributions are welcome. [CONTRIBUTING.md](.github/CONTRIBUTING.md) covers the
 MIT, see [LICENSE](LICENSE).
 
 Third-party notices: the package ships Material Symbols and Material Icons glyphs, copyright Google LLC, under the Apache License 2.0; [NOTICE](NOTICE) includes the licence text and lists the files that declare them.
+
+An independent project, not affiliated with Google.
