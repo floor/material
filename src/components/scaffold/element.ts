@@ -47,6 +47,9 @@ const hasPaneBar = (paneBars: boolean | ReadonlySet<string> | undefined, slotNam
 // The role demotion is reversible: a bar moved back out of a pane region gets
 // its banner role back, so the page keeps exactly one banner in every state.
 const paneBannerRoles = new WeakMap<Element, { node: Element; role: string | null }[]>();
+// The nodes this element demoted, so one that leaves the scaffold (by any
+// move, not only a slot change) can be restored when the observer next runs.
+const demotedPaneBars = new Set<Element>();
 
 const demotePaneBanner = (node: Element): void => {
   const changes: { node: Element; role: string | null }[] = [];
@@ -65,6 +68,7 @@ const demotePaneBanner = (node: Element): void => {
   if (changes.length > 0) {
     const previous = paneBannerRoles.get(node);
     paneBannerRoles.set(node, previous ? [...previous, ...changes] : changes);
+    demotedPaneBars.add(node);
   } else if (node.localName.includes("-") && typeof customElements !== "undefined" && !customElements.get(node.localName)) {
     void customElements.whenDefined(node.localName).then(() => {
       if (node.isConnected && PANE_BAR_SLOT_SET.has(node.getAttribute("slot") ?? "")) demotePaneBanner(node);
@@ -76,6 +80,7 @@ const restorePaneBanner = (node: Element): void => {
   const changes = paneBannerRoles.get(node);
   if (!changes) return;
   paneBannerRoles.delete(node);
+  demotedPaneBars.delete(node);
   for (const change of changes) {
     if (change.role === null) change.node.removeAttribute("role");
     else change.node.setAttribute("role", change.role);
@@ -622,6 +627,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
         const slot = child.getAttribute("slot");
         if (slot && PANE_BAR_SLOT_SET.has(slot)) demotePaneBanner(child);
         else restorePaneBanner(child);
+      }
+      // A node moved out of the scaffold entirely is no longer pane-local, so
+      // its demotion is undone here too, not only on a slot attribute change.
+      for (const node of Array.from(demotedPaneBars)) {
+        const slot = node.getAttribute("slot");
+        if (!slot || !PANE_BAR_SLOT_SET.has(slot) || !this.contains(node)) restorePaneBanner(node);
       }
     }
 
