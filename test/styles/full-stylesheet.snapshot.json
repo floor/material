@@ -1303,6 +1303,7 @@
     ".mtrl-menu--indicator-check .mtrl-menu__item--selected .mtrl-menu__item-check",
     ".mtrl-menu--indicator-check .mtrl-menu__item-check",
     ".mtrl-menu--position-top",
+    ".mtrl-menu--select",
     ".mtrl-menu--submenu",
     ".mtrl-menu--vertical",
     ".mtrl-menu--vertical .mtrl-menu__divider",

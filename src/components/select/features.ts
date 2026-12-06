@@ -536,20 +536,27 @@ export const withMenu =
     // listbox, so such a select stays a menu button.
     const listbox = !state.options.some((option) => option && option.hasSubmenu);
 
-    const menuClass = `${config.prefix || "mtrl"}-select__menu`;
+    const prefix = config.prefix || "mtrl";
+    const menuClass = `${prefix}-select__menu`;
     const configuredMenuStyle = config.menu?.variant !== undefined || config.menu?.color !== undefined;
     const baselineSurface = config.popupSurface === "baseline" ||
       (config.popupSurface !== "expressive" && !configuredMenuStyle);
-
     // The select shows a leading check unless the caller turns it off. A menu
     // on its own stays unmarked. menu-density is the menu's scale, not the
     // field's density. The menu option may carry the step as a string, so it
-    // is read here and not spread through.
+    // is read here and not spread through. The caller's class stays, and the
+    // select cap is added beside it: the measurement clone copies that class.
     const {
+      class: callerClass,
       density: menuOptionDensity,
       selectedIndicator: menuOptionIndicator,
       ...menuRest
-    } = config.menu ?? {};
+    } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    const menuRootClass = [
+      baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+      callerClass,
+      `${prefix}-menu--select`,
+    ].filter((name): name is string => !!name).join(" ");
     const menuDensity = menuDensityStep(menuOptionDensity ?? config.menuDensity);
     const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
     const menu = createOnDemandMenu(
@@ -560,7 +567,7 @@ export const withMenu =
         positionTarget: component.textField.field,
         position: (config.placement || "bottom-start") as MenuPosition,
         width: "100%",
-        class: baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+        class: menuRootClass,
         closeOnSelect: true,
         closeOnClickOutside: true,
         closeOnEscape: true,
