@@ -1169,833 +1169,401 @@
   "url": "https://m3.material.io/components/chips/specs",
   "value": "SecondaryContainer"
  },
- "date-picker/docked/container-colour": {
+ "datepicker/docked/container-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Container color (md.comp.date-picker.docked.container.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "surface-container-high"
  },
- "date-picker/docked/container-corner": {
+ "datepicker/docked/container-corner": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Container shape (md.comp.date-picker.docked.container.shape)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.shape.corner.large"
  },
- "date-picker/docked/container-elevation": {
+ "datepicker/docked/container-elevation": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Container elevation (md.comp.date-picker.docked.container.elevation)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.elevation.level3"
  },
- "date-picker/docked/container-height": {
+ "datepicker/docked/container-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Container height (md.comp.date-picker.docked.container.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "456dp"
  },
- "date-picker/docked/container-width": {
+ "datepicker/docked/container-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Container width (md.comp.date-picker.docked.container.width)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "360dp"
  },
- "date-picker/docked/date-container-corner": {
+ "datepicker/docked/date-container-corner": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Date container shape (md.comp.date-picker.docked.date.container.shape)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.shape.corner.full"
  },
- "date-picker/docked/date-container-height": {
+ "datepicker/docked/date-container-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Date container height (md.comp.date-picker.docked.date.container.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "48dp"
  },
- "date-picker/docked/date-container-width": {
+ "datepicker/docked/date-container-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Date container width (md.comp.date-picker.docked.date.container.width)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "48dp"
  },
- "date-picker/docked/date-focus-layer-colour": {
+ "datepicker/docked/date-focus-layer-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date unselected focus state layer color (md.comp.date-picker.docked.date.unselected.focus.state-layer.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/docked/date-focus-layer-opacity": {
+ "datepicker/docked/date-focus-layer-opacity": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date focus state layer opacity (md.comp.date-picker.docked.date.focus.state-layer.opacity)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "state-layer-opacity"
  },
- "date-picker/docked/date-hover-layer-colour": {
+ "datepicker/docked/date-hover-layer-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date unselected hover state layer color (md.comp.date-picker.docked.date.unselected.hover.state-layer.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/docked/date-hover-layer-opacity": {
+ "datepicker/docked/date-hover-layer-opacity": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date hover state layer opacity (md.comp.date-picker.docked.date.hover.state-layer.opacity)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "state-layer-opacity"
  },
- "date-picker/docked/date-label-line-height": {
+ "datepicker/docked/date-label-line-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date label text line height (md.comp.date-picker.docked.date.label-text.line-height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.line-height"
  },
- "date-picker/docked/date-label-size": {
+ "datepicker/docked/date-label-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date label text size (md.comp.date-picker.docked.date.label-text.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.size"
  },
- "date-picker/docked/date-label-tracking": {
+ "datepicker/docked/date-label-tracking": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date label text tracking (md.comp.date-picker.docked.date.label-text.tracking)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.tracking"
  },
- "date-picker/docked/date-label-weight": {
+ "datepicker/docked/date-label-weight": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date label text weight (md.comp.date-picker.docked.date.label-text.weight)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.weight"
  },
- "date-picker/docked/date-outside-label-colour": {
+ "datepicker/docked/date-outside-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date unselected outside month label text color (md.comp.date-picker.docked.date.unselected.outside-month.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface"
  },
- "date-picker/docked/date-outside-label-opacity": {
+ "datepicker/docked/date-outside-label-opacity": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date unselected outside month label text opacity (md.comp.date-picker.docked.date.unselected.outside-month.label-text.opacity)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "0.38"
  },
- "date-picker/docked/date-pressed-layer-colour": {
+ "datepicker/docked/date-pressed-layer-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date unselected pressed state layer color (md.comp.date-picker.docked.date.unselected.pressed.state-layer.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/docked/date-pressed-layer-opacity": {
+ "datepicker/docked/date-pressed-layer-opacity": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date pressed state layer opacity (md.comp.date-picker.docked.date.pressed.state-layer.opacity)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "state-layer-opacity"
  },
- "date-picker/docked/date-selected-container-colour": {
+ "datepicker/docked/date-selected-container-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Date selected container color (md.comp.date-picker.docked.date.selected.container.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "primary"
  },
- "date-picker/docked/date-selected-label-colour": {
+ "datepicker/docked/date-selected-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date selected label text color (md.comp.date-picker.docked.date.selected.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-primary"
  },
- "date-picker/docked/date-state-layer-corner": {
+ "datepicker/docked/date-state-layer-corner": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date state layer shape (md.comp.date-picker.docked.date.state-layer.shape)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.shape.corner.full"
  },
- "date-picker/docked/date-state-layer-height": {
+ "datepicker/docked/date-state-layer-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date state layer height (md.comp.date-picker.docked.date.state-layer.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "40dp"
  },
- "date-picker/docked/date-state-layer-width": {
+ "datepicker/docked/date-state-layer-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · State layer · Date state layer width (md.comp.date-picker.docked.date.state-layer.width)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "40dp"
  },
- "date-picker/docked/date-today-label-colour": {
+ "datepicker/docked/date-today-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date today label text color (md.comp.date-picker.docked.date.today.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "primary"
  },
- "date-picker/docked/date-today-outline-colour": {
+ "datepicker/docked/date-today-outline-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Date today container outline color (md.comp.date-picker.docked.date.today.container.outline.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "primary"
  },
- "date-picker/docked/date-today-outline-width": {
+ "datepicker/docked/date-today-outline-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Date today container outline width (md.comp.date-picker.docked.date.today.container.outline.width)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "1dp"
  },
- "date-picker/docked/date-unselected-label-colour": {
+ "datepicker/docked/date-unselected-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Date unselected label text color (md.comp.date-picker.docked.date.unselected.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface"
  },
- "date-picker/docked/header-height": {
+ "datepicker/docked/header-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Header · Header height (md.comp.date-picker.docked.header.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "64dp"
  },
- "date-picker/docked/menu-button-corner": {
+ "datepicker/docked/menu-button-corner": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Menu button container shape (md.comp.date-picker.docked.menu-button.container.shape)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.shape.corner.full"
  },
- "date-picker/docked/menu-button-height": {
+ "datepicker/docked/menu-button-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Menu button container height (md.comp.date-picker.docked.menu-button.container.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "40dp"
  },
- "date-picker/docked/menu-button-icon-colour": {
+ "datepicker/docked/menu-button-icon-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Icon · Menu button icon color (md.comp.date-picker.docked.menu-button.icon.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/docked/menu-button-icon-size": {
+ "datepicker/docked/menu-button-icon-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Icon · Menu button icon size (md.comp.date-picker.docked.menu-button.icon.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "18dp"
  },
- "date-picker/docked/menu-button-label-colour": {
+ "datepicker/docked/menu-button-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Menu button label text color (md.comp.date-picker.docked.menu-button.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/docked/menu-button-label-size": {
+ "datepicker/docked/menu-button-label-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Menu button label text size (md.comp.date-picker.docked.menu-button.label-text.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.label-large.size"
  },
- "date-picker/docked/menu-button-label-tracking": {
+ "datepicker/docked/menu-button-label-tracking": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Menu button label text tracking (md.comp.date-picker.docked.menu-button.label-text.tracking)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.label-large.tracking"
  },
- "date-picker/docked/menu-list-item-height": {
+ "datepicker/docked/menu-list-item-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Menu list item container height (md.comp.date-picker.docked.menu.list-item.container.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "48dp"
  },
- "date-picker/docked/menu-list-item-icon-colour": {
+ "datepicker/docked/menu-list-item-icon-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Leading icon · Menu list item selected leading icon color (md.comp.date-picker.docked.menu.list-item.selected.leading-icon.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface"
  },
- "date-picker/docked/menu-list-item-icon-size": {
+ "datepicker/docked/menu-list-item-icon-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Leading icon · Menu list item selected leading icon size (md.comp.date-picker.docked.menu.list-item.selected.leading-icon.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "24dp"
  },
- "date-picker/docked/menu-list-item-label-colour": {
+ "datepicker/docked/menu-list-item-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item label text color (md.comp.date-picker.docked.menu.list-item.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface"
  },
- "date-picker/docked/menu-list-item-label-size": {
+ "datepicker/docked/menu-list-item-label-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item label text size (md.comp.date-picker.docked.menu.list-item.label-text.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.size"
  },
- "date-picker/docked/menu-list-item-label-tracking": {
+ "datepicker/docked/menu-list-item-label-tracking": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item label text tracking (md.comp.date-picker.docked.menu.list-item.label-text.tracking)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.tracking"
  },
- "date-picker/docked/menu-list-item-selected-colour": {
+ "datepicker/docked/menu-list-item-selected-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Menu list item selected container color (md.comp.date-picker.docked.menu.list-item.selected.container.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "surface-variant"
  },
- "date-picker/docked/weekdays-label-colour": {
+ "datepicker/docked/weekdays-label-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Weekdays label text color (md.comp.date-picker.docked.weekdays.label-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface"
  },
- "date-picker/docked/weekdays-label-line-height": {
+ "datepicker/docked/weekdays-label-line-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Weekdays label text line height (md.comp.date-picker.docked.weekdays.label-text.line-height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.line-height"
  },
- "date-picker/docked/weekdays-label-size": {
+ "datepicker/docked/weekdays-label-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Weekdays label text size (md.comp.date-picker.docked.weekdays.label-text.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.size"
  },
- "date-picker/docked/weekdays-label-tracking": {
+ "datepicker/docked/weekdays-label-tracking": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Weekdays label text tracking (md.comp.date-picker.docked.weekdays.label-text.tracking)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.tracking"
  },
- "date-picker/docked/weekdays-label-weight": {
+ "datepicker/docked/weekdays-label-weight": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Label text · Weekdays label text weight (md.comp.date-picker.docked.weekdays.label-text.weight)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.body-large.weight"
  },
- "date-picker/input/container-colour": {
+ "datepicker/input/container-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Container color (md.comp.date-input.modal.container.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "surface-container-high"
  },
- "date-picker/input/container-corner": {
+ "datepicker/input/container-corner": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Container shape (md.comp.date-input.modal.container.shape)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.shape.corner.extra-large"
  },
- "date-picker/input/container-elevation": {
+ "datepicker/input/container-elevation": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Container elevation (md.comp.date-input.modal.container.elevation)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.elevation.level3"
  },
- "date-picker/input/container-height": {
+ "datepicker/input/container-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Container height (md.comp.date-input.modal.container.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "512dp"
  },
- "date-picker/input/container-width": {
+ "datepicker/input/container-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Container width (md.comp.date-input.modal.container.width)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "328dp"
  },
- "date-picker/input/header-height": {
+ "datepicker/input/header-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Header container height (md.comp.date-input.modal.header.container.height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "120dp"
  },
- "date-picker/input/header-width": {
+ "datepicker/input/header-width": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Container · Header container width (md.comp.date-input.modal.header.container.width)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "328dp"
  },
- "date-picker/input/headline-colour": {
+ "datepicker/input/headline-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Headline · Header headline color (md.comp.date-input.modal.header.headline.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/input/headline-line-height": {
+ "datepicker/input/headline-line-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Headline · Header headline line height (md.comp.date-input.modal.header.headline.line-height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.headline-large.line-height"
  },
- "date-picker/input/headline-size": {
+ "datepicker/input/headline-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Headline · Header headline size (md.comp.date-input.modal.header.headline.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.headline-large.size"
  },
- "date-picker/input/headline-tracking": {
+ "datepicker/input/headline-tracking": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Headline · Header headline tracking (md.comp.date-input.modal.header.headline.tracking)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.headline-large.tracking"
  },
- "date-picker/input/headline-weight": {
+ "datepicker/input/headline-weight": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Headline · Header headline weight (md.comp.date-input.modal.header.headline.weight)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.headline-large.weight"
  },
- "date-picker/input/support-colour": {
+ "datepicker/input/support-colour": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text color (md.comp.date-input.modal.header.supporting-text.color)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "on-surface-variant"
  },
- "date-picker/input/support-line-height": {
+ "datepicker/input/support-line-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text line height (md.comp.date-input.modal.header.supporting-text.line-height)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.label-large.line-height"
  },
- "date-picker/input/support-size": {
+ "datepicker/input/support-size": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text size (md.comp.date-input.modal.header.supporting-text.size)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.label-large.size"
  },
- "date-picker/input/support-tracking": {
+ "datepicker/input/support-tracking": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text tracking (md.comp.date-input.modal.header.supporting-text.tracking)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.label-large.tracking"
  },
- "date-picker/input/support-weight": {
+ "datepicker/input/support-weight": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text weight (md.comp.date-input.modal.header.supporting-text.weight)",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "md.sys.typescale.label-large.weight"
- },
- "date-picker/modal/container-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Container color (md.comp.date-picker.modal.container.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "surface-container-high"
- },
- "date-picker/modal/container-corner": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Container shape (md.comp.date-picker.modal.container.shape)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.shape.corner.extra-large"
- },
- "date-picker/modal/container-elevation": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Container elevation (md.comp.date-picker.modal.container.elevation)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.elevation.level3"
- },
- "date-picker/modal/container-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Container height (md.comp.date-picker.modal.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "524dp"
- },
- "date-picker/modal/container-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Container width (md.comp.date-picker.modal.container.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "360dp"
- },
- "date-picker/modal/date-container-corner": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Date container shape (md.comp.date-picker.modal.date.container.shape)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.shape.corner.full"
- },
- "date-picker/modal/date-container-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Date container height (md.comp.date-picker.modal.date.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "40dp"
- },
- "date-picker/modal/date-container-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Date container width (md.comp.date-picker.modal.date.container.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "40dp"
- },
- "date-picker/modal/date-focus-layer-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date unselected focus state layer color (md.comp.date-picker.modal.date.unselected.focus.state-layer.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
- },
- "date-picker/modal/date-focus-layer-opacity": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date focus state layer opacity (md.comp.date-picker.modal.date.focus.state-layer.opacity)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "state-layer-opacity"
- },
- "date-picker/modal/date-hover-layer-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date unselected hover state layer color (md.comp.date-picker.modal.date.unselected.hover.state-layer.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
- },
- "date-picker/modal/date-hover-layer-opacity": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date hover state layer opacity (md.comp.date-picker.modal.date.hover.state-layer.opacity)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "state-layer-opacity"
- },
- "date-picker/modal/date-label-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text line height (md.comp.date-picker.modal.date.label-text.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.line-height"
- },
- "date-picker/modal/date-label-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text size (md.comp.date-picker.modal.date.label-text.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.size"
- },
- "date-picker/modal/date-label-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text tracking (md.comp.date-picker.modal.date.label-text.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.tracking"
- },
- "date-picker/modal/date-label-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text weight (md.comp.date-picker.modal.date.label-text.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.weight"
- },
- "date-picker/modal/date-pressed-layer-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date unselected pressed state layer color (md.comp.date-picker.modal.date.unselected.pressed.state-layer.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
- },
- "date-picker/modal/date-pressed-layer-opacity": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date pressed state layer opacity (md.comp.date-picker.modal.date.pressed.state-layer.opacity)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "state-layer-opacity"
- },
- "date-picker/modal/date-selected-container-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Date selected container color (md.comp.date-picker.modal.date.selected.container.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "primary"
- },
- "date-picker/modal/date-selected-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date selected label text color (md.comp.date-picker.modal.date.selected.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-primary"
- },
- "date-picker/modal/date-state-layer-corner": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date state layer shape (md.comp.date-picker.modal.date.state-layer.shape)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.shape.corner.full"
- },
- "date-picker/modal/date-state-layer-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date state layer height (md.comp.date-picker.modal.date.state-layer.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "40dp"
- },
- "date-picker/modal/date-state-layer-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Date state layer width (md.comp.date-picker.modal.date.state-layer.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "40dp"
- },
- "date-picker/modal/date-today-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date today label text color (md.comp.date-picker.modal.date.today.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "primary"
- },
- "date-picker/modal/date-today-outline-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Date today container outline color (md.comp.date-picker.modal.date.today.container.outline.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "primary"
- },
- "date-picker/modal/date-today-outline-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Date today container outline width (md.comp.date-picker.modal.date.today.container.outline.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "1dp"
- },
- "date-picker/modal/date-unselected-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Date unselected label text color (md.comp.date-picker.modal.date.unselected.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface"
- },
- "date-picker/modal/header-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Header container height (md.comp.date-picker.modal.header.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "120dp"
- },
- "date-picker/modal/header-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Header container width (md.comp.date-picker.modal.header.container.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "360dp"
- },
- "date-picker/modal/headline-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline color (md.comp.date-picker.modal.header.headline.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
- },
- "date-picker/modal/headline-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline line height (md.comp.date-picker.modal.header.headline.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.headline-large.line-height"
- },
- "date-picker/modal/headline-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline size (md.comp.date-picker.modal.header.headline.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.headline-large.size"
- },
- "date-picker/modal/headline-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline tracking (md.comp.date-picker.modal.header.headline.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.headline-large.tracking"
- },
- "date-picker/modal/headline-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline weight (md.comp.date-picker.modal.header.headline.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.headline-large.weight"
- },
- "date-picker/modal/range-container-corner": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Range selection container shape (md.comp.date-picker.modal.range-selection.container.shape)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.shape.corner.none"
- },
- "date-picker/modal/range-container-elevation": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Range selection container elevation (md.comp.date-picker.modal.range-selection.container.elevation)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.elevation.level0"
- },
- "date-picker/modal/range-header-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Range selection header container height (md.comp.date-picker.modal.range-selection.header.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "128dp"
- },
- "date-picker/modal/range-headline-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline line height (md.comp.date-picker.modal.range-selection.header.headline.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-large.line-height"
- },
- "date-picker/modal/range-headline-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline size (md.comp.date-picker.modal.range-selection.header.headline.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-large.size"
- },
- "date-picker/modal/range-headline-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline tracking (md.comp.date-picker.modal.range-selection.header.headline.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-large.tracking"
- },
- "date-picker/modal/range-headline-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline weight (md.comp.date-picker.modal.range-selection.header.headline.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-large.weight"
- },
- "date-picker/modal/range-in-range-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection date in range label text color (md.comp.date-picker.modal.range-selection.date.in-range.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-secondary-container"
- },
- "date-picker/modal/range-indicator-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Range selection active indicator container color (md.comp.date-picker.modal.range-selection.active-indicator.container.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "secondary-container"
- },
- "date-picker/modal/range-indicator-corner": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Range selection active indicator container shape (md.comp.date-picker.modal.range-selection.active-indicator.container.shape)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.shape.corner.full"
- },
- "date-picker/modal/range-indicator-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Range selection active indicator container height (md.comp.date-picker.modal.range-selection.active-indicator.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "40dp"
- },
- "date-picker/modal/range-subhead-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead color (md.comp.date-picker.modal.range-selection.month.subhead.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
- },
- "date-picker/modal/range-subhead-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead line height (md.comp.date-picker.modal.range-selection.month.subhead.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-small.line-height"
- },
- "date-picker/modal/range-subhead-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead size (md.comp.date-picker.modal.range-selection.month.subhead.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-small.size"
- },
- "date-picker/modal/range-subhead-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead tracking (md.comp.date-picker.modal.range-selection.month.subhead.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-small.tracking"
- },
- "date-picker/modal/range-subhead-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead weight (md.comp.date-picker.modal.range-selection.month.subhead.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.title-small.weight"
- },
- "date-picker/modal/support-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text color (md.comp.date-picker.modal.header.supporting-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
- },
- "date-picker/modal/support-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text line height (md.comp.date-picker.modal.header.supporting-text.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.label-large.line-height"
- },
- "date-picker/modal/support-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text size (md.comp.date-picker.modal.header.supporting-text.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.label-large.size"
- },
- "date-picker/modal/support-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text tracking (md.comp.date-picker.modal.header.supporting-text.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.label-large.tracking"
- },
- "date-picker/modal/support-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text weight (md.comp.date-picker.modal.header.supporting-text.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.label-large.weight"
- },
- "date-picker/modal/weekdays-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text color (md.comp.date-picker.modal.weekdays.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface"
- },
- "date-picker/modal/weekdays-label-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text line height (md.comp.date-picker.modal.weekdays.label-text.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.line-height"
- },
- "date-picker/modal/weekdays-label-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text size (md.comp.date-picker.modal.weekdays.label-text.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.size"
- },
- "date-picker/modal/weekdays-label-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text tracking (md.comp.date-picker.modal.weekdays.label-text.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.tracking"
- },
- "date-picker/modal/weekdays-label-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text weight (md.comp.date-picker.modal.weekdays.label-text.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.weight"
- },
- "date-picker/modal/year-container-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Year selection year container height (md.comp.date-picker.modal.year-selection.year.container.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "36dp"
- },
- "date-picker/modal/year-container-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Year selection year container width (md.comp.date-picker.modal.year-selection.year.container.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "72dp"
- },
- "date-picker/modal/year-label-line-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text line height (md.comp.date-picker.modal.year-selection.year.label-text.line-height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.line-height"
- },
- "date-picker/modal/year-label-size": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text size (md.comp.date-picker.modal.year-selection.year.label-text.size)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.size"
- },
- "date-picker/modal/year-label-tracking": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text tracking (md.comp.date-picker.modal.year-selection.year.label-text.tracking)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.tracking"
- },
- "date-picker/modal/year-label-weight": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text weight (md.comp.date-picker.modal.year-selection.year.label-text.weight)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.typescale.body-large.weight"
- },
- "date-picker/modal/year-selected-container-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Container · Year selection year selected container color (md.comp.date-picker.modal.year-selection.year.selected.container.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "primary"
- },
- "date-picker/modal/year-selected-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year selected label text color (md.comp.date-picker.modal.year-selection.year.selected.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-primary"
- },
- "date-picker/modal/year-state-layer-corner": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year state layer shape (md.comp.date-picker.modal.year-selection.year.state-layer.shape)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "md.sys.shape.corner.full"
- },
- "date-picker/modal/year-state-layer-height": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year state layer height (md.comp.date-picker.modal.year-selection.year.state-layer.height)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "36dp"
- },
- "date-picker/modal/year-state-layer-width": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year state layer width (md.comp.date-picker.modal.year-selection.year.state-layer.width)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "72dp"
- },
- "date-picker/modal/year-unselected-label-colour": {
-  "read": "2026-12-06",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year unselected label text color (md.comp.date-picker.modal.year-selection.year.unselected.label-text.color)",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "on-surface-variant"
  },
  "datepicker/modal-colour": {
   "read": "2026-11-26",
@@ -2017,6 +1585,438 @@
   "section": "Tokens & specs · Date picker - Modal · Container width",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "360dp"
+ },
+ "datepicker/modal/container-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Container color (md.comp.date-picker.modal.container.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "surface-container-high"
+ },
+ "datepicker/modal/container-corner": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Container shape (md.comp.date-picker.modal.container.shape)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.shape.corner.extra-large"
+ },
+ "datepicker/modal/container-elevation": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Container elevation (md.comp.date-picker.modal.container.elevation)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.elevation.level3"
+ },
+ "datepicker/modal/container-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Container height (md.comp.date-picker.modal.container.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "524dp"
+ },
+ "datepicker/modal/container-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Container width (md.comp.date-picker.modal.container.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "360dp"
+ },
+ "datepicker/modal/date-container-corner": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Date container shape (md.comp.date-picker.modal.date.container.shape)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.shape.corner.full"
+ },
+ "datepicker/modal/date-container-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Date container height (md.comp.date-picker.modal.date.container.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "40dp"
+ },
+ "datepicker/modal/date-container-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Date container width (md.comp.date-picker.modal.date.container.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "40dp"
+ },
+ "datepicker/modal/date-focus-layer-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date unselected focus state layer color (md.comp.date-picker.modal.date.unselected.focus.state-layer.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
+ },
+ "datepicker/modal/date-focus-layer-opacity": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date focus state layer opacity (md.comp.date-picker.modal.date.focus.state-layer.opacity)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "state-layer-opacity"
+ },
+ "datepicker/modal/date-hover-layer-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date unselected hover state layer color (md.comp.date-picker.modal.date.unselected.hover.state-layer.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
+ },
+ "datepicker/modal/date-hover-layer-opacity": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date hover state layer opacity (md.comp.date-picker.modal.date.hover.state-layer.opacity)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "state-layer-opacity"
+ },
+ "datepicker/modal/date-label-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text line height (md.comp.date-picker.modal.date.label-text.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.line-height"
+ },
+ "datepicker/modal/date-label-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text size (md.comp.date-picker.modal.date.label-text.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.size"
+ },
+ "datepicker/modal/date-label-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text tracking (md.comp.date-picker.modal.date.label-text.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.tracking"
+ },
+ "datepicker/modal/date-label-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date label text weight (md.comp.date-picker.modal.date.label-text.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.weight"
+ },
+ "datepicker/modal/date-pressed-layer-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date unselected pressed state layer color (md.comp.date-picker.modal.date.unselected.pressed.state-layer.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
+ },
+ "datepicker/modal/date-pressed-layer-opacity": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date pressed state layer opacity (md.comp.date-picker.modal.date.pressed.state-layer.opacity)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "state-layer-opacity"
+ },
+ "datepicker/modal/date-selected-container-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Date selected container color (md.comp.date-picker.modal.date.selected.container.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "primary"
+ },
+ "datepicker/modal/date-selected-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date selected label text color (md.comp.date-picker.modal.date.selected.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-primary"
+ },
+ "datepicker/modal/date-state-layer-corner": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date state layer shape (md.comp.date-picker.modal.date.state-layer.shape)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.shape.corner.full"
+ },
+ "datepicker/modal/date-state-layer-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date state layer height (md.comp.date-picker.modal.date.state-layer.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "40dp"
+ },
+ "datepicker/modal/date-state-layer-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Date state layer width (md.comp.date-picker.modal.date.state-layer.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "40dp"
+ },
+ "datepicker/modal/date-today-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date today label text color (md.comp.date-picker.modal.date.today.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "primary"
+ },
+ "datepicker/modal/date-today-outline-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Date today container outline color (md.comp.date-picker.modal.date.today.container.outline.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "primary"
+ },
+ "datepicker/modal/date-today-outline-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Date today container outline width (md.comp.date-picker.modal.date.today.container.outline.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "1dp"
+ },
+ "datepicker/modal/date-unselected-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Date unselected label text color (md.comp.date-picker.modal.date.unselected.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface"
+ },
+ "datepicker/modal/header-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Header container height (md.comp.date-picker.modal.header.container.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "120dp"
+ },
+ "datepicker/modal/header-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Header container width (md.comp.date-picker.modal.header.container.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "360dp"
+ },
+ "datepicker/modal/headline-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline color (md.comp.date-picker.modal.header.headline.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
+ },
+ "datepicker/modal/headline-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline line height (md.comp.date-picker.modal.header.headline.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.headline-large.line-height"
+ },
+ "datepicker/modal/headline-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline size (md.comp.date-picker.modal.header.headline.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.headline-large.size"
+ },
+ "datepicker/modal/headline-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline tracking (md.comp.date-picker.modal.header.headline.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.headline-large.tracking"
+ },
+ "datepicker/modal/headline-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Header headline weight (md.comp.date-picker.modal.header.headline.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.headline-large.weight"
+ },
+ "datepicker/modal/range-container-corner": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Range selection container shape (md.comp.date-picker.modal.range-selection.container.shape)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.shape.corner.none"
+ },
+ "datepicker/modal/range-container-elevation": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Range selection container elevation (md.comp.date-picker.modal.range-selection.container.elevation)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.elevation.level0"
+ },
+ "datepicker/modal/range-header-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Range selection header container height (md.comp.date-picker.modal.range-selection.header.container.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "128dp"
+ },
+ "datepicker/modal/range-headline-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline line height (md.comp.date-picker.modal.range-selection.header.headline.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-large.line-height"
+ },
+ "datepicker/modal/range-headline-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline size (md.comp.date-picker.modal.range-selection.header.headline.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-large.size"
+ },
+ "datepicker/modal/range-headline-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline tracking (md.comp.date-picker.modal.range-selection.header.headline.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-large.tracking"
+ },
+ "datepicker/modal/range-headline-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline weight (md.comp.date-picker.modal.range-selection.header.headline.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-large.weight"
+ },
+ "datepicker/modal/range-in-range-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection date in range label text color (md.comp.date-picker.modal.range-selection.date.in-range.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-secondary-container"
+ },
+ "datepicker/modal/range-indicator-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Range selection active indicator container color (md.comp.date-picker.modal.range-selection.active-indicator.container.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "secondary-container"
+ },
+ "datepicker/modal/range-indicator-corner": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Range selection active indicator container shape (md.comp.date-picker.modal.range-selection.active-indicator.container.shape)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.shape.corner.full"
+ },
+ "datepicker/modal/range-indicator-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Range selection active indicator container height (md.comp.date-picker.modal.range-selection.active-indicator.container.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "40dp"
+ },
+ "datepicker/modal/range-subhead-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead color (md.comp.date-picker.modal.range-selection.month.subhead.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
+ },
+ "datepicker/modal/range-subhead-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead line height (md.comp.date-picker.modal.range-selection.month.subhead.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-small.line-height"
+ },
+ "datepicker/modal/range-subhead-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead size (md.comp.date-picker.modal.range-selection.month.subhead.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-small.size"
+ },
+ "datepicker/modal/range-subhead-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead tracking (md.comp.date-picker.modal.range-selection.month.subhead.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-small.tracking"
+ },
+ "datepicker/modal/range-subhead-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Subhead · Range selection month subhead weight (md.comp.date-picker.modal.range-selection.month.subhead.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.title-small.weight"
+ },
+ "datepicker/modal/support-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text color (md.comp.date-picker.modal.header.supporting-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
+ },
+ "datepicker/modal/support-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text line height (md.comp.date-picker.modal.header.supporting-text.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.label-large.line-height"
+ },
+ "datepicker/modal/support-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text size (md.comp.date-picker.modal.header.supporting-text.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.label-large.size"
+ },
+ "datepicker/modal/support-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text tracking (md.comp.date-picker.modal.header.supporting-text.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.label-large.tracking"
+ },
+ "datepicker/modal/support-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text weight (md.comp.date-picker.modal.header.supporting-text.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.label-large.weight"
+ },
+ "datepicker/modal/weekdays-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text color (md.comp.date-picker.modal.weekdays.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface"
+ },
+ "datepicker/modal/weekdays-label-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text line height (md.comp.date-picker.modal.weekdays.label-text.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.line-height"
+ },
+ "datepicker/modal/weekdays-label-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text size (md.comp.date-picker.modal.weekdays.label-text.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.size"
+ },
+ "datepicker/modal/weekdays-label-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text tracking (md.comp.date-picker.modal.weekdays.label-text.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.tracking"
+ },
+ "datepicker/modal/weekdays-label-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text weight (md.comp.date-picker.modal.weekdays.label-text.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.weight"
+ },
+ "datepicker/modal/year-container-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Year selection year container height (md.comp.date-picker.modal.year-selection.year.container.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "36dp"
+ },
+ "datepicker/modal/year-container-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Year selection year container width (md.comp.date-picker.modal.year-selection.year.container.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "72dp"
+ },
+ "datepicker/modal/year-label-line-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text line height (md.comp.date-picker.modal.year-selection.year.label-text.line-height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.line-height"
+ },
+ "datepicker/modal/year-label-size": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text size (md.comp.date-picker.modal.year-selection.year.label-text.size)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.size"
+ },
+ "datepicker/modal/year-label-tracking": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text tracking (md.comp.date-picker.modal.year-selection.year.label-text.tracking)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.tracking"
+ },
+ "datepicker/modal/year-label-weight": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text weight (md.comp.date-picker.modal.year-selection.year.label-text.weight)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.typescale.body-large.weight"
+ },
+ "datepicker/modal/year-selected-container-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Container · Year selection year selected container color (md.comp.date-picker.modal.year-selection.year.selected.container.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "primary"
+ },
+ "datepicker/modal/year-selected-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year selected label text color (md.comp.date-picker.modal.year-selection.year.selected.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-primary"
+ },
+ "datepicker/modal/year-state-layer-corner": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year state layer shape (md.comp.date-picker.modal.year-selection.year.state-layer.shape)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "md.sys.shape.corner.full"
+ },
+ "datepicker/modal/year-state-layer-height": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year state layer height (md.comp.date-picker.modal.year-selection.year.state-layer.height)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "36dp"
+ },
+ "datepicker/modal/year-state-layer-width": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year state layer width (md.comp.date-picker.modal.year-selection.year.state-layer.width)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "72dp"
+ },
+ "datepicker/modal/year-unselected-label-colour": {
+  "read": "2026-12-06",
+  "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year unselected label text color (md.comp.date-picker.modal.year-selection.year.unselected.label-text.color)",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "value": "on-surface-variant"
  },
  "datepicker/year-width": {
   "read": "2026-11-26",
