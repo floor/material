@@ -39,7 +39,7 @@ createSearch({ onInput: (event) => void event.value, onSuggestionSelect: (event)
 // @ts-expect-error submit carries no state
 search.on("submit", (event) => event.state);
 
-const localizedSearch: ElementAttributes<SearchSpec> = { "no-suggestions-text": "Aucune suggestion" };
+const localizedSearch: ElementAttributes<SearchSpec> = { noSuggestionsText: "Aucune suggestion" };
 void localizedSearch;
 
 // <m-search>'s component: `open` and `close` are expand and collapse under the element's names
