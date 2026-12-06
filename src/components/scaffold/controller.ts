@@ -112,11 +112,14 @@ export const createController = (
 
   let selected: ScaffoldPane = start.pane && names.includes(start.pane) ? start.pane : first;
   let side: "leading" | "trailing" = start.supporting === "leading" ? "leading" : "trailing";
-  let order = paneOrder(layout, side);
+  const wasStacked = root.getAttribute("data-reflow-mode") === "stacked";
+  let order = paneOrder(layout, wasStacked ? "trailing" : side);
   let reflows = start.adapt === "reflow";
   let stacked: boolean | null = null;
   const scrollOffsets = new Map<HTMLElement, { top: number; left: number }>();
   if (reflows) root.setAttribute("data-adapt", "reflow");
+  else root.removeAttribute("data-adapt");
+  root.removeAttribute("data-reflow-mode");
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", selected);
   if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
@@ -175,6 +178,8 @@ export const createController = (
     moving.scrollTop = top;
     moving.scrollLeft = left;
   };
+
+  if (!reflows && wasStacked) orderPanes(paneOrder(layout, side));
 
   const updateReflow = (fit: boolean): void => {
     if (names.length !== 2) return;
@@ -457,10 +462,8 @@ export const createController = (
       reflows = enabled;
       if (enabled) root.setAttribute("data-adapt", "reflow");
       else root.removeAttribute("data-adapt");
-      if (laidOut()) {
-        updateReflow(readFit(getComputedStyle(state)));
-        followFocus(held);
-      }
+      if (!enabled || laidOut()) updateReflow(enabled && readFit(getComputedStyle(state)));
+      followFocus(held);
     },
     setMeasureRulers(enabled) {
       measureRulers = enabled;
