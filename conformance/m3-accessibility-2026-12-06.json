@@ -4,7 +4,7 @@
  "read": "2026-12-06",
  "cacheSnapshot": "2026-11-19_06-20-01",
  "licence": "M3 accessibility guidance is cited to m3.material.io; rows carry the page URL, read date and page sha256; no page content is copied, only the extracted reference rows and the behaviour checklist.",
- "note": "Values are reference rows (contrast ratios, text-scale settings, sizes); behaviour items are the interaction/labeling checklist. They are kept apart by design. Generated from the dated page snapshots by builder-3's extraction; do not hand-edit.",
+ "note": "Values are reference rows (contrast ratios, text-scale settings, sizes); behaviour items are the interaction/labeling checklist. They are kept apart by design. Generated from the dated page snapshots; do not hand-edit.",
  "components": {
   "button": {
    "url": "https://m3.material.io/components/buttons/accessibility",
