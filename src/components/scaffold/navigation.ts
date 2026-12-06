@@ -30,7 +30,7 @@ import createNavigationBar from "../navigation-bar";
 import type { NavigationBarComponent, NavigationBarSelectEvent } from "../navigation-bar/types";
 import createNavigationRail from "../navigation-rail";
 import type { NavigationRailComponent, NavigationRailSelectEvent } from "../navigation-rail/types";
-import { mediumTwoPaneThreshold, parseWidthsAttr, WIDTHS_ATTRIBUTE } from "./pane-widths";
+import { frameLayoutWidth, mediumTwoPaneThreshold, parseWidthsAttr, WIDTHS_ATTRIBUTE } from "./pane-widths";
 import type { ScaffoldComponent, ScaffoldSize } from "./types";
 
 /** The active navigation presentation selected by the breakpoint rules. */
@@ -94,8 +94,7 @@ const isMediumTwoPane = (root: HTMLElement): boolean => {
   const threshold = mediumTwoPaneThreshold(layout, parseWidthsAttr(root.getAttribute(WIDTHS_ATTRIBUTE)));
   if (threshold >= 840) return false;
   if (threshold <= 600) return true;
-  const frameWidth = root.getBoundingClientRect().width;
-  return frameWidth >= threshold;
+  return frameLayoutWidth(root) >= threshold;
 };
 
 /** Pure breakpoint-to-navigation-mode resolver following M3 guidelines (2026-12-06). */

@@ -14,7 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import { FIXED_PANE_WIDTH, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { FIXED_PANE_WIDTH, frameLayoutWidth, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
 
@@ -255,7 +255,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #controller: ScaffoldController | null = null;
     #tree: HTMLElement | null = null;
     #reflection: readonly [string, string] | null = null;
-    #widths: { key: string; release?: () => void } | undefined;
+    #widths: { key: string; navigation: boolean; release?: () => void } | undefined;
     #warnedWidth = false;
     #navFocus: { from: HTMLElement; id: string } | null = null;
     #navSyncing = false;
@@ -320,6 +320,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         controller.setMeasureRulers(value !== null);
       } else if (name === "navigation") {
         this.#applyNavAttr();
+        this.#applyWidths(this.layout);
         this.#setupNavListeners();
         this.#syncNavSwap(controller.getSize());
       } else if (name === "supporting-position") {
@@ -557,7 +558,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         ? true
         : threshold >= 840
           ? false
-          : this.getBoundingClientRect().width >= threshold;
+          : frameLayoutWidth(this) >= threshold;
       const wantRail = size === "expanded" || size === "large" || size === "extra-large"
         || (size === "medium" && !mediumTwoPane);
       const wantExpanded = size === "large" || size === "extra-large";
@@ -637,7 +638,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (min === undefined && fixed === undefined && !tree.hasAttribute(WIDTHS_ATTRIBUTE) && !this.#widths) return;
       const widths = paneWidths(min, fixed, () => this.#warnWidth());
       const key = widths && PANES[layout].length > 1 ? widthKey(widths) : undefined;
-      if (key !== undefined && this.#widths?.key === key) {
+      const navigation = this.navigation === "auto";
+      if (key !== undefined && this.#widths?.key === key && (!navigation || this.#widths.navigation)) {
         tree.setAttribute(WIDTHS_ATTRIBUTE, key);
         return;
       }
@@ -645,10 +647,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#widths = undefined;
       if (key !== undefined && widths) {
         const root = this.shadowRoot as ShadowRoot;
-        const served = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`)?.sheet;
+        const style = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`);
+        const servedNavigation = style?.hasAttribute("data-scaffold-nav-widths") ?? false;
+        const served = (!navigation || servedNavigation) && style?.sheet;
         const release = served ? undefined : acquirePaneWidths(root, widths);
         if (served || release) {
-          this.#widths = { key, release };
+          this.#widths = { key, navigation: servedNavigation || !!release, release };
           tree.setAttribute(WIDTHS_ATTRIBUTE, key);
           return;
         }

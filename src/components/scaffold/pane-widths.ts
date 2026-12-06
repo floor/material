@@ -56,12 +56,23 @@ export const mediumTwoPaneThreshold = (layout: string, widths?: PaneWidths): num
   return Math.max(min, fixed + 392);
 };
 
+/** The untransformed content width tested by the scaffold's container queries. */
+export const frameLayoutWidth = (frame: HTMLElement): number => {
+  const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
+  if (!style) return frame.clientWidth;
+  const width = Number.parseFloat(style.width);
+  if (!Number.isFinite(width)) return frame.clientWidth;
+  if (style.boxSizing !== "border-box") return width;
+  return width - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+    - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
+};
+
 const BLOCK = `${PREFIX}-scaffold`;
 const P = `--${PREFIX}-scaffold`;
 const COLUMN = "minmax(0,1fr)";
 
 /** The same scoped rules for a constructed sheet and the served shadow root. */
-export const paneWidthRules = (widths: PaneWidths): string => {
+export const paneWidthRules = (widths: PaneWidths, navigation = true): string => {
   const min = widths.min ?? 840;
   const scope = `.${BLOCK}[${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"]`;
   const areaPart = `>.${BLOCK}__area`;
@@ -78,7 +89,7 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const splitNavMin = Math.max(splitMin, 488);
   const navNonSplit = `${scope}[data-navigation="auto"]:not([data-layout="split-pane"],[data-layout="feed"],[data-layout="single-pane"])`;
   const navSplit = `${scope}[data-navigation="auto"][data-layout="split-pane"]`;
-  const navRules =
+  const navRules = !navigation ? "" :
     (fixedNavMin < 840
       ? `@container(${Math.max(600, fixedNavMin)}px<=width<840px){${navNonSplit}>.${BLOCK}__leading{display:none}${navNonSplit}>.${BLOCK}__bottom{display:block}}`
       : "") +

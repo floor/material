@@ -185,8 +185,10 @@ const sheetText = (): string => {
 const writeRoot = (values: ReadonlyMap<string, string>): string => {
   const options = treeOptions(values);
   const { widths } = options;
-  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"` : "";
-  const rules = widths ? paneWidthRules(widths) : "";
+  const navigation = options.navigation === "auto";
+  const navMarker = navigation ? " data-scaffold-nav-widths" : "";
+  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"${navMarker}` : "";
+  const rules = widths ? paneWidthRules(widths, navigation) : "";
   return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
 };
 

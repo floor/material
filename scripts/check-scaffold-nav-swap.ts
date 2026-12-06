@@ -701,18 +701,20 @@ try {
   });
 
   await runRow("handwritten-custom-width-nav", async () => {
-    for (const width of [779, 780, 781, 799]) {
-      await loadPage(page, wrapHtml("css-rtl", navMarkup("list-detail", ' navigation="auto"' + widthAttrs)), width);
-      await settle(page);
-      const before = await readDeclaredNav();
-      await defineAll(page);
-      const after = await readDeclaredNav();
-      const bar = width >= 780;
-      assert.deepEqual(
-        [before.barVisible, before.railVisible, after.barVisible, after.railVisible],
-        [bar, !bar, bar, !bar],
-        `hand-written CSS-inherited RTL @ ${width}px, bar before/after ${before.barVisible}/${after.barVisible}`,
-      );
+    for (const layout of ["list-detail", "split-pane"] as const) {
+      for (const width of [779, 780, 781, 799]) {
+        await loadPage(page, wrapHtml("css-rtl", navMarkup(layout, ' navigation="auto"' + widthAttrs)), width);
+        await settle(page);
+        const before = await readDeclaredNav();
+        await defineAll(page);
+        const after = await readDeclaredNav();
+        const bar = width >= 780;
+        assert.deepEqual(
+          [before.barVisible, before.railVisible, after.barVisible, after.railVisible],
+          [bar, !bar, bar, !bar],
+          `hand-written ${layout}, CSS-inherited RTL @ ${width}px, bar before/after ${before.barVisible}/${after.barVisible}`,
+        );
+      }
     }
   });
 
@@ -745,7 +747,7 @@ try {
 
   await runRow("ssr-nav-off-custom-width-css", async () => {
     const props = { layout: "list-detail", "two-pane-min-width": 780, "fixed-pane-width": 340 } as const;
-    const children = '<div slot="list">L</div><div slot="detail">D</div>';
+    const children = navMarkup("list-detail").replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "");
     for (const [name, off, on] of [
       ["renderScaffold", renderScaffold(props, children), renderScaffold({ ...props, navigation: "auto" }, children)],
       ["renderElement", renderElement("m-scaffold", props, children), renderElement("m-scaffold", { ...props, navigation: "auto" }, children)],
@@ -760,6 +762,13 @@ try {
       assert(offRules && onRules, `${name}: missing width rules`);
       assert(!offRules.includes('[data-navigation="auto"]') && onRules.includes('[data-navigation="auto"]'),
         `${name}: navigation-off custom widths serialize opt-in selectors (off ${off.length} B, on ${on.length} B)`);
+      await loadPage(page, wrapHtml("css-rtl", off), 799);
+      await defineAll(page);
+      await page.locator("m-scaffold").evaluate(host => host.setAttribute("navigation", "auto"));
+      await settle(page);
+      const { barVisible, railVisible, barInert, railInert } = await readDeclaredNav();
+      assert.deepEqual([barVisible, railVisible, barInert, railInert], [true, false, false, true],
+        `${name}: runtime opt-in after a navigation-off render must apply the width-specific rules`);
     }
   });
 
