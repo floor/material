@@ -26,6 +26,10 @@
  * There is no two-way binding: an app that keeps `open` in its state follows
  * the `close` event. `no-close-on-select` keeps the menu open when an item is
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
+ * `selected-indicator="check"` reserves a leading check on every item and
+ * paints it on the selected one. `density` from 0 to -3 shortens only the
+ * top and bottom padding, by 4px a step. The deprecated `dense` attribute
+ * is unchanged.
  *
  * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
  * to keep the static pressed layer.
@@ -240,6 +244,8 @@ const menuSpec = {
     "no-ripple": { type: "boolean" },
     /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
     dense: { type: "boolean", config: "dense" },
+    "selected-indicator": { type: "string", config: "selectedIndicator" },
+    density: { type: "string", config: "density" },
     "max-height": { type: "string", config: "maxHeight", update: (c, v) => void (c.element.style.maxHeight = v === null ? "" : String(v)) },
     // Names the surface; set again in setup, the factory takes no label
     "aria-label": {

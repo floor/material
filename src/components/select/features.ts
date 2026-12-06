@@ -11,6 +11,17 @@ import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
 
 /**
+ * A density step the menu can apply. Anything else is ignored.
+ * This stays in the select: importing it from the menu would pull the menu
+ * into the select's initial script.
+ */
+const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
+  if (value === undefined || value === null || value === "") return undefined;
+  const step = Number(value);
+  return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
+};
+
+/**
  * Creates a text field for the select component
  * @param config - Select configuration
  * @returns Function that enhances a component with text field functionality
@@ -530,6 +541,17 @@ export const withMenu =
     const baselineSurface = config.popupSurface === "baseline" ||
       (config.popupSurface !== "expressive" && !configuredMenuStyle);
 
+    // The select shows a leading check unless the caller turns it off. A menu
+    // on its own stays unmarked. menu-density is the menu's scale, not the
+    // field's density. The menu option may carry the step as a string, so it
+    // is read here and not spread through.
+    const {
+      density: menuOptionDensity,
+      selectedIndicator: menuOptionIndicator,
+      ...menuRest
+    } = config.menu ?? {};
+    const menuDensity = menuDensityStep(menuOptionDensity ?? config.menuDensity);
+    const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
     const menu = createOnDemandMenu(
       {
         opener: component.textField,
@@ -547,7 +569,9 @@ export const withMenu =
         container: component.element,
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
-        ...(config.menu ?? {}),
+        ...menuRest,
+        selectedIndicator,
+        ...(menuDensity === undefined ? {} : { density: menuDensity }),
         prepareSurface: compat?.select(component.element, config),
       },
       initialItems,
