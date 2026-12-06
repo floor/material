@@ -84,6 +84,7 @@ const outline = (part: string): Probe => ({ part, outline: true });
 const opacity = (part: string): Probe => ({ part, read: "opacity" });
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
 const gap = (part: string, relativeTo: string): Probe => ({ part, gap: "right", relativeTo });
+const inset = (part: string, relativeTo: string, edge: "left" | "right"): Probe => ({ part, inset: edge, relativeTo });
 
 /**
  * The rule table. Ordered: the first match wins. Every rule names the CSS property
@@ -103,7 +104,7 @@ export const RULES: Rule[] = [
   { match: /^(selected|unselected)\.(label-text\.color)$/, aspect: "colour", state: true, probe: (_m, p) => css(p.label, "color") },
   { match: /^label-text\.(selected|unselected)\.color$/, aspect: "colour", state: true, probe: (_m, p) => css(p.label, "color") },
   { match: /^(selected|pressed|hovered|dragged)\.container\.shape(\.round|\.square)?$/, aspect: "shape", state: true, probe: (_m, p) => corner(p.root) },
-  { match: /^(default|narrow|wide)\.(leading|trailing)-space$/, aspect: "spacing", probe: (_m, p) => css(p.root, _m[2] === "leading" ? "paddingLeft" : "paddingRight") },
+  { match: /^(default|narrow|wide|uniform)\.(leading|trailing)-space$/, aspect: "spacing", probe: (_m, p) => inset(p.icon, p.root, _m[2] === "leading" ? "left" : "right") },
   { match: /^(menu-item|close-button)\.(leading|trailing)-space$/, aspect: "spacing", probe: (_m, p) => css(p.root, _m[2] === "leading" ? "paddingLeft" : "paddingRight") },
   { match: /^(menu-item|close-button)\.between-space$/, aspect: "spacing", probe: (_m, p) => gap(p.root, p.root) },
   { match: /^(menu-item|close-button)\.icon-label-space$/, aspect: "spacing", probe: (_m, p) => css(p.root, "columnGap") },
@@ -126,6 +127,7 @@ export const RULES: Rule[] = [
   { match: /^disabled\.icon\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => (_m[1] === "color" ? css(p.icon, "color") : opacity(p.icon)) },
   { match: /^disabled\.label-text\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => (_m[1] === "color" ? css(p.label, "color") : opacity(p.label)) },
   { match: /^disabled\.outline\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => outline(p.root) },
+  { match: /^disabled\.container\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => (_m[1] === "color" ? colour(p.root) : opacity(p.root)) },
   { match: /^focus\.indicator\.thickness$/, aspect: "focus", state: true, probe: (_m, p) => css(p.root, "outlineWidth") },
   { match: /^focus\.indicator\.outline\.offset$/, aspect: "focus", state: true, probe: (_m, p) => css(p.root, "outlineOffset") },
   // geometry
