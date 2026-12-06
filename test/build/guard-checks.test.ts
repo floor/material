@@ -139,19 +139,27 @@ describe("scripts/guard-checks.ts", () => {
     expect(formatted.split("\n")[0]).toBe("build  # always (first)");
   });
 
+  const replaceExact = (source: string, search: string, replacement: string): string => {
+    const next = source.replace(search, replacement);
+    expect(next, `fixture replace was a no-op for ${JSON.stringify(search)}`).not.toBe(source);
+    return next;
+  };
+
   test("package.json scripts-only addition selects the added script instead of the whole matrix", () => {
+    const synthetic = "zz-fixture-only:check";
+    expect(synthetic in scripts).toBe(false);
     const basePkg = { name: "material", version: "3.17.1", exports: { ".": "./dist/index.js" }, scripts: { ...scripts } };
-    const headScripts = { ...scripts, "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts" };
+    const headScripts = { ...scripts, [synthetic]: "bun run scripts/check-zz-fixture-only.ts" };
     const headPkg = { ...basePkg, scripts: headScripts };
     const pkgDiff = diffPackageJson(basePkg, headPkg);
     expect(pkgDiff).toEqual({
       scriptsOnly: true,
-      added: ["scaffold-split-pane:check"],
+      added: [synthetic],
       changed: [],
       removed: [],
     });
     const selected = selectGuardChecks({
-      files: ["package.json", "scripts/check-scaffold-split-pane.ts", "src/components/scaffold/element.ts"],
+      files: ["package.json", "scripts/check-zz-fixture-only.ts", "src/components/scaffold/element.ts"],
       components,
       scripts: headScripts,
       imports,
@@ -159,7 +167,7 @@ describe("scripts/guard-checks.ts", () => {
       packageJsonDiff: pkgDiff,
     });
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
-    expect(map.get("scaffold-split-pane:check")).toContain("package.json script scaffold-split-pane:check added");
+    expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
     expect(selected.length).toBeLessThan(30);
@@ -230,18 +238,21 @@ describe("scripts/guard-checks.ts", () => {
   });
 
   test("scripts/ci-checks.ts GROUPS/COVERS-only diff + test/build/ci-commands.test.ts selects only those checks", async () => {
+    const synthetic = "zz-fixture-only:check";
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = baseSource
-      .replace(
-        '"scaffold-adapters:check"]',
-        '"scaffold-adapters:check", "scaffold-split-pane:check"]',
-      )
-      .replace(
-        '"scaffold-adapters:check": ["scaffold"],',
-        '"scaffold-adapters:check": ["scaffold"],\n  "scaffold-split-pane:check": ["scaffold"],',
-      );
+    expect(baseSource).not.toContain(synthetic);
+    let headSource = replaceExact(
+      baseSource,
+      'checks: ["scaffold:check",',
+      `checks: ["scaffold:check", "${synthetic}",`,
+    );
+    headSource = replaceExact(
+      headSource,
+      '"scaffold:check": ["scaffold"],',
+      `"scaffold:check": ["scaffold"],\n  "${synthetic}": ["scaffold"],`,
+    );
     const ciDiff = diffCiChecks(baseSource, headSource);
-    expect(ciDiff).toEqual({ entriesOnly: true, checks: ["scaffold-split-pane:check"] });
+    expect(ciDiff).toEqual({ entriesOnly: true, checks: [synthetic] });
     const selected = selectGuardChecks({
       files: ["scripts/ci-checks.ts", "test/build/ci-commands.test.ts"],
       components,
@@ -251,7 +262,7 @@ describe("scripts/guard-checks.ts", () => {
       ciChecksDiff: ciDiff,
     });
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
-    expect(map.get("scaffold-split-pane:check")).toContain("scripts/ci-checks.ts scaffold-split-pane:check added/changed");
+    expect(map.get(synthetic)).toContain(`scripts/ci-checks.ts ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
     expect(selected.length).toBe(8);
@@ -259,7 +270,7 @@ describe("scripts/guard-checks.ts", () => {
 
   test("scripts/ci-checks.ts NO_CHECK_OF_ITS_OWN change stays shared and selects everything", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = baseSource.replace('"badge",', '"badge",\n  "divider",');
+    const headSource = replaceExact(baseSource, '"badge",', '"badge",\n  "divider",');
     const ciDiff = diffCiChecks(baseSource, headSource);
     expect(ciDiff.entriesOnly).toBe(false);
     const selected = selectGuardChecks({
@@ -275,7 +286,7 @@ describe("scripts/guard-checks.ts", () => {
 
   test("scripts/ci-checks.ts selection logic change stays shared and selects everything", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = baseSource.replace('if (!files.length)', 'if (files.length === 0)');
+    const headSource = replaceExact(baseSource, 'if (!files.length)', 'if (files.length === 0)');
     const ciDiff = diffCiChecks(baseSource, headSource);
     expect(ciDiff.entriesOnly).toBe(false);
     const selected = selectGuardChecks({
@@ -292,6 +303,7 @@ describe("scripts/guard-checks.ts", () => {
   test("package.json script removal fails wide and selects the full matrix", () => {
     const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
     const headScripts = { ...scripts };
+    expect("slider:check" in headScripts).toBe(true);
     delete headScripts["slider:check"];
     const headPkg = { ...basePkg, scripts: headScripts };
     const pkgDiff = diffPackageJson(basePkg, headPkg);
@@ -315,9 +327,10 @@ describe("scripts/guard-checks.ts", () => {
 
   test("scripts/ci-checks.ts GROUPS check removal fails wide and selects the full matrix", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = baseSource.replace(
-      'checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"]',
-      'checks: ["scaffold-server:check", "scaffold-adapters:check"]',
+    const headSource = replaceExact(
+      baseSource,
+      'checks: ["scaffold:check", ',
+      'checks: [',
     );
     const ciDiff = diffCiChecks(baseSource, headSource);
     expect(ciDiff.entriesOnly).toBe(false);
@@ -335,7 +348,7 @@ describe("scripts/guard-checks.ts", () => {
 
   test("scripts/ci-checks.ts COVERS check removal fails wide and selects the full matrix", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = baseSource.replace('  "scaffold:check": ["scaffold"],\n', "");
+    const headSource = replaceExact(baseSource, '  "scaffold:check": ["scaffold"],\n', "");
     const ciDiff = diffCiChecks(baseSource, headSource);
     expect(ciDiff.entriesOnly).toBe(false);
     const selected = selectGuardChecks({
