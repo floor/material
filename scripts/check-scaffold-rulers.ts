@@ -29,9 +29,10 @@ import type { ScaffoldRulers, ScaffoldSize } from "../src/components/scaffold/ty
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
 const named = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
+const selectedRow = process.argv.find((arg) => arg.startsWith("--row="))?.slice("--row=".length);
 if (!named) {
   for (const engine of Object.keys(engines)) {
-    const run = Bun.spawnSync(["bun", "run", "scripts/check-scaffold-rulers.ts", `--engine=${engine}`], {
+    const run = Bun.spawnSync(["bun", "run", "scripts/check-scaffold-rulers.ts", `--engine=${engine}`, ...(selectedRow ? [`--row=${selectedRow}`] : [])], {
       cwd: root,
       stdio: ["ignore", "inherit", "inherit"],
     });
@@ -105,6 +106,122 @@ type HarnessWindow = Window & {
 
 const browser: Browser = await engines[requested as keyof typeof engines].launch({ headless: true });
 let checked = 0;
+
+const reviewRows = ["first-paint", "frame-columns", "default-bars"] as const;
+type ReviewRow = typeof reviewRows[number];
+
+const checkReviewRow = async (row: ReviewRow): Promise<void> => {
+  const page = await browser.newPage({ viewport: { width: 1400, height: 600 } });
+  try {
+    const children = `<header slot="top" class="top">Top</header>
+      <nav slot="leading" class="rail">Rail</nav>
+      <div slot="list" id="list">List</div><div slot="detail">Detail</div>
+      <footer slot="bottom" class="bottom">Bottom</footer>`;
+    const html = (body: string): string => `<!doctype html><head><style>
+      html,body { margin: 0 }
+      #frame { width: 1200px; height: 480px; direction: rtl;
+        --mtrl-scaffold-safe-area-top: 44px; --mtrl-scaffold-safe-area-bottom: 34px;
+        --mtrl-scaffold-safe-area-left: 20px; --mtrl-scaffold-safe-area-right: 12px }
+      .top { height: 64px } .bottom { height: 80px } .rail { width: 96px; height: 100% }
+      ${css}
+    </style></head><body><main id="frame">${body}</main></body>`;
+    const upgrade = async (): Promise<void> => {
+      await page.addScriptTag({ content: js });
+      await settle(page);
+    };
+
+    if (row === "first-paint") {
+      const expected = { safeStart: 12, safeEnd: 20, barTop: 108, barBottom: 114, railEdge: 96, paneWidth: 360 };
+      const rulers = () => page.locator("#list").evaluate(list => {
+        const read = (suffix: string): number | null => {
+          const probe = document.createElement("span");
+          probe.style.cssText = `position:absolute;visibility:hidden;width:var(--mtrl-scaffold-${suffix})`;
+          list.append(probe);
+          const val = Number.parseFloat(getComputedStyle(probe).width);
+          probe.remove();
+          return Number.isFinite(val) ? val : null;
+        };
+        return {
+          safeStart: read("safe-start"), safeEnd: read("safe-end"),
+          barTop: read("bar-top"), barBottom: read("bar-bottom"),
+          railEdge: read("rail-edge"), paneWidth: read("pane-width"),
+        };
+      });
+      const variants = {
+        declarative: renderScaffold({ margins: "wide", "safe-areas": true }, children),
+        "hand-written": `<m-scaffold margins="wide" safe-areas>${children}</m-scaffold>`,
+      };
+      const differences = [];
+      for (const [mode, body] of Object.entries(variants)) {
+        await page.goto("about:blank");
+        await page.setContent(html(body));
+        const before = await rulers();
+        await upgrade();
+        const after = await rulers();
+        if (JSON.stringify(before) !== JSON.stringify(expected) || JSON.stringify(after) !== JSON.stringify(expected)) {
+          differences.push({ mode, before, after });
+        }
+      }
+      assert.deepEqual(differences, [], `[${requested}] first-paint rulers under CSS-inherited RTL`);
+    } else if (row === "frame-columns") {
+      await page.setContent(html(`<m-scaffold>${children}</m-scaffold><div id="factory"></div>`));
+      await upgrade();
+      await page.evaluate(() => {
+        const mount = document.querySelector("#factory")!;
+        const factory = (window as HarnessWindow).createScaffold!({ layout: "list-detail" });
+        mount.append(factory.element);
+      });
+      const counts: string[][] = [];
+      for (const width of [599, 900, 1200]) {
+        await page.locator("#frame").evaluate((frame, px) => { frame.style.width = `${px}px`; }, width);
+        await settle(page);
+        counts.push(await page.evaluate(() => {
+          const element = document.querySelector("m-scaffold")!.shadowRoot!.querySelector(".mtrl-scaffold")!;
+          const factory = document.querySelector("#factory .mtrl-scaffold")!;
+          return [element, factory].map(frame => getComputedStyle(frame).getPropertyValue("--mtrl-scaffold-columns").trim());
+        }));
+      }
+      assert.deepEqual(counts, [["4", "4"], ["8", "8"], ["12", "12"]], `[${requested}] responsive columns on both frames`);
+    } else {
+      await page.setContent(html(`<m-scaffold>${children}</m-scaffold><div id="factory"></div>`));
+      await upgrade();
+      await page.evaluate(() => {
+        const scaffold = (window as unknown as {
+          createScaffold: (config: { top: Element; bottom: Element; leading: Element }) => { element: HTMLElement };
+        }).createScaffold;
+        const part = (className: string): Element => {
+          const element = document.createElement("div");
+          element.className = className;
+          return element;
+        };
+        const factory = scaffold({ top: part("top"), bottom: part("bottom"), leading: part("rail") });
+        document.querySelector("#factory")!.append(factory.element);
+      });
+      await settle(page);
+      const styles = await page.evaluate(() => {
+        const element = document.querySelector("m-scaffold")!.shadowRoot!.querySelector(".mtrl-scaffold")!;
+        const factory = document.querySelector("#factory .mtrl-scaffold")!;
+        return [element.getAttribute("style"), factory.getAttribute("style")];
+      });
+      assert.deepEqual(styles, [null, null], `[${requested}] default scaffold roots with bars and rails stay byte-identical`);
+    }
+
+    console.log(`scaffold-rulers (${requested}) ${row}: passed`);
+  } finally {
+    await page.close();
+  }
+};
+
+if (selectedRow !== undefined) {
+  try {
+    const row = reviewRows.find(value => value === selectedRow);
+    assert(row, `Unknown scaffold rulers row: ${selectedRow}`);
+    await checkReviewRow(row);
+  } finally {
+    await browser.close();
+  }
+  process.exit(0);
+}
 
 try {
   // 1. All 8 breakpoint edges, without a rail and with a 96px leading rail.
@@ -800,6 +917,10 @@ try {
     checked++;
   }
 
+  for (const row of reviewRows) {
+    await checkReviewRow(row);
+    checked++;
+  }
   console.log(`scaffold-rulers (${requested}): ${checked} checks passed`);
 } finally {
   await browser.close();
