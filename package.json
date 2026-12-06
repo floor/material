@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.17.1",
+  "version": "3.17.2",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -708,6 +708,9 @@
     "carousel-iframe-drag:check": "bun run scripts/check-carousel-iframe-drag.ts",
     "carousel-compare:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/compare.ts",
     "carousel-reference:check": "bun run scripts/check-carousel-reference.ts",
+    "carousel-fluid-sweep:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=chromium",
+    "carousel-fluid-sweep-firefox:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=firefox",
+    "carousel-fluid-sweep-webkit:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=webkit",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",

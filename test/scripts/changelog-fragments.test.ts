@@ -234,13 +234,15 @@ describe("a main release import into next", () => {
   const imported = preview.replace("## [3.14.1]", section + "## [3.14.1]")
     .replace("[3.14.1]:", link + "\n[3.14.1]:");
 
+  type FixtureFiles = Record<string, string | null>;
+
   function fixture(run: (repo: {
-    commit: (label: string, files: Record<string, string>, parents: string[]) => string;
+    commit: (label: string, files: Record<string, string | null>, parents: string[]) => string;
     check: (head: string, baseRef?: string, body?: string) => ReturnType<typeof Bun.spawnSync>;
     base: string;
     main: string;
     common: string;
-  }) => void) {
+  }) => void, trees?: { common: FixtureFiles; base: FixtureFiles; main: FixtureFiles }) {
     const cwd = mkdtempSync(join(tmpdir(), "material-changelog-"));
     const env = {
       ...process.env,
@@ -254,29 +256,33 @@ describe("a main release import into next", () => {
       if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
       return result.stdout.toString().trim();
     };
-    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+    const commit = (label: string, files: Record<string, string | null>, parents: string[]) => {
       if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
       for (const [path, content] of Object.entries(files)) {
-        mkdirSync(dirname(join(cwd, path)), { recursive: true });
-        writeFileSync(join(cwd, path), content);
+        if (content === null) {
+          git("rm", "-f", "--", path);
+        } else {
+          mkdirSync(dirname(join(cwd, path)), { recursive: true });
+          writeFileSync(join(cwd, path), content);
+        }
       }
       git("add", "--all");
       return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
     };
     try {
       git("init", "--quiet");
-      const common = commit("shared history", {
+      const common = commit("shared history", trees?.common ?? {
         "CHANGELOG.md": CHANGELOG,
         "src/measured.ts": "old",
         "src/clean.ts": "before\nkeep a\nkeep b\nkeep c\nkeep d\nafter\n",
         "src/unchanged.ts": "unchanged",
       }, []);
-      const base = commit("preview", {
+      const base = commit("preview", trees?.base ?? {
         "CHANGELOG.md": preview,
         ".changes/preview.md": "Section: Changed\n\nKeep me.",
         "src/clean.ts": "next\nkeep a\nkeep b\nkeep c\nkeep d\nafter\n",
       }, [common]);
-      const main = commit("stable release", {
+      const main = commit("stable release", trees?.main ?? {
         "CHANGELOG.md": stable,
         "src/measured.ts": "released",
         "src/clean.ts": "before\nkeep a\nkeep b\nkeep c\nkeep d\nmain\n",
@@ -335,9 +341,94 @@ describe("a main release import into next", () => {
     fixture(({ commit, check, base, main }) => {
       const valid = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
       expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": valid }, [base, main])).exitCode).toBe(0);
+      const advanced = valid.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
+      expect(check(commit("advance to newest import", { ...resolved, "CHANGELOG.md": advanced }, [base, main])).exitCode).toBe(0);
+      const oldComparison = advanced.replace("v3.14.3...HEAD", "v3.14.2...HEAD");
+      expect(check(commit("advance to older import", { ...resolved, "CHANGELOG.md": oldComparison }, [base, main])).exitCode).toBe(1);
       const reversed = valid.replace(newerSection + section, section + newerSection);
       expect(check(commit("reversed import", { ...resolved, "CHANGELOG.md": reversed }, [base, main])).exitCode).toBe(1);
     });
+  });
+
+  // Reduced from ec408e767 (next), 6d7b1d19d (main) and the original
+  // 6d0090852 resolution. The headings, comparison links and two consumed
+  // fragment bodies are copied verbatim; this fixture needs no checkout refs.
+  const before3172 = [
+    "# Changelog", "", "## [Unreleased]", "", "## [3.17.1] - 2026-12-05", "",
+    "### Fixed", "", "- An earlier fix.", "",
+    "[Unreleased]: https://github.com/floor/material/compare/v3.17.1...HEAD",
+    "[3.17.1]: https://github.com/floor/material/compare/v3.17.0...v3.17.1", "",
+  ].join("\n");
+  const progress3172 = "**Progress indicator.** An adopted bar paints as soon as its first positive width is measured, including at 1 px and 0.5 px. Later resizes still use the existing debounce.";
+  const dialog3172 = "**Time picker.** A closed dialog time picker takes no space in the page before or after upgrade, including when rendered on the server. Inline pickers still reserve space for their content.";
+  const after3172 = before3172
+    .replace("## [3.17.1]", `## [3.17.2] - 2026-12-05\n\n### Fixed\n\n- ${progress3172}\n- ${dialog3172}\n\n## [3.17.1]`)
+    .replace("v3.17.1...HEAD", "v3.17.2...HEAD")
+    .replace("[3.17.1]:", "[3.17.2]: https://github.com/floor/material/compare/v3.17.1...v3.17.2\n[3.17.1]:");
+  const progressPath = ".changes/progress-first-narrow-width.md";
+  const dialogPath = ".changes/timepicker-closed-box.md";
+  const neverShipped = ".changes/unpublished.md";
+  const stillOnMain = ".changes/still-on-main.md";
+  const onNextOnly = ".changes/next-only.md";
+  const release3172 = {
+    common: {
+      "CHANGELOG.md": before3172,
+      [progressPath]: `Section: Fixed\n\n${progress3172}\n`,
+      [dialogPath]: `Section: Fixed\n\n${dialog3172}\n`,
+      [neverShipped]: "Section: Fixed\n\nRemoved on main without a release entry.\n",
+      [stillOnMain]: "Section: Fixed\n\nStill pending on both branches.\n",
+    },
+    base: { [onNextOnly]: `Section: Fixed\n\n${dialog3172}\n` },
+    main: { "CHANGELOG.md": after3172, [progressPath]: null, [dialogPath]: null, [neverShipped]: null },
+  };
+  const sync3172 = { "CHANGELOG.md": after3172, [progressPath]: null, [dialogPath]: null };
+
+  test("accepts the 3.17.2 sync with its Unreleased move and consumed fragments", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("3.17.2 sync", sync3172, [base, main]));
+      expect(result.stderr.toString()).toBe("");
+      expect(result.exitCode).toBe(0);
+    }, release3172);
+  });
+
+  test("rejects a hand-added line alongside the 3.17.2 import", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("edited 3.17.2 sync", {
+        ...sync3172,
+        "CHANGELOG.md": after3172.replace(progress3172, progress3172 + "\n- Hand-added line."),
+      }, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("may only add exact stable release sections and links");
+    }, release3172);
+  });
+
+  test.each([neverShipped, stillOnMain, onNextOnly])("rejects deleting %s in the 3.17.2 sync", path => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("unproved fragment deletion", { ...sync3172, [path]: null }, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain(`${path}: fragments are deleted by the release assembler`);
+    }, release3172);
+  });
+
+  test("does not discard next's edit to a fragment that main consumed", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("drop next-only wording", sync3172, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain(`${progressPath}: fragments are deleted by the release assembler`);
+    }, {
+      ...release3172,
+      base: { ...release3172.base, [progressPath]: `Section: Fixed\n\n${progress3172} A change on next.\n` },
+    });
+  });
+
+  test("rejects an Unreleased compare base other than the newest imported version", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("wrong compare base", {
+        ...sync3172, "CHANGELOG.md": after3172.replace("v3.17.2...HEAD", "v3.17.3...HEAD"),
+      }, [base, main]));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("may only add exact stable release sections and links");
+    }, release3172);
   });
 
   test("a changed blob at a main-touched path needs a fragment or a named resolution", () => {
