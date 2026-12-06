@@ -83,6 +83,53 @@ $one-column: minmax(0, 1fr);
     "leading top trailing"
     "leading area trailing"
     "leading bottom trailing";
+  // Safe-area rulers: always exposed as physical insets (M3 scaffold/bars,
+  // grids-spacing/grids). Padding is opt-in via [data-safe-areas].
+  #{$p}-safe-top: var(#{$p}-safe-area-top, env(safe-area-inset-top, 0px));
+  #{$p}-safe-bottom: var(#{$p}-safe-area-bottom, env(safe-area-inset-bottom, 0px));
+  #{$p}-safe-left: var(#{$p}-safe-area-left, env(safe-area-inset-left, 0px));
+  #{$p}-safe-right: var(#{$p}-safe-area-right, env(safe-area-inset-right, 0px));
+  #{$p}-safe-start: var(#{$p}-safe-left);
+  #{$p}-safe-end: var(#{$p}-safe-right);
+  // Frame rulers: spacer 24px (Compose PaneScaffoldDirective.kt:68,73),
+  // columns 4/8/12 (M3 grids figures), margins 16/24px (M3 breakpoints).
+  #{$p}-spacer: 24px;
+  #{$p}-columns: 4;
+  #{$p}-margin-default: 16px;
+  #{$p}-bar-top: var(#{$p}-safe-top);
+  #{$p}-bar-bottom: var(#{$p}-safe-bottom);
+  #{$p}-rail-edge: 0px;
+
+  // Resolve margin-start/end and title-ruler on the direct region/area children
+  // so @container updates to --mtrl-scaffold-margin-default take effect there
+  // and inherit into slotted bars and panes.
+  &__area,
+  &__top,
+  &__bottom {
+    #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
+    #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+    #{$p}-title-ruler: calc(var(#{$p}-rail-edge) + var(#{$p}-margin-start));
+  }
+
+  // Opt-in physical safe-area padding: keeps bars, rails and panes clear of
+  // system UI in both LTR and RTL (including CSS-inherited direction: rtl).
+  &[data-safe-areas] {
+    padding-top: var(#{$p}-safe-top);
+    padding-bottom: var(#{$p}-safe-bottom);
+    padding-left: var(#{$p}-safe-left);
+    padding-right: var(#{$p}-safe-right);
+  }
+
+  // Library margin density steps using Compose MeasurementTokens
+  // (Space100=8dp, Space200=16dp, Space300=24dp, Space400=32dp); M3 specifies
+  // only that margin rulers may be made narrower or wider.
+  &[data-margins="compact"] > :is(&__area, &__top, &__bottom) {
+    #{$p}-margin-default: 8px;
+  }
+
+  &[data-margins="wide"] > :is(&__area, &__top, &__bottom) {
+    #{$p}-margin-default: 24px;
+  }
 
   &__top {
     grid-area: top;
@@ -120,7 +167,7 @@ $one-column: minmax(0, 1fr);
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: 0;
-    padding-inline: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, 16px)) var(#{$p}-margin-trailing, 16px);
+    padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
     // Everything the parts below read is declared here, on the scaffold's own
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
@@ -144,6 +191,13 @@ $one-column: minmax(0, 1fr);
     #{$p}-split-fits: initial;
     #{$p}-split-still: initial;
     #{$p}-split-columns: initial;
+    // Two-pane column splits (library choices: 4+4 at expanded, 4+8 at large+,
+    // 4+4 / 6+6 for split-pane; M3 gives 4/8/12 frame columns only).
+    #{$p}-pane-cols-360-fixed: initial;
+    #{$p}-pane-cols-360-flex: initial;
+    #{$p}-pane-cols-412-fixed: initial;
+    #{$p}-pane-cols-412-flex: initial;
+    #{$p}-pane-cols-split: initial;
     // Two panes, the fixed one first: list-detail, and a supporting pane at
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
@@ -211,6 +265,11 @@ $one-column: minmax(0, 1fr);
   &__pane {
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
+    #{$p}-pane-columns: var(#{$p}-columns);
+    #{$p}-pane-width: 100%;
+    #{$p}-content-start: 0px;
+    #{$p}-content-end: 0px;
+    #{$p}-content-gutter: var(#{$p}-spacer);
     display: var(#{$p}-one);
     transition: var(#{$p}-width-motion, var(#{$p}-motion));
     min-inline-size: 0;
@@ -262,8 +321,22 @@ $one-column: minmax(0, 1fr);
     display: block;
   }
 
+  .#{$component}__area,
+  .#{$component}__top,
+  .#{$component}__bottom {
+    #{$p}-margin-default: 24px;
+    #{$p}-columns: 8;
+  }
+
+  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom) {
+    #{$p}-margin-default: 16px;
+  }
+
+  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom) {
+    #{$p}-margin-default: 32px;
+  }
+
   .#{$component}__area {
-    padding-inline: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, 24px)) var(#{$p}-margin-trailing, 24px);
     #{$p}-size: medium;
     #{$p}-step: 2px;
   }
@@ -273,6 +346,7 @@ $one-column: minmax(0, 1fr);
     #{$p}-split-fits: 1px;
     #{$p}-split-still: none;
     #{$p}-split-columns: subgrid;
+    #{$p}-pane-cols-split: 4;
   }
 }
 
@@ -282,6 +356,8 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
     #{$p}-still-360: none;
+    #{$p}-pane-cols-360-fixed: 4;
+    #{$p}-pane-cols-360-flex: 4;
   }
 
   .#{$component}__area {
@@ -300,6 +376,20 @@ $one-column: minmax(0, 1fr);
     #{$p}-two-412: block;
     #{$p}-fits-412: 1px;
     #{$p}-still-412: none;
+    #{$p}-pane-cols-360-fixed: initial;
+    #{$p}-pane-cols-360-flex: initial;
+    #{$p}-pane-cols-412-fixed: 4;
+    #{$p}-pane-cols-412-flex: 8;
+  }
+
+  .#{$component}[data-layout="split-pane"]:not([data-scaffold-widths]) > .#{$component}__area {
+    #{$p}-pane-cols-split: 6;
+  }
+
+  .#{$component}__area,
+  .#{$component}__top,
+  .#{$component}__bottom {
+    #{$p}-columns: 12;
   }
 
   .#{$component}__area {
@@ -332,6 +422,16 @@ $one-column: minmax(0, 1fr);
   .#{$component}__pane {
     display: var(#{$p}-two-360, var(#{$p}-one));
     transition: var(#{$p}-width-motion, var(#{$p}-still-360, var(#{$p}-motion)));
+
+    &--list,
+    &--supporting {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns));
+    }
+
+    &--detail,
+    &--main {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-360-flex, var(#{$p}-columns));
+    }
   }
 
   .#{$component}__state {
@@ -348,6 +448,16 @@ $one-column: minmax(0, 1fr);
   .#{$component}__pane {
     display: var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion))));
+
+    &--list,
+    &--supporting {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-412-fixed, var(#{$p}-pane-cols-360-fixed, var(#{$p}-columns)));
+    }
+
+    &--detail,
+    &--main {
+      #{$p}-pane-columns: var(#{$p}-pane-cols-412-flex, var(#{$p}-pane-cols-360-flex, var(#{$p}-columns)));
+    }
   }
 
   .#{$component}__state {
@@ -370,6 +480,7 @@ $one-column: minmax(0, 1fr);
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
     display: var(#{$p}-split-two, var(#{$p}-one));
     transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
+    #{$p}-pane-columns: var(#{$p}-pane-cols-split, var(#{$p}-columns));
   }
 
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__state {

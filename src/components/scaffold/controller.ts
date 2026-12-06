@@ -2,10 +2,16 @@
 import { PREFIX } from "../../core/config";
 import { shadowHost } from "../../core/dom/shadow-host";
 import { warnDev } from "../../core/utils/warn";
-import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
+import type { ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldRegion, ScaffoldRulers, ScaffoldSize } from "./types";
 
 /** Where the supporting pane can sit. */
 export const SUPPORTING_POSITIONS = ["leading", "trailing"] as const;
+
+/** Margin density options. */
+export const MARGINS = ["compact", "standard", "wide"] as const;
+
+export const marginsOf = (value: string | null | undefined): ScaffoldMargins =>
+  (MARGINS as readonly string[]).includes(value ?? "") ? (value as ScaffoldMargins) : "standard";
 
 /** The panes of each layout, the first one first: the pane `dismiss()` returns to. */
 export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
@@ -46,6 +52,8 @@ export interface ScaffoldTree {
   /** The element the queries style: its size changes with the size class and the fit. */
   state: HTMLElement;
   cells: Map<ScaffoldPane, HTMLElement>;
+  /** Optional region elements observed on the same ResizeObserver for bar/rail rulers. */
+  regions?: Partial<Record<ScaffoldRegion, HTMLElement>>;
 }
 
 /** What differs between a tree the factory built and one an element adopted. */
@@ -73,6 +81,8 @@ export interface ScaffoldController {
   getPane: () => ScaffoldPane;
   getVisible: () => ScaffoldPane[];
   getSize: () => ScaffoldSize;
+  getRulers: () => ScaffoldRulers;
+  observeRegion: (region: ScaffoldRegion, element: HTMLElement | null) => void;
   show: (pane: ScaffoldPane) => boolean;
   dismiss: () => boolean;
   /** Writes the selected pane without asking and without an event. */
@@ -93,6 +103,7 @@ export const createController = (
   owner: ScaffoldOwner,
 ): ScaffoldController => {
   const { root, panes, grid, state, cells } = tree;
+  const regionNodes: Partial<Record<ScaffoldRegion, HTMLElement>> = { ...tree.regions };
   const names = PANES[layout];
   const first = names[0] as ScaffoldPane;
   let destroyed = false;
@@ -212,16 +223,127 @@ export const createController = (
     warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px is not supported`);
   };
 
-  // One observer, on the element the queries style: its size changes when the
-  // size class or the fit changes, whatever the scaffold's own box does.
+  const readPx = (style: CSSStyleDeclaration, prop: string, fallback = 0): number => {
+    const val = Number.parseFloat(style.getPropertyValue(prop));
+    return Number.isFinite(val) ? Math.round(val * 100) / 100 : fallback;
+  };
+  const paneColsFor = (size: ScaffoldSize, fit: boolean, pane: ScaffoldPane): number => {
+    const total = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
+    if (!fit || names.length < 2) return total;
+    if (layout === "split-pane") return size === "large" || size === "extra-large" ? 6 : 4;
+    if (pane === "list" || pane === "supporting") return 4;
+    return size === "large" || size === "extra-large" ? 8 : 4;
+  };
+
+  let barTopHeight = 0;
+  let barBottomHeight = 0;
+  let railEdge = 0;
+  let cachedMarginStart = 16;
+  let cachedMarginEnd = 16;
+  let cachedSafeTop = 0;
+  let cachedSafeBottom = 0;
+  let cachedSafeLeft = 0;
+  let cachedSafeRight = 0;
+  let cachedRtl = false;
+  let cachedColumns = 4;
+  const cachedPaneWidths = new Map<ScaffoldPane, number>(names.map((n) => [n, 0]));
+  const lastProp = new Map<string, string>();
+
+  const setRootProp = (prop: string, value: string | null): void => {
+    const prev = lastProp.get(prop) ?? null;
+    if (prev === value) return;
+    if (value === null) {
+      root.style.removeProperty(prop);
+      lastProp.delete(prop);
+    } else {
+      root.style.setProperty(prop, value);
+      lastProp.set(prop, value);
+    }
+  };
+
+  const buildRulers = (size: ScaffoldSize, fit: boolean): ScaffoldRulers => {
+    const safeStart = cachedRtl ? cachedSafeRight : cachedSafeLeft;
+    const safeEnd = cachedRtl ? cachedSafeLeft : cachedSafeRight;
+    const paneMap: Partial<Record<ScaffoldPane, { readonly columns: number; readonly width: number }>> = {};
+    for (const name of names) {
+      paneMap[name] = Object.freeze({
+        columns: paneColsFor(size, fit, name),
+        width: cachedPaneWidths.get(name) ?? 0,
+      });
+    }
+    return Object.freeze({
+      size,
+      marginStart: cachedMarginStart,
+      marginEnd: cachedMarginEnd,
+      spacer: 24,
+      safeTop: cachedSafeTop,
+      safeBottom: cachedSafeBottom,
+      safeLeft: cachedSafeLeft,
+      safeRight: cachedSafeRight,
+      safeStart,
+      safeEnd,
+      barTop: Math.round((barTopHeight + cachedSafeTop) * 100) / 100,
+      barBottom: Math.round((barBottomHeight + cachedSafeBottom) * 100) / 100,
+      railEdge,
+      titleRuler: Math.round((railEdge + cachedMarginStart) * 100) / 100,
+      columns: cachedColumns,
+      panes: Object.freeze(paneMap),
+    });
+  };
+  let cachedRulers: ScaffoldRulers = buildRulers("compact", false);
+
+  const cellByNode = new Map<Element, ScaffoldPane>();
+  for (const [name, cell] of cells) cellByNode.set(cell, name);
+
+  // One observer, on the element the queries style plus the region/pane boxes:
+  // updates cached rulers from ResizeObserverEntry without forcing layout.
   const observer = typeof ResizeObserver === "function"
-    ? new ResizeObserver(() => {
+    ? new ResizeObserver((entries) => {
         if (destroyed || !laidOut()) return;
+        let stateSeen = lastSize === null;
+        for (const entry of entries) {
+          const target = entry.target;
+          if (target === state) {
+            stateSeen = true;
+            continue;
+          }
+          const box = entry.borderBoxSize?.[0];
+          const inlineSize = Math.round((box ? box.inlineSize : entry.contentRect.width) * 100) / 100;
+          const blockSize = Math.round((box ? box.blockSize : entry.contentRect.height) * 100) / 100;
+          if (target === regionNodes.top) {
+            barTopHeight = blockSize;
+            setRootProp(`--${PREFIX}-scaffold-bar-top`, blockSize > 0 ? `calc(${blockSize}px + var(--${PREFIX}-scaffold-safe-top))` : null);
+          } else if (target === regionNodes.bottom) {
+            barBottomHeight = blockSize;
+            setRootProp(`--${PREFIX}-scaffold-bar-bottom`, blockSize > 0 ? `calc(${blockSize}px + var(--${PREFIX}-scaffold-safe-bottom))` : null);
+          } else if (target === regionNodes.leading) {
+            railEdge = blockSize > 0 ? inlineSize : 0;
+            setRootProp(`--${PREFIX}-scaffold-rail-edge`, railEdge > 0 ? `${railEdge}px` : null);
+          } else {
+            const paneName = cellByNode.get(target);
+            if (paneName !== undefined && cachedPaneWidths.get(paneName) !== inlineSize) {
+              cachedPaneWidths.set(paneName, inlineSize);
+              (target as HTMLElement).style.setProperty(`--${PREFIX}-scaffold-pane-width`, `${inlineSize}px`);
+            }
+          }
+        }
         // Focus and subsequent handlers can run app code. Capture the
         // payload and commit the sampled layout before dispatching any.
         const style = getComputedStyle(state);
         const size = readSize(style);
         const fit = readFit(style);
+        cachedMarginStart = readPx(style, `--${PREFIX}-scaffold-margin-start`, size === "compact" ? 16 : 24);
+        cachedMarginEnd = readPx(style, `--${PREFIX}-scaffold-margin-end`, size === "compact" ? 16 : 24);
+        cachedSafeTop = readPx(style, `--${PREFIX}-scaffold-safe-top`, 0);
+        cachedSafeBottom = readPx(style, `--${PREFIX}-scaffold-safe-bottom`, 0);
+        cachedSafeLeft = readPx(style, `--${PREFIX}-scaffold-safe-left`, 0);
+        cachedSafeRight = readPx(style, `--${PREFIX}-scaffold-safe-right`, 0);
+        cachedRtl = style.direction === "rtl";
+        cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
+        setRootProp(`--${PREFIX}-scaffold-safe-start`, cachedRtl ? `var(--${PREFIX}-scaffold-safe-right)` : null);
+        setRootProp(`--${PREFIX}-scaffold-safe-end`, cachedRtl ? `var(--${PREFIX}-scaffold-safe-left)` : null);
+        cachedRulers = buildRulers(size, fit);
+        if (!stateSeen) return;
         const pane = selected;
         const previousSize = lastSize;
         const visiblePanes = previousSize !== null && fit !== lastFit
@@ -244,11 +366,30 @@ export const createController = (
       })
     : null;
   observer?.observe(state);
+  for (const r of ["top", "bottom", "leading"] as const) {
+    if (regionNodes[r]) observer?.observe(regionNodes[r]!);
+  }
+  for (const cell of cells.values()) observer?.observe(cell);
 
   return {
     getPane: () => selected,
     getVisible: visible,
     getSize: () => readSize(getComputedStyle(state)),
+    getRulers: () => cachedRulers,
+    observeRegion(region, element) {
+      const prev = regionNodes[region];
+      if (prev && prev !== element) observer?.unobserve(prev);
+      if (element) {
+        regionNodes[region] = element;
+        if (region === "top" || region === "bottom" || region === "leading") observer?.observe(element);
+      } else {
+        delete regionNodes[region];
+        if (region === "top") { barTopHeight = 0; setRootProp(`--${PREFIX}-scaffold-bar-top`, null); }
+        else if (region === "bottom") { barBottomHeight = 0; setRootProp(`--${PREFIX}-scaffold-bar-bottom`, null); }
+        else if (region === "leading") { railEdge = 0; setRootProp(`--${PREFIX}-scaffold-rail-edge`, null); }
+        cachedRulers = buildRulers(lastSize ?? "compact", lastFit);
+      }
+    },
     show,
     dismiss: () => show(first),
     setPane(next) {
