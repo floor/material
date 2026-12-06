@@ -166,10 +166,11 @@ export interface IconButtonConfig extends BaseComponentConfig {
   ariaLabel: string;
 
   /**
-   * Whether to show tooltip on hover
-   * Tooltip text uses ariaLabel value
+   * Show a plain tooltip on hover or keyboard focus using the current non-blank
+   * ariaLabel. The tooltip is created on demand. When loading per-component
+   * stylesheets, also load `material/styles/tooltip`.
    *
-   * @default true
+   * @default false
    */
   tooltip?: boolean;
 }

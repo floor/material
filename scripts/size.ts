@@ -337,7 +337,7 @@ interface ChunkEdges {
 }
 
 /** Initial chunks (static imports) and every chunk reached only through import(). */
-const chunkGraph = async (
+export const chunkGraph = async (
   chunks: readonly BuiltChunk[],
 ): Promise<{ initial: readonly string[]; deferred: readonly string[] } | string> => {
   const byPath = new Map(chunks.map((chunk) => [chunk.path, chunk]));

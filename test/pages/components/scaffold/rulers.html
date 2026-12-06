@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scaffold — Rulers &amp; Safe Areas</title>
+  <link rel="stylesheet" href="/dist/styles.css">
+  <link rel="stylesheet" href="/dist/styles/scaffold.css">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; font-family: system-ui, sans-serif; background: var(--mtrl-sys-color-surface, #fff); color: var(--mtrl-sys-color-on-surface, #1d1b20); }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #ddd; font-size: 14px; }
+    .stage { position: relative; margin: 16px auto; height: 520px; border: 1px dashed #999; }
+    .bar-box { height: 64px; display: flex; align-items: center; padding-inline: var(--mtrl-scaffold-margin-start) var(--mtrl-scaffold-margin-end); background: var(--mtrl-sys-color-surface-container-high, #ece6f0); }
+    .pane-box { height: 100%; padding: 16px; box-sizing: border-box; border-radius: 12px; background: var(--mtrl-sys-color-surface-container, #f3edf7); }
+    .rail-box { height: 100%; padding: 16px 8px; box-sizing: border-box; background: var(--mtrl-sys-color-surface-container-low, #f7f2fa); border-inline-end: 1px solid #ddd; }
+    pre#readout { margin: 0 16px 16px; padding: 12px; background: #f6f6f6; border-radius: 8px; font-size: 12px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <label>Width:
+      <select id="w">
+        <option value="599">599px (compact)</option>
+        <option value="600">600px (medium)</option>
+        <option value="839">839px (medium)</option>
+        <option value="840" selected>840px (expanded)</option>
+        <option value="1199">1199px (expanded)</option>
+        <option value="1200">1200px (large)</option>
+        <option value="1599">1599px (large)</option>
+        <option value="1600">1600px (extra-large)</option>
+      </select>
+    </label>
+    <label>Margins:
+      <select id="margins">
+        <option value="compact">compact (8/16)</option>
+        <option value="standard" selected>standard (16/24)</option>
+        <option value="wide">wide (24/32)</option>
+      </select>
+    </label>
+    <label>Rail:
+      <select id="rail">
+        <option value="0">None</option>
+        <option value="96" selected>Collapsed (96px)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="safe"> Opt-in safe-areas (44/34/20/12)</label>
+    <label>Direction:
+      <select id="dir">
+        <option value="ltr">LTR</option>
+        <option value="rtl">RTL (dir="rtl")</option>
+        <option value="css-rtl">RTL (CSS direction: rtl)</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="stage" id="stage" style="width: 840px; --mtrl-scaffold-safe-area-top: 44px; --mtrl-scaffold-safe-area-bottom: 34px; --mtrl-scaffold-safe-area-left: 20px; --mtrl-scaffold-safe-area-right: 12px;">
+    <m-scaffold id="scaffold" layout="list-detail">
+      <nav slot="leading" id="rail-el" class="rail-box" style="width: 96px;">Rail</nav>
+      <header slot="top" class="bar-box">Top bar (aligned to margin-start)</header>
+      <div slot="list" class="pane-box">List pane</div>
+      <div slot="detail" class="pane-box">Detail pane</div>
+    </m-scaffold>
+  </div>
+  <pre id="readout"></pre>
+
+  <script type="module">
+    import { defineScaffold } from "/dist/elements/scaffold.js";
+    import "/dist/elements/css/scaffold.js";
+    defineScaffold();
+
+    const stage = document.getElementById("stage");
+    const scaffold = document.getElementById("scaffold");
+    const railEl = document.getElementById("rail-el");
+    const readout = document.getElementById("readout");
+
+    const update = () => {
+      stage.style.width = `${document.getElementById("w").value}px`;
+      const m = document.getElementById("margins").value;
+      if (m === "standard") scaffold.removeAttribute("margins");
+      else scaffold.setAttribute("margins", m);
+      const r = Number(document.getElementById("rail").value);
+      railEl.style.display = r > 0 ? "" : "none";
+      railEl.style.width = `${r}px`;
+      if (document.getElementById("safe").checked) scaffold.setAttribute("safe-areas", "");
+      else scaffold.removeAttribute("safe-areas");
+      const d = document.getElementById("dir").value;
+      stage.removeAttribute("dir");
+      stage.style.direction = "";
+      if (d === "rtl") stage.setAttribute("dir", "rtl");
+      else if (d === "css-rtl") stage.style.direction = "rtl";
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        readout.textContent = JSON.stringify(scaffold.rulers, null, 2);
+      }));
+    };
+
+    for (const id of ["w", "margins", "rail", "safe", "dir"]) {
+      document.getElementById(id).addEventListener("change", update);
+    }
+    update();
+  </script>
+</body>
+</html>
