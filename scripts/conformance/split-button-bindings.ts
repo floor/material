@@ -13,6 +13,13 @@ const splitRules: Rule[] = [
     probe: () => ({ part: "leading", style: "borderTopRightRadius" }) },
   { match: borderState, aspect: "colour", state: true,
     probe: (_match, parts) => ({ part: parts.root, style: "borderTopColor" }) },
+  { match: /^disabled\.container\.elevation$/, aspect: "elevation",
+    probe: (_match, parts) => ({ part: parts.root, read: "elevation" }) },
+  { match: /^disabled\.(label-text|icon)\.opacity$/, aspect: "colour",
+    probe: (match, parts) => ({ part: match[1] === "icon" ? parts.icon : parts.label, read: "opacity", paint: "color" }) },
+  // These two active outlined tokens cite the same disabled trailing border.
+  { match: /^(?:unselected\.)?disabled\.outline\.color$/, aspect: "colour",
+    probe: () => ({ part: "trailing", style: "borderTopColor" }) },
 ];
 
 function context(suffix: string, set: string | null) {
@@ -23,9 +30,11 @@ function context(suffix: string, set: string | null) {
   const size = sizeSet ? sizes[name]! : "m";
   const half = suffix.startsWith("trailing-button.") || (/^(selected|unselected)\./.test(suffix) && !suffix.includes("label-text."))
     ? "trailing" : "leading";
-  const state = suffix.split(".").includes("pressed") ? "pressed"
-    : suffix.split(".").includes("hovered") ? "hover"
-    : suffix.split(".").includes("focused") ? "focus-visible"
+  const terms = suffix.split(".");
+  const state = terms.includes("pressed") ? "pressed"
+    : terms.includes("hovered") ? "hover"
+    : terms.includes("focused") ? "focus-visible"
+    : terms.includes("disabled") ? "disabled"
     : "rest";
   return { variant, size, state, selection, half, sizeSet, name };
 }
@@ -37,6 +46,7 @@ const map: ComponentMap = {
   keyFor: (_suffix, token) => `m3/${token.token.replaceAll(".", "/")}`,
   caseFor(suffix, set) {
     const { variant, size, state, selection, half } = context(suffix, set);
+    if (state === "disabled" && selection === "unselected") return `${variant}/${size}/disabled (icon)`;
     return `${variant}/${size}/${state} (${selection} ${half})`;
   },
   parts(suffix, set) {
@@ -70,4 +80,24 @@ export function splitButtonStates() {
 }
 
 export const splitButtonStateSpecs: RowSpec[] = splitButtonStates().rows.map(row =>
+  [row.key.slice("split-button/".length), row.property, row.aspect, row.case, row.probe, row.token, undefined, row.spec]);
+
+const elevationDp = { Level0: "0dp", Level1: "1dp" };
+
+export function splitButtonDisabledElevation() {
+  const result = generate("split-button", map, {
+    includeState: true,
+    include: (suffix, set) => set?.startsWith("md.comp.button.") === true &&
+      (/(?:^|\.)disabled\./.test(suffix) || suffix.endsWith("container.elevation")),
+  });
+  const rows = result.rows.map(row => {
+    if (row.aspect !== "elevation") return row;
+    const elevation = elevationDp[row.spec.value as keyof typeof elevationDp];
+    if (!elevation) throw new Error(`${row.key}: unmapped M3 elevation ${row.spec.value}`);
+    return { ...row, spec: { ...row.spec, resolved: { elevation } } };
+  });
+  return { ...result, rows };
+}
+
+export const splitButtonDisabledElevationSpecs: RowSpec[] = splitButtonDisabledElevation().rows.map(row =>
   [row.key.slice("split-button/".length), row.property, row.aspect, row.case, row.probe, row.token, undefined, row.spec]);

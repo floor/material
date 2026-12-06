@@ -527,6 +527,351 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/md/comp/button/elevated/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L25",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/container/color",
+        "property": "Disabled container color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledContainerColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L28",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/container/elevation",
+        "property": "Disabled container elevation",
+        "aspect": "elevation",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledContainerElevation",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L31",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/container/opacity",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledContainerOpacity",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L34"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/icon/color",
+        "property": "Disabled icon color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledIconColor",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L35",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/icon/opacity",
+        "property": "Disabled icon opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledIconOpacity",
+          "line": 38,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L38"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/label-text/color",
+        "property": "Disabled label text color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledLabelTextColor",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L39",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/disabled/label-text/opacity",
+        "property": "Disabled label text opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "DisabledLabelTextOpacity",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/focused/container/elevation",
+        "property": "Focused container elevation",
+        "aspect": "elevation",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "FocusedContainerElevation",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L43",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/md/comp/button/elevated/focused/icon/color",
         "property": "Focused icon color",
         "aspect": "colour",
@@ -842,6 +1187,46 @@
         "status": {
           "spec": "match",
           "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/elevated/pressed/container/elevation",
+        "property": "Pressed container elevation",
+        "aspect": "elevation",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Elevated",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L73",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2057,6 +2442,351 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/md/comp/button/filled/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L25",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/container/color",
+        "property": "Disabled container color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledContainerColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L28",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/container/elevation",
+        "property": "Disabled container elevation",
+        "aspect": "elevation",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledContainerElevation",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L31",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/container/opacity",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledContainerOpacity",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L34"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/icon/color",
+        "property": "Disabled icon color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledIconColor",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L35",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/icon/opacity",
+        "property": "Disabled icon opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledIconOpacity",
+          "line": 38,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L38"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/label-text/color",
+        "property": "Disabled label text color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledLabelTextColor",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L39",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/disabled/label-text/opacity",
+        "property": "Disabled label text opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "DisabledLabelTextOpacity",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/focused/container/elevation",
+        "property": "Focused container elevation",
+        "aspect": "elevation",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "FocusedContainerElevation",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L43",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/md/comp/button/filled/focused/icon/color",
         "property": "Focused icon color",
         "aspect": "colour",
@@ -2372,6 +3102,46 @@
         "status": {
           "spec": "match",
           "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/filled/pressed/container/elevation",
+        "property": "Pressed container elevation",
+        "aspect": "elevation",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Filled",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L73",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -3587,6 +4357,231 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/md/comp/button/outlined/disabled/container/opacity",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "DisabledContainerOpacity",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L22"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/outlined/disabled/icon/color",
+        "property": "Disabled icon color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "DisabledIconColor",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L23",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/outlined/disabled/icon/opacity",
+        "property": "Disabled icon opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "DisabledIconOpacity",
+          "line": 26,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L26"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/outlined/disabled/label-text/color",
+        "property": "Disabled label text color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "DisabledLabelTextColor",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L27",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/outlined/disabled/label-text/opacity",
+        "property": "Disabled label text opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "DisabledLabelTextOpacity",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L30"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/outlined/disabled/outline/color",
+        "property": "Disabled outline color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "DisabledOutlineColor",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L31",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/md/comp/button/outlined/focused/icon/color",
         "property": "Focused icon color",
         "aspect": "colour",
@@ -4247,6 +5242,51 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/md/comp/button/outlined/selected/disabled/container/color",
+        "property": "Selected disabled container color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "SelectedDisabledContainerColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L73",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/md/comp/button/outlined/selected/focused/icon/color",
         "property": "Selected focused icon color",
         "aspect": "colour",
@@ -4722,6 +5762,51 @@
         "status": {
           "spec": "drift",
           "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/outlined/unselected/disabled/outline/color",
+        "property": "Unselected disabled outline color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Outlined",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "UnselectedDisabledOutlineColor",
+          "line": 100,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L100",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -5342,6 +6427,351 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/md/comp/button/tonal/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L27",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/container/color",
+        "property": "Disabled container color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledContainerColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L36",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/container/elevation",
+        "property": "Disabled container elevation",
+        "aspect": "elevation",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledContainerElevation",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L39",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/container/opacity",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.12",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledContainerOpacity",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/icon/color",
+        "property": "Disabled icon color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledIconColor",
+          "line": 71,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L71",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/icon/opacity",
+        "property": "Disabled icon opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledIconOpacity",
+          "line": 74,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L74"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/label-text/color",
+        "property": "Disabled label text color",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledLabelTextColor",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L43",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/disabled/label-text/opacity",
+        "property": "Disabled label text opacity",
+        "aspect": "colour",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "DisabledLabelTextOpacity",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L46"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/focused/container/elevation",
+        "property": "Focused container elevation",
+        "aspect": "elevation",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "FocusContainerElevation",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L47",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/md/comp/button/tonal/focused/icon/color",
         "property": "Focused icon color",
         "aspect": "colour",
@@ -5657,6 +7087,46 @@
         "status": {
           "spec": "match",
           "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/m3/md/comp/button/tonal/pressed/container/elevation",
+        "property": "Pressed container elevation",
+        "aspect": "elevation",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Button - Color - Tonal",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 65,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L65",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -7542,7 +9012,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1ec6ec2e2579802cad2db727f69314f0f90513349464a1db7241b64e7ddf2abe",
-    "measurementHash": "ec6695f60cabdccc6452815f4c96ee2a5e584e200a2b93fed123c7b7a428d1f2"
+    "inputHash": "ee87cf52106dc9e22d62f8d58e3c6bc696e68151d580656165ee5d4d50242a38",
+    "measurementHash": "7d7c3af4ee6e1eaf507fedb56a4852d89e83b8aca48c5344f5940f55c287d48f"
   }
 }

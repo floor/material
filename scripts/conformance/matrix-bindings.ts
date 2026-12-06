@@ -1,7 +1,7 @@
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
-import { segmentedButtonStateSpecs } from "./segmented-button-bindings";
-import { splitButtonStateSpecs } from "./split-button-bindings";
+import { segmentedButtonDisabledSpecs, segmentedButtonStateSpecs } from "./segmented-button-bindings";
+import { splitButtonDisabledElevationSpecs, splitButtonStateSpecs } from "./split-button-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec } from "./matrix-types";
 
@@ -397,6 +397,7 @@ export const bindings: FixtureBinding[] = [
     ["unselected-label-colour", "Unselected label tone", "colour", "single/rest", css("label", "color"),
       "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor"],
     ...segmentedButtonStateSpecs,
+    ...segmentedButtonDisabledSpecs,
   ]),
   fixture("select", "Select", [
     ["option-height/filled/popup-inline", "Inline popup option height", "size", "filled/light/popup", height("option")],
@@ -482,6 +483,7 @@ export const bindings: FixtureBinding[] = [
     ["trailing-icon/size-m", "Trailing icon size", "size", "filled/m/rest", width("chevron"), "SplitButtonMediumTokens.TrailingIconSize", "filled, size m"],
     ["pressed-opacity/size-m", "Press ripple opacity", "colour", "filled/m/pressed (ripple wave)", css("ripple wave", "opacity"), "StateTokens.PressedStateLayerOpacity", "filled, size m"],
     ...splitButtonStateSpecs,
+    ...splitButtonDisabledElevationSpecs,
   ]),
   fixture("switch", "Switch", [
     ["handle-height/selected/rest", "Selected handle height", "size", "selected/rest", height("thumb"), "SwitchTokens.SelectedHandleHeight"],

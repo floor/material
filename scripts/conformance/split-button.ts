@@ -80,10 +80,29 @@ for (const variant of VARIANTS) {
       state: "disabled",
       mount,
       config: { ...config, disabled: true },
-      parts: [...iconParts, { name: "verifiedState", selector: `${leading}:disabled + ${trailing}:disabled` }],
+      stateProbe: {
+        target: { selector: leading },
+        selectionMarker: { selector: `${trailing}:disabled[aria-expanded="false"]` },
+        elevation: "leading",
+      },
+      parts: iconParts,
     });
   }
 }
+
+// An outlined trailing action can stay expanded when disabled. Use the same
+// external-menu mode as the selected interaction cases.
+cases.push({
+  id: "outlined/m/disabled (selected trailing)",
+  state: "disabled",
+  mount,
+  config: { variant: "outlined", size: "m", icon, disabled: true, expanded: true, externalMenu: true },
+  stateProbe: {
+    target: { selector: trailing },
+    selectionMarker: { selector: `${trailing}[aria-expanded="true"]` },
+  },
+  parts: iconParts,
+});
 
 for (const state of ["hover", "focus", "pressed"] as const) {
   for (const size of ["xs", "s", "m", "l", "xl"] as const) {
