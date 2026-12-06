@@ -59,6 +59,7 @@ $mtrl-sys-motion: (
 
 // Theme management utilities
 @mixin dark-theme {
+  @include surface-tint;
   // Key colors
   --#{$prefix}-sys-color-primary: #D0BCFF;
   --#{$prefix}-sys-color-on-primary: #381E72;
@@ -114,6 +115,7 @@ $mtrl-sys-motion: (
 }
 
 @mixin light-theme {
+  @include surface-tint;
   // Key colors
   --#{$prefix}-sys-color-primary: #6750A4;
   --#{$prefix}-sys-color-on-primary: #FFFFFF;
