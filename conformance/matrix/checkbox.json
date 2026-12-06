@@ -172,6 +172,222 @@
         "issue": null
       },
       {
+        "id": "checkbox/error-focus-state-layer-colour",
+        "property": "Error focus state layer tone",
+        "aspect": "colour",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.focus.state-layer.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-focus-state-layer-opacity",
+        "property": "Error focus state layer opacity",
+        "aspect": "colour",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-hover-state-layer-colour",
+        "property": "Error hover state layer tone",
+        "aspect": "colour",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.hover.state-layer.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-hover-state-layer-opacity",
+        "property": "Error hover state layer opacity",
+        "aspect": "colour",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-pressed-state-layer-colour",
+        "property": "Error pressed state layer tone",
+        "aspect": "colour",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.pressed.state-layer.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-pressed-state-layer-opacity",
+        "property": "Error pressed state layer opacity",
+        "aspect": "colour",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "checkbox/focus-indicator-colour/unselected/focus",
         "property": "Focus indicator tone",
         "aspect": "colour",
@@ -179,10 +395,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io/foundations/interaction/states/applying-states",
-          "section": "Keyboard focus indicator",
-          "read": "2026-12-06"
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox focus indicator color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.focus.indicator.color",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
         },
         "compose": {
           "value": "Secondary",
@@ -206,8 +428,70 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/focus-indicator-offset/default",
+        "property": "Focus indicator outer offset",
+        "aspect": "size",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox focus indicator offset",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.focus.indicator.outline.offset"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/focus-indicator-thickness/default",
+        "property": "Focus indicator thickness",
+        "aspect": "size",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox focus indicator thickness",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.focus.indicator.thickness"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -345,10 +629,16 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnSurface",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.container.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
         },
         "compose": {
           "value": "OnSurface",
@@ -372,7 +662,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -385,10 +675,11 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0.38",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled container opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.container.opacity"
         },
         "compose": {
           "value": "0.38",
@@ -402,7 +693,7 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -415,10 +706,16 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Surface",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.icon.color",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
         },
         "compose": {
           "value": "Surface",
@@ -442,7 +739,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -455,10 +752,11 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled container outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.container.outline.width"
         },
         "compose": {
           "value": "0.0dp",
@@ -472,7 +770,7 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -485,10 +783,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -512,7 +816,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -525,10 +829,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error focus container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.focus.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -552,7 +862,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -565,10 +875,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnError",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error focus icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.focus.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnError",
@@ -592,7 +908,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -605,10 +921,16 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error hover container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.hover.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -632,7 +954,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -645,10 +967,16 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnError",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error hover icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.hover.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnError",
@@ -672,7 +1000,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -685,10 +1013,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnError",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnError",
@@ -712,7 +1046,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -725,10 +1059,16 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error pressed container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.pressed.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -752,7 +1092,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -765,10 +1105,16 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnError",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected error pressed icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.pressed.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnError",
@@ -792,7 +1138,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -805,10 +1151,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Primary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
         },
         "compose": {
           "value": "Primary",
@@ -832,7 +1184,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -845,10 +1197,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnPrimary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnPrimary",
@@ -872,7 +1230,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -885,10 +1243,11 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.outline.width"
         },
         "compose": {
           "value": "0.0dp",
@@ -902,8 +1261,82 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-state-layer-colour",
+        "property": "selected focus state layer tone",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.state-layer.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-state-layer-opacity",
+        "property": "selected focus state layer opacity",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -915,10 +1348,16 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Primary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
         },
         "compose": {
           "value": "Primary",
@@ -942,7 +1381,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -955,10 +1394,16 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnPrimary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnPrimary",
@@ -982,7 +1427,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -995,10 +1440,11 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.outline.width"
         },
         "compose": {
           "value": "0.0dp",
@@ -1012,8 +1458,82 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-state-layer-colour",
+        "property": "selected hover state layer tone",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.state-layer.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-state-layer-opacity",
+        "property": "selected hover state layer opacity",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1025,10 +1545,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnPrimary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnPrimary",
@@ -1052,7 +1578,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1065,10 +1591,11 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.outline.width"
         },
         "compose": {
           "value": "0.0dp",
@@ -1082,7 +1609,7 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1095,10 +1622,16 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Primary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
         },
         "compose": {
           "value": "Primary",
@@ -1122,7 +1655,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1135,10 +1668,16 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnPrimary",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
         },
         "compose": {
           "value": "OnPrimary",
@@ -1162,7 +1701,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1175,10 +1714,11 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.outline.width"
         },
         "compose": {
           "value": "0.0dp",
@@ -1192,8 +1732,82 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-state-layer-colour",
+        "property": "selected pressed state layer tone",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-state-layer-opacity",
+        "property": "selected pressed state layer opacity",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1205,10 +1819,14 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "CornerFull",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Measurements",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox state layer shape",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.state-layer.shape",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -1228,7 +1846,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1271,10 +1889,11 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0.38",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected disabled container opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.disabled.container.opacity"
         },
         "compose": {
           "value": "0.38",
@@ -1288,7 +1907,7 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1301,10 +1920,16 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnSurface",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected disabled outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.disabled.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
         },
         "compose": {
           "value": "OnSurface",
@@ -1328,7 +1953,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1341,10 +1966,11 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected disabled outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.disabled.outline.width"
         },
         "compose": {
           "value": "2.0dp",
@@ -1358,7 +1984,7 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1371,10 +1997,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error focus outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.focus.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -1398,7 +2030,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1411,10 +2043,16 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error hover outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.hover.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -1438,7 +2076,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1451,10 +2089,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -1478,7 +2122,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1491,10 +2135,16 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "Error",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error pressed outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.pressed.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
         },
         "compose": {
           "value": "Error",
@@ -1518,7 +2168,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1531,10 +2181,16 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnSurface",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
         },
         "compose": {
           "value": "OnSurface",
@@ -1558,7 +2214,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1571,10 +2227,11 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.outline.width"
         },
         "compose": {
           "value": "2.0dp",
@@ -1588,8 +2245,82 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-focus-state-layer-colour",
+        "property": "unselected focus state layer tone",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-focus-state-layer-opacity",
+        "property": "unselected focus state layer opacity",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1601,10 +2332,16 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnSurface",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
         },
         "compose": {
           "value": "OnSurface",
@@ -1628,7 +2365,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1641,10 +2378,11 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.outline.width"
         },
         "compose": {
           "value": "2.0dp",
@@ -1658,8 +2396,82 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-hover-state-layer-colour",
+        "property": "unselected hover state layer tone",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-hover-state-layer-opacity",
+        "property": "unselected hover state layer opacity",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1671,10 +2483,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.outline.color",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "compose": {
           "value": "OnSurfaceVariant",
@@ -1698,7 +2516,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1711,10 +2529,11 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.outline.width"
         },
         "compose": {
           "value": "2.0dp",
@@ -1728,7 +2547,7 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1741,10 +2560,16 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "OnSurface",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Color",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
         },
         "compose": {
           "value": "OnSurface",
@@ -1768,7 +2593,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1781,10 +2606,11 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "States",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.outline.width"
         },
         "compose": {
           "value": "2.0dp",
@@ -1798,8 +2624,82 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-pressed-state-layer-colour",
+        "property": "unselected pressed state layer tone",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.state-layer.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-pressed-state-layer-opacity",
+        "property": "unselected pressed state layer opacity",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1807,7 +2707,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d6ac16ca316cd0e582e3fb90da59c33b3ccc113d91b0308e8d0cc519a82a9785",
-    "measurementHash": "f5a6d982f380aeeba726949a588c766cdb6f6307e12db1029f0a26a04e347df2"
+    "inputHash": "76bd404aa4906dbda5e6d6bdf8788f1f2a1039daf7b3391c96d1d022f0297615",
+    "measurementHash": "f33395a45757c6d45d0cf5722d83807ff5b0d3bcee08fd873e96e1c542d9b40f"
   }
 }

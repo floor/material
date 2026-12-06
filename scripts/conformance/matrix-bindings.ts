@@ -481,6 +481,25 @@ export const bindings: FixtureBinding[] = [
       css("icon", "borderTopColor"), "CheckboxTokens.UnselectedErrorFocusOutlineColor"],
     ["unselected-error-pressed-outline-colour", "Unselected error pressed box outline tone", "colour", "unselected/error/pressed",
       css("icon", "borderTopColor"), "CheckboxTokens.UnselectedErrorPressedOutlineColor"],
+    // The M3 checkbox token table states twenty component tokens Compose does not
+    // carry: the focus indicator's thickness and outer offset, and the colour and
+    // opacity of every unselected, selected and error state layer.
+    ["focus-indicator-thickness/default", "Focus indicator thickness", "size", "unselected/focus",
+      css("state layer", "outlineWidth")],
+    ["focus-indicator-offset/default", "Focus indicator outer offset", "size", "unselected/focus",
+      css("state layer", "outlineOffset")],
+    ...(["unselected", "selected"] as const).flatMap((paint): Spec[] => ["hover", "focus", "pressed"].flatMap((state): Spec[] => [
+      [`${paint}-${state}-state-layer-colour`, `${paint} ${state} state layer tone`, "colour", `${paint}/${state}`,
+        css("state layer", "backgroundColor"), undefined, paint],
+      [`${paint}-${state}-state-layer-opacity`, `${paint} ${state} state layer opacity`, "colour", `${paint}/${state}`,
+        { part: "state layer", read: "opacity", paint: "backgroundColor" }, undefined, paint],
+    ])),
+    ...(["hover", "focus", "pressed"] as const).flatMap((state): Spec[] => [
+      [`error-${state}-state-layer-colour`, `Error ${state} state layer tone`, "colour", `unselected/error/${state}`,
+        css("state layer", "backgroundColor")],
+      [`error-${state}-state-layer-opacity`, `Error ${state} state layer opacity`, "colour", `unselected/error/${state}`,
+        { part: "state layer", read: "opacity", paint: "backgroundColor" }],
+    ]),
   ]),
   fixture("chips", "Chips", [
     ...chipSizes,

@@ -2013,6 +2013,429 @@
     "section": "Measurements",
     "read": "2026-12-02"
   },
+  "checkbox/error-focus-state-layer-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.focus.state-layer.color"
+  },
+  "checkbox/error-focus-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.focus.state-layer.opacity"
+  },
+  "checkbox/error-hover-state-layer-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.hover.state-layer.color"
+  },
+  "checkbox/error-hover-state-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.hover.state-layer.opacity"
+  },
+  "checkbox/error-pressed-state-layer-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.pressed.state-layer.color"
+  },
+  "checkbox/error-pressed-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.pressed.state-layer.opacity"
+  },
+  "checkbox/focus-indicator-colour/unselected/focus": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.focus.indicator.color"
+  },
+  "checkbox/focus-indicator-offset/default": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator offset",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.focus.indicator.outline.offset"
+  },
+  "checkbox/focus-indicator-thickness/default": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator thickness",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.focus.indicator.thickness"
+  },
+  "checkbox/selected-disabled-container-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.container.color"
+  },
+  "checkbox/selected-disabled-container-opacity": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.container.opacity"
+  },
+  "checkbox/selected-disabled-icon-colour": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.icon.color"
+  },
+  "checkbox/selected-disabled-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.container.outline.width"
+  },
+  "checkbox/selected-error-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.container.color"
+  },
+  "checkbox/selected-error-focus-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error focus container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.focus.container.color"
+  },
+  "checkbox/selected-error-focus-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error focus icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.focus.icon.color"
+  },
+  "checkbox/selected-error-hover-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error hover container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.hover.container.color"
+  },
+  "checkbox/selected-error-hover-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error hover icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.hover.icon.color"
+  },
+  "checkbox/selected-error-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.icon.color"
+  },
+  "checkbox/selected-error-pressed-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error pressed container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.pressed.container.color"
+  },
+  "checkbox/selected-error-pressed-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error pressed icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.pressed.icon.color"
+  },
+  "checkbox/selected-focus-state-layer-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.state-layer.color"
+  },
+  "checkbox/selected-focus-container-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.container.color"
+  },
+  "checkbox/selected-focus-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.icon.color"
+  },
+  "checkbox/selected-focus-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.state-layer.opacity"
+  },
+  "checkbox/selected-focus-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.outline.width"
+  },
+  "checkbox/selected-hover-state-layer-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.state-layer.color"
+  },
+  "checkbox/selected-hover-container-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.container.color"
+  },
+  "checkbox/selected-hover-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.icon.color"
+  },
+  "checkbox/selected-hover-state-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.state-layer.opacity"
+  },
+  "checkbox/selected-hover-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.outline.width"
+  },
+  "checkbox/selected-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.icon.color"
+  },
+  "checkbox/selected-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.outline.width"
+  },
+  "checkbox/selected-pressed-state-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.state-layer.color"
+  },
+  "checkbox/selected-pressed-container-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.container.color"
+  },
+  "checkbox/selected-pressed-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.icon.color"
+  },
+  "checkbox/selected-pressed-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.state-layer.opacity"
+  },
+  "checkbox/selected-pressed-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.outline.width"
+  },
+  "checkbox/state-layer-shape/default": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox state layer shape",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.state-layer.shape",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "checkbox/unselected-disabled-container-opacity": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled container opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.disabled.container.opacity"
+  },
+  "checkbox/unselected-disabled-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.disabled.outline.color"
+  },
+  "checkbox/unselected-disabled-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.disabled.outline.width"
+  },
+  "checkbox/unselected-error-focus-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error focus outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.focus.outline.color"
+  },
+  "checkbox/unselected-error-hover-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error hover outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.hover.outline.color"
+  },
+  "checkbox/unselected-error-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.outline.color"
+  },
+  "checkbox/unselected-error-pressed-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error pressed outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.pressed.outline.color"
+  },
+  "checkbox/unselected-focus-state-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.state-layer.color"
+  },
+  "checkbox/unselected-focus-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.state-layer.opacity"
+  },
+  "checkbox/unselected-focus-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.outline.color"
+  },
+  "checkbox/unselected-focus-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.outline.width"
+  },
+  "checkbox/unselected-hover-state-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.state-layer.color"
+  },
+  "checkbox/unselected-hover-state-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.state-layer.opacity"
+  },
+  "checkbox/unselected-hover-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.outline.color"
+  },
+  "checkbox/unselected-hover-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.outline.width"
+  },
+  "checkbox/unselected-outline-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.outline.color"
+  },
+  "checkbox/unselected-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.outline.width"
+  },
+  "checkbox/unselected-pressed-state-layer-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.state-layer.color"
+  },
+  "checkbox/unselected-pressed-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.state-layer.opacity"
+  },
+  "checkbox/unselected-pressed-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.outline.color"
+  },
+  "checkbox/unselected-pressed-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.outline.width"
+  },
   "chips/selected-colour/filter": {
     "value": "SecondaryContainer",
     "url": "https://m3.material.io/components/chips/specs",
