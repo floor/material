@@ -38,7 +38,7 @@ material aims to be the most faithful implementation of Material 3 for the web. 
 10. **Semantic versioning, with Material's major.** material follows semver. The major version follows the Material Design generation: 3.x for Material 3, with no 4.0 until Material Design itself moves to a version 4. Within 3.x we never break public API. A name we replace stays exported and working, marked `@deprecated` with its replacement, until the next major. Deliberate visual or layout changes that introduce new options ship in minor releases, while bug fixes to existing behaviour ship in patches.
     *Check:* [CHANGELOG.md](CHANGELOG.md) ("Deprecated" and "Changed" entries), [MIGRATING.md](MIGRATING.md), and the `@deprecated` tags in the shipped type declarations.
 
-11. **Security response.** Report vulnerabilities privately through GitHub Security Advisories. We acknowledge within 3 business days and assess within 7 business days, and we aim to publish the advisory together with the fixed release. The current 3.x minor line gets security fixes.
+11. **Security response.** Report vulnerabilities privately through GitHub Security Advisories. We acknowledge within 24 hours and assess within 72 hours, and we aim to publish the advisory together with the fixed release. The current 3.x minor line gets security fixes.
     *Check:* [SECURITY.md](SECURITY.md) and the repository's published advisories.
 
 ## How it is maintained
