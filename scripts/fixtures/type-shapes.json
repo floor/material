@@ -1622,6 +1622,13 @@
       "HTMLElement"
     ]
   },
+  "ScaffoldElement.extraWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
   "ScaffoldElement.fixedPaneWidth": {
     "kind": "union",
     "members": [
@@ -1658,6 +1665,7 @@
     "kind": "union",
     "members": [
       "\"detail\"",
+      "\"extra\"",
       "\"feed\"",
       "\"list\"",
       "\"main\"",
