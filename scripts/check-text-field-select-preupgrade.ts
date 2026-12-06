@@ -15,6 +15,9 @@ import { renderElement } from "../src/ssr";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
+// Optional name fragments: `bun run scripts/check-text-field-select-preupgrade.ts "css-rtl text-field filled floated"`
+// runs only the server-rendered RTL rows whose names include one of them.
+const only = process.argv.slice(2);
 
 const compile = (...entries: string[]): string => sass.compileString(
   entries.map((entry) => `@use "${entry}";`).join("\n"),
@@ -169,6 +172,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
   const failures: string[] = [];
   try {
     for (const entry of CASES) {
+      if (only.length > 0) break;
       const page: Page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
         await page.setContent(shell(entry.html), { waitUntil: "load" });
@@ -189,6 +193,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
     }
 
     for (const tag of ["m-text-field", "m-select"] as const) {
+      if (only.length > 0) break;
       for (const variant of ["filled", "outlined"] as const) {
         for (const attribute of ["label", "value"] as const) {
           const label = `${tag} ${variant} long ${attribute}`;
@@ -211,6 +216,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       loadPaths: [resolve(root, "src/styles")], logger: sass.Logger.silent,
     }).css;
     for (const tag of ["m-text-field", "m-select"] as const) {
+      if (only.length > 0) break;
       for (const variant of ["filled", "outlined"] as const) {
         const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
         const label = `${tag} ${variant} host paint`;
@@ -245,8 +251,8 @@ const runEngine = async (engine: "chromium" | "webkit") => {
     }
 
     // RTL server-rendered (first frame + settled) and hand-written pre-upgrade label placement.
-    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl` (resting),
-    // filled and outlined, for text-field and select.
+    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl`
+    // (resting and already floated), filled and outlined, for text-field and select.
     const ssrRtlCases = [
       { name: "SSR dir=rtl text-field filled resting", dirAttr: true, markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
       { name: "SSR dir=rtl text-field filled floated", dirAttr: true, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
@@ -260,8 +266,14 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       { name: "SSR css-rtl text-field outlined resting", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address" }), hasTrailing: false },
       { name: "SSR css-rtl select filled resting", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl select outlined resting", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl text-field filled floated", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR css-rtl text-field outlined floated", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR css-rtl select filled floated", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
     ] as const;
-    for (const item of ssrRtlCases) {
+    const rtlRows = only.length === 0 ? ssrRtlCases : ssrRtlCases.filter((item) => only.some((arg) => item.name.includes(arg)));
+    if (only.length > 0 && rtlRows.length === 0) failures.push(`${engine} no RTL row matched ${only.join(", ")}`);
+    for (const item of rtlRows) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
         await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -316,7 +328,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
       }
     }
 
-    for (const [name, markup] of [
+    for (const [name, markup] of only.length > 0 ? [] : [
       ["preupgrade RTL text-field", `<m-text-field label="Name"></m-text-field>`],
       ["preupgrade RTL select", `<m-select label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>`],
     ] as const) {
@@ -344,7 +356,7 @@ const runEngine = async (engine: "chromium" | "webkit") => {
 
     // Transform-only float motion (no label layout reflow, no live outline notch
     // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
-    for (const item of [
+    for (const item of only.length > 0 ? [] : [
       { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false },
       { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true },
       { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false },
