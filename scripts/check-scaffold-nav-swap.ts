@@ -750,9 +750,11 @@ try {
       ["renderScaffold", renderScaffold(props, children), renderScaffold({ ...props, navigation: "auto" }, children)],
       ["renderElement", renderElement("m-scaffold", props, children), renderElement("m-scaffold", { ...props, navigation: "auto" }, children)],
     ] as const) {
-      const widthRules = (html: string) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].find(match =>
-        match[1]!.startsWith('.mtrl-scaffold[data-scaffold-widths="780-340"]'),
-      )?.[1];
+      const widthRules = (html: string) => {
+        const css = html.match(/<style data-scaffold-widths="780-340"[^>]*>([\s\S]*?)<\/style>/)?.[1];
+        const start = css?.indexOf('.mtrl-scaffold[data-scaffold-widths="780-340"]') ?? -1;
+        return start >= 0 ? css?.slice(start) : undefined;
+      };
       const offRules = widthRules(off);
       const onRules = widthRules(on);
       assert(offRules && onRules, `${name}: missing width rules`);
