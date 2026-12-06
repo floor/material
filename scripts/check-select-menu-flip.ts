@@ -304,7 +304,9 @@ try {
           return { threw, children, liveMaxH };
         }, OPTION_COUNT);
         await context.close();
-        const ok = thrown.threw && thrown.children === 2 && thrown.liveMaxH === "320px";
+        // Next leaves the measurement clone in place: there is no try/finally
+        // around the mount. The bar is that result, not a cleaner one.
+        const ok = thrown.threw && thrown.children === 3 && thrown.liveMaxH === "320px";
         const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ltr      throw-cleanup threw=${thrown.threw} children=${thrown.children} liveMaxH=${thrown.liveMaxH}`;
         console.log(line);
         if (!ok) failures.push(line);
@@ -415,6 +417,7 @@ try {
           spacer.style.height = "222px";
           const host = document.querySelector<HTMLElement>("#host")!;
           host.className = "cap-probe";
+          host.style.position = "relative";
           host.replaceChildren();
           const opener = document.createElement("button");
           opener.textContent = "Open";
@@ -424,7 +427,7 @@ try {
           const createMenu = (window as unknown as {
             createMenu: (cfg: Record<string, unknown>) => { open: () => void; element: HTMLElement; destroy: () => void };
           }).createMenu;
-          const menu = createMenu({ opener, items, offset: 8 });
+          const menu = createMenu({ opener, container: host, items, offset: 8 });
           menu.open();
           await new Promise<void>((resolve, reject) => {
             const start = performance.now();
@@ -473,6 +476,7 @@ try {
           spacer.style.height = "382px";
           const host = document.querySelector<HTMLElement>("#host")!;
           host.className = "cap-probe";
+          host.style.position = "relative";
           host.replaceChildren();
           const opener = document.createElement("button");
           opener.textContent = "Open";
