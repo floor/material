@@ -32,6 +32,7 @@ Size: 1,056,313 B packed (+3,802 B since 3.17.2).
 
 ### Fixed
 
+- **Button**: A selected Small square toggle rounds from 12 to 20 px at 40 px height, both standalone and in a standard group. (#1032, #1039)
 - **App bar.** An overlay app bar keeps the next grid item in the same row through upgrade. In-flow bars still reserve space for their surface.
 - **App bar.** Creating a bottom app bar or an app bar no longer reads the scroll position during creation. A connected upgrade was flushing layout once per bar. The bottom app bar reads the position only when auto-hide is on, on the frame after it connects. The app bar takes the same first reading on that frame, and a page that is already scrolled still shows the scrolled state then. A scroll state set by the caller is kept.
 - **App bar actions before upgrade.** The default, small, medium and large bars keep their actions on the same row when a long title wraps. Wrapped titles in medium and large bars start below the action row. The bottom app bar also keeps its first action in place when it inherits right-to-left direction.
