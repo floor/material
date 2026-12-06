@@ -727,6 +727,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         flex-basis: var(#{$p}-preupgrade-fixed, 360px);
         margin-inline: var(#{$p}-margin-start) 24px;
         #{$p}-pane-columns: 4;
+        #{$p}-pane-width: var(#{$p}-preupgrade-fixed, 360px);
       }
 
       > [slot='detail'] {
@@ -778,6 +779,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
           flex-shrink: css-if("#{$two}: 0; else: 1");
           flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 0px");
           margin-inline: css-if("#{$two}: var(#{$p}-margin-start) 24px; else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
+          #{$p}-pane-width: #{css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 100cqi")};
         }
 
         > [slot='detail'] {
