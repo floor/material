@@ -150,11 +150,24 @@ export const createController = (
     return found;
   };
 
+  const paneBarPrefix = `${PREFIX}-scaffold__pane-bar--`;
+  const paneGroup = (name: ScaffoldPane): HTMLElement[] => {
+    const top = grid.querySelector<HTMLElement>(`:scope > .${paneBarPrefix}top.${paneBarPrefix}${name}`);
+    const cell = cells.get(name) as HTMLElement;
+    const bottom = grid.querySelector<HTMLElement>(`:scope > .${paneBarPrefix}bottom.${paneBarPrefix}${name}`);
+    return [top, cell, bottom].filter((node): node is HTMLElement => node !== null);
+  };
+
   // The pane that holds focus, through slots and shadow hosts: a field inside
-  // a custom element in a pane is not found by contains().
+  // a custom element in a pane (or its pane-local bar) is not found by contains().
   const focusedPane = (): ScaffoldPane | null => {
     for (let node: Node | null = active(); node; ) {
-      for (const [name, cell] of cells) if (node === cell) return name;
+      for (const [name, cell] of cells) {
+        if (node === cell) return name;
+        if (node instanceof Element && node.parentNode === grid && node.classList.contains(`${paneBarPrefix}${name}`)) {
+          return name;
+        }
+      }
       node = (node as Element).assignedSlot ?? node.parentNode ?? shadowHost(node);
     }
     return null;
@@ -298,6 +311,24 @@ export const createController = (
     published.clear();
   };
 
+  // A rebuild that moves no value keeps the cached object, so a pane-only
+  // change (a pane bar appearing, for example) never replaces the snapshot.
+  const sameRulers = (a: ScaffoldRulers, b: ScaffoldRulers): boolean => {
+    if (a.size !== b.size || a.marginStart !== b.marginStart || a.marginEnd !== b.marginEnd ||
+        a.spacer !== b.spacer || a.safeTop !== b.safeTop || a.safeBottom !== b.safeBottom ||
+        a.safeLeft !== b.safeLeft || a.safeRight !== b.safeRight || a.safeStart !== b.safeStart ||
+        a.safeEnd !== b.safeEnd || a.barTop !== b.barTop || a.barBottom !== b.barBottom ||
+        a.railEdge !== b.railEdge || a.titleRuler !== b.titleRuler || a.columns !== b.columns) {
+      return false;
+    }
+    const names = Object.keys(a.panes) as ScaffoldPane[];
+    for (const name of names) {
+      const left = a.panes[name];
+      const right = b.panes[name];
+      if (!left || !right || left.columns !== right.columns || left.width !== right.width) return false;
+    }
+    return Object.keys(b.panes).length === names.length;
+  };
   const buildRulers = (size: ScaffoldSize, fit: boolean, extra = false): ScaffoldRulers => {
     const safeStart = cachedRtl ? cachedSafeRight : cachedSafeLeft;
     const safeEnd = cachedRtl ? cachedSafeLeft : cachedSafeRight;
@@ -376,7 +407,8 @@ export const createController = (
         cachedSafeRight = parsePx(style.borderRightWidth, 0);
         cachedRtl = style.direction === "rtl";
         cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
-        cachedRulers = buildRulers(size, fit, extra);
+        const rebuilt = buildRulers(size, fit, extra);
+        if (!sameRulers(rebuilt, cachedRulers)) cachedRulers = rebuilt;
         sampledRulers = true;
         publishRulers();
         if (!stateSeen) return;
@@ -441,7 +473,8 @@ export const createController = (
         if (region === "top") barTopHeight = 0;
         else if (region === "bottom") barBottomHeight = 0;
         else if (region === "leading") railEdge = 0;
-        cachedRulers = buildRulers(lastSize ?? "compact", lastFit, lastExtra);
+        const rebuilt = buildRulers(lastSize ?? "compact", lastFit, lastExtra);
+        if (!sameRulers(rebuilt, cachedRulers)) cachedRulers = rebuilt;
         publishRulers();
       }
     },
@@ -464,16 +497,20 @@ export const createController = (
       // of the tree and put back loses the focus inside it. A moved scroller
       // loses its offset in some engines on every way of moving it, so the
       // offset is read before the move and written after it.
-      const [before, after] = order.map((name) => cells.get(name) as HTMLElement) as [HTMLElement, HTMLElement];
-      const moving = focusedPane() === order[0] ? after : before;
-      const top = moving.scrollTop;
-      const left = moving.scrollLeft;
-      const reference = moving === before ? after : cells.get("extra") ?? null;
+      const [firstName, secondName] = order as [ScaffoldPane, ScaffoldPane];
+      const movingName = focusedPane() === firstName ? secondName : firstName;
+      const movingNodes = paneGroup(movingName);
+      const movingCell = cells.get(movingName) as HTMLElement;
+      const top = movingCell.scrollTop;
+      const left = movingCell.scrollLeft;
+      const reference = movingName === firstName ? (paneGroup(secondName)[0] ?? null) : cells.get("extra") ?? null;
       const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
-      if (typeof move === "function") move.call(grid, moving, reference);
-      else grid.insertBefore(moving, reference);
-      moving.scrollTop = top;
-      moving.scrollLeft = left;
+      for (const node of movingNodes) {
+        if (typeof move === "function") move.call(grid, node, reference);
+        else grid.insertBefore(node, reference);
+      }
+      movingCell.scrollTop = top;
+      movingCell.scrollLeft = left;
       root.setAttribute("data-supporting", side);
     },
     destroy() {

@@ -57,6 +57,7 @@
 $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
 $one-column: minmax(0, 1fr);
+$pane-names: list, detail, main, supporting, feed, primary, secondary;
 $page-preview: true !default;
 
 // Reset the measured properties as well so a nested scaffold does not inherit
@@ -227,6 +228,14 @@ $page-preview: true !default;
     #{$p}-pane-cols-412-fixed: initial;
     #{$p}-pane-cols-412-flex: initial;
     #{$p}-pane-cols-split: initial;
+    // Column placement for panes and pane-scoped bars. Generic hook
+    // --mtrl-scaffold-col-second-two defaults to 2 (can be set to 3 by a
+    // 3-track grid such as a drag handle).
+    #{$p}-col-first: 1;
+    #{$p}-col-second: 1;
+    #{$p}-col-second-360: initial;
+    #{$p}-col-second-412: initial;
+    #{$p}-col-second-split: initial;
     // Two panes, the fixed one first: list-detail, and a supporting pane at
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
@@ -288,7 +297,18 @@ $page-preview: true !default;
     block-size: 100%;
     column-gap: 24px;
     grid-template-columns: $one-column;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-auto-columns: $one-column;
+
+    // A declaration reserves this row even when its pane-bar slot is empty.
+    @each $name in $pane-names {
+      &:has(> .#{$component}__pane-bar--top.#{$component}__pane-bar--#{$name}) > .#{$component}__pane--#{$name} {
+        grid-row-start: 2;
+      }
+      &:has(> .#{$component}__pane-bar--bottom.#{$component}__pane-bar--#{$name}) > .#{$component}__pane--#{$name} {
+        grid-row-end: 3;
+      }
+    }
   }
 
   &__pane {
@@ -299,6 +319,9 @@ $page-preview: true !default;
     #{$p}-content-end: 0px;
     #{$p}-content-gutter: var(#{$p}-spacer);
     display: var(#{$p}-one);
+    grid-column: var(#{$p}-col-first, 1);
+    grid-row-start: 1;
+    grid-row-end: 4;
     transition: var(#{$p}-width-motion, var(#{$p}-motion));
     min-inline-size: 0;
     min-block-size: 0;
@@ -312,7 +335,53 @@ $page-preview: true !default;
     &--supporting,
     &--secondary {
       #{$p}-one: var(#{$p}-second);
+      grid-column: var(#{$p}-col-second, 1);
     }
+  }
+
+  &__pane-bar {
+    #{$p}-one: var(#{$p}-first);
+    #{$p}-width-motion: initial;
+    display: var(#{$p}-one);
+    grid-column: var(#{$p}-col-first, 1);
+    transition: var(#{$p}-width-motion, var(#{$p}-motion));
+    min-inline-size: 0;
+
+    &--top {
+      grid-row: 1;
+
+      > .#{base.$prefix}-top-app-bar {
+        position: static;
+      }
+    }
+
+    &--bottom {
+      grid-row: 3;
+    }
+
+    &--detail,
+    &--supporting,
+    &--secondary {
+      #{$p}-one: var(#{$p}-second);
+      grid-column: var(#{$p}-col-second, 1);
+    }
+  }
+
+  &[data-layout="supporting-pane"][data-supporting="leading"] > &__area > &__panes > &__grid {
+    > .#{$component}__pane--supporting,
+    > .#{$component}__pane-bar--supporting {
+      grid-column: var(#{$p}-col-first, 1);
+    }
+
+    > .#{$component}__pane--main,
+    > .#{$component}__pane-bar--main {
+      grid-column: var(#{$p}-col-second, 1);
+    }
+  }
+
+  &[data-align-pane-bars] > &__area > &__panes > &__grid > &__pane {
+    grid-row-start: 2;
+    grid-row-end: 3;
   }
 
   // The element the queries style, for the factory to read: the class by
@@ -345,7 +414,8 @@ $page-preview: true !default;
 
 // Where the entering pane starts from: outside its box at the trailing side.
 @starting-style {
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     translate: var(#{$p}-from);
   }
 }
@@ -389,6 +459,7 @@ $page-preview: true !default;
     #{$p}-split-fits: 1px;
     #{$p}-split-still: none;
     #{$p}-split-columns: subgrid;
+    #{$p}-col-second-split: var(#{$p}-col-second-two, 2);
     #{$p}-pane-cols-split: 4;
   }
 }
@@ -432,6 +503,7 @@ $page-preview: true !default;
     #{$p}-two-360: block;
     #{$p}-fits-360: 1px;
     #{$p}-still-360: none;
+    #{$p}-col-second-360: var(#{$p}-col-second-two, 2);
     #{$p}-pane-cols-360-fixed: 4;
     #{$p}-pane-cols-360-flex: 4;
   }
@@ -452,10 +524,12 @@ $page-preview: true !default;
     #{$p}-two-360: initial;
     #{$p}-fits-360: initial;
     #{$p}-still-360: initial;
+    #{$p}-col-second-360: initial;
     #{$p}-fixed-412: 412px;
     #{$p}-two-412: block;
     #{$p}-fits-412: 1px;
     #{$p}-still-412: none;
+    #{$p}-col-second-412: var(#{$p}-col-second-two, 2);
     #{$p}-pane-cols-360-fixed: initial;
     #{$p}-pane-cols-360-flex: initial;
     #{$p}-pane-cols-412-fixed: 4;
@@ -499,9 +573,11 @@ $page-preview: true !default;
 @container (width >= 704px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-360, #{$one-column}));
+    #{$p}-col-second: var(#{$p}-col-second-360, 1);
   }
 
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     display: var(#{$p}-third-display, var(#{$p}-two-360, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-still-360, var(#{$p}-motion)));
 
@@ -525,9 +601,11 @@ $page-preview: true !default;
 @container (width >= 756px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column})));
+    #{$p}-col-second: var(#{$p}-col-second-412, var(#{$p}-col-second-360, 1));
   }
 
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     display: var(#{$p}-third-display, var(#{$p}-two-412, var(#{$p}-two-360, var(#{$p}-one))));
     transition: var(#{$p}-width-motion, var(#{$p}-still-412, var(#{$p}-still-360, var(#{$p}-motion))));
 
@@ -557,11 +635,15 @@ $page-preview: true !default;
 @container (width >= 440px) {
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-split-columns, #{$one-column}));
+    #{$p}-col-second: var(#{$p}-col-second-split, 1);
+  }
+
+  .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > :is(.#{$component}__pane:not(.#{$component}__pane--extra), .#{$component}__pane-bar) {
+    display: var(#{$p}-third-display, var(#{$p}-split-two, var(#{$p}-one)));
+    transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
   }
 
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane:not(.#{$component}__pane--extra) {
-    display: var(#{$p}-third-display, var(#{$p}-split-two, var(#{$p}-one)));
-    transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
     #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-split, var(#{$p}-columns)));
   }
 
@@ -609,11 +691,13 @@ $page-preview: true !default;
 
 .#{$component}__grid > .#{$component}__pane--extra {
   display: var(#{$p}-third-display, none);
+  grid-column: 3;
   transition: none;
 }
 
 @include m.reduced-motion {
-  .#{$component}__pane {
+  .#{$component}__pane,
+  .#{$component}__pane-bar {
     transition: none;
   }
 }
@@ -1114,7 +1198,7 @@ $page-preview: true !default;
       &[layout='split-pane'] { #{$p}-preview-extra-fixed: 320px; }
 
       @container mtrl-preupgrade-scaffold (width >= 1600px) {
-        > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='primary'], [slot='secondary'], [slot='extra']) {
+        > :is([slot='list'], [slot='detail'], [slot='detail-top'], [slot='detail-bottom'], [slot='main'], [slot='supporting'], [slot='primary'], [slot='secondary'], [slot='extra']) {
           #{$p}-preview-extra-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option));
           #{$p}-preview-extra-min: calc(var(#{$p}-preview-extra-fixed) + 24px + 320px + 24px +
             var(#{$p}-preview-extra-size) + var(#{$p}-margin-start) + var(#{$p}-margin-end));
@@ -1160,11 +1244,289 @@ $page-preview: true !default;
 
         @container mtrl-preupgrade-scaffold (width >= 1600px) {
           > [slot='extra'] {
-            grid-area: 2 / 4;
+            grid-area: 2 / 4 / var(#{$p}-preview-extra-row-end, auto);
           }
         }
       }
     }
 
+    // Hand-written list-detail pre-upgrade layout with pane-scoped bars: isolated
+    // via :has() so default pre-upgrade scaffolds without pane bars are untouched.
+    // All responsive changes target children (not the container itself) so
+    // @container queries apply identically in Chromium, Firefox, and WebKit.
+    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
+      display: grid;
+      grid-template-columns: auto auto #{$one-column} auto auto;
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      #{$p}-preview-extra-row-end: 5;
+      column-gap: 0;
+      box-sizing: border-box;
+      block-size: 100%;
+      min-block-size: 0;
+      container: mtrl-preupgrade-scaffold / inline-size;
+
+      > [slot='leading'] {
+        grid-column: 1;
+        grid-row: 1 / 6;
+      }
+
+      > [slot='trailing'] {
+        grid-column: 5;
+        grid-row: 1 / 6;
+      }
+
+      > [slot='top'] {
+        grid-column: 2 / 5;
+        grid-row: 1;
+      }
+
+      > [slot='bottom'] {
+        grid-column: 2 / 5;
+        grid-row: 5;
+      }
+
+      > :is([slot='list-top'], [slot='detail-top']) {
+        grid-column: 2 / 4;
+        grid-row: 2;
+        min-inline-size: 0;
+        margin-inline: 16px;
+      }
+
+      > :is([slot='list'], [slot='detail']) {
+        grid-column: 2 / 4;
+        grid-row: 2 / 5;
+        box-sizing: border-box;
+        min-inline-size: 0;
+        min-block-size: 0;
+        margin-inline: 16px;
+      }
+
+      > :is([slot='list-bottom'], [slot='detail-bottom']) {
+        grid-column: 2 / 4;
+        grid-row: 4;
+        min-inline-size: 0;
+        margin-inline: 16px;
+      }
+
+      &:has(> [slot='list-top']) > [slot='list'],
+      &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
+        grid-row-start: 3;
+      }
+
+      &:has(> [slot='list-bottom']) > [slot='list'],
+      &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
+        grid-row-end: 4;
+      }
+
+      &:has(> [slot='detail-top']) > [slot='detail'] {
+        grid-row-start: 3;
+      }
+
+      &:has(> [slot='detail-bottom']) > [slot='detail'] {
+        grid-row-end: 4;
+      }
+
+      @container mtrl-preupgrade-scaffold (width < 840px) {
+        &:not([pane='detail']) > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']),
+        &[pane='detail'] > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
+          display: none;
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 600px) {
+        > :is([slot='list'], [slot='list-top'], [slot='list-bottom'], [slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
+          margin-inline: 24px;
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 840px) {
+        > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
+          grid-column: 2;
+          inline-size: 360px;
+          inline-size: var(#{$p}-preupgrade-fixed, 360px);
+          margin-inline: 24px;
+        }
+
+        > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
+          grid-column: 3;
+          margin-inline: 0 24px;
+        }
+      }
+
+      &[extra-open]:has(> [slot='extra']) {
+        @container mtrl-preupgrade-scaffold (width >= 1600px) {
+          > [slot='extra'] { grid-area: 2 / 4 / 5; }
+          > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
+            margin-inline-end: var(#{$p}-preview-extra-end, var(#{$p}-margin-end));
+          }
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 1200px) {
+        &:not([fixed-pane-width]) > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
+          inline-size: 412px;
+        }
+      }
+    }
+
+    // Hand-written supporting-pane pre-upgrade layout with pane-scoped bars.
+    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      column-gap: 0;
+      box-sizing: border-box;
+      block-size: 100%;
+      min-block-size: 0;
+      container: mtrl-preupgrade-scaffold / inline-size;
+
+      &[supporting-position='leading'] {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+
+      > [slot='top'] { grid-column: 1 / -1; grid-row: 1; }
+      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 5; }
+
+      > :is([slot='main-top'], [slot='supporting-top']) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-inline-size: 0;
+        margin-inline: 16px;
+      }
+
+      > :is([slot='main'], [slot='supporting']) {
+        grid-column: 1 / -1;
+        grid-row: 2 / 5;
+        box-sizing: border-box;
+        min-inline-size: 0;
+        min-block-size: 0;
+        margin-inline: 16px;
+      }
+
+      > :is([slot='main-bottom'], [slot='supporting-bottom']) {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        min-inline-size: 0;
+        margin-inline: 16px;
+      }
+
+      &:has(> [slot='main-top']) > [slot='main'],
+      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-start: 3; }
+      &:has(> [slot='main-bottom']) > [slot='main'],
+      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-end: 4; }
+      &:has(> [slot='supporting-top']) > [slot='supporting'] { grid-row-start: 3; }
+      &:has(> [slot='supporting-bottom']) > [slot='supporting'] { grid-row-end: 4; }
+
+      @container mtrl-preupgrade-scaffold (width < 840px) {
+        &:not([pane='supporting']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']),
+        &[pane='supporting'] > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
+          display: none;
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 600px) {
+        > :is([slot='main'], [slot='main-top'], [slot='main-bottom'], [slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
+          margin-inline: 24px;
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 840px) {
+        &:not([supporting-position='leading']) > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
+          grid-column: 1;
+          margin-inline: 24px 0;
+        }
+
+        &:not([supporting-position='leading']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
+          grid-column: 2;
+          inline-size: 360px;
+          inline-size: var(#{$p}-preupgrade-fixed, 360px);
+          margin-inline: 24px;
+        }
+
+        &[supporting-position='leading'] > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
+          grid-column: 1;
+          inline-size: 360px;
+          inline-size: var(#{$p}-preupgrade-fixed, 360px);
+          margin-inline: 24px;
+        }
+
+        &[supporting-position='leading'] > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
+          grid-column: 2;
+          margin-inline: 0 24px;
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 1200px) {
+        &:not([fixed-pane-width]) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
+          inline-size: 412px;
+        }
+      }
+    }
+
+    // Hand-written split-pane pre-upgrade layout with pane-scoped bars.
+    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      column-gap: 0;
+      box-sizing: border-box;
+      block-size: 100%;
+      min-block-size: 0;
+      container: mtrl-preupgrade-scaffold / inline-size;
+
+      > [slot='top'] { grid-column: 1 / -1; grid-row: 1; order: 0; }
+      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 5; order: 0; }
+
+      > :is([slot='primary-top'], [slot='secondary-top']) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-inline-size: 0;
+        margin-inline: 16px;
+      }
+
+      > :is([slot='primary'], [slot='secondary']) {
+        grid-column: 1 / -1;
+        grid-row: 2 / 5;
+        box-sizing: border-box;
+        min-inline-size: 0;
+        min-block-size: 0;
+        margin-inline: 16px;
+        order: 0;
+      }
+
+      > :is([slot='primary-bottom'], [slot='secondary-bottom']) {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        min-inline-size: 0;
+        margin-inline: 16px;
+      }
+
+      &:has(> [slot='primary-top']) > [slot='primary'],
+      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-start: 3; }
+      &:has(> [slot='primary-bottom']) > [slot='primary'],
+      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-end: 4; }
+      &:has(> [slot='secondary-top']) > [slot='secondary'] { grid-row-start: 3; }
+      &:has(> [slot='secondary-bottom']) > [slot='secondary'] { grid-row-end: 4; }
+
+      @container mtrl-preupgrade-scaffold (width < 600px) {
+        &:not([pane='secondary']) > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']),
+        &[pane='secondary'] > :is([slot='primary'], [slot='primary-top'], [slot='primary-bottom']) {
+          display: none;
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 600px) {
+        > :is([slot='primary'], [slot='primary-top'], [slot='primary-bottom']) {
+          grid-column: 1;
+          margin-inline: 24px;
+        }
+
+        > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']) {
+          grid-column: 2;
+          inline-size: calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+          margin-inline: 0 24px;
+        }
+      }
+    }
   }
 }
