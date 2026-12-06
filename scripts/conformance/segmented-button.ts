@@ -21,8 +21,44 @@
  * height 40 dp, outline 1 dp, padding min 12 dp, 8 dp between elements, 48 dp
  * target; Density: -4 dp of height per step).
  */
-import { createConformanceHarness, fixtureEngine, selectFixtureCases } from "./measure";
-import { cases, optInStyles } from "./segmented-button-cases";
+import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Part } from "./measure";
+import { cases as sharedCases, optInStyles } from "./segmented-button-cases";
+
+const cases = [...sharedCases];
+// The shared fixture supplies real icons and starts with its first segment selected.
+const icons = sharedCases.find(row => row.id === "single/icons")!;
+const stateSelectors = { hover: ":hover", focus: ":focus-visible", pressed: ":active" } as const;
+for (const selection of ["selected", "unselected"] as const) {
+  const selector = `.mtrl-segmented-button__segment:nth-child(${selection === "selected" ? 1 : 2})`;
+  const parts: Part[] = [
+    { name: "segment", selector },
+    { name: "label", selector: `${selector} .mtrl-segmented-button__text` },
+    { name: "icon", selector: `${selector} .mtrl-segmented-button__icon` },
+    { name: "paint", selector, pseudo: "::before" },
+    { name: "state layer", selector, pseudo: "::after" },
+  ];
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `single/${state} (${selection})`,
+      mount: icons.mount,
+      config: icons.config,
+      state,
+      focusTarget: selector,
+      parts: [
+        ...parts,
+        { name: "verifiedState", selector: selector + stateSelectors[state] },
+        ...(state === "pressed" ? [{ name: "ripple wave", selector: `${selector} .mtrl-ripple-wave` }] : []),
+      ],
+    });
+  }
+  cases.push({
+    id: `single/disabled (${selection})`,
+    mount: icons.mount,
+    config: { icons: true, disabled: true },
+    state: "disabled",
+    parts: [...parts, { name: "verifiedState", selector: `${selector}:disabled` }],
+  });
+}
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
