@@ -5,7 +5,8 @@
       "\"boolean\"",
       "\"boolean-value\"",
       "\"number\"",
-      "\"string\""
+      "\"string\"",
+      "\"tokens\""
     ]
   },
   "AuthoredThemeOrigin.seed": {
@@ -1673,6 +1674,25 @@
       "\"top\""
     ]
   },
+  "ScaffoldPaneBarSlot": {
+    "kind": "union",
+    "members": [
+      "\"detail-bottom\"",
+      "\"detail-top\"",
+      "\"feed-bottom\"",
+      "\"feed-top\"",
+      "\"list-bottom\"",
+      "\"list-top\"",
+      "\"main-bottom\"",
+      "\"main-top\"",
+      "\"primary-bottom\"",
+      "\"primary-top\"",
+      "\"secondary-bottom\"",
+      "\"secondary-top\"",
+      "\"supporting-bottom\"",
+      "\"supporting-top\""
+    ]
+  },
   "ScaffoldRegion": {
     "kind": "union",
     "members": [
@@ -1711,13 +1731,6 @@
     "members": [
       "null",
       "string"
-    ]
-  },
-  "ScaffoldTreeOptions.paneBars": {
-    "kind": "union",
-    "members": [
-      "ReadonlySet<string>",
-      "boolean"
     ]
   },
   "ScaffoldTreeOptions.supportingPosition": {

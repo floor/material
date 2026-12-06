@@ -4629,7 +4629,7 @@
       "status": "public"
     },
     {
-      "name": "ScaffoldPaneBars",
+      "name": "ScaffoldPaneBarSlot",
       "kind": "type",
       "status": "public"
     },

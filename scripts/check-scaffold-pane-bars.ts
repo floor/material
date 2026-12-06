@@ -1322,7 +1322,8 @@ try {
         assert(before.list && after.list);
         close(before.list.top, after.list.top, "list top");
         close(before.list.height, after.list.height, "list height");
-        assert.equal(before["list-top"], null);
+        assert.equal(await page.locator("m-scaffold").evaluate((host) =>
+          host.shadowRoot!.querySelector('slot[name="list-top"]') !== null), false);
         assert.equal(after["detail-top"]?.height, BAR_H);
       });
 
@@ -1407,7 +1408,8 @@ try {
               ]);
               const panes = [h("div", { slot: "list", key: "list" }, "List"), h("div", { slot: "detail", key: "detail" }, "Detail")];
               const bar = h("div", { className: "bar", ...(kind === "react-prop" ? {} : { slot: "list-top" }) }, "List bar");
-              html = renderToStaticMarkup(h(Scaffold, kind === "react-prop" ? { ...props, listTop: bar } : props,
+              const reactProps = { ...props, ...(kind === "react-prop" ? { listTop: bar } : {}) };
+              html = renderToStaticMarkup(h(Scaffold, reactProps,
                 ...panes, kind === "react-fragment" ? h(Fragment, null, bar) : kind === "react-prop" ? null : bar));
             } else if (kind.startsWith("vue-")) {
               const [{ MScaffold }, { createSSRApp, h, Fragment }, { renderToString }] = await Promise.all([
@@ -1429,18 +1431,19 @@ try {
             }
           }
           await loadPage(page, wrapHtml(dir, html), 1000);
-          const before = await page.locator(".bar").evaluate((bar) => {
+          const read = () => page.locator(".bar").evaluate((bar) => {
             const { width, height } = bar.getBoundingClientRect();
-            const slots = Array.from(bar.closest("m-scaffold")!.shadowRoot!.querySelectorAll<HTMLSlotElement>(".mtrl-scaffold__pane-bar > slot"),
+            const host = bar.closest("m-scaffold")!;
+            const slots = Array.from(host.shadowRoot!.querySelectorAll<HTMLSlotElement>(".mtrl-scaffold__pane-bar > slot"),
               (slot) => slot.name);
-            return { width, height, assigned: bar.assignedSlot?.name ?? null, slots };
+            let slottable = bar;
+            while (slottable.parentElement && slottable.parentElement !== host) slottable = slottable.parentElement;
+            return { width, height, assigned: slottable.assignedSlot?.name ?? null, slots };
           });
+          const before = await read();
           assert.deepEqual(before, { width: 360, height: 56, assigned: "list-top", slots: ["list-top", "detail-bottom"] });
           await defineForProbe();
-          const after = await page.locator(".bar").boundingBox();
-          assert(after);
-          close(after.width, before.width, "bar width after upgrade");
-          close(after.height, before.height, "bar height after upgrade");
+          assert.deepEqual(await read(), before, "the assigned bar and empty declared row remain after upgrade");
         });
       }
     }
