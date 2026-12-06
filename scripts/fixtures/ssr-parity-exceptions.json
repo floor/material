@@ -54,13 +54,5 @@
     "server": "2048",
     "browser": "592",
     "issue": "The server paints a linear canvas at the fixed 2048 px first-paint bitmap, the same attributes a client has before layout. Once the bar is laid out, the bitmap is the canvas's own box at the device pixel ratio: the fixture page is 600 px wide and the bar is inset 4 px from each edge, so 592 px."
-  },
-  {
-    "element": "text-field",
-    "phase": "settled",
-    "property": "host/shadow/0/@data-mtrl-dir",
-    "server": null,
-    "browser": "ltr",
-    "issue": "The server cannot know the computed direction the page will give the field. At connect, placement measures it and stamps data-mtrl-dir, so the settled DOM keeps the live direction while the server wrote none."
   }
 ]

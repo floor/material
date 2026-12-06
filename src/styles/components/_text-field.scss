@@ -856,12 +856,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
     }
 
-    // Before client direction is measured inside a shadow root (server-rendered
-    // already-floated fields), scale from the centre and pull the inline-start
-    // inset back by an eighth of the label's width so CSS-only `direction: rtl`
-    // paints at the inline-start edge without JS. Once connected (`data-mtrl-dir`),
-    // the inset stays fixed and the float transition is strictly transform-only.
-    :host &:not([data-mtrl-dir]) {
+    // Before the host is defined (server-rendered, no script yet), scale from
+    // the centre and pull the inline-start inset back by an eighth of the
+    // label's width so CSS-only `direction: rtl` paints at the inline-start
+    // edge without JS. The `:defined` state is the phase marker: once the
+    // element upgrades the fallback stops, the settled inset stays fixed and
+    // the float transition is strictly transform-only in every direction.
+    :host(:not(:defined)) & {
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label,
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
