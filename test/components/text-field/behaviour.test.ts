@@ -76,6 +76,38 @@ test("the supporting-text stage exposes a live data method through a spread", ()
   expectBoth(null);
 });
 
+test("the helper ID formats on first use and is cached across removals", () => {
+  const component = withLifecycle()(withElement()(createBase({})));
+  const toString = Number.prototype.toString;
+  const random = Math.random;
+  const counts: number[] = [];
+  let draws = 0;
+  let formats = 0;
+  try {
+    Math.random = () => {
+      draws++;
+      return 0.123456789;
+    };
+    Number.prototype.toString = function (radix?: number) {
+      if (radix === 36 && this.valueOf() === 0.123456789) formats++;
+      return toString.call(this, radix);
+    };
+    const stage = withSupportingText({})(component);
+    counts.push(formats);
+    stage.setSupportingText("First");
+    counts.push(formats);
+    stage.removeSupportingText();
+    stage.setSupportingText("Second");
+    counts.push(formats);
+  } finally {
+    Number.prototype.toString = toString;
+    Math.random = random;
+    component.lifecycle.destroy();
+  }
+  expect(draws).toBe(1);
+  expect(counts).toEqual([0, 1, 1]);
+});
+
 describe("text field supporting text and error state", () => {
   test("ending an error restores helper text set through the API", () => {
     const field = mount();
@@ -135,6 +167,39 @@ describe("text field supporting text and error state", () => {
     expect(field.supportingTextElement).toBeNull();
     expect(field.input.getAttribute("aria-describedby")).toBe("outside");
     expect(field.input.hasAttribute("aria-invalid")).toBe(false);
+    field.destroy();
+  });
+
+  for (const configured of [true, false]) {
+    test(`a ${configured ? "configured" : "runtime"} helper keeps its ID across remove and re-add`, () => {
+      const field = mount(configured ? { supportingText: "First" } : {});
+      if (!configured) {
+        expect(field.supportingTextElement).toBeNull();
+        field.setSupportingText("First");
+      }
+      const first = field.supportingTextElement!;
+      field.input.setAttribute("aria-describedby", `outside ${first.id}`);
+      field.removeSupportingText();
+      expect(field.input.getAttribute("aria-describedby")).toBe("outside");
+      field.setSupportingText("Again");
+      expect(field.supportingTextElement).not.toBe(first);
+      expect(field.supportingTextElement?.id).toBe(first.id);
+      expect(field.input.getAttribute("aria-describedby")).toBe(`outside ${first.id}`);
+      field.destroy();
+      expect(field.input.getAttribute("aria-describedby")).toBe("outside");
+    });
+  }
+
+  test("a mutated helper ID does not leave a stale described-by token", () => {
+    const field = mount({ supportingText: "Help" });
+    const node = field.supportingTextElement!;
+    const id = node.id;
+    field.input.setAttribute("aria-describedby", `outside ${id}`);
+    node.id = "changed";
+    field.removeSupportingText();
+    expect(field.input.getAttribute("aria-describedby")).toBe("outside");
+    field.setSupportingText("Again");
+    expect(field.supportingTextElement?.id).toBe(id);
     field.destroy();
   });
 

@@ -331,7 +331,7 @@
     "components/text-field/features/prefix-text.js": "9e074ac3914bc2e11c6c18eba58484a0a6b3748a2faaf00af356f8f4cb529c3a",
     "components/text-field/features/required.js": "6d5ed6c5067cdc414abc384dd9aa9ad7e8d3eddd6c5982bb19f40ccd37ffb15f",
     "components/text-field/features/suffix-text.js": "9f05c35f84a7c4d545086ff52b3fc390b999f28847db4d16052c9dd045f12255",
-    "components/text-field/features/supporting-text.js": "c6077348ee94b474184e942520362d81bc01e32cc88c3fc72fe264dd9b3b73dd",
+    "components/text-field/features/supporting-text.js": "795b2ccd3648318902f0ab91292ceeffc37db792a7b891c2add871a83dda6ad7",
     "components/text-field/features/trailing-icon.js": "a8287280e15d336404c922d1d0ca172e893fc5539552c7cb12abd56c4fc69875",
     "components/text-field/index.js": "9b25dc1776e7fee50819481482e5f1a69b65d441ec0f92b09f354c9bfe478ec0",
     "components/text-field/text-field.js": "19b7dd49357bf41af498718c6854a9cd74c1cd5fc9161fe47f4889ba8331050a",
