@@ -179,7 +179,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     hold();
     const moving = core.moving();
     const releaseSpeed = core.releaseSpeed();
+    const prevRtl = rtl;
     rtl = readRtl();
+    if (previewStyle && !vertical) slides.anchor(rtl);
     size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
     const { records } = slides;
     const count = records.length;
@@ -189,7 +191,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const before = index;
     index = selected && selected.index >= 0 ? selected.index : Math.min(index, Math.max(0, count - 1));
     selected = records[index] ?? null;
-    slides.invalidate();
+    slides.invalidate(!previewStyle && rtl !== prevRtl);
     if (!count) slides.clear();
     if (layout) {
       const { stops } = layout;
