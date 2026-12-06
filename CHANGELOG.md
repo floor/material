@@ -19,7 +19,7 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [3.17.3] - 2026-12-07
 
-Size: 1,056,313 B packed (+3,802 B since 3.17.2).
+Size: 1,056,314 B packed (+3,803 B since 3.17.2).
 
 ### Changed
 
