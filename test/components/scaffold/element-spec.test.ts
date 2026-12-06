@@ -27,7 +27,9 @@ suite("the scaffold's spec, as the adapters read it", () => {
       "layout=layout:string", "supportingPosition=supporting-position:string",
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
       "alignPaneBars=align-pane-bars:boolean", "paneBars=pane-bars:tokens",
+      "extraOpen=extra-open:boolean", "extraWidth=extra-width:number", "extraLabel=extra-label:string",
       "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
+      "navigation=navigation:string",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
       "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",
@@ -39,11 +41,11 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(names.filter((name) => /^(size|visible|rulers)$/.test(name))).toEqual([]);
   });
 
-  test("the three events and the twenty-five slots, by name", () => {
+  test("the three events and the twenty-six slots, by name", () => {
     expect(read.events).toEqual(["panerequest", "panechange", "sizechange"]);
     expect([...read.slots]).toEqual([
       "leading", "top", "trailing", "bottom",
-      "list", "detail", "main", "supporting", "feed", "primary", "secondary",
+      "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra",
       "list-top", "list-bottom", "detail-top", "detail-bottom",
       "main-top", "main-bottom", "supporting-top", "supporting-bottom",
       "feed-top", "feed-bottom", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom",
@@ -53,7 +55,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
   test("every slot of the spec is a slot of some layout's tree, and every slot of a tree is in the spec", () => {
     const inTrees = new Set(Object.keys(PANES).flatMap((layout) =>
-      [...scaffoldTree({ layout, paneBars: new Set(read.slots) }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
+      [...scaffoldTree({ layout, extraOpen: true, paneBars: new Set(read.slots) }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
     expect([...inTrees].sort()).toEqual([...read.slots].sort());
   });
 

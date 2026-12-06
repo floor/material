@@ -26,7 +26,7 @@ const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-
 
 /** A pane's default name for assistive technology: "List", "Detail", "Main", "Supporting", "Feed". */
 export const paneLabel = (layout: ScaffoldLayout, pane: ScaffoldPane, label?: string | null): string | null =>
-  layout === "single-pane" ? (label?.trim() ? label : null) : label ?? (pane[0] as string).toUpperCase() + pane.slice(1);
+  pane === "extra" ? label ?? "Side sheet" : layout === "single-pane" ? (label?.trim() ? label : null) : label ?? (pane[0] as string).toUpperCase() + pane.slice(1);
 
 export const labelPane = (cell: HTMLElement, label: string | null): void => {
   if (label === null) {
@@ -83,6 +83,8 @@ export interface ScaffoldController {
   getSize: () => ScaffoldSize;
   getRulers: () => ScaffoldRulers;
   setMeasureRulers: (enabled: boolean) => void;
+  setExtraOpen: (open: boolean) => void;
+  observeExtra: (cell: HTMLElement) => void;
   observeRegion: (region: ScaffoldRegion, element: HTMLElement | null) => void;
   show: (pane: ScaffoldPane) => boolean;
   dismiss: () => boolean;
@@ -116,8 +118,12 @@ export const createController = (
   root.setAttribute("data-pane", selected);
   if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
 
-  const rendered = (name: ScaffoldPane): boolean => (cells.get(name) as HTMLElement).getClientRects().length > 0;
-  const visible = (): ScaffoldPane[] => order.filter(rendered);
+  const rendered = (name: ScaffoldPane): boolean => !!cells.get(name)?.getClientRects().length;
+  const visible = (): ScaffoldPane[] => {
+    const renderedPanes = order.filter(rendered);
+    if (rendered("extra")) renderedPanes.push("extra");
+    return renderedPanes;
+  };
   // The class the stylesheet's queries wrote. With no layout there is none, and
   // anything that is not one of the five words is not a class either: the
   // answer is then the narrowest.
@@ -178,9 +184,12 @@ export const createController = (
   // the computed block size without changing which panes fit.
   const readFit = (style: CSSStyleDeclaration): boolean =>
     style.getPropertyValue(`--${PREFIX}-scaffold-fit`).trim() === "1px";
+  const readExtra = (style: CSSStyleDeclaration): boolean =>
+    style.getPropertyValue(`--${PREFIX}-scaffold-third-fit`).trim() === "1px";
   const laidOut = (): boolean => state.getClientRects().length > 0;
   let lastSize: ScaffoldSize | null = null;
   let lastFit = false;
+  let lastExtra = false;
   let reportingWidth = false;
 
   const measuredWidth = (): number => {
@@ -194,7 +203,11 @@ export const createController = (
     root.setAttribute("data-moved", "");
     root.setAttribute("data-pane", next);
     const shown = report && visible();
-    if (shown && !reportingWidth && observer && laidOut()) lastFit = readFit(getComputedStyle(state));
+    if (shown && !reportingWidth && observer && laidOut()) {
+      const style = getComputedStyle(state);
+      lastFit = readFit(style);
+      lastExtra = readExtra(style);
+    }
     // The owner's callback can re-enter through the reflected attribute.
     owner.selected?.(next);
     if (!destroyed) followFocus(focusedPane());
@@ -241,7 +254,9 @@ export const createController = (
     const val = Number.parseFloat(value);
     return Number.isFinite(val) ? Math.round(val * 100) / 100 : fallback;
   };
-  const paneColsFor = (size: ScaffoldSize, fit: boolean, pane: ScaffoldPane): number => {
+  const paneColsFor = (size: ScaffoldSize, fit: boolean, extra: boolean, pane: ScaffoldPane): number => {
+    if (extra) return 4;
+    if (pane === "extra") return 0;
     const total = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
     if (!fit || names.length < 2) return total;
     if (layout === "split-pane") return size === "large" || size === "extra-large" ? 6 : 4;
@@ -314,13 +329,13 @@ export const createController = (
     }
     return Object.keys(b.panes).length === names.length;
   };
-  const buildRulers = (size: ScaffoldSize, fit: boolean): ScaffoldRulers => {
+  const buildRulers = (size: ScaffoldSize, fit: boolean, extra = false): ScaffoldRulers => {
     const safeStart = cachedRtl ? cachedSafeRight : cachedSafeLeft;
     const safeEnd = cachedRtl ? cachedSafeLeft : cachedSafeRight;
     const paneMap: Partial<Record<ScaffoldPane, { readonly columns: number; readonly width: number }>> = {};
-    for (const name of names) {
+    for (const name of cells.keys()) {
       paneMap[name] = Object.freeze({
-        columns: paneColsFor(size, fit, name),
+        columns: paneColsFor(size, fit, extra, name),
         width: cachedPaneWidths.get(name) ?? 0,
       });
     }
@@ -381,7 +396,8 @@ export const createController = (
         const style = getComputedStyle(state);
         const areaStyle = panes.parentElement ? getComputedStyle(panes.parentElement) : null;
         const size = readSize(style);
-        const fit = readFit(style);
+        const extra = readExtra(style);
+        const fit = extra || readFit(style);
         const fallbackMargin = size === "compact" ? 16 : 24;
         cachedMarginStart = areaStyle ? parsePx(areaStyle.paddingInlineStart, fallbackMargin) : fallbackMargin;
         cachedMarginEnd = areaStyle ? parsePx(areaStyle.paddingInlineEnd, fallbackMargin) : fallbackMargin;
@@ -391,18 +407,19 @@ export const createController = (
         cachedSafeRight = parsePx(style.borderRightWidth, 0);
         cachedRtl = style.direction === "rtl";
         cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
-        const rebuilt = buildRulers(size, fit);
+        const rebuilt = buildRulers(size, fit, extra);
         if (!sameRulers(rebuilt, cachedRulers)) cachedRulers = rebuilt;
         sampledRulers = true;
         publishRulers();
         if (!stateSeen) return;
         const pane = selected;
         const previousSize = lastSize;
-        const visiblePanes = previousSize !== null && fit !== lastFit
-          ? (fit ? [...order] : [pane])
+        const visiblePanes = previousSize !== null && (fit !== lastFit || extra !== lastExtra)
+          ? (fit ? [...order, ...(extra ? ["extra"] as const : [])] : [pane])
           : null;
         lastSize = size;
         lastFit = fit;
+        lastExtra = extra;
         reportingWidth = true;
         try {
           if (size !== previousSize) owner.sized?.(size);
@@ -433,6 +450,18 @@ export const createController = (
       if (enabled) publishRulers();
       else clearPublishedRulers();
     },
+    setExtraOpen(open) {
+      if (destroyed || !cells.has("extra")) return;
+      const held = focusedPane();
+      root.toggleAttribute("data-extra-open", open);
+      followFocus(held);
+    },
+    observeExtra(cell) {
+      if (destroyed || cells.has("extra")) return;
+      cells.set("extra", cell);
+      cellByNode.set(cell, "extra");
+      observer?.observe(cell, { box: "border-box" });
+    },
     observeRegion(region, element) {
       const prev = regionNodes[region];
       if (prev && prev !== element) observer?.unobserve(prev);
@@ -444,7 +473,7 @@ export const createController = (
         if (region === "top") barTopHeight = 0;
         else if (region === "bottom") barBottomHeight = 0;
         else if (region === "leading") railEdge = 0;
-        const rebuilt = buildRulers(lastSize ?? "compact", lastFit);
+        const rebuilt = buildRulers(lastSize ?? "compact", lastFit, lastExtra);
         if (!sameRulers(rebuilt, cachedRulers)) cachedRulers = rebuilt;
         publishRulers();
       }
@@ -474,7 +503,7 @@ export const createController = (
       const movingCell = cells.get(movingName) as HTMLElement;
       const top = movingCell.scrollTop;
       const left = movingCell.scrollLeft;
-      const reference = movingName === firstName ? (paneGroup(secondName)[0] ?? null) : null;
+      const reference = movingName === firstName ? (paneGroup(secondName)[0] ?? null) : cells.get("extra") ?? null;
       const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
       for (const node of movingNodes) {
         if (typeof move === "function") move.call(grid, node, reference);

@@ -4,7 +4,7 @@
 export type ScaffoldLayout = "list-detail" | "supporting-pane" | "split-pane" | "feed" | "single-pane";
 
 /** Pane names across the scaffold layouts. */
-export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary";
+export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary" | "extra";
 
 /** The regions around the panes. */
 export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
@@ -13,7 +13,7 @@ export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
 export type ScaffoldPaneBarEdge = "top" | "bottom";
 
 /** A declaration for a pane's top or bottom bar. */
-export type ScaffoldPaneBarSlot = `${ScaffoldPane}-${ScaffoldPaneBarEdge}`;
+export type ScaffoldPaneBarSlot = `${Exclude<ScaffoldPane, "extra">}-${ScaffoldPaneBarEdge}`;
 
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
@@ -92,6 +92,12 @@ export interface ScaffoldConfig {
   paneBars?: readonly ScaffoldPaneBarSlot[];
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. @default false */
   alignPaneBars?: boolean;
+  /** Request the optional trailing pane at extra-large, when all panes fit. @default false */
+  extraOpen?: boolean;
+  /** Width of the extra pane in whole CSS pixels. CSS may override it with `--mtrl-scaffold-extra-width`. @default 400 */
+  extraWidth?: number;
+  /** Accessible name of the extra pane group. @default "Side sheet" */
+  extraLabel?: string;
   /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */
   pane?: ScaffoldPane;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
@@ -135,10 +141,12 @@ export interface ScaffoldComponent {
   dismiss: () => boolean;
   /** Selects a pane with no request and no event: a value the app writes */
   setPane: (pane: ScaffoldPane) => ScaffoldComponent;
+  /** Requests or closes the optional trailing pane. */
+  setExtraOpen: (open: boolean) => ScaffoldComponent;
   /** Puts an element in a region, or empties the region with `null` */
   setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent;
   /** Puts a bar above or below a single pane, or removes it with `null` */
-  setPaneBar: (pane: ScaffoldPane, edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => ScaffoldComponent;
+  setPaneBar: (pane: Exclude<ScaffoldPane, "extra">, edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => ScaffoldComponent;
   /**
    * Moves the supporting pane to the other side, in `supporting-pane` only.
    * The panes keep their content, their scroll and the focus inside them.

@@ -62,6 +62,8 @@ export const neutral: SchemeFactory = scheme(Variant.NEUTRAL);
 /** The monochrome variant. */
 export const monochrome: SchemeFactory = scheme(Variant.MONOCHROME);
 
+const STATUS_ROLES = ["success", "on-success", "warning", "on-warning", "info", "on-info"] as const;
+
 const SCHEME_ROLES = [
   "primary",
   "on-primary",
@@ -97,18 +99,14 @@ const SCHEME_ROLES = [
   "inverse-surface",
   "inverse-on-surface",
   "inverse-primary",
-  "success",
-  "on-success",
-  "warning",
-  "on-warning",
-  "info",
-  "on-info",
+  "surface-tint",
+  ...STATUS_ROLES,
 ] as const;
 
 const camel = (role: string): string => role.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());
 
 const proto = MaterialDynamicColors.prototype as unknown as Record<string, () => DynamicColor>;
-SCHEME_ROLES.slice(34).forEach((k, i) => {
+STATUS_ROLES.forEach((k, i) => {
   const f = Hct.fromInt([0x7b5a, 0xdd6d06, 0x61a4][i >> 1]!);
   proto[camel(k)] = () =>
     ({
@@ -181,6 +179,8 @@ export function applyScheme(scheme: DynamicScheme, target: Element = document.do
   const { prefix = "mtrl" } = options;
   const { style } = target as HTMLElement;
   for (const role of SCHEME_ROLES) {
-    style.setProperty(`--${prefix}-sys-color-${role}`, hexFromArgb(proto[camel(role)]!().getArgb(scheme)));
+    // Use the Material system alias, including with the 2021 scheme generator.
+    const sourceRole = role === "surface-tint" ? "primary" : role;
+    style.setProperty(`--${prefix}-sys-color-${role}`, hexFromArgb(proto[camel(sourceRole)]!().getArgb(scheme)));
   }
 }

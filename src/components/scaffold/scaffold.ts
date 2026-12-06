@@ -6,7 +6,7 @@ import { createComponentConfig, createElementConfig } from "../../core/config/co
 import { createEmitter } from "../../core/state/emitter";
 import { createController, labelPane, marginsOf, paneLabel, PANES, paneOrder } from "./controller";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
-import { paneWidths } from "./pane-widths";
+import { EXTRA_WIDTH_OPTION, paneWidth, paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
   ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
@@ -53,16 +53,24 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   // The supporting pane at the leading side comes first in the tree, so the
   // order in the document is the order on screen.
   const cells = new Map<ScaffoldPane, HTMLElement>();
-  for (const name of paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing")) {
+  const order = paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing");
+  const extra = order.length === 2 && !!options.panes?.extra;
+  for (const name of extra ? [...order, "extra"] as const : order) {
     const cell = make(`__pane`);
     cell.classList.add(cls(`__pane--${name}`));
     cell.tabIndex = -1;
-    labelPane(cell, paneLabel(layout, name, options.labels?.[name]));
+    labelPane(cell, paneLabel(layout, name, (name === "extra" ? options.extraLabel : undefined) ?? options.labels?.[name]));
     const content = options.panes?.[name];
     if (content) cell.append(content);
     cells.set(name, cell);
     grid.append(cell);
   }
+  if (extra) {
+    if (options.extraOpen) root.setAttribute("data-extra-open", "");
+    const width = paneWidth(options.extraWidth);
+    if (width !== undefined) root.style.setProperty(EXTRA_WIDTH_OPTION, `${width}px`);
+  }
+
   const declared = new Set<string>(options.paneBars);
   const paneBarBoxes = new Map<string, HTMLElement>();
   const paneBanners = createPaneBannerRoles();
@@ -106,6 +114,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   };
   if (declared.size) {
     for (const pane of cells.keys()) {
+      if (pane === "extra") continue;
       for (const edge of PANE_BAR_EDGES) {
         if (declared.has(`${pane}-${edge}`)) placePaneBar(pane, edge, null);
       }
@@ -210,6 +219,10 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     dismiss: synced(controller.dismiss),
     setPane(next) {
       controller.setPane(next);
+      return api;
+    },
+    setExtraOpen(open) {
+      controller.setExtraOpen(open);
       return api;
     },
     setRegion(region, element) {

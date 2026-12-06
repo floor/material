@@ -1,4 +1,18 @@
 {
+  "AdaptiveNavigationConfig.active": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "AdaptiveNavigationEvents.select": {
+    "kind": "union",
+    "members": [
+      "NavigationBarSelectEvent",
+      "NavigationRailSelectEvent"
+    ]
+  },
   "AttributeType": {
     "kind": "union",
     "members": [
@@ -1623,11 +1637,25 @@
       "HTMLElement"
     ]
   },
+  "ScaffoldElement.extraWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
   "ScaffoldElement.fixedPaneWidth": {
     "kind": "union",
     "members": [
       "number",
       "undefined"
+    ]
+  },
+  "ScaffoldElement.navigation": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "null"
     ]
   },
   "ScaffoldElement.twoPaneMinWidth": {
@@ -1655,10 +1683,27 @@
       "\"wide\""
     ]
   },
+  "ScaffoldNavigationExpandAt": {
+    "kind": "union",
+    "members": [
+      "\"extra-large\"",
+      "\"large\"",
+      "\"never\""
+    ]
+  },
+  "ScaffoldNavigationMode": {
+    "kind": "union",
+    "members": [
+      "\"bar\"",
+      "\"rail-collapsed\"",
+      "\"rail-expanded\""
+    ]
+  },
   "ScaffoldPane": {
     "kind": "union",
     "members": [
       "\"detail\"",
+      "\"extra\"",
       "\"feed\"",
       "\"list\"",
       "\"main\"",
@@ -1720,6 +1765,13 @@
     ]
   },
   "ScaffoldTreeOptions.margins": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.navigation": {
     "kind": "union",
     "members": [
       "null",
@@ -1862,6 +1914,20 @@
     "members": [
       "HTMLElement",
       "null"
+    ]
+  },
+  "SelectConfig.menu.density": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.menuDensity": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
     ]
   },
   "SelectConfig.popupSurface": {
@@ -2367,6 +2433,7 @@
       "\"surface-container-low\"",
       "\"surface-container-lowest\"",
       "\"surface-dim\"",
+      "\"surface-tint\"",
       "\"surface-variant\"",
       "\"tertiary\"",
       "\"tertiary-container\"",

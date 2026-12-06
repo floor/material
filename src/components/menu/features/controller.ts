@@ -206,6 +206,16 @@ const withController =
     const contentContainer = document.createElement("span");
     contentContainer.className = `${component.getClass("menu__item-content")}`;
 
+    // The leading check is a slot on every item, selected or not, so the
+    // labels share one inline start. The glyph is painted only on the
+    // selected item.
+    if (config.selectedIndicator === "check") {
+      const mark = document.createElement("span");
+      mark.className = `${component.getClass("menu__item-check")}`;
+      mark.setAttribute("aria-hidden", "true");
+      contentContainer.appendChild(mark);
+    }
+
     // Add icon if provided
     if (item.icon) {
       const iconElement = document.createElement("span");

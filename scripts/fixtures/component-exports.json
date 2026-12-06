@@ -4706,6 +4706,48 @@
       "status": "public"
     }
   ],
+  "scaffold/navigation": [
+    {
+      "name": "AdaptiveNavigationComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveNavigation",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "resolveNavigationMode",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationExpandAt",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationMode",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "scaffold/server": [
     {
       "name": "renderScaffold",

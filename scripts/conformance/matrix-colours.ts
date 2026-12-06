@@ -20,12 +20,15 @@ export function parseColour(value: string): { hex: string; opacity: number } {
 export function readColourRoles(readings: ResolvedColours[], palettes: ThemePalettes) {
   const colours = readings.map(reading => colourThemes.map(theme => parseColour(reading[theme])));
   const transparent = colours.every(reading => reading.every(value => value.opacity === 0));
-  const roles = Object.keys(palettes.light).filter(role => colours.every(reading =>
+  const matches = Object.keys(palettes.light).filter(role => colours.every(reading =>
     colourThemes.every((theme, index) => {
       const colour = reading[index]!;
       return colour.opacity > 0 && colour.hex === palettes[theme][role];
     }),
   ));
+  // Surface tint is a named alias of primary. They are one matching role
+  // when both resolve to the measured colours in every theme.
+  const roles = matches.includes("Primary") ? matches.filter(role => role !== "SurfaceTint") : matches;
   const role = roles.length === 1 ? roles[0]! : null;
   const resolved = colours.map(reading => {
     const hex = (index: number) => {
