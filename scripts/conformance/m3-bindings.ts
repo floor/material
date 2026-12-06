@@ -102,7 +102,11 @@ export const RULES: Rule[] = [
   // selection and pointer states (mounted by the fixture or the interaction driver)
   { match: /^(selected|unselected)\.(label-text\.color)$/, aspect: "colour", state: true, probe: (_m, p) => css(p.label, "color") },
   { match: /^label-text\.(selected|unselected)\.color$/, aspect: "colour", state: true, probe: (_m, p) => css(p.label, "color") },
-  { match: /^selected\.container\.shape(\.round|\.square)?$/, aspect: "shape", state: true, probe: (_m, p) => corner(p.root) },
+  { match: /^(selected|pressed|hovered|dragged)\.container\.shape(\.round|\.square)?$/, aspect: "shape", state: true, probe: (_m, p) => corner(p.root) },
+  { match: /^(default|narrow|wide)\.(leading|trailing)-space$/, aspect: "spacing", probe: (_m, p) => css(p.root, _m[2] === "leading" ? "paddingLeft" : "paddingRight") },
+  { match: /^(menu-item|close-button)\.(leading|trailing)-space$/, aspect: "spacing", probe: (_m, p) => css(p.root, _m[2] === "leading" ? "paddingLeft" : "paddingRight") },
+  { match: /^(menu-item|close-button)\.between-space$/, aspect: "spacing", probe: (_m, p) => gap(p.root, p.root) },
+  { match: /^(menu-item|close-button)\.icon-label-space$/, aspect: "spacing", probe: (_m, p) => css(p.root, "columnGap") },
   { match: /^(selected|unselected)\.(container\.color)$/, aspect: "colour", state: true, probe: (_m, p) => colour(p.root) },
   { match: /^(selected|unselected)\.(container\.opacity)$/, aspect: "colour", state: true, probe: (_m, p) => opacity(p.root) },
   { match: /^(selected|unselected)\.(with-icon\.)?icon\.color$/, aspect: "colour", state: true, probe: (_m, p) => css(p.icon, "color") },
@@ -159,9 +163,12 @@ export const RULES: Rule[] = [
 
 /** The token set name with the component's own set prefix removed, e.g. "filled", "small". */
 export const suffixOf = (token: string, tokenSetName: string | null): string => {
-  if (tokenSetName && token.startsWith(tokenSetName + ".")) return token.slice(tokenSetName.length + 1);
-  const parts = token.split(".");
-  return parts.slice(2).join(".");
+  const raw = tokenSetName && token.startsWith(tokenSetName + ".") ? token.slice(tokenSetName.length + 1) : token.split(".").slice(2).join(".");
+  // Some size sets repeat the size segment in the token name (xsmall.xsmall.…).
+  const size = raw.split(".")[0];
+  return ["xsmall", "small", "medium", "large", "xlarge"].includes(size) && raw.split(".")[1] === size
+    ? raw.split(".").slice(2).join(".")
+    : raw;
 };
 
 /** The published value as the matrix cites it: a colour keeps its role name in display form. */
