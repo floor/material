@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes go to the **`3.17` line** (currently stable `3.17.0` on `latest`). Earlier lines do not receive security backports; upgrade to the `3.17` line.
+Security fixes go to **`3.17.x` on `latest`**. Earlier lines do not receive security backports; upgrade to the `3.17` line.
 
 | Version | Supported |
 | --- | --- |
