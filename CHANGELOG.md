@@ -19,7 +19,7 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [3.17.3-next.0] - 2026-12-06
 
-Size: 1,056,392 B packed (+3,881 B since 3.17.2).
+Size: 1,056,234 B packed (+3,723 B since 3.17.2).
 
 ### Changed
 
@@ -34,7 +34,6 @@ Size: 1,056,392 B packed (+3,881 B since 3.17.2).
 
 - **App bar.** An overlay app bar keeps the next grid item in the same row through upgrade. In-flow bars still reserve space for their surface.
 - **App bar.** Creating a bottom app bar or an app bar no longer reads the scroll position during creation. A connected upgrade was flushing layout once per bar. The bottom app bar reads the position only when auto-hide is on, on the frame after it connects. The app bar takes the same first reading on that frame, and a page that is already scrolled still shows the scrolled state then. A scroll state set by the caller is kept.
-- **Carousel**: Place server-rendered horizontal preview slides with logical `inset-inline-start` so CSS-inherited `direction: rtl` paints in RTL before upgrade without mirroring. (#979)
 - **App bar actions before upgrade.** The default, small, medium and large bars keep their actions on the same row when a long title wraps. Wrapped titles in medium and large bars start below the action row. The bottom app bar also keeps its first action in place when it inherits right-to-left direction.
 - **Pre-upgrade app bar height in flow.** Keep fixed pre-upgrade `<m-app-bar>` and `<m-top-app-bar>` hosts at their bar height (`64 px`, `112 px`, `152 px`) with `position: absolute` and `contain: layout` instead of collapsing the host to `height: 0`. Out-of-flow overlay bars still contribute `0 px` to layout; a page or container that places the bar in flow by styling both `::part(top-app-bar)` and `:not(:defined)` with `position: static` (including `<m-scaffold>` for `slot="top"` and hand-written auto-sized grid rows) reserves the upgraded bar's full height at first paint with zero shift on upgrade.
 - **App bars before upgrade.** The default app bar and top app bar keep their 64 px height before upgrade. The bottom app bar draws its surface and actions at the bottom of its positioned container.
