@@ -38,7 +38,6 @@ const paneOf = (layout: ScaffoldLayout, value: string | null | undefined): Scaff
 const escape = (text: string): string => text.replace(/[&<"\r]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const PANE_NAMES: readonly ScaffoldPane[] = ["list", "detail", "main", "supporting", "feed", "primary", "secondary"];
-const TOP_BAR_SLOTS = ["top", ...PANE_NAMES.map((name) => `${name}-top`)] as const;
 const ALIGN_PANE_BARS = "align-pane-bars";
 
 /** What the tree is made from: the host's attributes, by name. */
@@ -147,8 +146,13 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
 export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX): string => {
   const scaffold = `${prefix}-scaffold`;
   const bar = `${prefix}-app-bar`;
-  const topSlot = `:is(${TOP_BAR_SLOTS.map((slot) => `[slot=${slot}]`).join()})`;
-  const hosts = [`${scaffold}>${bar}${topSlot}`, `${scaffold}>:not(${bar})${topSlot}>${bar}`];
+  const paneTopSlot = `:is(${PANE_NAMES.map((name) => `[slot=${name}-top]`).join()})`;
+  const hosts = [
+    `${scaffold}>${bar}[slot=top]`,
+    `${scaffold}>:not(${bar})[slot=top]>${bar}`,
+    `${scaffold}>${bar}${paneTopSlot}`,
+    `${scaffold}>:not(${bar})${paneTopSlot}>${bar}`,
+  ];
   const flow = `${hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join()}{position:static}`;
   const p = `--${PREFIX}-scaffold`;
   const resets = PANE_NAMES.flatMap((name) => [`${p}-${name}-top:initial`, `${p}-${name}-bottom:initial`]).join(";");
