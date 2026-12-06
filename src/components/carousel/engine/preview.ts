@@ -16,8 +16,8 @@ const clipOf = (inset: number, vertical: boolean, corner: string): string =>
   inset > 0 ? `inset(${insetOf(inset, vertical)} round ${corner})` : "";
 
 const previewItem = (index: number): string => `[part="layer"] > [part="item"][data-index="${index}"]`;
-const inlinePlacement = (start: number): string =>
-  `inset-inline:auto!important;inset-inline-start:${start}px!important;transform:none!important`;
+const rtlPlacement = (selector: string, start: number): string =>
+  `${selector}:dir(rtl){left:auto!important;right:0!important;transform:${transformOf(start, -1, false)}!important}`;
 
 /** The browser resolves the authored direction and motion preference on first paint. */
 export const openingPreview = (
@@ -28,7 +28,7 @@ export const openingPreview = (
     for (const record of records) {
       const start = record.told?.[0];
       if (record.element?.parentNode && start !== undefined && Number.isFinite(start)) {
-        rules.push(`${previewItem(record.index)}{${inlinePlacement(start)}}`);
+        rules.push(rtlPlacement(previewItem(record.index), start));
       }
     }
   }
@@ -50,10 +50,11 @@ export const openingPreview = (
       rules.push(`${selector}{`
         + `${vertical ? "height" : "width"}:${alternate.itemSize}px!important;`
         + `visibility:${visible ? "visible" : "hidden"}!important;`
-        + `${vertical ? `transform:${transformOf(start, 1, true)}!important;` : `${inlinePlacement(start)};`}`
+        + `transform:${transformOf(start, 1, vertical)}!important;`
         + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
         + `--${prefix}-carousel-inset:${insetOf(inset, vertical)}!important;`
         + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
+      if (!vertical) rules.push(rtlPlacement(selector, start));
     }
     rules.push("}");
   }
