@@ -19,6 +19,8 @@ import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
 import { registerStyles } from "../src/elements/styles";
 import { renderScaffold } from "../src/components/scaffold/server";
+import { renderElement } from "../src/ssr/render-element";
+import { installGlobals } from "../test/dom-globals";
 
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
@@ -29,6 +31,8 @@ if (!named) {
   for (const engine of Object.keys(engines)) {
     const args = ["bun", "run", "scripts/check-scaffold-pane-bars.ts", `--engine=${engine}`];
     if (reportAll) args.push("--report-all");
+    const rowArg = process.argv.find((arg) => arg.startsWith("--row="));
+    if (rowArg) args.push(rowArg);
     const run = Bun.spawnSync(args, { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
     if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
   }
@@ -37,6 +41,7 @@ if (!named) {
 }
 assert(named in engines, `Unknown engine: ${named}`);
 const engineName = named as keyof typeof engines;
+const onlyRow = process.argv.find((arg) => arg.startsWith("--row="))?.slice("--row=".length);
 
 const css = sass.compileString('@use "components/scaffold";', {
   loadPaths: [resolve(root, "src/styles")],
@@ -139,6 +144,7 @@ const recordDelta = (delta: number, label: string): void => {
 };
 
 const runRow = async (name: string, fn: () => Promise<void>): Promise<void> => {
+  if (onlyRow && !name.includes(onlyRow)) return;
   try {
     await fn();
     passed++;
@@ -1026,11 +1032,197 @@ try {
     };
     assert.equal(wrappers('<div SLOT="list-top">x</div>'), 1, "a direct child's uppercase SLOT attribute must be recognized");
     assert.equal(wrappers('<div slot="list-top">x</div>'), 1, "a direct child's slot attribute counts");
-    assert.equal(wrappers('<div><span slot="list-top"></span></div>'), 0, "a nested slot attribute must not count");
+    // The superset rule: any start tag's slot attribute counts, because the
+    // server is not a parser; the extra wrapper costs no space and upgrade
+    // removes it. Comments, text and raw text still count for nothing.
+    assert.equal(wrappers('<div><span slot="list-top"></span></div>'), 1, "a nested slot attribute emits the wrapper (superset)");
+    assert.equal(wrappers('<div slot="list&#45;top">x</div>'), 1, "a character reference in the value is decoded first");
+    assert.equal(wrappers('<ul><li>one<li>two<div slot="list-top">x</div></ul>'), 1, "omitted end tags do not hide a direct child");
     assert.equal(wrappers('<div data-slot="list-top"></div>'), 0, "a data-slot attribute must not count");
     assert.equal(wrappers("<!-- <div slot=\"list-top\"></div> -->"), 0, "an HTML comment must not count");
     assert.equal(wrappers('<pre>&lt;div slot="list-top"&gt;&lt;/div&gt;</pre>'), 0, "an escaped code example must not count");
     assert.equal(wrappers('text slot="list-top" text'), 0, "plain text must not count");
+  });
+
+  // 18. Round 4, finding 1: a bar that leaves the scaffold regains its banner role.
+  await runRow("a bar that leaves the scaffold regains its banner role", async () => {
+    const markup = `<m-scaffold layout="list-detail">
+      <m-app-bar slot="top" title="Bar"></m-app-bar>
+      <div slot="list" class="pane-content">List</div>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, defineAppBar, registerStyles } = (window as unknown as {
+        __scaffoldTest: { defineScaffold: () => void; defineAppBar: () => void; registerStyles: (s: Record<string, string>) => void };
+      }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent!, "top-app-bar": "" });
+      defineAppBar();
+      defineScaffold();
+    });
+    await settle(page);
+    const read = (): Promise<{ role: string | null; banners: number }> => page.evaluate(() => {
+      const bar = document.querySelector("m-app-bar")!;
+      const role = bar.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getAttribute("role") ?? bar.getAttribute("role");
+      const banners = [...document.querySelectorAll("m-app-bar")].filter((item) =>
+        (item.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getAttribute("role") ?? item.getAttribute("role")) === "banner").length;
+      return { role: role ?? null, banners };
+    });
+    assert.deepEqual(await read(), { role: "banner", banners: 1 }, "the top bar starts as the page banner");
+    await page.evaluate(() => document.querySelector("m-app-bar")!.setAttribute("slot", "list-top"));
+    await settle(page);
+    assert.deepEqual(await read(), { role: "group", banners: 0 }, "pane-local it is demoted");
+    await page.evaluate(() => { document.body.append(document.querySelector("m-app-bar")!); });
+    await settle(page);
+    assert.deepEqual(await read(), { role: "banner", banners: 1 }, "a bar moved out of the scaffold regains its banner role");
+
+    await loadPage(page, wrapHtml("ltr", ""), 1000);
+    const factory = await page.evaluate(() => {
+      const { createScaffold, createTopAppBar } = (window as unknown as {
+        __scaffoldTest: {
+          createScaffold: (c: Record<string, unknown>) => { element: HTMLElement; setPaneBar: (p: string, e: string, n: HTMLElement | null) => void };
+          createTopAppBar: (c: Record<string, unknown>) => { element: HTMLElement };
+        };
+      }).__scaffoldTest;
+      const pane = (text: string) => Object.assign(document.createElement("div"), { className: "pane-content", textContent: text });
+      const bar = createTopAppBar({ title: "Bar" }).element;
+      const sc = createScaffold({
+        layout: "list-detail",
+        container: document.getElementById("host"),
+        panes: { list: pane("List"), detail: pane("Detail") },
+        paneBars: { list: { top: bar } },
+      });
+      sc.setPaneBar("list", "top", null);
+      document.body.append(bar);
+      return { role: bar.getAttribute("role"), banners: [...document.querySelectorAll('[role="banner"]')].length };
+    });
+    assert.equal(factory.role, "banner", `factory: a removed pane bar regains role=banner: ${JSON.stringify(factory)}`);
+    assert.equal(factory.banners >= 1, true, `factory: at least one banner on the page: ${JSON.stringify(factory)}`);
+  });
+
+  // 19. Round 4, finding 2: an unassigned server wrapper costs no pixels.
+  await runRow("an unassigned server wrapper costs no pixels", async () => {
+    const extra = renderScaffold({ layout: "list-detail" }, '<div slot="list">List</div><div slot="detail">Detail</div><div><span slot="list-top"></span></div>');
+    const control = renderScaffold({ layout: "list-detail" }, '<div slot="list">List</div><div slot="detail">Detail</div>');
+    const measure = async (html: string): Promise<Record<string, number | null>> => {
+      await loadPage(page, wrapHtml("ltr", html, false), 1000);
+      const boxes = await page.evaluate(() => {
+        const host = document.querySelector("m-scaffold") as HTMLElement;
+        const root = host.shadowRoot!;
+        const box = (selector: string): number[] | null => {
+          const node = root.querySelector(selector);
+          if (!node) return null;
+          const rect = node.getBoundingClientRect();
+          return [rect.x, rect.y, rect.width, rect.height].map((v) => Math.round(v * 100) / 100);
+        };
+        return {
+          list: box(".mtrl-scaffold__pane--list"),
+          detail: box(".mtrl-scaffold__pane--detail"),
+          bar: box(".mtrl-scaffold__pane-bar--top.mtrl-scaffold__pane-bar--list"),
+        };
+      });
+      return boxes as unknown as Record<string, number | null>;
+    };
+    const withExtra = await measure(extra);
+    const withoutExtra = await measure(control);
+    const near = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    assert(near(withExtra.list, withoutExtra.list), `an empty wrapper leaves the pane where it was pre-define: ${JSON.stringify({ withExtra, withoutExtra })}`);
+    assert(near(withExtra.detail, withoutExtra.detail), `an empty wrapper leaves the detail pane where it was pre-define: ${JSON.stringify({ withExtra, withoutExtra })}`);
+    if (withExtra.bar !== null) {
+      assert(near(withExtra.bar.slice(2), [0, 0]) || (withExtra.bar[2] === 0 && withExtra.bar[3] === 0), `an unassigned wrapper has 0 x 0: ${JSON.stringify(withExtra.bar)}`);
+    }
+  });
+
+  // 20. Round 4, finding 3: the generic entry writes the same scaffold as renderScaffold.
+  await runRow("the generic entry renders the same scaffold, pane bar assigned before define", async () => {
+    const fixture = '<div slot="top" class="full-top">Full Top</div><div slot="list-top" class="bar">List Top</div><div slot="list" class="pane-content">List</div><div slot="detail" class="pane-content">Detail</div>';
+    const { JSDOM } = await import("jsdom");
+    const realm = new JSDOM("<!doctype html>");
+    const restore = installGlobals({ DOMParser: realm.window.DOMParser });
+    let generic: string;
+    try {
+      generic = renderElement("m-scaffold", {}, fixture);
+    } finally {
+      restore();
+    }
+    const direct = renderScaffold({}, fixture);
+    assert.equal(generic, direct, "renderElement and renderScaffold must write the same markup for the same children");
+    await loadPage(page, wrapHtml("ltr", generic, false), 1000);
+    const before = await page.evaluate(() => {
+      const bar = document.querySelector(".bar") as HTMLElement | null;
+      const rect = bar?.getBoundingClientRect();
+      return rect ? [Math.round(rect.width), Math.round(rect.height)] : null;
+    });
+    assert.deepEqual(before, [360, 56], `the pane bar is assigned before define: ${JSON.stringify(before)}`);
+  });
+
+  // 21. Round 4, finding 4: pane-bar changes keep the same ruler object.
+  await runRow("pane-bar changes keep the same ruler object", async () => {
+    const markup = `<m-scaffold layout="list-detail" measure-rulers>
+      <div slot="top" class="full-top">Full Top</div>
+      <div slot="list" class="pane-content">List</div>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+      defineScaffold();
+    });
+    await settle(page);
+    await page.waitForTimeout(120);
+    const identities = await page.evaluate(async () => {
+      const host = document.querySelector("m-scaffold") as HTMLElement & { rulers?: unknown };
+      const before = host.rulers;
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.setAttribute("slot", "list-top");
+      bar.textContent = "List Top";
+      host.append(bar);
+      await frame();
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      const added = host.rulers;
+      bar.remove();
+      await frame();
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      const removed = host.rulers;
+      return { addedSame: added === before, removedSame: removed === before };
+    });
+    assert.equal(identities.addedSame, true, `adding a pane bar must keep the ruler object: ${JSON.stringify(identities)}`);
+    assert.equal(identities.removedSame, true, `removing a pane bar must keep the ruler object: ${JSON.stringify(identities)}`);
+
+    await loadPage(page, wrapHtml("ltr", ""), 1000);
+    const factory = await page.evaluate(async () => {
+      const { createScaffold, createTopAppBar } = (window as unknown as {
+        __scaffoldTest: {
+          createScaffold: (c: Record<string, unknown>) => { element: HTMLElement; setPaneBar: (p: string, e: string, n: HTMLElement | null) => void; getRulers: () => unknown };
+          createTopAppBar: (c: Record<string, unknown>) => { element: HTMLElement };
+        };
+      }).__scaffoldTest;
+      const pane = (text: string) => Object.assign(document.createElement("div"), { className: "pane-content", textContent: text });
+      const sc = createScaffold({
+        layout: "list-detail",
+        container: document.getElementById("host"),
+        panes: { list: pane("List"), detail: pane("Detail") },
+        top: createTopAppBar({ title: "Document Bar" }).element,
+      });
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await frame();
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      const before = sc.getRulers();
+      sc.setPaneBar("list", "top", createTopAppBar({ title: "List Bar" }).element);
+      await frame();
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      const added = sc.getRulers();
+      sc.setPaneBar("list", "top", null);
+      await frame();
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      const removed = sc.getRulers();
+      return { addedSame: added === before, removedSame: removed === before };
+    });
+    assert.equal(factory.addedSame, true, `factory: adding a pane bar must keep the ruler object: ${JSON.stringify(factory)}`);
+    assert.equal(factory.removedSame, true, `factory: removing a pane bar must keep the ruler object: ${JSON.stringify(factory)}`);
   });
 
   // 17. Both features at once: a pane bar present, the rulers getter in use.
