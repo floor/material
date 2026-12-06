@@ -149,6 +149,8 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     resizable,
     paneWidth: initialPaneWidth,
     handleLabel: values.get("handle-label"),
+    margins: values.get("margins"),
+    safeAreas: values.has("safe-areas"),
   };
 };
 

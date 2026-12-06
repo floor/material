@@ -13,11 +13,11 @@
 import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
-import { createController, labelPane, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
 import { createDragHandle, controlledPaneOf, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
-import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
+import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";
@@ -49,6 +49,8 @@ export interface ScaffoldTreeOptions {
   resizable?: boolean;
   paneWidth?: number;
   handleLabel?: string | null;
+  margins?: string | null;
+  safeAreas?: boolean;
 }
 
 /**
@@ -82,7 +84,10 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const body = ordered.length > 1 && handleHtml
     ? cell(ordered[0]!) + handleHtml + cell(ordered[1]!)
     : ordered.map(cell).join("");
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}>` +
+  const marginMode = marginsOf(options.margins);
+  const marginAttr = marginMode !== "standard" ? ` data-margins="${marginMode}"` : "";
+  const safeAttr = options.safeAreas ? ` data-safe-areas=""` : "";
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${marginAttr}${safeAttr}>` +
     region("leading") + region("top") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     body +
@@ -123,6 +128,9 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", paneOf(layout, options.pane));
   if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
+  const marginMode = marginsOf(options.margins);
+  if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
+  if (options.safeAreas) root.setAttribute("data-safe-areas", "");
   root.append(
     regionNode("leading"),
     regionNode("top"),
@@ -216,10 +224,18 @@ export interface ScaffoldElement extends HTMLElement {
   resizeToggle: ScaffoldResizeToggle;
   /** Accessible name of the drag handle. */
   handleLabel: string | undefined;
+  /** Margin ruler density: `"compact"`, `"standard"` (default), or `"wide"`. */
+  margins: ScaffoldMargins;
+  /** Pad the scaffold frame by `env(safe-area-inset-*)`. Default `false`. */
+  safeAreas: boolean;
+  /** Publish measured CSS rulers after upgrade, for example `var(--mtrl-scaffold-rail-edge, 0px)`. */
+  measureRulers: boolean;
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
   readonly visible: ScaffoldPane[];
+  /** Cached layout rulers from the scaffold's ResizeObserver (never forces layout). */
+  readonly rulers: ScaffoldRulers;
   /** Asks (`panerequest`, cancelable), then shows the pane; true when the scaffold changed it. */
   show: (pane: ScaffoldPane) => boolean;
   /** Asks, then shows the layout's first pane. */
@@ -233,16 +249,16 @@ export interface ScaffoldElement extends HTMLElement {
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
 const RESIZE_ATTRIBUTES = ["resizable", "resize-mode", "pane-width", "snap-anchors", "resize-toggle", "handle-label"] as const;
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, ...RESIZE_ATTRIBUTES, "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, ...RESIZE_ATTRIBUTES, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
-const flag = { type: "boolean" } as const;
+const boolean = { type: "boolean" } as const;
 
 /**
  * What an adapter reads of the element: the attributes an app writes, `pane`
  * as the one live property (its attribute is its default), the events and the
- * slots. `size` and `visible` are the element's to say, so they are not here.
+ * slots. `size`, `visible` and `rulers` are the element's to say, so they are not here.
  * The element does not read this object: an app with no adapter does not carry it.
  */
 export const scaffoldSpec = {
@@ -251,7 +267,10 @@ export const scaffoldSpec = {
   attributes: {
     layout: text, pane: text, "supporting-position": text,
     [TWO_PANE_MIN_WIDTH]: number, [FIXED_PANE_WIDTH]: number,
-    resizable: flag, "resize-mode": text, "pane-width": number, "snap-anchors": text, "resize-toggle": text, "handle-label": text,
+    resizable: boolean, "resize-mode": text, "pane-width": number, "snap-anchors": text, "resize-toggle": text, "handle-label": text,
+    margins: text, "safe-areas": boolean,
+    /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
+    "measure-rulers": boolean,
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text, "primary-label": text, "secondary-label": text,
   },
   properties: { pane: {} },
@@ -284,7 +303,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel", "margins", "safeAreas", "measureRulers"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -323,6 +342,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
         }
       } else if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
         this.#applyWidths(this.layout);
+      } else if (name === "margins") {
+        this.#applyRulerAttrs();
+      } else if (name === "safe-areas") {
+        this.#applyRulerAttrs();
+      } else if (name === "measure-rulers") {
+        controller.setMeasureRulers(value !== null);
       } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
         if (this.layout === "supporting-pane") {
@@ -495,6 +520,39 @@ const createScaffoldClass = (): CustomElementConstructor => {
       }
     }
 
+    get margins(): ScaffoldMargins {
+      return marginsOf(this.getAttribute("margins"));
+    }
+    set margins(value: ScaffoldMargins) {
+      const mode = marginsOf(value);
+      if (mode === "standard") this.removeAttribute("margins");
+      else this.setAttribute("margins", mode);
+    }
+
+    get safeAreas(): boolean {
+      return this.hasAttribute("safe-areas");
+    }
+    set safeAreas(value: boolean) {
+      if (value) this.setAttribute("safe-areas", "");
+      else this.removeAttribute("safe-areas");
+    }
+
+    get measureRulers(): boolean {
+      return this.hasAttribute("measure-rulers");
+    }
+    set measureRulers(value: boolean) {
+      this.toggleAttribute("measure-rulers", value);
+    }
+
+    #applyRulerAttrs(): void {
+      const tree = this.#tree;
+      if (!tree) return;
+      const mode = marginsOf(this.getAttribute("margins"));
+      if (mode === "standard") tree.removeAttribute("data-margins");
+      else tree.setAttribute("data-margins", mode);
+      if (this.hasAttribute("safe-areas")) tree.setAttribute("data-safe-areas", "");
+      else tree.removeAttribute("data-safe-areas");
+    }
     #warnWidth(): void {
       if (this.#warnedWidth) return;
       this.#warnedWidth = true;
@@ -541,6 +599,27 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     get visible(): ScaffoldPane[] {
       return this.#controller?.getVisible() ?? [];
+    }
+
+    get rulers(): ScaffoldRulers {
+      return this.#controller?.getRulers() ?? Object.freeze({
+        size: "compact",
+        marginStart: 16,
+        marginEnd: 16,
+        spacer: 24,
+        safeTop: 0,
+        safeBottom: 0,
+        safeLeft: 0,
+        safeRight: 0,
+        safeStart: 0,
+        safeEnd: 0,
+        barTop: 0,
+        barBottom: 0,
+        railEdge: 0,
+        titleRuler: 16,
+        columns: 4,
+        panes: Object.freeze({}),
+      });
     }
 
     show(pane: ScaffoldPane): boolean {
@@ -592,10 +671,17 @@ const createScaffoldClass = (): CustomElementConstructor => {
       let tree = root.querySelector<HTMLElement>(`.${BLOCK}[data-layout="${layout}"]`);
       if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${BLOCK}__pane--${name}`))) {
         root.querySelector(`.${BLOCK}`)?.remove();
-        tree = placeTree(this.ownerDocument, { layout, supportingPosition: this.getAttribute("supporting-position"), pane: this.getAttribute("pane") });
+        tree = placeTree(this.ownerDocument, {
+          layout,
+          supportingPosition: this.getAttribute("supporting-position"),
+          pane: this.getAttribute("pane"),
+          margins: this.getAttribute("margins"),
+          safeAreas: this.hasAttribute("safe-areas"),
+        });
         root.append(tree);
       }
       this.#tree = tree;
+      this.#applyRulerAttrs();
       // A root the server wrote brings its stylesheet, and one styled before keeps
       // it. Otherwise the registered one is adopted; a sheet constructed in
       // another document cannot be, and its text goes in a style element.
@@ -616,10 +702,17 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const fire = (type: string, detail: unknown, cancelable = false): boolean =>
         this.dispatchEvent(new CustomEvent(type, { detail, cancelable, bubbles: true, composed: true }));
       const controller = createController(
-        { root: tree, panes: part("panes"), grid: part("grid"), state: part("state"), cells },
+        {
+          root: tree,
+          panes: part("panes"),
+          grid: part("grid"),
+          state: part("state"),
+          cells,
+          regions: { top: part("top"), bottom: part("bottom"), leading: part("leading"), trailing: part("trailing") },
+        },
         layout,
         // The side the tree has now; the side in force is applied below, by moving a cell.
-        { pane: this.getAttribute("pane") as ScaffoldPane, supporting: sideOf(tree.getAttribute("data-supporting")) },
+        { pane: this.getAttribute("pane") as ScaffoldPane, supporting: sideOf(tree.getAttribute("data-supporting")), measureRulers: this.measureRulers },
         {
           filled: (name) => this.#filled(`pane--${name}`),
           beside: () => this.#filled("leading") || this.#filled("trailing"),

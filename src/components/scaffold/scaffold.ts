@@ -4,7 +4,7 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
-import { createController, labelPane, paneLabel, PANES, paneOrder } from "./controller";
+import { createController, labelPane, marginsOf, paneLabel, PANES, paneOrder } from "./controller";
 import { createDragHandle, controlledPaneOf, defaultHandleLabel, type DragHandleController } from "./drag-handle";
 import { paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
@@ -84,10 +84,14 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
 
   // Regions exist in the tree only while they hold something.
   const regions = new Map<ScaffoldRegion, HTMLElement>();
+  let regionObserver: ((region: ScaffoldRegion, element: HTMLElement | null) => void) | null = null;
   const place = (region: ScaffoldRegion, element: HTMLElement | null): void => {
     regions.get(region)?.remove();
     regions.delete(region);
-    if (!element) return;
+    if (!element) {
+      regionObserver?.(region, null);
+      return;
+    }
     const box = make(`__${region}`);
     box.append(element);
     regions.set(region, box);
@@ -96,11 +100,15 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
       .map((name) => (name === "area" ? area : regions.get(name as ScaffoldRegion)))
       .find((node) => node?.parentNode === root);
     root.insertBefore(box, after ?? null);
+    regionObserver?.(region, box);
   };
   for (const region of ["leading", "top", "trailing", "bottom"] as ScaffoldRegion[]) {
     const element = options[region];
     if (element) place(region, element);
   }
+  const marginMode = marginsOf(options.margins);
+  if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
+  if (options.safeAreas) root.setAttribute("data-safe-areas", "");
 
   const widths = options.twoPaneMinWidth === undefined && options.fixedPaneWidth === undefined
     ? undefined : paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth);
@@ -109,7 +117,11 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   if (geometry) options.container?.append(root);
   const widthAttachment = geometry && followPaneWidths(root, state, geometry);
 
-  const controller = createController({ root, panes, grid, state, cells }, layout, { pane: options.pane, supporting: options.supportingPosition }, {
+  const controller = createController(
+    { root, panes, grid, state, cells, regions: Object.fromEntries(regions) },
+    layout,
+    { pane: options.pane, supporting: options.supportingPosition, measureRulers: options.measureRulers },
+    {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
     beside: () => regions.has("leading") || regions.has("trailing"),
     ask(pane, from) {
@@ -127,6 +139,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     changed: (pane, visible) => emitter.emit("panechange", { pane, visible }),
     resized: (size) => emitter.emit("sizechange", { size }),
   });
+  regionObserver = controller.observeRegion;
 
   let dragHandle: DragHandleController | null = null;
   if (handleNode) {
@@ -178,6 +191,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     getPane: controller.getPane,
     getVisible: synced(controller.getVisible),
     getSize: synced(controller.getSize),
+    getRulers: controller.getRulers,
     show: synced(controller.show),
     dismiss: synced(controller.dismiss),
     setPane(next) {
