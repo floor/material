@@ -443,6 +443,12 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         > [slot='list'] {
           flex: 1 1 0;
         }
+
+        // The 840 px rule has already set the two-pane end margin. A single
+        // pane uses 24 px on both sides, which is what the upgraded pane has.
+        > [slot='detail'] {
+          margin-inline: 24px;
+        }
       }
     }
 
