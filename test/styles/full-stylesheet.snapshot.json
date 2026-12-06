@@ -1301,6 +1301,7 @@
     ".mtrl-menu--dense .mtrl-menu__item-icon svg",
     ".mtrl-menu--dense .mtrl-menu__item-supporting",
     ".mtrl-menu--position-top",
+    ".mtrl-menu--select",
     ".mtrl-menu--submenu",
     ".mtrl-menu--vertical",
     ".mtrl-menu--vertical .mtrl-menu__divider",
