@@ -5,6 +5,7 @@
  */
 
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
+import { isServerDocument } from "../../core/dom/server-document";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
@@ -201,17 +202,33 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       const position = read();
       if (position !== undefined) applyScroll(position);
     };
-    // The first reading comes before the listener is added: it may call
-    // onScroll, and an error thrown there must leave nothing listening for a
-    // bar that was never returned.
-    const first = read();
-    if (first !== undefined) applyScroll(first);
-    listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
+    // The first reading is the position the page already has. In the browser
+    // it waits for the frame after creation, so a connected upgrade does not
+    // flush layout by reading the scroll position. The listener is added
+    // after that reading: onScroll may throw, and a bar that was never
+    // returned must leave nothing listening. The server has no frame and no
+    // layout, so the same steps run before create returns.
+    const view = owner.defaultView;
+    let listening = false;
+    let stopped = false;
+    const arm = (): void => {
+      if (stopped) return;
+      const first = read();
+      if (first !== undefined) applyScroll(first);
+      if (stopped) return;
+      listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
+      listening = true;
+    };
+    const frame = !isServerDocument(owner) && view
+      ? view.requestAnimationFrame(arm)
+      : (arm(), 0);
 
     // Stop following on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
-      listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
+      stopped = true;
+      view?.cancelAnimationFrame(frame);
+      if (listening) listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
       originalDestroy();
     };
   }

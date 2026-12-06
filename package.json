@@ -737,6 +737,7 @@
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
     "app-bar-actions:check": "bun run scripts/check-app-bar-actions.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
+    "app-bar-scroll-layout:check": "bun run scripts/check-app-bar-scroll-layout.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
     "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts && bun run scripts/check-side-sheet-headline.ts",
     "list-conformance:check": "bun run scripts/check-list-conformance.ts",
