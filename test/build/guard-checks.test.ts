@@ -431,6 +431,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(mapped).toEqual([
       "scripts/check-heap-budgets.ts",
       "scripts/check-review-current.ts",
+      "scripts/check-select-check-dense.ts",
     ]);
     expect(outside.has("scripts/check-heap-budgets.ts")).toBe(true);
     expect(outside.has("scripts/check-review-current.ts")).toBe(false);

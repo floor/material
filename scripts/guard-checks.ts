@@ -74,6 +74,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
   "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
+  "scripts/check-select-check-dense.ts": ["select-check-dense:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
 };
 
