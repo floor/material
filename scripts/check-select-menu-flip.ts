@@ -457,14 +457,22 @@ try {
           };
         });
         await context.close();
-        console.log(`note  ${engine.padEnd(8)}  ltr      class-cap     before=${changed.beforeH.toFixed(1)}px after=${changed.afterH.toFixed(1)}px top=${changed.beforeTop.toFixed(1)}→${changed.afterTop.toFixed(1)} gap=${changed.gap.toFixed(2)}px`);
+        // Next, with the menu mounted in the probe: 166px above, then 120px below.
+        const ok = Math.abs(changed.beforeH - 166) <= GAP_TOLERANCE
+          && Math.abs(changed.afterH - 120) <= GAP_TOLERANCE
+          && Math.abs(changed.beforeTop - 48) <= GAP_TOLERANCE
+          && Math.abs(changed.afterTop - 264) <= GAP_TOLERANCE;
+        const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ltr      class-cap     before=${changed.beforeH.toFixed(1)}px after=${changed.afterH.toFixed(1)}px top=${changed.beforeTop.toFixed(1)}→${changed.afterTop.toFixed(1)}`;
+        console.log(line);
+        if (!ok) failures.push(line);
       }
 
       // A class on an ancestor lowers the menu's stylesheet cap after the first fit.
+      // The viewport is short, so the 300px menu flips above the opener.
       {
         const context = engine === "chromium"
-          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
-          : await browser!.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 450 }, reducedMotion: "reduce" })
+          : await browser!.newContext({ viewport: { width: 1280, height: 450 }, reducedMotion: "reduce" });
         const page = await context.newPage();
         await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
         await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
@@ -516,7 +524,14 @@ try {
           };
         });
         await context.close();
-        console.log(`note  ${engine.padEnd(8)}  ltr      ancestor-cap  before=${changed.beforeH.toFixed(1)}px after=${changed.afterH.toFixed(1)}px top=${changed.beforeTop.toFixed(1)}→${changed.afterTop.toFixed(1)} gap=${changed.gap.toFixed(2)}px`);
+        // Next: 300px above, then 120px above, still 8px off the opener.
+        const ok = Math.abs(changed.beforeH - 300) <= GAP_TOLERANCE
+          && Math.abs(changed.afterH - 120) <= GAP_TOLERANCE
+          && Math.abs(changed.beforeTop - 74) <= GAP_TOLERANCE
+          && Math.abs(changed.afterTop - 254) <= GAP_TOLERANCE;
+        const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ltr      ancestor-cap  before=${changed.beforeH.toFixed(1)}px after=${changed.afterH.toFixed(1)}px top=${changed.beforeTop.toFixed(1)}→${changed.afterTop.toFixed(1)}`;
+        console.log(line);
+        if (!ok) failures.push(line);
       }
     } finally {
       if (browser) await browser.close();
