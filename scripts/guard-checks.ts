@@ -9,7 +9,10 @@
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   and `combined-stylesheet-pins:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
-//   `ids:check`, `public-names:check`, and `bun test test/build`.
+//   `ids:check`, `public-names:check`, and `bun test test/build`;
+// - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
+//   including one a workflow runs directly -> its standalone check or the
+//   always-run suite that covers it.
 import { join } from "node:path";
 import ts from "typescript";
 import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
@@ -59,6 +62,21 @@ const STYLESHEET_CHECKS: readonly string[] = [
   "styles-package:check",
   "combined-stylesheet-pins:check",
 ];
+
+/**
+ * Check scripts the browser matrix does not select.
+ * `checksOfScript` only sees GROUPS, so an unlisted file used to select every
+ * check. Each entry names the command the guard runs instead.
+ * `heap-budgets:check` is the package.json command. The ceilings stay in the script.
+ * The review-current reporter requires GitHub event context. Its fixtures in
+ * test/build/review-current.test.ts cover the script in the local guard. The
+ * helper `scripts/review-current.ts` stays on the wide path.
+ */
+export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
+  "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
+  "scripts/check-select-check-dense.ts": ["select-check-dense:check"],
+  "scripts/check-review-current.ts": ["bun test test/build"],
+};
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
   file.startsWith("src/styles/elements/") ||
@@ -338,7 +356,13 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
       add(check, `scripts/ci-checks.ts ${check} added/changed`);
     }
   }
+  for (const file of files) {
+    const checks = STANDALONE_CHECK_SCRIPTS[file];
+    if (!checks) continue;
+    for (const check of checks) add(check, file);
+  }
   const effectiveFiles = files.filter((file) => {
+    if (file in STANDALONE_CHECK_SCRIPTS) return false;
     if (narrowPackageJson && (file === "package.json" || coveredCheckScripts.has(file))) return false;
     if (narrowCiChecks && file === "scripts/ci-checks.ts") return false;
     return true;

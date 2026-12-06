@@ -1837,6 +1837,20 @@
       "null"
     ]
   },
+  "SelectConfig.menu.density": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.menuDensity": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
   "SelectConfig.popupSurface": {
     "kind": "union",
     "members": [
@@ -2340,6 +2354,7 @@
       "\"surface-container-low\"",
       "\"surface-container-lowest\"",
       "\"surface-dim\"",
+      "\"surface-tint\"",
       "\"surface-variant\"",
       "\"tertiary\"",
       "\"tertiary-container\"",

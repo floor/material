@@ -13,6 +13,15 @@ describe("matrix colour roles", () => {
     expect(readColourRoles([primary, primary], palettes).role).toBe("Primary");
   });
 
+  test("recognises primary when surface tint shares all three colours", () => {
+    const withTint = {
+      light: { ...palettes.light, SurfaceTint: palettes.light.Primary! },
+      dark: { ...palettes.dark, SurfaceTint: palettes.dark.Primary! },
+      seed: { ...palettes.seed, SurfaceTint: palettes.seed.Primary! },
+    };
+    expect(readColourRoles([primary], withTint).role).toBe("Primary");
+  });
+
   test("requires the same role in every theme and in both engines", () => {
     expect(readColourRoles([primary, { ...primary, dark: "rgb(204, 194, 220)" }], palettes).role).toBeNull();
     expect(readColourRoles([{ ...primary, seed: primary.light }], palettes).role).toBeNull();
