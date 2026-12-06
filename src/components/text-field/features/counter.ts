@@ -1,7 +1,7 @@
 // src/components/text-field/features/counter.ts
 
 import type { ElementComponent } from "../../../core/compose/component";
-import { addIdRef, removeIdRef, supportingRow } from "./field";
+import { addIdRef, ensureSupportingRow, releaseSupportingRow, removeIdRef } from "./field";
 
 /**
  * The character counter: at the end of the supporting text row
@@ -49,7 +49,8 @@ export const withCounter =
     if (!input) return { ...component, updateCounter: () => {} };
     const PREFIX = config.prefix || "mtrl";
     const NAME = config.componentName || "text-field";
-    const row = supportingRow(component.element, PREFIX, NAME);
+    const root = component.element;
+    const rowClass = `${PREFIX}-${NAME}__supporting`;
     const id = `${PREFIX}-${NAME}-counter-${Math.random().toString(36).slice(2, 9)}`;
     let counter: HTMLElement | null = null;
 
@@ -60,14 +61,14 @@ export const withCounter =
           counter = document.createElement("div");
           counter.className = `${PREFIX}-${NAME}__counter`;
           counter.id = id;
-          row.ensure().append(counter);
+          ensureSupportingRow(root, rowClass).append(counter);
           addIdRef(input, "aria-describedby", id);
         }
         counter.textContent = `${input.value.length}/${max}`;
       } else if (counter) {
         counter.remove();
         counter = null;
-        row.release();
+        releaseSupportingRow(root, rowClass);
         removeIdRef(input, "aria-describedby", id);
       }
     };
