@@ -21,20 +21,21 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect([...read.shadowedBy.keys()]).toEqual(["pane"]);
   });
 
-  test("the layout, the side, the widths and the labels are plain attribute props", () => {
+  test("the layout, the side, the widths, the rulers and the labels are plain attribute props", () => {
     const plain = [...read.attributes].filter(([, attribute]) => !attribute.shadowed).map(([prop, attribute]) => `${prop}=${attribute.name}:${attribute.type}`);
     expect(plain).toEqual([
       "layout=layout:string", "supportingPosition=supporting-position:string",
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
+      "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
       "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",
     ]);
   });
 
-  test("what the element says itself is not an input: no size, no visible", () => {
+  test("what the element says itself is not an input: no size, no visible, no rulers", () => {
     const names = [...read.attributes.keys(), ...read.properties];
-    expect(names.filter((name) => /size|visible/i.test(name))).toEqual([]);
+    expect(names.filter((name) => /^(size|visible|rulers)$/.test(name))).toEqual([]);
   });
 
   test("the three events and the eleven slots, by name", () => {
@@ -64,6 +65,16 @@ suite("the scaffold's tree, as a server writes it", () => {
 
   test("a name is text, whatever it holds", () => {
     expect(scaffoldTree({ labels: { list: 'a"b<c&d' } })).toContain('aria-label="a&#34;b&#60;c&#38;d"');
+  });
+
+  test("default margins and safe-areas emit no extra attributes; non-default values do", () => {
+    const plain = scaffoldTree({});
+    expect(plain).toBe(scaffoldTree({ margins: "standard", safeAreas: false }));
+    expect(plain).not.toContain("data-margins");
+    expect(plain).not.toContain("data-safe-areas");
+    expect(scaffoldTree({ margins: "compact" })).toContain('data-margins="compact"');
+    expect(scaffoldTree({ margins: "wide" })).toContain('data-margins="wide"');
+    expect(scaffoldTree({ safeAreas: true })).toContain("data-safe-areas");
   });
 });
 
