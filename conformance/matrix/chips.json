@@ -5,7 +5,7 @@
     "properties": [
       {
         "id": "chips/avatar-corner/input",
-        "property": "Avatar corner radius",
+        "property": "Avatar corner radius · md.comp.input-chip.with-avatar.avatar.shape",
         "aspect": "shape",
         "variant": "input",
         "state": "rest",
@@ -13,7 +13,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Input chip measurements · md.comp.input-chip.with-avatar.avatar.shape",
+          "section": "Input chip measurements",
           "read": "2026-12-01",
           "resolved": {
             "radius": "12dp"
@@ -45,7 +45,7 @@
       },
       {
         "id": "chips/avatar-opacity/input/disabled",
-        "property": "Disabled avatar opacity",
+        "property": "Disabled avatar opacity · md.comp.input-chip.with-avatar.disabled.avatar.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -53,7 +53,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-avatar.disabled.avatar.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -76,7 +76,7 @@
       },
       {
         "id": "chips/avatar-size/input",
-        "property": "Avatar size",
+        "property": "Avatar size · md.comp.input-chip.with-avatar.avatar.size",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -84,7 +84,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Input chip measurements · md.comp.input-chip.with-avatar.avatar.size",
+          "section": "Input chip measurements",
           "read": "2026-12-01"
         },
         "compose": {
@@ -115,7 +115,7 @@
         "spec": {
           "value": "48dp minimum",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · Chip - Input · Input chip padding and size measurements · Target size for close icon",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -138,7 +138,7 @@
       },
       {
         "id": "chips/container-corner/assist",
-        "property": "Container corner radius",
+        "property": "Container corner radius · md.comp.assist-chip.container.shape",
         "aspect": "shape",
         "variant": "assist",
         "state": "rest",
@@ -146,7 +146,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.assist-chip.container.shape",
+          "section": "Measurements",
           "read": "2026-11-26",
           "resolved": {
             "radius": "8dp"
@@ -178,7 +178,7 @@
       },
       {
         "id": "chips/container-corner/filter",
-        "property": "Container corner radius",
+        "property": "Container corner radius · md.comp.filter-chip.container.shape",
         "aspect": "shape",
         "variant": "filter",
         "state": "rest",
@@ -186,7 +186,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.filter-chip.container.shape",
+          "section": "Measurements",
           "read": "2026-11-26",
           "resolved": {
             "radius": "8dp"
@@ -218,7 +218,7 @@
       },
       {
         "id": "chips/container-corner/input",
-        "property": "Container corner radius",
+        "property": "Container corner radius · md.comp.input-chip.container.shape",
         "aspect": "shape",
         "variant": "input",
         "state": "rest",
@@ -226,7 +226,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.input-chip.container.shape",
+          "section": "Measurements",
           "read": "2026-11-26",
           "resolved": {
             "radius": "8dp"
@@ -258,7 +258,7 @@
       },
       {
         "id": "chips/container-corner/suggestion",
-        "property": "Container corner radius",
+        "property": "Container corner radius · md.comp.suggestion-chip.container.shape",
         "aspect": "shape",
         "variant": "suggestion",
         "state": "rest",
@@ -266,7 +266,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.suggestion-chip.container.shape",
+          "section": "Measurements",
           "read": "2026-11-26",
           "resolved": {
             "radius": "8dp"
@@ -298,7 +298,7 @@
       },
       {
         "id": "chips/container-height/assist",
-        "property": "Container height",
+        "property": "Container height · md.comp.assist-chip.container.height",
         "aspect": "size",
         "variant": "assist",
         "state": "rest",
@@ -306,7 +306,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.assist-chip.container.height",
+          "section": "Measurements",
           "read": "2026-11-26"
         },
         "compose": {
@@ -329,7 +329,7 @@
       },
       {
         "id": "chips/container-height/filter",
-        "property": "Container height",
+        "property": "Container height · md.comp.filter-chip.container.height",
         "aspect": "size",
         "variant": "filter",
         "state": "rest",
@@ -337,7 +337,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.filter-chip.container.height",
+          "section": "Measurements",
           "read": "2026-11-26"
         },
         "compose": {
@@ -360,7 +360,7 @@
       },
       {
         "id": "chips/container-height/input",
-        "property": "Container height",
+        "property": "Container height · md.comp.input-chip.container.height",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -368,7 +368,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.input-chip.container.height",
+          "section": "Measurements",
           "read": "2026-11-26"
         },
         "compose": {
@@ -391,7 +391,7 @@
       },
       {
         "id": "chips/container-height/suggestion",
-        "property": "Container height",
+        "property": "Container height · md.comp.suggestion-chip.container.height",
         "aspect": "size",
         "variant": "suggestion",
         "state": "rest",
@@ -399,7 +399,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.suggestion-chip.container.height",
+          "section": "Measurements",
           "read": "2026-11-26"
         },
         "compose": {
@@ -422,7 +422,7 @@
       },
       {
         "id": "chips/dragged-elevation/assist",
-        "property": "Dragged elevation",
+        "property": "Dragged elevation · md.comp.assist-chip.dragged.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "rest",
@@ -430,7 +430,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.dragged.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "4dp"
@@ -463,7 +463,7 @@
       },
       {
         "id": "chips/dragged-elevation/filter",
-        "property": "Dragged elevation",
+        "property": "Dragged elevation · md.comp.filter-chip.dragged.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "rest",
@@ -471,7 +471,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.dragged.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "4dp"
@@ -504,7 +504,7 @@
       },
       {
         "id": "chips/dragged-elevation/input",
-        "property": "Dragged elevation",
+        "property": "Dragged elevation · md.comp.input-chip.dragged.container.elevation",
         "aspect": "elevation",
         "variant": "input",
         "state": "rest",
@@ -512,7 +512,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.dragged.container.elevation",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "4dp"
@@ -545,7 +545,7 @@
       },
       {
         "id": "chips/dragged-elevation/suggestion",
-        "property": "Dragged elevation",
+        "property": "Dragged elevation · md.comp.suggestion-chip.dragged.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "rest",
@@ -553,7 +553,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.dragged.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "4dp"
@@ -679,7 +679,7 @@
       },
       {
         "id": "chips/elevated-colour/assist/disabled",
-        "property": "Elevated disabled container colour",
+        "property": "Elevated disabled container colour · md.comp.assist-chip.elevated.disabled.container.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -687,7 +687,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.disabled.container.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -725,7 +725,7 @@
       },
       {
         "id": "chips/elevated-colour/assist/rest",
-        "property": "Elevated container colour",
+        "property": "Elevated container colour · md.comp.assist-chip.elevated.container.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "rest",
@@ -733,7 +733,7 @@
         "spec": {
           "value": "SurfaceContainerLow",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.container.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F7F2FA",
@@ -771,7 +771,7 @@
       },
       {
         "id": "chips/elevated-colour/filter/disabled",
-        "property": "Elevated disabled container colour",
+        "property": "Elevated disabled container colour · md.comp.filter-chip.elevated.disabled.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -779,7 +779,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.disabled.container.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -817,7 +817,7 @@
       },
       {
         "id": "chips/elevated-colour/filter/rest",
-        "property": "Elevated container colour",
+        "property": "Elevated container colour · md.comp.filter-chip.elevated.unselected.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -825,7 +825,7 @@
         "spec": {
           "value": "SurfaceContainerLow",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.unselected.container.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F7F2FA",
@@ -863,7 +863,7 @@
       },
       {
         "id": "chips/elevated-colour/suggestion/disabled",
-        "property": "Elevated disabled container colour",
+        "property": "Elevated disabled container colour · md.comp.suggestion-chip.elevated.disabled.container.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -871,7 +871,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.disabled.container.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -909,7 +909,7 @@
       },
       {
         "id": "chips/elevated-colour/suggestion/rest",
-        "property": "Elevated container colour",
+        "property": "Elevated container colour · md.comp.suggestion-chip.elevated.container.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -917,7 +917,7 @@
         "spec": {
           "value": "SurfaceContainerLow",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.container.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F7F2FA",
@@ -955,7 +955,7 @@
       },
       {
         "id": "chips/elevated-elevation/assist/disabled",
-        "property": "Elevated disabled elevation",
+        "property": "Elevated disabled elevation · md.comp.assist-chip.elevated.disabled.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "disabled",
@@ -963,7 +963,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.disabled.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -996,7 +996,7 @@
       },
       {
         "id": "chips/elevated-elevation/assist/focus",
-        "property": "Elevated focus elevation",
+        "property": "Elevated focus elevation · md.comp.assist-chip.elevated.focus.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "focus",
@@ -1004,7 +1004,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.focus.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1037,7 +1037,7 @@
       },
       {
         "id": "chips/elevated-elevation/assist/hover",
-        "property": "Elevated hover elevation",
+        "property": "Elevated hover elevation · md.comp.assist-chip.elevated.hover.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "hover",
@@ -1045,7 +1045,7 @@
         "spec": {
           "value": "Level2",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.hover.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "2dp"
@@ -1078,7 +1078,7 @@
       },
       {
         "id": "chips/elevated-elevation/assist/pressed",
-        "property": "Elevated pressed elevation",
+        "property": "Elevated pressed elevation · md.comp.assist-chip.elevated.pressed.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "pressed",
@@ -1086,7 +1086,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.pressed.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1119,7 +1119,7 @@
       },
       {
         "id": "chips/elevated-elevation/assist/rest",
-        "property": "Elevated container elevation",
+        "property": "Elevated container elevation · md.comp.assist-chip.elevated.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "rest",
@@ -1127,7 +1127,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1160,7 +1160,7 @@
       },
       {
         "id": "chips/elevated-elevation/filter/disabled",
-        "property": "Elevated disabled elevation",
+        "property": "Elevated disabled elevation · md.comp.filter-chip.elevated.disabled.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "disabled",
@@ -1168,7 +1168,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.disabled.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1201,7 +1201,7 @@
       },
       {
         "id": "chips/elevated-elevation/filter/focus",
-        "property": "Elevated focus elevation",
+        "property": "Elevated focus elevation · md.comp.filter-chip.elevated.focus.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "focus",
@@ -1209,7 +1209,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.focus.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1242,7 +1242,7 @@
       },
       {
         "id": "chips/elevated-elevation/filter/hover",
-        "property": "Elevated hover elevation",
+        "property": "Elevated hover elevation · md.comp.filter-chip.elevated.hover.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "hover",
@@ -1250,7 +1250,7 @@
         "spec": {
           "value": "Level2",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.hover.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "2dp"
@@ -1283,7 +1283,7 @@
       },
       {
         "id": "chips/elevated-elevation/filter/pressed",
-        "property": "Elevated pressed elevation",
+        "property": "Elevated pressed elevation · md.comp.filter-chip.elevated.pressed.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "pressed",
@@ -1291,7 +1291,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.pressed.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1324,7 +1324,7 @@
       },
       {
         "id": "chips/elevated-elevation/filter/rest",
-        "property": "Elevated container elevation",
+        "property": "Elevated container elevation · md.comp.filter-chip.elevated.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "rest",
@@ -1332,7 +1332,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1365,7 +1365,7 @@
       },
       {
         "id": "chips/elevated-elevation/suggestion/disabled",
-        "property": "Elevated disabled elevation",
+        "property": "Elevated disabled elevation · md.comp.suggestion-chip.elevated.disabled.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "disabled",
@@ -1373,7 +1373,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.disabled.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1406,7 +1406,7 @@
       },
       {
         "id": "chips/elevated-elevation/suggestion/focus",
-        "property": "Elevated focus elevation",
+        "property": "Elevated focus elevation · md.comp.suggestion-chip.elevated.focus.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "focus",
@@ -1414,7 +1414,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.focus.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1447,7 +1447,7 @@
       },
       {
         "id": "chips/elevated-elevation/suggestion/hover",
-        "property": "Elevated hover elevation",
+        "property": "Elevated hover elevation · md.comp.suggestion-chip.elevated.hover.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "hover",
@@ -1455,7 +1455,7 @@
         "spec": {
           "value": "Level2",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.hover.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "2dp"
@@ -1488,7 +1488,7 @@
       },
       {
         "id": "chips/elevated-elevation/suggestion/pressed",
-        "property": "Elevated pressed elevation",
+        "property": "Elevated pressed elevation · md.comp.suggestion-chip.elevated.pressed.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "pressed",
@@ -1496,7 +1496,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.pressed.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1529,7 +1529,7 @@
       },
       {
         "id": "chips/elevated-elevation/suggestion/rest",
-        "property": "Elevated container elevation",
+        "property": "Elevated container elevation · md.comp.suggestion-chip.elevated.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "rest",
@@ -1537,7 +1537,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -1570,7 +1570,7 @@
       },
       {
         "id": "chips/elevated-opacity/assist/disabled",
-        "property": "Elevated disabled container opacity",
+        "property": "Elevated disabled container opacity · md.comp.assist-chip.elevated.disabled.container.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -1578,7 +1578,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.elevated.disabled.container.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1601,7 +1601,7 @@
       },
       {
         "id": "chips/elevated-opacity/filter/disabled",
-        "property": "Elevated disabled container opacity",
+        "property": "Elevated disabled container opacity · md.comp.filter-chip.elevated.disabled.container.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -1609,7 +1609,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.disabled.container.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1632,7 +1632,7 @@
       },
       {
         "id": "chips/elevated-opacity/suggestion/disabled",
-        "property": "Elevated disabled container opacity",
+        "property": "Elevated disabled container opacity · md.comp.suggestion-chip.elevated.disabled.container.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -1640,7 +1640,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.elevated.disabled.container.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1663,7 +1663,7 @@
       },
       {
         "id": "chips/elevated-selected-colour/filter",
-        "property": "Elevated selected container colour",
+        "property": "Elevated selected container colour · md.comp.filter-chip.elevated.selected.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -1671,7 +1671,7 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.elevated.selected.container.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
@@ -1709,7 +1709,7 @@
       },
       {
         "id": "chips/flat-elevation/assist/rest",
-        "property": "Flat container elevation",
+        "property": "Flat container elevation · md.comp.assist-chip.flat.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "rest",
@@ -1717,7 +1717,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1750,7 +1750,7 @@
       },
       {
         "id": "chips/flat-elevation/filter/rest",
-        "property": "Flat container elevation",
+        "property": "Flat container elevation · md.comp.filter-chip.flat.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "rest",
@@ -1758,7 +1758,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1791,7 +1791,7 @@
       },
       {
         "id": "chips/flat-elevation/input/rest",
-        "property": "Flat container elevation",
+        "property": "Flat container elevation · md.comp.input-chip.container.elevation",
         "aspect": "elevation",
         "variant": "input",
         "state": "rest",
@@ -1799,7 +1799,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.container.elevation",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1832,7 +1832,7 @@
       },
       {
         "id": "chips/flat-elevation/suggestion/rest",
-        "property": "Flat container elevation",
+        "property": "Flat container elevation · md.comp.suggestion-chip.flat.container.elevation",
         "aspect": "elevation",
         "variant": "suggestion",
         "state": "rest",
@@ -1840,7 +1840,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.container.elevation",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1873,7 +1873,7 @@
       },
       {
         "id": "chips/flat-focus-elevation/filter",
-        "property": "Unselected focus elevation",
+        "property": "Unselected focus elevation · md.comp.filter-chip.flat.unselected.focus.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "focus",
@@ -1881,7 +1881,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.unselected.focus.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1914,7 +1914,7 @@
       },
       {
         "id": "chips/flat-hover-elevation/filter",
-        "property": "Unselected hover elevation",
+        "property": "Unselected hover elevation · md.comp.filter-chip.flat.unselected.hover.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "hover",
@@ -1922,7 +1922,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.unselected.hover.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1955,7 +1955,7 @@
       },
       {
         "id": "chips/flat-pressed-elevation/filter",
-        "property": "Unselected pressed elevation",
+        "property": "Unselected pressed elevation · md.comp.filter-chip.flat.unselected.pressed.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "pressed",
@@ -1963,7 +1963,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.unselected.pressed.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -1996,7 +1996,7 @@
       },
       {
         "id": "chips/focus-indicator/assist",
-        "property": "Focus indicator colour",
+        "property": "Focus indicator colour · md.comp.assist-chip.focus.indicator.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -2004,7 +2004,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.focus.indicator.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2042,7 +2042,7 @@
       },
       {
         "id": "chips/focus-indicator/filter",
-        "property": "Focus indicator colour",
+        "property": "Focus indicator colour · md.comp.filter-chip.focus.indicator.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -2050,7 +2050,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.focus.indicator.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2088,7 +2088,7 @@
       },
       {
         "id": "chips/focus-indicator/input",
-        "property": "Focus indicator colour",
+        "property": "Focus indicator colour · md.comp.input-chip.focus.indicator.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -2096,7 +2096,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.focus.indicator.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2134,7 +2134,7 @@
       },
       {
         "id": "chips/focus-indicator/suggestion",
-        "property": "Focus indicator colour",
+        "property": "Focus indicator colour · md.comp.suggestion-chip.focus.indicator.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "focus",
@@ -2142,7 +2142,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.focus.indicator.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2180,7 +2180,7 @@
       },
       {
         "id": "chips/focus-outline/assist",
-        "property": "Focus outline colour",
+        "property": "Focus outline colour · md.comp.assist-chip.flat.focus.outline.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -2188,7 +2188,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.focus.outline.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -2226,7 +2226,7 @@
       },
       {
         "id": "chips/focus-outline/filter",
-        "property": "Focus outline colour",
+        "property": "Focus outline colour · md.comp.filter-chip.flat.unselected.focus.outline.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -2234,7 +2234,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.unselected.focus.outline.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2272,7 +2272,7 @@
       },
       {
         "id": "chips/focus-outline/input",
-        "property": "Focus outline colour",
+        "property": "Focus outline colour · md.comp.input-chip.unselected.focus.outline.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -2280,7 +2280,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.focus.outline.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2318,7 +2318,7 @@
       },
       {
         "id": "chips/focus-outline/suggestion",
-        "property": "Focus outline colour",
+        "property": "Focus outline colour · md.comp.suggestion-chip.flat.focus.outline.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "focus",
@@ -2326,7 +2326,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.focus.outline.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2364,7 +2364,7 @@
       },
       {
         "id": "chips/icon-box/filter",
-        "property": "Leading icon size",
+        "property": "Leading icon size · md.comp.filter-chip.with-icon.icon.size",
         "aspect": "size",
         "variant": "filter",
         "state": "rest",
@@ -2372,7 +2372,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-icon.icon.size",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2395,7 +2395,7 @@
       },
       {
         "id": "chips/icon-box/input",
-        "property": "Leading icon size",
+        "property": "Leading icon size · md.comp.input-chip.with-leading-icon.leading-icon.size",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -2403,7 +2403,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.leading-icon.size",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2426,7 +2426,7 @@
       },
       {
         "id": "chips/icon-box/suggestion",
-        "property": "Leading icon size",
+        "property": "Leading icon size · md.comp.suggestion-chip.with-leading-icon.leading-icon.size",
         "aspect": "size",
         "variant": "suggestion",
         "state": "rest",
@@ -2434,7 +2434,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.leading-icon.size",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2457,7 +2457,7 @@
       },
       {
         "id": "chips/icon-colour/assist/disabled",
-        "property": "Disabled leading icon colour",
+        "property": "Disabled leading icon colour · md.comp.assist-chip.with-icon.disabled.icon.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -2465,7 +2465,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.disabled.icon.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -2503,7 +2503,7 @@
       },
       {
         "id": "chips/icon-colour/assist/dragged",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.assist-chip.with-icon.dragged.icon.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "dragged",
@@ -2511,7 +2511,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.dragged.icon.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2549,7 +2549,7 @@
       },
       {
         "id": "chips/icon-colour/assist/focus",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.assist-chip.with-icon.focus.icon.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -2557,7 +2557,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.focus.icon.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2595,7 +2595,7 @@
       },
       {
         "id": "chips/icon-colour/assist/hover",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.assist-chip.with-icon.hover.icon.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "hover",
@@ -2603,7 +2603,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.hover.icon.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2641,7 +2641,7 @@
       },
       {
         "id": "chips/icon-colour/assist/pressed",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.assist-chip.with-icon.pressed.icon.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "pressed",
@@ -2649,7 +2649,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.pressed.icon.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2687,7 +2687,7 @@
       },
       {
         "id": "chips/icon-colour/assist/rest",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.assist-chip.with-icon.icon.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "rest",
@@ -2695,7 +2695,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.icon.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2733,7 +2733,7 @@
       },
       {
         "id": "chips/icon-colour/filter/disabled",
-        "property": "Disabled leading icon colour",
+        "property": "Disabled leading icon colour · md.comp.filter-chip.with-leading-icon.disabled.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -2741,7 +2741,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.disabled.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -2779,7 +2779,7 @@
       },
       {
         "id": "chips/icon-colour/filter/dragged",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.filter-chip.with-leading-icon.unselected.dragged.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -2787,7 +2787,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.unselected.dragged.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2825,7 +2825,7 @@
       },
       {
         "id": "chips/icon-colour/filter/focus",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.filter-chip.with-leading-icon.unselected.focus.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -2833,7 +2833,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.unselected.focus.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2871,7 +2871,7 @@
       },
       {
         "id": "chips/icon-colour/filter/hover",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.filter-chip.with-leading-icon.unselected.hover.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -2879,7 +2879,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.unselected.hover.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2917,7 +2917,7 @@
       },
       {
         "id": "chips/icon-colour/filter/pressed",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.filter-chip.with-leading-icon.unselected.pressed.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -2925,7 +2925,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.unselected.pressed.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2963,7 +2963,7 @@
       },
       {
         "id": "chips/icon-colour/filter/rest",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.filter-chip.with-leading-icon.unselected.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -2971,7 +2971,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.unselected.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3009,7 +3009,7 @@
       },
       {
         "id": "chips/icon-colour/input/disabled",
-        "property": "Disabled leading icon colour",
+        "property": "Disabled leading icon colour · md.comp.input-chip.with-leading-icon.disabled.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -3017,7 +3017,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.disabled.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3055,7 +3055,7 @@
       },
       {
         "id": "chips/icon-colour/input/dragged",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.input-chip.with-leading-icon.unselected.dragged.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -3063,7 +3063,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.unselected.dragged.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -3101,7 +3101,7 @@
       },
       {
         "id": "chips/icon-colour/input/focus",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.input-chip.with-leading-icon.unselected.focus.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -3109,7 +3109,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.unselected.focus.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3147,7 +3147,7 @@
       },
       {
         "id": "chips/icon-colour/input/hover",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.input-chip.with-leading-icon.unselected.hover.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -3155,7 +3155,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.unselected.hover.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3193,7 +3193,7 @@
       },
       {
         "id": "chips/icon-colour/input/pressed",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.input-chip.with-leading-icon.unselected.pressed.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -3201,7 +3201,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.unselected.pressed.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3239,7 +3239,7 @@
       },
       {
         "id": "chips/icon-colour/input/rest",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.input-chip.with-leading-icon.unselected.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -3247,7 +3247,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.unselected.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -3285,7 +3285,7 @@
       },
       {
         "id": "chips/icon-colour/suggestion/disabled",
-        "property": "Disabled leading icon colour",
+        "property": "Disabled leading icon colour · md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -3293,7 +3293,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3331,7 +3331,7 @@
       },
       {
         "id": "chips/icon-colour/suggestion/dragged",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.suggestion-chip.with-leading-icon.dragged.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "dragged",
@@ -3339,7 +3339,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.dragged.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3377,7 +3377,7 @@
       },
       {
         "id": "chips/icon-colour/suggestion/focus",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.suggestion-chip.with-leading-icon.focus.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "focus",
@@ -3385,7 +3385,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.focus.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3423,7 +3423,7 @@
       },
       {
         "id": "chips/icon-colour/suggestion/hover",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.suggestion-chip.with-leading-icon.hover.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "hover",
@@ -3431,7 +3431,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.hover.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3469,7 +3469,7 @@
       },
       {
         "id": "chips/icon-colour/suggestion/pressed",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.suggestion-chip.with-leading-icon.pressed.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "pressed",
@@ -3477,7 +3477,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.pressed.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3515,7 +3515,7 @@
       },
       {
         "id": "chips/icon-colour/suggestion/rest",
-        "property": "Leading icon colour",
+        "property": "Leading icon colour · md.comp.suggestion-chip.with-leading-icon.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -3523,7 +3523,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3561,7 +3561,7 @@
       },
       {
         "id": "chips/icon-opacity/assist/disabled",
-        "property": "Disabled leading icon opacity",
+        "property": "Disabled leading icon opacity · md.comp.assist-chip.with-icon.disabled.icon.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -3569,7 +3569,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.with-icon.disabled.icon.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3592,7 +3592,7 @@
       },
       {
         "id": "chips/icon-opacity/filter/disabled",
-        "property": "Disabled leading icon opacity",
+        "property": "Disabled leading icon opacity · md.comp.filter-chip.with-leading-icon.disabled.leading-icon.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -3600,7 +3600,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.disabled.leading-icon.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3623,7 +3623,7 @@
       },
       {
         "id": "chips/icon-opacity/input/disabled",
-        "property": "Disabled leading icon opacity",
+        "property": "Disabled leading icon opacity · md.comp.input-chip.with-leading-icon.disabled.leading-icon.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -3631,7 +3631,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.disabled.leading-icon.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3654,7 +3654,7 @@
       },
       {
         "id": "chips/icon-opacity/suggestion/disabled",
-        "property": "Disabled leading icon opacity",
+        "property": "Disabled leading icon opacity · md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -3662,7 +3662,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3685,7 +3685,7 @@
       },
       {
         "id": "chips/icon-size/assist",
-        "property": "Leading icon size",
+        "property": "Leading icon size · md.comp.assist-chip.with-icon.icon.size",
         "aspect": "size",
         "variant": "assist",
         "state": "rest",
@@ -3693,7 +3693,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Measurements · md.comp.assist-chip.with-icon.icon.size",
+          "section": "Measurements",
           "read": "2026-11-26"
         },
         "compose": {
@@ -3716,7 +3716,7 @@
       },
       {
         "id": "chips/icon-size/filter",
-        "property": "Leading icon glyph width",
+        "property": "Leading icon glyph width · md.comp.filter-chip.with-icon.icon.size",
         "aspect": "size",
         "variant": "filter",
         "state": "rest",
@@ -3724,7 +3724,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Filter chip measurements · md.comp.filter-chip.with-icon.icon.size",
+          "section": "Filter chip measurements",
           "read": "2026-12-01"
         },
         "compose": {
@@ -3747,7 +3747,7 @@
       },
       {
         "id": "chips/icon-size/input",
-        "property": "Leading icon glyph width",
+        "property": "Leading icon glyph width · md.comp.input-chip.with-leading-icon.leading-icon.size",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -3755,7 +3755,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Input chip measurements · md.comp.input-chip.with-leading-icon.leading-icon.size",
+          "section": "Input chip measurements",
           "read": "2026-12-01"
         },
         "compose": {
@@ -3778,7 +3778,7 @@
       },
       {
         "id": "chips/icon-size/suggestion",
-        "property": "Leading icon glyph width",
+        "property": "Leading icon glyph width · md.comp.suggestion-chip.with-leading-icon.leading-icon.size",
         "aspect": "size",
         "variant": "suggestion",
         "state": "rest",
@@ -3786,7 +3786,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Suggestion chip measurements · md.comp.suggestion-chip.with-leading-icon.leading-icon.size",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-01"
         },
         "compose": {
@@ -3809,7 +3809,7 @@
       },
       {
         "id": "chips/label-colour/assist/disabled",
-        "property": "Disabled label colour",
+        "property": "Disabled label colour · md.comp.assist-chip.disabled.label-text.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -3817,7 +3817,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.disabled.label-text.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3855,7 +3855,7 @@
       },
       {
         "id": "chips/label-colour/assist/dragged",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.assist-chip.dragged.label-text.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "dragged",
@@ -3863,7 +3863,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.dragged.label-text.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3901,7 +3901,7 @@
       },
       {
         "id": "chips/label-colour/assist/focus",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.assist-chip.focus.label-text.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -3909,7 +3909,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.focus.label-text.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3947,7 +3947,7 @@
       },
       {
         "id": "chips/label-colour/assist/hover",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.assist-chip.hover.label-text.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "hover",
@@ -3955,7 +3955,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.hover.label-text.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3993,7 +3993,7 @@
       },
       {
         "id": "chips/label-colour/assist/pressed",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.assist-chip.pressed.label-text.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "pressed",
@@ -4001,7 +4001,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.pressed.label-text.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4039,7 +4039,7 @@
       },
       {
         "id": "chips/label-colour/assist/rest",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.assist-chip.label-text.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "rest",
@@ -4047,7 +4047,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.label-text.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4085,7 +4085,7 @@
       },
       {
         "id": "chips/label-colour/filter/disabled",
-        "property": "Disabled label colour",
+        "property": "Disabled label colour · md.comp.filter-chip.disabled.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -4093,7 +4093,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.disabled.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4131,7 +4131,7 @@
       },
       {
         "id": "chips/label-colour/filter/dragged",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.filter-chip.unselected.dragged.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -4139,7 +4139,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.dragged.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4177,7 +4177,7 @@
       },
       {
         "id": "chips/label-colour/filter/focus",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.filter-chip.unselected.focus.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -4185,7 +4185,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.focus.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4223,7 +4223,7 @@
       },
       {
         "id": "chips/label-colour/filter/hover",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.filter-chip.unselected.hover.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -4231,7 +4231,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.hover.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4269,7 +4269,7 @@
       },
       {
         "id": "chips/label-colour/filter/pressed",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.filter-chip.unselected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -4277,7 +4277,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.pressed.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4315,7 +4315,7 @@
       },
       {
         "id": "chips/label-colour/filter/rest",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.filter-chip.unselected.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -4323,7 +4323,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4361,7 +4361,7 @@
       },
       {
         "id": "chips/label-colour/input/disabled",
-        "property": "Disabled label colour",
+        "property": "Disabled label colour · md.comp.input-chip.disabled.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -4369,7 +4369,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.disabled.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4407,7 +4407,7 @@
       },
       {
         "id": "chips/label-colour/input/dragged",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.input-chip.unselected.dragged.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -4415,7 +4415,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.dragged.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4453,7 +4453,7 @@
       },
       {
         "id": "chips/label-colour/input/focus",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.input-chip.unselected.focus.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -4461,7 +4461,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.focus.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4499,7 +4499,7 @@
       },
       {
         "id": "chips/label-colour/input/hover",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.input-chip.unselected.hover.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -4507,7 +4507,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.hover.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4545,7 +4545,7 @@
       },
       {
         "id": "chips/label-colour/input/pressed",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.input-chip.unselected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -4553,7 +4553,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.pressed.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4591,7 +4591,7 @@
       },
       {
         "id": "chips/label-colour/input/rest",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.input-chip.unselected.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -4599,7 +4599,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4637,7 +4637,7 @@
       },
       {
         "id": "chips/label-colour/suggestion/disabled",
-        "property": "Disabled label colour",
+        "property": "Disabled label colour · md.comp.suggestion-chip.disabled.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -4645,7 +4645,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.disabled.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4683,7 +4683,7 @@
       },
       {
         "id": "chips/label-colour/suggestion/dragged",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.suggestion-chip.dragged.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "dragged",
@@ -4691,7 +4691,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.dragged.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4729,7 +4729,7 @@
       },
       {
         "id": "chips/label-colour/suggestion/focus",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.suggestion-chip.focus.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "focus",
@@ -4737,7 +4737,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.focus.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4775,7 +4775,7 @@
       },
       {
         "id": "chips/label-colour/suggestion/hover",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.suggestion-chip.hover.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "hover",
@@ -4783,7 +4783,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.hover.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4821,7 +4821,7 @@
       },
       {
         "id": "chips/label-colour/suggestion/pressed",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.suggestion-chip.pressed.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "pressed",
@@ -4829,7 +4829,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.pressed.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4867,7 +4867,7 @@
       },
       {
         "id": "chips/label-colour/suggestion/rest",
-        "property": "Label colour",
+        "property": "Label colour · md.comp.suggestion-chip.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -4875,7 +4875,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4913,7 +4913,7 @@
       },
       {
         "id": "chips/label-font/assist/rest",
-        "property": "Label type",
+        "property": "Label type · md.comp.assist-chip.label-text.type",
         "aspect": "typography",
         "variant": "assist",
         "state": "rest",
@@ -4921,7 +4921,7 @@
         "spec": {
           "value": "LabelLarge",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.label-text.type",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
@@ -4962,7 +4962,7 @@
       },
       {
         "id": "chips/label-font/filter/rest",
-        "property": "Label type",
+        "property": "Label type · md.comp.filter-chip.label-text.type",
         "aspect": "typography",
         "variant": "filter",
         "state": "rest",
@@ -4970,7 +4970,7 @@
         "spec": {
           "value": "LabelLarge",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.label-text.type",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
@@ -5011,7 +5011,7 @@
       },
       {
         "id": "chips/label-font/input/rest",
-        "property": "Label type",
+        "property": "Label type · md.comp.input-chip.label-text.type",
         "aspect": "typography",
         "variant": "input",
         "state": "rest",
@@ -5019,7 +5019,7 @@
         "spec": {
           "value": "LabelLarge",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.label-text.type",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
@@ -5060,7 +5060,7 @@
       },
       {
         "id": "chips/label-font/suggestion/rest",
-        "property": "Label type",
+        "property": "Label type · md.comp.suggestion-chip.label-text.type",
         "aspect": "typography",
         "variant": "suggestion",
         "state": "rest",
@@ -5068,7 +5068,7 @@
         "spec": {
           "value": "LabelLarge",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.label-text.type",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
@@ -5109,7 +5109,7 @@
       },
       {
         "id": "chips/label-opacity/assist/disabled",
-        "property": "Disabled label opacity",
+        "property": "Disabled label opacity · md.comp.assist-chip.disabled.label-text.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -5117,7 +5117,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.disabled.label-text.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5140,7 +5140,7 @@
       },
       {
         "id": "chips/label-opacity/filter/disabled",
-        "property": "Disabled label opacity",
+        "property": "Disabled label opacity · md.comp.filter-chip.disabled.label-text.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -5148,7 +5148,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.disabled.label-text.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5171,7 +5171,7 @@
       },
       {
         "id": "chips/label-opacity/input/disabled",
-        "property": "Disabled label opacity",
+        "property": "Disabled label opacity · md.comp.input-chip.disabled.label-text.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -5179,7 +5179,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.disabled.label-text.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5202,7 +5202,7 @@
       },
       {
         "id": "chips/label-opacity/suggestion/disabled",
-        "property": "Disabled label opacity",
+        "property": "Disabled label opacity · md.comp.suggestion-chip.disabled.label-text.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -5210,7 +5210,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.disabled.label-text.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5233,7 +5233,7 @@
       },
       {
         "id": "chips/leading-icon-glyph-size/assist",
-        "property": "Leading icon glyph width",
+        "property": "Leading icon glyph width · md.comp.assist-chip.with-icon.icon.size",
         "aspect": "size",
         "variant": "assist",
         "state": "rest",
@@ -5241,7 +5241,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Assist chip measurements · md.comp.assist-chip.with-icon.icon.size",
+          "section": "Assist chip measurements",
           "read": "2026-12-01"
         },
         "compose": {
@@ -5481,7 +5481,7 @@
       },
       {
         "id": "chips/outline-colour/assist/disabled",
-        "property": "Disabled outline colour",
+        "property": "Disabled outline colour · md.comp.assist-chip.flat.disabled.outline.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -5489,7 +5489,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.disabled.outline.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -5527,7 +5527,7 @@
       },
       {
         "id": "chips/outline-colour/assist/rest",
-        "property": "Outline colour",
+        "property": "Outline colour · md.comp.assist-chip.flat.outline.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "rest",
@@ -5535,7 +5535,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.outline.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -5573,7 +5573,7 @@
       },
       {
         "id": "chips/outline-colour/filter/disabled",
-        "property": "Disabled outline colour",
+        "property": "Disabled outline colour · md.comp.filter-chip.flat.disabled.unselected.outline.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -5581,7 +5581,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.disabled.unselected.outline.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -5619,7 +5619,7 @@
       },
       {
         "id": "chips/outline-colour/filter/rest",
-        "property": "Outline colour",
+        "property": "Outline colour · md.comp.filter-chip.flat.unselected.outline.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -5627,7 +5627,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.unselected.outline.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -5665,7 +5665,7 @@
       },
       {
         "id": "chips/outline-colour/input/disabled",
-        "property": "Disabled outline colour",
+        "property": "Disabled outline colour · md.comp.input-chip.disabled.unselected.outline.color",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -5673,7 +5673,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.disabled.unselected.outline.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -5711,7 +5711,7 @@
       },
       {
         "id": "chips/outline-colour/input/rest",
-        "property": "Outline colour",
+        "property": "Outline colour · md.comp.input-chip.unselected.outline.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -5719,7 +5719,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.outline.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -5757,7 +5757,7 @@
       },
       {
         "id": "chips/outline-colour/suggestion/disabled",
-        "property": "Disabled outline colour",
+        "property": "Disabled outline colour · md.comp.suggestion-chip.flat.disabled.outline.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -5765,7 +5765,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.disabled.outline.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -5803,7 +5803,7 @@
       },
       {
         "id": "chips/outline-colour/suggestion/rest",
-        "property": "Outline colour",
+        "property": "Outline colour · md.comp.suggestion-chip.flat.outline.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -5811,7 +5811,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.outline.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -5849,7 +5849,7 @@
       },
       {
         "id": "chips/outline-opacity/assist/disabled",
-        "property": "Disabled outline opacity",
+        "property": "Disabled outline opacity · md.comp.assist-chip.flat.disabled.outline.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "disabled",
@@ -5857,7 +5857,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.disabled.outline.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5880,7 +5880,7 @@
       },
       {
         "id": "chips/outline-opacity/filter/disabled",
-        "property": "Disabled outline opacity",
+        "property": "Disabled outline opacity · md.comp.filter-chip.flat.disabled.unselected.outline.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -5888,7 +5888,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.disabled.unselected.outline.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5911,7 +5911,7 @@
       },
       {
         "id": "chips/outline-opacity/input/disabled",
-        "property": "Disabled outline opacity",
+        "property": "Disabled outline opacity · md.comp.input-chip.disabled.unselected.outline.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -5919,7 +5919,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.disabled.unselected.outline.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5942,7 +5942,7 @@
       },
       {
         "id": "chips/outline-opacity/suggestion/disabled",
-        "property": "Disabled outline opacity",
+        "property": "Disabled outline opacity · md.comp.suggestion-chip.flat.disabled.outline.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -5950,7 +5950,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.disabled.outline.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5973,7 +5973,7 @@
       },
       {
         "id": "chips/outline-width/assist/rest",
-        "property": "Outline width",
+        "property": "Outline width · md.comp.assist-chip.flat.outline.width",
         "aspect": "size",
         "variant": "assist",
         "state": "rest",
@@ -5981,7 +5981,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.outline.width",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6004,7 +6004,7 @@
       },
       {
         "id": "chips/outline-width/filter/rest",
-        "property": "Outline width",
+        "property": "Outline width · md.comp.filter-chip.flat.unselected.outline.width",
         "aspect": "size",
         "variant": "filter",
         "state": "rest",
@@ -6012,7 +6012,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.unselected.outline.width",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6035,7 +6035,7 @@
       },
       {
         "id": "chips/outline-width/input/rest",
-        "property": "Outline width",
+        "property": "Outline width · md.comp.input-chip.unselected.outline.width",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -6043,7 +6043,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.outline.width",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6066,7 +6066,7 @@
       },
       {
         "id": "chips/outline-width/suggestion/rest",
-        "property": "Outline width",
+        "property": "Outline width · md.comp.suggestion-chip.flat.outline.width",
         "aspect": "size",
         "variant": "suggestion",
         "state": "rest",
@@ -6074,7 +6074,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.outline.width",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6097,7 +6097,7 @@
       },
       {
         "id": "chips/selected-colour/filter",
-        "property": "Selected container tone",
+        "property": "Selected container tone · md.comp.filter-chip.flat.selected.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -6105,7 +6105,7 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.container.color",
+          "section": "Tokens & specs · Chip - Filter · Filter chip (selected) outline color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#E8DEF8",
@@ -6143,7 +6143,7 @@
       },
       {
         "id": "chips/selected-container/input",
-        "property": "Selected container colour",
+        "property": "Selected container colour · md.comp.input-chip.selected.container.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -6151,7 +6151,7 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.container.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
@@ -6331,7 +6331,7 @@
       },
       {
         "id": "chips/selected-disabled-colour/filter",
-        "property": "Selected disabled container colour",
+        "property": "Selected disabled container colour · md.comp.filter-chip.flat.disabled.selected.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -6339,7 +6339,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.disabled.selected.container.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -6377,7 +6377,7 @@
       },
       {
         "id": "chips/selected-disabled-colour/input",
-        "property": "Selected disabled container colour",
+        "property": "Selected disabled container colour · md.comp.input-chip.disabled.selected.container.color",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -6385,7 +6385,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.disabled.selected.container.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -6423,7 +6423,7 @@
       },
       {
         "id": "chips/selected-disabled-opacity/filter",
-        "property": "Selected disabled container opacity",
+        "property": "Selected disabled container opacity · md.comp.filter-chip.flat.disabled.selected.container.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -6431,7 +6431,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.disabled.selected.container.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6454,7 +6454,7 @@
       },
       {
         "id": "chips/selected-disabled-opacity/input",
-        "property": "Selected disabled container opacity",
+        "property": "Selected disabled container opacity · md.comp.input-chip.disabled.selected.container.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -6462,7 +6462,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.disabled.selected.container.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6485,7 +6485,7 @@
       },
       {
         "id": "chips/selected-focus-elevation/filter",
-        "property": "Selected focus elevation",
+        "property": "Selected focus elevation · md.comp.filter-chip.flat.selected.focus.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "focus",
@@ -6493,7 +6493,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.focus.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -6588,7 +6588,7 @@
       },
       {
         "id": "chips/selected-hover-elevation/filter",
-        "property": "Selected hover elevation",
+        "property": "Selected hover elevation · md.comp.filter-chip.flat.selected.hover.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "hover",
@@ -6596,7 +6596,7 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.hover.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
@@ -6629,7 +6629,7 @@
       },
       {
         "id": "chips/selected-icon/filter/dragged",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.filter-chip.with-leading-icon.selected.dragged.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -6637,7 +6637,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.selected.dragged.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6675,7 +6675,7 @@
       },
       {
         "id": "chips/selected-icon/filter/focus",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.filter-chip.with-leading-icon.selected.focus.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -6683,7 +6683,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.selected.focus.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6721,7 +6721,7 @@
       },
       {
         "id": "chips/selected-icon/filter/hover",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.filter-chip.with-leading-icon.selected.hover.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -6729,7 +6729,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.selected.hover.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6767,7 +6767,7 @@
       },
       {
         "id": "chips/selected-icon/filter/pressed",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.filter-chip.with-leading-icon.selected.pressed.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -6775,7 +6775,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.selected.pressed.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6813,7 +6813,7 @@
       },
       {
         "id": "chips/selected-icon/filter/rest",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.filter-chip.with-leading-icon.selected.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -6821,7 +6821,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.selected.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6859,7 +6859,7 @@
       },
       {
         "id": "chips/selected-icon/input/dragged",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.input-chip.with-leading-icon.selected.dragged.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -6867,7 +6867,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.selected.dragged.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6905,7 +6905,7 @@
       },
       {
         "id": "chips/selected-icon/input/focus",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.input-chip.with-leading-icon.selected.focus.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -6913,7 +6913,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.selected.focus.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -6951,7 +6951,7 @@
       },
       {
         "id": "chips/selected-icon/input/hover",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.input-chip.with-leading-icon.selected.hover.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -6959,7 +6959,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.selected.hover.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -6997,7 +6997,7 @@
       },
       {
         "id": "chips/selected-icon/input/pressed",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.input-chip.with-leading-icon.selected.pressed.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -7005,7 +7005,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.selected.pressed.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -7043,7 +7043,7 @@
       },
       {
         "id": "chips/selected-icon/input/rest",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.input-chip.with-leading-icon.selected.leading-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -7051,7 +7051,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.selected.leading-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -7089,7 +7089,7 @@
       },
       {
         "id": "chips/selected-label/filter",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.filter-chip.selected.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -7097,7 +7097,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7135,7 +7135,7 @@
       },
       {
         "id": "chips/selected-label/filter/dragged",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.filter-chip.selected.dragged.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -7143,7 +7143,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.dragged.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7181,7 +7181,7 @@
       },
       {
         "id": "chips/selected-label/filter/focus",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.filter-chip.selected.focus.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -7189,7 +7189,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.focus.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7227,7 +7227,7 @@
       },
       {
         "id": "chips/selected-label/filter/hover",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.filter-chip.selected.hover.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -7235,7 +7235,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.hover.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7273,7 +7273,7 @@
       },
       {
         "id": "chips/selected-label/filter/pressed",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.filter-chip.selected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -7281,7 +7281,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.pressed.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7319,7 +7319,7 @@
       },
       {
         "id": "chips/selected-label/input",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.input-chip.selected.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -7327,7 +7327,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7365,7 +7365,7 @@
       },
       {
         "id": "chips/selected-label/input/dragged",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.input-chip.selected.dragged.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -7373,7 +7373,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.dragged.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7411,7 +7411,7 @@
       },
       {
         "id": "chips/selected-label/input/focus",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.input-chip.selected.focus.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -7419,7 +7419,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.focus.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7457,7 +7457,7 @@
       },
       {
         "id": "chips/selected-label/input/hover",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.input-chip.selected.hover.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -7465,7 +7465,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.hover.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7503,7 +7503,7 @@
       },
       {
         "id": "chips/selected-label/input/pressed",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.input-chip.selected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -7511,7 +7511,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.pressed.label-text.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7549,7 +7549,7 @@
       },
       {
         "id": "chips/selected-outline-width/filter",
-        "property": "Selected outline width",
+        "property": "Selected outline width · md.comp.filter-chip.flat.selected.outline.width",
         "aspect": "size",
         "variant": "filter",
         "state": "rest",
@@ -7557,7 +7557,7 @@
         "spec": {
           "value": "0dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.outline.width",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7580,7 +7580,7 @@
       },
       {
         "id": "chips/selected-outline-width/input",
-        "property": "Selected outline width",
+        "property": "Selected outline width · md.comp.input-chip.selected.outline.width",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -7588,7 +7588,7 @@
         "spec": {
           "value": "0dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.outline.width",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7611,7 +7611,7 @@
       },
       {
         "id": "chips/selected-pressed-elevation/filter",
-        "property": "Selected pressed elevation",
+        "property": "Selected pressed elevation · md.comp.filter-chip.flat.selected.pressed.container.elevation",
         "aspect": "elevation",
         "variant": "filter",
         "state": "pressed",
@@ -7619,7 +7619,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.pressed.container.elevation",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -7652,7 +7652,7 @@
       },
       {
         "id": "chips/selected-trailing/filter/dragged",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.filter-chip.with-trailing-icon.selected.dragged.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -7660,7 +7660,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.selected.dragged.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7698,7 +7698,7 @@
       },
       {
         "id": "chips/selected-trailing/filter/focus",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.filter-chip.with-trailing-icon.selected.focus.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -7706,7 +7706,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.selected.focus.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7744,7 +7744,7 @@
       },
       {
         "id": "chips/selected-trailing/filter/hover",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.filter-chip.with-trailing-icon.selected.hover.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -7752,7 +7752,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.selected.hover.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7790,7 +7790,7 @@
       },
       {
         "id": "chips/selected-trailing/filter/pressed",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.filter-chip.with-trailing-icon.selected.pressed.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -7798,7 +7798,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.selected.pressed.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7836,7 +7836,7 @@
       },
       {
         "id": "chips/selected-trailing/filter/rest",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.filter-chip.with-trailing-icon.selected.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -7844,7 +7844,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.selected.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7882,7 +7882,7 @@
       },
       {
         "id": "chips/selected-trailing/input/dragged",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.input-chip.with-trailing-icon.selected.dragged.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -7890,7 +7890,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.selected.dragged.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -7928,7 +7928,7 @@
       },
       {
         "id": "chips/selected-trailing/input/focus",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.input-chip.with-trailing-icon.selected.focus.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -7936,7 +7936,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.selected.focus.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7974,7 +7974,7 @@
       },
       {
         "id": "chips/selected-trailing/input/hover",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.input-chip.with-trailing-icon.selected.hover.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -7982,7 +7982,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.selected.hover.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -8020,7 +8020,7 @@
       },
       {
         "id": "chips/selected-trailing/input/pressed",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.input-chip.with-trailing-icon.selected.pressed.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -8028,7 +8028,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.selected.pressed.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -8066,7 +8066,7 @@
       },
       {
         "id": "chips/selected-trailing/input/rest",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.input-chip.with-trailing-icon.selected.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -8074,7 +8074,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.selected.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -8112,7 +8112,7 @@
       },
       {
         "id": "chips/shared-avatar-shape",
-        "property": "Avatar shape",
+        "property": "Avatar shape · md.comp.input-chip.with-avatar.avatar.shape",
         "aspect": "shape",
         "variant": "input",
         "state": "rest",
@@ -8120,7 +8120,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-avatar.avatar.shape",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -8152,7 +8152,7 @@
       },
       {
         "id": "chips/shared-avatar-size",
-        "property": "Avatar size",
+        "property": "Avatar size · md.comp.input-chip.with-avatar.avatar.size",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -8160,7 +8160,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-avatar.avatar.size",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -8183,7 +8183,7 @@
       },
       {
         "id": "chips/shared-disabled-icon",
-        "property": "Disabled leading icon colour",
+        "property": "Disabled leading icon colour · md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -8191,7 +8191,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.disabled.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -8229,7 +8229,7 @@
       },
       {
         "id": "chips/shared-disabled-label",
-        "property": "Disabled label colour",
+        "property": "Disabled label colour · md.comp.suggestion-chip.disabled.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -8237,7 +8237,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.disabled.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -8275,7 +8275,7 @@
       },
       {
         "id": "chips/shared-disabled-outline",
-        "property": "Disabled outline colour",
+        "property": "Disabled outline colour · md.comp.suggestion-chip.flat.disabled.outline.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -8283,7 +8283,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.disabled.outline.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -8321,7 +8321,7 @@
       },
       {
         "id": "chips/shared-disabled-outline-opacity",
-        "property": "Disabled outline opacity",
+        "property": "Disabled outline opacity · md.comp.suggestion-chip.flat.disabled.outline.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "disabled",
@@ -8329,7 +8329,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.disabled.outline.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -8352,7 +8352,7 @@
       },
       {
         "id": "chips/shared-disabled-trailing",
-        "property": "Disabled trailing icon colour",
+        "property": "Disabled trailing icon colour · md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -8360,7 +8360,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -8398,7 +8398,7 @@
       },
       {
         "id": "chips/shared-dragged-elevation",
-        "property": "Dragged elevation",
+        "property": "Dragged elevation · md.comp.assist-chip.dragged.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "rest",
@@ -8406,7 +8406,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.dragged.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "4dp"
@@ -8439,7 +8439,7 @@
       },
       {
         "id": "chips/shared-elevation",
-        "property": "Shared container elevation",
+        "property": "Shared container elevation · md.comp.assist-chip.flat.container.elevation",
         "aspect": "elevation",
         "variant": "assist",
         "state": "rest",
@@ -8447,7 +8447,7 @@
         "spec": {
           "value": "Level0",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.flat.container.elevation",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
@@ -8480,7 +8480,7 @@
       },
       {
         "id": "chips/shared-focus-indicator",
-        "property": "Focus indicator colour",
+        "property": "Focus indicator colour · md.comp.assist-chip.focus.indicator.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -8488,7 +8488,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.focus.indicator.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -8526,7 +8526,7 @@
       },
       {
         "id": "chips/shared-height",
-        "property": "Shared container height",
+        "property": "Shared container height · md.comp.assist-chip.container.height",
         "aspect": "size",
         "variant": "assist",
         "state": "rest",
@@ -8534,7 +8534,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.container.height",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -8557,7 +8557,7 @@
       },
       {
         "id": "chips/shared-label",
-        "property": "Shared label type",
+        "property": "Shared label type · md.comp.assist-chip.label-text.type",
         "aspect": "typography",
         "variant": "assist",
         "state": "rest",
@@ -8565,7 +8565,7 @@
         "spec": {
           "value": "LabelLarge",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.label-text.type",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
@@ -8606,7 +8606,7 @@
       },
       {
         "id": "chips/shared-pressed-shape",
-        "property": "Pressed shape",
+        "property": "Pressed shape · md.comp.assist-chip.container.shape",
         "aspect": "shape",
         "variant": "assist",
         "state": "pressed",
@@ -8614,7 +8614,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.container.shape",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "radius": "8dp"
@@ -8646,7 +8646,7 @@
       },
       {
         "id": "chips/shared-selected-colour",
-        "property": "Selected container colour",
+        "property": "Selected container colour · md.comp.filter-chip.flat.selected.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -8654,7 +8654,7 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.container.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
@@ -8692,7 +8692,7 @@
       },
       {
         "id": "chips/shared-selected-disabled-colour",
-        "property": "Selected disabled container colour",
+        "property": "Selected disabled container colour · md.comp.filter-chip.flat.disabled.selected.container.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -8700,7 +8700,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.disabled.selected.container.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -8738,7 +8738,7 @@
       },
       {
         "id": "chips/shared-selected-disabled-opacity",
-        "property": "Selected disabled container opacity",
+        "property": "Selected disabled container opacity · md.comp.filter-chip.flat.disabled.selected.container.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -8746,7 +8746,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.disabled.selected.container.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -8769,7 +8769,7 @@
       },
       {
         "id": "chips/shared-selected-icon",
-        "property": "Selected leading icon colour",
+        "property": "Selected leading icon colour · md.comp.filter-chip.with-leading-icon.selected.leading-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -8777,7 +8777,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-leading-icon.selected.leading-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -8815,7 +8815,7 @@
       },
       {
         "id": "chips/shared-selected-label",
-        "property": "Selected label colour",
+        "property": "Selected label colour · md.comp.filter-chip.selected.label-text.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -8823,7 +8823,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.label-text.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -8861,7 +8861,7 @@
       },
       {
         "id": "chips/shared-selected-outline",
-        "property": "Selected outline width",
+        "property": "Selected outline width · md.comp.filter-chip.flat.selected.outline.width",
         "aspect": "size",
         "variant": "filter",
         "state": "rest",
@@ -8869,7 +8869,7 @@
         "spec": {
           "value": "0dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.flat.selected.outline.width",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -8900,7 +8900,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · Chip - Filter · selected container shape",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -8932,7 +8932,7 @@
       },
       {
         "id": "chips/shared-selected-trailing",
-        "property": "Selected trailing icon colour",
+        "property": "Selected trailing icon colour · md.comp.filter-chip.with-trailing-icon.selected.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -8940,7 +8940,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.selected.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -8978,7 +8978,7 @@
       },
       {
         "id": "chips/shared-unselected-icon",
-        "property": "Unselected leading icon colour",
+        "property": "Unselected leading icon colour · md.comp.suggestion-chip.with-leading-icon.leading-icon.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -8986,7 +8986,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.leading-icon.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -9024,7 +9024,7 @@
       },
       {
         "id": "chips/shared-unselected-label",
-        "property": "Unselected label colour",
+        "property": "Unselected label colour · md.comp.suggestion-chip.label-text.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -9032,7 +9032,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.label-text.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9070,7 +9070,7 @@
       },
       {
         "id": "chips/shared-unselected-outline",
-        "property": "Unselected outline colour",
+        "property": "Unselected outline colour · md.comp.suggestion-chip.flat.outline.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "rest",
@@ -9078,7 +9078,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.outline.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -9116,7 +9116,7 @@
       },
       {
         "id": "chips/shared-unselected-outline-width",
-        "property": "Unselected outline width",
+        "property": "Unselected outline width · md.comp.suggestion-chip.flat.outline.width",
         "aspect": "size",
         "variant": "suggestion",
         "state": "rest",
@@ -9124,7 +9124,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.flat.outline.width",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -9147,7 +9147,7 @@
       },
       {
         "id": "chips/shared-unselected-shape",
-        "property": "Unselected shape",
+        "property": "Unselected shape · md.comp.suggestion-chip.container.shape",
         "aspect": "shape",
         "variant": "suggestion",
         "state": "rest",
@@ -9155,7 +9155,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.container.shape",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "radius": "8dp"
@@ -9187,7 +9187,7 @@
       },
       {
         "id": "chips/shared-unselected-trailing",
-        "property": "Unselected trailing icon colour",
+        "property": "Unselected trailing icon colour · md.comp.input-chip.with-trailing-icon.unselected.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -9195,7 +9195,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9233,7 +9233,7 @@
       },
       {
         "id": "chips/state-layer-colour/assist/dragged",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.assist-chip.dragged.state-layer.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "dragged",
@@ -9241,7 +9241,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.dragged.state-layer.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -9274,7 +9274,7 @@
       },
       {
         "id": "chips/state-layer-colour/assist/focus",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.assist-chip.focus.state-layer.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -9282,7 +9282,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.focus.state-layer.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -9315,7 +9315,7 @@
       },
       {
         "id": "chips/state-layer-colour/assist/hover",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.assist-chip.hover.state-layer.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "hover",
@@ -9323,7 +9323,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.hover.state-layer.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -9356,7 +9356,7 @@
       },
       {
         "id": "chips/state-layer-colour/assist/pressed",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.assist-chip.pressed.state-layer.color",
         "aspect": "colour",
         "variant": "assist",
         "state": "pressed",
@@ -9364,7 +9364,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.pressed.state-layer.color",
+          "section": "Assist chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -9397,7 +9397,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/dragged",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.filter-chip.unselected.dragged.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -9405,7 +9405,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.dragged.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9438,7 +9438,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/focus",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.filter-chip.unselected.focus.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -9446,7 +9446,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.focus.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9479,7 +9479,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/hover",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.filter-chip.unselected.hover.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -9487,7 +9487,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.hover.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9520,7 +9520,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/pressed",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.filter-chip.unselected.pressed.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -9528,7 +9528,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.pressed.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -9561,7 +9561,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/selected/dragged",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.filter-chip.selected.dragged.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -9569,7 +9569,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.dragged.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -9602,7 +9602,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/selected/focus",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.filter-chip.selected.focus.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -9610,7 +9610,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.focus.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -9643,7 +9643,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/selected/hover",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.filter-chip.selected.hover.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -9651,7 +9651,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.hover.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -9684,7 +9684,7 @@
       },
       {
         "id": "chips/state-layer-colour/filter/selected/pressed",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.filter-chip.selected.pressed.state-layer.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -9692,7 +9692,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.pressed.state-layer.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9725,7 +9725,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/dragged",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.input-chip.unselected.dragged.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -9733,7 +9733,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.dragged.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9766,7 +9766,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/focus",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.input-chip.unselected.focus.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -9774,7 +9774,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.focus.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9807,7 +9807,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/hover",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.input-chip.unselected.hover.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -9815,7 +9815,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.hover.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9848,7 +9848,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/pressed",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.input-chip.unselected.pressed.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -9856,7 +9856,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.pressed.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -9889,7 +9889,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/selected/dragged",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.input-chip.selected.dragged.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -9897,7 +9897,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.dragged.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -9930,7 +9930,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/selected/focus",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.input-chip.selected.focus.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -9938,7 +9938,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.focus.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -9971,7 +9971,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/selected/hover",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.input-chip.selected.hover.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -9979,7 +9979,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.hover.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -10012,7 +10012,7 @@
       },
       {
         "id": "chips/state-layer-colour/input/selected/pressed",
-        "property": "Selected state layer colour",
+        "property": "Selected state layer colour · md.comp.input-chip.selected.pressed.state-layer.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -10020,7 +10020,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.pressed.state-layer.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -10053,7 +10053,7 @@
       },
       {
         "id": "chips/state-layer-colour/suggestion/dragged",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.suggestion-chip.dragged.state-layer.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "dragged",
@@ -10061,7 +10061,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.dragged.state-layer.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -10094,7 +10094,7 @@
       },
       {
         "id": "chips/state-layer-colour/suggestion/focus",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.suggestion-chip.focus.state-layer.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "focus",
@@ -10102,7 +10102,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.focus.state-layer.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -10135,7 +10135,7 @@
       },
       {
         "id": "chips/state-layer-colour/suggestion/hover",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.suggestion-chip.hover.state-layer.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "hover",
@@ -10143,7 +10143,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.hover.state-layer.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -10176,7 +10176,7 @@
       },
       {
         "id": "chips/state-layer-colour/suggestion/pressed",
-        "property": "State layer colour",
+        "property": "State layer colour · md.comp.suggestion-chip.pressed.state-layer.color",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "pressed",
@@ -10184,7 +10184,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.pressed.state-layer.color",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -10217,7 +10217,7 @@
       },
       {
         "id": "chips/state-layer-opacity/assist/dragged",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.assist-chip.dragged.state-layer.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "dragged",
@@ -10225,7 +10225,7 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.dragged.state-layer.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10248,7 +10248,7 @@
       },
       {
         "id": "chips/state-layer-opacity/assist/focus",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.assist-chip.focus.state-layer.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "focus",
@@ -10256,7 +10256,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.focus.state-layer.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10279,7 +10279,7 @@
       },
       {
         "id": "chips/state-layer-opacity/assist/hover",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.assist-chip.hover.state-layer.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "hover",
@@ -10287,7 +10287,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.hover.state-layer.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10310,7 +10310,7 @@
       },
       {
         "id": "chips/state-layer-opacity/assist/pressed",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.assist-chip.pressed.state-layer.opacity",
         "aspect": "colour",
         "variant": "assist",
         "state": "pressed",
@@ -10318,7 +10318,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.pressed.state-layer.opacity",
+          "section": "Assist chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10341,7 +10341,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/dragged",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.filter-chip.unselected.dragged.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -10349,7 +10349,7 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.dragged.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10372,7 +10372,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/focus",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.filter-chip.unselected.focus.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -10380,7 +10380,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.focus.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10403,7 +10403,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/hover",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.filter-chip.unselected.hover.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -10411,7 +10411,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.hover.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10434,7 +10434,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/pressed",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.filter-chip.unselected.pressed.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -10442,7 +10442,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.unselected.pressed.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10465,7 +10465,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/selected/dragged",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.filter-chip.selected.dragged.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -10473,7 +10473,7 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.dragged.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10496,7 +10496,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/selected/focus",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.filter-chip.selected.focus.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -10504,7 +10504,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.focus.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10527,7 +10527,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/selected/hover",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.filter-chip.selected.hover.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -10535,7 +10535,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.hover.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10558,7 +10558,7 @@
       },
       {
         "id": "chips/state-layer-opacity/filter/selected/pressed",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.filter-chip.selected.pressed.state-layer.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -10566,7 +10566,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.selected.pressed.state-layer.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10589,7 +10589,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/dragged",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.input-chip.unselected.dragged.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -10597,7 +10597,7 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.dragged.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10620,7 +10620,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/focus",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.input-chip.unselected.focus.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -10628,7 +10628,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.focus.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10651,7 +10651,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/hover",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.input-chip.unselected.hover.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -10659,7 +10659,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.hover.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10682,7 +10682,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/pressed",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.input-chip.unselected.pressed.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -10690,7 +10690,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.unselected.pressed.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10713,7 +10713,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/selected/dragged",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.input-chip.selected.dragged.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -10721,7 +10721,7 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.dragged.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10744,7 +10744,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/selected/focus",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.input-chip.selected.focus.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -10752,7 +10752,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.focus.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10775,7 +10775,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/selected/hover",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.input-chip.selected.hover.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -10783,7 +10783,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.hover.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10806,7 +10806,7 @@
       },
       {
         "id": "chips/state-layer-opacity/input/selected/pressed",
-        "property": "Selected state layer opacity",
+        "property": "Selected state layer opacity · md.comp.input-chip.selected.pressed.state-layer.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -10814,7 +10814,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.selected.pressed.state-layer.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10837,7 +10837,7 @@
       },
       {
         "id": "chips/state-layer-opacity/suggestion/dragged",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.suggestion-chip.dragged.state-layer.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "dragged",
@@ -10845,7 +10845,7 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.dragged.state-layer.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10868,7 +10868,7 @@
       },
       {
         "id": "chips/state-layer-opacity/suggestion/focus",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.suggestion-chip.focus.state-layer.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "focus",
@@ -10876,7 +10876,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.focus.state-layer.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10899,7 +10899,7 @@
       },
       {
         "id": "chips/state-layer-opacity/suggestion/hover",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.suggestion-chip.hover.state-layer.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "hover",
@@ -10907,7 +10907,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.hover.state-layer.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10930,7 +10930,7 @@
       },
       {
         "id": "chips/state-layer-opacity/suggestion/pressed",
-        "property": "State layer opacity",
+        "property": "State layer opacity · md.comp.suggestion-chip.pressed.state-layer.opacity",
         "aspect": "colour",
         "variant": "suggestion",
         "state": "pressed",
@@ -10938,7 +10938,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.pressed.state-layer.opacity",
+          "section": "Suggestion chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -10961,7 +10961,7 @@
       },
       {
         "id": "chips/trailing-colour/filter/disabled",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.filter-chip.with-trailing-icon.disabled.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -10969,7 +10969,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.disabled.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -11007,7 +11007,7 @@
       },
       {
         "id": "chips/trailing-colour/filter/dragged",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.filter-chip.with-trailing-icon.unselected.dragged.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "dragged",
@@ -11015,7 +11015,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.unselected.dragged.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11053,7 +11053,7 @@
       },
       {
         "id": "chips/trailing-colour/filter/focus",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.filter-chip.with-trailing-icon.unselected.focus.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "focus",
@@ -11061,7 +11061,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.unselected.focus.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11099,7 +11099,7 @@
       },
       {
         "id": "chips/trailing-colour/filter/hover",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.filter-chip.with-trailing-icon.unselected.hover.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "hover",
@@ -11107,7 +11107,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.unselected.hover.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11145,7 +11145,7 @@
       },
       {
         "id": "chips/trailing-colour/filter/pressed",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.filter-chip.with-trailing-icon.unselected.pressed.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "pressed",
@@ -11153,7 +11153,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.unselected.pressed.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11191,7 +11191,7 @@
       },
       {
         "id": "chips/trailing-colour/filter/rest",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.filter-chip.with-trailing-icon.unselected.trailing-icon.color",
         "aspect": "colour",
         "variant": "filter",
         "state": "rest",
@@ -11199,7 +11199,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.unselected.trailing-icon.color",
+          "section": "Filter chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11237,7 +11237,7 @@
       },
       {
         "id": "chips/trailing-colour/input/disabled",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -11245,7 +11245,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -11283,7 +11283,7 @@
       },
       {
         "id": "chips/trailing-colour/input/dragged",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.input-chip.with-trailing-icon.unselected.dragged.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "dragged",
@@ -11291,7 +11291,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.dragged.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -11329,7 +11329,7 @@
       },
       {
         "id": "chips/trailing-colour/input/focus",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.input-chip.with-trailing-icon.unselected.focus.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -11337,7 +11337,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.focus.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11375,7 +11375,7 @@
       },
       {
         "id": "chips/trailing-colour/input/hover",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.input-chip.with-trailing-icon.unselected.hover.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -11383,7 +11383,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.hover.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11421,7 +11421,7 @@
       },
       {
         "id": "chips/trailing-colour/input/pressed",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.input-chip.with-trailing-icon.unselected.pressed.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -11429,7 +11429,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.pressed.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11467,7 +11467,7 @@
       },
       {
         "id": "chips/trailing-colour/input/rest",
-        "property": "Trailing icon colour",
+        "property": "Trailing icon colour · md.comp.input-chip.with-trailing-icon.unselected.trailing-icon.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -11475,7 +11475,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.trailing-icon.color",
+          "section": "Input chip measurements",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -11513,7 +11513,7 @@
       },
       {
         "id": "chips/trailing-icon-box/input",
-        "property": "Trailing icon size",
+        "property": "Trailing icon size · md.comp.input-chip.with-trailing-icon.trailing-icon.size",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -11521,7 +11521,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.trailing-icon.size",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -11544,7 +11544,7 @@
       },
       {
         "id": "chips/trailing-icon-size/input",
-        "property": "Trailing icon glyph width",
+        "property": "Trailing icon glyph width · md.comp.input-chip.with-trailing-icon.trailing-icon.size",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -11552,7 +11552,7 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Input chip measurements · md.comp.input-chip.with-trailing-icon.trailing-icon.size",
+          "section": "Input chip measurements",
           "read": "2026-12-01"
         },
         "compose": {
@@ -11575,7 +11575,7 @@
       },
       {
         "id": "chips/trailing-opacity/filter/disabled",
-        "property": "Disabled trailing icon opacity",
+        "property": "Disabled trailing icon opacity · md.comp.filter-chip.with-trailing-icon.disabled.trailing-icon.opacity",
         "aspect": "colour",
         "variant": "filter",
         "state": "disabled",
@@ -11583,7 +11583,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.filter-chip.with-trailing-icon.disabled.trailing-icon.opacity",
+          "section": "Filter chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -11606,7 +11606,7 @@
       },
       {
         "id": "chips/trailing-opacity/input/disabled",
-        "property": "Disabled trailing icon opacity",
+        "property": "Disabled trailing icon opacity · md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.opacity",
         "aspect": "colour",
         "variant": "input",
         "state": "disabled",
@@ -11614,7 +11614,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.disabled.trailing-icon.opacity",
+          "section": "Input chip measurements",
           "read": "2026-12-06"
         },
         "compose": {
@@ -11638,7 +11638,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e71a1cf85315e1e3881072e338ea64c5101e3873eb42b8591cfca9636693f6d7",
-    "measurementHash": "917c2d5c8ff5fb1975757973301e91b49070fba36f747a3ac678e3fe90571967"
+    "inputHash": "b8d08c7dd2219d5d531daf8fa2b4d90a94f959b4657fac112f25e2589a990a70",
+    "measurementHash": "9e15974e006dde9ac8ce7ecc768d7c0665de4c9cc28f92e2ae8761bb291da894"
   }
 }
