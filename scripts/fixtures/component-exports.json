@@ -4594,6 +4594,11 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldAdapt",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldComponent",
       "kind": "type",
       "status": "public"
