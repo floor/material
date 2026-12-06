@@ -1188,6 +1188,9 @@
  },
  "datepicker/docked/container-elevation": {
   "read": "2026-12-06",
+  "resolved": {
+   "elevation": "6dp"
+  },
   "section": "Tokens & specs · Date picker - Docked · Container · Container elevation",
   "token": "md.comp.date-picker.docked.container.elevation",
   "url": "https://m3.material.io/components/date-pickers/specs",
@@ -1436,32 +1439,6 @@
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "OnSurfaceVariant"
  },
- "datepicker/docked/menu-button-label-size": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Docked · Label text · Menu button label text size",
-  "token": "md.comp.date-picker.docked.menu-button.label-text.size",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
- "datepicker/docked/menu-button-label-tracking": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Docked · Label text · Menu button label text tracking",
-  "token": "md.comp.date-picker.docked.menu-button.label-text.tracking",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
  "datepicker/docked/menu-list-item-height": {
   "read": "2026-12-06",
   "section": "Tokens & specs · Date picker - Docked · Container · Menu list item container height",
@@ -1601,6 +1578,9 @@
  },
  "datepicker/input/container-elevation": {
   "read": "2026-12-06",
+  "resolved": {
+   "elevation": "6dp"
+  },
   "section": "Tokens & specs · Date picker - Modal input · Container · Container elevation",
   "token": "md.comp.date-input.modal.container.elevation",
   "url": "https://m3.material.io/components/date-pickers/specs",
@@ -1700,45 +1680,6 @@
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "OnSurfaceVariant"
  },
- "datepicker/input/support-line-height": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text line height",
-  "token": "md.comp.date-input.modal.header.supporting-text.line-height",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
- "datepicker/input/support-size": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text size",
-  "token": "md.comp.date-input.modal.header.supporting-text.size",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
- "datepicker/input/support-tracking": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text tracking",
-  "token": "md.comp.date-input.modal.header.supporting-text.tracking",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
  "datepicker/input/support-weight": {
   "read": "2026-12-06",
   "resolved": {
@@ -1771,6 +1712,9 @@
  },
  "datepicker/modal/container-elevation": {
   "read": "2026-12-06",
+  "resolved": {
+   "elevation": "6dp"
+  },
   "section": "Tokens & specs · Date picker - Modal · Container · Container elevation",
   "token": "md.comp.date-picker.modal.container.elevation",
   "url": "https://m3.material.io/components/date-pickers/specs",
@@ -2052,6 +1996,9 @@
  },
  "datepicker/modal/range-container-elevation": {
   "read": "2026-12-06",
+  "resolved": {
+   "elevation": "0dp"
+  },
   "section": "Tokens & specs · Date picker - Modal · Container · Range selection container elevation",
   "token": "md.comp.date-picker.modal.range-selection.container.elevation",
   "url": "https://m3.material.io/components/date-pickers/specs",
@@ -2153,45 +2100,6 @@
   "token": "md.comp.date-picker.modal.header.supporting-text.color",
   "url": "https://m3.material.io/components/date-pickers/specs",
   "value": "OnSurfaceVariant"
- },
- "datepicker/modal/support-line-height": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text line height",
-  "token": "md.comp.date-picker.modal.header.supporting-text.line-height",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
- "datepicker/modal/support-size": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text size",
-  "token": "md.comp.date-picker.modal.header.supporting-text.size",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
- },
- "datepicker/modal/support-tracking": {
-  "read": "2026-12-06",
-  "resolved": {
-   "lineHeight": "20pt",
-   "size": "14pt",
-   "tracking": "0.1pt",
-   "weight": "500"
-  },
-  "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text tracking",
-  "token": "md.comp.date-picker.modal.header.supporting-text.tracking",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "value": "LabelLarge"
  },
  "datepicker/modal/support-weight": {
   "read": "2026-12-06",

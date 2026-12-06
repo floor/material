@@ -22,9 +22,6 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["modal/headline-tracking", "Header headline tracking", "typography", "modal/single/day/light", css("headline", "letterSpacing")], // md.comp.date-picker.modal.header.headline.tracking
   ["modal/headline-weight", "Header headline weight", "typography", "modal/single/day/light", css("headline", "fontWeight")], // md.comp.date-picker.modal.header.headline.weight
   ["modal/support-colour", "Header supporting text color", "colour", "modal/single/day/light", css("support", "color")], // md.comp.date-picker.modal.header.supporting-text.color
-  ["modal/support-size", "Header supporting text size", "typography", "modal/single/day/light", css("support", "fontSize")], // md.comp.date-picker.modal.header.supporting-text.size
-  ["modal/support-line-height", "Header supporting text line height", "typography", "modal/single/day/light", css("support", "lineHeight")], // md.comp.date-picker.modal.header.supporting-text.line-height
-  ["modal/support-tracking", "Header supporting text tracking", "typography", "modal/single/day/light", css("support", "letterSpacing")], // md.comp.date-picker.modal.header.supporting-text.tracking
   ["modal/support-weight", "Header supporting text weight", "typography", "modal/single/day/light", css("support", "fontWeight")], // md.comp.date-picker.modal.header.supporting-text.weight
   ["modal/range-headline-size", "Range selection header headline size", "typography", "modal/range/day/light", css("headline", "fontSize")], // md.comp.date-picker.modal.range-selection.header.headline.size
   ["modal/range-headline-line-height", "Range selection header headline line height", "typography", "modal/range/day/light", css("headline", "lineHeight")], // md.comp.date-picker.modal.range-selection.header.headline.line-height
@@ -114,8 +111,6 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["docked/menu-button-icon-colour", "Menu button icon color", "colour", "docked/single/day/light", css("monthSelector", "color")], // md.comp.date-picker.docked.menu-button.icon.color
   ["docked/menu-button-icon-size", "Menu button icon size", "size", "docked/single/day/light", { part: "monthSelectorIcon", box: "width" }], // md.comp.date-picker.docked.menu-button.icon.size
   ["docked/menu-button-label-colour", "Menu button label text color", "colour", "docked/single/day/light", css("monthSelector", "color")], // md.comp.date-picker.docked.menu-button.label-text.color
-  ["docked/menu-button-label-size", "Menu button label text size", "typography", "docked/single/day/light", css("monthSelector", "fontSize")], // md.comp.date-picker.docked.menu-button.label-text.size
-  ["docked/menu-button-label-tracking", "Menu button label text tracking", "typography", "docked/single/day/light", css("monthSelector", "letterSpacing")], // md.comp.date-picker.docked.menu-button.label-text.tracking
   ["docked/menu-list-item-height", "Menu list item container height", "size", "docked/single/month/light", { part: "monthItem", box: "height" }], // md.comp.date-picker.docked.menu.list-item.container.height
   ["docked/menu-list-item-label-colour", "Menu list item label text color", "colour", "docked/single/month/light", css("monthItem", "color")], // md.comp.date-picker.docked.menu.list-item.label-text.color
   ["docked/menu-list-item-label-size", "Menu list item label text size", "typography", "docked/single/month/light", css("monthItem", "fontSize")], // md.comp.date-picker.docked.menu.list-item.label-text.size
@@ -136,8 +131,5 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["input/headline-tracking", "Header headline tracking", "typography", "modal-input/single/day/light", css("headline", "letterSpacing")], // md.comp.date-input.modal.header.headline.tracking
   ["input/headline-weight", "Header headline weight", "typography", "modal-input/single/day/light", css("headline", "fontWeight")], // md.comp.date-input.modal.header.headline.weight
   ["input/support-colour", "Header supporting text color", "colour", "modal-input/single/day/light", css("support", "color")], // md.comp.date-input.modal.header.supporting-text.color
-  ["input/support-size", "Header supporting text size", "typography", "modal-input/single/day/light", css("support", "fontSize")], // md.comp.date-input.modal.header.supporting-text.size
-  ["input/support-line-height", "Header supporting text line height", "typography", "modal-input/single/day/light", css("support", "lineHeight")], // md.comp.date-input.modal.header.supporting-text.line-height
-  ["input/support-tracking", "Header supporting text tracking", "typography", "modal-input/single/day/light", css("support", "letterSpacing")], // md.comp.date-input.modal.header.supporting-text.tracking
   ["input/support-weight", "Header supporting text weight", "typography", "modal-input/single/day/light", css("support", "fontWeight")], // md.comp.date-input.modal.header.supporting-text.weight,
 ];
