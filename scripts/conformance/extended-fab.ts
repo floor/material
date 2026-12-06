@@ -60,6 +60,14 @@ for (const variant of VARIANTS) {
   cases.push({ id: `${variant}/small/dark`, scheme: "dark", mount, config: { variant }, parts, properties });
 }
 
+// Every active-spine variant at the two larger sizes, so a variant-by-size
+// pair that changed would show in its own row.
+for (const variant of VARIANTS) {
+  for (const size of ["medium", "large"] as const) {
+    cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size }, parts, properties });
+  }
+}
+
 // States on the default style: the layer's own opacity and the elevation step.
 for (const state of ["hover", "focus", "pressed"] as const) {
   cases.push({ id: `primary-container/small/${state}`, state, mount, config: { variant: "primary-container" }, parts, properties });
