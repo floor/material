@@ -586,6 +586,15 @@ const firstOpenActions: Record<string, (picker: DatePickerComponent) => void> = 
   showYearView: picker => { picker.calendar.showYearView(); },
   "disable then enable": picker => { picker.disable(); picker.open(); picker.enable(); },
   "setReadOnly then clear": picker => { picker.setReadOnly(true); picker.open(); picker.setReadOnly(false); },
+  "navigate then set a bound": picker => {
+    picker.calendar.goToDate("2026-08-10");
+    picker.setMinDate("2026-01-05");
+  },
+  "set value, navigate, then set a bound": picker => {
+    picker.setValue("2026-06-15");
+    picker.calendar.nextMonth();
+    picker.setMaxDate("2026-12-20");
+  },
   "combined calls": picker => {
     picker.setMinDate("2026-01-05");
     picker.setMaxDate("2026-12-20");
