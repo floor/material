@@ -3,8 +3,11 @@
 // Verifies scripts/guard-checks.ts: always-on checks (with build first),
 // ci-checks fast-tier and components-built-on selection, shared pre-upgrade
 // inputs -> every *-server:check and *-adapters:check, matrix-inputs ->
-// matrix:provenance and matrix:check, stylesheet checks, and both real
+// matrix:provenance and matrix:check, stylesheet checks, standalone check
+// scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
 import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
@@ -21,6 +24,22 @@ const pick = (files: readonly string[]) =>
 const namesOf = (files: readonly string[]) => pick(files).map((entry) => entry.check);
 
 const byName = (files: readonly string[]) => new Map(pick(files).map((entry) => [entry.check, entry.reasons]));
+
+/** `scripts/check-*.ts` files a workflow runs. Comments and hashFiles mentions are not runs. */
+const workflowInvokedCheckScripts = (repo: string): string[] => {
+  const dir = join(repo, ".github", "workflows");
+  const found = new Set<string>();
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".yml") && !name.endsWith(".yaml")) continue;
+    for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
+      if (/^\s*#/.test(line)) continue;
+      for (const match of line.matchAll(/bun(?:\s+run)?\s+(?:"\$GITHUB_WORKSPACE\/)?(scripts\/check-[\w.-]+\.ts)/g)) {
+        found.add(match[1]!);
+      }
+    }
+  }
+  return [...found].sort();
+};
 
 describe("scripts/guard-checks.ts", () => {
   test("always puts build first and includes the core gates on a docs-only diff", () => {
@@ -378,6 +397,27 @@ describe("scripts/guard-checks.ts", () => {
     expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
   });
 
+  test("scripts/check-review-current.ts selects the workflow command and stays off the full matrix", () => {
+    const names = namesOf(["scripts/check-review-current.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+      "bun run scripts/check-review-current.ts",
+    ]);
+    expect(byName(["scripts/check-review-current.ts"]).get("bun run scripts/check-review-current.ts")).toEqual(["scripts/check-review-current.ts"]);
+  });
+
+  test("the review-current helper stays on the wide path", () => {
+    const names = namesOf(["scripts/review-current.ts"]);
+    expect(names).toContain("carousel:check");
+    expect(names.length).toBeGreaterThan(100);
+  });
+
   test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
     const checkScript = /^scripts\/check-[\w.-]+\.ts$/;
     const outside = new Set<string>();
@@ -389,11 +429,13 @@ describe("scripts/guard-checks.ts", () => {
       }
     }
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
-    expect(mapped).toEqual(["scripts/check-heap-budgets.ts"]);
-    for (const file of mapped) {
-      expect(outside.has(file), file).toBe(true);
-      expect(namesOf([file])).not.toContain("carousel:check");
-    }
+    expect(mapped).toEqual([
+      "scripts/check-heap-budgets.ts",
+      "scripts/check-review-current.ts",
+    ]);
+    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(true);
+    expect(outside.has("scripts/check-review-current.ts")).toBe(false);
+    for (const file of mapped) expect(namesOf([file])).not.toContain("carousel:check");
     const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
     expect(stillWide).toEqual([
       "scripts/check-adapter-size.ts",
@@ -426,5 +468,22 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-token-catalogue.ts",
       "scripts/check-typescale-defaults.ts",
     ]);
+    // A workflow entry is classified: `command` selects that command, `widen`
+    // keeps the full matrix and must already be named in the package.json list.
+    const workflowHandling: Record<string, "command" | "widen"> = {
+      "scripts/check-package-size.ts": "widen",
+      "scripts/check-review-current.ts": "command",
+    };
+    expect(Object.keys(workflowHandling).sort()).toEqual(workflowInvokedCheckScripts(root));
+    for (const [file, handling] of Object.entries(workflowHandling)) {
+      if (handling === "command") {
+        expect(STANDALONE_CHECK_SCRIPTS[file]?.length ?? 0, file).toBeGreaterThan(0);
+        expect(namesOf([file]), file).not.toContain("carousel:check");
+        continue;
+      }
+      expect(file in STANDALONE_CHECK_SCRIPTS, file).toBe(false);
+      expect(stillWide, file).toContain(file);
+      expect(namesOf([file]), file).toContain("carousel:check");
+    }
   });
 });

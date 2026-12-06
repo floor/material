@@ -10,8 +10,9 @@
 //   and `combined-stylesheet-pins:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
 //   `ids:check`, `public-names:check`, and `bun test test/build`;
-// - a check script with a package.json command that is not a browser-matrix
-//   row (STANDALONE_CHECK_SCRIPTS) -> that command, rather than every check.
+// - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
+//   including one a workflow runs with no package.json command -> that command,
+//   rather than every check.
 import { join } from "node:path";
 import ts from "typescript";
 import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
@@ -63,13 +64,17 @@ const STYLESHEET_CHECKS: readonly string[] = [
 ];
 
 /**
- * Check scripts whose package.json command is not a row of the browser matrix.
+ * Check scripts the browser matrix does not select.
  * `checksOfScript` only sees GROUPS, so an unlisted file used to select every
- * check. The heap budget runs from its own workflow; the guard still runs
- * `heap-budgets:check` when this script changes. The ceilings stay in the script.
+ * check. Each entry names the command the guard runs instead.
+ * `heap-budgets:check` is the package.json command. The ceilings stay in the script.
+ * The review-current workflow runs `scripts/check-review-current.ts` directly,
+ * with no package.json command. The helper `scripts/review-current.ts` is not
+ * an entry and stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
   "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
+  "scripts/check-review-current.ts": ["bun run scripts/check-review-current.ts"],
 };
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
