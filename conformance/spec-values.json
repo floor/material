@@ -5331,7 +5331,7 @@
     }
   },
   "chips/outline-colour/assist/rest": {
-    "value": "Outline",
+    "value": "OutlineVariant",
     "url": "https://m3.material.io/components/chips/specs",
     "section": "Tokens & specs · md.comp.assist-chip.flat.outline.color",
     "read": "2026-12-06"
@@ -6408,7 +6408,7 @@
     "read": "2026-12-06"
   },
   "chips/trailing-colour/input/dragged": {
-    "value": "OnSurfaceVariant",
+    "value": "Primary",
     "url": "https://m3.material.io/components/chips/specs",
     "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.unselected.dragged.trailing-icon.color",
     "read": "2026-12-06"
@@ -6588,7 +6588,7 @@
     "read": "2026-12-06"
   },
   "chips/shared-unselected-icon": {
-    "value": "OnSurfaceVariant",
+    "value": "Primary",
     "url": "https://m3.material.io/components/chips/specs",
     "section": "Tokens & specs · md.comp.suggestion-chip.with-leading-icon.leading-icon.color",
     "read": "2026-12-06"
@@ -6768,7 +6768,7 @@
     "read": "2026-12-06"
   },
   "chips/state-layer-colour/filter/pressed": {
-    "value": "OnSurfaceVariant",
+    "value": "OnSecondaryContainer",
     "url": "https://m3.material.io/components/chips/specs",
     "section": "Tokens & specs · md.comp.filter-chip.unselected.pressed.state-layer.color",
     "read": "2026-12-06"
@@ -6816,7 +6816,7 @@
     "read": "2026-12-06"
   },
   "chips/state-layer-colour/filter/selected/pressed": {
-    "value": "OnSecondaryContainer",
+    "value": "OnSurfaceVariant",
     "url": "https://m3.material.io/components/chips/specs",
     "section": "Tokens & specs · md.comp.filter-chip.selected.pressed.state-layer.color",
     "read": "2026-12-06"

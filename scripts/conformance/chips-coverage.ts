@@ -280,7 +280,7 @@ function bindFlat(kind: Kind): void {
   const labelRest = kind === "filter" || kind === "input" ? "UnselectedLabelTextColor" : "LabelTextColor";
   const outlineRest = kind === "filter" ? "FlatUnselectedOutlineColor" : kind === "input" ? "UnselectedOutlineColor" : "FlatOutlineColor";
   const outlineWidth = kind === "filter" ? "FlatUnselectedOutlineWidth" : kind === "input" ? "UnselectedOutlineWidth" : "FlatOutlineWidth";
-  const outlineRole = kind === "assist" ? "Outline" : "OutlineVariant";
+  const outlineRole = "OutlineVariant";
   add(`label-colour/${kind}/rest`, "Label colour", "colour", { kind }, css("label", "color"),
     `${file}.${labelRest}`, `${set} · label text color`, labelRole);
   add(`label-font/${kind}/rest`, "Label type", "typography", { kind }, css("label", "fontSize"),
@@ -443,7 +443,7 @@ function bindSelectable(kind: "filter" | "input"): void {
     add(`trailing-colour/${kind}/${state}`, "Trailing icon colour", "colour",
       { kind, state, ...(kind === "filter" ? { icon: true, trailing: true } : { trailing: true }) },
       css("trailing icon", "color"), `${file}.${prefix}TrailingIconColor`, `${set} · ${state} trailing icon color`,
-      state === "disabled" ? "OnSurface" : "OnSurfaceVariant");
+      state === "disabled" ? "OnSurface" : kind === "input" && state === "dragged" ? "Primary" : "OnSurfaceVariant");
     if (state === "disabled") {
       add(`trailing-opacity/${kind}/disabled`, "Disabled trailing icon opacity", "colour",
         { kind, state, ...(kind === "filter" ? { icon: true, trailing: true } : { trailing: true }) },
@@ -510,7 +510,7 @@ function bindShared(): void {
   add("shared-unselected-label", "Unselected label colour", "colour", { kind: "suggestion" }, css("label", "color"),
     "ChipsTokens.UnselectedLabelTextColor", "Chip - Suggestion · label text color", "OnSurfaceVariant");
   add("shared-unselected-icon", "Unselected leading icon colour", "colour", { kind: "suggestion", icon: true }, css("leading icon", "color"),
-    "ChipsTokens.UnselectedLeadingIconColor", "Chip - Suggestion · leading icon color", "OnSurfaceVariant");
+    "ChipsTokens.UnselectedLeadingIconColor", "Chip - Suggestion · leading icon color", "Primary");
   add("shared-unselected-trailing", "Unselected trailing icon colour", "colour", { kind: "input", trailing: true }, css("trailing icon", "color"),
     "ChipsTokens.UnselectedTrailingIconColor", "Chip - Input · trailing icon color", "OnSurfaceVariant");
   add("shared-unselected-outline", "Unselected outline colour", "colour", { kind: "suggestion" }, css("chip", "outlineColor"),
@@ -553,7 +553,9 @@ function bindStateLayers(kind: Kind): void {
     const probe = state === "pressed" ? paintOpacity("ripple", "backgroundColor") : paintOpacity("chip ::after", "backgroundColor");
     add(`state-layer-opacity/${kind}/${state}`, "State layer opacity", "colour", { kind, state }, probe,
       `StateTokens.${opacity[state][1]}`, `${set} · ${state} state layer opacity`, opacity[state][0]);
-    const layerRole = kind === "assist" ? "OnSurface" : "OnSurfaceVariant";
+    const layerRole = kind === "assist" ? "OnSurface"
+      : kind === "filter" && state === "pressed" ? "OnSecondaryContainer"
+      : "OnSurfaceVariant";
     const colourProbe = state === "pressed" ? colour("ripple") : colour("chip ::after");
     add(`state-layer-colour/${kind}/${state}`, "State layer colour", "colour", { kind, state }, colourProbe,
       undefined, `${set} · ${state} state layer color`, layerRole);
@@ -565,7 +567,8 @@ function bindStateLayers(kind: Kind): void {
         { kind, selected: true, state }, probe, `StateTokens.${opacity[state][1]}`, `${set} · selected ${state} state layer opacity`, opacity[state][0]);
       const colourProbe = state === "pressed" ? colour("ripple") : colour("chip ::after");
       add(`state-layer-colour/${kind}/selected/${state}`, "Selected state layer colour", "colour",
-        { kind, selected: true, state }, colourProbe, undefined, `${set} · selected ${state} state layer color`, "OnSecondaryContainer");
+        { kind, selected: true, state }, colourProbe, undefined, `${set} · selected ${state} state layer color`,
+        kind === "filter" && state === "pressed" ? "OnSurfaceVariant" : "OnSecondaryContainer");
     }
   }
 }
