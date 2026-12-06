@@ -1,3 +1,4 @@
+import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
@@ -308,16 +309,7 @@ export const bindings: FixtureBinding[] = [
     ["container-colour/no-fab/rest", "Bottom app bar tone without FAB", "colour", "plain/base/light", colour("root"), "BottomAppBarTokens.ContainerColor"],
   ]),
   fixture("bottom-sheet", "Bottom sheet", [
-    ["side-clearance/standard/above-640", "Side clearance at 700px", "spacing", "standard/wide-700", inset("surface", "viewport", "left")],
-    ["side-clearance/modal/above-640", "Side clearance at 700px", "spacing", "modal/wide-700", inset("surface", "viewport", "left")],
-    ["side-clearance/standard/both-references", "Side clearance at 752px", "spacing", "standard/wide-752", inset("surface", "viewport", "left")],
-    ["side-clearance/modal/both-references", "Side clearance at 752px", "spacing", "modal/wide-752", inset("surface", "viewport", "left")],
-    ["top-clearance/standard/expanded", "Top clearance", "spacing", "standard/full/light", inset("surface", "viewport", "top")],
-    ["corner/modal-partial", "Top corner radius", "shape", "modal/partial/light", corner("surface"), undefined, "modal, partial"],
-    ["container-colour/modal", "Container tone", "colour", "modal/partial/light", colour("surface"), "SheetBottomTokens.DockedContainerColor", "modal"],
-    ["max-width/modal", "Maximum width", "size", "modal/full/light", width("surface"), undefined, "modal"],
-    ["top-clearance/modal/expanded", "Top clearance", "spacing", "modal/full/light", inset("surface", "viewport", "top"), undefined, "modal, expanded"],
-    ["focus-ring/handle/focus", "Handle focus indicator", "focus", "modal/focus", outline("handle")],
+    ...bottomSheetCoverageSpecs,
   ]),
   fixture("button", "Button", [
     ["corner/square-s/selected", "Selected square-toggle radius", "shape", "filled/s/selected (square toggle)", corner("root")],
