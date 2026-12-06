@@ -23,7 +23,7 @@ export type Override = {
 type Box = "width" | "height" | "x" | "y";
 export type Probe =
   | { part: string; box: Box }
-  | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean }
+  | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean; radiusAsHeightPercent?: boolean }
   | { part: string; inset: "left" | "right" | "top" | "bottom"; relativeTo: string }
   | { part: string; outline: true }
   | { part: string; contentInset: "left" | "right" | "bottom"; relativeTo: string }
@@ -35,7 +35,7 @@ export type Probe =
   | { part: string; widthPair: string }
   | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string };
 
-export type RowSpec = [key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, token?: string, variant?: string];
+export type RowSpec = [key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, token?: string, variant?: string, spec?: SpecReference];
 
 export type RowBinding = {
   /** Public id within its component, independent of the fixture case spelling. */
@@ -46,6 +46,7 @@ export type RowBinding = {
   case: string;
   probe: Probe;
   token?: string;
+  spec?: SpecReference;
 };
 
 export type FixtureBinding = {

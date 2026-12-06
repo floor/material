@@ -71,7 +71,7 @@ export function elevationRole(value: string): ElevationLevel | null {
 
 export function metricProbe(row: RowBinding): MetricProbe | undefined {
   const probe = row.probe;
-  if (row.aspect === "shape" && "style" in probe && probe.style.endsWith("Radius")) return { ...probe, kind: "shape" };
+  if (row.aspect === "shape" && "style" in probe && probe.style.endsWith("Radius") && !probe.radiusAsHeightPercent) return { ...probe, kind: "shape" };
   if (row.aspect === "typography" && "style" in probe) return { ...probe, kind: "typography" };
   if (row.aspect === "elevation") return { part: probe.part, style: "boxShadow", kind: "elevation" };
 }

@@ -456,7 +456,8 @@
       "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button selected container color",
       "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button selected label text color",
       "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button shape",
-      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button unselected label text color"
+      "Tokens & specs \u00b7 Segmented button - Outlined \u00b7 Outlined segmented button unselected label text color",
+      "Tokens & specs · Segmented button - Outlined"
     ],
     "https://m3.material.io/components/side-sheets/guidelines": [
       "Measurements"
@@ -501,7 +502,16 @@
       "Tokens & specs \u00b7 Split button - Size - Small \u00b7 Split button small container height",
       "Tokens & specs \u00b7 Split button - Size - Xlarge \u00b7 Split button xlarge container height",
       "Tokens & specs \u00b7 Split button - Size - Xlarge \u00b7 Split button xlarge inner corner size",
-      "Tokens & specs \u00b7 Split button - Size - Xsmall \u00b7 Split button xsmall container height"
+      "Tokens & specs \u00b7 Split button - Size - Xsmall \u00b7 Split button xsmall container height",
+      "Tokens & specs · Button - Color - Elevated",
+      "Tokens & specs · Button - Color - Filled",
+      "Tokens & specs · Button - Color - Outlined",
+      "Tokens & specs · Button - Color - Tonal",
+      "Tokens & specs · Split button - Size - Large",
+      "Tokens & specs · Split button - Size - Medium",
+      "Tokens & specs · Split button - Size - Small",
+      "Tokens & specs · Split button - Size - Xlarge",
+      "Tokens & specs · Split button - Size - Xsmall"
     ],
     "https://m3.material.io/components/switch/specs": [
       "Tokens & specs \u00b7 Switch \u00b7 Disabled track opacity",

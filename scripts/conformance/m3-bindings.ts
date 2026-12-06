@@ -54,7 +54,9 @@ export type ComponentMap = {
   id: string;
   /** Case for a token: given its suffix and set, return the fixture case id. */
   caseFor: (suffix: string, tokenSetName: string | null) => string;
-  parts: PartNames;
+  parts: PartNames | ((suffix: string, tokenSetName: string | null) => PartNames);
+  /** Component-specific rules precede the common suffix rules. */
+  rules?: readonly Rule[];
   /** Public display name per suffix; defaults to the dsdb displayName. */
   propertyFor?: (suffix: string, token: SpineToken) => string;
   /** Row key without the component prefix; defaults to the suffix. */
@@ -188,16 +190,21 @@ export const propertyOf = (suffix: string): string => {
   return words.map((word, index) => (index === 0 ? word[0]!.toUpperCase() + word.slice(1) : word)).join(" ");
 };
 
-export function generate(componentId: string, map: ComponentMap, options: { includeState?: boolean } = {}) {
+export function generate(componentId: string, map: ComponentMap, options: {
+  includeState?: boolean;
+  include?: (suffix: string, tokenSetName: string | null) => boolean;
+} = {}) {
   const component = (reference.components as Record<string, SpineComponent>)[componentId];
   if (!component) throw new Error(`No reference component ${componentId}`);
   const active = component.tokens;
+  const rules = [...(map.rules ?? []), ...RULES];
   const rows: GeneratedRow[] = [];
   const refusals: Refusal[] = [];
   const skippedState: string[] = [];
   for (const token of active) {
     const suffix = suffixOf(token.token, token.set);
-    const rule = RULES.find(r => r.match.test(suffix));
+    if (options.include && !options.include(suffix, token.set)) continue;
+    const rule = rules.find(r => r.match.test(suffix));
     if (!rule) { refusals.push({ token: token.token, reason: `no rule for suffix "${suffix}"` }); continue; }
     if (rule.state && !options.includeState) { skippedState.push(token.token); continue; }
     const match = suffix.match(rule.match) as RegExpMatchArray;
@@ -207,7 +214,7 @@ export function generate(componentId: string, map: ComponentMap, options: { incl
       property: map.propertyFor ? map.propertyFor(suffix, token) : propertyOf(suffix),
       aspect: rule.aspect,
       case: map.caseFor(suffix, token.set),
-      probe: rule.probe(match, map.parts),
+      probe: rule.probe(match, typeof map.parts === "function" ? map.parts(suffix, token.set) : map.parts),
       token: token.compose[0],
       spec: {
         value: displayValue(token.value),

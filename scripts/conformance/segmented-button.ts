@@ -21,8 +21,50 @@
  * height 40 dp, outline 1 dp, padding min 12 dp, 8 dp between elements, 48 dp
  * target; Density: -4 dp of height per step).
  */
-import { createConformanceHarness, fixtureEngine, selectFixtureCases } from "./measure";
-import { cases, optInStyles } from "./segmented-button-cases";
+import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Part } from "./measure";
+import { cases as sharedCases, optInStyles } from "./segmented-button-cases";
+
+const cases = [...sharedCases];
+// The shared fixture supplies real icons and starts with its first segment selected.
+const icons = sharedCases.find(row => row.id === "single/icons")!;
+for (const selection of ["selected", "unselected"] as const) {
+  const selector = `.mtrl-segmented-button__segment:nth-child(${selection === "selected" ? 1 : 2})`;
+  const parts: Part[] = [
+    { name: "segment", selector },
+    { name: "label", selector: `${selector} .mtrl-segmented-button__text` },
+    { name: "icon", selector: `${selector} .mtrl-segmented-button__icon` },
+    { name: "paint", selector, pseudo: "::before" },
+    { name: "state layer", selector, pseudo: "::after" },
+  ];
+  for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+    const layer = state === "pressed" ? "ripple wave" : "state layer";
+    const ripple = `${selector} .mtrl-ripple-wave`;
+    cases.push({
+      id: `single/${state} (${selection})`,
+      mount: icons.mount,
+      config: icons.config,
+      state,
+      stateProbe: {
+        target: { selector },
+        selection,
+        ...(state === "pressed" ? { marker: { selector: ripple } } : {}),
+        ...(state !== "rest" ? { layer: { part: layer } } : {}),
+      },
+      parts: [
+        ...parts,
+        ...(state === "pressed" ? [{ name: "ripple wave", selector: ripple }] : []),
+      ],
+    });
+  }
+  cases.push({
+    id: `single/disabled (${selection})`,
+    mount: icons.mount,
+    config: { icons: true, disabled: true },
+    state: "disabled",
+    stateProbe: { target: { selector }, selection },
+    parts,
+  });
+}
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();

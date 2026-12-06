@@ -231,6 +231,14 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
+  if (probe.radiusAsHeightPercent) {
+    // A circular corner token compares the vertical radius to the button height.
+    const vertical = value.trim().split(/\s+/).at(-1)!;
+    const match = /^([\d.]+)(px|%)$/.exec(vertical);
+    if (!match || rect.height <= 0) throw new Error(`${id}: invalid corner radius ${value} on height ${rect.height}`);
+    const amount = Number(match[1]);
+    return `${decimal(match[2] === "%" ? amount : 100 * amount / rect.height)}%`;
+  }
   const radiusPercent = probe.resolveRadiusPercent ? /^([\d.]+)%$/.exec(value) : null;
   if (radiusPercent) {
     const fraction = Number(radiusPercent[1]) / 100;
@@ -450,7 +458,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     for (const row of binding.rows) {
       const id = matrixRowId(binding.id, row.key);
       const existingSpec = overrides[id]?.spec ?? specDefault;
-      const publishedSpec = specValues[id];
+      const publishedSpec = row.spec ?? specValues[id];
       const spec = publishedSpec ?? existingSpec;
       const compose = composeFor(id, row);
       const forRole = (value: string) => {
@@ -496,7 +504,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       const engineValues = values.every(([, value]) => value === primaryValue) ? null : Object.fromEntries(values);
       const status = (reference: string | null, fromPublishedSpecs = false): Status => {
         if (reference === null) return "no-value";
-        const comparison = fromPublishedSpecs
+        const comparison = "radiusAsHeightPercent" in row.probe && row.probe.radiusAsHeightPercent && /^\d+(?:\.\d+)?$/.test(reference)
+          ? `${Number(reference)}%`
+          : fromPublishedSpecs
           ? reference.replace(/^(\d+(?:\.\d+)?)pt$/, "$1px")
             .replace(/^\w+ (#[A-F\d]{6} at [\d.]+ opacity)$/i, "$1")
           : reference;
@@ -534,6 +544,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
+          if (!details && fromSpec && metric.kind === "shape" && /^CornerValue[A-Z]/.test(reference.value ?? "")) {
+            return result.role === reference.value?.replace(/^CornerValue/, "Corner") ? "match" : "drift";
+          }
           if (!details) return status(reference.value, fromSpec);
           if (weightOnly && "weight" in details) return status(details.weight, fromSpec);
           if ("radius" in details && reference.value === "CornerNone" && result.role === null) {
