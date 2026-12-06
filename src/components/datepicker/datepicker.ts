@@ -56,7 +56,7 @@ const createDatePicker = <M extends string = "single">(
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
-  let opened = false, destroyed = false, navigationRequested = false, readOnly = false, escapeHeld = false, rendered = false;
+  let opened = false, destroyed = false, navigationRequested = false, viewRequested = false, readOnly = false, escapeHeld = false, rendered = false;
   // While it is open: a modal picker's place among the open modals (Escape is
   // a key press handled there, for the topmost one), and for a docked one the
   // marker that tells the click that opened it from every later one
@@ -231,7 +231,10 @@ const createDatePicker = <M extends string = "single">(
     if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
     opened = true; escapeHeld = false; release();
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
-    resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
+    resetDraft();
+    if (!viewRequested) state.inputMode = state.variant === "modal-input";
+    viewRequested = false;
+    state.listStart = undefined;
     let initial = committed ?? today;
     if (state.minDate && initial < state.minDate) initial = state.minDate;
     if (state.maxDate && initial > state.maxDate) initial = state.maxDate;
@@ -503,7 +506,7 @@ const createDatePicker = <M extends string = "single">(
     clearTimeout(quiet);
     base.lifecycle.destroy();
   };
-  const showView = (v: DatePickerView) => () => { state.currentView = v; state.inputMode = false; render(); };
+  const showView = (v: DatePickerView) => () => { viewRequested = !opened; state.currentView = v; state.inputMode = false; render(); };
   const nav = (fn: () => void) => () => { navigationRequested = !opened; fn(); render(); };
   const setBound = (key: "minDate" | "maxDate") => (value: Date | string) => {
     const date = parseDate(value); if (date && !destroyed) { state[key] = date; render(); if (state.inputMode) validateEntries(); } return api;
