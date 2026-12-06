@@ -50,10 +50,7 @@ const documents = { ...full, library: "false" };
 const skipped = (...names: string[]): Record<string, string> => Object.fromEntries(names.map((name) => [name, "skipped"]));
 
 describe("ci-ok", () => {
-  test("runs CI work on fork PRs, same-repo release/* PRs, full-ci PRs, and all non-PR events", () => {
-    expect(workflow.jobs.changes.if).toBe(
-      "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')",
-    );
+  test("keeps local gates for ordinary same-repository pull requests", () => {
     expect(gate.steps[0]?.env?.LOCAL_GATES).toBe(
       "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}",
     );
@@ -68,13 +65,16 @@ describe("ci-ok", () => {
     expect(classify?.run).toContain('if [[ "$HEAD_REF" == release/* ]]; then');
   });
 
-  test("evaluates changes.if, LOCAL_GATES, and RELEASE_PR across all five event shapes", () => {
+  test("evaluates changes.if, LOCAL_GATES, and RELEASE_PR for pull requests, pushes and pinned preview dispatches", () => {
     interface Context {
       eventName: string;
       repo: string;
       headRepo?: string;
       headRef?: string;
       labels?: string[];
+      sha?: string;
+      ref?: string;
+      expectedSha?: string;
     }
     const evalExpr = (raw: string, ctx: Context): boolean => {
       const expr = raw.replace(/^\$\{\{\s*|\s*\}\}$/g, "");
@@ -84,6 +84,8 @@ describe("ci-ok", () => {
         event_name: ctx.eventName,
         repository: ctx.repo,
         head_ref: ctx.headRef ?? "",
+        sha: ctx.sha,
+        ref: ctx.ref,
         event: {
           pull_request: {
             head: { repo: { full_name: ctx.headRepo ?? "" } },
@@ -92,7 +94,8 @@ describe("ci-ok", () => {
         },
       };
       const js = expr.replace(/github\.event\.pull_request\.labels\.\*\.name/g, "github.event.pull_request.labels");
-      return Boolean(new Function("github", "startsWith", "contains", `return (${js});`)(github, startsWith, contains));
+      const inputs = { expected_sha: ctx.expectedSha };
+      return Boolean(new Function("github", "inputs", "startsWith", "contains", `return (${js});`)(github, inputs, startsWith, contains));
     };
 
     const changesIf = workflow.jobs.changes.if!;
@@ -104,6 +107,12 @@ describe("ci-ok", () => {
       ["ordinary same-repo PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "fix/example", labels: [] }, { changes: false, localGates: true, releasePr: false }],
       ["fork PR", { eventName: "pull_request", repo: "floor/material", headRepo: "contributor/material", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
       ["push to main", { eventName: "push", repo: "floor/material" }, { changes: true, localGates: false, releasePr: false }],
+      ["pinned preview", { eventName: "workflow_dispatch", repo: "floor/material", ref: "refs/heads/next",
+        sha: "a".repeat(40), expectedSha: "a".repeat(40) }, { changes: true, localGates: false, releasePr: false }],
+      ["next advanced before dispatch", { eventName: "workflow_dispatch", repo: "floor/material", ref: "refs/heads/next",
+        sha: "b".repeat(40), expectedSha: "a".repeat(40) }, { changes: false, localGates: false, releasePr: false }],
+      ["wrong branch", { eventName: "workflow_dispatch", repo: "floor/material", ref: "refs/heads/main",
+        sha: "a".repeat(40), expectedSha: "a".repeat(40) }, { changes: false, localGates: false, releasePr: false }],
     ];
     for (const [label, ctx, expected] of cases) {
       expect({

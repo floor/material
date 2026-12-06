@@ -71,7 +71,7 @@ describe("combined stylesheet pin workflows", () => {
   test("requires the check in release verification before staging the package", async () => {
     const workflow = await readWorkflow("publish");
     const verify = workflow.jobs.verify!;
-    expect(verify.if).toBeUndefined();
+    expect(verify.if).toBe("github.event_name == 'push'");
     expectStrictCheck(verify);
     const checkIndex = verify.steps.findIndex(step => step.run === command);
     const stageIndex = verify.steps.findIndex(step => step.run === "bun scripts/stage-package.ts");

@@ -28,6 +28,7 @@ describe("the CI toolchain is pinned", () => {
   test("the workflows and the composite actions are read", () => {
     expect(Object.keys(files).sort()).toEqual([
       ".github/actions/browsers/action.yml",
+      ".github/actions/resolve-next/action.yml",
       ".github/workflows/cache.yml",
       ".github/workflows/ci.yml",
       ".github/workflows/combined-stylesheet-pins.yml",
