@@ -177,6 +177,44 @@ export function renderSection(fragments: readonly Fragment[]): string {
   return blocks.join("\n\n");
 }
 
+export const CHANGELOG_JSON = "changelog.json";
+
+function indexedRelease(version: string): boolean {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!match) return false;
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+  return major > 3 || (major === 3 && (minor > 17 || (minor === 17 && patch >= 3)));
+}
+
+/** Read the same section that ships in Markdown, in its existing order. */
+export function changelogJson(changelog: string, version: string): string {
+  const lines = changelog.split("\n");
+  const prefix = `## [${version}] - `;
+  const start = lines.findIndex(line => line.startsWith(prefix));
+  const date = lines[start]?.slice(prefix.length);
+  if (date === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error(`CHANGELOG.md: missing dated section for ${version}`);
+  }
+  let section: Section | undefined;
+  const entries: ChangelogEntry[] = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index]!;
+    if (line.startsWith("## [") || /^\[[^\]]+\]: /.test(line)) break;
+    if (line.startsWith("### ")) {
+      section = SECTION_ORDER.find(type => line === `### ${type}`);
+      if (section === undefined) throw new Error(`CHANGELOG.md:${index + 1}: unknown section ${line}`);
+    } else if (line.startsWith("- ") && section !== undefined) {
+      entries.push(fragmentEntry({ path: `CHANGELOG.md:${index + 1}`, section, text: line.slice(2) }));
+    } else if (section !== undefined && line.trim() && !line.startsWith("Size: ")) {
+      throw new Error(`CHANGELOG.md:${index + 1}: expected a one-line changelog entry`);
+    }
+  }
+  if (entries.length === 0) throw new Error(`CHANGELOG.md: no entries for ${version}`);
+  return `${JSON.stringify({ version, date, entries }, null, 2)}\n`;
+}
+
 /** The latest released `## [x.y.z]` heading in the file, for the comparison links. */
 export function latestVersion(changelog: string): string | undefined {
   for (const line of changelog.split("\n")) {
@@ -196,7 +234,7 @@ export function assemble(
   fragments: readonly Fragment[],
   version: string,
   date: string,
-): { changelog: string; section: string } {
+): { changelog: string; section: string; json?: string } {
   if (fragments.length === 0) throw new Error(`${FRAGMENT_DIR}/ has no fragments to assemble`);
   if (!/^\d+\.\d+\.\d+(?:-next\.\d+)?$/.test(version)) throw new Error(`not a version: ${JSON.stringify(version)}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`not a date (YYYY-MM-DD): ${JSON.stringify(date)}`);
@@ -208,6 +246,10 @@ export function assemble(
   if (unreleased === -1) throw new Error("CHANGELOG.md has no ## [Unreleased] heading");
   const previous = latestVersion(changelog);
   if (previous === undefined) throw new Error("CHANGELOG.md has no released section to compare against");
+  const indexRelease = indexedRelease(version);
+  if (indexRelease) {
+    for (const fragment of fragments) fragmentEntry(fragment);
+  }
   const section = renderSection(fragments);
   lines.splice(unreleased + 1, 0, "", `## [${version}] - ${date}`, "", section);
 
@@ -222,7 +264,10 @@ export function assemble(
     lines.push("", `[Unreleased]: https://github.com/floor/material/compare/v${version}...HEAD`);
     lines.push(`[${version}]: https://github.com/floor/material/compare/v${previous}...v${version}`);
   }
-  return { changelog: lines.join("\n"), section };
+  const updated = lines.join("\n");
+  return indexRelease
+    ? { changelog: updated, section, json: changelogJson(updated, version) }
+    : { changelog: updated, section };
 }
 
 /** Fragments are consumed under the release branch; other branches keep them. */
@@ -377,6 +422,7 @@ async function assembleCommand(version: string | undefined, date: string | undef
   const fragments = await readFragments();
   const result = assemble(await readFile("CHANGELOG.md", "utf8"), fragments, version, date);
   await writeFile("CHANGELOG.md", result.changelog);
+  if (result.json !== undefined) await writeFile(CHANGELOG_JSON, result.json);
   for (const fragment of fragments) await rm(fragment.path);
   console.log(result.section);
   console.log(`\nAssembled ${fragments.length} fragment(s) into ${version}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
@@ -496,7 +542,7 @@ async function checkCommand(): Promise<void> {
   for (const path of declarations) {
     if (!verified?.handResolved.has(path)) errors.push(`${resolutionPrefix}${path} does not name a hand-resolved source path`);
   }
-  const added = changes.filter(change => change.path.startsWith(`${FRAGMENT_DIR}/`) && change.status.startsWith("A")).length;
+  const added = changes.filter(change => isFragment(change.path) && change.status.startsWith("A")).length;
   if (!added && verified) {
     for (const path of verified.handResolved) {
       if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);
@@ -523,11 +569,17 @@ async function main(): Promise<void> {
     await assembleCommand(args[0], args[1]);
     return;
   }
+  if (command === "json") {
+    const [version] = args;
+    if (!version) throw new Error("usage: bun run changelog:json <version>");
+    await writeFile(CHANGELOG_JSON, changelogJson(await readFile("CHANGELOG.md", "utf8"), version));
+    return;
+  }
   if (command === "check") {
     await checkCommand();
     return;
   }
-  throw new Error("usage: bun run scripts/changelog-fragments.ts <assemble <version> <date>|check>");
+  throw new Error("usage: bun run scripts/changelog-fragments.ts <assemble <version> <date>|json <version>|check>");
 }
 
 if (import.meta.main) {

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
   assemble,
+  changelogJson,
   SECTION_ORDER,
   lintChanges,
   fragmentEntry,
@@ -180,6 +181,42 @@ describe("the assembled section", () => {
     const without = lines.slice(0, start).concat(lines.slice(end)).join("\n");
     const { changelog } = assemble(without, [fragment(".changes/busy-button.md", "Fixed", text)], "3.14.1", "2026-11-13");
     expect(changelog).toContain(`## [3.14.1] - 2026-11-13\n\n### Fixed\n\n${bullet}`);
+  });
+});
+
+describe("the generated changelog index", () => {
+  test("stable release preparation indexes the same sections and entries in Markdown order", () => {
+    const fragments = [
+      fragment(".changes/z.md", "Added", "**Menu**: Items have a ripple. (#123)"),
+      fragment(".changes/b.md", "Fixed", "**Switch**: Focus stays visible. (#125)"),
+      fragment(".changes/a.md", "Fixed", "**Button**: The label fits. (#124)"),
+    ];
+    const { changelog, json } = assemble(CHANGELOG, fragments, "3.17.3", "2026-12-06");
+    expect(json).toBe(changelogJson(changelog, "3.17.3"));
+    expect(JSON.parse(json!)).toEqual({
+      version: "3.17.3",
+      date: "2026-12-06",
+      entries: [
+        { type: "Added", component: "Menu", summary: "Items have a ripple.", pr: 123 },
+        { type: "Fixed", component: "Button", summary: "The label fits.", pr: 124 },
+        { type: "Fixed", component: "Switch", summary: "Focus stays visible.", pr: 125 },
+      ],
+    });
+    expect(assemble(CHANGELOG, fragments, "3.17.3-next.0", "2026-12-06").json).toBeUndefined();
+  });
+
+  test("reports the exact legacy fragment that must be migrated before a stable release", () => {
+    const legacy = [fragment(".changes/legacy.md", "Fixed", "**Old.** A change.")];
+    expect(() => assemble(CHANGELOG, legacy, "3.17.3", "2026-12-06")).toThrow(".changes/legacy.md");
+  });
+
+  test("the committed index is reproducible and all three condensed releases follow the format", async () => {
+    const changelog = await Bun.file("CHANGELOG.md").text();
+    const version = JSON.parse(await Bun.file("changelog.json").text()).version;
+    expect(changelogJson(changelog, version)).toBe(await Bun.file("changelog.json").text());
+    for (const recent of ["3.17.0", "3.17.1", "3.17.2"]) {
+      expect(JSON.parse(changelogJson(changelog, recent)).entries.length).toBeGreaterThan(0);
+    }
   });
 });
 

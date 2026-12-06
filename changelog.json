@@ -1,0 +1,132 @@
+{
+  "version": "3.17.2",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "type": "Changed",
+      "component": "Carousel",
+      "summary": "Browser bundles omit the server-only preview and initial-size helpers.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "FAB menu",
+      "summary": "Before upgrade, an open auto FAB menu uses menu or list presentation at the 600 px breakpoint and caps its height below 230 px.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "List",
+      "summary": "In dense standard and segmented lists, taps inside a row hit that row. Compact rows keep a 48 px target where space permits.",
+      "pr": 886
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "Start-aligned RTL server menus flip vertically before capping on the preferred side, matching live placement when full height will not fit.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "Progress",
+      "summary": "Detached or adopted bars in a page or iframe paint on their first real layout frame. Later resizes still use a 100 ms debounce.",
+      "pr": 960
+    },
+    {
+      "type": "Fixed",
+      "component": "Progress",
+      "summary": "An adopted bar paints at its first positive width, even 1 px or 0.5 px. Later resizes still use the existing debounce.",
+      "pr": 967
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Server-rendered and hand-written RTL labels, affixes, icons, outline corners and pre-upgrade surrogates stay in place on upgrade.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "Select",
+      "summary": "Server-rendered and hand-written RTL labels, affixes, icons, outline corners and pre-upgrade surrogates stay in place on upgrade.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "Hand-written list-detail layouts reserve both pane modes before upgrade, including compact, medium, 840 px and 1,200 px widths.",
+      "pr": 950
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "List-detail reservation covers fixed pane widths and custom two-pane cutoffs, with progressive support for custom cutoffs.",
+      "pr": 971
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "List-detail reservation works in Firefox, ignores inter-pane whitespace and includes the height of slotted top and bottom bars.",
+      "pr": 950
+    },
+    {
+      "type": "Fixed",
+      "component": "Slider",
+      "summary": "RTL horizontal track, stops, icons, handles and values align before upgrade with either a dir attribute or CSS direction.",
+      "pr": 965
+    },
+    {
+      "type": "Fixed",
+      "component": "Slider",
+      "summary": "RTL SSR geometry matches within 0.5 px at first frame and rest in Chromium and WebKit. Keys and pointer still follow reading direction.",
+      "pr": 965
+    },
+    {
+      "type": "Fixed",
+      "component": "Slider",
+      "summary": "Discrete server-rendered sliders show the correct tick count and positions before upgrade, without needing a measured width.",
+      "pr": 975
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "Open menus draw their items at first paint, even with nested submenu declarations. Nested submenus start closed.",
+      "pr": 948
+    },
+    {
+      "type": "Fixed",
+      "component": "Split button",
+      "summary": "Split buttons with nested submenu declarations render on the server. Nested submenus start closed.",
+      "pr": 948
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Outlined SSR notches match resting and floated widths within 0.5 px in LTR and RTL, with continuous outlines and scale-only float.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "Select",
+      "summary": "Outlined SSR notches match resting and floated widths within 0.5 px in LTR and RTL, with continuous outlines and scale-only float.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "Closed dialog pickers take no space before or after upgrade, including with SSR. Inline pickers still reserve their content space.",
+      "pr": 994
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "Inline labels can wrap without moving following content on upgrade. At 240 px, two- and three-line labels used to shift 16 and 32 px.",
+      "pr": 973
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "Wrapped inline labels reserve the same space in LTR and RTL, in 12- and 24-hour format, in Chromium, Firefox and WebKit.",
+      "pr": 973
+    }
+  ]
+}

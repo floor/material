@@ -24,7 +24,9 @@ export function changelogSection(changelog: string, version: string): string {
   const heading = `## [${version}]`;
   const start = lines.findIndex((line) => line === heading || line.startsWith(`${heading} `));
   if (start === -1) throw new Error(`CHANGELOG.md has no section for ${version}`);
-  const next = lines.findIndex((line, index) => index > start && line.startsWith("## ["));
+  const next = lines.findIndex((line, index) => index > start && (
+    line.startsWith("## [") || line === "<!-- Comparison links follow. -->" || /^\[[^\]]+\]: https:\/\/github\.com\/floor\/(?:material|mtrl)\/compare\//.test(line)
+  ));
   const body = lines.slice(start + 1, next === -1 ? undefined : next).join("\n").trim();
   if (!body) throw new Error(`CHANGELOG.md's section for ${version} is empty`);
   const parked = body.split("\n").find((line) => PARKED.test(line));
@@ -102,5 +104,18 @@ if (import.meta.main) {
   const version = process.argv[2];
   if (!version) throw new Error("usage: bun scripts/release-notes.ts <version>");
   const changelog = await Bun.file(new URL("../CHANGELOG.md", import.meta.url)).text();
-  process.stdout.write(releaseNotes(changelog, version));
+  const heading = `## [${version}]`;
+  const candidates = [version.split(".").slice(0, 2).join("."), "3.17-previews"];
+  let source = changelog;
+  if (!changelog.includes(`\n${heading} `) && /^\d+\.\d+\.\d+(?:-next\.\d+)?$/.test(version)) {
+    for (const candidate of candidates) {
+      const archive = Bun.file(new URL(`../changelog/${candidate}.md`, import.meta.url));
+      if (!(await archive.exists())) continue;
+      const contents = await archive.text();
+      if (!contents.includes(`\n${heading} `)) continue;
+      source = contents;
+      break;
+    }
+  }
+  process.stdout.write(releaseNotes(source, version));
 }
