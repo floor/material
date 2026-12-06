@@ -1,0 +1,3 @@
+Section: Fixed
+
+**Button**: The pressed layer stays inside the button. (#123)
