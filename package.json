@@ -2,7 +2,7 @@
   "name": "material",
   "version": "3.17.1",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
-  "author": "floor",
+  "author": "Floor IO (https://github.com/floor)",
   "license": "MIT",
   "keywords": [
     "material design 3",
