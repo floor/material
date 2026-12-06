@@ -14,6 +14,8 @@ import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case 
 
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "elevated", "text"] as const;
+const STATES = ["hover", "focus", "pressed", "disabled"] as const;
+const toggleVariants = VARIANTS.filter(variant => variant !== "text");
 
 /** The star the icon cases draw: a 1em glyph that scales with the icon box. */
 const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
@@ -23,6 +25,13 @@ const parts = [
   { name: "text", selector: ".mtrl-button__text" },
   { name: "icon", selector: ".mtrl-button__icon" },
   { name: "state layer", selector: ".mtrl-button", pseudo: "::before" as const },
+];
+const rippleWave = { name: "ripple wave", selector: ".mtrl-ripple-wave" };
+const stateSelectors = { hover: ":hover", focus: ":focus-visible", pressed: ":active", disabled: ":disabled" };
+const stateParts = (state: typeof STATES[number]) => [
+  ...parts,
+  { name: "verifiedState", selector: `.mtrl-button${stateSelectors[state]}` },
+  ...(state === "pressed" ? [rippleWave] : []),
 ];
 
 type MountOptions = {
@@ -69,10 +78,26 @@ for (const size of SIZES) {
   });
 }
 
-// The states on the filled button at every size.
-for (const state of ["hover", "focus", "pressed"] as const) {
+// The active variants all have label-only and icon-bearing interaction cases.
+for (const variant of VARIANTS) {
   for (const size of SIZES) {
-    cases.push({ id: `filled/${size}/${state}`, state, mount, config: { variant: "filled", size }, parts });
+    cases.push({ id: `${variant}/${size}/icon rest`, mount, config: { variant, size, icon: ICON }, parts });
+    for (const state of STATES) {
+      const config = { variant, size, disabled: state === "disabled" };
+      cases.push({
+        id: `${variant}/${size}/${state}`,
+        state,
+        mount,
+        config,
+        parts: stateParts(state),
+      }, {
+        id: `${variant}/${size}/icon ${state}`,
+        state,
+        mount,
+        config: { ...config, icon: ICON },
+        parts: stateParts(state),
+      });
+    }
   }
 }
 
@@ -82,39 +107,8 @@ cases.push({
   state: "pressed",
   mount,
   config: { variant: "filled", size: "m" },
-  parts: [{ name: "root", selector: ".mtrl-button" }, { name: "ripple wave", selector: ".mtrl-ripple-wave" }],
+  parts: [{ name: "root", selector: ".mtrl-button" }, rippleWave],
   properties: ["opacity", "backgroundColor", "width", "height"],
-});
-
-// Icon and label: the icon box, the gap between them, and the padding.
-for (const size of SIZES) {
-  cases.push({
-    id: `filled/${size}/icon rest`,
-    mount,
-    config: { variant: "filled", size, icon: ICON },
-    parts,
-    properties: [
-      "height", "paddingLeft", "paddingRight", "paddingTop", "paddingBottom", "columnGap", "gap",
-      "fontSize", "lineHeight", "fontWeight", "letterSpacing", "color",
-    ],
-  });
-}
-
-// Measure icon paint on an icon-bearing control for each remaining variant.
-for (const variant of VARIANTS.filter(variant => variant !== "filled")) {
-  cases.push({
-    id: `${variant}/m/icon rest`,
-    mount,
-    config: { variant, size: "m", icon: ICON },
-    parts,
-    properties: ["color"],
-  });
-}
-cases.push({
-  id: "tonal/s/icon rest",
-  mount,
-  config: { variant: "tonal", size: "s", icon: ICON },
-  parts,
 });
 
 // The 48 dp touch target: the ::after overlay at xs and s.
@@ -151,15 +145,24 @@ for (const size of SIZES) {
   }
 }
 
-// Mount the resting state directly so the probe stays clear of pointer and focus paint.
-for (const variant of VARIANTS.filter(variant => variant !== "text")) {
-  for (const selected of [false, true]) {
-    cases.push({
-      id: `${variant}/m/${selected ? "selected" : "unselected"} toggle rest`,
-      mount,
-      config: { variant, size: "m", icon: ICON, toggle: true, selected },
-      parts,
-    });
+// Selection is set at mount. Only the outlined set names disabled selection paint.
+for (const variant of toggleVariants) {
+  for (const size of SIZES) {
+    for (const selected of [false, true]) {
+      const id = `${variant}/${size}/${selected ? "selected" : "unselected"} toggle`;
+      const config = { variant, size, icon: ICON, toggle: true, selected };
+      cases.push({ id: `${id} rest`, mount, config, parts });
+      for (const state of STATES) {
+        if (state === "disabled" && variant !== "outlined") continue;
+        cases.push({
+          id: `${id} ${state}`,
+          state,
+          mount,
+          config: { ...config, disabled: state === "disabled" },
+          parts: stateParts(state),
+        });
+      }
+    }
   }
 }
 
@@ -173,12 +176,6 @@ cases.push({ id: "elevated/m/rest (shadow)", mount, config: { variant: "elevated
   properties: ["height", "boxShadow", "backgroundColor"] });
 cases.push({ id: "elevated/m/hover (shadow)", state: "hover", mount, config: { variant: "elevated", size: "m" }, parts,
   properties: ["height", "boxShadow", "backgroundColor"] });
-
-// Disabled: container and label opacities.
-cases.push({ id: "filled/m/disabled", state: "disabled", mount, config: { variant: "filled", size: "m", disabled: true }, parts,
-  properties: ["height", "backgroundColor", "color", "opacity"] });
-cases.push({ id: "outlined/m/disabled", state: "disabled", mount, config: { variant: "outlined", size: "m", disabled: true }, parts,
-  properties: ["height", "backgroundColor", "color", "borderTopColor", "borderTopWidth"] });
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
