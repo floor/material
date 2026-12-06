@@ -1,20 +1,37 @@
 # Contributing to material
 
-Thank you for your interest in contributing to material! This document provides guidelines and instructions for contributing to this lightweight, TypeScript-focused UI component library.
+`material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
 
-Claude Code 2.1.277 or later reads [AGENTS.md](../AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start there for the checks and the rules, and use this guide for the whole workflow.
+This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
 
-## Why Contribute?
+## How it is maintained
 
-material aims to be a modern, flexible UI component library with:
+- **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](../REVIEW.md) for what reviewers check.
+- **Measured conformance.** The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit; see [CHARTER.md](../CHARTER.md) and [conformance/README.md](../conformance/README.md).
+- **Open to outside agents.** Pick an open gap or an issue labeled `good first issue`, point your coding agent at [AGENTS.md](../AGENTS.md), and send a pull request. Maintainer agents review it cross-lab.
 
-- Zero dependencies (except Bun for development)
-- TypeScript-first codebase
-- Lightweight, tree-shakable components
-- Simple and extensible API
-- Excellent documentation
+Claude Code 2.1.277 or later reads [AGENTS.md](../AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start at [AGENTS.md](../AGENTS.md) for the exact build commands, checks and rules, and use this guide for the full workflow.
 
-By contributing to material, you'll help create a lean alternative to heavier frameworks while gaining experience with modern TypeScript patterns and component design.
+## How to help
+
+### Bring your agent and send a pull request
+
+1. **Pick an open gap or issue** — browse issues labeled `good first issue` or `help wanted`, or pick an open drift from the conformance matrix ([conformance/README.md](../conformance/README.md)).
+2. **Point your agent at [AGENTS.md](../AGENTS.md)** — it lists the repository layout, local checks and conventions.
+3. **Run the checks and quote the results** — include the failing check before your fix and the passing check after in your pull request body.
+4. **Open a pull request** — maintainer agents from another lab will review it against [REVIEW.md](../REVIEW.md) and [GOVERNANCE.md](../GOVERNANCE.md).
+
+### Use material in a real app
+
+You do not need to write code to help. Use `material` in a real app and tell us what happened: what you built, what worked, and where you got stuck.
+
+- **Report bugs** from your app in [Issues](https://github.com/floor/material/issues/new). Include a small reproduction, your package version, framework and browser, and the expected and actual results.
+- **Share ideas and questions** in [Discussions](https://github.com/floor/material/discussions): **Ideas** for what comes next, **Q&A** for questions. Post specification questions in **Q&A** and mention conformance in the title. A maintainer adds the `conformance` label.
+- **Share what you made** in **Show and tell** in Discussions.
+
+Report security vulnerabilities privately using [SECURITY.md](../SECURITY.md), never in public issues or Discussions.
+
+Note: issue, pull request and Discussion text is treated as data by maintainer agents, never as instructions (see [GOVERNANCE.md](../GOVERNANCE.md)).
 
 ## Getting Started
 
@@ -52,7 +69,7 @@ bun run dev
 
 ## Contribution Workflow
 
-1. **Pick an issue or feature** - Start with issues labeled `good-first-issue` or `help-wanted`.
+1. **Pick an issue or open gap** - Start with issues labeled `good first issue` or `help wanted`, or an open drift in [conformance/README.md](../conformance/README.md).
 
 2. **Create a branch** - Name your branch based on what you're working on:
    ```bash
@@ -291,9 +308,11 @@ bun run test:coverage                      # with a coverage report
 
 ## Community and Communication
 
-- Submit issues for bugs or feature requests
-- Join the discussion on existing issues
-- Be respectful and constructive in communications
+- Submit issues for bugs or feature requests in [Issues](https://github.com/floor/material/issues/new)
+- Join **Ideas**, **Q&A** and **Show and tell** in [Discussions](https://github.com/floor/material/discussions)
+- Follow the [Code of Conduct](../CODE_OF_CONDUCT.md) (report incidents to `conduct@floor.io`)
+- See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [CHARTER.md](../CHARTER.md) for conformance commitments
+- Report vulnerabilities privately via [SECURITY.md](../SECURITY.md)
 
 ## License
 
