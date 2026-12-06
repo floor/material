@@ -343,7 +343,8 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   // names), and the entry has no pre-upgrade partial. Nothing carries it unless
   // an app imports `material/elements/css/<name>`.
   for (const name of shadowOptIns(componentStyles)) {
-    const source = componentStyles[name].source;
+    const entry = componentStyles[name];
+    const source = entry.shadowSource ?? entry.source;
     const compiled = sass.compileString(`@use "${source}";`, options);
     if (graph) {
       recordStyleInputs(graph, `elements/css/${name}.css`, [source], compiled);

@@ -25,7 +25,7 @@ const compile = (entry: string): string => sass.compileString(`@use "${entry}";`
 
 const browserEntry = async (): Promise<string> => {
   const sheets = {
-    scaffold: compile("components/scaffold"),
+    scaffold: compile("components/scaffold-shadow"),
     "side-sheet": compile("components/side-sheet"),
   };
   const entry = resolve(root, "scaffold-third-pane-entry.ts");
@@ -201,7 +201,11 @@ const placement = async (browser: Browser, js: string) => {
 
 const firstPaint = async (browser: Browser, js: string) => {
   const css = compile("components/scaffold");
-  registerStyles({ scaffold: css });
+  const shadow = compile("components/scaffold-shadow");
+  assert.match(css, /m-scaffold:not\(:defined\)/, "the page stylesheet contains the hand-written preview");
+  assert.doesNotMatch(shadow, /m-scaffold:not\(:defined\)/, "the shadow stylesheet omits the hand-written preview");
+  registerStyles({ scaffold: shadow });
+  assert.doesNotMatch(renderScaffold(), /m-scaffold:not\(:defined\)/, "default SSR does not embed the page preview");
   const layouts = [
     { layout: "list-detail", panes: ["list", "detail"] },
     { layout: "supporting-pane", panes: ["main", "supporting"] },
