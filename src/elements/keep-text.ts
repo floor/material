@@ -20,7 +20,10 @@ const floatedLabelHosts = new WeakSet<HTMLElement>();
 export const keepingFloatedLabel = (keep: Keeping): Keeping => ({
   capture(root, expire) {
     const host = shadowHost(root);
-    if (host && ownedControl(root)?.value && root.querySelector('[part~="label"]')) {
+    // Use the preview's CSS state without reading a protected input's value.
+    const control = ownedControl(root);
+    if (host && control?.matches(":is(:not(:placeholder-shown), :autofill, :-webkit-autofill)") &&
+        root.querySelector('[part~="label"]')) {
       floatedLabelHosts.add(host as HTMLElement);
     }
     return keep.capture(root, expire);
@@ -31,7 +34,6 @@ export const keepingFloatedLabel = (keep: Keeping): Keeping => ({
 export const retainFloatedLabel = (host: HTMLElement, field: HTMLElement): void => {
   if (floatedLabelHosts.delete(host)) field.setAttribute("data-mtrl-floated-label-preview", "");
 };
-
 
 /** Hand off only an edit in a control the current server renderer marked as editable. */
 export const keepingText = (
