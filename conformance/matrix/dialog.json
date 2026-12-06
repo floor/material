@@ -371,6 +371,52 @@
         "issue": null
       },
       {
+        "id": "dialog/headline-colour/basic",
+        "property": "Headline tone",
+        "aspect": "colour",
+        "variant": "basic",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · Dialog - Basic · Dialog headline color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "DialogTokens.kt",
+          "symbol": "HeadlineColor",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L48",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/max-width/basic",
         "property": "Container width at 900px",
         "aspect": "size",
@@ -466,7 +512,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a1741b1fc1e158fd16f2f62b2faf68cceaf6a1430f4a5998e965ca1157abca8e",
-    "measurementHash": "6f6250df22bed0d03580389f7a6992eaf385ed63a6a38fb3eeeb95e359137424"
+    "inputHash": "c379ab82bc4cdb13a5b097e837670ed269657201c07fac8454257fdc2cb9088b",
+    "measurementHash": "b044d5ca9ea59dee1f046ec0d794298be0f106f9506ac3757ee0a8b59dce12ac"
   }
 }
