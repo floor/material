@@ -52,8 +52,7 @@ try {
   const paths = (pack.files as { path: string }[]).map(file => file.path);
   assert.deepEqual(paths.filter(path => /readme/i.test(path)), ["README.md"], "The package ships one README, at its root");
   const shipped = await Bun.file(join(fixture.installed, "README.md")).text();
-  assert.equal(shipped, await Bun.file("npm-readme.md").text(), "The packed README.md is not npm-readme.md");
-  assert.notEqual(shipped, await Bun.file("README.md").text(), "npm-readme.md and README.md are the same file");
+  assert.equal(shipped, await Bun.file("README.md").text(), "The packed README.md differs from the repository README.md");
   const published = await Bun.file(join(fixture.installed, "package.json")).json() as Record<string, unknown>;
   for (const key of ["scripts", "eslintConfig", "typedocOptions"]) {
     assert(!(key in published), `The packed manifest still has "${key}"`);

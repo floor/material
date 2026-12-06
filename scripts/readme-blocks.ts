@@ -1,6 +1,6 @@
 // scripts/readme-blocks.ts
 /**
- * The fenced examples of README.md and npm-readme.md, and the mark a fence can
+ * The fenced examples of README.md and the mark a fence can
  * carry on the line above it:
  *
  *   <!-- example: run, shows "Sign up" -->
@@ -15,7 +15,7 @@
  */
 import assert from "node:assert/strict";
 
-export const FILES = ["README.md", "npm-readme.md"] as const;
+export const FILES = ["README.md"] as const;
 
 /** Installation instructions must match the package version's dist-tag. */
 export function installSectionProblems(file: string, text: string, version: string): string[] {
