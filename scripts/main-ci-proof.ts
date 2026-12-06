@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { previewVersion } from "./next-preview";
+import { browserShards, GROUPS } from "./ci-checks";
 
 const artifact = "pr-merge-proof";
 const receiptFile = `${artifact}.json`;
@@ -48,6 +48,7 @@ interface Run {
   head_repository?: { id: number };
   repository: { id: number };
   updated_at: string;
+  created_at?: string;
 }
 
 export interface MergeProof {
@@ -344,43 +345,99 @@ async function checkPush(): Promise<void> {
   await appendFile(GITHUB_OUTPUT, "covered=true\n");
 }
 
-export async function verifyPreviewCi(
-  target: { sha: string; version: string; ciResult: string },
-  isAncestor: (revision: string) => Promise<boolean>,
-) {
-  if (!sha.test(target.sha) || !previewVersion.test(target.version)) {
-    return { ok: false, message: "A full preview SHA and an x.y.z-next.N version are required" };
-  }
-  if (target.ciResult !== "success") {
-    return { ok: false, message: `Called CI concluded ${target.ciResult || "without a result"}` };
-  }
-  if (!await isAncestor(target.sha)) {
-    return { ok: false, message: `${target.sha} is no longer on origin/next` };
-  }
-  return { ok: true, message: `Called CI passed for ${target.version} at ${target.sha} on origin/next` };
+const previewPath = ".github/workflows/ci.yml";
+const proofMaxAge = 60 * 60 * 1000;
+
+type PreviewTarget = PublishTarget & { repositoryId: number; run?: number };
+type PreviewEvidence = Pick<PublishEvidence, "api" | "jobs">;
+
+function samePreviewRun(run: Run, target: Omit<PreviewTarget, "sha">): boolean {
+  return positiveId(run.id) && run.event === "workflow_dispatch" && run.path === previewPath &&
+    run.repository.id === target.repositoryId && run.head_repository?.id === target.repositoryId && run.head_branch === "next";
 }
 
-async function checkPreview(): Promise<void> {
-  const { PREVIEW_SHA = "", PREVIEW_VERSION = "", PREVIEW_CI_RESULT = "" } = process.env;
-  const result = await verifyPreviewCi(
-    { sha: PREVIEW_SHA, version: PREVIEW_VERSION, ciResult: PREVIEW_CI_RESULT },
-    async revision => {
-      await command(["git", "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/next:refs/remotes/origin/next"]);
-      const result = Bun.spawnSync(
-        ["git", "merge-base", "--is-ancestor", revision, "refs/remotes/origin/next"],
-        { stderr: "pipe" },
-      );
-      if (result.exitCode > 1) throw new Error(result.stderr.toString().trim());
-      return result.exitCode === 0;
-    },
-  );
-  if (!result.ok) throw new Error(result.message);
+async function latestPreviewRun(target: PreviewTarget, evidence: PreviewEvidence): Promise<Run | undefined> {
+  const params = new URLSearchParams({ event: "workflow_dispatch", branch: "next", head_sha: target.sha, per_page: "100" });
+  const result = await evidence.api<{ workflow_runs: Run[] }>(
+    `repos/${target.repository}/actions/workflows/ci.yml/runs?${params}`);
+  return result.workflow_runs.filter(run => samePreviewRun(run, target) && run.head_sha === target.sha)
+    .sort((a, b) => Date.parse(b.created_at ?? "") - Date.parse(a.created_at ?? "") || b.id - a.id)[0];
+}
+
+export async function verifyPreviewCi(target: PreviewTarget, evidence: PreviewEvidence, now = Date.now()) {
+  const fail = (message: string) => ({ ok: false as const, message });
+  if (!sha.test(target.sha) || !positiveId(target.repositoryId) || (target.run !== undefined && !positiveId(target.run))) {
+    return fail("A full preview SHA and exact repository/run identity are required");
+  }
+  const run = await latestPreviewRun(target, evidence);
+  if (!run || (target.run !== undefined && run.id !== target.run)) return fail("The recorded preview CI is absent or superseded");
+  if (run.status !== "completed" || run.conclusion !== "success") return fail(`Newest preview CI ${run.id} is ${run.conclusion ?? run.status}`);
+  const age = now - Date.parse(run.updated_at);
+  if (!Number.isFinite(age) || age < 0 || age > proofMaxAge) return fail(`Preview CI ${run.id} is not fresh`);
+  const jobs = await evidence.jobs(run.id);
+  const required = [
+    "changes", "static", "tests", "build", "package", "identity", "ssr-worker", "ci-ok", "check",
+    ...browserShards(GROUPS).map(({ group }) => `browser (${group})`),
+    ...["material-factories", "material-elements", "material-web", "m3e", "beercss", "micl"].map(adapter => `comparator (${adapter})`),
+  ];
+  const bad = required.filter(name => jobs.filter(job => job.name === name && job.conclusion === "success").length !== 1);
+  if (bad.length) return fail(`Preview CI ${run.id} missing green jobs: ${bad.join(", ")}`);
+  return { ok: true as const, run: run.id, message: `Verified full green preview CI ${run.id} for ${target.sha}` };
+}
+
+function previewContext() {
+  const { GITHUB_REPOSITORY: repository, GITHUB_REPOSITORY_ID: repoId, GITHUB_SHA: revision, GITHUB_REF } = process.env;
+  const repositoryId = Number(repoId);
+  assert(repository && revision && sha.test(revision) && positiveId(repositoryId) && GITHUB_REF === "refs/heads/next",
+    "Preview proof requires the next dispatch and repository identity");
+  return { target: { repository, repositoryId, sha: revision }, evidence: ghEvidence(repository) };
+}
+
+async function selectPreviewRun() {
+  const { target, evidence } = previewContext();
+  const result = await verifyPreviewCi(target, evidence);
+  if (result.ok) {
+    await appendFile(process.env.GITHUB_OUTPUT!, `run=${result.run}\n`);
+    return;
+  }
+  const params = new URLSearchParams({ event: "workflow_dispatch", branch: "next", per_page: "100" });
+  const active = await evidence.api<{ workflow_runs: Run[] }>(
+    `repos/${target.repository}/actions/workflows/ci.yml/runs?${params}`);
+  const running = active.workflow_runs.find(run => samePreviewRun(run, target) && run.status !== "completed");
+  if (running) {
+    console.log(`Preview CI ${running.id} is active; a later pass will retry.`);
+    await appendFile(process.env.GITHUB_OUTPUT!, "defer=true\n");
+  }
+}
+
+export async function verifyPreviewEnvironment() {
+  const { target, evidence } = previewContext();
+  const result = await verifyPreviewCi({ ...target, run: Number(process.env.PREVIEW_CI_RUN) }, evidence);
+  assert(result.ok, result.message);
   console.log(result.message);
+}
+
+async function waitForPreview() {
+  const { target, evidence } = previewContext();
+  const runId = Number(process.env.PREVIEW_CI_RUN);
+  const deadline = Number(process.env.PREVIEW_STARTED) + 55 * 60 * 1000;
+  assert(positiveId(runId) && Number.isSafeInteger(deadline), "Missing preview CI run or deadline");
+  while (Date.now() < deadline) {
+    const run = await evidence.api<Run>(`repos/${target.repository}/actions/runs/${runId}`);
+    assert(samePreviewRun(run, target) && run.head_sha === target.sha, "Dispatched CI does not match the candidate");
+    if (run.status === "completed") {
+      await verifyPreviewEnvironment();
+      return;
+    }
+    await Bun.sleep(Math.max(0, Math.min(20_000, deadline - Date.now())));
+  }
+  throw new Error("Preview pass expired while waiting for CI");
 }
 
 async function checkPublish(): Promise<void> {
   const { GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
   assert(GITHUB_REPOSITORY && GITHUB_SHA && sha.test(GITHUB_SHA), "GITHUB_REPOSITORY and GITHUB_SHA are required");
+  if (process.env.GITHUB_EVENT_NAME === "workflow_dispatch") return verifyPreviewEnvironment();
   const result = await verifyPublishCi({ repository: GITHUB_REPOSITORY, sha: GITHUB_SHA }, ghEvidence(GITHUB_REPOSITORY));
   if (!result.ok) {
     console.error(`::error::${result.message}`);
@@ -391,9 +448,12 @@ async function checkPublish(): Promise<void> {
 }
 
 if (import.meta.main) {
-  if (process.argv[2] === "publish" || process.argv[2] === "preview") {
+  const mode = process.argv[2];
+  if (mode === "publish" || mode === "select-preview" || mode === "wait-preview") {
     try {
-      await (process.argv[2] === "preview" ? checkPreview() : checkPublish());
+      if (mode === "select-preview") await selectPreviewRun();
+      else if (mode === "wait-preview") await waitForPreview();
+      else await checkPublish();
     } catch (error) {
       console.error(`::error::${error instanceof Error ? error.message : "publish CI verification failed"}`);
       process.exitCode = 1;

@@ -1,0 +1,16 @@
+name: Resolve next
+description: Resolve the next branch revision once for the calling workflow
+outputs:
+  sha:
+    description: Full commit at refs/heads/next
+    value: ${{ steps.lookup.outputs.sha }}
+runs:
+  using: composite
+  steps:
+    - id: lookup
+      shell: bash
+      run: |
+        set -euo pipefail
+        revision=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/next | cut -f1)
+        [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+        printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"

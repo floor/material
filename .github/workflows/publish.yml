@@ -33,19 +33,27 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Run CI and pack without reserving or publishing
+        description: Compare the staged package against npm without dispatching CI or publishing
         type: boolean
         default: true
       force:
         description: Bypass the four-hour spacing rule
         type: boolean
         default: false
+      expected_sha:
+        description: Internal candidate dispatch SHA
+        type: string
+      started:
+        description: Internal candidate dispatch time in milliseconds
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && format('release-{0}', github.ref) || 'next-preview' }}
+  # The coordinator only dispatches. Candidate runs and manual tag releases share the registry lock.
+  group: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' && 'preview-dispatch' || 'npm-release-writer' }}
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -161,169 +169,223 @@ jobs:
           path: material-*.tgz
           if-no-files-found: error
 
-  preview-decision:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+  preview-dispatch:
+    if: >-
+      github.ref == 'refs/heads/main' && inputs.expected_sha == '' &&
+      ((github.event_name == 'schedule' && vars.NEXT_PREVIEWS_ENABLED == 'true') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    outputs:
-      sha: ${{ steps.decision.outputs.sha }}
-      version: ${{ steps.decision.outputs.version }}
-      mode: ${{ steps.flags.outputs.skip == 'true' && 'skip' || steps.decision.outputs.mode }}
-      previous: ${{ steps.decision.outputs.previous }}
-      dry_run: ${{ steps.flags.outputs.dry_run }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.workflow_sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: "1.4.5"
-      - id: flags
-        env:
-          PREVIEW_TRIGGER: ${{ github.event_name }}
-          REQUESTED_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-        run: bun scripts/next-preview.ts flags .github/next-previews.json
-      - name: Pin next and decide whether a preview is due
-        id: decision
-        if: steps.flags.outputs.skip != 'true'
-        env:
-          PREVIEW_DRY_RUN: ${{ steps.flags.outputs.dry_run }}
-          PREVIEW_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin refs/heads/next
-          export PREVIEW_SHA="$(git rev-parse 'FETCH_HEAD^{commit}')"
-          curl -fsS --retry 3 https://registry.npmjs.org/material -o "$RUNNER_TEMP/packument.json"
-          bun scripts/next-preview.ts decide "$RUNNER_TEMP/packument.json"
-
-  preview-ci:
-    needs: preview-decision
-    if: needs.preview-decision.outputs.mode == 'build'
-    uses: ./.github/workflows/ci.yml
-    with:
-      sha: ${{ needs.preview-decision.outputs.sha }}
+    timeout-minutes: 5
     permissions:
       contents: read
-      actions: read
-      # Reusable workflows declare their maximum permissions across all jobs.
-      # These scopes are used only by the PR comment and nightly status steps,
-      # whose conditions exclude a preview. Candidate jobs have read scopes.
-      pull-requests: write
-      statuses: write
-
-  preview-verify:
-    needs: [preview-decision, preview-ci]
-    if: needs.preview-ci.result == 'success'
-    runs-on: ubuntu-24.04
-    outputs:
-      artifact_id: ${{ steps.preview_package.outputs.artifact-id }}
-    env:
-      PREVIEW_SHA: ${{ needs.preview-decision.outputs.sha }}
-      PREVIEW_VERSION: ${{ needs.preview-decision.outputs.version }}
-      PREVIEW_PREVIOUS: ${{ needs.preview-decision.outputs.previous }}
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.workflow_sha }}
-          path: policy
+          persist-credentials: false
+      - id: next
+        uses: ./.github/actions/resolve-next
+      - name: Dispatch the pinned candidate on next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_SHA: ${{ steps.next.outputs.sha }}
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) || vars.NEXT_PREVIEWS_ENABLED != 'true' }}
+          FORCE: ${{ inputs.force == true }}
+        run: |
+          gh api --method POST -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/dispatches" \
+            -f ref=next -f 'inputs[expected_sha]='"$PREVIEW_SHA" \
+            -f 'inputs[started]='"$(date +%s%3N)" \
+            -F 'inputs[dry_run]='"$DRY_RUN" -F 'inputs[force]='"$FORCE" \
+            --jq '.workflow_run_id'
+
+  preview-plan:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/next' &&
+      inputs.expected_sha != '' && github.sha == inputs.expected_sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      changed: ${{ steps.package.outputs.changed }}
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+    env:
+      PREVIEW_SHA: ${{ inputs.expected_sha }}
+      PREVIEW_STARTED: ${{ inputs.started }}
+      PREVIEW_FORCE: ${{ inputs.force }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify the dispatch and its checkout
+        run: |
+          [[ "$PREVIEW_SHA" =~ ^[0-9a-f]{40}$ && "$PREVIEW_STARTED" =~ ^[0-9]{13}$ ]]
+          [[ "$(git rev-parse HEAD)" = "$PREVIEW_SHA" ]]
+          now=$(date +%s%3N)
+          (( PREVIEW_STARTED <= now && now < PREVIEW_STARTED + 3300000 ))
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - name: Prove the pinned revision passed the called CI
-        working-directory: policy
-        env:
-          PREVIEW_CI_RESULT: ${{ needs.preview-ci.result }}
-        run: bun scripts/main-ci-proof.ts preview
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.preview-decision.outputs.sha }}
-          path: candidate
-          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
-      - name: Build and pack the preview
-        working-directory: candidate
+      - run: npm install -g npm@11.21.0
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Compare release-staged npm archives
+        id: package
         run: |
-          set -euo pipefail
-          bun install --frozen-lockfile
-          npm pkg set version="$PREVIEW_VERSION"
-          MTRL_CATALOGUE_COMMIT="$PREVIEW_SHA" bun run build
-          bun scripts/stage-package.ts
-          cd .package-stage
-          npm pkg delete scripts eslintConfig typedocOptions
-          cp npm-readme.md README.md
-          npm pkg set gitHead="$PREVIEW_SHA"
-          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
-      - name: Read back the packed manifest and print the notes
-        working-directory: policy
-        run: |
-          set -euo pipefail
-          tar -xzOf "$RUNNER_TEMP/material-$PREVIEW_VERSION.tgz" package/package.json |
-            jq -e --arg version "$PREVIEW_VERSION" --arg sha "$PREVIEW_SHA" \
-              'select(.name == "material" and .version == $version and .gitHead == $sha) | {name, version, gitHead}'
-          echo "Pinned next revision: $PREVIEW_SHA"
-          bun scripts/next-preview.ts notes .
+          mkdir -p "$RUNNER_TEMP/preview"
+          bun scripts/next-preview-stage.ts "$RUNNER_TEMP/preview/candidate.tgz"
+          bun scripts/next-preview.ts plan "$RUNNER_TEMP/preview"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        id: preview_package
-        if: needs.preview-decision.outputs.dry_run == 'false'
+        id: artifact
+        if: steps.package.outputs.changed == 'true' && !inputs.dry_run && vars.NEXT_PREVIEWS_ENABLED == 'true'
         with:
           name: preview-package-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/material-${{ needs.preview-decision.outputs.version }}.tgz
+          path: ${{ runner.temp }}/preview/
           if-no-files-found: error
+          retention-days: 7
 
-  preview-reserve:
-    needs: [preview-decision, preview-verify]
-    if: needs.preview-decision.outputs.dry_run == 'false' && needs.preview-verify.result == 'success' && needs.preview-verify.outputs.artifact_id != ''
+  preview-ci:
+    needs: preview-plan
+    if: needs.preview-plan.outputs.artifact_id != '' && !inputs.dry_run && vars.NEXT_PREVIEWS_ENABLED == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
-      contents: write
+      actions: write
+      contents: read
     outputs:
-      attempt: ${{ steps.reserve.outputs.attempt }}
+      run: ${{ steps.proof.outputs.run || steps.dispatch.outputs.run }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - name: Check for existing exact proof or active preview CI
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_STARTED: ${{ inputs.started }}
+        run: bun scripts/main-ci-proof.ts select-preview
+      - name: Dispatch full CI at the candidate
+        id: dispatch
+        if: steps.proof.outputs.run == '' && steps.proof.outputs.defer != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_STARTED: ${{ inputs.started }}
+        run: |
+          (( $(date +%s%3N) < PREVIEW_STARTED + 3300000 ))
+          run=$(gh api --method POST -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" \
+            -f ref=next -f 'inputs[expected_sha]='"$GITHUB_SHA" --jq '.workflow_run_id')
+          [[ "$run" =~ ^[1-9][0-9]*$ ]]
+          echo "CI run $run for $GITHUB_SHA"
+          printf 'run=%s\n' "$run" >> "$GITHUB_OUTPUT"
+
+  preview-proof:
+    needs: preview-ci
+    if: needs.preview-ci.outputs.run != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - name: Wait for the recorded full CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_CI_RUN: ${{ needs.preview-ci.outputs.run }}
+          PREVIEW_STARTED: ${{ inputs.started }}
+        run: bun scripts/main-ci-proof.ts wait-preview
+
+  preview-publish:
+    needs: [preview-plan, preview-ci, preview-proof]
+    if: >-
+      needs.preview-proof.result == 'success' && !inputs.dry_run &&
+      vars.NEXT_PREVIEWS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      PREVIEW_SHA: ${{ inputs.expected_sha }}
+      PREVIEW_STARTED: ${{ inputs.started }}
+      PREVIEW_FORCE: ${{ inputs.force }}
+      PREVIEW_CI_RUN: ${{ needs.preview-ci.outputs.run }}
+    outputs:
+      version: ${{ steps.publish.outputs.version || steps.prepare.outputs.recovered }}
+    steps:
+      - name: Reject an expired or mismatched dispatch
+        run: |
+          [[ "$GITHUB_REF" = refs/heads/next && "$GITHUB_SHA" = "$PREVIEW_SHA" ]]
+          [[ "$PREVIEW_STARTED" =~ ^[0-9]{13}$ ]]
+          (( $(date +%s%3N) < PREVIEW_STARTED + 3300000 ))
+      # Only policy code runs here. Candidate lifecycle scripts stay disabled.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.workflow_sha }}
           fetch-depth: 0
-      - id: reserve
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.21.0 --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.preview-plan.outputs.artifact_id }}
+          path: ${{ runner.temp }}/preview
+      - name: Read receipts from previous attempts
+        if: github.run_attempt > 1
         env:
-          PREVIEW_SHA: ${{ needs.preview-decision.outputs.sha }}
-          PREVIEW_VERSION: ${{ needs.preview-decision.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          tag="refs/tags/v$PREVIEW_VERSION"
-          git fetch --no-tags origin refs/heads/next
-          git merge-base --is-ancestor "$PREVIEW_SHA" FETCH_HEAD
-          existing="$(git ls-remote --tags origin "$tag")"
-          if [ -n "$existing" ]; then
-            echo "::error::Preview tag $tag is already reserved"
-            exit 1
-          fi
-          # A tag pushed with GITHUB_TOKEN does not start the v* workflow.
-          # The reservation stays in place even if npm publishing fails.
-          git push origin "$PREVIEW_SHA:$tag"
-          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false and (.name | test("^preview-attempt-[1-9][0-9]*$"))) | .name' \
+            > "$RUNNER_TEMP/previous-attempts"
+          while IFS= read -r name; do
+            gh run download "$GITHUB_RUN_ID" --name "$name" --dir "$RUNNER_TEMP/preview/previous/$name"
+          done < "$RUNNER_TEMP/previous-attempts"
+      - name: Allocate from the current registry and pack with scripts disabled
+        id: prepare
+        run: bun scripts/next-preview.ts prepare "$RUNNER_TEMP/preview"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.prepare.outputs.ready == 'true'
+        with:
+          name: preview-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preview/attempt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Recheck exact CI and publish the verified tarball to next
+        id: publish
+        if: steps.prepare.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/next-preview.ts publish "$RUNNER_TEMP/preview"
 
-  # Only the token, a Node with the pinned npm, and the verified tarball.
   publish:
-    needs: [verify, preview-decision, preview-ci, preview-verify, preview-reserve]
-    if: >-
-      !cancelled() &&
-      ((github.event_name == 'push' && needs.verify.result == 'success') ||
-      (needs.preview-decision.outputs.mode == 'build' && needs.preview-decision.outputs.dry_run == 'false' &&
-      needs.preview-ci.result == 'success' && needs.preview-verify.result == 'success' &&
-      needs.preview-reserve.result == 'success' && needs.preview-reserve.outputs.attempt == github.run_attempt))
+    needs: verify
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       id-token: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ github.event_name == 'push' && 'package' || '' }}
-          artifact-ids: ${{ needs.preview-verify.outputs.artifact_id }}
+          name: package
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -348,27 +410,6 @@ jobs:
             *) dist=latest ;;
           esac
           npm publish "$tgz" --provenance --access public --tag "$dist"
-
-      - name: Publish the reserved preview
-        if: github.event_name != 'push'
-        env:
-          PREVIEW_SHA: ${{ needs.preview-decision.outputs.sha }}
-          PREVIEW_VERSION: ${{ needs.preview-decision.outputs.version }}
-        run: |
-          set -euo pipefail
-          tgz="material-$PREVIEW_VERSION.tgz"
-          tar -xzOf "$tgz" package/package.json |
-            jq -e --arg version "$PREVIEW_VERSION" --arg sha "$PREVIEW_SHA" \
-              'select(.name == "material" and .version == $version and .gitHead == $sha) | {name, version, gitHead}'
-          # The version may have appeared since decision. An existing version
-          # from this commit needs only its GitHub Release.
-          curl -fsS --retry 3 https://registry.npmjs.org/material -o "$RUNNER_TEMP/packument.json"
-          jq -e '.versions | type == "object"' "$RUNNER_TEMP/packument.json" >/dev/null
-          if jq -e --arg version "$PREVIEW_VERSION" '.versions | has($version)' "$RUNNER_TEMP/packument.json" >/dev/null; then
-            jq -e --arg version "$PREVIEW_VERSION" --arg sha "$PREVIEW_SHA" '.versions[$version].gitHead == $sha' "$RUNNER_TEMP/packument.json"
-            exit 0
-          fi
-          npm publish "$tgz" --provenance --access public --tag next
 
       # A stable publish moves `latest` only, so `next` is left where it was:
       # `npm install material@next` would install an older build than `material`.
@@ -482,8 +523,10 @@ jobs:
   # the registry can still answer with the previous tags right after a publish;
   # it never changes which tag was chosen.
   dist-tags:
-    needs: publish
-    if: github.event_name == 'push'
+    needs: [publish, preview-publish]
+    if: >-
+      !cancelled() && (needs.publish.result == 'success' ||
+      (needs.preview-publish.result == 'success' && needs.preview-publish.outputs.version != ''))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -493,31 +536,22 @@ jobs:
           bun-version: "1.4.5"
 
       - name: The next dist-tag must not be behind the published version
-        run: bun run check:dist-tags "${GITHUB_REF_NAME#v}"
+        env:
+          PREVIEW_VERSION: ${{ needs.preview-publish.outputs.version }}
+        run: bun run check:dist-tags "${PREVIEW_VERSION:-${GITHUB_REF_NAME#v}}"
 
   # The GitHub Release for the tag, once npm has the version: its CHANGELOG.md
   # section and a footer (scripts/release-notes.ts). A pre-release is marked one
   # and never becomes Latest. Run again on the same tag, it finds the release and
   # stops. This job uses the workflow's own token to write the release.
   github-release:
-    needs: [publish, preview-decision]
-    if: >-
-      !cancelled() && (needs.publish.result == 'success' ||
-      (needs.preview-decision.result == 'success' && needs.preview-decision.outputs.mode == 'repair' &&
-      needs.preview-decision.outputs.dry_run == 'false'))
+    needs: publish
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'push'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name != 'push'
-        with:
-          ref: ${{ github.workflow_sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -539,22 +573,3 @@ jobs:
             *) flags="--latest" ;;
           esac
           gh release create "$tag" --title "material $version" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $flags
-
-
-      - name: Create the preview GitHub Release
-        if: github.event_name != 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PREVIEW_SHA: ${{ needs.preview-decision.outputs.sha }}
-          PREVIEW_VERSION: ${{ needs.preview-decision.outputs.version }}
-          PREVIEW_PREVIOUS: ${{ needs.preview-decision.outputs.previous }}
-        run: |
-          set -euo pipefail
-          tag="v$PREVIEW_VERSION"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "The release $tag exists; nothing to do."
-            exit 0
-          fi
-          [ "$(git rev-parse "$tag^{commit}")" = "$PREVIEW_SHA" ]
-          bun scripts/next-preview.ts notes . > "$RUNNER_TEMP/notes.md"
-          gh release create "$tag" --title "material $PREVIEW_VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --prerelease --latest=false

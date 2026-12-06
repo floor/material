@@ -47,10 +47,10 @@ on:
   merge_group:
   schedule:
     - cron: "17 3 * * *"
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      sha:
-        description: Pinned next commit to run through the full preview matrix
+      expected_sha:
+        description: Exact next commit for full preview CI
         required: true
         type: string
 
@@ -73,7 +73,10 @@ jobs:
   # to package.json's version, read as JSON. A fetch of the base that fails
   # runs every job instead of exiting.
   changes:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: >-
+      (github.event_name != 'workflow_dispatch' || (github.ref == 'refs/heads/next' && github.sha == inputs.expected_sha)) &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository ||
+      startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -92,23 +95,20 @@ jobs:
       promotion_base: ${{ steps.promotion.outputs.sha }}
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'schedule'
+        with:
+          persist-credentials: false
       - id: nightly_next
-        if: inputs.sha == '' && github.event_name == 'schedule'
-        shell: bash
-        # The scheduled workflow starts on the default branch. Resolve next
-        # before checkout and publish one revision for every nightly job.
-        run: |
-          set -euo pipefail
-          revision=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/next | cut -f1)
-          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+        if: github.event_name == 'schedule'
+        uses: ./.github/actions/resolve-next
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || steps.nightly_next.outputs.sha || github.sha }}
+          ref: ${{ steps.nightly_next.outputs.sha || github.sha }}
           fetch-depth: 1
       - id: classify
         env:
-          EVENT_NAME: ${{ inputs.sha && 'workflow_call' || github.event_name }}
+          EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_REF: ${{ github.head_ref }}
         shell: bash
@@ -215,7 +215,7 @@ jobs:
           CI_BASE_REF: ${{ github.base_ref }}
           CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           CI_RUN_ALL: ${{ steps.classify.outputs.run_all }}
-          CI_EVENT_NAME: ${{ inputs.sha && 'workflow_call' || github.event_name }}
+          CI_EVENT_NAME: ${{ github.event_name }}
         run: bun scripts/ci-checks.ts select
       # Missing evidence or tooling leaves the full CI jobs enabled.
       - name: Check for green PR CI on the same tree
@@ -258,12 +258,12 @@ jobs:
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (inputs.sha != '' || github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -310,12 +310,12 @@ jobs:
 
   tests:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (inputs.sha != '' || github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           # test/build/export-pin-removals.test.ts compares the export pins with the latest release tag
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -344,7 +344,7 @@ jobs:
   # The build alone, so the jobs that read dist/ start as soon as it exists.
   build:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (inputs.sha != '' || github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
@@ -355,7 +355,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -403,13 +403,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Find the previous release on the base history
         id: release
         env:
-          BASE_SHA: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
@@ -495,7 +495,7 @@ jobs:
       # it the way a consumer does.
       - name: Token catalogue is fresh, deterministic, packed and schema-valid
         env:
-          MTRL_CATALOGUE_COMMIT: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          MTRL_CATALOGUE_COMMIT: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
         run: bun run tokens:catalogue:check
       - name: Component classes match the stylesheets
         run: bun run classes:check
@@ -533,7 +533,7 @@ jobs:
       - name: One adapter component ships only its element
         run: bun run adapters:size
       - name: Find the merged PR size explanation
-        if: inputs.sha == '' && github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
@@ -563,9 +563,8 @@ jobs:
           MTRL_SIZE_BASE: .size-release-base
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
-          PREVIEW_SHA: ${{ inputs.sha }}
         run: |
-          if [ -n "$PREVIEW_SHA" ] || [ "$GITHUB_EVENT_NAME" = schedule ]; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             export GITHUB_SHA="$(git rev-parse HEAD)"
           fi
           bun run size:report
@@ -658,7 +657,7 @@ jobs:
     if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     # Determinism, RTL and Firefox can each use 24 minutes, plus setup and artifact collection.
-    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule' && 80 || 25 }}
+    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 80 || 25 }}
     container:
       # Playwright 1.63.0 Noble (linux/amd64). Update this digest with bun.lock.
       image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7' || '' }}
@@ -673,7 +672,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           persist-credentials: ${{ env.PLAYWRIGHT_CONTAINER != 'true' }}
           fetch-depth: ${{ matrix.group == 'conformance-matrix' && '0' || '1' }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -755,7 +754,7 @@ jobs:
         if: matrix.group == 'bottom-app-bar-toolbar'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           path: .prototype-baseline
           persist-credentials: false
       - name: Build the baseline fixture independently
@@ -772,12 +771,12 @@ jobs:
           bun run scripts/conformance/coverage.ts
           bun run conformance --matrix --export > analysis/conformance-matrix.json
       - name: Run browser shard
-        if: inputs.sha != '' || matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
+        if: matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
         shell: bash
         env:
           BROWSER_GROUPS: ${{ matrix.groups }}
           MATRIX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          PROTOTYPE_BASE_SHA: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          PROTOTYPE_BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         run: |
           runner=(bun)
           if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
@@ -786,7 +785,7 @@ jobs:
           fi
           "${runner[@]}" scripts/ci-browser-shard.ts "$BROWSER_GROUPS"
       - name: Conformance matrix determinism (nightly)
-        if: matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'
+        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
         run: bun run matrix:determinism
       - name: Collect container browser artifacts
@@ -801,12 +800,12 @@ jobs:
             cp -R "$BROWSER_CHECKOUT/build/ci-browser-evidence" build/
           fi
       - name: Conformance right-to-left edges (nightly)
-        if: matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'
+        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
         run: bun run conformance-rtl:check
       - name: Conformance Firefox twin (nightly)
         id: firefox_twin
-        if: always() && matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
         shell: bash
         run: |
@@ -823,7 +822,7 @@ jobs:
             exit 1
           fi
       - name: Collect Firefox twin artifact
-        if: always() && matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         env:
           FIREFOX_OUTCOME: ${{ steps.firefox_twin.outcome }}
         run: |
@@ -847,7 +846,7 @@ jobs:
             cp "$source" "$artifact"
           fi
       - name: Firefox twin artifact
-        if: always() && matrix.group == 'conformance-matrix' && inputs.sha == '' && github.event_name == 'schedule'
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: conformance-firefox
@@ -901,7 +900,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -983,11 +982,11 @@ jobs:
     name: comparator (${{ matrix.adapter }})
     env:
       COMPARATOR_ADAPTER: ${{ matrix.adapter }}
-      COMPARATOR_REVIEW_HEAD: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
+      COMPARATOR_REVIEW_HEAD: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
       - name: Install pinned Bun in the Playwright container
         run: |
           npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
@@ -1049,11 +1048,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      SSR_WORKER_REVIEW_HEAD: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
+      SSR_WORKER_REVIEW_HEAD: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || needs.changes.outputs.nightly_next_revision || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -1102,7 +1101,7 @@ jobs:
         env:
           LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           RELEASE_PR: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
-          PREVIEW: ${{ inputs.sha != '' }}
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           if [ "$RELEASE_PR" = true ] || [ "$PREVIEW" = true ]; then
             if [ '${{ needs.changes.result }}' != success ]; then
@@ -1178,7 +1177,7 @@ jobs:
       statuses: write
     steps:
       - name: Publish nightly status
-        if: inputs.sha == '' && github.event_name == 'schedule'
+        if: github.event_name == 'schedule'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

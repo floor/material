@@ -1,171 +1,418 @@
-import { appendFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { appendFile, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { verifyPreviewEnvironment } from "./main-ci-proof";
 
-export const previewVersion = /^(\d+)\.(\d+)\.(\d+)-next\.(\d+)$/;
-const commit = /^[0-9a-f]{40}$/;
-const stableVersion = /^(\d+)\.(\d+)\.(\d+)$/;
-const spacing = 4 * 60 * 60 * 1000;
+export const commit = /^[0-9a-f]{40}$/;
+const coreVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const previewVersion = /^(\d+\.\d+\.\d+)-next\.(0|[1-9]\d*)$/;
+const hour = 60 * 60 * 1000;
+const passLength = 55 * 60 * 1000;
+const registry = "https://registry.npmjs.org";
+const workflowPath = ".github/workflows/publish.yml";
+const predicateType = "https://slsa.dev/provenance/v1";
 
-interface Packument {
-  time: Record<string, string>;
-  versions: Record<string, { gitHead?: string }>;
-  "dist-tags": { latest?: string };
+type Tags = { latest: string; next?: string };
+type Dist = { tarball: string; integrity: string; attestations?: { url: string } };
+type Packument = { "dist-tags": Tags; versions: Record<string, { dist: Dist }>; time: Record<string, string> };
+type Baseline = { version: string; sha?: string; integrity: string; fingerprint: string };
+type Plan = { sha: string; name: string; base: string; fingerprint: string; baseline: Baseline };
+type Receipt = { sha: string; version: string; integrity: string; fingerprint: string };
+
+export function matchesDispatch(ref: string, expected: string, event: string, checkout: string): boolean {
+  return ref === "refs/heads/next" && commit.test(expected) && expected === event && expected === checkout;
 }
 
-interface PreviewTag {
-  version: string;
-  sha: string;
+export function remainingTime(started: number, now = Date.now()): number {
+  assert(Number.isSafeInteger(started) && started > 0 && started <= now, "Invalid preview dispatch time");
+  return Math.max(0, started + passLength - now);
 }
 
-type Decision =
-  | { mode: "skip"; reason: string }
-  | { mode: "build" | "repair"; version: string; previous?: string };
+export function inferBase(stable: string, added: boolean): string {
+  const match = coreVersion.exec(stable);
+  assert(match, "A reachable stable release tag is required");
+  const [major, minor, patch] = match.slice(1).map(BigInt);
+  return added ? `${major}.${minor + 1n}.0` : `${major}.${minor}.${patch + 1n}`;
+}
 
-export function decidePreview(options: {
-  sha: string;
-  version: string;
-  now: Date;
-  force: boolean;
-  dryRun: boolean;
-  packument: Packument;
-  tags: PreviewTag[];
-}): Decision {
-  const { sha, version, now, force, dryRun, packument, tags } = options;
-  const core = stableVersion.exec(version);
-  if (!commit.test(sha) || !core || !Number.isFinite(now.getTime())) throw new Error("Invalid preview inputs");
-  if (!packument.versions || !packument.time) throw new Error("Incomplete npm packument");
-
-  const published = Object.entries(packument.versions)
-    .filter(([name]) => previewVersion.test(name))
-    .map(([name, manifest]) => {
-      const time = Date.parse(packument.time[name]);
-      const matchingTag = tags.find(tag => tag.version === name);
-      if (!Number.isFinite(time)) throw new Error(`Missing npm publication time for ${name}`);
-      return { version: name, time, sha: manifest.gitHead || matchingTag?.sha };
-    })
-    .sort((left, right) => right.time - left.time);
-
-  const existing = published.find(preview => preview.sha === sha);
-  if (existing) {
-    if (!dryRun && tags.some(tag => tag.version === existing.version && tag.sha === sha)) {
-      return {
-        mode: "repair",
-        version: existing.version,
-        previous: published.find(preview => preview.time < existing.time)?.sha,
-      };
-    }
-    return { mode: "skip", reason: "This revision is already on npm" };
+export function allocateVersion(base: string, tags: Tags, versions: string[], compare: (a: string, b: string) => number) {
+  assert(coreVersion.test(base) && coreVersion.test(tags.latest), "Invalid stable base or latest tag");
+  const floor = tags.next?.split(/[-+]/, 1)[0];
+  if (floor && compare(floor, base) > 0) base = floor;
+  let next = 0n;
+  for (const version of versions) {
+    const match = previewVersion.exec(version);
+    if (match?.[1] !== base) continue;
+    const number = BigInt(match[2]) + 1n;
+    if (number > next) next = number;
   }
-  if (tags.some(tag => tag.sha === sha)) return { mode: "skip", reason: "This revision already has a preview tag" };
-  const hour = now.getUTCHours();
-  if (hour >= 2 && hour < 5) return { mode: "skip", reason: "Preview quiet hours are 02:00–05:00 UTC" };
+  const version = `${base}-next.${next}`;
+  if (compare(version, tags.latest) <= 0 || (tags.next && compare(version, tags.next) <= 0)) {
+    return { version, reason: "Version would not advance both npm tags" };
+  }
+  return { version };
+}
+
+function history(pack: Packument) {
+  return Object.keys(pack.versions).filter(version => previewVersion.test(version)).map(version => {
+    const time = Date.parse(pack.time[version]);
+    assert(Number.isFinite(time), `Missing npm publication time for ${version}`);
+    return { version, time };
+  }).sort((a, b) => b.time - a.time);
+}
+
+export function baselineVersion(pack: Packument): string {
+  const { latest, next } = pack["dist-tags"];
+  return next && previewVersion.test(next) ? next : (history(pack)[0]?.version ?? latest);
+}
+
+export function cadence(pack: Packument, now: Date, force: boolean, compare: (a: string, b: string) => number): string | undefined {
+  if (compare(pack["dist-tags"].latest, "3.17.3") < 0) return "Live previews start after 3.17.3 ships";
+  if (now.getUTCHours() >= 2 && now.getUTCHours() < 5) return "Preview quiet hours are 02:00–05:00 UTC";
+  const published = history(pack);
   const today = now.toISOString().slice(0, 10);
-  if (published.filter(preview => new Date(preview.time).toISOString().startsWith(today)).length >= 3) {
-    return { mode: "skip", reason: "Three previews already shipped today (UTC)" };
+  if (published.filter(entry => new Date(entry.time).toISOString().startsWith(today)).length >= 3) {
+    return "Three previews already shipped today (UTC)";
   }
-  if (published[0] && !force && now.getTime() - published[0].time < spacing) {
-    return { mode: "skip", reason: "The last preview shipped less than four hours ago" };
+  if (published[0] && !force && now.getTime() - published[0].time < 4 * hour) {
+    return "The last preview shipped less than four hours ago";
   }
-  if (!dryRun) {
-    const latest = stableVersion.exec(packument["dist-tags"]?.latest ?? "");
-    if (!latest) throw new Error("The registry did not return a stable latest version");
-    const [major, minor, patch] = latest.slice(1).map(Number);
-    if (major < 3 || (major === 3 && (minor < 17 || (minor === 17 && patch < 3)))) {
-      return { mode: "skip", reason: "Live previews start after 3.17.3 ships" };
+}
+
+export function payloadFingerprint(files: Iterable<readonly [string, Uint8Array]>): string {
+  const entries = Array.from(files, ([path, data]) => {
+    let content = Buffer.from(data);
+    if (path === "package.json" || path === "dist/tokens/catalogue.json") {
+      const json = JSON.parse(content.toString()) as Record<string, unknown>;
+      if (path === "package.json") {
+        delete json.version;
+        delete json.gitHead;
+      } else {
+        delete json.packageVersion;
+        delete json.sourceCommit;
+      }
+      content = Buffer.from(JSON.stringify(json));
+    } else if (path.startsWith("dist/") && /\.(css|js|mjs|cjs)$/.test(path)) {
+      content = Buffer.from(content.toString().replace(
+        /\/\*! ([\w@/-]+) v\d+\.\d+\.\d+(?:-[\w.-]+)? \| MIT \*\//g, "/*! $1 | MIT */"));
     }
-  }
-
-  const prefix = `${core[1]}.${Number(core[2]) + 1}.0-next.`;
-  const versions = [...published.map(preview => preview.version), ...tags.map(tag => tag.version)];
-  const greatest = versions.filter(name => name.startsWith(prefix))
-    .reduce((max, name) => Math.max(max, Number(name.slice(prefix.length))), 0);
-  const number = greatest + 1;
-  if (!Number.isSafeInteger(number)) throw new Error("Preview number exceeds the safe integer range");
-  return { mode: "build", version: `${prefix}${number}`, previous: published[0]?.sha };
+    return [path, createHash("sha256").update(content).digest("hex")];
+  }).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return createHash("sha256").update(JSON.stringify(entries)).digest("hex");
 }
 
-function git(cwd: string, args: string[]): string {
-  const result = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim());
-  return result.stdout.toString();
+type Bundle = { dsseEnvelope: { payload: string; payloadType: string } };
+type VerifyBundle = (bundle: Bundle, identity: string) => Promise<void>;
+export async function provenanceCommit(
+  bundle: Bundle, name: string, version: string, digest: string, repository: string, verify: VerifyBundle,
+): Promise<string> {
+  const ref = `refs/tags/v${version}`;
+  const repo = `https://github.com/${repository}`;
+  assert(bundle.dsseEnvelope.payloadType === "application/vnd.in-toto+json", "Unexpected npm provenance envelope");
+  const statement = JSON.parse(Buffer.from(bundle.dsseEnvelope.payload, "base64").toString()) as {
+    _type: string;
+    predicateType: string;
+    subject: { name: string; digest: { sha512?: string } }[];
+    predicate: { buildDefinition: {
+      buildType: string;
+      externalParameters: { workflow: { path: string; repository: string; ref: string } };
+      resolvedDependencies: { uri: string; digest: { gitCommit?: string } }[];
+    } };
+  };
+  assert(statement._type === "https://in-toto.io/Statement/v1" && statement.predicateType === predicateType,
+    "Unexpected npm provenance statement");
+  assert(statement.subject.length === 1 && statement.subject[0].name === `pkg:npm/${name}@${version}` &&
+    statement.subject[0].digest.sha512 === digest, "Provenance does not identify this package tarball");
+  const definition = statement.predicate.buildDefinition;
+  const workflow = definition.externalParameters.workflow;
+  assert(definition.buildType === "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1" &&
+    workflow.repository === repo && workflow.path === workflowPath &&
+    (workflow.ref === ref || workflow.ref === "refs/heads/next"), "Unexpected npm provenance workflow identity");
+  await verify(bundle, `${repo}/${workflowPath}@${workflow.ref}`);
+  const dependencies = definition.resolvedDependencies.filter(entry => entry.uri === `git+${repo}@${workflow.ref}`);
+  const sha = dependencies[0]?.digest.gitCommit;
+  assert(dependencies.length === 1 && sha && commit.test(sha), "No unique source SHA in npm provenance");
+  return sha;
 }
 
-function previewTags(cwd: string): PreviewTag[] {
-  return git(cwd, ["tag", "--list", "v*-next.*"]).trim().split("\n").flatMap(tag => {
-    const version = tag.slice(1);
-    if (!previewVersion.test(version)) return [];
-    return [{ version, sha: git(cwd, ["rev-parse", `${tag}^{commit}`]).trim() }];
-  });
+export const sameAttempt = (attempt: Receipt, previous: Baseline): boolean =>
+  attempt.version === previous.version && attempt.sha === previous.sha && attempt.integrity === previous.integrity &&
+  attempt.fingerprint === previous.fingerprint;
+
+type TarEntry = NodeJS.ReadableStream & { path: string; type: string };
+type NpmTools = {
+  compare: (a: string, b: string) => number;
+  verify: VerifyBundle;
+  list: (options: { file: string; strict: true; onReadEntry: (entry: TarEntry) => void }) => Promise<void>;
+  extract: (options: { file: string; cwd: string; strip: number; strict: true }) => Promise<void>;
+};
+
+async function tarFingerprint(path: string, npm: NpmTools): Promise<string> {
+  const files = new Map<string, Buffer>();
+  const entries: Promise<void>[] = [];
+  let problem: string | undefined;
+  await npm.list({ file: path, strict: true, onReadEntry(entry) {
+    const name = entry.path.slice("package/".length);
+    if (entry.type !== "File" || !entry.path.startsWith("package/") ||
+      name.split("/").some(part => !part || part === "." || part === "..") || name.includes("\\")) {
+      problem = `Unexpected npm archive member ${entry.path}`;
+      entry.resume();
+      return;
+    }
+    if (files.has(name)) problem = `Duplicate npm archive member ${entry.path}`;
+    files.set(name, Buffer.alloc(0));
+    entries.push(new Promise((done, reject) => {
+      const chunks: Buffer[] = [];
+      entry.on("data", (chunk: Buffer) => chunks.push(chunk));
+      entry.on("error", reject);
+      entry.on("end", () => { files.set(name, Buffer.concat(chunks)); done(); });
+    }));
+  } });
+  await Promise.all(entries);
+  assert(!problem && files.has("package.json"), problem ?? "No package.json in npm tarball");
+  return payloadFingerprint(files);
 }
 
-function previewNotes(cwd: string, sha: string, previous: string): string {
-  const paths = previous
-    ? git(cwd, ["diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", previous, sha, "--", ".changes"])
-    : git(cwd, ["ls-tree", "-r", "--name-only", "-z", sha, "--", ".changes"]);
-  const fragments = paths.split("\0").filter(path => path.endsWith(".md") && path !== ".changes/README.md")
-    .map(path => git(cwd, ["show", `${sha}:${path}`]).replace(/^Section: .*\r?\n/, "").trim());
-  return fragments.length ? fragments.join("\n\n") + "\n" : "No new changelog fragments since the previous release.\n";
+async function run(args: string[], timeout: () => number, cwd?: string) {
+  const ms = timeout();
+  assert(ms > 0, "Preview pass expired");
+  const child = Bun.spawn(args, { cwd, stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(ms) });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+  ]);
+  return { stdout: stdout.trim(), stderr: stderr.trim(), code };
 }
 
-export async function previewPublishingEnabled(path: string): Promise<boolean> {
-  try {
-    const settings = await Bun.file(path).json() as { publish?: unknown } | null;
-    return settings?.publish === true;
-  } catch {
-    return false;
-  }
+async function checked(args: string[], timeout: () => number, cwd?: string): Promise<string> {
+  const result = await run(args, timeout, cwd);
+  assert.equal(result.code, 0, `${args[0]} failed: ${result.stderr}`);
+  return result.stdout;
 }
 
-export function previewRunFlags(publishingEnabled: boolean, trigger: string, requestedDryRun: boolean) {
+async function npmTools(timeout: () => number): Promise<NpmTools> {
+  const root = await checked(["npm", "root", "-g"], timeout);
+  const requireNpm = createRequire(join(root, "npm/package.json"));
+  const semver = requireNpm("semver") as { compare: NpmTools["compare"] };
+  const tar = requireNpm("tar") as { t: NpmTools["list"]; x: NpmTools["extract"] };
+  const sigstore = requireNpm("sigstore") as {
+    verify(bundle: Bundle, policy: { certificateIssuer: string; certificateIdentityURI: string }): Promise<void>;
+  };
   return {
-    skip: !publishingEnabled && trigger === "schedule",
-    dryRun: !publishingEnabled || requestedDryRun,
+    compare: semver.compare, list: tar.t, extract: tar.x,
+    verify: (bundle, identity) => sigstore.verify(bundle, {
+      certificateIssuer: "https://token.actions.githubusercontent.com", certificateIdentityURI: identity,
+    }),
   };
 }
 
-async function main() {
-  const { GITHUB_OUTPUT, PREVIEW_SHA: sha, PREVIEW_PREVIOUS: previous, PREVIEW_FORCE, PREVIEW_DRY_RUN } = process.env;
-  const [mode, path] = process.argv.slice(2);
-  if (mode === "flags") {
-    if (!path || !GITHUB_OUTPUT) throw new Error("Expected flags <settings> and GITHUB_OUTPUT");
-    const enabled = await previewPublishingEnabled(path);
-    const { skip, dryRun } = previewRunFlags(
-      enabled, process.env.PREVIEW_TRIGGER ?? "", process.env.REQUESTED_DRY_RUN === "true",
-    );
-    if (!enabled) {
-      console.log(skip ? "Preview publishing disabled. Skipping scheduled preview." : "Preview publishing disabled. Running in dry-run mode.");
-    }
-    await appendFile(GITHUB_OUTPUT, `skip=${skip}\ndry_run=${dryRun}\n`);
-    return;
-  }
-  if (!sha || !commit.test(sha)) throw new Error("A full PREVIEW_SHA is required");
-  if (mode === "notes") {
-    if (!path || (previous && !commit.test(previous))) throw new Error("Invalid preview notes inputs");
-    process.stdout.write(previewNotes(path, sha, previous ?? ""));
-    return;
-  }
-  if (mode !== "decide" || !path || !GITHUB_OUTPUT) throw new Error("Expected decide <packument>, or notes <checkout>");
-
-  const cwd = process.cwd();
-  const version = JSON.parse(git(cwd, ["show", `${sha}:package.json`])).version as string;
-  const decision = decidePreview({
-    sha, version, now: new Date(), force: PREVIEW_FORCE === "true", dryRun: PREVIEW_DRY_RUN === "true",
-    packument: await Bun.file(path).json() as Packument,
-    tags: previewTags(cwd),
-  });
-  const outputs = [`mode=${decision.mode}`, `sha=${sha}`];
-  if (decision.mode === "skip") {
-    console.log(decision.reason);
-  } else {
-    let base = decision.previous;
-    if (!base) {
-      base = git(cwd, ["describe", "--tags", "--match", "v[0-9]*", "--exclude", "*-*", "--abbrev=0", sha]).trim();
-      base = git(cwd, ["rev-parse", `${base}^{commit}`]).trim();
-    }
-    if (!commit.test(base)) throw new Error("Invalid baseline for preview notes");
-    outputs.push(`version=${decision.version}`, `previous=${base}`);
-    console.log(`${decision.mode} material@${decision.version} from ${sha}`);
-  }
-  await appendFile(GITHUB_OUTPUT, outputs.join("\n") + "\n");
+function registryReader(timeout: () => number) {
+  return async (url: string) => {
+    assert.equal(new URL(url).origin, registry, "Unexpected npm registry origin");
+    const ms = timeout();
+    assert(ms > 0, "Preview pass expired");
+    const response = await fetch(url, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(Math.min(ms, 30_000)) });
+    assert(response.ok, `npm registry returned HTTP ${response.status} for ${url}`);
+    return response;
+  };
 }
 
-if (import.meta.main) await main();
+export async function registryBaseline(
+  pack: Packument, version: string, name: string, repository: string, path: string,
+  read: ReturnType<typeof registryReader>, npm: NpmTools,
+): Promise<Baseline> {
+  const dist = pack.versions[version]?.dist;
+  assert(dist && dist.integrity && dist.tarball, `No tarball metadata for ${name}@${version}`);
+  const archive = await (await read(dist.tarball)).arrayBuffer();
+  const sha512 = createHash("sha512").update(Buffer.from(archive)).digest();
+  assert.equal(dist.integrity, `sha512-${sha512.toString("base64")}`, "npm tarball integrity mismatch");
+  let sha: string | undefined;
+  if (previewVersion.test(version)) {
+    assert(dist.attestations?.url, `Missing npm provenance for ${name}@${version}`);
+    const data = await (await read(dist.attestations.url)).json() as {
+      attestations: { predicateType: string; bundle: Bundle }[];
+    };
+    const attestations = data.attestations.filter(entry => entry.predicateType === predicateType);
+    assert(attestations.length === 1, `No unique SLSA attestation for ${name}@${version}`);
+    sha = await provenanceCommit(attestations[0].bundle, name, version, sha512.toString("hex"), repository, npm.verify);
+  }
+  await Bun.write(path, archive);
+  return { version, sha, integrity: dist.integrity, fingerprint: await tarFingerprint(path, npm) };
+}
+
+export function supersession(sha: string, fingerprint: string, baseline: Baseline, isAncestor: (a: string, b: string) => boolean) {
+  if (sha === baseline.sha) return "This revision is already on npm";
+  if (baseline.sha && isAncestor(sha, baseline.sha)) return "A descendant of this revision is already on npm";
+  if (fingerprint === baseline.fingerprint) return "The packed payload has not changed";
+}
+
+function git(args: string[]): string {
+  const result = Bun.spawnSync(["git", ...args], { stdout: "pipe", stderr: "pipe" });
+  assert.equal(result.exitCode, 0, result.stderr.toString().trim());
+  return result.stdout.toString().trim();
+}
+
+function isAncestor(older: string, newer: string): boolean {
+  const result = Bun.spawnSync(["git", "merge-base", "--is-ancestor", older, newer], { stderr: "pipe" });
+  assert(result.exitCode === 0 || result.exitCode === 1, result.stderr.toString().trim());
+  return result.exitCode === 0;
+}
+
+function sourceBase(sha: string): string {
+  const stable = git(["describe", "--tags", "--match", "v[0-9]*", "--exclude", "*-*", "--abbrev=0", sha]);
+  const fragments = git(["diff", "--diff-filter=AM", "--name-only", "-z", stable, sha, "--", ".changes"])
+    .split("\0").filter(path => path.endsWith(".md"));
+  const added = fragments.some(path => /^Section: Added\r?\n/.test(git(["show", `${sha}:${path}`])));
+  return inferBase(stable.slice(1), added);
+}
+
+async function outputs(fields: Record<string, string>) {
+  if (process.env.GITHUB_OUTPUT) {
+    await appendFile(process.env.GITHUB_OUTPUT, Object.entries(fields).map(([key, value]) => `${key}=${value}\n`).join(""));
+  }
+}
+
+async function manifestName(path: string): Promise<string> {
+  const { name } = await Bun.file(path).json() as { name?: string };
+  assert(name && /^[a-z0-9][a-z0-9._-]*$/.test(name), "Expected an unscoped npm package name");
+  return name;
+}
+
+async function checkTarball(archive: string, expected: Receipt, npm: NpmTools) {
+  const integrity = createHash("sha512").update(await readFile(archive)).digest("base64");
+  assert.equal(`sha512-${integrity}`, expected.integrity, "Prepared tarball differs from the attempt receipt");
+  assert.equal(await tarFingerprint(archive, npm), expected.fingerprint, "Prepared tarball differs from the verified payload");
+}
+
+async function main(mode: string, directory: string) {
+  const env = process.env;
+  const sha = env.PREVIEW_SHA ?? "";
+  const repository = env.GITHUB_REPOSITORY ?? "";
+  const timeout = () => remainingTime(Number(env.PREVIEW_STARTED));
+  assert(commit.test(sha) && /^[\w.-]+\/[\w.-]+$/.test(repository) && timeout() > 0, "Invalid or expired preview pass");
+  const checkout = git(["rev-parse", "HEAD"]);
+  if (env.GITHUB_ACTIONS === "true") {
+    assert(matchesDispatch(env.GITHUB_REF ?? "", sha, env.GITHUB_SHA ?? "", checkout), "Preview checkout does not match dispatch");
+  } else {
+    assert.equal(checkout, sha, "Preview checkout does not match the candidate");
+  }
+  const work = resolve(directory);
+  const npm = await npmTools(timeout);
+  const read = registryReader(timeout);
+  const temporary = await mkdtemp(join(tmpdir(), "material-preview-"));
+  const tarball = join(work, "candidate.tgz");
+  const planPath = join(work, "plan.json");
+  const attemptPath = join(work, "attempt.json");
+  const prepared = join(work, "publish.tgz");
+  const storedPlan = mode === "plan" ? undefined : await Bun.file(planPath).json() as Plan;
+  const name = await manifestName("package.json");
+  const packument = async () => await (await read(`${registry}/${name}`)).json() as Packument;
+  const baseline = (pack: Packument, version = baselineVersion(pack)) =>
+    registryBaseline(pack, version, name, repository, join(temporary, "baseline.tgz"), read, npm);
+  const versions = async (): Promise<string[]> => {
+    const raw: unknown = JSON.parse(await checked(["npm", "view", name, "versions", "--json", "--prefer-online", "--fetch-retries=0", "--registry", registry], timeout));
+    assert(Array.isArray(raw) && raw.every(version => typeof version === "string"), "Invalid npm versions response");
+    return raw;
+  };
+  const emitPublished = (version: string) => outputs({ version });
+  try {
+    const pack = await packument();
+    if (mode === "plan") {
+      const previous = await baseline(pack);
+      const base = sourceBase(sha);
+      const fingerprint = await tarFingerprint(tarball, npm);
+      const version = allocateVersion(base, pack["dist-tags"], await versions(), npm.compare);
+      const reason = supersession(sha, fingerprint, previous, isAncestor) ?? version.reason
+        ?? cadence(pack, new Date(), env.PREVIEW_FORCE === "true", npm.compare);
+      const plan: Plan = { sha, name, base, fingerprint, baseline: previous };
+      await Bun.write(planPath, JSON.stringify(plan, null, 2));
+      console.log(`Baseline ${name}@${previous.version} (${previous.sha ?? "stable release"}, ${previous.integrity})`);
+      console.log(`Version considered: ${name}@${version.version}. ${reason ?? "The packed payload changed; full CI is required."}`);
+      await outputs({ changed: String(!reason) });
+      return;
+    }
+    assert(storedPlan && storedPlan.sha === sha && storedPlan.name === name, "Preview plan is not for this candidate");
+    assert(isAncestor(sha, "refs/remotes/origin/next"), "Preview commit is no longer on next");
+    if (mode === "prepare") {
+      assert.equal(await tarFingerprint(tarball, npm), storedPlan.fingerprint, "Candidate archive differs from the plan");
+      const receipts = join(work, "previous");
+      const past = await readdir(receipts, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error;
+        return [];
+      });
+      for (const entry of past.filter(entry => entry.isDirectory())) {
+        const previousAttempt = await Bun.file(join(receipts, entry.name, "attempt.json")).json() as Receipt;
+        if (previousAttempt.sha !== sha || previousAttempt.fingerprint !== storedPlan.fingerprint ||
+          !previewVersion.test(previousAttempt.version) || !pack.versions[previousAttempt.version]) continue;
+        const published = await baseline(pack, previousAttempt.version);
+        if (sameAttempt(previousAttempt, published)) {
+          console.log(`Prior attempt already published ${name}@${published.version}.`);
+          await outputs({ recovered: published.version });
+          return;
+        }
+      }
+      const previous = await baseline(pack);
+      const reason = supersession(sha, storedPlan.fingerprint, previous, isAncestor)
+        ?? cadence(pack, new Date(), env.PREVIEW_FORCE === "true", npm.compare);
+      const allocation = allocateVersion(storedPlan.base, pack["dist-tags"], await versions(), npm.compare);
+      if (reason || allocation.reason) {
+        console.log(reason ?? allocation.reason);
+        return;
+      }
+      await npm.extract({ file: tarball, cwd: temporary, strip: 1, strict: true });
+      const { version } = allocation;
+      await checked(["npm", "version", version, "--no-git-tag-version", "--ignore-scripts"], timeout, temporary);
+      const [packed] = JSON.parse(await checked(["npm", "pack", "--ignore-scripts", "--json"], timeout, temporary)) as {
+        filename: string; integrity: string;
+      }[];
+      assert.equal(packed.filename, `${name}-${version}.tgz`);
+      const receipt: Receipt = { sha, version, integrity: packed.integrity, fingerprint: storedPlan.fingerprint };
+      await Bun.write(prepared, Bun.file(join(temporary, packed.filename)));
+      await checkTarball(prepared, receipt, npm);
+      await Bun.write(attemptPath, JSON.stringify(receipt, null, 2));
+      console.log(`Prepared ${name}@${version} from ${sha} (${receipt.integrity})`);
+      await outputs({ ready: "true" });
+      return;
+    }
+    assert.equal(mode, "publish", "Expected plan, prepare or publish");
+    const receipt = await Bun.file(attemptPath).json() as Receipt;
+    assert(receipt.sha === sha && receipt.fingerprint === storedPlan.fingerprint && previewVersion.test(receipt.version),
+      "Attempt is not for the verified candidate");
+    await checkTarball(prepared, receipt, npm);
+    const previous = await baseline(pack);
+    const reason = supersession(sha, receipt.fingerprint, previous, isAncestor)
+      ?? cadence(pack, new Date(), env.PREVIEW_FORCE === "true", npm.compare);
+    if (reason) {
+      console.log(reason);
+      if (sameAttempt(receipt, previous)) await emitPublished(receipt.version);
+      return;
+    }
+    const allocation = allocateVersion(storedPlan.base, pack["dist-tags"], await versions(), npm.compare);
+    assert(!allocation.reason && allocation.version === receipt.version, "Registry advanced after allocation; retry to allocate from fresh state");
+    await verifyPreviewEnvironment();
+    const result = await run(["npm", "publish", prepared, "--ignore-scripts", "--provenance", "--access", "public",
+      "--tag", "next", "--fetch-retries=0", "--registry", registry], timeout);
+    if (result.code !== 0) {
+      if (/\bEPUBLISHCONFLICT\b/.test(result.stderr) && /\b403\b/.test(result.stderr)) {
+        const updated = await packument();
+        if (updated.versions[receipt.version] && sameAttempt(receipt, await baseline(updated, receipt.version))) {
+          await emitPublished(receipt.version);
+          return;
+        }
+      }
+      throw new Error(`npm publish failed: ${result.stderr}`);
+    }
+    console.log(result.stdout);
+    await emitPublished(receipt.version);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.main) {
+  const [mode, directory] = process.argv.slice(2);
+  assert(mode && directory, "Expected plan, prepare or publish plus a receipt directory");
+  await main(mode, directory);
+}
