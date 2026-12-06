@@ -99,8 +99,11 @@ const createDatePicker = <M extends string = "single">(
       dialog.removeAttribute("aria-labelledby");
       dialog.setAttribute("aria-label", name || state.label);
     } else {
-      dialog.removeAttribute("aria-label");
       dialog.setAttribute("aria-labelledby", `${id}-title`);
+      // Before the first open there is no calendar title to resolve; keep the
+      // field's label as the name until it exists.
+      if (dialog.querySelector(`#${id}-title`)) dialog.removeAttribute("aria-label");
+      else dialog.setAttribute("aria-label", state.label);
     }
   };
   nameDialog();
@@ -181,6 +184,7 @@ const createDatePicker = <M extends string = "single">(
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     clearRipples();
     dialog.replaceChildren(renderCalendar(state), announcement);
+    nameDialog();
     rippleControls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(
       "button[data-action]:not(:disabled), button[data-month]:not(:disabled), button[data-year]:not(:disabled)",
     ));
@@ -529,7 +533,10 @@ const createDatePicker = <M extends string = "single">(
     },
   }, base);
   if (settings.value) assignValue(settings.value, false); else syncInput();
-  dialog.append(renderCalendar(state), announcement);
+  // The live region exists from creation, so its text changes are announced once
+  // the calendar is built; the calendar itself is built on the first open
+  // (render() runs from open()). Until then the calendar API works on the state alone.
+  dialog.append(announcement);
   setDisabled(!!settings.disabled);
   if (settings.required) input.required = true;
   if (settings.readOnly) setReadOnly(true);
