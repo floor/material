@@ -11,6 +11,11 @@ const root = resolve(import.meta.dir, "../..");
 const provenance = await checkMatrixProvenance(root);
 if (provenance.ok === false) throw new Error(provenanceFailure(provenance.reason));
 const base = process.env.MATRIX_BASE_SHA;
+const stateDriver = Bun.spawn([process.execPath, resolve(import.meta.dir, "check-state-driver.ts")], {
+  stdout: "inherit",
+  stderr: "inherit",
+});
+if (await stateDriver.exited !== 0) throw new Error("Conformance state driver check failed");
 const { components: ids } = await readMatrixIndex(root);
 const components = changedComponents(root, ids, base);
 if (components.length) {

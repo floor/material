@@ -50,12 +50,23 @@ export function identifyTypography(readings: TypographyDetails[], nominal: Recor
   return matches.length === 1 ? matches[0]! : null;
 }
 
-export function elevationRole(value: string): string | null {
-  const geometry = value.replace(/(?:rgba?\([^)]*\)|color\(srgb[^)]*\))\s*/g, "");
+export type ElevationLevel = `Level${0 | 1 | 2 | 3 | 4 | 5}`;
+
+// The current Material elevation shadow geometry from abstract/_variables.scss.
+const elevationShadows: Record<string, ElevationLevel> = {
+  "0px 1px 2px 0px, 0px 1px 3px 1px": "Level1",
+  "0px 1px 2px 0px, 0px 2px 6px 2px": "Level2",
+  "0px 1px 3px 0px, 0px 4px 8px 3px": "Level3",
+  "0px 2px 3px 0px, 0px 6px 10px 4px": "Level4",
+  "0px 4px 4px 0px, 0px 8px 12px 6px": "Level5",
+};
+
+export function elevationRole(value: string): ElevationLevel | null {
+  const geometry = value.replace(/(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g, "")
+    .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).join(", ");
   if (geometry === "none" || geometry === "0dp") return "Level0";
-  if (geometry === "0px 1px 2px 0px, 0px 1px 3px 1px") return "Level1";
-  if (geometry === "0px 1px 2px 0px, 0px 2px 6px 2px") return "Level2";
-  return /^Level ?[0-5]$/.test(value) ? value.replace(" ", "") : null;
+  if (/^Level ?[0-5]$/.test(value)) return value.replace(" ", "") as ElevationLevel;
+  return Object.hasOwn(elevationShadows, geometry) ? elevationShadows[geometry]! : null;
 }
 
 export function metricProbe(row: RowBinding): MetricProbe | undefined {
