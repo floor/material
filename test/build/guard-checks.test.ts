@@ -3,11 +3,14 @@
 // Verifies scripts/guard-checks.ts: always-on checks (with build first),
 // ci-checks fast-tier and components-built-on selection, shared pre-upgrade
 // inputs -> every *-server:check and *-adapters:check, matrix-inputs ->
-// matrix:provenance and matrix:check, stylesheet checks, and both real
+// matrix:provenance and matrix:check, stylesheet checks, standalone check
+// scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { componentFolders, componentImports } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks } from "../../scripts/guard-checks";
+import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
+import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -21,6 +24,22 @@ const pick = (files: readonly string[]) =>
 const namesOf = (files: readonly string[]) => pick(files).map((entry) => entry.check);
 
 const byName = (files: readonly string[]) => new Map(pick(files).map((entry) => [entry.check, entry.reasons]));
+
+/** `scripts/check-*.ts` files a workflow runs. Comments and hashFiles mentions are not runs. */
+const workflowInvokedCheckScripts = (repo: string): string[] => {
+  const dir = join(repo, ".github", "workflows");
+  const found = new Set<string>();
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".yml") && !name.endsWith(".yaml")) continue;
+    for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
+      if (/^\s*#/.test(line)) continue;
+      for (const match of line.matchAll(/bun(?:\s+run)?\s+(?:"\$GITHUB_WORKSPACE\/)?(scripts\/check-[\w.-]+\.ts)/g)) {
+        found.add(match[1]!);
+      }
+    }
+  }
+  return [...found].sort();
+};
 
 describe("scripts/guard-checks.ts", () => {
   test("always puts build first and includes the core gates on a docs-only diff", () => {
@@ -361,5 +380,110 @@ describe("scripts/guard-checks.ts", () => {
     });
     expect(selected.map((e) => e.check)).toContain("carousel:check");
     expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/check-heap-budgets.ts selects heap-budgets:check and stays off the full matrix", () => {
+    const names = namesOf(["scripts/check-heap-budgets.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+      "heap-budgets:check",
+    ]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
+  });
+
+  test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
+    const names = namesOf(["scripts/check-review-current.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+    ]);
+    expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
+  });
+
+  test("the review-current helper stays on the wide path", () => {
+    const names = namesOf(["scripts/review-current.ts"]);
+    expect(names).toContain("carousel:check");
+    expect(names.length).toBeGreaterThan(100);
+  });
+
+  test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
+    const checkScript = /^scripts\/check-[\w.-]+\.ts$/;
+    const outside = new Set<string>();
+    for (const command of Object.values(scripts)) {
+      for (const token of command.split(/\s+/)) {
+        if (!checkScript.test(token)) continue;
+        if (checksOfScript(token, scripts).length > 0) continue;
+        outside.add(token);
+      }
+    }
+    const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
+    expect(mapped).toEqual([
+      "scripts/check-heap-budgets.ts",
+      "scripts/check-review-current.ts",
+      "scripts/check-select-check-dense.ts",
+    ]);
+    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(true);
+    expect(outside.has("scripts/check-review-current.ts")).toBe(false);
+    for (const file of mapped) expect(namesOf([file])).not.toContain("carousel:check");
+    const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
+    expect(stillWide).toEqual([
+      "scripts/check-adapter-size.ts",
+      "scripts/check-catalogue-identity.ts",
+      "scripts/check-class-names.ts",
+      "scripts/check-combined-stylesheet-pins.ts",
+      "scripts/check-comparators.ts",
+      "scripts/check-declaration-docs.ts",
+      "scripts/check-declaration-exports.ts",
+      "scripts/check-dist-modules.ts",
+      "scripts/check-dist-tags.ts",
+      "scripts/check-docs-imports.ts",
+      "scripts/check-elements-css.ts",
+      "scripts/check-internal-ids.ts",
+      "scripts/check-matrix-provenance.ts",
+      "scripts/check-matrix-references.ts",
+      "scripts/check-package-size.ts",
+      "scripts/check-public-names.ts",
+      "scripts/check-readme.ts",
+      "scripts/check-ssr-comments.ts",
+      "scripts/check-ssr-consumer.ts",
+      "scripts/check-ssr-parity.ts",
+      "scripts/check-ssr-security.ts",
+      "scripts/check-ssr-worker.ts",
+      "scripts/check-styles-package.ts",
+      "scripts/check-syntax-floor.ts",
+      "scripts/check-test-naming.ts",
+      "scripts/check-test-types.ts",
+      "scripts/check-third-party-notice.ts",
+      "scripts/check-token-catalogue.ts",
+      "scripts/check-typescale-defaults.ts",
+    ]);
+    // A workflow entry uses the always-run reporter fixtures or keeps the
+    // full matrix and must already be named in the package.json list.
+    const workflowHandling: Record<string, "reporter-fixtures" | "widen"> = {
+      "scripts/check-package-size.ts": "widen",
+      "scripts/check-review-current.ts": "reporter-fixtures",
+    };
+    expect(Object.keys(workflowHandling).sort()).toEqual(workflowInvokedCheckScripts(root));
+    for (const [file, handling] of Object.entries(workflowHandling)) {
+      if (handling === "reporter-fixtures") {
+        expect(STANDALONE_CHECK_SCRIPTS[file], file).toEqual(["bun test test/build"]);
+        expect(namesOf([file]), file).not.toContain("carousel:check");
+        continue;
+      }
+      expect(file in STANDALONE_CHECK_SCRIPTS, file).toBe(false);
+      expect(stillWide, file).toContain(file);
+      expect(namesOf([file]), file).toContain("carousel:check");
+    }
   });
 });

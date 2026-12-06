@@ -77,7 +77,6 @@ export const withTextLabel =
     }
 
     let labelElement: HTMLLabelElement | null = null;
-    let sizerElement: HTMLElement | null = null;
     let placed = false;
     const position = config.labelPosition || "start";
     const createLabel = (): HTMLLabelElement => {
@@ -124,14 +123,6 @@ export const withTextLabel =
         // Insert label at the end (default behavior)
         host.appendChild(el);
       }
-      // The floated label's inset reads this copy's width. Text fields only:
-      // checkbox, switch and slider labels do not scale.
-      if (config.componentName === "text-field" && !sizerElement) {
-        sizerElement = document.createElement("span");
-        sizerElement.className = `${config.prefix}-${config.componentName}__sizer`;
-        sizerElement.setAttribute("aria-hidden", "true");
-        host.insertBefore(sizerElement, el);
-      }
 
       if (position && component.componentName !== "slider") {
         component.element.classList.add(
@@ -146,7 +137,6 @@ export const withTextLabel =
       const el = insertLabel(content);
       if (typeof content === "string") el.textContent = content;
       else el.replaceChildren(content);
-      if (sizerElement) sizerElement.textContent = el.textContent ?? "";
     };
 
     if (config.label) setContent(config.label);

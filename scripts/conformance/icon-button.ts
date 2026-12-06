@@ -17,9 +17,6 @@ import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCa
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "standard"] as const;
 
-/** The star the icon cases draw: a 1em glyph that scales with the icon box. */
-const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
-
 const parts = [
   { name: "root", selector: ".mtrl-icon-button" },
   { name: "icon", selector: ".mtrl-icon-button__icon" },
@@ -43,23 +40,21 @@ type MountOptions = {
   disabled?: boolean;
 };
 
-/**
- * One mount for every case, taking its options as the case's data: the icon
- * rides on the module namespace, and a closure cannot cross into the page.
- */
+// The harness serializes this mount into each browser page, including each theme.
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
   const create = mtrl.createIconButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   // Only the keys a case sets reach the factory: a key present with an
   // undefined value is not the same call (it can drop a default class).
-  const settings: Record<string, unknown> = { icon: mtrl.__icon, ariaLabel: "Button" };
+  const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
+  const settings: Record<string, unknown> = { icon, ariaLabel: "Button" };
   for (const key of ["variant", "size", "shape", "width"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
   if (options.toggle) {
     settings.toggle = true;
     settings.selected = options.selected === true;
-    settings.selectedIcon = mtrl.__icon;
+    settings.selectedIcon = icon;
   }
   if (options.disabled) settings.disabled = true;
   const button = create(settings);
@@ -134,6 +129,17 @@ for (const size of SIZES) {
   });
 }
 
+// A selected square toggle uses the round shape at rest.
+for (const size of SIZES) {
+  cases.push({
+    id: `filled/${size}/square toggle selected`,
+    mount,
+    config: { variant: "filled", size, shape: "square", toggle: true, selected: true },
+    parts,
+    properties,
+  });
+}
+
 // States on the filled button, and the state layer's opacities.
 for (const state of ["hover", "focus", "pressed"] as const) {
   cases.push({ id: `filled/m/${state}`, state, mount, config: { variant: "filled", size: "m" }, parts, properties });
@@ -190,9 +196,6 @@ const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "icon-button", engine });
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   const rows = await harness.measure(chosen);
   // Self-asserting fixture: every row found its root and its icon.

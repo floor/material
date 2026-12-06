@@ -16,7 +16,7 @@ const buildInputs = ["bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/s
 const reportOnly = new Set([
   "check.ts", "coverage.ts", "determinism.ts", "firefox.ts", "rtl.ts", "rtl-bindings.ts",
   "matrix-store.ts", "matrix-hash.ts", "matrix-inputs.ts", "matrix-plants.ts",
-  "matrix-migrate.ts", "matrix-changes.ts", "run.ts",
+  "matrix-migrate.ts", "matrix-changes.ts", "run.ts", "reference-pin.ts", "m3-bindings.ts",
 ]);
 
 type BindingReader = { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string };

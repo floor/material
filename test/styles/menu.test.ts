@@ -253,7 +253,7 @@ describe('menu stylesheet', () => {
       const verticalItemIdx = css.indexOf('.mtrl-menu--vertical .mtrl-menu__item {');
       const forcedColorsIdx = css.indexOf('@media (forced-colors: active)');
       const reducedMotionIdx = css.indexOf('@media (prefers-reduced-motion: reduce)');
-      const denseItemIdx = css.indexOf('.mtrl-menu--dense .mtrl-menu__item {');
+      const denseItemIdx = css.indexOf('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item {');
 
       expect(verticalSelectedIdx).toBeGreaterThan(-1);
       expect(forcedColorsIdx).toBeGreaterThan(verticalSelectedIdx);
@@ -272,7 +272,7 @@ describe('menu stylesheet', () => {
 
       expect(verticalItemIdx).toBeGreaterThan(-1);
       expect(denseItemIdx).toBeGreaterThan(verticalItemIdx);
-      expect(value('.mtrl-menu--dense .mtrl-menu__item', 'min-height')).toBe('32px');
+      expect(value('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item', 'min-height')).toBe('32px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).not.toContain('--mtrl-density');
     });
