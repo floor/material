@@ -335,6 +335,7 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
 
   const zero = await page.evaluate(async () => {
     const el = document.getElementById("q") as SearchHost;
+    el.value = "z";
     const root = el.shadowRoot as ShadowRoot;
     const status = root.querySelector('[role="status"]') as HTMLElement;
     const frame = (): Promise<unknown> => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -611,7 +612,7 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   await fresh(
     page,
     `<div id="factory"></div>
-     <m-search id="sw" aria-label="Switch">
+     <m-search id="sw" aria-label="Switch" value="in">
        <m-search-suggestion value="inbox">Inbox</m-search-suggestion>
        <m-search-suggestion value="drafts">Drafts</m-search-suggestion>
      </m-search>`
@@ -677,7 +678,7 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
     const w = window as unknown as {
       mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; collapse: () => void; destroy: () => void; setSuggestions: (suggestions: string[]) => void; setViewMode: (mode: string) => void } };
     };
-    const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", suggestions: ["Inbox", "Drafts"] });
+    const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", value: "in", suggestions: ["Inbox", "Drafts"] });
     factory.element.id = "switch-factory";
     document.getElementById("factory")!.append(factory.element);
     factory.expand();
