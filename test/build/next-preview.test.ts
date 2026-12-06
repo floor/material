@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { allocateVersion, baselineVersion, cadence, inferBase, matchesDispatch, payloadFingerprint,
-  provenanceCommit, registryBaseline, remainingTime, sameAttempt, supersession } from "../../scripts/next-preview";
+  provenanceCommit, registryBaseline, remainingTime, sameAttempt, stampPreviewFile, supersession } from "../../scripts/next-preview";
 
 const sha = "a".repeat(40);
 const newer = "b".repeat(40);
@@ -66,6 +66,15 @@ test("fingerprints ignore generated stamps and archive order but include packed 
   expect(payloadFingerprint(a)).toBe(payloadFingerprint(b.reverse()));
   expect(payloadFingerprint(a)).not.toBe(payloadFingerprint(files("3.17.3", sha, "changed documentation")));
   expect(payloadFingerprint(a)).not.toBe(payloadFingerprint(a.slice(1)));
+});
+
+test("the staged preview ships its allocated version in the generated metadata", () => {
+  const version = "3.18.0-next.14";
+  const stylesheet = "/*! material v3.17.3 | MIT */\nbody{}";
+  const catalogue = JSON.stringify({ packageVersion: "3.17.3", sourceCommit: sha }, null, 2);
+  expect(stampPreviewFile("dist/styles.css", stylesheet, version)).toBe(`/*! material v${version} | MIT */\nbody{}`);
+  expect(stampPreviewFile("src/styles.css", stylesheet, version)).toBe(stylesheet);
+  expect(JSON.parse(stampPreviewFile("dist/tokens/catalogue.json", catalogue, version))).toEqual({ packageVersion: version, sourceCommit: sha });
 });
 
 test("provenance binds the verified builder, registry tarball and exact repository dependency", async () => {

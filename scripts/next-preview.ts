@@ -82,10 +82,23 @@ export function cadence(pack: Packument, now: Date, force: boolean, compare: (a:
   }
 }
 
+const cataloguePath = "dist/tokens/catalogue.json";
+const styleBanner = /^\/\*! ([\w@/-]+) v\d+\.\d+\.\d+(?:-[\w.-]+)? \| MIT \*\//;
+
+export function stampPreviewFile(path: string, text: string, version?: string): string {
+  if (path === cataloguePath && version !== undefined) {
+    return text.replace(/^( +"packageVersion": )"[^"]+"/m, `$1"${version}"`);
+  }
+  if (path.startsWith("dist/") && path.endsWith(".css")) {
+    return text.replace(styleBanner, version ? `/*! $1 v${version} | MIT */` : "/*! $1 | MIT */");
+  }
+  return text;
+}
+
 export function payloadFingerprint(files: Iterable<readonly [string, Uint8Array]>): string {
   const entries = Array.from(files, ([path, data]) => {
     let content = Buffer.from(data);
-    if (path === "package.json" || path === "dist/tokens/catalogue.json") {
+    if (path === "package.json" || path === cataloguePath) {
       const json = JSON.parse(content.toString()) as Record<string, unknown>;
       if (path === "package.json") {
         delete json.version;
@@ -95,9 +108,8 @@ export function payloadFingerprint(files: Iterable<readonly [string, Uint8Array]
         delete json.sourceCommit;
       }
       content = Buffer.from(JSON.stringify(json));
-    } else if (path.startsWith("dist/") && /\.(css|js|mjs|cjs)$/.test(path)) {
-      content = Buffer.from(content.toString().replace(
-        /\/\*! ([\w@/-]+) v\d+\.\d+\.\d+(?:-[\w.-]+)? \| MIT \*\//g, "/*! $1 | MIT */"));
+    } else if (path.startsWith("dist/") && path.endsWith(".css")) {
+      content = Buffer.from(stampPreviewFile(path, content.toString()));
     }
     return [path, createHash("sha256").update(content).digest("hex")];
   }).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
@@ -294,6 +306,17 @@ async function packAttempt(
 ): Promise<Receipt> {
   await npm.extract({ file: tarball, cwd: staging, strip: 1, strict: true });
   await checked(["npm", "version", version, "--no-git-tag-version", "--ignore-scripts"], timeout, staging);
+  const files = [cataloguePath];
+  for await (const path of new Bun.Glob("dist/**/*.css").scan(staging)) files.push(path);
+  for (const path of files) {
+    const file = Bun.file(join(staging, path));
+    const document = await file.text();
+    const stamped = stampPreviewFile(path, document, version);
+    if (stamped !== document) await Bun.write(file, stamped);
+  }
+  const catalogue = await Bun.file(join(staging, cataloguePath)).json() as { packageVersion: string; sourceCommit: string };
+  assert(catalogue.packageVersion === version && catalogue.sourceCommit === plan.sha,
+    "The staged token catalogue does not identify this preview");
   const [packed] = JSON.parse(await checked(["npm", "pack", "--ignore-scripts", "--json"], timeout, staging)) as {
     filename: string; integrity: string;
   }[];
