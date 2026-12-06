@@ -181,7 +181,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const releaseSpeed = core.releaseSpeed();
     const prevRtl = rtl;
     rtl = readRtl();
-    if (previewStyle && !vertical) slides.anchor(rtl);
+    // Only a mirrored preview keeps its layout anchor: left to right now
+    // paints through the transform the live draw writes, so the upgrade
+    // settles on the same inline styles a fresh carousel has.
+    if (previewStyle && !vertical && (rtl || reduced())) slides.anchor(rtl);
     size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
     const { records } = slides;
     const count = records.length;
