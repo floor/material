@@ -63,34 +63,58 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     grid.append(cell);
   }
   // Demote document-level banner role on pane-local top app bars so only the
-  // scaffold's full-width top bar exposes a banner landmark.
+  // scaffold's full-width top bar exposes a banner landmark. The demotion is
+  // recorded, so a bar moved back out of a pane region gets its role back and
+  // the page keeps exactly one banner in every state.
+  const paneBannerRoles = new WeakMap<HTMLElement, { node: HTMLElement; role: string | null }[]>();
   const demotePaneBanner = (node: HTMLElement): void => {
-    if (node.getAttribute("role") === "banner") node.setAttribute("role", "group");
-    for (const banner of node.querySelectorAll<HTMLElement>('[role="banner"]')) {
-      banner.setAttribute("role", "group");
-    }
+    const changes: { node: HTMLElement; role: string | null }[] = [];
+    const demote = (target: HTMLElement): void => {
+      const role = target.getAttribute("role");
+      if (role !== "banner") return;
+      changes.push({ node: target, role });
+      target.setAttribute("role", "group");
+    };
+    demote(node);
+    for (const banner of node.querySelectorAll<HTMLElement>('[role="banner"]')) demote(banner);
     const sr = node.shadowRoot;
     if (sr) {
-      for (const banner of sr.querySelectorAll<HTMLElement>('[role="banner"]')) {
-        banner.setAttribute("role", "group");
-      }
+      for (const banner of sr.querySelectorAll<HTMLElement>('[role="banner"]')) demote(banner);
+    }
+    if (changes.length > 0) {
+      const previous = paneBannerRoles.get(node);
+      paneBannerRoles.set(node, previous ? [...previous, ...changes] : changes);
+    }
+  };
+  const restorePaneBanner = (node: HTMLElement): void => {
+    const changes = paneBannerRoles.get(node);
+    if (!changes) return;
+    paneBannerRoles.delete(node);
+    for (const change of changes) {
+      if (change.role === null) change.node.removeAttribute("role");
+      else change.node.setAttribute("role", change.role);
     }
   };
 
   // Pane-scoped bars exist in the grid only while they hold something, so a
   // default scaffold with no pane bars stays byte-identical in DOM.
   const paneBarBoxes = new Map<string, HTMLElement>();
+  const paneBarElements = new Map<string, HTMLElement>();
   const placePaneBar = (pane: ScaffoldPane, edge: ScaffoldPaneBarEdge, element: HTMLElement | null): void => {
     if (!cells.has(pane)) return;
     const key = `${pane}:${edge}`;
     paneBarBoxes.get(key)?.remove();
     paneBarBoxes.delete(key);
+    const previous = paneBarElements.get(key);
+    paneBarElements.delete(key);
+    if (previous) restorePaneBanner(previous);
     if (!element) return;
     demotePaneBanner(element);
     const box = make("__pane-bar");
     box.classList.add(cls(`__pane-bar--${edge}`), cls(`__pane-bar--${pane}`));
     box.append(element);
     paneBarBoxes.set(key, box);
+    paneBarElements.set(key, element);
     const cell = cells.get(pane) as HTMLElement;
     if (edge === "top") grid.insertBefore(box, cell);
     else grid.insertBefore(box, cell.nextSibling);
@@ -111,6 +135,9 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     regions.get(region)?.remove();
     regions.delete(region);
     if (!element) return;
+    // A bar that moves into a full-width region is no longer pane-local, so
+    // the banner role it may have lost while pane-local comes back.
+    restorePaneBanner(element);
     const box = make(`__${region}`);
     box.append(element);
     regions.set(region, box);

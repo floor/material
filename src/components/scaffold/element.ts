@@ -44,20 +44,41 @@ const ALIGN_PANE_BARS = "align-pane-bars";
 const hasPaneBar = (paneBars: boolean | ReadonlySet<string> | undefined, slotName: string): boolean =>
   paneBars === true || (paneBars instanceof Set && paneBars.has(slotName));
 
+// The role demotion is reversible: a bar moved back out of a pane region gets
+// its banner role back, so the page keeps exactly one banner in every state.
+const paneBannerRoles = new WeakMap<Element, { node: Element; role: string | null }[]>();
+
 const demotePaneBanner = (node: Element): void => {
-  if (node.getAttribute("role") === "banner") node.setAttribute("role", "group");
-  for (const banner of node.querySelectorAll('[role="banner"]')) {
-    banner.setAttribute("role", "group");
-  }
+  const changes: { node: Element; role: string | null }[] = [];
+  const demote = (target: Element): void => {
+    const role = target.getAttribute("role");
+    if (role !== "banner") return;
+    changes.push({ node: target, role });
+    target.setAttribute("role", "group");
+  };
+  demote(node);
+  for (const banner of node.querySelectorAll('[role="banner"]')) demote(banner);
   const sr = (node as HTMLElement).shadowRoot;
   if (sr) {
-    for (const banner of sr.querySelectorAll('[role="banner"]')) {
-      banner.setAttribute("role", "group");
-    }
+    for (const banner of sr.querySelectorAll('[role="banner"]')) demote(banner);
+  }
+  if (changes.length > 0) {
+    const previous = paneBannerRoles.get(node);
+    paneBannerRoles.set(node, previous ? [...previous, ...changes] : changes);
   } else if (node.localName.includes("-") && typeof customElements !== "undefined" && !customElements.get(node.localName)) {
     void customElements.whenDefined(node.localName).then(() => {
       if (node.isConnected && PANE_BAR_SLOT_SET.has(node.getAttribute("slot") ?? "")) demotePaneBanner(node);
     });
+  }
+};
+
+const restorePaneBanner = (node: Element): void => {
+  const changes = paneBannerRoles.get(node);
+  if (!changes) return;
+  paneBannerRoles.delete(node);
+  for (const change of changes) {
+    if (change.role === null) change.node.removeAttribute("role");
+    else change.node.setAttribute("role", change.role);
   }
 };
 
@@ -520,6 +541,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       for (const child of this.children) {
         const slot = child.getAttribute("slot");
         if (slot && PANE_BAR_SLOT_SET.has(slot)) demotePaneBanner(child);
+        else restorePaneBanner(child);
       }
     }
 
@@ -551,7 +573,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#syncPaneBars(layout);
       if (!this.#childObserver && typeof MutationObserver === "function") {
         this.#childObserver = new MutationObserver(() => this.#syncPaneBars(this.layout));
-        this.#childObserver.observe(this, { childList: true });
+        // A slot attribute change on a direct child moves it between regions as
+        // surely as adding or removing it does, so both are observed.
+        this.#childObserver.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"], subtree: true });
       }
       // A root the server wrote brings its stylesheet, and one styled before keeps
       // it. Otherwise the registered one is adopted; a sheet constructed in
