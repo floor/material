@@ -4382,18 +4382,6 @@
     "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.outline.width",
     "read": "2026-12-06"
   },
-  "select/populated-label-size/filled/popup": {
-    "value": "12sp",
-    "url": "https://m3.material.io/components/text-fields/specs",
-    "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.populated.size",
-    "read": "2026-12-06"
-  },
-  "select/populated-label-size/outlined/popup": {
-    "value": "12sp",
-    "url": "https://m3.material.io/components/text-fields/specs",
-    "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.populated.size",
-    "read": "2026-12-06"
-  },
   "select/selected-option-colour/filled/popup": {
     "value": "SurfaceContainerHighest",
     "url": "https://m3.material.io/components/text-fields/specs",

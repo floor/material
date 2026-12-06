@@ -146,7 +146,6 @@ const menu: SelectRow[] = [
   ["option-label-typography", "Option label typography", "typography", "popup", undefined, css("optionText", "fontSize"), "light/popup"],
   ["option-leading-icon-size", "Option leading icon size", "size", "popup", undefined, width("optionIcon"), "light/popup"],
   ["option-leading-icon-colour", "Option leading icon colour", "colour", "popup", undefined, css("optionIcon", "color"), "light/popup"],
-  ["populated-label-size", "Populated label size", "size", "popup", undefined, css("label", "fontSize"), "light/popup"],
 ];
 
 const bind = (variant: "filled" | "outlined", componentTokens: string, rows: SelectRow[]): RowSpec[] =>
