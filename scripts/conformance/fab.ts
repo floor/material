@@ -52,10 +52,18 @@ for (const size of SIZES) {
   cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties });
 }
 
-// The six colour styles, light and dark.
+// The six colour styles, light and dark. M3's small FAB is this `default`
+// size (56 px). The factory has no `surface` variant and no `small` size.
 for (const variant of VARIANTS) {
   cases.push({ id: `${variant}/default/rest`, mount, config: { variant }, parts, properties });
   cases.push({ id: `${variant}/default/dark`, scheme: "dark", mount, config: { variant }, parts, properties });
+}
+
+// Every implemented colour at medium and large. Default-size rest is above.
+for (const variant of VARIANTS) {
+  for (const size of ["medium", "large"] as const) {
+    cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size }, parts, properties });
+  }
 }
 
 // States on the default style: the 8 % hover, 10 % focus and 10 % pressed
