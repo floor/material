@@ -476,6 +476,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             line-height: calc(#{$floating-line-height} / 0.75);
             // Centre the scaled line 16dp down in the default field.
             transform: translateY(calc(-12px - #{$floating-line-height} / 2)) scale(0.75);
+            // The floated label starts 16dp in, whatever the icon at rest,
+            // pulled back by the eighth the centre scale moves the edge
+            --#{$component}-start: 16px;
+            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
         }
 
         // A prefix or suffix is on the text's line: under a label, 24dp down
