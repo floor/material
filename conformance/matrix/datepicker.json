@@ -120,6 +120,9 @@
         "density": 0,
         "spec": {
           "read": "2026-12-06",
+          "resolved": {
+            "elevation": "6dp"
+          },
           "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Container \u00b7 Container elevation",
           "token": "md.comp.date-picker.docked.container.elevation",
           "url": "https://m3.material.io/components/date-pickers/specs",
@@ -141,7 +144,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1274,92 +1277,6 @@
         "issue": null
       },
       {
-        "id": "datepicker/docked/menu-button-label-size",
-        "property": "Menu button label text size",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu button label text size",
-          "token": "md.comp.date-picker.docked.menu-button.label-text.size",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
-        "id": "datepicker/docked/menu-button-label-tracking",
-        "property": "Menu button label text tracking",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Docked \u00b7 Label text \u00b7 Menu button label text tracking",
-          "token": "md.comp.date-picker.docked.menu-button.label-text.tracking",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "datepicker/docked/menu-list-item-height",
         "property": "Menu list item container height",
         "aspect": "size",
@@ -1937,6 +1854,9 @@
         "density": 0,
         "spec": {
           "read": "2026-12-06",
+          "resolved": {
+            "elevation": "6dp"
+          },
           "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Container \u00b7 Container elevation",
           "token": "md.comp.date-input.modal.container.elevation",
           "url": "https://m3.material.io/components/date-pickers/specs",
@@ -1961,7 +1881,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -2346,135 +2266,6 @@
         "issue": null
       },
       {
-        "id": "datepicker/input/support-line-height",
-        "property": "Header supporting text line height",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text line height",
-          "token": "md.comp.date-input.modal.header.supporting-text.line-height",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "20px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
-        "id": "datepicker/input/support-size",
-        "property": "Header supporting text size",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text size",
-          "token": "md.comp.date-input.modal.header.supporting-text.size",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
-        "id": "datepicker/input/support-tracking",
-        "property": "Header supporting text tracking",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Modal input \u00b7 Supporting text \u00b7 Header supporting text tracking",
-          "token": "md.comp.date-input.modal.header.supporting-text.tracking",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "datepicker/input/support-weight",
         "property": "Header supporting text weight",
         "aspect": "typography",
@@ -2611,6 +2402,9 @@
         "density": 0,
         "spec": {
           "read": "2026-12-06",
+          "resolved": {
+            "elevation": "6dp"
+          },
           "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Container elevation",
           "token": "md.comp.date-picker.modal.container.elevation",
           "url": "https://m3.material.io/components/date-pickers/specs",
@@ -2635,7 +2429,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -3818,6 +3612,9 @@
         "density": 0,
         "spec": {
           "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          },
           "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Container \u00b7 Range selection container elevation",
           "token": "md.comp.date-picker.modal.range-selection.container.elevation",
           "url": "https://m3.material.io/components/date-pickers/specs",
@@ -4248,135 +4045,6 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
-      },
-      {
-        "id": "datepicker/modal/support-line-height",
-        "property": "Header supporting text line height",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text line height",
-          "token": "md.comp.date-picker.modal.header.supporting-text.line-height",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "20px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
-        "id": "datepicker/modal/support-size",
-        "property": "Header supporting text size",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text size",
-          "token": "md.comp.date-picker.modal.header.supporting-text.size",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
-        "id": "datepicker/modal/support-tracking",
-        "property": "Header supporting text tracking",
-        "aspect": "typography",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "read": "2026-12-06",
-          "resolved": {
-            "lineHeight": "20pt",
-            "size": "14pt",
-            "tracking": "0.1pt",
-            "weight": "500"
-          },
-          "section": "Tokens & specs \u00b7 Date picker - Modal \u00b7 Header \u00b7 Header supporting text tracking",
-          "token": "md.comp.date-picker.modal.header.supporting-text.tracking",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "value": "LabelLarge"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -5102,7 +4770,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "45446fa0c9ae02b18a6f427cb8d7898ef078f41a9bd05b1652073a6addac3076",
-    "measurementHash": "fc85f4d32cac84d4c528cead6096053a47b7b23481d6e3a756697e648526302e"
+    "inputHash": "77d31ede0e358d077f1fed9bbe43b54485515f9eeb49fda51bfd511bdce82d17",
+    "measurementHash": "1177d6264efc3ab10add9e9883eeca351540745668398584d80d7044a10cd288"
   }
 }
