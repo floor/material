@@ -154,7 +154,7 @@ export const schemeFor = (spec: ThemeSpec, isDark: boolean): DynamicScheme => {
   }));
 };
 
-/** A scheme's colours by role, as hex (46 M3 scheme roles plus 6 harmonised status roles). */
+/** A scheme's colours by role, as hex (47 M3 scheme roles plus 6 harmonised status roles). */
 export const rolesOf = (scheme: DynamicScheme): Record<string, string> => {
   const status = statusRolesArgb(
     scheme as unknown as Parameters<typeof statusRolesArgb>[0],
@@ -163,7 +163,7 @@ export const rolesOf = (scheme: DynamicScheme): Record<string, string> => {
   return {
     ...Object.fromEntries(STATUS_ROLES.map((role) => [role, hexFromArgb(status[role])])),
     ...Object.fromEntries(THEME_ROLES.map((role) => {
-      const argb = (scheme as unknown as Record<string, number>)[camel(role)];
+      const argb = (scheme as unknown as Record<string, number>)[camel(role === "surface-tint" ? "primary" : role)];
       if (typeof argb !== "number") throw new Error(`material-color-utilities has no ${camel(role)}`);
       return [role, hexFromArgb(argb)];
     })),
@@ -183,6 +183,10 @@ export const tokensFor = (spec: ThemeSpec): ModeTokens => {
   const lightRoles = rolesOf(schemeFor(spec, false));
   const darkRoles = rolesOf(schemeFor(spec, true));
   const m3 = schemeToTokens({ light: lightRoles, dark: darkRoles }, { prefix: "#{$prefix}" });
+  // The host theme mixin declares this alias once for both modes and their
+  // contrast overlays. Emitting a hex here would freeze the standard colour.
+  delete m3.light["--#{$prefix}-sys-color-surface-tint"];
+  delete m3.dark["--#{$prefix}-sys-color-surface-tint"];
   const status = (roles: Record<string, string>) =>
     Object.fromEntries(STATUS_ROLES.map((role) => [`--#{$prefix}-sys-color-${role}`, roles[role]]));
   return {

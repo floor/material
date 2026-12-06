@@ -11,6 +11,10 @@ $prefix: base.$prefix;
 
 $component: "#{$prefix}-menu";
 
+// The same check the baseline menu paints at the inline end. The leading
+// slot uses it at the item's start.
+$menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='20 6 9 17 4 12' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+
 @mixin supporting-text-size($role, $compat: false) {
     $type: v.typography($role);
     $size: m.typography-value($role, "font-size", map.get($type, "font-size"));
@@ -286,10 +290,8 @@ $component: "#{$prefix}-menu";
                 transform: translateY(-50%);
                 width: 18px;
                 height: 18px;
-                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='20 6 9 17 4 12' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")
-                    center / contain no-repeat;
-                -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='20 6 9 17 4 12' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")
-                    center / contain no-repeat;
+                mask: $menu-check-mask center / contain no-repeat;
+                -webkit-mask: $menu-check-mask center / contain no-repeat;
                 background-color: currentColor;
             }
 
@@ -695,6 +697,78 @@ $component: "#{$prefix}-menu";
         }
     }
 
+    // Density 0 is the published row. Each step below it takes 4px off the
+    // row, 2px from the top padding and 2px from the bottom
+    // (m3.material.io/foundations/layout/grids-spacing/density). The minimum
+    // height follows so the shorter padding is the height. A select's own
+    // minimum is more specific and starts from 3rem. The deprecated dense
+    // row is later and keeps its own padding.
+    &:not(&--vertical) {
+        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
+        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
+        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
+
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"] {
+            .#{$component}__item {
+                padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
+                min-height: calc(48px - 4px * var(--#{$prefix}-menu-density-step));
+            }
+        }
+    }
+
+    &--vertical {
+        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
+        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
+        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
+
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"] {
+            .#{$component}__item {
+                padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
+                min-height: calc(44px - 4px * var(--#{$prefix}-menu-density-step));
+            }
+        }
+    }
+
+    // The leading check. The slot is on every item; the glyph is on the
+    // selected item only. A baseline menu hides the trailing mark so the
+    // row does not carry two checks.
+    &--indicator-check {
+        .#{$component}__item-check {
+            flex: 0 0 24px;
+            width: 24px;
+            height: 24px;
+            margin-inline-end: 12px;
+        }
+
+        .#{$component}__item--selected .#{$component}__item-check {
+            background-color: currentColor;
+            mask: $menu-check-mask center / contain no-repeat;
+            -webkit-mask: $menu-check-mask center / contain no-repeat;
+        }
+    }
+
+    &--vertical#{&}--indicator-check {
+        .#{$component}__item-check {
+            flex-basis: 20px;
+            width: 20px;
+            height: 20px;
+        }
+    }
+
+    &:not(&--vertical)#{&}--indicator-check {
+        .#{$component}__item--selected::after {
+            content: none;
+        }
+
+        .#{$component}__item--selected:not(.#{$component}__item--submenu) .#{$component}__item-content {
+            padding-inline-end: 0;
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Both the active submenu and its parent default to the large container corner.
     // -------------------------------------------------------------------------
@@ -719,8 +793,10 @@ $component: "#{$prefix}-menu";
         }
     }
 
-    // Dense variant — compact items for toolbars and dense UIs
-    &--dense {
+    // Dense variant — compact items for toolbars and dense UIs.
+    // The attribute form wins over a density step on the same menu.
+    &--dense,
+    &--dense[density] {
         // Density decreases the top and bottom padding only
         // (m3.material.io/components/menus/guidelines, "Density"); the
         // vertical container keeps its 4dp inline padding.
