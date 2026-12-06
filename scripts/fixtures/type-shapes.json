@@ -1646,6 +1646,14 @@
       "\"supporting-pane\""
     ]
   },
+  "ScaffoldMargins": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"standard\"",
+      "\"wide\""
+    ]
+  },
   "ScaffoldPane": {
     "kind": "union",
     "members": [
@@ -1678,6 +1686,13 @@
     ]
   },
   "ScaffoldTreeOptions.layout": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.margins": {
     "kind": "union",
     "members": [
       "null",
