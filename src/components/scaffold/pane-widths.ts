@@ -81,7 +81,7 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   const query = (width: number, rules: string): string => `@container(width>=${width}px){${rules}}`;
   const splitMin = widths.min ?? 600;
   const splitArea = `${scope}[data-layout="split-pane"]${areaPart}`;
-  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid;` +
+  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-handle:flex;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid;${P}-split-user-columns:var(${P}-user-width) 24px ${COLUMN};` +
     `${P}-pane-cols-split:4;${P}-col-second-split:var(${P}-col-second-two,2)}`;
   const splitLargeRule = query(Math.max(splitMin, 1200), `${splitArea}{${P}-pane-cols-split:6}`);
   const third = (area: string, cutoff: number): string =>
@@ -106,7 +106,10 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
     // The stock fit queries still apply. Only the frame's eligibility moves.
     const flags = (width: 360 | 412, on: boolean): string =>
       `${P}-fixed-${width}:${on ? `${width}px` : "initial"};` +
+      `${P}-resized-${width}:${on ? `var(${P}-user-width,${width}px)` : "initial"};` +
+      `${P}-collapsed-${width}:${on ? "none" : "initial"};` +
       `${P}-two-${width}:${on ? "block" : "initial"};` +
+      `${P}-handle-${width}:${on ? "flex" : "initial"};` +
       `${P}-fits-${width}:${on ? "1px" : "initial"};` +
       `${P}-still-${width}:${on ? "none" : "initial"};` +
       `${P}-col-second-${width}:${on ? `var(${P}-col-second-two,2)` : "initial"};` +
@@ -121,23 +124,30 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   const fixedScope = `${scope}:not([data-layout="split-pane"])`;
   const fixedArea = fixedScope + areaPart;
   const grid = `${fixedArea}>.${BLOCK}__panes>.${BLOCK}__grid`;
+  const rGrid = `${fixedScope}[data-resizable]${areaPart}>.${BLOCK}__panes>.${BLOCK}__grid`;
   const width = `${P}-width-override`;
   const two = `${P}-width-two`;
+  const handle = `${P}-width-handle`;
   const fit = `${P}-width-fit`;
   const still = `${P}-width-still`;
   const columns = `${P}-width-columns`;
+  const rcolumns = `${P}-width-rcolumns`;
+  const resized = `${P}-width-resized`;
+  const collapsed = `${P}-width-collapsed`;
   const colSecond = `${P}-width-col-second`;
   const colsFixed = `${P}-width-cols-fixed`;
   const colsFlex = `${P}-width-cols-flex`;
-  return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${colSecond}:initial;${colsFixed}:initial;${colsFlex}:initial;${columns}:${COLUMN} var(${width})}` +
-    `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN}}` +
-    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none;${colSecond}:var(${P}-col-second-two,2);${colsFixed}:4;${colsFlex}:4}${splitMin === min ? splitDecl : ""}`) +
+  return `${fixedArea}{${width}:initial;${two}:initial;${handle}:initial;${fit}:initial;${still}:initial;${colSecond}:initial;${resized}:initial;${collapsed}:initial;${colsFixed}:initial;${colsFlex}:initial;${columns}:${COLUMN} var(${width});${rcolumns}:${COLUMN} 24px var(${resized})}` +
+    `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN};${rcolumns}:var(${resized}) 24px ${COLUMN}}` +
+    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${handle}:flex;${fit}:1px;${still}:none;${colSecond}:var(${P}-col-second-two,2);${resized}:var(${P}-user-width,${widths.fixed}px);${collapsed}:none;${colsFixed}:4;${colsFlex}:4}${splitMin === min ? splitDecl : ""}`) +
     query(Math.max(min, 1200), `${fixedArea}{${colsFlex}:8}`) +
     query(widths.fixed + 24 + 320,
       `${grid}{grid-template-columns:var(${P}-third-grid,var(${columns},${COLUMN}));${P}-col-second:var(${colSecond},1)}` +
       `${grid}>:is(.${BLOCK}__pane:not(.${BLOCK}__pane--extra),.${BLOCK}__pane-bar){display:var(${P}-third-display,var(${two},var(${P}-one)));${P}-width-motion:var(${still})}` +
       `${grid}>.${BLOCK}__pane--list,${grid}>.${BLOCK}__pane--supporting{${P}-pane-columns:var(${P}-third-columns,var(${colsFixed},var(${P}-columns)))}` +
       `${grid}>.${BLOCK}__pane--detail,${grid}>.${BLOCK}__pane--main{${P}-pane-columns:var(${P}-third-columns,var(${colsFlex},var(${P}-columns)))}` +
-      `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}`) +
+      `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}` +
+      `${rGrid}{column-gap:0;grid-template-columns:var(${rcolumns},${COLUMN}) var(${P}-third-drag-tail,);${P}-collapsed-pane-display:var(${collapsed},var(${P}-one))}` +
+      `${rGrid}>.${BLOCK}__handle{display:var(${handle},none);grid-column:2;grid-row:2}`) +
     extraSplitRule + extraFitRules + navRules;
 };

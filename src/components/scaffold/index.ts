@@ -20,7 +20,11 @@ export type {
   ScaffoldPaneBarEdge,
   ScaffoldPaneBarSlot,
   ScaffoldPaneRequest,
+  ScaffoldPaneResizeDetail,
   ScaffoldRegion,
+  ScaffoldResizeMode,
+  ScaffoldResizeToggle,
   ScaffoldRulers,
   ScaffoldSize,
+  ScaffoldSnapAnchor,
 } from "./types";

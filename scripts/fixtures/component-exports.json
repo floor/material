@@ -4639,7 +4639,22 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneResizeDetail",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeToggle",
       "kind": "type",
       "status": "public"
     },
@@ -4650,6 +4665,11 @@
     },
     {
       "name": "ScaffoldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSnapAnchor",
       "kind": "type",
       "status": "public"
     }
@@ -4682,6 +4702,11 @@
     },
     {
       "name": "ScaffoldPaneRequestEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneResizeEvent",
       "kind": "type",
       "status": "public"
     },
