@@ -1,11 +1,10 @@
 // test/components/text-field/placement-setup.test.ts
 //
-// A filled field with nothing to place installs no observers and no
-// resize listener, and reads no style. The first request for placement, from
-// any setter that can give it something to place, sets them up. It does join
-// the batch once, to ask whether it is in a shadow root (a field has no root
-// when it is created): there, and only there, one measure reads its direction
-// for the --rtl class, which nothing else can give it.
+// A filled field with nothing to place installs no observers and no resize
+// listener, reads no style, and joins no batch: the label's geometry mirrors
+// by construction (a centre pivot and a logical inset), so placement has no
+// direction to measure in any root. The first request for placement, from any
+// setter that can give it something to place, sets the machinery up.
 import { describe, test, expect, beforeEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 
@@ -61,8 +60,9 @@ const mount = (config: Record<string, unknown> = {}) => {
 };
 const reset = () => { observed = 0; resized = 0; timers = 0; styleReads = 0; };
 const setUp = () => ({ observed: observed > 0, resized: resized > 0, scheduled: timers > 0 });
-// One entry in the shared batch, to ask for its root; nothing that stays
-const NOTHING = { observed: false, resized: false, scheduled: true };
+// No batch entry at all: with no direction to measure, a plain field has
+// nothing to ask the batch for
+const NOTHING = { observed: false, resized: false, scheduled: false };
 const EVERYTHING = { observed: true, resized: true, scheduled: true };
 
 // A measure another test scheduled runs first, so each test starts with no batch pending
@@ -117,13 +117,13 @@ describe("placement waits for something to place", () => {
     expect({ ...setUp(), styleReads }).toEqual({ ...NOTHING, styleReads: 0 });
   });
 
-  test("the same field in a shadow root reads its direction once, and still sets up no observer and no listener", async () => {
+  test("the same field in a shadow root also sets up nothing and reads no style", async () => {
     const host = document.createElement("div");
     document.body.append(host);
     const field = createTextField({ label: "Name", variant: "filled" } as never);
     host.attachShadow({ mode: "open" }).append(field.element);
     await new Promise((resolve) => realSetTimeout(resolve, 5));
-    expect({ ...setUp(), styleReads }).toEqual({ ...NOTHING, styleReads: 1 });
+    expect({ ...setUp(), styleReads }).toEqual({ ...NOTHING, styleReads: 0 });
   });
 
   for (const [name, config] of [
@@ -170,8 +170,8 @@ describe("placement waits for something to place", () => {
     field.destroy();
     field.updatePositions();
     expect(setUp()).toEqual(NOTHING);
-    // Its pending measure went with it
+    // No measure was ever scheduled, and no direction marker appears
     await new Promise((resolve) => realSetTimeout(resolve, 5));
-    expect(field.element.classList.contains("mtrl-text-field--rtl")).toBe(false);
+    expect(field.element.getAttribute("data-mtrl-dir")).toBeNull();
   });
 });

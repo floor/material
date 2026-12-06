@@ -151,8 +151,6 @@ const TEXT_FIELD_CLASSES = {
   OUTLINE_TRAILING: "text-field__outline-trailing",
   /** Outline whose notch is open around the floating label */
   OUTLINE_NOTCHED: "text-field__outline--notched",
-  /** Outlined field laid out right to left, from its computed direction */
-  RTL: "text-field--rtl",
   /** Multiline class */
   MULTILINE: "text-field--multiline",
 } as const;

@@ -1,11 +1,11 @@
 // test/components/text-field/rtl.test.ts
 //
-// A direction set outside a shadow root cannot reach the [dir]
-// selectors in the stylesheet, so placement.ts sets --rtl from the computed
-// direction. It read the direction for the outlined variant only, so a filled
-// field in a right-to-left page kept its left-to-right layout: these pin the
-// class for both variants, and that a direction change is picked up by the
-// next placement pass, not by an observer of its own.
+// The label's geometry mirrors by construction: the pivot is the label's
+// centre and the inline inset is logical, so a CSS `direction` - on the page,
+// on an ancestor, or inside a shadow root - needs no measured marker and no
+// script. These pin that placement stamps no direction class or attribute in
+// either variant, so the marker machinery cannot creep back: a marker a fresh
+// field does not carry would move the first paint away from the settled one.
 import { describe, test, expect, beforeEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 
@@ -24,7 +24,6 @@ g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 import createTextField from "../../../src/components/text-field";
 
 const ICON = '<svg viewBox="0 0 24 24"></svg>';
-const RTL = "mtrl-text-field--rtl";
 
 // Filled needs something to place for placement to run at all
 const mount = (config: Record<string, unknown> = {}) => {
@@ -36,76 +35,30 @@ const mount = (config: Record<string, unknown> = {}) => {
 beforeEach(() => { document.body.innerHTML = ""; });
 afterAll(() => { dom.window.close(); });
 
-describe("the --rtl class follows the computed direction", () => {
+describe("the label mirrors without a direction marker", () => {
   for (const [name, config] of [
     ["a filled field with a leading icon", { variant: "filled", leadingIcon: ICON }],
     ["an outlined field", { variant: "outlined" }],
   ] as const) {
-    test(`${name} gets the class when the direction is rtl`, () => {
+    test(`${name} carries no direction class or attribute when the direction is rtl`, () => {
       const field = mount(config);
       field.element.style.direction = "rtl";
 
       field.updatePositions();
 
-      expect(field.element.classList.contains(RTL)).toBe(true);
+      expect([...field.element.classList].some(name => name.endsWith("--rtl"))).toBe(false);
+      expect(field.element.getAttribute("data-mtrl-dir")).toBeNull();
       field.destroy();
     });
 
-    test(`${name} does not get the class in ltr`, () => {
+    test(`${name} carries none in ltr either`, () => {
       const field = mount(config);
 
       field.updatePositions();
 
-      expect(field.element.classList.contains(RTL)).toBe(false);
+      expect([...field.element.classList].some(name => name.endsWith("--rtl"))).toBe(false);
+      expect(field.element.getAttribute("data-mtrl-dir")).toBeNull();
       field.destroy();
     });
   }
-
-  // A plain filled field has nothing to place and installs no observer
-  // In a shadow root, where an ancestor's `dir` does not reach the
-  // stylesheet, its direction is read once, in the batch its creation joins.
-  test("a plain filled field in a shadow root gets the class from its first batch, without being asked", async () => {
-    const host = document.createElement("div");
-    host.dir = "rtl";
-    document.body.append(host);
-    const field = createTextField({ label: "Name", variant: "filled" } as never) as never as Record<string, any>;
-    // jsdom does not inherit `direction` across the boundary as a browser does
-    field.element.style.direction = "rtl";
-    host.attachShadow({ mode: "open" }).append(field.element);
-
-    await new Promise((r) => setTimeout(r, 0));
-
-    expect(field.element.classList.contains(RTL)).toBe(true);
-    field.destroy();
-  });
-
-  // In the light DOM the stylesheet's [dir] selector mirrors it with no script
-  test("a plain filled field in the light DOM is left to the stylesheet: no class, no style read", async () => {
-    const field = mount({ variant: "filled" });
-    field.element.style.direction = "rtl";
-    const read = g.getComputedStyle;
-    let reads = 0;
-    g.getComputedStyle = (...args: [Element]) => { if (args[0] === field.element) reads++; return read(...args); };
-
-    await new Promise((r) => setTimeout(r, 0));
-    g.getComputedStyle = read;
-
-    expect([field.element.classList.contains(RTL), reads]).toEqual([false, 0]);
-    field.destroy();
-  });
-
-  test("a direction change is applied by the next placement pass, with no observer of its own", () => {
-    const field = mount({ variant: "filled", leadingIcon: ICON });
-    field.updatePositions();
-    expect(field.element.classList.contains(RTL)).toBe(false);
-
-    field.element.style.direction = "rtl";
-    field.updatePositions();
-    expect(field.element.classList.contains(RTL)).toBe(true);
-
-    field.element.style.direction = "ltr";
-    field.updatePositions();
-    expect(field.element.classList.contains(RTL)).toBe(false);
-    field.destroy();
-  });
 });
