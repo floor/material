@@ -24,6 +24,7 @@ g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTextField from "../../../src/components/text-field";
+import * as rowHelpers from "../../../src/components/text-field/features/field";
 
 const ICON = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
 const mount = (config: Record<string, unknown> = {}) => {
@@ -39,6 +40,14 @@ const type = (input: HTMLInputElement, text: string) => {
 
 beforeEach(() => { document.body.innerHTML = ""; });
 afterAll(() => dom.window.close());
+
+test("the supporting row uses shared module operations", () => {
+  expect([
+    typeof Reflect.get(rowHelpers, "ensureSupportingRow"),
+    typeof Reflect.get(rowHelpers, "releaseSupportingRow"),
+    typeof Reflect.get(rowHelpers, "supportingRow"),
+  ]).toEqual(["function", "function", "undefined"]);
+});
 
 describe("text field anatomy", () => {
   test("the root holds the field, then the supporting text row", () => {
@@ -76,6 +85,82 @@ describe("text field anatomy", () => {
 
 describe("text field character counter", () => {
   const counter = (field: { element: HTMLElement }) => field.element.querySelector<HTMLElement>(".mtrl-text-field__counter");
+  const supporting = (field: { element: HTMLElement }) =>
+    field.element.querySelector<HTMLElement>(":scope > .mtrl-text-field__supporting");
+  const settleAttributes = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  for (const helperFirst of [true, false]) {
+    test(`the row survives removing the ${helperFirst ? "helper" : "counter"} first`, async () => {
+      const field = mount({ maxLength: 10, supportingText: "Help" });
+      const row = supporting(field)!;
+      const survivor = helperFirst ? counter(field)! : field.supportingTextElement!;
+      const removeHelper = () => field.removeSupportingText();
+      const removeCounter = async () => {
+        field.input.removeAttribute("maxlength");
+        await settleAttributes();
+      };
+      try {
+        if (helperFirst) removeHelper();
+        else await removeCounter();
+        expect(supporting(field)).toBe(row);
+        expect(row.firstElementChild).toBe(survivor);
+        expect(field.input.getAttribute("aria-describedby")).toBe(survivor.id);
+
+        if (helperFirst) field.setSupportingText("Again");
+        else {
+          field.input.setAttribute("maxlength", "8");
+          await settleAttributes();
+        }
+        expect(supporting(field)).toBe(row);
+        expect(names(row)).toEqual(["helper", "counter"]);
+
+        if (helperFirst) {
+          removeHelper();
+          await removeCounter();
+        } else {
+          await removeCounter();
+          removeHelper();
+        }
+        expect(supporting(field)).toBeNull();
+        expect(field.input.hasAttribute("aria-describedby")).toBe(false);
+        field.setSupportingText("New row");
+        expect(supporting(field)).not.toBe(row);
+        expect(field.supportingTextElement?.parentElement).toBe(supporting(field));
+      } finally {
+        field.destroy();
+      }
+    });
+  }
+
+  for (const helperFirst of [true, false]) {
+    test(`the ${helperFirst ? "helper" : "counter"} reuses a replacement direct row and ignores a nested decoy`, async () => {
+      const field = mount({ maxLength: 10, supportingText: "Help" });
+      const row = supporting(field)!;
+      const replacement = row.cloneNode() as HTMLElement;
+      const decoy = row.cloneNode() as HTMLElement;
+      try {
+        field.removeSupportingText();
+        field.input.removeAttribute("maxlength");
+        await settleAttributes();
+        field.field.append(decoy);
+        field.element.append(replacement);
+        if (helperFirst) field.setSupportingText("Again");
+        field.input.setAttribute("maxlength", "8");
+        await settleAttributes();
+        if (!helperFirst) field.setSupportingText("Again");
+        expect(supporting(field)).toBe(replacement);
+        expect(names(replacement)).toEqual(["helper", "counter"]);
+        expect(decoy.childElementCount).toBe(0);
+        field.removeSupportingText();
+        field.input.removeAttribute("maxlength");
+        await settleAttributes();
+        expect(supporting(field)).toBeNull();
+        expect(decoy.parentElement).toBe(field.field);
+      } finally {
+        field.destroy();
+      }
+    });
+  }
 
   test("no maxlength, no counter", () => {
     expect(counter(mount())).toBeNull();
