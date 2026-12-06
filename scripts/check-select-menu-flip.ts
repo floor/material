@@ -1,0 +1,189 @@
+#!/usr/bin/env bun
+/**
+ * Select menu flip-above measurement check (#1035).
+ *
+ * When `<m-select>` has enough options that its uncapped list exceeds the
+ * 20rem (320 px) cap in `src/styles/components/_select.scss`, opening it near
+ * the bottom of the viewport must flip the menu above the field and anchor its
+ * bottom edge flush against the field's top edge (`offset: 0` in
+ * `src/components/select/features.ts`).
+ *
+ * Covers Chromium, Firefox, and WebKit, in LTR and CSS-inherited RTL (no `dir`
+ * attribute), across:
+ *   - flipped-above cases at viewport heights 900 px (field ~780 px) and
+ *     700 px (field ~580 px), asserting `field.top - popup.bottom ≈ 0 px` and
+ *     implied measured height (`field.top - popup.top`) ≈ painted `popup.height`;
+ *   - a below case (field near the top of a 900 px viewport), asserting the
+ *     menu opens below with `popup.top - field.bottom ≈ 0 px`.
+ */
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+
+import { firefox, webkit } from "playwright";
+
+import { launchChromium } from "./browser-profile";
+
+const root = resolve(import.meta.dir, "..");
+const bundle = await Bun.build({
+  entrypoints: [resolve(root, "scripts/fixtures/ssr-upgrade.ts")],
+  target: "browser",
+  format: "esm",
+  minify: true,
+});
+assert(bundle.success, String(bundle.logs));
+const elementsJs = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
+const stylesCss = await Bun.file(resolve(root, "dist/styles.css")).text();
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path === "/elements.js") {
+      return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+    }
+    if (path === "/styles.css") {
+      return new Response(stylesCss, { headers: { "Content-Type": "text/css" } });
+    }
+    return new Response(
+      `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">
+<style>html,body{margin:0;padding:0;font-size:16px}m-select{width:240px}</style>
+</head><body><div id="spacer"></div><div id="host"></div>
+<script type="module">
+import "/elements.js";
+window.ready = true;
+</script></body></html>`,
+      { headers: { "Content-Type": "text/html" } },
+    );
+  },
+});
+
+type Case = {
+  name: string;
+  viewportHeight: number;
+  spacerHeight: number;
+  expectedSide: "above" | "below";
+};
+
+const cases: Case[] = [
+  { name: "above vh=900", viewportHeight: 900, spacerHeight: 780, expectedSide: "above" },
+  { name: "above vh=800", viewportHeight: 800, spacerHeight: 680, expectedSide: "above" },
+  { name: "above vh=700", viewportHeight: 700, spacerHeight: 580, expectedSide: "above" },
+  { name: "below r=376", viewportHeight: 900, spacerHeight: 420, expectedSide: "below" },
+  { name: "below vh=900", viewportHeight: 900, spacerHeight: 40, expectedSide: "below" },
+];
+
+const dirs = ["ltr", "css-rtl"] as const;
+const OPTION_COUNT = 12;
+const GAP_TOLERANCE = 1.5;
+const CAP_PX = 320; // 20rem at 16px root font-size (src/styles/components/_select.scss:84)
+
+const engines = ["chromium", "firefox", "webkit"] as const;
+const failures: string[] = [];
+
+try {
+  for (const engine of engines) {
+    const browser = engine === "chromium"
+      ? null
+      : engine === "firefox"
+        ? await firefox.launch({ headless: true })
+        : await webkit.launch({ headless: true });
+
+    try {
+      for (const dir of dirs) {
+        for (const c of cases) {
+          const context = engine === "chromium"
+            ? await launchChromium({
+                headless: true,
+                viewport: { width: 1280, height: c.viewportHeight },
+                reducedMotion: "reduce",
+              })
+            : await browser!.newContext({
+                viewport: { width: 1280, height: c.viewportHeight },
+                reducedMotion: "reduce",
+              });
+          const page = await context.newPage();
+          await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
+          await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+
+          const measured = await page.evaluate(
+            async ({ dir, spacerHeight, optionCount }) => {
+              const rootEl = document.documentElement;
+              rootEl.removeAttribute("dir");
+              rootEl.style.direction = dir === "css-rtl" ? "rtl" : "";
+              const spacer = document.querySelector<HTMLElement>("#spacer")!;
+              spacer.style.height = `${spacerHeight}px`;
+              const host = document.querySelector<HTMLElement>("#host")!;
+              host.replaceChildren();
+
+              const select = document.createElement("m-select");
+              select.setAttribute("label", "Option");
+              for (let i = 1; i <= optionCount; i++) {
+                const opt = document.createElement("m-select-option");
+                opt.setAttribute("value", String(i));
+                opt.textContent = `Option ${i}`;
+                select.append(opt);
+              }
+              host.append(select);
+
+              await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+              const input = select.shadowRoot!.querySelector<HTMLElement>('input[role="combobox"]')!;
+              input.click();
+
+              const menu = await new Promise<HTMLElement>((resolve, reject) => {
+                const start = performance.now();
+                const poll = (): void => {
+                  const found = select.shadowRoot!.querySelector<HTMLElement>(".mtrl-menu--visible");
+                  if (found && found.getBoundingClientRect().height > 100) resolve(found);
+                  else if (performance.now() - start > 3000) reject(new Error("menu did not open"));
+                  else requestAnimationFrame(poll);
+                };
+                poll();
+              });
+              await Promise.all(menu.getAnimations({ subtree: true }).map(a => a.finished));
+
+              const field = select.shadowRoot!.querySelector<HTMLElement>(".mtrl-text-field__field")!.getBoundingClientRect();
+              const popup = menu.getBoundingClientRect();
+              const isTop = menu.classList.contains("mtrl-menu--position-top");
+              return {
+                isTop,
+                fieldTop: field.top,
+                fieldBottom: field.bottom,
+                popupTop: popup.top,
+                popupBottom: popup.bottom,
+                paintedHeight: popup.height,
+                maxHeight: getComputedStyle(menu).maxHeight,
+              };
+            },
+            { dir, spacerHeight: c.spacerHeight, optionCount: OPTION_COUNT },
+          );
+
+          await context.close();
+
+          const gap = c.expectedSide === "above"
+            ? measured.fieldTop - measured.popupBottom
+            : measured.popupTop - measured.fieldBottom;
+          const usedHeight = c.expectedSide === "above"
+            ? measured.fieldTop - measured.popupTop
+            : measured.paintedHeight;
+          const sideOk = c.expectedSide === "above" ? measured.isTop : !measured.isTop;
+          const gapOk = Math.abs(gap) <= GAP_TOLERANCE;
+          const capOk = measured.paintedHeight <= CAP_PX + GAP_TOLERANCE;
+          const heightOk = c.expectedSide === "below" || Math.abs(usedHeight - measured.paintedHeight) <= GAP_TOLERANCE;
+          const ok = sideOk && gapOk && capOk && heightOk;
+
+          const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${dir.padEnd(7)}  ${c.name.padEnd(12)}  side=${measured.isTop ? "top  " : "bot  "} gap=${gap.toFixed(2).padStart(6)}px usedH=${usedHeight.toFixed(1)}px paintedH=${measured.paintedHeight.toFixed(1)}px maxH=${measured.maxHeight}`;
+          console.log(line);
+          if (!ok) failures.push(line);
+        }
+      }
+    } finally {
+      if (browser) await browser.close();
+    }
+  }
+} finally {
+  server.stop(true);
+}
+
+assert.equal(failures.length, 0, `Select menu flip check failed:\n${failures.join("\n")}`);
+console.log("Passed select menu flip check in Chromium, Firefox, and WebKit (LTR and CSS-RTL).");

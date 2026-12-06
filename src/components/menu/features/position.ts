@@ -162,7 +162,14 @@ export const createPositioner = (
       : null;
     const measureContainer =
       (topLayer && menuElement.parentNode) || config.container || parentHost || document.body;
-    measureContainer.appendChild(tempMenu);
+    // Mount the measurement clone in the real menu's exact slot when possible
+    // so adjacent-sibling rules (such as `.mtrl-select + .mtrl-menu`) apply
+    // their max-height and overflow caps to the clone too.
+    if (menuElement.parentNode === measureContainer) {
+      measureContainer.insertBefore(tempMenu, menuElement);
+    } else {
+      measureContainer.appendChild(tempMenu);
+    }
 
     // Get measurements
     const menuRect = tempMenu.getBoundingClientRect();
