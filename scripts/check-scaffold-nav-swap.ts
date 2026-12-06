@@ -657,6 +657,110 @@ try {
     }
   });
 
+  const widthAttrs = ' two-pane-min-width="780" fixed-pane-width="340"';
+  const readDeclaredNav = () => page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>("m-navigation-bar")!;
+    const rail = document.querySelector<HTMLElement>("m-navigation-rail")!;
+    const host = document.querySelector<HTMLElement>("m-scaffold")!;
+    return {
+      barVisible: bar.getClientRects().length > 0,
+      railVisible: rail.getClientRects().length > 0,
+      barInert: bar.inert,
+      railInert: rail.inert,
+      layoutWidth: host.clientWidth,
+      paintedWidth: host.getBoundingClientRect().width.toFixed(2),
+    };
+  });
+
+  await runRow("transformed-frame-nav", async () => {
+    const transformed = (body: string) => `<div style="transform:scaleX(.9);height:100%">${body}</div>`;
+    await loadPage(page, wrapHtml("css-rtl", transformed(navMarkup("list-detail", ' navigation="auto"' + widthAttrs))), 799);
+    await defineAll(page);
+    const declared = await readDeclaredNav();
+    await loadPage(page, wrapHtml("css-rtl", transformed('<div id="mount" style="height:100%"></div>')), 799);
+    const factory = await page.evaluate(async (items) => {
+      const { createScaffold, createAdaptiveNavigation } = (window as unknown as {
+        __navSwapTest: {
+          createScaffold: typeof import("../src/components/scaffold/scaffold").default;
+          createAdaptiveNavigation: typeof import("../src/components/scaffold/navigation").createAdaptiveNavigation;
+        };
+      }).__navSwapTest;
+      const pane = () => document.createElement("div");
+      const scaffold = createScaffold({
+        layout: "list-detail", twoPaneMinWidth: 780, fixedPaneWidth: 340,
+        container: document.getElementById("mount")!, panes: { list: pane(), detail: pane() },
+      });
+      const navigation = createAdaptiveNavigation(scaffold, { items });
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      return navigation.getMode();
+    }, ITEMS);
+    assert.deepEqual({ ...declared, factory }, {
+      barVisible: true, railVisible: false, barInert: false, railInert: true,
+      layoutWidth: 799, paintedWidth: "719.10", factory: "bar",
+    }, `CSS-inherited RTL: 799px layout (719.10px painted): ${JSON.stringify({ ...declared, factory })}`);
+  });
+
+  await runRow("handwritten-custom-width-nav", async () => {
+    for (const width of [779, 780, 781, 799]) {
+      await loadPage(page, wrapHtml("css-rtl", navMarkup("list-detail", ' navigation="auto"' + widthAttrs)), width);
+      await settle(page);
+      const before = await readDeclaredNav();
+      await defineAll(page);
+      const after = await readDeclaredNav();
+      const bar = width >= 780;
+      assert.deepEqual(
+        [before.barVisible, before.railVisible, after.barVisible, after.railVisible],
+        [bar, !bar, bar, !bar],
+        `hand-written CSS-inherited RTL @ ${width}px, bar before/after ${before.barVisible}/${after.barVisible}`,
+      );
+    }
+  });
+
+  await runRow("ssr-custom-expanded-rail-width", async () => {
+    const inner = navMarkup("list-detail").replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "");
+    const props = { layout: "list-detail", navigation: "auto" } as const;
+    for (const [name, write] of [
+      ["renderScaffold", (children: string) => renderScaffold(props, children)],
+      ["renderElement", (children: string) => renderElement("m-scaffold", props, children)],
+    ] as const) {
+      for (const width of [280, 360]) {
+        const children = width === 280 ? inner : inner.replace("<m-navigation-rail ", '<m-navigation-rail expanded-width="360" ');
+        await loadPage(page, wrapHtml("css-rtl", write(children)), 1200);
+        const measure = () => page.evaluate(() => {
+          const scaffold = document.querySelector("m-scaffold")!;
+          return [
+            scaffold.querySelector("m-navigation-rail")!.getBoundingClientRect().width,
+            scaffold.shadowRoot!.querySelector(".mtrl-scaffold__area")!.getBoundingClientRect().width,
+          ];
+        });
+        const before = await measure();
+        await defineAll(page);
+        const after = await measure();
+        assert(Math.abs(before[0]! - width) <= TOL && Math.abs(after[0]! - width) <= TOL &&
+          Math.abs(before[1]! - after[1]!) <= TOL,
+          `${name} CSS-inherited RTL @ 1200px: expected rail ${width}px, got ${before[0]} → ${after[0]}px; area ${before[1]} → ${after[1]}px`);
+      }
+    }
+  });
+
+  await runRow("ssr-nav-off-custom-width-css", async () => {
+    const props = { layout: "list-detail", "two-pane-min-width": 780, "fixed-pane-width": 340 } as const;
+    const children = '<div slot="list">L</div><div slot="detail">D</div>';
+    for (const [name, off, on] of [
+      ["renderScaffold", renderScaffold(props, children), renderScaffold({ ...props, navigation: "auto" }, children)],
+      ["renderElement", renderElement("m-scaffold", props, children), renderElement("m-scaffold", { ...props, navigation: "auto" }, children)],
+    ] as const) {
+      const widthRules = (html: string) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].find(match =>
+        match[1]!.startsWith('.mtrl-scaffold[data-scaffold-widths="780-340"]'),
+      )?.[1];
+      const offRules = widthRules(off);
+      const onRules = widthRules(on);
+      assert(offRules && onRules, `${name}: missing width rules`);
+      assert(!offRules.includes('[data-navigation="auto"]') && onRules.includes('[data-navigation="auto"]'),
+        `${name}: navigation-off custom widths serialize opt-in selectors (off ${off.length} B, on ${on.length} B)`);
+    }
+  });
+
   if (failures.length > 0) {
     console.error(`${engineName}: ${passed} passed, ${failures.length} failed.`);
     process.exit(1);
