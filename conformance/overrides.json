@@ -2531,16 +2531,6 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SegmentedButton.kt#L617-L623"
     }
   },
-  "select/field-height/filled/rest": {
-    "reason": "The filled field anchors the select popup. The page gives a 56 dp default container height and Compose sets that minimum on the filled TextField.",
-    "compose": {
-      "value": "56dp",
-      "file": "TextFieldDefaults.kt",
-      "symbol": "MinHeight",
-      "line": 83,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
-    }
-  },
   "select/option-height/filled/popup-inline": {
     "reason": "The M3 select menu item carries no released autocomplete token; the baseline dropdown item's 48 dp minimum is the Compose reference.",
     "compose": {
@@ -2559,16 +2549,6 @@
       "symbol": "MenuListItemContainerHeight",
       "line": 2166,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt#L2166"
-    }
-  },
-  "select/field-height/outlined/rest": {
-    "reason": "The released field sets a 56dp minimum height.",
-    "compose": {
-      "value": "56dp",
-      "file": "TextFieldDefaults.kt",
-      "symbol": "MinHeight",
-      "line": 1000,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
     }
   },
   "select/option-height/outlined/popup-inline": {
@@ -3755,6 +3735,26 @@
       "url": "https://m3.material.io/components/divider/specs",
       "section": "Tokens & specs · Divider · Divider color",
       "read": "2026-11-26"
+    }
+  },
+  "select/field-height/filled": {
+    "reason": "The filled field anchors the select popup. The page gives a 56 dp default container height and Compose sets that minimum on the filled TextField.",
+    "compose": {
+      "value": "56dp",
+      "file": "TextFieldDefaults.kt",
+      "symbol": "MinHeight",
+      "line": 83,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L83"
+    }
+  },
+  "select/field-height/outlined": {
+    "reason": "The released field sets a 56dp minimum height.",
+    "compose": {
+      "value": "56dp",
+      "file": "TextFieldDefaults.kt",
+      "symbol": "MinHeight",
+      "line": 1000,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
     }
   }
 }

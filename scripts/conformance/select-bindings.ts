@@ -24,7 +24,7 @@ const filledField: SelectRow[] = [
   ["caret-colour", "Caret colour", "colour", "focus", "TextFieldCaretColor", css("input", "caretColor"), "light/focus"],
   ["container-colour", "Container colour", "colour", "rest", "TextFieldContainerColor", css("input", "backgroundColor"), "light/rest"],
   ["container-shape", "Container shape", "shape", "rest", "TextFieldContainerShape", corner("input"), "light/rest"],
-  ["field-height", "Field height", "size", "rest", undefined, height("field"), "light/rest"],
+  ["field-height", "Field height", "size", "", undefined, height("field"), "light/rest"],
   ["input-colour", "Input colour", "colour", "rest", "FieldInputTextColor", css("input", "color"), "light/rest"],
   ["input-typography", "Input typography", "typography", "rest", "FieldInputTextFont", css("input", "fontSize"), "light/rest"],
   ["label-colour", "Label colour", "colour", "rest", "FieldLabelTextColor", css("label", "color"), "light/rest"],
@@ -32,7 +32,7 @@ const filledField: SelectRow[] = [
   ["supporting-colour", "Supporting text colour", "colour", "rest", "FieldSupportingTextColor", css("helper", "color"), "light/rest"],
   ["supporting-typography", "Supporting text typography", "typography", "rest", "FieldSupportingTextFont", css("helper", "fontSize"), "light/rest"],
   ["trailing-icon-colour", "Trailing icon colour", "colour", "rest", "TextFieldTrailingIconColor", css("indicatorIcon", "color"), "light/rest"],
-  ["trailing-icon-size", "Trailing icon size", "size", "rest", "TextFieldTrailingIconSize", width("indicatorIcon"), "light/rest"],
+  ["trailing-icon", "Trailing icon size", "size", "", "TextFieldTrailingIconSize", width("indicatorIcon"), "light/rest"],
   ["active-indicator-colour", "Active indicator colour", "colour", "hover", "TextFieldHoverActiveIndicatorColor", css("input", "borderBottomColor"), "light/hover"],
   ["active-indicator-height", "Active indicator height", "size", "hover", "TextFieldHoverActiveIndicatorHeight", css("input", "borderBottomWidth"), "light/hover"],
   ["input-colour", "Input colour", "colour", "hover", "FieldHoverInputTextColor", css("input", "color"), "light/hover"],
@@ -78,9 +78,9 @@ const filledField: SelectRow[] = [
 
 const outlinedField: SelectRow[] = [
   ["caret-colour", "Caret colour", "colour", "focus", "TextFieldCaretColor", css("input", "caretColor"), "light/focus"],
-  ["container-colour", "Container colour", "colour", "rest", "TextFieldContainerColor", colour("field"), "light/rest"],
+  ["field-colour", "Field tone", "colour", "", "TextFieldContainerColor", colour("field"), "light/rest"],
   ["container-shape", "Container shape", "shape", "rest", "TextFieldContainerShape", corner("outline"), "light/rest"],
-  ["field-height", "Field height", "size", "rest", undefined, height("field"), "light/rest"],
+  ["field-height", "Field height", "size", "", undefined, height("field"), "light/rest"],
   ["input-colour", "Input colour", "colour", "rest", "FieldInputTextColor", css("input", "color"), "light/rest"],
   ["input-typography", "Input typography", "typography", "rest", "FieldInputTextFont", css("input", "fontSize"), "light/rest"],
   ["label-colour", "Label colour", "colour", "rest", "FieldLabelTextColor", css("label", "color"), "light/rest"],
@@ -90,7 +90,7 @@ const outlinedField: SelectRow[] = [
   ["supporting-colour", "Supporting text colour", "colour", "rest", "FieldSupportingTextColor", css("helper", "color"), "light/rest"],
   ["supporting-typography", "Supporting text typography", "typography", "rest", "FieldSupportingTextFont", css("helper", "fontSize"), "light/rest"],
   ["trailing-icon-colour", "Trailing icon colour", "colour", "rest", "TextFieldTrailingIconColor", css("indicatorIcon", "color"), "light/rest"],
-  ["trailing-icon-size", "Trailing icon size", "size", "rest", "TextFieldTrailingIconSize", width("indicatorIcon"), "light/rest"],
+  ["trailing-icon", "Trailing icon size", "size", "", "TextFieldTrailingIconSize", width("indicatorIcon"), "light/rest"],
   ["input-colour", "Input colour", "colour", "hover", "FieldHoverInputTextColor", css("input", "color"), "light/hover"],
   ["label-colour", "Label colour", "colour", "hover", "FieldHoverLabelTextColor", css("label", "color"), "light/hover"],
   ["outline-colour", "Outline colour", "colour", "hover", "TextFieldHoverOutlineColor", css("outline", "borderTopColor"), "light/hover"],
@@ -146,11 +146,16 @@ const menu: SelectRow[] = [
   ["option-label-typography", "Option label typography", "typography", "popup", undefined, css("optionText", "fontSize"), "light/popup"],
   ["option-leading-icon-size", "Option leading icon size", "size", "popup", undefined, width("optionIcon"), "light/popup"],
   ["option-leading-icon-colour", "Option leading icon colour", "colour", "popup", undefined, css("optionIcon", "color"), "light/popup"],
+  // The popup case populates the field: the label reads in its painted size,
+  // after the float transform's scale.
+  ["populated-label-size", "Populated label size", "size", "popup", undefined, css("label", "fontSize"), "light/popup"],
+  ["populated-label-line-height", "Populated label line height", "size", "popup", undefined, css("label", "lineHeight"), "light/popup"],
 ];
 
 const bind = (variant: "filled" | "outlined", componentTokens: string, rows: SelectRow[]): RowSpec[] =>
   rows.map(([key, property, aspect, state, token, probe, fixture]): RowSpec => [
-    `${key}/${variant}/${state}`, property, aspect, `${variant}/${fixture}`, probe,
+    // An empty state keeps the two-segment ids the last release published.
+    state ? `${key}/${variant}/${state}` : `${key}/${variant}`, property, aspect, `${variant}/${fixture}`, probe,
     token ? `${componentTokens}.${token}` : undefined, variant,
   ]);
 

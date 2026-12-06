@@ -276,7 +276,7 @@ export async function checkMatrixReferences(components?: readonly string[]): Pro
           const listSpacing = file === "ListItem.kt" && row.aspect === "spacing" && row.id.startsWith("list/") && listDpSymbols.has(symbol);
           const menuGeometry = file === "Menu.kt" && row.id.startsWith("menu/") && menuDpSymbols.has(symbol);
           const tooltipGeometry = file === "Tooltip.kt" && row.id.startsWith("tooltip/") && tooltipDpSymbols.has(symbol);
-          const selectHeight = file === "TextFieldDefaults.kt" && /^select\/field-height\/(filled|outlined)\/rest$/.test(row.id) && symbol === "MinHeight";
+          const selectHeight = file === "TextFieldDefaults.kt" && /^select\/field-height\/(filled|outlined)$/.test(row.id) && symbol === "MinHeight";
           const timePickerDialogPadding = file === "TimePickerDialog.kt" && row.id.startsWith("timepicker/dialog-") &&
             row.aspect === "spacing" && timePickerDialogDpSymbols.has(symbol);
           const searchGeometry = file === "SearchBar.kt" && row.id.startsWith("search/") &&

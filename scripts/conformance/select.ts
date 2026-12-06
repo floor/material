@@ -38,7 +38,10 @@ const field=".mtrl-select .mtrl-text-field__field";
 const popup=".mtrl-select__menu";
 const option=popup+" .mtrl-menu__item[data-id='0']";
 const parts=[
-  part("input",input),part("root",".mtrl-select"),part("field",field),part("label",".mtrl-select .mtrl-text-field__label"),
+  part("input",input),part("root",".mtrl-select"),part("field",field),
+  // The floated label keeps its computed font metrics and scales with a
+  // transform, so its font metrics read in the painted size.
+  {name:"label",selector:".mtrl-select .mtrl-text-field__label",document:true,applyScaleTo:["fontSize","lineHeight"]},
   part("indicator",field,"::before"),part("outline",".mtrl-select .mtrl-text-field__outline-leading"),
   part("outlineEnd",".mtrl-select .mtrl-text-field__outline-trailing"),
   part("support",".mtrl-select .mtrl-text-field__supporting"),part("helper",".mtrl-select .mtrl-text-field__helper"),part("indicatorIcon",".mtrl-select .mtrl-text-field__trailing-icon svg"),
