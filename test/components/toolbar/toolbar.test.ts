@@ -371,6 +371,43 @@ describe("toolbar visibility", () => {
     expect(t.isVisible()).toBe(true);
   });
 
+  test("creating connected scroll toolbars does not read the scroll position", () => {
+    // Each read of the position while the element is connected forces a layout;
+    // the first reading is taken on the next frame instead.
+    let reads = 0;
+    Object.defineProperty(window, "scrollY", { get: () => (reads++, 0), configurable: true });
+    try {
+      for (const scrollBehavior of ["exit", "collapse"]) {
+        reads = 0;
+        const made: ToolbarComponent[] = [];
+        for (let i = 0; i < 100; i++) {
+          const t = createToolbar({ scrollBehavior });
+          document.body.appendChild(t.element);
+          made.push(t);
+        }
+        expect(reads).toBeLessThanOrEqual(1);
+        made.forEach((t) => t.destroy());
+        document.body.replaceChildren();
+      }
+    } finally {
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    }
+  });
+
+  test("a page loaded scrolled keeps its first-frame state", async () => {
+    Object.defineProperty(window, "scrollY", { value: 400, configurable: true });
+    try {
+      const t = make({ scrollBehavior: "exit" });
+      // The first frame reads the position (the test's rAF stub is a timeout).
+      await new Promise((r) => setTimeout(r, 0));
+      Object.defineProperty(window, "scrollY", { value: 401, configurable: true });
+      window.dispatchEvent(new dom.window.Event("scroll"));
+      expect(t.isVisible()).toBe(true);
+    } finally {
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    }
+  });
+
   test("exit follows the window by default", () => {
     const t = make({ scrollBehavior: "exit" });
     Object.defineProperty(window, "scrollY", { value: 80, configurable: true });

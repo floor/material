@@ -203,10 +203,17 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       target === window ? window.scrollY : (target as HTMLElement).scrollTop;
     const threshold = settings.scrollThreshold;
     // Where the scroll last turned: the toolbar changes state once the
-    // content has moved the threshold away from it.
-    let anchor = position();
+    // content has moved the threshold away from it. It is read on the first
+    // frame, not at creation: an element upgrading while connected would force
+    // a layout per toolbar. Until that frame, or a scroll event, it is the top.
+    let anchor: number | null = null;
+    const frame = requestAnimationFrame(() => {
+      anchor ??= position();
+    });
+    resources.add(() => cancelAnimationFrame(frame));
     const onScroll = () => {
       const y = position();
+      anchor ??= 0;
       const open = settings.exit ? visible : !collapsed;
       if (y <= 0) {
         if (settings.exit) setVisible(true);
