@@ -4,6 +4,328 @@
     "name": "Icon button",
     "properties": [
       {
+        "id": "icon-button/container-colour/filled/rest",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "FilledIconButtonTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledIconButtonTokens.kt#L22",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-colour/filled/selected",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "filled, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "FilledIconButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledIconButtonTokens.kt#L45",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-colour/filled/unselected",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "filled, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "FilledIconButtonTokens.kt",
+          "symbol": "UnselectedContainerColor",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledIconButtonTokens.kt#L60",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-colour/outlined/selected",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "outlined, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "InverseSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "compose": {
+          "value": "InverseSurface",
+          "file": "OutlinedIconButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 44,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L44",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "material": {
+          "value": "InverseSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-colour/tonal/rest",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "FilledTonalIconButtonTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalIconButtonTokens.kt#L22",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-colour/tonal/selected",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "tonal, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "FilledTonalIconButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalIconButtonTokens.kt#L45",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/container-colour/tonal/unselected",
+        "property": "Container colour",
+        "aspect": "colour",
+        "variant": "tonal, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "FilledTonalIconButtonTokens.kt",
+          "symbol": "UnselectedContainerColor",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalIconButtonTokens.kt#L60",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/container-height/l",
         "property": "Container height",
         "aspect": "size",
@@ -559,6 +881,406 @@
         "issue": null
       },
       {
+        "id": "icon-button/corner/selected-round-l",
+        "property": "Selected round toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, round toggle, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L48",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-round-m",
+        "property": "Selected round toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, round toggle, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L54",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-round-s",
+        "property": "Selected round toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, round toggle, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L54",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-round-xl",
+        "property": "Selected round toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, round toggle, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L54",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-round-xs",
+        "property": "Selected round toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, round toggle, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L54",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-square-l",
+        "property": "Selected square toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, square toggle, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-square-m",
+        "property": "Selected square toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, square toggle, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L57",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-square-s",
+        "property": "Selected square toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, square toggle, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L57",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-square-xl",
+        "property": "Selected square toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, square toggle, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L57",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/corner/selected-square-xs",
+        "property": "Selected square toggle corner radius",
+        "aspect": "shape",
+        "variant": "filled, square toggle, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L57",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/corner/square-l",
         "property": "Square container corner radius",
         "aspect": "shape",
@@ -955,6 +1677,620 @@
         "issue": null
       },
       {
+        "id": "icon-button/icon-colour/filled/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "FilledIconButtonTokens.kt",
+          "symbol": "Color",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledIconButtonTokens.kt#L39",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/filled/selected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "filled, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "FilledIconButtonTokens.kt",
+          "symbol": "SelectedColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledIconButtonTokens.kt#L54",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/filled/unselected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "filled, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "FilledIconButtonTokens.kt",
+          "symbol": "UnselectedColor",
+          "line": 69,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledIconButtonTokens.kt#L69",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/outlined/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedIconButtonTokens.kt",
+          "symbol": "Color",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L35",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/outlined/selected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "outlined, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "OutlinedIconButtonTokens.kt",
+          "symbol": "SelectedColor",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L57",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/outlined/unselected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "outlined, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedIconButtonTokens.kt",
+          "symbol": "UnselectedColor",
+          "line": 72,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L72",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/standard/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "IconButtonTokens.kt",
+          "symbol": "Color",
+          "line": 32,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/IconButtonTokens.kt#L32",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/standard/selected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "standard, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "IconButtonTokens.kt",
+          "symbol": "SelectedColor",
+          "line": 44,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/IconButtonTokens.kt#L44",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/standard/unselected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "standard, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "IconButtonTokens.kt",
+          "symbol": "UnselectedColor",
+          "line": 56,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/IconButtonTokens.kt#L56",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/tonal/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FilledTonalIconButtonTokens.kt",
+          "symbol": "Color",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalIconButtonTokens.kt#L39",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/tonal/selected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "tonal, toggle selected",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnSecondary",
+          "file": "FilledTonalIconButtonTokens.kt",
+          "symbol": "SelectedColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalIconButtonTokens.kt#L54",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-colour/tonal/unselected",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "tonal, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FilledTonalIconButtonTokens.kt",
+          "symbol": "UnselectedColor",
+          "line": 69,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalIconButtonTokens.kt#L69",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-size/size-l",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "filled, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large icon size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L33"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-size/size-m",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium icon size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "IconSize",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L39"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/icon-size/size-s",
         "property": "Icon size",
         "aspect": "size",
@@ -976,6 +2312,533 @@
         },
         "material": {
           "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-size/size-xl",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "filled, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge icon size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "IconSize",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L39"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/icon-size/size-xs",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall icon size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "20.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "IconSize",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L39"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/l/default",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size l, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large default leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "UniformLeadingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L54"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/l/narrow",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size l, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large narrow leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "NarrowLeadingSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L36"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/l/wide",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size l, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large wide leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "WideLeadingSpace",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L60"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/m/default",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size m, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium default leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "DefaultLeadingSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L33"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/m/narrow",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size m, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium narrow leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "NarrowLeadingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/m/wide",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size m, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium wide leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "WideLeadingSpace",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L60"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/s/default",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size s, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small default leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "DefaultLeadingSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L33"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/s/narrow",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size s, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small narrow leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "NarrowLeadingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/s/wide",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size s, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "14dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small wide leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "14.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "WideLeadingSpace",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L60"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/xl/default",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size xl, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge default leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "DefaultLeadingSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L33"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/xl/narrow",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size xl, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge narrow leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "NarrowLeadingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/xl/wide",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size xl, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "72dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge wide leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "72.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "WideLeadingSpace",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L60"
+        },
+        "material": {
+          "value": "72px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/xs/default",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size xs, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall default leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "6.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "DefaultLeadingSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L33"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/xs/narrow",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size xs, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall narrow leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "NarrowLeadingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/leading-space/xs/wide",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "variant": "filled, size xs, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "10dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall wide leading space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "10.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "WideLeadingSpace",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L60"
+        },
+        "material": {
+          "value": "10px",
           "engines": null
         },
         "status": {
@@ -1030,11 +2893,677 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "icon-button/outline-colour/outlined/unselected",
+        "property": "Outline colour",
+        "aspect": "colour",
+        "variant": "outlined, toggle unselected",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedIconButtonTokens.kt",
+          "symbol": "UnselectedOutlineColor",
+          "line": 75,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedIconButtonTokens.kt#L75",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/outline-width/l",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L42"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/outline-width/m",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L48"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/outline-width/s",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L48"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/outline-width/xl",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "3.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L48"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/outline-width/xs",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L48"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/l/default",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size l, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large default trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "UniformTrailingSpace",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L57"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/l/narrow",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size l, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large narrow trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "NarrowTrailingSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L39"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/l/wide",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size l, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large wide trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "WideTrailingSpace",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L63"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/m/default",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size m, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium default trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "DefaultTrailingSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L36"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/m/narrow",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size m, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium narrow trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "NarrowTrailingSpace",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L45"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/m/wide",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size m, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium wide trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "WideTrailingSpace",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L63"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/s/default",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size s, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small default trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "DefaultTrailingSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L36"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/s/narrow",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size s, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small narrow trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "NarrowTrailingSpace",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L45"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/s/wide",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size s, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "14dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small wide trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "14.0dp",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "WideTrailingSpace",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L63"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/xl/default",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size xl, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge default trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "DefaultTrailingSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L36"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/xl/narrow",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size xl, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge narrow trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "NarrowTrailingSpace",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L45"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/xl/wide",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size xl, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "72dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge wide trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "72.0dp",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "WideTrailingSpace",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L63"
+        },
+        "material": {
+          "value": "72px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/xs/default",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size xs, default width",
+        "state": "default",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall default trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "6.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "DefaultTrailingSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L36"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/xs/narrow",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size xs, narrow width",
+        "state": "narrow",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall narrow trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "NarrowTrailingSpace",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L45"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/trailing-space/xs/wide",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "variant": "filled, size xs, wide width",
+        "state": "wide",
+        "density": 0,
+        "spec": {
+          "value": "10dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall wide trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "10.0dp",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "WideTrailingSpace",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L63"
+        },
+        "material": {
+          "value": "10px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "a7929a2b8c945967277e0c7d9abe537331949df6985959c10843d692061f8e35",
-    "measurementHash": "d72c761ad04e6849bb342d3a792a675c3b17d7104432eff1e7aa7e4a48a85fbd"
+    "inputHash": "b2bdfddee09fa24481fad39231674a8ce04bca8e73cf6a4dc7c71073eba92c64",
+    "measurementHash": "82b6d8b13e74fc84fc7c186852540a2349cf5b5b649833bc357a8b956b0f88a7"
   }
 }
