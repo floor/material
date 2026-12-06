@@ -354,7 +354,16 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     await writeFile(`${dir}/hosts/${element.spec.name}.css`, hostCss);
   }
 
-  const all = [...preupgrade.values()].join("");
+  // The standalone sheets stay scoped to one tag. The combined sheet can
+  // share a single copy of the pre-upgrade rules for the two app bar names.
+  const appBars = sass.compileString('@use "elements/app-bars";', options);
+  if (graph) {
+    const inputs = appBars.loadedUrls.filter(url => url.protocol === "file:").map(url => fileURLToPath(url));
+    recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css", inputs);
+    recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
+  }
+  const all = [...preupgrade].map(([name, rules]) =>
+    name === "app-bar" ? appBars.css : name === "top-app-bar" ? "" : rules).join("");
   styleExports.push(`export const preupgradeCss = ${JSON.stringify(all)};`);
   const stylesFile = `${outdir}/elements/styles.js`;
   await writeFile(stylesFile, `${await readFile(stylesFile, "utf8")}${styleExports.join("\n")}\n`);
@@ -376,7 +385,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
 }
 
 /** Partials in src/styles/elements that are shared, not an element's. */
-const SHARED_PREUPGRADE = ["config", "field", "index", "shared-app-bar", "shared-drawer"];
+const SHARED_PREUPGRADE = ["app-bars", "config", "field", "index", "shared-app-bar", "shared-drawer"];
 
 /**
  * Each element's pre-upgrade rules (src/styles/elements/_<name>.scss), by
