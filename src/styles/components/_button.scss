@@ -172,6 +172,12 @@ $content-color: (
     opacity: f.get-state-opacity('pressed');
   }
 
+  // Give the held ripple the state layer as soon as the wave starts.
+  &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))::before {
+    opacity: 0;
+    transition: none;
+  }
+
   // Icon
   &__icon {
     display: inline-flex;
