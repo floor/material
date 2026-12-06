@@ -458,7 +458,8 @@ $one-column: minmax(0, 1fr);
 }
 
 // Explicit column placement & fixed-pane collapse when resizable in 2-pane mode.
-@container (width >= 704px) {
+// Runs from 440px so custom fixed-pane-width / two-pane-min-width also get 3-track placement.
+@container (width >= 440px) {
   .#{$component}[data-resizable][data-layout="list-detail"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     > .#{$component}__pane--list { grid-column: 1; grid-row: 1; }
     > .#{$component}__pane--detail { grid-column: 3; grid-row: 1; }
@@ -477,6 +478,22 @@ $one-column: minmax(0, 1fr);
   .#{$component}[data-resizable][data-collapsed="true"][data-layout="list-detail"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane--list,
   .#{$component}[data-resizable][data-collapsed="true"][data-layout="supporting-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane--supporting {
     display: none;
+  }
+
+  // Keep the collapsed handle's 48x48 hit target fully inside __panes' overflow-x: clip
+  // while keeping the 4px visual pill centered in the 24px spacer track.
+  .#{$component}[data-resizable][data-collapsed="true"]:is([data-layout="list-detail"], [data-layout="supporting-pane"][data-supporting="leading"]) > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
+    justify-self: start;
+    margin-inline: 0;
+    box-sizing: border-box;
+    padding-inline-end: 24px;
+  }
+
+  .#{$component}[data-resizable][data-collapsed="true"][data-layout="supporting-pane"][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
+    justify-self: end;
+    margin-inline: 0;
+    box-sizing: border-box;
+    padding-inline-start: 24px;
   }
 }
 
@@ -640,6 +657,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
   // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
   // existing pre-upgrade styles are untouched.
   &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane'] {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -696,6 +714,20 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       > [slot='secondary'] {
         flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
         margin-inline: 0 24px;
+      }
+
+      // Paint the 4x48 handle pill centered on the host before upgrade (LTR, dir="rtl", and CSS-inherited direction: rtl).
+      &[resizable]::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 4px;
+        height: 48px;
+        transform: translate(-50%, -50%);
+        border-radius: 9999px;
+        background: var(--#{base.$prefix}-sys-color-outline, #79747e);
+        pointer-events: none;
       }
     }
   }

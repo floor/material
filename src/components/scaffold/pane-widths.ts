@@ -47,6 +47,7 @@ export const paneWidthRules = (widths: PaneWidths): string => {
     const flags = (width: 360 | 412, on: boolean): string =>
       `${P}-fixed-${width}:${on ? `${width}px` : "initial"};` +
       `${P}-two-${width}:${on ? "block" : "initial"};` +
+      `${P}-handle-${width}:${on ? "flex" : "initial"};` +
       `${P}-fits-${width}:${on ? "1px" : "initial"};` +
       `${P}-still-${width}:${on ? "none" : "initial"}`;
     const fixedArea = `${scope}:not([data-layout="split-pane"])${areaPart}`;
@@ -58,17 +59,22 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const fixedScope = `${scope}:not([data-layout="split-pane"])`;
   const fixedArea = fixedScope + areaPart;
   const grid = `${fixedArea}>.${BLOCK}__panes>.${BLOCK}__grid`;
+  const rGrid = `${fixedScope}[data-resizable]${areaPart}>.${BLOCK}__panes>.${BLOCK}__grid`;
   const width = `${P}-width-override`;
   const two = `${P}-width-two`;
+  const handle = `${P}-width-handle`;
   const fit = `${P}-width-fit`;
   const still = `${P}-width-still`;
   const columns = `${P}-width-columns`;
-  return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${columns}:${COLUMN} var(${width})}` +
-    `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN}}` +
-    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none}${splitMin === min ? splitDecl : ""}`) +
+  const rcolumns = `${P}-width-rcolumns`;
+  return `${fixedArea}{${width}:initial;${two}:initial;${handle}:initial;${fit}:initial;${still}:initial;${columns}:${COLUMN} var(${width});${rcolumns}:${COLUMN} 24px var(${P}-user-width,var(${width}))}` +
+    `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN};${rcolumns}:var(${P}-user-width,var(${width})) 24px ${COLUMN}}` +
+    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${handle}:flex;${fit}:1px;${still}:none}${splitMin === min ? splitDecl : ""}`) +
     query(widths.fixed + 24 + 320,
       `${grid}{grid-template-columns:var(${columns},${COLUMN})}` +
       `${grid}>.${BLOCK}__pane{display:var(${two},var(${P}-one));${P}-width-motion:var(${still})}` +
-      `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}`) +
+      `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}` +
+      `${rGrid}{column-gap:0;grid-template-columns:var(${rcolumns},${COLUMN})}` +
+      `${rGrid}>.${BLOCK}__handle{display:var(${handle},none);grid-column:2;grid-row:1}`) +
     extraSplitRule;
 };

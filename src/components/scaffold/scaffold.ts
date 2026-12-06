@@ -5,7 +5,7 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
 import { createController, labelPane, paneLabel, PANES, paneOrder } from "./controller";
-import { createDragHandle, DEFAULT_HANDLE_LABEL, type DragHandleController } from "./drag-handle";
+import { createDragHandle, controlledPaneOf, defaultHandleLabel, type DragHandleController } from "./drag-handle";
 import { paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
@@ -66,11 +66,13 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     cells.set(name, cell);
     grid.append(cell);
     if (i === 0 && ordered.length > 1 && options.resizable) {
+      const controlled = controlledPaneOf(layout);
+      const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
       handleNode = make("__handle");
       handleNode.setAttribute("role", "separator");
       handleNode.tabIndex = 0;
       handleNode.setAttribute("aria-orientation", "vertical");
-      handleNode.setAttribute("aria-label", options.handleLabel?.trim() || DEFAULT_HANDLE_LABEL);
+      handleNode.setAttribute("aria-label", options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel));
       const pill = document.createElement("span");
       pill.className = cls("__handle-pill");
       pill.setAttribute("aria-hidden", "true");
@@ -128,6 +130,8 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
 
   let dragHandle: DragHandleController | null = null;
   if (handleNode) {
+    const controlled = controlledPaneOf(layout);
+    const controlledPaneLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
     dragHandle = createDragHandle(
       { root, panes, grid, state, cells, handle: handleNode },
       layout,
@@ -138,6 +142,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
         snapAnchors: options.snapAnchors,
         resizeToggle: options.resizeToggle,
         handleLabel: options.handleLabel,
+        controlledPaneLabel,
       },
       (detail) => emitter.emit("paneresize", detail),
     );

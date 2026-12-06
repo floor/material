@@ -14,7 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import { createDragHandle, DEFAULT_HANDLE_LABEL, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController } from "./drag-handle";
+import { createDragHandle, controlledPaneOf, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
@@ -73,8 +73,10 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const resizeAttrs = resizable
     ? ` data-resizable=""${userWidth !== undefined ? ` data-user-width=""${layout !== "split-pane" && userWidth === 0 ? ' data-collapsed="true"' : ""} style="--${PREFIX}-scaffold-user-width:${userWidth}px"` : ""}`
     : "";
+  const controlled = controlledPaneOf(layout);
+  const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
   const handleHtml = resizable
-    ? `<div class="${BLOCK}__handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${escape(options.handleLabel?.trim() || DEFAULT_HANDLE_LABEL)}"><span class="${BLOCK}__handle-pill" aria-hidden="true"></span></div>`
+    ? `<div class="${BLOCK}__handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${escape(options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel))}"><span class="${BLOCK}__handle-pill" aria-hidden="true"></span></div>`
     : "";
   const ordered = paneOrder(layout, side);
   const body = ordered.length > 1 && handleHtml
@@ -328,11 +330,14 @@ const createScaffoldClass = (): CustomElementConstructor => {
           this.#dragHandle?.syncLayout();
         }
       } else if ((RESIZE_ATTRIBUTES as readonly string[]).includes(name)) {
-        this.#syncResize();
+        this.#syncResize(name);
       } else {
         const pane = name.slice(0, -6) as ScaffoldPane;
         const cell = this.#cell(pane);
         if (cell) this.#labelCell(cell, this.layout, pane, value);
+        if (this.#dragHandle && pane === controlledPaneOf(this.layout)) {
+          this.#dragHandle.update({ controlledPaneLabel: paneLabel(this.layout, pane, value) });
+        }
       }
     }
 
@@ -438,7 +443,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
       handle.setAttribute("role", "separator");
       handle.tabIndex = 0;
       handle.setAttribute("aria-orientation", "vertical");
-      handle.setAttribute("aria-label", this.getAttribute("handle-label")?.trim() || DEFAULT_HANDLE_LABEL);
+      const controlled = controlledPaneOf(this.layout);
+      const controlledLabel = controlled ? paneLabel(this.layout, controlled, this.getAttribute(`${controlled}-label`)) : null;
+      handle.setAttribute("aria-label", this.getAttribute("handle-label")?.trim() || defaultHandleLabel(this.layout, controlledLabel));
       const pill = this.ownerDocument.createElement("span");
       pill.className = `${BLOCK}__handle-pill`;
       pill.setAttribute("aria-hidden", "true");
@@ -449,32 +456,42 @@ const createScaffoldClass = (): CustomElementConstructor => {
       return handle;
     }
 
-    #syncResize(): void {
+    #syncResize(changedAttr?: string): void {
       const tree = this.#tree;
       if (!tree) return;
       const layout = this.layout;
       const twoPanes = PANES[layout].length > 1;
       const resizable = this.hasAttribute("resizable") && twoPanes;
-      const options = {
-        resizable,
-        resizeMode: parseResizeMode(this.getAttribute("resize-mode")),
-        paneWidth: this.hasAttribute("pane-width") ? (parsePaneWidth(this.getAttribute("pane-width")) ?? null) : null,
-        snapAnchors: this.hasAttribute("snap-anchors") ? (parseSnapAnchors(this.getAttribute("snap-anchors")) ?? false) : false,
-        resizeToggle: parseResizeToggle(this.getAttribute("resize-toggle")),
-        handleLabel: this.getAttribute("handle-label") ?? undefined,
-      };
+      const controlled = controlledPaneOf(layout);
+      const controlledPaneLabel = controlled ? paneLabel(layout, controlled, this.getAttribute(`${controlled}-label`)) : null;
       if (!this.#dragHandle && resizable) {
         const part = (name: string): HTMLElement => tree.querySelector(`.${BLOCK}__${name}`) as HTMLElement;
         const cells = new Map(PANES[layout].map((name) => [name, part(`pane--${name}`)]));
         const handle = this.#ensureHandle(tree);
+        const initial: DragHandleOptions = {
+          resizable,
+          resizeMode: parseResizeMode(this.getAttribute("resize-mode")),
+          paneWidth: this.hasAttribute("pane-width") ? (parsePaneWidth(this.getAttribute("pane-width")) ?? null) : null,
+          snapAnchors: this.hasAttribute("snap-anchors") ? (parseSnapAnchors(this.getAttribute("snap-anchors")) ?? false) : false,
+          resizeToggle: parseResizeToggle(this.getAttribute("resize-toggle")),
+          handleLabel: this.getAttribute("handle-label"),
+          controlledPaneLabel,
+        };
         this.#dragHandle = createDragHandle(
           { root: tree, panes: part("panes"), grid: part("grid"), state: part("state"), cells, handle },
           layout,
-          options,
+          initial,
           (detail) => this.dispatchEvent(new CustomEvent("paneresize", { detail, bubbles: true, composed: true })),
         );
-      } else {
-        this.#dragHandle?.update(options);
+      } else if (this.#dragHandle) {
+        const patch: DragHandleOptions = { controlledPaneLabel };
+        if (!changedAttr || changedAttr === "resizable") patch.resizable = resizable;
+        if (!changedAttr || changedAttr === "resize-mode") patch.resizeMode = parseResizeMode(this.getAttribute("resize-mode"));
+        if (changedAttr === "pane-width") patch.paneWidth = this.hasAttribute("pane-width") ? (parsePaneWidth(this.getAttribute("pane-width")) ?? null) : null;
+        if (!changedAttr || changedAttr === "snap-anchors") patch.snapAnchors = this.hasAttribute("snap-anchors") ? (parseSnapAnchors(this.getAttribute("snap-anchors")) ?? false) : false;
+        if (!changedAttr || changedAttr === "resize-toggle") patch.resizeToggle = parseResizeToggle(this.getAttribute("resize-toggle"));
+        if (!changedAttr || changedAttr === "handle-label") patch.handleLabel = this.getAttribute("handle-label");
+        this.#dragHandle.update(patch);
       }
     }
 

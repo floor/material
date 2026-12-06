@@ -440,7 +440,7 @@ try {
       assert(after.h !== null, `${engineName} ${mode} ${dir}: handle missing after define`);
       const d1 = Math.max(...before.p1.map((v, i) => Math.abs(v - after.p1[i]!)));
       const d2 = Math.max(...before.p2.map((v, i) => Math.abs(v - after.p2[i]!)));
-      const dh = Math.max(...before.h.map((v, i) => Math.abs(v - after.h[i]!)));
+      const dh = Math.max(...before.h.map((v, i) => Math.abs(v - after.h![i]!)));
       const d = Math.max(d1, d2, dh);
       const tag = `${engineName} ${mode} ${dir} 1200px`;
       if (d > maxUpgradeDelta) { maxUpgradeDelta = d; maxUpgradeCase = tag; }
