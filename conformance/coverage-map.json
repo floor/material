@@ -90,13 +90,7 @@
     },
     "SheetBottomTokens.kt": {
       "unmeasured": [
-        "DockedDragHandleColor",
-        "DockedDragHandleHeight",
-        "DockedDragHandleWidth",
-        "DockedMinimizedContainerShape",
-        "DockedModalContainerElevation",
-        "DockedStandardContainerElevation",
-        "FocusIndicatorColor"
+        "DockedMinimizedContainerShape"
       ]
     }
   },

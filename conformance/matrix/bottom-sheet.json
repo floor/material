@@ -5,7 +5,7 @@
     "properties": [
       {
         "id": "bottom-sheet/container-colour/modal",
-        "property": "Container tone",
+        "property": "Container tone · md.comp.sheet.bottom.docked.container.color",
         "aspect": "colour",
         "variant": "modal",
         "state": "rest",
@@ -51,7 +51,7 @@
       },
       {
         "id": "bottom-sheet/corner/modal-partial",
-        "property": "Top corner radius",
+        "property": "Top corner radius · md.comp.sheet.bottom.docked.container.shape",
         "aspect": "shape",
         "variant": "modal, partial",
         "state": "rest",
@@ -87,6 +87,273 @@
           "compose": "match"
         },
         "note": "This row measures the upper corner of the docked shape.",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/drag-handle-colour/rest",
+        "property": "Drag handle colour · md.comp.sheet.bottom.docked.drag-handle.color",
+        "aspect": "colour",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "SheetBottomTokens.kt",
+          "symbol": "DockedDragHandleColor",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SheetBottomTokens.kt#L30",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/drag-handle-height/rest",
+        "property": "Drag handle height · md.comp.sheet.bottom.docked.drag-handle.height",
+        "aspect": "size",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "SheetBottomTokens.kt",
+          "symbol": "DockedDragHandleHeight",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SheetBottomTokens.kt#L33"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/drag-handle-opacity/rest",
+        "property": "Drag handle opacity · md.comp.sheet.bottom.docked.drag-handle.opacity",
+        "aspect": "colour",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.4",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/drag-handle-width/rest",
+        "property": "Drag handle width · md.comp.sheet.bottom.docked.drag-handle.width",
+        "aspect": "size",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "SheetBottomTokens.kt",
+          "symbol": "DockedDragHandleWidth",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SheetBottomTokens.kt#L36"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/elevation/modal/rest",
+        "property": "Container elevation · md.comp.sheet.bottom.docked.modal.container.elevation",
+        "aspect": "elevation",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "SheetBottomTokens.kt",
+          "symbol": "DockedModalContainerElevation",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SheetBottomTokens.kt#L42",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px",
+          "engines": null,
+          "resolved": {
+            "elevation": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px",
+            "shadow": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/elevation/standard/rest",
+        "property": "Container elevation · md.comp.sheet.bottom.docked.standard.container.elevation",
+        "aspect": "elevation",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "SheetBottomTokens.kt",
+          "symbol": "DockedStandardContainerElevation",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SheetBottomTokens.kt#L45",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px",
+          "engines": null,
+          "resolved": {
+            "elevation": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px",
+            "shadow": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/focus-indicator-colour/handle/focus",
+        "property": "Focus indicator colour · md.comp.sheet.bottom.focus.indicator.color",
+        "aspect": "colour",
+        "variant": "handle",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "SheetBottomTokens.kt",
+          "symbol": "FocusIndicatorColor",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SheetBottomTokens.kt#L48",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -345,7 +612,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "244ee40340173bfa3e0a75a9a824a6aa2693e77e165e5d0c2e34df96cdf9e7b0",
-    "measurementHash": "bd5a7eca329ce5be0c5983df001bc94a6f3d24c6c445e649817768c126693413"
+    "inputHash": "42e26a11319c5217b4a04330a862777b66ce1a61210d4ff4dd6c7ffeab6fcb84",
+    "measurementHash": "5df363d6be4600829497cd0eea26bbbb110d65bd89a9480759c84a1d31bbdaa6"
   }
 }
