@@ -757,52 +757,6 @@
         "issue": null
       },
       {
-        "id": "select/container-colour/outlined/rest",
-        "property": "Container colour",
-        "aspect": "colour",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "SurfaceContainerHighest",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.container.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
-          }
-        },
-        "compose": {
-          "value": "SurfaceContainerHighest",
-          "file": "OutlinedAutocompleteTokens.kt",
-          "symbol": "TextFieldContainerColor",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L36",
-          "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
-          }
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "drift"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "select/container-opacity/filled/disabled",
         "property": "Container opacity",
         "aspect": "other",
@@ -914,7 +868,53 @@
         "issue": null
       },
       {
-        "id": "select/field-height/filled/rest",
+        "id": "select/field-colour/outlined",
+        "property": "Field tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerHighest",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainerHighest",
+          "file": "OutlinedAutocompleteTokens.kt",
+          "symbol": "TextFieldContainerColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L36",
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/field-height/filled",
         "property": "Field height",
         "aspect": "size",
         "variant": "filled",
@@ -945,7 +945,7 @@
         "issue": null
       },
       {
-        "id": "select/field-height/outlined/rest",
+        "id": "select/field-height/outlined",
         "property": "Field height",
         "aspect": "size",
         "variant": "outlined",
@@ -1695,7 +1695,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "16pt",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "24pt",
             "tracking": "0.5pt"
           }
@@ -1744,7 +1744,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "16pt",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "24pt",
             "tracking": "0.5pt"
           }
@@ -2499,7 +2499,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "16pt",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "24pt",
             "tracking": "0.5pt"
           }
@@ -2548,7 +2548,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "16pt",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "24pt",
             "tracking": "0.5pt"
           }
@@ -3057,7 +3057,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
-            "weight": "700",
+            "weight": "500",
             "lineHeight": "20pt",
             "tracking": "0.1pt"
           }
@@ -3100,7 +3100,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "14pt",
-            "weight": "700",
+            "weight": "500",
             "lineHeight": "20pt",
             "tracking": "0.1pt"
           }
@@ -3746,6 +3746,130 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/populated-label-line-height/filled/popup",
+        "property": "Populated label line height",
+        "aspect": "size",
+        "variant": "filled",
+        "state": "popup",
+        "density": 0,
+        "spec": {
+          "value": "16sp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.populated.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/populated-label-line-height/outlined/popup",
+        "property": "Populated label line height",
+        "aspect": "size",
+        "variant": "outlined",
+        "state": "popup",
+        "density": 0,
+        "spec": {
+          "value": "16sp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.populated.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/populated-label-size/filled/popup",
+        "property": "Populated label size",
+        "aspect": "size",
+        "variant": "filled",
+        "state": "popup",
+        "density": 0,
+        "spec": {
+          "value": "12sp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.label-text.populated.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/populated-label-size/outlined/popup",
+        "property": "Populated label size",
+        "aspect": "size",
+        "variant": "outlined",
+        "state": "popup",
+        "density": 0,
+        "spec": {
+          "value": "12sp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.label-text.populated.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -4552,7 +4676,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "12pt",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "16pt",
             "tracking": "0.4pt"
           }
@@ -4601,7 +4725,7 @@
           "read": "2026-12-06",
           "resolved": {
             "size": "12pt",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "16pt",
             "tracking": "0.4pt"
           }
@@ -4828,14 +4952,14 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": "OnSurfaceVariant",
+          "value": "Primary",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · Text field - Select, filled · md.comp.filled-select.text-field.focus.trailing-icon.color",
           "read": "2026-12-06",
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "compose": {
@@ -4860,7 +4984,7 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
         "note": "",
@@ -5150,14 +5274,14 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": "OnSurfaceVariant",
+          "value": "Primary",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · Text field - Select, outlined · md.comp.outlined-select.text-field.focus.trailing-icon.color",
           "read": "2026-12-06",
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "compose": {
@@ -5182,7 +5306,7 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
         "note": "",
@@ -5343,7 +5467,7 @@
         "issue": null
       },
       {
-        "id": "select/trailing-icon-size/filled/rest",
+        "id": "select/trailing-icon/filled",
         "property": "Trailing icon size",
         "aspect": "size",
         "variant": "filled",
@@ -5374,7 +5498,7 @@
         "issue": null
       },
       {
-        "id": "select/trailing-icon-size/outlined/rest",
+        "id": "select/trailing-icon/outlined",
         "property": "Trailing icon size",
         "aspect": "size",
         "variant": "outlined",
@@ -5407,7 +5531,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9aed86cefab3ccec66a04f3b8087fd0e4b2d55be5cfbb39a331e6f8de9cd6b22",
-    "measurementHash": "2b7d659cddcded8abda93185592b1d503f6ca4189f8f847f1fcacd062b3937b6"
+    "inputHash": "9c69688741879fce7d94ef1cea2d19232cd5690537d4012fb3ebae94adb547f0",
+    "measurementHash": "121705bae695b17c7b21b2117c2ad264ccb1f99a5dbafa0967f12638c63e11a8"
   }
 }
