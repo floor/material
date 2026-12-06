@@ -10,6 +10,8 @@ export const componentStyles: Record<
   {
     source: string;
     dependencies: string[];
+    /** Sheets the consumer loads only when opting into a deferred feature. */
+    optionalDependencies?: string[];
     optIn?: boolean;
     /**
      * For an opt-in entry with an element outside the registry: the build also
@@ -47,7 +49,7 @@ export const componentStyles: Record<
   fab: { source: "components/fab", dependencies: [] },
   "fab-menu": { source: "components/fab-menu", dependencies: ["button", "fab", "menu"] },
   "extended-fab": { source: "components/extended-fab", dependencies: [] },
-  "icon-button": { source: "components/icon-button", dependencies: [] },
+  "icon-button": { source: "components/icon-button", dependencies: [], optionalDependencies: ["tooltip"] },
   card: { source: "components/card", dependencies: ["button"] },
   carousel: { source: "components/carousel", dependencies: [] },
   checkbox: { source: "components/checkbox", dependencies: [] },
