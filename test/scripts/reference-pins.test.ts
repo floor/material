@@ -26,7 +26,15 @@ describe("pinned reference files", () => {
     const tokens = components.flatMap(component => component.tokens);
     expect(tokens.length).toBe(1471);
     for (const token of tokens) {
-      expect(Object.keys(token).sort()).toEqual(["compose", "page", "read", "set", "token", "value"]);
+      expect(Object.keys(token).sort()).toEqual(["colour", "compose", "implementations", "kind", "page", "read", "set", "shape", "stateGroup", "toggle", "token", "tokenSet", "value"]);
+      expect(typeof token.set.group).toBe("string");
+      expect(["enabled", "disabled", "hovered", "focused", "pressed"]).toContain(token.stateGroup);
+      expect(["none", "selected", "unselected"]).toContain(token.toggle);
+      expect(["colour", "shape", "elevation", "typography", "dimension", "number", "duration", "easing"]).toContain(token.kind);
+      for (const impl of ["material", "compose", "flutter"]) {
+        expect(typeof token.implementations[impl]).toBe("object");
+        expect(typeof token.implementations[impl].status).toBe("string");
+      }
     }
     expect(components.every(component => typeof component.deprecatedCount === "number")).toBe(true);
     expect(components.reduce((sum, component) => sum + component.deprecatedCount, 0)).toBe(716);

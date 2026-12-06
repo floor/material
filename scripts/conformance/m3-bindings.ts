@@ -18,11 +18,18 @@ import type { Aspect, Probe } from "./matrix-types";
 
 type SpineToken = {
   token: string;
-  set: string | null;
+  tokenSet: string | null;
+  set: { component: string; group: "common" | "colour" | "size"; name: string | null };
+  stateGroup: "enabled" | "disabled" | "hovered" | "focused" | "pressed";
+  toggle: "none" | "selected" | "unselected";
+  kind: string;
   value: string | null;
+  colour: { role: string; light: string | null; dark: string | null } | null;
+  shape: { corner: string; size: string | null } | null;
   page: string;
   read: string;
   compose: string[];
+  implementations: Record<string, { value: unknown; status: string }>;
 };
 type SpineComponent = { name: string; url: string; tokens: SpineToken[] };
 
@@ -64,6 +71,8 @@ export type ComponentMap = {
 };
 
 export type GeneratedRow = {
+  /** The M3 token id this row measures; the matrix row id stays in `key`. */
+  m3Token: string;
   key: string;
   property: string;
   aspect: Aspect;
@@ -196,13 +205,14 @@ export function generate(componentId: string, map: ComponentMap, options: { incl
   const refusals: Refusal[] = [];
   const skippedState: string[] = [];
   for (const token of active) {
-    const suffix = suffixOf(token.token, token.set);
+    const suffix = suffixOf(token.token, token.tokenSet);
     const rule = RULES.find(r => r.match.test(suffix));
     if (!rule) { refusals.push({ token: token.token, reason: `no rule for suffix "${suffix}"` }); continue; }
     if (rule.state && !options.includeState) { skippedState.push(token.token); continue; }
     const match = suffix.match(rule.match) as RegExpMatchArray;
     const key = map.keyFor ? map.keyFor(suffix, token) : suffix;
     rows.push({
+      m3Token: token.token,
       key: `${map.id}/${key}`,
       property: map.propertyFor ? map.propertyFor(suffix, token) : propertyOf(suffix),
       aspect: rule.aspect,
@@ -212,7 +222,7 @@ export function generate(componentId: string, map: ComponentMap, options: { incl
       spec: {
         value: displayValue(token.value),
         url: component.url,
-        section: map.sectionFor ? map.sectionFor(suffix, token) : `Tokens & specs · ${token.set ?? ""} · ${propertyOf(suffix)}`,
+        section: map.sectionFor ? map.sectionFor(suffix, token) : `Tokens & specs · ${token.tokenSet ?? ""} · ${propertyOf(suffix)}`,
         read: token.read,
       },
     });
