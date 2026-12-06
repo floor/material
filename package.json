@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.17.1",
+  "version": "3.17.3-next.0",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -235,6 +235,10 @@
     "./components/scaffold/server": {
       "types": "./dist/components/scaffold/server.d.ts",
       "import": "./dist/components/scaffold/server.js"
+    },
+    "./components/scaffold/navigation": {
+      "types": "./dist/components/scaffold/navigation.d.ts",
+      "import": "./dist/components/scaffold/navigation.js"
     },
     "./components/list/constants": {
       "types": "./dist/components/list/constants.d.ts",
@@ -653,6 +657,7 @@
     "density:check": "bun run scripts/check-density.ts",
     "theme-root-scope:check": "bun run scripts/check-theme-root-scope.ts",
     "theme-runtime:check": "bun run scripts/check-theme-runtime.ts",
+    "surface-tint-role:check": "bun run scripts/check-surface-tint-role.ts",
     "theme-roles:check": "bun run scripts/check-theme-roles.ts",
     "theme-origins:check": "bun run scripts/check-theme-origins.ts",
     "spring-tokens:check": "bun run scripts/check-spring-tokens.ts",
@@ -741,6 +746,7 @@
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
     "app-bar-actions:check": "bun run scripts/check-app-bar-actions.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
+    "app-bar-scroll-layout:check": "bun run scripts/check-app-bar-scroll-layout.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
     "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts && bun run scripts/check-side-sheet-headline.ts",
     "list-conformance:check": "bun run scripts/check-list-conformance.ts",
@@ -751,6 +757,7 @@
     "menu-pending-keys:check": "bun run scripts/check-pending-menu-keys.ts",
     "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
     "select-pressed-state:check": "bun run scripts/check-select-pressed-state.ts && bun run scripts/check-select-pressed-state.ts --webkit",
+    "select-check-dense:check": "bun run scripts/check-select-check-dense.ts && bun run scripts/check-select-check-dense.ts --firefox && bun run scripts/check-select-check-dense.ts --webkit",
     "chip-hit-target:check": "bun run scripts/check-chip-hit-target.ts",
     "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
     "forced-colors-buttons:check": "bun run scripts/check-forced-colors-buttons.ts",
@@ -764,7 +771,10 @@
     "scaffold-server:check": "bun run scripts/check-scaffold-server.ts",
     "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts",
     "scaffold-drag-handle:check": "bun run scripts/check-scaffold-drag-handle.ts",
+    "scaffold-pane-bars:check": "bun run scripts/check-scaffold-pane-bars.ts",
     "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
+    "scaffold-third-pane:check": "bun run scripts/check-scaffold-third-pane.ts",
+    "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts",
     "segmented-button:check": "bun run scripts/check-segmented-button.ts",
     "segmented-button-aria-label:check": "bun run scripts/check-segmented-button-aria-label.ts",
     "segmented-button-adapters:check": "bun run scripts/check-segmented-button-adapters.ts",

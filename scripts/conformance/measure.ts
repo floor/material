@@ -48,6 +48,8 @@ import { settle } from "../browser-settle";
 import { THEME_ROLES } from "../../src/core/theme/tokens";
 import { matrixSeed, parseColour, type ThemePalettes } from "./matrix-colours";
 import { pascal, shapeOverrides, typographyRoles, type TypographyDetails } from "./matrix-metrics";
+import { driveState, readState, stateProperties, type State, type StateProbe, type StateReading } from "./state-driver";
+export type { State } from "./state-driver";
 
 const root = resolve(import.meta.dir, "..", "..");
 
@@ -86,8 +88,6 @@ export type Part = {
   centredHitWidth?: boolean;
 };
 
-export type State = "rest" | "hover" | "focus" | "pressed" | "disabled" | "dragged";
-
 export type Case = {
   /** The row id the table uses, e.g. "filled/m/rest". */
   id: string;
@@ -101,6 +101,8 @@ export type Case = {
   /** The parts to read, relative to the mount root. */
   parts: Part[];
   state?: State;
+  /** An explicit interaction target, state proof and optional paint probes. */
+  stateProbe?: StateProbe;
   /** Tab through intervening stops until this light-DOM selector owns focus. */
   focusTarget?: string;
   /** Real keyboard input applied after the mounted component settles. */
@@ -141,6 +143,7 @@ export type PartResult = {
 export type CaseResult = {
   id: string;
   state: State;
+  stateReading?: StateReading;
   density: number;
   zoom: number;
   parts: Record<string, PartResult | null>;
@@ -289,49 +292,6 @@ const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly
     },
   });
 
-const applyState = async (page: Page, selector: string, state: State, focusTarget?: string) => {
-  if (state === "hover") await page.hover(selector);
-  else if (state === "focus") {
-    // A programmatic focus does not match `:focus-visible`: the ring is read
-    // from a real tab stop, so the keyboard moves it there.
-    // An open modal can already own focus. Keep its entry stop so the
-    // fixture exercises natural Tab movement inside it.
-    if (!focusTarget) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
-    const isWebKit = page.context().browser()?.browserType().name() === "webkit";
-    for (let attempt = 0; attempt < 12; attempt++) {
-      // WebKit on macOS can skip links and buttons on unmodified Tab.
-      // The alternate sequence also lets custom focus traps see plain Tab.
-      const alternate = focusTarget ? attempt >= 6 : attempt < 6;
-      await page.keyboard.press(isWebKit && alternate ? "Alt+Tab" : "Tab");
-      // Default to the first stop inside the mount. A fixture can name its target.
-      const inside = await page.evaluate((target) => {
-        const host = document.querySelector("#mount");
-        const active = document.activeElement;
-        return !!active && (target ? active.matches(target) : !!host && host.contains(active));
-      }, focusTarget);
-      if (inside) break;
-    }
-  }
-  else if (state === "disabled") {
-    // The case's mount built it disabled; the state names the row.
-  } else if (state === "pressed" || state === "dragged") {
-    const box = await page.locator(selector).first().boundingBox();
-    if (!box) throw new Error(`${state}: ${selector} has no box`);
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    // A native drag starts only after the pointer moves past the platform
-    // threshold. The button stays down through the read; release ends it.
-    if (state === "dragged") await page.mouse.move(x + 40, y + 40, { steps: 10 });
-  }
-};
-
-const releaseState = async (page: Page, state: State) => {
-  if (state === "pressed" || state === "dragged") await page.mouse.up();
-  if (state !== "rest") await page.mouse.move(0, 0);
-};
-
 /**
  * Boot one harness: a page that imports the component, and a `measure` that
  * runs the cases. The caller closes it.
@@ -405,46 +365,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
       );
       if (testCase.before) await page.waitForTimeout(testCase.before);
       for (const key of testCase.keys ?? []) await page.keyboard.press(key);
-      // The state is applied from the outside: Playwright's pointer and focus,
-      // not a simulated class.
-      try {
-        await applyState(page, testCase.parts[0]!.selector, state, testCase.focusTarget);
-      } catch {
-        // A part that cannot take the state is read at rest.
-      }
-      // A keyboard state lands after its key: a menu's ArrowDown opens the menu
-      // and moves focus to its first item a frame or more later, and a read
-      // taken at the first quiet frame sees an unfocused item -- in WebKit on a
-      // cold page that was an `outline-style: none` ring in the seed theme,
-      // which resolved to transparent (#00000000). The case's own state
-      // selector is the contract that the state landed; wait for it before
-      // settling, so the read is of the state the case names.
-      const verified = testCase.parts.find((part) => part.name === "verifiedState");
-      if (verified) {
-        // The same resolver and scope the read uses: the part's document flag,
-        // and `>>>` crossing into a shadow root.
-        const landed = await page.waitForFunction(
-          ({ selector, documentScope }) => {
-            const mount = document.querySelector("#mount");
-            if (!mount) return false;
-            if (selector === ":root") return true;
-            let scope: ParentNode = documentScope ? document : mount;
-            let found: Element | null = null;
-            for (const step of selector.split(">>>").map((entry) => entry.trim())) {
-              found = scope.querySelector(step);
-              if (!found) return false;
-              scope = found.shadowRoot ?? found;
-            }
-            return found !== null;
-          },
-          { selector: verified.selector, documentScope: verified.document ?? false },
-          { timeout: 5000, polling: 100 },
-        ).catch(() => null);
-        if (!landed) {
-          const theme = themeLabel ?? testCase.scheme ?? "light";
-          throw new Error(`${testCase.id} (${theme}): the verified state never landed: no element matches ${verified.selector}`);
-        }
-      }
+      const properties = [...new Set([...(testCase.properties ?? CONFORMANCE_PROPERTIES), ...stateProperties(testCase.stateProbe)])];
       // Settle running animations, including a colour transition that starts on
       // a later frame, then the scrollers and the measured parts. Indefinite
       // loading indicators redraw their canvas on every frame and are excluded
@@ -559,30 +480,72 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           }
           return result;
         },
-        { parts: testCase.parts, properties: testCase.properties ?? [...CONFORMANCE_PROPERTIES] as string[], excludeIndefinite },
+        { parts: testCase.parts, properties, excludeIndefinite },
       );
-      const isIndefiniteLoading = options.component === "loading-indicator" && testCase.id.includes("indeterminate");
-      if (!isIndefiniteLoading) {
-        await settle(page, { read: () => readParts(true) });
-      } else {
-        await settle(page);
-      }
-      const parts = await readParts(false);
-      // The state can also go away between the wait and this read: a finite
-      // animation that carries the marker can complete during the settle.
-      // The read is the state the case names only if the marker is still
-      // there, so a vanished one throws with the same diagnostics.
-      if (verified && !parts[verified.name]) {
-        const theme = themeLabel ?? testCase.scheme ?? "light";
-        throw new Error(`${testCase.id} (${theme}): the verified state vanished before the read: no element matches ${verified.selector}`);
-      }
-      await releaseState(page, state);
+      const parts = await driveState(page, {
+        id: testCase.id,
+        state,
+        firstPart: testCase.parts[0]?.selector,
+        focusTarget: testCase.focusTarget,
+        probe: testCase.stateProbe,
+      }, async () => {
+        // A keyboard state lands after its key: a menu's ArrowDown opens the menu
+        // and moves focus to its first item a frame or more later, and a read
+        // taken at the first quiet frame sees an unfocused item -- in WebKit on a
+        // cold page that was an `outline-style: none` ring in the seed theme,
+        // which resolved to transparent (#00000000). The case's own state
+        // selector is the contract that the state landed; wait for it before
+        // settling, so the read is of the state the case names.
+        const verified = testCase.parts.find((part) => part.name === "verifiedState");
+        if (verified) {
+          // The same resolver and scope the read uses: the part's document flag,
+          // and `>>>` crossing into a shadow root.
+          const landed = await page.waitForFunction(
+            ({ selector, documentScope }) => {
+              const mount = document.querySelector("#mount");
+              if (!mount) return false;
+              if (selector === ":root") return true;
+              let scope: ParentNode = documentScope ? document : mount;
+              let found: Element | null = null;
+              for (const step of selector.split(">>>").map((entry) => entry.trim())) {
+                found = scope.querySelector(step);
+                if (!found) return false;
+                scope = found.shadowRoot ?? found;
+              }
+              return found !== null;
+            },
+            { selector: verified.selector, documentScope: verified.document ?? false },
+            { timeout: 5000, polling: 100 },
+          ).catch(() => null);
+          if (!landed) {
+            const theme = themeLabel ?? testCase.scheme ?? "light";
+            throw new Error(`${testCase.id} (${theme}): the verified state never landed: no element matches ${verified.selector}`);
+          }
+        }
+        const isIndefiniteLoading = options.component === "loading-indicator" && testCase.id.includes("indeterminate");
+        if (!isIndefiniteLoading) {
+          await settle(page, { read: () => readParts(true) });
+        } else {
+          await settle(page);
+        }
+        const parts = await readParts(false);
+        // The state can also go away between the wait and this read: a finite
+        // animation that carries the marker can complete during the settle.
+        // The read is the state the case names only if the marker is still
+        // there, so a vanished one throws with the same diagnostics.
+        if (verified && !parts[verified.name]) {
+          const theme = themeLabel ?? testCase.scheme ?? "light";
+          throw new Error(`${testCase.id} (${theme}): the verified state vanished before the read: no element matches ${verified.selector}`);
+        }
+        return parts as CaseResult["parts"];
+      });
       rows.push({
         id: testCase.id,
         state,
         density: testCase.density ?? 0,
         zoom: testCase.zoom ?? 1,
-        parts: parts as CaseResult["parts"],
+        parts,
+        ...(testCase.stateProbe && { stateReading: readState(testCase.stateProbe, parts, testCase.id) }),
       });
     }
     return rows;

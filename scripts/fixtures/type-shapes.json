@@ -1,11 +1,26 @@
 {
+  "AdaptiveNavigationConfig.active": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "AdaptiveNavigationEvents.select": {
+    "kind": "union",
+    "members": [
+      "NavigationBarSelectEvent",
+      "NavigationRailSelectEvent"
+    ]
+  },
   "AttributeType": {
     "kind": "union",
     "members": [
       "\"boolean\"",
       "\"boolean-value\"",
       "\"number\"",
-      "\"string\""
+      "\"string\"",
+      "\"tokens\""
     ]
   },
   "AuthoredThemeOrigin.seed": {
@@ -1629,6 +1644,13 @@
       "HTMLElement"
     ]
   },
+  "ScaffoldElement.extraWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
   "ScaffoldElement.fixedPaneWidth": {
     "kind": "union",
     "members": [
@@ -1641,6 +1663,13 @@
     "members": [
       "string",
       "undefined"
+    ]
+  },
+  "ScaffoldElement.navigation": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "null"
     ]
   },
   "ScaffoldElement.paneWidth": {
@@ -1683,16 +1712,59 @@
       "\"wide\""
     ]
   },
+  "ScaffoldNavigationExpandAt": {
+    "kind": "union",
+    "members": [
+      "\"extra-large\"",
+      "\"large\"",
+      "\"never\""
+    ]
+  },
+  "ScaffoldNavigationMode": {
+    "kind": "union",
+    "members": [
+      "\"bar\"",
+      "\"rail-collapsed\"",
+      "\"rail-expanded\""
+    ]
+  },
   "ScaffoldPane": {
     "kind": "union",
     "members": [
       "\"detail\"",
+      "\"extra\"",
       "\"feed\"",
       "\"list\"",
       "\"main\"",
       "\"primary\"",
       "\"secondary\"",
       "\"supporting\""
+    ]
+  },
+  "ScaffoldPaneBarEdge": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
+    ]
+  },
+  "ScaffoldPaneBarSlot": {
+    "kind": "union",
+    "members": [
+      "\"detail-bottom\"",
+      "\"detail-top\"",
+      "\"feed-bottom\"",
+      "\"feed-top\"",
+      "\"list-bottom\"",
+      "\"list-top\"",
+      "\"main-bottom\"",
+      "\"main-top\"",
+      "\"primary-bottom\"",
+      "\"primary-top\"",
+      "\"secondary-bottom\"",
+      "\"secondary-top\"",
+      "\"supporting-bottom\"",
+      "\"supporting-top\""
     ]
   },
   "ScaffoldPaneResizeDetail.anchor": {
@@ -1765,6 +1837,13 @@
     ]
   },
   "ScaffoldTreeOptions.margins": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.navigation": {
     "kind": "union",
     "members": [
       "null",
@@ -1907,6 +1986,20 @@
     "members": [
       "HTMLElement",
       "null"
+    ]
+  },
+  "SelectConfig.menu.density": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.menuDensity": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
     ]
   },
   "SelectConfig.popupSurface": {
@@ -2412,6 +2505,7 @@
       "\"surface-container-low\"",
       "\"surface-container-lowest\"",
       "\"surface-dim\"",
+      "\"surface-tint\"",
       "\"surface-variant\"",
       "\"tertiary\"",
       "\"tertiary-container\"",

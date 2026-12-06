@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "note": "The reference files the conformance measurement reads, pinned by sha256. This sidecar is separate from conformance/reference.json because the matrix provenance shared hash binds every component record to reference.json's contents; adding keys there would invalidate all 38 records and force a full rebind. reference-pin.ts checks these pins.",
+  "pins": {
+    "m3": {
+      "file": "conformance/m3-tokens-2026-12-01_23-50-07.json",
+      "url": "https://m3.material.io design-system database (dsdb)",
+      "carbon": "2026-12-01_23-50-07",
+      "read": "2026-12-06",
+      "sha256": "955b61f78540d3041d815ff4a546d394a38b8b547f1a6070017d974ee7569f75",
+      "tokens": 1471,
+      "licence": "M3 reference values are cited to m3.material.io as the specification; no Material source file is redistributed."
+    },
+    "flutter": {
+      "file": "conformance/flutter-tokens-3.50.2.json",
+      "url": "https://github.com/flutter/flutter",
+      "tag": "3.50.2",
+      "commit": "7ba05ddf9b7af365a5d690bd7c42718d74a17a75",
+      "tokenDataVersion": "6_1_0",
+      "read": "2026-12-06",
+      "sha256": "bc3683829962e1bcc4d08e7527ceb5ef70561a1894b78fb8e6323960cf0948b6",
+      "tokens": 450,
+      "licence": "Flutter is distributed under the BSD-3-Clause licence: Copyright 2014 The Flutter Authors. Redistribution and use in source and binary forms, with or without modification, are permitted provided that the copyright notice, the list of conditions and the disclaimer are retained. https://github.com/flutter/flutter/blob/3.50.2/LICENSE"
+    },
+    "accessibility": {
+      "file": "conformance/m3-accessibility-2026-12-06.json",
+      "url": "https://m3.material.io accessibility pages",
+      "read": "2026-12-06",
+      "cacheSnapshot": "2026-11-19_06-20-01",
+      "sha256": "95d5399a09cbc2383702702e056adb59cfbd6568109107b3580d2c6037170070",
+      "values": 14,
+      "behaviour": 60,
+      "licence": "M3 accessibility guidance is cited to m3.material.io; rows carry the page URL, read date and page sha256; no page content is copied, only the extracted reference rows and the behaviour checklist."
+    }
+  }
+}

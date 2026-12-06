@@ -7,7 +7,6 @@
   import { adapter, type Binding, type SvelteProps } from "./runtime.js";
 
   const runtime = adapter(scaffoldSpec, defineScaffold);
-  const rules = scaffoldPageRules(getPrefix());
   const action: Action<HTMLElement, Binding> = (node, initial) => {
     const mounted = runtime.action(node, initial);
     return {
@@ -41,6 +40,7 @@
   export { node as element };
   const attributes = $derived(runtime.attributes(props, { pane }));
   const shadow = $derived(template(attributes));
+  const rules = $derived(scaffoldPageRules(getPrefix(), props.paneBars));
 </script>
 
 <svelte:element

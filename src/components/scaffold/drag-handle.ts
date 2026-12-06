@@ -9,6 +9,7 @@
 //   - KEY_STEP (24px) / KEY_STEP_LARGE (48px): ArrowLeft/ArrowRight and Shift+Arrow keyboard steps
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
 import { PREFIX } from "../../core/config";
+import { readExtra, readFit } from "./controller";
 import type {
   ScaffoldLayout,
   ScaffoldPane,
@@ -108,7 +109,7 @@ export const createDragHandle = (
   initial: DragHandleOptions,
   onResize: (detail: ScaffoldPaneResizeDetail) => void,
 ): DragHandleController => {
-  const { root, panes, state, cells, handle } = tree;
+  const { root, panes, grid, state, cells, handle } = tree;
   const controlled = controlledPaneOf(layout);
   const isSplit = layout === "split-pane";
 
@@ -141,15 +142,21 @@ export const createDragHandle = (
     layout === "supporting-pane" && root.getAttribute("data-supporting") !== "leading";
 
   const twoPaneActive = (): boolean => {
-    if (!controlled) return false;
-    return state.getBoundingClientRect().height > 0.5 && state.getBoundingClientRect().height < 1.5;
+    if (!controlled || !state.getClientRects().length) return false;
+    const style = getComputedStyle(state);
+    return readFit(style) || readExtra(style);
   };
+
+  // The extra pane and its spacer are outside the boundary this separator moves.
+  const extraCell = () => grid.querySelector<HTMLElement>(`:scope > .${PREFIX}-scaffold__pane--extra`);
 
   const bounds = (): { min: number; max: number; panesWidth: number } => {
     const panesWidth = panes.getBoundingClientRect().width;
-    const min = isSplit ? SPLIT_MIN_PANE : 0;
-    const minOther = isSplit ? SPLIT_MIN_PANE : FIXED_FLEX_MIN;
-    const max = Math.max(min, Math.floor(panesWidth - 24 - minOther));
+    const extraWidth = extraCell()?.getBoundingClientRect().width ?? 0;
+    const minOther = !isSplit || extraWidth > 0 ? FIXED_FLEX_MIN : SPLIT_MIN_PANE;
+    const min = isSplit ? minOther : 0;
+    const extraSpace = extraWidth > 0 ? extraWidth + 24 : 0;
+    const max = Math.max(min, Math.floor(panesWidth - 24 - extraSpace - minOther));
     return { min, max, panesWidth };
   };
 
@@ -220,7 +227,7 @@ export const createDragHandle = (
       return;
     }
     const { min, max } = bounds();
-    const clamped = !isSplit && next === 0 ? 0 : Math.max(isSplit ? SPLIT_MIN_PANE : min, Math.min(max, Math.round(next)));
+    const clamped = !isSplit && next === 0 ? 0 : Math.max(min, Math.min(max, Math.round(next)));
     appliedWidth = clamped;
     if (!preservePreferred && clamped > 0) lastExpandedWidth = clamped;
     const collapsing = !isSplit && clamped === 0;
@@ -495,8 +502,15 @@ export const createDragHandle = (
     handle.setAttribute("aria-label", resolvedLabel());
   };
 
+  let observedExtra: HTMLElement | null = null;
   const syncLayout = (): void => {
     if (destroyed) return;
+    const extra = extraCell();
+    if (extra !== observedExtra) {
+      if (observedExtra) observer?.unobserve(observedExtra);
+      if (extra) observer?.observe(extra);
+      observedExtra = extra;
+    }
     const active = twoPaneActive();
     if (!enabled) {
       wasTwoPane = active;
@@ -533,6 +547,7 @@ export const createDragHandle = (
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => syncLayout()) : null;
   observer?.observe(state);
   observer?.observe(panes);
+  syncLayout();
 
   return {
     getPaneWidth: () => appliedWidth,

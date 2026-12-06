@@ -7,6 +7,7 @@
 //   - Runtime changes (resizable, pane-width, snap-anchors set/removed) and breakpoint transitions
 //     (persistent keeps width, temporary resets to default, handle hidden below two panes)
 //   - Declarative SSR & hand-written pre-upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl (0.00 px)
+//   - 96px drags preserve region rulers and keep the extra pane in place
 //   - Engines: Chromium, Firefox, WebKit
 //
 //   bun run scripts/check-scaffold-drag-handle.ts
@@ -21,7 +22,7 @@ import { renderScaffold } from "../src/components/scaffold/server";
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
 const regression = process.argv.find((arg) => arg.startsWith("--regression="));
-assert(!regression || ["--regression=single-pane", "--regression=preview-bars"].includes(regression), "Unknown regression");
+assert(!regression || ["--regression=single-pane", "--regression=preview-bars", "--regression=third-pane"].includes(regression), "Unknown regression");
 const named = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
 if (!named) {
   for (const engine of Object.keys(engines)) {
@@ -178,6 +179,14 @@ const dragHandleBy = async (page: Page, dx: number, steps = 6): Promise<void> =>
 const readState = (page: Page) => page.evaluate(() => {
   const sc = document.getElementById("sc") as HTMLElement & { getPaneWidth: () => number | null; visible: string[] };
   const sr = sc.shadowRoot!;
+  const rulers = (sc as unknown as { rulers: {
+    panes: Record<string, { width: number }>;
+    barTop: number;
+    barBottom: number;
+    railEdge: number;
+    titleRuler: number;
+  } }).rulers;
+  const { panes: rulerPanes, barTop, barBottom, railEdge, titleRuler } = rulers;
   const handle = sr.querySelector(".mtrl-scaffold__handle");
   const pill = sr.querySelector(".mtrl-scaffold__handle-pill");
   const hr = handle?.getBoundingClientRect();
@@ -204,6 +213,16 @@ const readState = (page: Page) => page.evaluate(() => {
     detail: paneRect("detail"),
     primary: paneRect("primary"),
     secondary: paneRect("secondary"),
+    main: paneRect("main"),
+    supporting: paneRect("supporting"),
+    extra: paneRect("extra"),
+    regionRulers: { barTop, barBottom, railEdge, titleRuler },
+    rulerWidths: Object.fromEntries(Object.entries(rulerPanes).map(([name, ruler]) => [name, ruler.width])),
+    cssRulerWidths: Object.fromEntries(Object.keys(rulerPanes).map(name => {
+      const cell = sr.querySelector(`.mtrl-scaffold__pane--${name}`)!;
+      return [name, Number.parseFloat(getComputedStyle(cell).getPropertyValue("--mtrl-scaffold-pane-width"))];
+    })),
+    barWidth: sr.querySelector(".mtrl-scaffold__pane-bar--top")?.getBoundingClientRect().width,
     events: [...(window as unknown as { __events: Array<{ width: number; collapsed: boolean; anchor: number | string | null; mode: string; phase: string; frame: number }> }).__events],
   };
 });
@@ -614,11 +633,96 @@ const checkDragHandle = async (page: Page) => {
 
 };
 
+const checkThirdPane = async (page: Page) => {
+  for (const dir of DIRECTIONS) {
+    for (const [layout, side, pane, other] of [
+      ["list-detail", "leading", "list", "detail"],
+      ["split-pane", "leading", "primary", "secondary"],
+      ["supporting-pane", "leading", "supporting", "main"],
+      ["supporting-pane", "trailing", "supporting", "main"],
+    ] as const) {
+      const label = `${engineName} ${layout} ${side} ${dir}`;
+      const bar = `${pane}-top`;
+      await mountElement(page, dir, 1600, {
+        layout, resizable: "", "extra-open": "", "measure-rulers": "", "pane-bars": bar,
+        ...(layout === "supporting-pane" ? { "supporting-position": side } : {}),
+      }, [pane, other, "extra", bar]);
+      const before = await readState(page);
+      assert(before.handleVisible && before[pane] && before[other] && before.extra, label);
+      near(before.extra.width, 400, 0.5, `${label}: extra width`);
+      const leading = side === "trailing" ? other : pane;
+      const trailing = side === "trailing" ? pane : other;
+      const boundary = (reading: typeof before) => dir === "ltr"
+        ? (reading[leading]!.right + reading[trailing]!.left) / 2
+        : (reading[leading]!.left + reading[trailing]!.right) / 2;
+      near((await getHandleCenter(page)).x, boundary(before), 0.5, `${label}: handle before drag`);
+      await dragHandleBy(page, 96 * (dir === "ltr" ? 1 : -1) * (side === "trailing" ? -1 : 1));
+      const after = await readState(page);
+      near(after[pane]!.width, before[pane].width + 96, 0.5, `${label}: controlled pane grows`);
+      near(after[other]!.width, before[other].width - 96, 0.5, `${label}: adjacent pane shrinks`);
+      assert.deepEqual(after.extra, before.extra, `${label}: extra pane stays put`);
+      near((await getHandleCenter(page)).x, boundary(after), 0.5, `${label}: handle after drag`);
+      near(after.barWidth!, after[pane]!.width, 0.5, `${label}: pane bar follows controlled pane`);
+      for (const name of [pane, other, "extra"] as const) {
+        near(after.rulerWidths[name]!, after[name]!.width, 0.5, `${label}: pane ruler ${name}`);
+        near(after.cssRulerWidths[name]!, after[name]!.width, 0.5, `${label}: CSS pane ruler ${name}`);
+      }
+      await page.evaluate(async () => {
+        const sc = document.getElementById("sc") as HTMLElement & { setPaneWidth: (width: number) => void };
+        sc.setPaneWidth(1400);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      const clamped = await readState(page);
+      near(clamped[other]!.width, 320, 0.5, `${label}: clamp keeps 320px for the adjacent pane`);
+      assert.deepEqual(clamped.extra, before.extra, `${label}: clamping keeps the extra pane in place`);
+      console.log(`${label}: ${pane} ${before[pane].width} → ${after[pane]!.width}px, ${other} ${before[other].width} → ${after[other]!.width}px, extra ${after.extra!.width}px unchanged`);
+      checks++;
+    }
+  }
+};
+
+const checkRulersAfterDrag = async (page: Page) => {
+  for (const dir of DIRECTIONS) {
+    for (const [layout, pane, other] of [
+      ["list-detail", "list", "detail"], ["split-pane", "primary", "secondary"],
+    ] as const) {
+      const label = `${engineName} ${layout} ${dir}`;
+      await mountElement(page, dir, 1200, { layout, resizable: "", "measure-rulers": "" }, [pane, other, "top", "bottom", "leading"]);
+      await page.evaluate(async () => {
+        const sc = document.getElementById("sc")!;
+        sc.querySelector<HTMLElement>('[slot="top"]')!.style.height = "64px";
+        sc.querySelector<HTMLElement>('[slot="bottom"]')!.style.height = "40px";
+        sc.querySelector<HTMLElement>('[slot="leading"]')!.style.width = "80px";
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      const before = await readState(page);
+      assert.deepEqual(before.regionRulers, { barTop: 64, barBottom: 40, railEdge: 80, titleRuler: 104 }, label);
+      await dragHandleBy(page, dir === "ltr" ? 96 : -96);
+      const after = await readState(page);
+      near(after[pane]!.width - before[pane]!.width, 96, 0.5, `${label}: controlled pane grows`);
+      near(after[other]!.width - before[other]!.width, -96, 0.5, `${label}: adjacent pane shrinks`);
+      assert.deepEqual(after.regionRulers, before.regionRulers, `${label}: region rulers stay constant`);
+      for (const name of [pane, other]) {
+        near(before.rulerWidths[name]!, before[name]!.width, 0.5, `${label}: pane ruler before drag`);
+        near(before.cssRulerWidths[name]!, before[name]!.width, 0.5, `${label}: CSS pane ruler before drag`);
+        near(after.rulerWidths[name]!, after[name]!.width, 0.5, `${label}: pane ruler after drag`);
+        near(after.cssRulerWidths[name]!, after[name]!.width, 0.5, `${label}: CSS pane ruler after drag`);
+      }
+      console.log(`${label}: pane rulers follow the 96px drag, region rulers remain 64/40/80/104px`);
+      checks++;
+    }
+  }
+};
+
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   if (!regression || regression === "--regression=single-pane") await checkSinglePane(page);
   if (!regression || regression === "--regression=preview-bars") await checkPreviewBars(page);
-  if (!regression) await checkDragHandle(page);
+  if (!regression) {
+    await checkDragHandle(page);
+    await checkRulersAfterDrag(page);
+  }
+  if (!regression || regression === "--regression=third-pane") await checkThirdPane(page);
   console.log(`${engineName}: ${checks} drag-handle checks passed (max upgrade delta = ${Math.max(0, maxUpgradeDelta).toFixed(4)}px, case: ${maxUpgradeCase || "n/a"}).`);
 } finally {
   await browser.close();
