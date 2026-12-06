@@ -145,6 +145,7 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     widths,
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
+    navigation: values.get("navigation"),
   };
 };
 

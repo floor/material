@@ -1,4 +1,18 @@
 {
+  "AdaptiveNavigationConfig.active": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "AdaptiveNavigationEvents.select": {
+    "kind": "union",
+    "members": [
+      "NavigationBarSelectEvent",
+      "NavigationRailSelectEvent"
+    ]
+  },
   "AttributeType": {
     "kind": "union",
     "members": [
@@ -1629,6 +1643,13 @@
       "undefined"
     ]
   },
+  "ScaffoldElement.navigation": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "null"
+    ]
+  },
   "ScaffoldElement.twoPaneMinWidth": {
     "kind": "union",
     "members": [
@@ -1652,6 +1673,22 @@
       "\"compact\"",
       "\"standard\"",
       "\"wide\""
+    ]
+  },
+  "ScaffoldNavigationExpandAt": {
+    "kind": "union",
+    "members": [
+      "\"extra-large\"",
+      "\"large\"",
+      "\"never\""
+    ]
+  },
+  "ScaffoldNavigationMode": {
+    "kind": "union",
+    "members": [
+      "\"bar\"",
+      "\"rail-collapsed\"",
+      "\"rail-expanded\""
     ]
   },
   "ScaffoldPane": {
@@ -1693,6 +1730,13 @@
     ]
   },
   "ScaffoldTreeOptions.margins": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.navigation": {
     "kind": "union",
     "members": [
       "null",

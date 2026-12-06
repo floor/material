@@ -50,6 +50,7 @@ const compileStyle = (use: string): string =>
 const scaffoldCss = compileStyle('@use "components/scaffold";');
 const navBarCss = compileStyle('@use "components/navigation-bar";');
 const navRailCss = compileStyle('@use "components/navigation-rail";');
+const navPreupgradeCss = compileStyle('@use "elements/navigation-bar"; @use "elements/navigation-rail";');
 registerStyles({ scaffold: scaffoldCss, "navigation-bar": navBarCss, "navigation-rail": navRailCss });
 
 const navHelperPath = resolve(root, "src/components/scaffold/navigation.ts");
@@ -99,7 +100,7 @@ const wrapHtml = (direction: Direction, body: string): string => {
     html,body{margin:0;padding:0;height:100%}
     #host{${wrapStyle}height:560px}
     .pane{height:100%;padding:8px}
-  </style><style id="sc-css">${scaffoldCss}</style><style id="nb-css">${navBarCss}</style><style id="nr-css">${navRailCss}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
+  </style><style id="pre-css">${navPreupgradeCss}</style><style id="sc-css">${scaffoldCss}</style><style id="nb-css">${navBarCss}</style><style id="nr-css">${navRailCss}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
 };
 
 const server = Bun.serve({
@@ -452,7 +453,8 @@ try {
   // Row 7: Default scaffold without navigation="auto" stays byte-identical
   await runRow("default-byte-identical", async () => {
     const ssr = renderScaffold({ layout: "list-detail" }, '<div slot="list">L</div><div slot="detail">D</div>');
-    assert(!ssr.includes("data-navigation"), "default SSR must not set data-navigation");
+    const ssrTree = ssr.slice(ssr.indexOf("</style>") + "</style>".length, ssr.indexOf("</template>"));
+    assert(!ssrTree.includes("data-navigation"), "default SSR tree must not set data-navigation");
     await loadPage(page, wrapHtml("ltr", ssr), 1000);
     await defineAll(page);
     const attr = await page.evaluate(() => document.querySelector("m-scaffold")!.shadowRoot!.querySelector(".mtrl-scaffold")!.getAttribute("data-navigation"));

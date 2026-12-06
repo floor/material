@@ -380,7 +380,26 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+// Optional navigation swap by breakpoint (#993, M3 breakpoints read 2026-12-06;
+// Compose NavigationSuiteScaffold.kt at 08ec699d, L1168-1181 leaves Medium
+// two-pane and Large expansion to callers; we follow M3).
+// Compact (< 600px): __leading is already display:none, __bottom is shown.
+// Medium (600-839px): single-pane hides __bottom; two-pane (split-pane) hides __leading.
+// Expanded+ (>= 840px): hides __bottom and shows __leading for every layout.
+@container (600px <= width < 840px) {
+  .#{$component}[data-navigation="auto"]:not([data-layout="split-pane"]) > .#{$component}__bottom {
+    display: none;
+  }
+
+  .#{$component}[data-navigation="auto"][data-layout="split-pane"] > .#{$component}__leading {
+    display: none;
+  }
+}
+
 @container (width >= 840px) {
+  .#{$component}[data-navigation="auto"] > .#{$component}__bottom {
+    display: none;
+  }
   .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
