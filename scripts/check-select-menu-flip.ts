@@ -32,6 +32,15 @@ const bundle = await Bun.build({
 });
 assert(bundle.success, String(bundle.logs));
 const elementsJs = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
+
+const menuBundle = await Bun.build({
+  entrypoints: [resolve(root, "dist/components/menu/index.js")],
+  target: "browser",
+  format: "esm",
+  minify: true,
+});
+assert(menuBundle.success, String(menuBundle.logs));
+const menuJs = (await menuBundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
 const stylesCss = await Bun.file(resolve(root, "dist/styles.css")).text();
 
 const server = Bun.serve({
@@ -42,15 +51,24 @@ const server = Bun.serve({
     if (path === "/elements.js") {
       return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
     }
+    if (path === "/menu.js") {
+      return new Response(menuJs, { headers: { "Content-Type": "text/javascript" } });
+    }
     if (path === "/styles.css") {
       return new Response(stylesCss, { headers: { "Content-Type": "text/css" } });
     }
     return new Response(
       `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">
-<style>html,body{margin:0;padding:0;font-size:16px}m-select{width:240px}</style>
+<style>
+html,body{margin:0;padding:0;font-size:16px}
+m-select{width:240px}
+.review-anchor ~ .mtrl-menu:last-child{max-height:300px;overflow-y:auto}
+</style>
 </head><body><div id="spacer"></div><div id="host"></div>
 <script type="module">
 import "/elements.js";
+import createMenu from "/menu.js";
+window.createMenu = createMenu;
 window.ready = true;
 </script></body></html>`,
       { headers: { "Content-Type": "text/html" } },
@@ -176,6 +194,120 @@ try {
           console.log(line);
           if (!ok) failures.push(line);
         }
+      }
+
+      // Structural cap regression check: `.review-anchor ~ .mtrl-menu:last-child { max-height: 300px }`
+      // must keep the 8 px default menu gap when flipped above in an 840 px viewport.
+      {
+        const context = engine === "chromium"
+          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 840 }, reducedMotion: "reduce" })
+          : await browser!.newContext({ viewport: { width: 1280, height: 840 }, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        const struct = await page.evaluate(async () => {
+          const spacer = document.querySelector<HTMLElement>("#spacer")!;
+          spacer.style.height = "710px";
+          const host = document.querySelector<HTMLElement>("#host")!;
+          host.style.position = "relative";
+          host.replaceChildren();
+          const opener = document.createElement("button");
+          opener.className = "review-anchor";
+          opener.textContent = "Open";
+          opener.style.cssText = "width:240px;height:34px;display:block;border:0;padding:0";
+          host.append(opener);
+          const items = Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), text: `Item ${i + 1}` }));
+          const createMenu = (window as unknown as { createMenu: (cfg: Record<string, unknown>) => { open: () => void; element: HTMLElement; destroy: () => void } }).createMenu;
+          const menu = createMenu({ opener, container: host, items, offset: 8 });
+          menu.open();
+          await new Promise<void>((resolve, reject) => {
+            const start = performance.now();
+            const poll = (): void => {
+              if (menu.element.classList.contains("mtrl-menu--visible") && menu.element.getBoundingClientRect().height > 100) resolve();
+              else if (performance.now() - start > 3000) reject(new Error("structural-cap menu did not open"));
+              else requestAnimationFrame(poll);
+            };
+            poll();
+          });
+          await Promise.all(menu.element.getAnimations({ subtree: true }).map(a => a.finished));
+          const anchor = opener.getBoundingClientRect();
+          const popup = menu.element.getBoundingClientRect();
+          const maxH = getComputedStyle(menu.element).maxHeight;
+          const isTop = menu.element.classList.contains("mtrl-menu--position-top");
+          menu.destroy();
+          return { isTop, gap: anchor.top - popup.bottom, paintedHeight: popup.height, maxH };
+        });
+        await context.close();
+        const ok = struct.isTop && Math.abs(struct.gap - 8) <= GAP_TOLERANCE && Math.abs(struct.paintedHeight - 300) <= GAP_TOLERANCE;
+        const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ltr      last-child    side=${struct.isTop ? "top  " : "bot  "} gap=${struct.gap.toFixed(2).padStart(6)}px paintedH=${struct.paintedHeight.toFixed(1)}px maxH=${struct.maxH}`;
+        console.log(line);
+        if (!ok) failures.push(line);
+      }
+
+      // Throwing measurement check: if the clone's getBoundingClientRect() throws,
+      // the clone must be cleaned up and the live menu must keep its sibling cap.
+      {
+        const context = engine === "chromium"
+          ? await launchChromium({ headless: true, viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
+          : await browser!.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "load" });
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        const thrown = await page.evaluate(async (optionCount) => {
+          const spacer = document.querySelector<HTMLElement>("#spacer")!;
+          spacer.style.height = "780px";
+          const host = document.querySelector<HTMLElement>("#host")!;
+          host.style.position = "relative";
+          host.replaceChildren();
+          const select = document.createElement("m-select");
+          select.setAttribute("label", "Option");
+          for (let i = 1; i <= optionCount; i++) {
+            const opt = document.createElement("m-select-option");
+            opt.setAttribute("value", String(i));
+            opt.textContent = `Option ${i}`;
+            select.append(opt);
+          }
+          host.append(select);
+          await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+          const input = select.shadowRoot!.querySelector<HTMLElement>('input[role="combobox"]')!;
+          input.click();
+          const liveMenu = await new Promise<HTMLElement>((resolve, reject) => {
+            const start = performance.now();
+            const poll = (): void => {
+              const found = select.shadowRoot!.querySelector<HTMLElement>(".mtrl-menu--visible");
+              if (found && found.getBoundingClientRect().height > 100) resolve(found);
+              else if (performance.now() - start > 3000) reject(new Error("menu did not open"));
+              else requestAnimationFrame(poll);
+            };
+            poll();
+          });
+          // Close, then force the measurement clone's getBoundingClientRect to throw on reopen.
+          input.click();
+          await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+          const orig = Element.prototype.getBoundingClientRect;
+          let threw = false;
+          Element.prototype.getBoundingClientRect = function (this: Element) {
+            if (this !== liveMenu && this.classList.contains("mtrl-menu")) {
+              threw = true;
+              throw new Error("forced clone measure error");
+            }
+            return orig.call(this);
+          };
+          try {
+            input.click();
+            await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+          } finally {
+            Element.prototype.getBoundingClientRect = orig;
+          }
+          const children = select.shadowRoot!.children.length;
+          const liveMaxH = getComputedStyle(liveMenu).maxHeight;
+          return { threw, children, liveMaxH };
+        }, OPTION_COUNT);
+        await context.close();
+        const ok = thrown.threw && thrown.children === 2 && thrown.liveMaxH === "320px";
+        const line = `${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ltr      throw-cleanup threw=${thrown.threw} children=${thrown.children} liveMaxH=${thrown.liveMaxH}`;
+        console.log(line);
+        if (!ok) failures.push(line);
       }
     } finally {
       if (browser) await browser.close();

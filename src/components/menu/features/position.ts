@@ -137,7 +137,21 @@ export const createPositioner = (
     // flipped above it and was clamped to the top of the viewport.
     // Not the height a previous placement fitted it to: a menu
     // measured at that cap fits exactly and would lose it on the next pass.
-    tempMenu.style.maxHeight = config.maxHeight ?? "";
+    // Read the real menu's own stylesheet cap (e.g. `.mtrl-select + .mtrl-menu`
+    // or structural caps) while it sits in its real DOM slot, so the appended
+    // clone sees the same cap without disturbing live sibling order.
+    let effectiveMaxHeight = "";
+    const prevMaxHeight = menuElement.style.maxHeight;
+    try {
+      menuElement.style.maxHeight = config.maxHeight ?? "";
+      if (menuElement.isConnected) {
+        const maxH = getComputedStyle(menuElement).maxHeight;
+        if (maxH && maxH !== "none") effectiveMaxHeight = maxH;
+      }
+    } finally {
+      menuElement.style.maxHeight = prevMaxHeight;
+    }
+    tempMenu.style.maxHeight = effectiveMaxHeight || (config.maxHeight ?? "");
     tempMenu.classList.add(`${component.getClass("menu--visible")}`); // Add visible class for proper dimensions
 
     // Apply width to temp menu BEFORE measuring if config specifies 100% width
@@ -162,20 +176,16 @@ export const createPositioner = (
       : null;
     const measureContainer =
       (topLayer && menuElement.parentNode) || config.container || parentHost || document.body;
-    // Mount the measurement clone in the real menu's exact slot when possible
-    // so adjacent-sibling rules (such as `.mtrl-select + .mtrl-menu`) apply
-    // their max-height and overflow caps to the clone too.
-    if (menuElement.parentNode === measureContainer) {
-      measureContainer.insertBefore(tempMenu, menuElement);
-    } else {
+
+    // Append at the end so the live menu keeps its sibling position, and always
+    // remove the clone in `finally` even if a child hook or measurement throws.
+    let menuRect: DOMRect;
+    try {
       measureContainer.appendChild(tempMenu);
+      menuRect = tempMenu.getBoundingClientRect();
+    } finally {
+      tempMenu.remove();
     }
-
-    // Get measurements
-    const menuRect = tempMenu.getBoundingClientRect();
-
-    // Remove the temp element after measurements
-    measureContainer.removeChild(tempMenu);
 
     // Get values needed for calculations
     const offset = config.offset !== undefined ? config.offset : 8;
