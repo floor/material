@@ -4,17 +4,353 @@
     "name": "Navigation rail",
     "properties": [
       {
+        "id": "navigation-rail/container-colour/collapsed",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "NavigationRailCollapsedTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailCollapsedTokens.kt#L40",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-colour/expanded",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-colour/modal",
+        "property": "Modal container tone",
+        "aspect": "colour",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ModalContainerColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L46",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-elevation/collapsed",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.elevation",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "NavigationRailCollapsedTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailCollapsedTokens.kt#L24",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-elevation/expanded",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.elevation",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L24",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-elevation/modal",
+        "property": "Modal container elevation",
+        "aspect": "elevation",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.elevation",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "3dp"
+          }
+        },
+        "compose": {
+          "value": "Level2",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ModalContainerElevation",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L36",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-shape/collapsed",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "NavigationRailCollapsedTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailCollapsedTokens.kt#L27",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-shape/expanded",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L27",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
         "id": "navigation-rail/container-shape/modal-expanded/rest",
         "property": "Modal rail corner radius",
         "aspect": "shape",
-        "variant": "modal-expanded",
+        "variant": "modal",
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "16dp"
           }
@@ -53,8 +389,8 @@
         "spec": {
           "value": "96dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "96.0dp",
@@ -75,6 +411,345 @@
         "issue": null
       },
       {
+        "id": "navigation-rail/container-width/expanded/maximum",
+        "property": "Maximum expanded width",
+        "aspect": "size",
+        "variant": "expanded",
+        "state": "maximum",
+        "density": 0,
+        "spec": {
+          "value": "360dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.width.maximum",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "360.0dp",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ContainerWidthMaximum",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L30"
+        },
+        "material": {
+          "value": "360px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/container-width/expanded/minimum",
+        "property": "Minimum expanded width",
+        "aspect": "size",
+        "variant": "expanded",
+        "state": "minimum",
+        "density": 0,
+        "spec": {
+          "value": "220dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.width.minimum",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "220.0dp",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "ContainerWidthMinimum",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L33"
+        },
+        "material": {
+          "value": "220px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/header-space/collapsed",
+        "property": "Header to first item gap",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.header-space-minimum",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "HeaderSpaceMinimum",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L45"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-colour/collapsed/active",
+        "property": "Active icon tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveIcon",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L28",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-colour/collapsed/inactive",
+        "property": "Inactive icon tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveIcon",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L46",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-colour/expanded/active",
+        "property": "Active icon tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveIcon",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L28",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-colour/expanded/inactive",
+        "property": "Inactive icon tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveIcon",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L46",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-label-gap/collapsed",
+        "property": "Indicator to label gap",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.icon-label-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "NavigationRailVerticalItemTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailVerticalItemTokens.kt#L30"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/icon-label-gap/expanded",
+        "property": "Icon to label gap",
+        "aspect": "spacing",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.icon-label-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "NavigationRailHorizontalItemTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailHorizontalItemTokens.kt#L33"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-rail/icon-size/expanded",
         "property": "Icon size",
         "aspect": "size",
@@ -84,8 +759,8 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.icon.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "24.0dp",
@@ -106,6 +781,541 @@
         "issue": null
       },
       {
+        "id": "navigation-rail/indicator-colour/collapsed",
+        "property": "Active indicator tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveIndicator",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L31",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-colour/expanded",
+        "property": "Active indicator tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveIndicator",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L31",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-full-width-leading-space/expanded",
+        "property": "Full-width indicator leading padding",
+        "aspect": "spacing",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.full-width.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationRailHorizontalItemTokens.kt",
+          "symbol": "FullWidthLeadingSpace",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailHorizontalItemTokens.kt#L27"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-full-width-trailing-space/expanded",
+        "property": "Full-width indicator trailing padding",
+        "aspect": "spacing",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.full-width.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationRailHorizontalItemTokens.kt",
+          "symbol": "FullWidthTrailingSpace",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailHorizontalItemTokens.kt#L30"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-height/collapsed",
+        "property": "Active indicator height",
+        "aspect": "size",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.active-indicator.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "NavigationRailVerticalItemTokens.kt",
+          "symbol": "ActiveIndicatorHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailVerticalItemTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-height/expanded",
+        "property": "Active indicator height",
+        "aspect": "size",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.active-indicator.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "NavigationRailHorizontalItemTokens.kt",
+          "symbol": "ActiveIndicatorHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailHorizontalItemTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-icon-label-gap/collapsed",
+        "property": "Icon to label gap",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.icon-label-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ActiveIndicatorIconLabelSpace",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L24"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-icon-leading-space/collapsed",
+        "property": "Icon inset from indicator start",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationRailVerticalItemTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailVerticalItemTokens.kt#L33"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-icon-trailing-space/collapsed",
+        "property": "Icon inset from indicator end",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationRailVerticalItemTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailVerticalItemTokens.kt#L36"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-leading-space/expanded",
+        "property": "Indicator leading padding",
+        "aspect": "spacing",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ActiveIndicatorLeadingSpace",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L27"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-shape/collapsed",
+        "property": "Active indicator corner radius",
+        "aspect": "shape",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ActiveIndicatorShape",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L30",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/indicator-width/collapsed",
+        "property": "Active indicator width",
+        "aspect": "size",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.active-indicator.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "NavigationRailVerticalItemTokens.kt",
+          "symbol": "ActiveIndicatorWidth",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailVerticalItemTokens.kt#L27"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/item-bottom-space/collapsed",
+        "property": "Space below the label",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.vertical-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "6.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ContainerVerticalSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L42"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/item-gap/collapsed",
+        "property": "Gap between items",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.item.vertical-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "NavigationRailCollapsedTokens.kt",
+          "symbol": "ItemVerticalSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailCollapsedTokens.kt#L33"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/item-gap/expanded",
+        "property": "Gap between items",
+        "aspect": "spacing",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.between-item-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/item-height/collapsed",
+        "property": "Item height",
+        "aspect": "size",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L36"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-rail/item-height/expanded",
         "property": "Item height",
         "aspect": "size",
@@ -115,8 +1325,8 @@
         "spec": {
           "value": "56dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.short.container.height",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "56dp",
@@ -168,6 +1378,282 @@
         "issue": null
       },
       {
+        "id": "navigation-rail/item-shape/collapsed",
+        "property": "Item corner radius",
+        "aspect": "shape",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "NavigationRailBaselineItemTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailBaselineItemTokens.kt#L39",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/label-colour/collapsed/active",
+        "property": "Active label tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveLabelText",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L34",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/label-colour/collapsed/inactive",
+        "property": "Inactive label tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveLabelText",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L49",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/label-colour/expanded/inactive",
+        "property": "Inactive label tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveLabelText",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L49",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/label-type/collapsed",
+        "property": "Label typography",
+        "aspect": "typography",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.label-text.font",
+          "read": "2026-12-06",
+          "resolved": {
+            "size": "12pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": "LabelMedium",
+          "file": "NavigationRailVerticalItemTokens.kt",
+          "symbol": "LabelTextFont",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailVerticalItemTokens.kt#L40",
+          "resolved": {
+            "size": "12sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/label-type/expanded",
+        "property": "Label typography",
+        "aspect": "typography",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.label-text.font",
+          "read": "2026-12-06",
+          "resolved": {
+            "size": "14pt",
+            "weight": "500",
+            "lineHeight": "20pt",
+            "tracking": "0.1pt"
+          }
+        },
+        "compose": {
+          "value": "LabelLarge",
+          "file": "NavigationRailHorizontalItemTokens.kt",
+          "symbol": "LabelTextFont",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailHorizontalItemTokens.kt#L40",
+          "resolved": {
+            "size": "14sp",
+            "weight": "500",
+            "lineHeight": "20.0sp",
+            "tracking": "0.1sp"
+          }
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-rail/side-padding/modal-expanded/rest",
         "property": "Modal rail item side padding",
         "aspect": "spacing",
@@ -197,11 +1683,811 @@
         },
         "note": "The States section describes the navigation item target spanning the rail. Both references leave the modal-body side inset unspecified.",
         "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/collapsed/active/focus",
+        "property": "Active focus layer tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveFocusedStateLayer",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L22",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/collapsed/active/hover",
+        "property": "Active hover layer tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveHoveredStateLayer",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L25",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/collapsed/active/pressed",
+        "property": "Active pressed layer tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActivePressedStateLayer",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L37",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/collapsed/inactive/focus",
+        "property": "Inactive focus layer tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveFocusedStateLayer",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L40",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/collapsed/inactive/hover",
+        "property": "Inactive hover layer tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveHoveredStateLayer",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L43",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/collapsed/inactive/pressed",
+        "property": "Inactive pressed layer tone",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactivePressedStateLayer",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L52",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/expanded/active/focus",
+        "property": "Active focus layer tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveFocusedStateLayer",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L22",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/expanded/active/hover",
+        "property": "Active hover layer tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActiveHoveredStateLayer",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L25",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/expanded/active/pressed",
+        "property": "Active pressed layer tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemActivePressedStateLayer",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L37",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/expanded/inactive/focus",
+        "property": "Inactive focus layer tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveFocusedStateLayer",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L40",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/expanded/inactive/hover",
+        "property": "Inactive hover layer tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactiveHoveredStateLayer",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L43",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-colour/expanded/inactive/pressed",
+        "property": "Inactive pressed layer tone",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationRailColorTokens.kt",
+          "symbol": "ItemInactivePressedStateLayer",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailColorTokens.kt#L52",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-opacity/collapsed/active/focus",
+        "property": "Active focus layer opacity",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "FocusStateLayerOpacity",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L23"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-opacity/collapsed/active/hover",
+        "property": "Active hover layer opacity",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.08",
+          "file": "StateTokens.kt",
+          "symbol": "HoverStateLayerOpacity",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L24"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-opacity/collapsed/active/pressed",
+        "property": "Active pressed layer opacity",
+        "aspect": "colour",
+        "variant": "collapsed",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "PressedStateLayerOpacity",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L25"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-opacity/expanded/active/focus",
+        "property": "Active focus layer opacity",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "FocusStateLayerOpacity",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L23"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-opacity/expanded/active/hover",
+        "property": "Active hover layer opacity",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.08",
+          "file": "StateTokens.kt",
+          "symbol": "HoverStateLayerOpacity",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L24"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/state-layer-opacity/expanded/active/pressed",
+        "property": "Active pressed layer opacity",
+        "aspect": "colour",
+        "variant": "expanded",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "PressedStateLayerOpacity",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L25"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/top-space/collapsed",
+        "property": "Rail top padding",
+        "aspect": "spacing",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "44dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.top-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "44.0dp",
+          "file": "NavigationRailCollapsedTokens.kt",
+          "symbol": "TopSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailCollapsedTokens.kt#L36"
+        },
+        "material": {
+          "value": "44px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/top-space/expanded",
+        "property": "Rail top padding",
+        "aspect": "spacing",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "44dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.top-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "44.0dp",
+          "file": "NavigationRailExpandedTokens.kt",
+          "symbol": "TopSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationRailExpandedTokens.kt#L42"
+        },
+        "material": {
+          "value": "44px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "15df307a0fcd8e6f0ab0f135ed21ed3f35aa0b7e38458bedbf3ba64a5832e0a1",
-    "measurementHash": "49cd7b8d6c7278dae737d0abda43a5c28aac509239dc42990e0ac2a3f2d2f6ff"
+    "inputHash": "a24876032e6df171c55d60bad745fbdb8ddacce50f9731d952481655909a0519",
+    "measurementHash": "f6662db492f7256c6270784755f926c03dbb76f2b2d7eeb094eaf3022a3ea566"
   }
 }

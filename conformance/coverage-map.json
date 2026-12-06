@@ -1341,71 +1341,22 @@
   "navigation-rail": {
     "NavigationRailBaselineItemTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorIconLabelSpace",
-        "ActiveIndicatorLeadingSpace",
-        "ActiveIndicatorShape",
-        "ActiveIndicatorTrailingSpace",
-        "ContainerShape",
-        "ContainerVerticalSpace",
-        "HeaderSpaceMinimum"
+        "ActiveIndicatorTrailingSpace"
       ]
     },
     "NavigationRailCollapsedTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "ItemVerticalSpace",
-        "NarrowContainerWidth",
-        "TopSpace"
+        "NarrowContainerWidth"
       ]
     },
-    "NavigationRailColorTokens.kt": {
-      "unmeasured": [
-        "ItemActiveFocusedStateLayer",
-        "ItemActiveHoveredStateLayer",
-        "ItemActiveIcon",
-        "ItemActiveIndicator",
-        "ItemActiveLabelText",
-        "ItemActivePressedStateLayer",
-        "ItemInactiveFocusedStateLayer",
-        "ItemInactiveHoveredStateLayer",
-        "ItemInactiveIcon",
-        "ItemInactiveLabelText",
-        "ItemInactivePressedStateLayer"
-      ]
-    },
-    "NavigationRailExpandedTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation",
-        "ContainerShape",
-        "ContainerWidthMaximum",
-        "ContainerWidthMinimum",
-        "ModalContainerColor",
-        "ModalContainerElevation",
-        "TopSpace"
-      ]
-    },
+    "NavigationRailColorTokens.kt": {},
+    "NavigationRailExpandedTokens.kt": {},
     "NavigationRailHorizontalItemTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorHeight",
-        "FullWidthLeadingSpace",
-        "FullWidthTrailingSpace",
-        "IconLabelSpace",
-        "LabelTextFont",
         "LeadingSpace"
       ]
     },
-    "NavigationRailVerticalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorWidth",
-        "IconLabelSpace",
-        "LabelTextFont",
-        "LeadingSpace",
-        "TrailingSpace"
-      ]
-    }
+    "NavigationRailVerticalItemTokens.kt": {}
   },
   "progress": {
     "CircularProgressIndicatorTokens.kt": {

@@ -3638,11 +3638,74 @@
       "tracking": "0.1pt"
     }
   },
+  "navigation-rail/container-colour/collapsed": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-colour/expanded": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-colour/modal": {
+    "value": "SurfaceContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-elevation/collapsed": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "navigation-rail/container-elevation/expanded": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "navigation-rail/container-elevation/modal": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "navigation-rail/container-shape/collapsed": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-rail/container-shape/expanded": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
   "navigation-rail/container-shape/modal-expanded/rest": {
     "value": "CornerLarge",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
-    "read": "2026-11-26",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.shape",
+    "read": "2026-12-06",
     "resolved": {
       "radius": "16dp"
     }
@@ -3650,20 +3713,338 @@
   "navigation-rail/container-width/collapsed": {
     "value": "96dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.width",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-width/expanded/maximum": {
+    "value": "360dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.width.maximum",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-width/expanded/minimum": {
+    "value": "220dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.width.minimum",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/header-space/collapsed": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.header-space-minimum",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/collapsed/active": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/collapsed/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/expanded/active": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/expanded/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-label-gap/collapsed": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.icon-label-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-label-gap/expanded": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.icon-label-space",
+    "read": "2026-12-06"
   },
   "navigation-rail/icon-size/expanded": {
     "value": "24dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.icon.size",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-colour/collapsed": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.indicator.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-colour/expanded": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.indicator.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-full-width-leading-space/expanded": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.full-width.leading-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-full-width-trailing-space/expanded": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.full-width.trailing-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-height/collapsed": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-height/expanded": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-icon-label-gap/collapsed": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.icon-label-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-icon-leading-space/collapsed": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.leading-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-icon-trailing-space/collapsed": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.trailing-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-leading-space/expanded": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.leading-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-shape/collapsed": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "navigation-rail/indicator-width/collapsed": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.active-indicator.width",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-bottom-space/collapsed": {
+    "value": "6dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.vertical-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-gap/collapsed": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.item.vertical-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-height/collapsed": {
+    "value": "64dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.height",
+    "read": "2026-12-06"
   },
   "navigation-rail/item-height/expanded": {
     "value": "56dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
-    "read": "2026-12-03"
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.short.container.height",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-shape/collapsed": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-rail/label-colour/collapsed/active": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.label-text.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/label-colour/collapsed/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.label-text.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/label-colour/expanded/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.label-text.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/label-type/collapsed": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.label-text.font",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "navigation-rail/label-type/expanded": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.label-text.font",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "navigation-rail/state-layer-colour/collapsed/active/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/active/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/active/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/inactive/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/inactive/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/inactive/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/active/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/active/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/active/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/inactive/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/inactive/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/inactive/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/collapsed/active/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/collapsed/active/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/collapsed/active/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/expanded/active/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/expanded/active/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/expanded/active/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/top-space/collapsed": {
+    "value": "44dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.top-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/top-space/expanded": {
+    "value": "44dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.top-space",
+    "read": "2026-12-06"
   },
   "progress/height/circular": {
     "value": "40dp",
