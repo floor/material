@@ -6,8 +6,8 @@
 // matrix:provenance and matrix:check, stylesheet checks, and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
 import { describe, expect, test } from "bun:test";
-import { componentFolders, componentImports } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks } from "../../scripts/guard-checks";
+import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
+import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -361,5 +361,70 @@ describe("scripts/guard-checks.ts", () => {
     });
     expect(selected.map((e) => e.check)).toContain("carousel:check");
     expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/check-heap-budgets.ts selects heap-budgets:check and stays off the full matrix", () => {
+    const names = namesOf(["scripts/check-heap-budgets.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+      "heap-budgets:check",
+    ]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
+  });
+
+  test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
+    const checkScript = /^scripts\/check-[\w.-]+\.ts$/;
+    const outside = new Set<string>();
+    for (const command of Object.values(scripts)) {
+      for (const token of command.split(/\s+/)) {
+        if (!checkScript.test(token)) continue;
+        if (checksOfScript(token, scripts).length > 0) continue;
+        outside.add(token);
+      }
+    }
+    const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
+    expect(mapped).toEqual(["scripts/check-heap-budgets.ts"]);
+    for (const file of mapped) {
+      expect(outside.has(file), file).toBe(true);
+      expect(namesOf([file])).not.toContain("carousel:check");
+    }
+    const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
+    expect(stillWide).toEqual([
+      "scripts/check-adapter-size.ts",
+      "scripts/check-catalogue-identity.ts",
+      "scripts/check-class-names.ts",
+      "scripts/check-combined-stylesheet-pins.ts",
+      "scripts/check-comparators.ts",
+      "scripts/check-declaration-docs.ts",
+      "scripts/check-declaration-exports.ts",
+      "scripts/check-dist-modules.ts",
+      "scripts/check-dist-tags.ts",
+      "scripts/check-docs-imports.ts",
+      "scripts/check-elements-css.ts",
+      "scripts/check-internal-ids.ts",
+      "scripts/check-matrix-provenance.ts",
+      "scripts/check-matrix-references.ts",
+      "scripts/check-package-size.ts",
+      "scripts/check-public-names.ts",
+      "scripts/check-readme.ts",
+      "scripts/check-ssr-comments.ts",
+      "scripts/check-ssr-consumer.ts",
+      "scripts/check-ssr-parity.ts",
+      "scripts/check-ssr-security.ts",
+      "scripts/check-ssr-worker.ts",
+      "scripts/check-styles-package.ts",
+      "scripts/check-syntax-floor.ts",
+      "scripts/check-test-naming.ts",
+      "scripts/check-test-types.ts",
+      "scripts/check-third-party-notice.ts",
+      "scripts/check-token-catalogue.ts",
+      "scripts/check-typescale-defaults.ts",
+    ]);
   });
 });

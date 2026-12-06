@@ -9,7 +9,9 @@
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   and `combined-stylesheet-pins:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
-//   `ids:check`, `public-names:check`, and `bun test test/build`.
+//   `ids:check`, `public-names:check`, and `bun test test/build`;
+// - a check script with a package.json command that is not a browser-matrix
+//   row (STANDALONE_CHECK_SCRIPTS) -> that command, rather than every check.
 import { join } from "node:path";
 import ts from "typescript";
 import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
@@ -59,6 +61,16 @@ const STYLESHEET_CHECKS: readonly string[] = [
   "styles-package:check",
   "combined-stylesheet-pins:check",
 ];
+
+/**
+ * Check scripts whose package.json command is not a row of the browser matrix.
+ * `checksOfScript` only sees GROUPS, so an unlisted file used to select every
+ * check. The heap budget runs from its own workflow; the guard still runs
+ * `heap-budgets:check` when this script changes. The ceilings stay in the script.
+ */
+export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
+  "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
+};
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
   file.startsWith("src/styles/elements/") ||
@@ -338,7 +350,13 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
       add(check, `scripts/ci-checks.ts ${check} added/changed`);
     }
   }
+  for (const file of files) {
+    const checks = STANDALONE_CHECK_SCRIPTS[file];
+    if (!checks) continue;
+    for (const check of checks) add(check, file);
+  }
   const effectiveFiles = files.filter((file) => {
+    if (file in STANDALONE_CHECK_SCRIPTS) return false;
     if (narrowPackageJson && (file === "package.json" || coveredCheckScripts.has(file))) return false;
     if (narrowCiChecks && file === "scripts/ci-checks.ts") return false;
     return true;
