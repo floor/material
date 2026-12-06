@@ -32,7 +32,7 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 
 <!-- install -->
 ```bash
-npm install material
+npm install material@next
 ```
 <!-- /install -->
 
