@@ -1033,6 +1033,73 @@ try {
     assert.equal(wrappers('text slot="list-top" text'), 0, "plain text must not count");
   });
 
+  // 17. Both features at once: a pane bar present, the rulers getter in use.
+  await runRow("pane bars and measured rulers together: bar-top reports the full-width top", async () => {
+    const markup = `<m-scaffold layout="list-detail" measure-rulers>
+      <div slot="top" class="full-top">Full Top</div>
+      <div slot="list-top" class="bar">List Top</div>
+      <div slot="list" class="pane-content">List</div>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+      defineScaffold();
+    });
+    await settle(page);
+    await page.waitForTimeout(120);
+    const both = await page.evaluate(() => {
+      const host = document.querySelector("m-scaffold") as HTMLElement & { rulers?: { barTop: number; barBottom: number; railEdge: number } };
+      const sr = host.shadowRoot!;
+      const bar = document.querySelector(".bar") as HTMLElement;
+      const box = bar.getBoundingClientRect();
+      return {
+        rulers: host.rulers,
+        barWidth: Math.round(box.width),
+        barAssigned: !!sr.querySelector('slot[name="list-top"]')?.assignedNodes().includes(bar),
+        paneBar: !!sr.querySelector(".mtrl-scaffold__pane-bar--top.mtrl-scaffold__pane-bar--list"),
+      };
+    });
+    assert.equal(both.barAssigned, true, `the pane bar must be assigned in list-top: ${JSON.stringify(both)}`);
+    assert.equal(both.paneBar, true, `the list-top wrapper must exist beside the rulers: ${JSON.stringify(both)}`);
+    assert(both.barWidth > 0, `the pane bar must keep its width: ${JSON.stringify(both)}`);
+    assert(both.rulers !== undefined, "the rulers getter must answer with measure-rulers set");
+    assert.equal(Math.round(both.rulers!.barTop), FULL_TOP_H, `bar-top reports the full-width top height, not the pane bar: ${JSON.stringify(both.rulers)}`);
+    assert.equal(Math.round(both.rulers!.barBottom), 0, `bar-bottom is 0 with no full-width bottom bar: ${JSON.stringify(both.rulers)}`);
+
+    const snapshot = (): Promise<{ rulers: unknown; barTopVar: string; barBottomVar: string }> => page.evaluate(() => {
+      const host = document.querySelector("m-scaffold") as HTMLElement & { rulers?: unknown };
+      const root = host.shadowRoot!.querySelector(".mtrl-scaffold") as HTMLElement;
+      const style = getComputedStyle(root);
+      return {
+        rulers: host.rulers,
+        barTopVar: style.getPropertyValue("--mtrl-scaffold-bar-top").trim(),
+        barBottomVar: style.getPropertyValue("--mtrl-scaffold-bar-bottom").trim(),
+      };
+    });
+    const before = await snapshot();
+    await page.evaluate(() => {
+      document.querySelector(".bar")!.remove();
+    });
+    await settle(page);
+    await page.waitForTimeout(120);
+    const removed = await snapshot();
+    assert.deepEqual(removed, before, `removing a pane bar must not change a ruler or its published value: ${JSON.stringify({ before, removed })}`);
+    await page.evaluate(() => {
+      const host = document.querySelector("m-scaffold")!;
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.setAttribute("slot", "list-top");
+      bar.textContent = "List Top";
+      host.append(bar);
+    });
+    await settle(page);
+    await page.waitForTimeout(120);
+    const added = await snapshot();
+    assert.deepEqual(added, before, `adding a pane bar must not change a ruler or its published value: ${JSON.stringify({ before, added })}`);
+  });
+
   if (failures.length > 0) {
     console.error(`${engineName}: ${passed} passed, ${failures.length} failed.`);
     process.exit(1);
