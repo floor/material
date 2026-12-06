@@ -680,7 +680,7 @@ $page-preview: true !default;
     }
 
     // The open supporting-pane preview shares list-detail's flex frame.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail'], [extra-open][layout='supporting-pane']) {
+    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail'], :where([extra-open])[layout='supporting-pane']) {
       display: flex;
       flex-wrap: wrap;
       box-sizing: border-box;
