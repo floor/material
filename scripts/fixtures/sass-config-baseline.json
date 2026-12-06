@@ -21,8 +21,8 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "7c30d5e86dabe566d68313238985950923c5af1ce8c9253313567a866bf0bffb",
-    "length": 606472
+    "sha256": "6dc3dcd589f268603309a64efd67626565df91e1d183a878f5470bc0626172f7",
+    "length": 607343
   },
   "sources": {
     "main": "b73a44b6a222c2e7d3513ed1c9ca78f1772e8eb908bb8be0257eb29c71e6ae70",
