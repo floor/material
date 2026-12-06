@@ -251,20 +251,21 @@ Do not edit `CHANGELOG.md` in a pull request. Add one file under `.changes/`; th
 pull request assembles the fragments into the version's section and deletes them. Two pull
 requests that each add a fragment merge in either order without a conflict.
 
-A fragment is a small Markdown file. Header lines come first, then a blank line, then one
-paragraph of bullet text (no leading `-`):
+Use [the fragment template](../.changes/template.txt). A fragment has a section header,
+a blank line and one user-facing entry. The rendered bullet is at most 160 characters.
 
 ```markdown
 Section: Fixed
-Migration: Replace `createThing()` with `createOtherThing()`.
 
-**What changed ([#123](https://github.com/floor/material/pull/123)).** Why it changed, and
-what stays the same.
+**Button**: The pressed layer stays inside the button. (#123)
 ```
 
-`Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and renders
-as a trailing `Migration: …` sentence in the same bullet. Name the file `<slug>.md`; bullets
-sort by section order and then by filename, so a date prefix sets the order within a section.
+Use a component name from `src/components/` and end with the pull request or issue
+number. The sections are Added, Changed, Deprecated, Removed, Fixed and Security.
+For Deprecated and Removed, end the summary with “Use X instead.” Leave internal
+checks and implementation details in the pull request. Files sort by section and
+then by filename. Name the file `<slug>.md`.
+
 `bun run changelog:check` requires a fragment when a pull request touches `src/`, including
 renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
 `CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
