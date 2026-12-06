@@ -288,4 +288,65 @@ describe("scripts/guard-checks.ts", () => {
     });
     expect(selected.length).toBeGreaterThan(100);
   });
+
+  test("package.json script removal fails wide and selects the full matrix", () => {
+    const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
+    const headScripts = { ...scripts };
+    delete headScripts["slider:check"];
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: [],
+      changed: [],
+      removed: ["slider:check"],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts GROUPS check removal fails wide and selects the full matrix", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = baseSource.replace(
+      'checks: ["scaffold:check", "scaffold-server:check", "scaffold-adapters:check"]',
+      'checks: ["scaffold-server:check", "scaffold-adapters:check"]',
+    );
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts COVERS check removal fails wide and selects the full matrix", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = baseSource.replace('  "scaffold:check": ["scaffold"],\n', "");
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
 });

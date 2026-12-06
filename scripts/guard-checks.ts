@@ -264,6 +264,10 @@ export function diffCiChecks(baseSource: string, headSource: string): CiChecksDi
 
   const changed = new Set<string>();
   const baseGroups = new Map(base.groups.map((g) => [g.group, g]));
+  const headGroups = new Map(head.groups.map((g) => [g.group, g]));
+  for (const g of base.groups) {
+    if (!headGroups.has(g.group)) return { entriesOnly: false, checks: [] };
+  }
   for (const g of head.groups) {
     const prev = baseGroups.get(g.group);
     if (!prev) {
@@ -274,11 +278,18 @@ export function diffCiChecks(baseSource: string, headSource: string): CiChecksDi
       return { entriesOnly: false, checks: [] };
     }
     const prevChecks = new Set(prev.checks);
+    const headChecks = new Set(g.checks);
+    for (const c of prev.checks) {
+      if (!headChecks.has(c)) return { entriesOnly: false, checks: [] };
+    }
     for (const c of g.checks) {
       if (!prevChecks.has(c)) changed.add(c);
     }
   }
 
+  for (const check of Object.keys(base.covers)) {
+    if (!(check in head.covers)) return { entriesOnly: false, checks: [] };
+  }
   for (const [check, comps] of Object.entries(head.covers)) {
     if (!(check in base.covers) || canonicalJson(base.covers[check]) !== canonicalJson(comps)) {
       changed.add(check);
@@ -303,7 +314,9 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
 
   for (const { check, reason } of ALWAYS_CHECKS) add(check, reason);
 
-  const narrowPackageJson = files.includes("package.json") && packageJsonDiff?.scriptsOnly === true;
+  const narrowPackageJson = files.includes("package.json") &&
+    packageJsonDiff?.scriptsOnly === true &&
+    packageJsonDiff.removed.length === 0;
   const narrowCiChecks = files.includes("scripts/ci-checks.ts") && ciChecksDiff?.entriesOnly === true;
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
