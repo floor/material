@@ -58,7 +58,9 @@ const bundle = await Bun.build({
           import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
-          window.__scaffoldTest = { createScaffold, defineScaffold, registerStyles };
+          import createTopAppBar from ${JSON.stringify(resolve(root, "src/components/top-app-bar/index.ts"))};
+          import { defineAppBar } from ${JSON.stringify(resolve(root, "src/elements/app-bar.ts"))};
+          window.__scaffoldTest = { createScaffold, defineScaffold, registerStyles, createTopAppBar, defineAppBar };
         `,
         loader: "ts",
       }));
@@ -634,6 +636,260 @@ try {
     close(info.listRect.width, 360, "default list width 360");
     close(info.detailRect.top, info.gridRect.top, "default detail top === grid top");
     close(info.detailRect.height, info.gridRect.height, "default detail height === grid height");
+  });
+
+  // 10. Finding 1: tab order stays grouped (top -> pane -> bottom) after supporting-position swap (both directions, factory + element)
+  for (const dir of DIRECTIONS) {
+    await runRow(`supporting-pane tab order after side swap (${dir})`, async () => {
+      // 10a. Element mode
+      const markup = `<m-scaffold layout="supporting-pane" supporting-position="trailing">
+        <div slot="main-top" class="bar"><button id="mt">MT</button></div>
+        <div slot="main" class="pane-content"><button id="mp">MP</button></div>
+        <div slot="main-bottom" class="bar-bottom"><button id="mb">MB</button></div>
+        <div slot="supporting-top" class="bar"><button id="st">ST</button></div>
+        <div slot="supporting" class="pane-content"><button id="sp">SP</button></div>
+        <div slot="supporting-bottom" class="bar-bottom"><button id="sb">SB</button></div>
+      </m-scaffold>`;
+      await loadPage(page, wrapHtml(dir, markup), 1000);
+      await page.evaluate(() => {
+        const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+        registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+        defineScaffold();
+      });
+      await settle(page);
+
+      const collectTabOrder = async (count: number): Promise<string[]> => {
+        await page.evaluate(() => { (document.body as HTMLElement).focus(); });
+        const order: string[] = [];
+        for (let i = 0; i < count; i++) {
+          await page.keyboard.press("Tab");
+          const id = await page.evaluate(() => document.activeElement?.id ?? "");
+          if (id) order.push(id);
+        }
+        return order;
+      };
+
+      // Swap trailing -> leading
+      await page.evaluate(() => { document.querySelector("m-scaffold")!.setAttribute("supporting-position", "leading"); });
+      await settle(page);
+      assert.deepEqual(await collectTabOrder(6), ["st", "sp", "sb", "mt", "mp", "mb"], `element leading tab order (${dir})`);
+
+      // Swap leading -> trailing
+      await page.evaluate(() => { document.querySelector("m-scaffold")!.setAttribute("supporting-position", "trailing"); });
+      await settle(page);
+      assert.deepEqual(await collectTabOrder(6), ["mt", "mp", "mb", "st", "sp", "sb"], `element trailing tab order (${dir})`);
+
+      // 10b. Factory mode
+      await loadPage(page, wrapHtml(dir, ""), 1000);
+      await page.evaluate(() => {
+        const { createScaffold } = (window as unknown as { __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => unknown } }).__scaffoldTest;
+        const make = (cls: string, id: string) => {
+          const d = document.createElement("div");
+          d.className = cls;
+          const b = document.createElement("button");
+          b.id = id;
+          b.textContent = id;
+          d.append(b);
+          return d;
+        };
+        (window as unknown as { __sc: unknown }).__sc = createScaffold({
+          layout: "supporting-pane",
+          supportingPosition: "trailing",
+          container: document.getElementById("host"),
+          panes: { main: make("pane-content", "fmp"), supporting: make("pane-content", "fsp") },
+          paneBars: {
+            main: { top: make("bar", "fmt"), bottom: make("bar-bottom", "fmb") },
+            supporting: { top: make("bar", "fst"), bottom: make("bar-bottom", "fsb") },
+          },
+        });
+      });
+      await settle(page);
+      await page.evaluate(() => { (window as unknown as { __sc: { setSupportingPosition: (s: string) => void } }).__sc.setSupportingPosition("leading"); });
+      await settle(page);
+      assert.deepEqual(await collectTabOrder(6), ["fst", "fsp", "fsb", "fmt", "fmp", "fmb"], `factory leading tab order (${dir})`);
+
+      await page.evaluate(() => { (window as unknown as { __sc: { setSupportingPosition: (s: string) => void } }).__sc.setSupportingPosition("trailing"); });
+      await settle(page);
+      assert.deepEqual(await collectTabOrder(6), ["fmt", "fmp", "fmb", "fst", "fsp", "fsb"], `factory trailing tab order (${dir})`);
+    });
+  }
+
+  // 11. Finding 2: hand-written pre-upgrade CSS for supporting-pane (trailing & leading) and split-pane (with & without full-width top bar)
+  for (const dir of DIRECTIONS) {
+    for (const fullTop of [false, true]) {
+      const topHtml = fullTop ? `<div slot="top" class="full-top">Full Top</div>` : "";
+      for (const side of ["trailing", "leading"] as const) {
+        await runRow(`pre-upgrade supporting-pane ${side} fullTop=${fullTop} (${dir})`, async () => {
+          const markup = `<m-scaffold layout="supporting-pane" supporting-position="${side}">
+            ${topHtml}
+            <div slot="main-top" class="bar">MT</div>
+            <div slot="main" class="pane-content">M</div>
+            <div slot="main-bottom" class="bar-bottom">MB</div>
+            <div slot="supporting-top" class="bar">ST</div>
+            <div slot="supporting" class="pane-content">S</div>
+            <div slot="supporting-bottom" class="bar-bottom">SB</div>
+          </m-scaffold>`;
+          await loadPage(page, wrapHtml(dir, markup), 1000);
+          await settle(page);
+          const before = await measureElement(page, ["main", "supporting"]);
+          sameInlineBox(before["main-top"]!, before.main!, `pre supporting ${side} main-top`);
+          sameInlineBox(before["main-bottom"]!, before.main!, `pre supporting ${side} main-bottom`);
+          sameInlineBox(before["supporting-top"]!, before.supporting!, `pre supporting ${side} supporting-top`);
+          sameInlineBox(before["supporting-bottom"]!, before.supporting!, `pre supporting ${side} supporting-bottom`);
+
+          await page.evaluate(() => {
+            const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+            registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+            defineScaffold();
+          });
+          await settle(page);
+          const after = await measureElement(page, ["main", "supporting"]);
+          for (const k of ["main", "supporting", "main-top", "main-bottom", "supporting-top", "supporting-bottom"]) {
+            assert(before[k] && after[k], `missing box for ${k}`);
+            for (const prop of ["left", "right", "top", "bottom", "width", "height"] as const) {
+              const delta = Math.abs(before[k]![prop] - after[k]![prop]);
+              recordDelta(delta, `${engineName} preupgrade supporting-${side} fullTop=${fullTop} ${dir} ${k}.${prop}`);
+              assert(delta <= TOL, `pre-upgrade supporting-${side} shift on ${k}.${prop}: ${delta.toFixed(2)}px`);
+            }
+          }
+        });
+      }
+
+      await runRow(`pre-upgrade split-pane fullTop=${fullTop} (${dir})`, async () => {
+        const markup = `<m-scaffold layout="split-pane">
+          ${topHtml}
+          <div slot="primary-top" class="bar">PT</div>
+          <div slot="primary" class="pane-content">P</div>
+          <div slot="primary-bottom" class="bar-bottom">PB</div>
+          <div slot="secondary-top" class="bar">ST</div>
+          <div slot="secondary" class="pane-content">S</div>
+          <div slot="secondary-bottom" class="bar-bottom">SB</div>
+        </m-scaffold>`;
+        await loadPage(page, wrapHtml(dir, markup), 1000);
+        await settle(page);
+        const before = await measureElement(page, ["primary", "secondary"]);
+        sameInlineBox(before["primary-top"]!, before.primary!, `pre split primary-top`);
+        sameInlineBox(before["primary-bottom"]!, before.primary!, `pre split primary-bottom`);
+        sameInlineBox(before["secondary-top"]!, before.secondary!, `pre split secondary-top`);
+        sameInlineBox(before["secondary-bottom"]!, before.secondary!, `pre split secondary-bottom`);
+
+        await page.evaluate(() => {
+          const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+          registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+          defineScaffold();
+        });
+        await settle(page);
+        const after = await measureElement(page, ["primary", "secondary"]);
+        for (const k of ["primary", "secondary", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom"]) {
+          assert(before[k] && after[k], `missing box for ${k}`);
+          for (const prop of ["left", "right", "top", "bottom", "width", "height"] as const) {
+            const delta = Math.abs(before[k]![prop] - after[k]![prop]);
+            recordDelta(delta, `${engineName} preupgrade split fullTop=${fullTop} ${dir} ${k}.${prop}`);
+            assert(delta <= TOL, `pre-upgrade split shift on ${k}.${prop}: ${delta.toFixed(2)}px`);
+          }
+        }
+      });
+    }
+  }
+
+  // 12. Finding 3: pane-local top app bars must not create duplicate banner landmarks (factory + element)
+  await runRow("pane-local top app bars do not duplicate banner landmarks (factory + element)", async () => {
+    // 12a. Factory mode
+    await loadPage(page, wrapHtml("ltr", ""), 1000);
+    const factoryBanners = await page.evaluate(() => {
+      const { createScaffold, createTopAppBar } = (window as unknown as {
+        __scaffoldTest: {
+          createScaffold: (c: Record<string, unknown>) => { element: HTMLElement };
+          createTopAppBar: (c: Record<string, unknown>) => { element: HTMLElement };
+        };
+      }).__scaffoldTest;
+      const pane = (t: string) => Object.assign(document.createElement("div"), { className: "pane-content", textContent: t });
+      const sc = createScaffold({
+        layout: "list-detail",
+        container: document.getElementById("host"),
+        top: createTopAppBar({ title: "Document Bar" }).element,
+        panes: { list: pane("List"), detail: pane("Detail") },
+        paneBars: {
+          list: { top: createTopAppBar({ title: "List Bar" }).element },
+          detail: { top: createTopAppBar({ title: "Detail Bar" }).element },
+        },
+      });
+      const banners = [...sc.element.querySelectorAll('[role="banner"]')];
+      const paneBarRoles = [...sc.element.querySelectorAll(".mtrl-scaffold__pane-bar .mtrl-top-app-bar")].map((el) => el.getAttribute("role"));
+      return { bannerCount: banners.length, paneBarRoles };
+    });
+    assert.equal(factoryBanners.bannerCount, 1, `factory: expected exactly 1 banner landmark, got ${factoryBanners.bannerCount}`);
+    assert.deepEqual(factoryBanners.paneBarRoles, ["group", "group"], `factory: pane-local top app bars must have role="group", got ${JSON.stringify(factoryBanners.paneBarRoles)}`);
+
+    // 12b. Element mode
+    const markup = `<m-scaffold layout="list-detail">
+      <m-app-bar slot="top" title="Document Bar"></m-app-bar>
+      <m-app-bar slot="list-top" title="List Bar"></m-app-bar>
+      <div slot="list" class="pane-content">List</div>
+      <m-app-bar slot="detail-top" title="Detail Bar"></m-app-bar>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, defineAppBar, registerStyles } = (window as unknown as {
+        __scaffoldTest: { defineScaffold: () => void; defineAppBar: () => void; registerStyles: (s: Record<string, string>) => void };
+      }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent!, "top-app-bar": "" });
+      defineAppBar();
+      defineScaffold();
+    });
+    await settle(page);
+    const elBanners = await page.evaluate(() => {
+      const bars = [...document.querySelectorAll("m-app-bar")];
+      const roles = bars.map((bar) => ({
+        slot: bar.getAttribute("slot"),
+        role: bar.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getAttribute("role") ?? null,
+      }));
+      return {
+        bannerCount: roles.filter((r) => r.role === "banner").length,
+        roles,
+      };
+    });
+    assert.equal(elBanners.bannerCount, 1, `element: expected exactly 1 banner landmark, got ${JSON.stringify(elBanners.roles)}`);
+    assert.equal(elBanners.roles.find((r) => r.slot === "top")?.role, "banner", "full-width top app bar keeps role=banner");
+    assert.equal(elBanners.roles.find((r) => r.slot === "list-top")?.role, "group", "list-top app bar demoted to role=group");
+    assert.equal(elBanners.roles.find((r) => r.slot === "detail-top")?.role, "group", "detail-top app bar demoted to role=group");
+  });
+
+  // 13. Finding 4: default custom element and SSR emit zero unused pane-bar nodes (byte-identical)
+  await runRow("default element and SSR emit zero unused pane-bar wrappers or slots", async () => {
+    const ssr = renderScaffold({ layout: "list-detail" }, '<div slot="list">List</div><div slot="detail">Detail</div>');
+    assert(!ssr.includes("mtrl-scaffold__pane-bar"), "default SSR must not contain unused pane-bar wrappers");
+    assert(!ssr.includes('name="list-top"'), "default SSR must not contain unused list-top slot");
+    assert(!ssr.includes('name="detail-top"'), "default SSR must not contain unused detail-top slot");
+
+    const markup = `<m-scaffold layout="list-detail">
+      <div slot="list" class="pane-content">List</div>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+      defineScaffold();
+    });
+    await settle(page);
+    const elInfo = await page.evaluate(() => {
+      const sr = document.querySelector("m-scaffold")!.shadowRoot!;
+      const grid = sr.querySelector(".mtrl-scaffold__grid")!;
+      return {
+        paneBars: sr.querySelectorAll(".mtrl-scaffold__pane-bar").length,
+        slots: [...sr.querySelectorAll("slot")].map((s) => s.getAttribute("name")),
+        gridChildren: [...grid.children].map((c) => c.className),
+      };
+    });
+    assert.equal(elInfo.paneBars, 0, `default element must have 0 pane-bar nodes, got ${elInfo.paneBars}`);
+    assert.deepEqual(elInfo.slots, ["leading", "top", "list", "detail", "trailing", "bottom"], `default element slots changed: ${JSON.stringify(elInfo.slots)}`);
+    assert.deepEqual(elInfo.gridChildren, [
+      "mtrl-scaffold__state",
+      "mtrl-scaffold__pane mtrl-scaffold__pane--list",
+      "mtrl-scaffold__pane mtrl-scaffold__pane--detail",
+    ], "default element grid children unchanged");
   });
 
   if (failures.length > 0) {
