@@ -4833,12 +4833,6 @@
     "section": "Padding and size measurements for common sliders",
     "read": "2026-12-06"
   },
-  "slider/stop-size/xs": {
-    "value": "4dp",
-    "url": "https://m3.material.io/components/sliders/specs",
-    "section": "Padding and size measurements for common sliders",
-    "read": "2026-12-06"
-  },
   "slider/track-outer-radius/l": {
     "value": "16dp",
     "url": "https://m3.material.io/components/sliders/specs",

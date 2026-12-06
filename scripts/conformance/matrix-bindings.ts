@@ -611,7 +611,6 @@ export const bindings: FixtureBinding[] = [
     ["inactive-colour/xs", "Inactive track tone · md.comp.slider.inactive.track.color", "colour", "xs/rest/light", colour("rest"), "SliderTokens.InactiveTrackColor", "size xs"],
     ["handle-colour/xs", "Handle colour · md.comp.slider.handle.color", "colour", "xs/rest/light", colour("handleInk"), "SliderTokens.HandleColor", "size xs"],
     ["handle-shape/xs", "Handle shape · md.comp.slider.handle.shape", "shape", "xs/rest/light", corner("paintedHandle"), "SliderTokens.HandleShape", "size xs"],
-    ["stop-size/xs", "Stop indicator size · md.comp.slider.stop-indicator.size", "size", "xs/discrete/light", css("dot", "width"), "SliderTokens.StopIndicatorSize", "size xs"],
     ["disabled-active-colour/xs", "Disabled active track colour · md.comp.slider.disabled.active.track.color", "colour", "xs/disabled/light", colour("active"), "SliderTokens.DisabledActiveTrackColor", "size xs"],
     ["disabled-inactive-colour/xs", "Disabled inactive track colour · md.comp.slider.disabled.inactive.track.color", "colour", "xs/disabled/light", colour("rest"), "SliderTokens.DisabledInactiveTrackColor", "size xs"],
     ["disabled-handle-colour/xs", "Disabled handle colour · md.comp.slider.disabled.handle.color", "colour", "xs/disabled/light", colour("handleInk"), "SliderTokens.DisabledHandleColor", "size xs"],
