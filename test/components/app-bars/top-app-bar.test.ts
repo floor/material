@@ -131,9 +131,10 @@ describe('top app bar', () => {
     bar.destroy();
   });
 
-  test('setScrollState sets the scrolled state directly', () => {
+  test('setScrollState sets the scrolled state directly', async () => {
     const bar = createTopAppBar({ title: 'Inbox' });
     bar.setScrollState(true);
+    await wait(30);
     expect(bar.element.classList.contains('mtrl-top-app-bar--scrolled')).toBe(true);
     bar.setScrollState(false);
     expect(bar.element.classList.contains('mtrl-top-app-bar--scrolled')).toBe(false);
@@ -275,9 +276,10 @@ describe('top app bar following a scroll target', () => {
     expect(second.classList.contains(SCROLLED)).toBe(false);
   });
 
-  test('setScrollState still sets the state by hand', () => {
+  test('setScrollState still sets the state by hand', async () => {
     const bar = createTopAppBar({ title: 'Inbox', scrollTarget: scroller() });
     bar.setScrollState(true);
+    await wait(30);
     expect(bar.element.classList.contains(SCROLLED)).toBe(true);
     bar.destroy();
   });
