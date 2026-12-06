@@ -36,9 +36,14 @@ const module = read("elements/css/scaffold.js");
 assert(module.startsWith('import { registerStyles } from "../styles.js";\n'), "the shadow stylesheet module imports the registry function and nothing else");
 assert.equal(module.split("\n").filter((line) => line.startsWith("import ")).length, 1, "one import");
 assert(module.includes(`.${block}`), "and carries its own CSS text");
-// The page stylesheet is the same rules inside the scaffold's cascade layer, after the layer order.
-assert(read("styles/scaffold.css").includes(`@layer ${PREFIX}.scaffold{${read("elements/css/scaffold.css").trim()}}`), "the shadow stylesheet is the page stylesheet's rules, without the layer");
-assert(module.includes(JSON.stringify(read("elements/css/scaffold.css"))), "the module registers the text of elements/css/scaffold.css");
+// The page adds the hand-written preview after the common layout rules.
+const pageSheet = read("styles/scaffold.css");
+const shadowSheet = read("elements/css/scaffold.css");
+const previewSelector = "m-scaffold:not(:defined)";
+assert(pageSheet.includes(`@layer ${PREFIX}.scaffold{${shadowSheet.trim()}`), "the page starts with the shared layout rules inside the scaffold layer");
+assert(pageSheet.includes(previewSelector), "the page styles the scaffold before upgrade");
+assert(!shadowSheet.includes(previewSelector), "the shadow stylesheet omits the page preview");
+assert(module.includes(JSON.stringify(shadowSheet)), "the module registers the text of elements/css/scaffold.css");
 
 // An opt-in entry that does not ask for a shadow stylesheet gets none.
 for (const name of Object.keys(componentStyles).filter((name) => componentStyles[name]!.optIn && !shadowOptIns(componentStyles).includes(name))) {
