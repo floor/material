@@ -796,6 +796,52 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       }
     }
 
+    // Engines without if() still follow a custom minimum. The if() block below
+    // repeats the same choice and wins where it is supported.
+    @container mtrl-preupgrade-scaffold (width < var(#{$p}-preupgrade-threshold)) {
+      &[two-pane-min-width] {
+        &:not([pane='detail']) > [slot='detail'],
+        &[pane='detail'] > [slot='list'] {
+          display: none;
+        }
+
+        > [slot='list'] {
+          flex: 1 1 0;
+        }
+
+        // The 840 px rule has already set the two-pane end margin. A single
+        // pane uses 24 px on both sides, which is what the upgraded pane has.
+        > [slot='detail'] {
+          margin-inline: 24px;
+        }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) {
+      &[two-pane-min-width] {
+        &:not([pane='detail']) > [slot='detail'],
+        &[pane='detail'] > [slot='list'] {
+          display: block;
+        }
+
+        > [slot='list'] {
+          flex: 0 0 var(#{$p}-preupgrade-fixed, 360px);
+          margin-inline: 24px;
+        }
+
+        > [slot='detail'] {
+          flex: 1 1 0;
+          margin-inline: 0 24px;
+        }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) and (width < 600px) {
+      &[two-pane-min-width] > :is([slot='list'], [slot='detail']) {
+        margin-inline: 16px;
+      }
+    }
+
     @supports (display: css-if("style(--a: 1): block; else: none")) {
       &[two-pane-min-width],
       &[fixed-pane-width] {
