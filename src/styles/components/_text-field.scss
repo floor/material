@@ -78,7 +78,7 @@ $component: "#{base.$prefix}-text-field";
 
     // The label's unscaled width. Same type as the label, out of the flow,
     // and absent from the accessibility tree. The floated inset reads it.
-    &__label-sizer {
+    &__sizer {
         @include m.typography("body-large");
         position: absolute;
         visibility: hidden;

@@ -128,7 +128,7 @@ export const withTextLabel =
       // checkbox, switch and slider labels do not scale.
       if (config.componentName === "text-field" && !sizerElement) {
         sizerElement = document.createElement("span");
-        sizerElement.className = `${config.prefix}-${config.componentName}__label-sizer`;
+        sizerElement.className = `${config.prefix}-${config.componentName}__sizer`;
         sizerElement.setAttribute("aria-hidden", "true");
         host.insertBefore(sizerElement, el);
       }
