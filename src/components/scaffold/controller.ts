@@ -2,7 +2,7 @@
 import { PREFIX } from "../../core/config";
 import { shadowHost } from "../../core/dom/shadow-host";
 import { warnDev } from "../../core/utils/warn";
-import type { ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldRegion, ScaffoldRulers, ScaffoldSize } from "./types";
+import type { ScaffoldAdapt, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldRegion, ScaffoldRulers, ScaffoldSize } from "./types";
 
 /** Where the supporting pane can sit. */
 export const SUPPORTING_POSITIONS = ["leading", "trailing"] as const;
@@ -83,6 +83,7 @@ export interface ScaffoldController {
   getSize: () => ScaffoldSize;
   getRulers: () => ScaffoldRulers;
   setMeasureRulers: (enabled: boolean) => void;
+  setAdapt: (adapt: ScaffoldAdapt) => void;
   observeRegion: (region: ScaffoldRegion, element: HTMLElement | null) => void;
   show: (pane: ScaffoldPane) => boolean;
   dismiss: () => boolean;
@@ -100,7 +101,7 @@ export interface ScaffoldController {
 export const createController = (
   tree: ScaffoldTree,
   layout: ScaffoldLayout,
-  start: { pane?: ScaffoldPane; supporting?: "leading" | "trailing"; measureRulers?: boolean },
+  start: { pane?: ScaffoldPane; supporting?: "leading" | "trailing"; measureRulers?: boolean; adapt?: ScaffoldAdapt },
   owner: ScaffoldOwner,
 ): ScaffoldController => {
   const { root, panes, grid, state, cells } = tree;
@@ -112,6 +113,10 @@ export const createController = (
   let selected: ScaffoldPane = start.pane && names.includes(start.pane) ? start.pane : first;
   let side: "leading" | "trailing" = start.supporting === "leading" ? "leading" : "trailing";
   let order = paneOrder(layout, side);
+  let reflows = start.adapt === "reflow";
+  let stacked: boolean | null = null;
+  const scrollOffsets = new Map<HTMLElement, { top: number; left: number }>();
+  if (reflows) root.setAttribute("data-adapt", "reflow");
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", selected);
   if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
@@ -152,6 +157,54 @@ export const createController = (
       node = (node as Element).assignedSlot ?? node.parentNode ?? shadowHost(node);
     }
     return null;
+  };
+
+  const orderPanes = (next: ScaffoldPane[]): void => {
+    if (order[0] === next[0]) return;
+    order = next;
+    // Move the pane without focus and put its offsets back. Older engines
+    // lose a scroller's position when insertBefore detaches it.
+    const [before, after] = order.map((name) => cells.get(name) as HTMLElement) as [HTMLElement, HTMLElement];
+    const moving = focusedPane() === order[0] ? after : before;
+    const top = moving.scrollTop;
+    const left = moving.scrollLeft;
+    const reference = moving === before ? after : null;
+    const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
+    if (typeof move === "function") move.call(grid, moving, reference);
+    else grid.insertBefore(moving, reference);
+    moving.scrollTop = top;
+    moving.scrollLeft = left;
+  };
+
+  const updateReflow = (fit: boolean): void => {
+    if (names.length !== 2) return;
+    const previous = stacked;
+    const next = reflows ? !fit : null;
+    if (previous === next) return;
+
+    // CSS provides the first-paint mode. Once connected, hold the old mode
+    // until the observer can capture the pane offsets before its layout changes.
+    const anchor = cells.get(focusedPane() ?? selected);
+    if (next && previous !== null) {
+      for (const cell of cells.values()) scrollOffsets.set(cell, { top: cell.scrollTop, left: cell.scrollLeft });
+    }
+    stacked = next;
+    if (next === null) root.removeAttribute("data-reflow-mode");
+    else root.setAttribute("data-reflow-mode", next ? "stacked" : "columns");
+    orderPanes(paneOrder(layout, next ? "trailing" : side));
+
+    if (next && anchor && scrollOffsets.size) {
+      if (!getComputedStyle(grid).getPropertyValue(`--${PREFIX}-scaffold-reflow-rows`).trim()) {
+        const rect = anchor.getBoundingClientRect();
+        panes.scrollTop += rect.top - panes.getBoundingClientRect().top + (scrollOffsets.get(anchor)?.top ?? 0);
+      } else {
+        for (const [cell, offset] of scrollOffsets) cell.scrollTo(offset.left, offset.top);
+      }
+    } else if (previous) {
+      panes.scrollTop = 0;
+      for (const [cell, offset] of scrollOffsets) cell.scrollTo(offset.left, offset.top);
+      scrollOffsets.clear();
+    }
   };
 
   // When the pane that holds focus is no longer rendered, focus goes to the
@@ -351,6 +404,7 @@ export const createController = (
         const areaStyle = panes.parentElement ? getComputedStyle(panes.parentElement) : null;
         const size = readSize(style);
         const fit = readFit(style);
+        updateReflow(fit);
         const fallbackMargin = size === "compact" ? 16 : 24;
         cachedMarginStart = areaStyle ? parsePx(areaStyle.paddingInlineStart, fallbackMargin) : fallbackMargin;
         cachedMarginEnd = areaStyle ? parsePx(areaStyle.paddingInlineEnd, fallbackMargin) : fallbackMargin;
@@ -367,7 +421,7 @@ export const createController = (
         const pane = selected;
         const previousSize = lastSize;
         const visiblePanes = previousSize !== null && fit !== lastFit
-          ? (fit ? [...order] : [pane])
+          ? (fit || stacked ? [...order] : [pane])
           : null;
         lastSize = size;
         lastFit = fit;
@@ -396,6 +450,18 @@ export const createController = (
     getVisible: visible,
     getSize: () => readSize(getComputedStyle(state)),
     getRulers: () => cachedRulers,
+    setAdapt(adapt) {
+      const enabled = adapt === "reflow";
+      if (enabled === reflows) return;
+      const held = focusedPane();
+      reflows = enabled;
+      if (enabled) root.setAttribute("data-adapt", "reflow");
+      else root.removeAttribute("data-adapt");
+      if (laidOut()) {
+        updateReflow(readFit(getComputedStyle(state)));
+        followFocus(held);
+      }
+    },
     setMeasureRulers(enabled) {
       measureRulers = enabled;
       if (enabled) publishRulers();
@@ -429,22 +495,7 @@ export const createController = (
       }
       if (next === side) return;
       side = next;
-      order = paneOrder(layout, side);
-      // The order in the document is the order on screen, so one of the two
-      // cells moves: the one that does not hold focus, because a node taken out
-      // of the tree and put back loses the focus inside it. A moved scroller
-      // loses its offset in some engines on every way of moving it, so the
-      // offset is read before the move and written after it.
-      const [before, after] = order.map((name) => cells.get(name) as HTMLElement) as [HTMLElement, HTMLElement];
-      const moving = focusedPane() === order[0] ? after : before;
-      const top = moving.scrollTop;
-      const left = moving.scrollLeft;
-      const reference = moving === before ? after : null;
-      const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
-      if (typeof move === "function") move.call(grid, moving, reference);
-      else grid.insertBefore(moving, reference);
-      moving.scrollTop = top;
-      moving.scrollLeft = left;
+      orderPanes(paneOrder(layout, stacked ? "trailing" : side));
       root.setAttribute("data-supporting", side);
     },
     destroy() {

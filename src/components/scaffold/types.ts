@@ -9,6 +9,9 @@ export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | 
 /** The regions around the panes. */
 export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
 
+/** How a two-pane scaffold adapts when its panes cannot fit side by side. */
+export type ScaffoldAdapt = "hide" | "reflow";
+
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
 
@@ -88,6 +91,8 @@ export interface ScaffoldConfig {
   twoPaneMinWidth?: number;
   /** Fixed pane width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size; ignored in `split-pane`. */
   fixedPaneWidth?: number;
+  /** Stack narrow two-pane layouts instead of hiding one pane. @default "hide" */
+  adapt?: ScaffoldAdapt;
   /** Margin ruler density. @default "standard" */
   margins?: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. @default false */

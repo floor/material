@@ -143,6 +143,7 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     supportingPosition: values.get("supporting-position"),
     labels,
     widths,
+    adapt: values.get("adapt"),
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
   };

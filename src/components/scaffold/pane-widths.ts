@@ -69,15 +69,18 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const columns = `${P}-width-columns`;
   const colsFixed = `${P}-width-cols-fixed`;
   const colsFlex = `${P}-width-cols-flex`;
+  const minArea = widths.fixed + 24 + 320;
+  const reflowGrid = `${fixedScope}[data-adapt="reflow"]:not([data-reflow-mode="stacked"])${areaPart}>.${BLOCK}__panes>.${BLOCK}__grid`;
+  const reflowFit = `@container mtrl-scaffold-reflow(width>=${minArea}px) and style(${fit}:1px){${reflowGrid}{${P}-stack:initial}}`;
   return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${colsFixed}:initial;${colsFlex}:initial;${columns}:${COLUMN} var(${width})}` +
     `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN}}` +
     query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none;${colsFixed}:4;${colsFlex}:4}${splitMin === min ? splitDecl : ""}`) +
     query(Math.max(min, 1200), `${fixedArea}{${colsFlex}:8}`) +
-    query(widths.fixed + 24 + 320,
-      `${grid}{grid-template-columns:var(${columns},${COLUMN})}` +
+    query(minArea,
+      `${grid}{${P}-fitted-columns:var(${columns},${COLUMN})}` +
       `${grid}>.${BLOCK}__pane{display:var(${two},var(${P}-one));${P}-width-motion:var(${still})}` +
       `${grid}>.${BLOCK}__pane--list,${grid}>.${BLOCK}__pane--supporting{${P}-pane-columns:var(${colsFixed},var(${P}-columns))}` +
       `${grid}>.${BLOCK}__pane--detail,${grid}>.${BLOCK}__pane--main{${P}-pane-columns:var(${colsFlex},var(${P}-columns))}` +
       `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}`) +
-    extraSplitRule;
+    reflowFit + extraSplitRule;
 };

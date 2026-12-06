@@ -213,6 +213,7 @@ async function measure(page: Page, row: Row, f: Fixture) {
       fixture.style.width = "500px";
       // Commit the compact layout first. A selection made at the fit boundary
       // exposes the old hidden pane's horizontal entry in normal motion.
+      await settle();
       const narrow = snapshot();
       host!.setAttribute("pane", paneNames[1]!);
       const samples = [];
@@ -293,7 +294,10 @@ async function runCase(page: Page, row: Row, f: Fixture) {
       assert.equal(result.restoredFocus, result.expectedFocus);
       assert(result.sameNodes);
       assert.deepEqual(result.restoredOrder, [b, a]);
-      await page.locator("#fixture").evaluate((fixture) => { fixture.style.width = "500px"; });
+      await page.locator("#fixture").evaluate(async (fixture) => {
+        fixture.style.width = "500px";
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      });
       await page.locator("#focus-main").focus();
       await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "focus-supporting", "stacked Tab order");

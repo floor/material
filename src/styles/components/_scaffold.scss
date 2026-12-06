@@ -52,6 +52,9 @@
 $component: "#{base.$prefix}-scaffold";
 $p: "--#{base.$prefix}-scaffold";
 $one-column: minmax(0, 1fr);
+$reflow: '.#{$component}[data-adapt="reflow"]:is([data-layout="list-detail"], [data-layout="supporting-pane"], [data-layout="split-pane"])';
+$reflow-grid: '> .#{$component}__area > .#{$component}__panes > .#{$component}__grid';
+
 
 // Reset the measured properties as well so a nested scaffold does not inherit
 // its parent's measurements before it has samples of its own.
@@ -275,8 +278,10 @@ $one-column: minmax(0, 1fr);
     display: grid;
     block-size: 100%;
     column-gap: 24px;
-    grid-template-columns: $one-column;
-    grid-auto-columns: $one-column;
+    #{$p}-fitted-columns: #{$one-column};
+    #{$p}-stack-columns: initial;
+    #{$p}-stack: initial;
+    grid-template-columns: var(#{$p}-stack-columns, var(#{$p}-fitted-columns));
   }
 
   &__pane {
@@ -448,7 +453,7 @@ $one-column: minmax(0, 1fr);
 // The fit, from the pane area's width: the fixed pane, the gap and 320px.
 @container (width >= 704px) {
   .#{$component}__grid {
-    grid-template-columns: var(#{$p}-columns-360, #{$one-column});
+    #{$p}-fitted-columns: var(#{$p}-columns-360, #{$one-column});
   }
 
   .#{$component}__pane {
@@ -474,7 +479,7 @@ $one-column: minmax(0, 1fr);
 
 @container (width >= 756px) {
   .#{$component}__grid {
-    grid-template-columns: var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column}));
+    #{$p}-fitted-columns: var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column}));
   }
 
   .#{$component}__pane {
@@ -506,7 +511,7 @@ $one-column: minmax(0, 1fr);
 // negative).
 @container (width >= 440px) {
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
-    grid-template-columns: var(#{$p}-split-columns, #{$one-column});
+    #{$p}-fitted-columns: var(#{$p}-split-columns, #{$one-column});
   }
 
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane {
@@ -524,6 +529,59 @@ $one-column: minmax(0, 1fr);
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__state {
     #{$p}-fit: var(#{$p}-split-fits, 0);
     block-size: var(#{$p}-fit);
+  }
+}
+
+// The same eligibility flags drive the first-paint grid and its fit sentinel.
+// A connected controller holds the previous mode until it can save the
+// outgoing scroll offsets. The width queries still measure the new fit.
+#{$reflow} > .#{$component}__area {
+  #{$p}-motion: none;
+  #{$p}-from: none;
+
+  > .#{$component}__panes {
+    container-name: mtrl-scaffold-reflow;
+    overflow-y: auto;
+    overflow-anchor: none;
+  }
+}
+
+#{$reflow} #{$reflow-grid} {
+  // A whitespace value enables stacking. An invalid value makes the
+  // stacked properties fall back to their normal two-column declarations.
+  #{$p}-stack: #{" "};
+  #{$p}-stack-columns: var(#{$p}-stack) #{$one-column};
+  // Intrinsic tracks let both pane contents scroll together. Explicit
+  // fractional rows fit the viewport and retain the panes' own scrollers.
+  grid-template-rows: var(#{$p}-stack) var(#{$p}-reflow-rows, max-content max-content);
+  row-gap: var(#{$p}-stack) var(#{$p}-spacer);
+
+  > :is(.#{$component}__pane--list, .#{$component}__pane--detail,
+        .#{$component}__pane--main, .#{$component}__pane--supporting,
+        .#{$component}__pane--primary, .#{$component}__pane--secondary) {
+    display: block;
+    transition: none;
+    grid-column: var(#{$p}-stack) 1;
+  }
+
+  > :is(.#{$component}__pane--list, .#{$component}__pane--main, .#{$component}__pane--primary) {
+    grid-row: var(#{$p}-stack) 1;
+  }
+
+  > :is(.#{$component}__pane--detail, .#{$component}__pane--supporting, .#{$component}__pane--secondary) {
+    grid-row: var(#{$p}-stack) 2;
+  }
+}
+
+#{$reflow}[data-reflow-mode="columns"] #{$reflow-grid} {
+  #{$p}-stack: initial;
+}
+
+@each $fit, $need in (fits-360: 704px, fits-412: 756px, split-fits: 440px) {
+  @container mtrl-scaffold-reflow (width >= #{$need}) and style(#{$p}-#{$fit}: 1px) {
+    #{$reflow}:not([data-reflow-mode="stacked"]) #{$reflow-grid} {
+      #{$p}-stack: initial;
+    }
   }
 }
 
@@ -826,6 +884,80 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       > [slot='secondary'] {
         flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
         margin-inline: 0 24px;
+      }
+    }
+  }
+
+  // Keep the light DOM in flow while the shadow layout is unavailable.
+  // Assign the gap to the second pane so it never separates a bar from a pane.
+  &:not([data-mtrl-ssr], :has(> style:first-child))[adapt='reflow'] {
+    &:is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
+      align-content: start;
+      overflow-y: auto;
+    }
+
+    &[layout='supporting-pane'] {
+      display: flex;
+      flex-wrap: wrap;
+      box-sizing: border-box;
+      block-size: 100%;
+      container: mtrl-preupgrade-scaffold / inline-size;
+
+      > :is([slot='top'], [slot='bottom']) { flex: 0 0 100%; }
+      > [slot='top'] { order: -2; }
+      > [slot='bottom'] { order: 2; }
+      > :is([slot='main'], [slot='supporting']) {
+        box-sizing: border-box;
+        min-inline-size: 0;
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 840px) {
+        > [slot='main'] {
+          flex: 1 1 0;
+          margin-inline: var(#{$p}-margin-start) 24px;
+        }
+        > [slot='supporting'] {
+          flex: 0 0 360px;
+          margin-inline-end: var(#{$p}-margin-end);
+        }
+        &[supporting-position='leading'] > [slot='supporting'] {
+          order: -1;
+          margin-inline: var(#{$p}-margin-start) 24px;
+        }
+        &[supporting-position='leading'] > [slot='main'] {
+          margin-inline: 0 var(#{$p}-margin-end);
+        }
+      }
+
+      @container mtrl-preupgrade-scaffold (width >= 1200px) {
+        > [slot='supporting'] { flex-basis: 412px; }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 840px) {
+      &:is(:not([layout]), [layout='list-detail'], [layout='supporting-pane']) {
+        > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting']) {
+          display: block;
+          flex: 0 0 calc(100% - var(#{$p}-margin-start) - var(#{$p}-margin-end));
+          margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+          #{$p}-pane-columns: var(#{$p}-columns);
+        }
+        > :is([slot='list'], [slot='main']) { order: 0; }
+        > :is([slot='detail'], [slot='supporting']) {
+          order: 1;
+          margin-block-start: var(#{$p}-spacer);
+        }
+        > [slot='bottom'] { order: 2; }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width < 600px) {
+      &[layout='split-pane'] {
+        > :is([slot='primary'], [slot='secondary']) {
+          display: block;
+          flex: 0 0 calc(100% - var(#{$p}-margin-start) - var(#{$p}-margin-end));
+        }
+        > [slot='secondary'] { margin-block-start: var(#{$p}-spacer); }
       }
     }
   }

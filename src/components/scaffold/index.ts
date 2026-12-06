@@ -13,6 +13,7 @@ export { default, default as createScaffold } from "./scaffold";
 export type {
   ScaffoldComponent,
   ScaffoldConfig,
+  ScaffoldAdapt,
   ScaffoldEvents,
   ScaffoldLayout,
   ScaffoldMargins,
