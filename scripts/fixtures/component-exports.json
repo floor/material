@@ -4614,6 +4614,11 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldMargins",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldPane",
       "kind": "type",
       "status": "public"
@@ -4625,6 +4630,11 @@
     },
     {
       "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRulers",
       "kind": "type",
       "status": "public"
     },
