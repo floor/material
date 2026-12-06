@@ -856,37 +856,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
     }
 
-    // Before the host is defined (server-rendered, no script yet), scale from
-    // the centre and pull the inline-start inset back by an eighth of the
-    // label's width so CSS-only `direction: rtl` paints at the inline-start
-    // edge without JS. The `:defined` state is the phase marker: once the
-    // element upgrades the fallback stops, the settled inset stays fixed and
-    // the float transition is strictly transform-only in every direction.
-    :host(:not(:defined)) & {
-        &:not(.#{$component}--empty) .#{$component}__label,
-        &.#{$component}--focused .#{$component}__label,
-        &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
-            @include centered-label-preview;
-        }
-    }
-
     &:dir(rtl) .#{$component}__label,
     [dir="rtl"] & .#{$component}__label,
     &[data-mtrl-dir="rtl"] .#{$component}__label,
     &.#{$component}--rtl .#{$component}__label {
         transform-origin: var(--#{$component}-label-origin-x, right) top;
-    }
-
-    // Keep an adopted floated label in the same raster position. On unfloat,
-    // a translation restores the inline-start edge as the scale reaches 1.
-    // The width, inset and pivot stay fixed throughout the transition.
-    &[data-mtrl-floated-label-preview] .#{$component}__label {
-        @include centered-label-preview;
-        --#{$component}-label-rest-x: 12.5%;
-    }
-
-    &[data-mtrl-floated-label-preview][data-mtrl-dir="rtl"] .#{$component}__label {
-        --#{$component}-label-rest-x: -12.5%;
     }
 
     // Disabled is resolved before error. TextFieldDefaults
