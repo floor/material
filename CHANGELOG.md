@@ -17,7 +17,7 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
-## [3.17.3-next.0] - 2026-12-06
+## [3.17.3] - 2026-12-07
 
 Size: 1,056,234 B packed (+3,723 B since 3.17.2).
 
@@ -39,6 +39,11 @@ Size: 1,056,234 B packed (+3,723 B since 3.17.2).
 - **App bars before upgrade.** The default app bar and top app bar keep their 64 px height before upgrade. The bottom app bar draws its surface and actions at the bottom of its positioned container.
 - **Center, medium and large top app bars before upgrade.** Fixed hosts keep their respective 64, 112 and 152 px heights. In-flow bars reserve that height from first paint, and overlay bars take no space in flow.
 - **Scaffold**: a custom `two-pane-min-width` now keeps the same one-pane or two-pane layout before upgrade in Firefox. At 760 px with a 700 px minimum the list was 712 px wide before upgrade and 360 px after; both are now 360 px. At 860 px with a 900 px minimum Firefox showed two panes before upgrade and one after; both are now one pane. At 899 px with that minimum and the detail pane active, the pane was 875 px wide before upgrade and 851 px after; both are now 851 px.
+- **Select**: The menu carries its 20rem height cap through measurement and paint, so it opens flush with the field when it flips above. (#1035)
+
+### Contributors
+
+- [@jay23606](https://github.com/jay23606) added coverage that the date picker keeps its live announcement node across renders. (#1024)
 
 ## [3.17.2] - 2026-12-05
 
@@ -8122,8 +8127,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.3-next.0...HEAD
-[3.17.3-next.0]: https://github.com/floor/material/compare/v3.17.2...v3.17.3-next.0
+[Unreleased]: https://github.com/floor/material/compare/v3.17.3...HEAD
+[3.17.3]: https://github.com/floor/material/compare/v3.17.2...v3.17.3
 [3.17.2]: https://github.com/floor/material/compare/v3.17.1...v3.17.2
 [3.17.1]: https://github.com/floor/material/compare/v3.17.0...v3.17.1
 [3.17.0]: https://github.com/floor/material/compare/v3.16.19...v3.17.0

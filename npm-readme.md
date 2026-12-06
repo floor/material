@@ -18,7 +18,7 @@ Material Design 3 components for the web: as web components, as React, Vue, Svel
 
 <!-- install -->
 ```bash
-npm install material@next
+npm install material
 ```
 <!-- /install -->
 
