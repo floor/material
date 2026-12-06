@@ -50,6 +50,7 @@ describe("public configure-once Sass", () => {
   // The app bar pre-upgrade rules move the elements entry.
   // The select-owned menu cap in components/_select.scss moves the main digest.
   // The selected Small square uses the round token in components/_button.scss.
+  // The held button ripple rule in components/_button.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
