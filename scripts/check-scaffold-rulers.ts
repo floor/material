@@ -528,6 +528,278 @@ try {
     checked++;
   }
 
+  // 7. Hand-written pre-upgrade: 0px box shift & CSS rulers before define (LTR, dir="rtl", CSS direction: rtl).
+  for (const dirMode of ["ltr", "attr-rtl", "css-rtl"] as const) {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 600 } });
+    const wrapAttrs = dirMode === "attr-rtl" ? 'dir="rtl"' : dirMode === "css-rtl" ? 'style="direction:rtl"' : "";
+    await page.setContent(`<!doctype html><html><head><style>
+      html,body{margin:0;padding:0}${css}
+      #wrap{
+        width:1200px;height:500px;
+        --mtrl-scaffold-safe-area-top:44px;
+        --mtrl-scaffold-safe-area-bottom:34px;
+        --mtrl-scaffold-safe-area-left:20px;
+        --mtrl-scaffold-safe-area-right:12px;
+      }
+      #rail{width:96px;height:100%}
+      #top-bar{height:64px}
+      #bottom-bar{height:80px}
+      #l,#d{height:100%}
+    </style></head><body>
+      <div id="wrap" ${wrapAttrs}>
+        <m-scaffold id="s" layout="list-detail" margins="wide" safe-areas>
+          <nav slot="leading" id="rail">Rail</nav>
+          <header slot="top" id="top-bar">Top</header>
+          <footer slot="bottom" id="bottom-bar">Bottom</footer>
+          <div slot="list" id="l">List</div>
+          <div slot="detail" id="d">Detail</div>
+        </m-scaffold>
+      </div>
+    </body></html>`);
+    const snapBoxesAndRulers = () => page.evaluate(() => {
+      const box = (id: string) => {
+        const r = document.getElementById(id)!.getBoundingClientRect();
+        return { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 };
+      };
+      const resolveLen = (id: string, prop: string): number => {
+        const node = document.getElementById(id)!;
+        const probe = document.createElement("div");
+        probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:var(${prop})`;
+        node.appendChild(probe);
+        const w = Number.parseFloat(getComputedStyle(probe).width);
+        probe.remove();
+        return Math.round(w * 100) / 100;
+      };
+      return {
+        boxes: { rail: box("rail"), top: box("top-bar"), bottom: box("bottom-bar"), list: box("l"), detail: box("d") },
+        marginStart: resolveLen("l", "--mtrl-scaffold-margin-start"),
+        spacer: resolveLen("l", "--mtrl-scaffold-spacer"),
+        safeTop: resolveLen("l", "--mtrl-scaffold-safe-top"),
+        columns: Number.parseFloat(getComputedStyle(document.getElementById("l")!).getPropertyValue("--mtrl-scaffold-columns")),
+        listCols: Number.parseFloat(getComputedStyle(document.getElementById("l")!).getPropertyValue("--mtrl-scaffold-pane-columns")),
+        detailCols: Number.parseFloat(getComputedStyle(document.getElementById("d")!).getPropertyValue("--mtrl-scaffold-pane-columns")),
+      };
+    });
+    const before = await snapBoxesAndRulers();
+    const tag = `[${requested} hand-written preupgrade ${dirMode}]`;
+    close(before.marginStart, 32, `${tag} pre-define marginStart`);
+    close(before.spacer, 24, `${tag} pre-define spacer`);
+    close(before.safeTop, 44, `${tag} pre-define safeTop`);
+    // 1200px host - 20px left - 12px right safe-area padding = 1168px content-box (< 1200px -> expanded: 8 cols, 4+4)
+    assert.equal(before.columns, 8, `${tag} pre-define columns`);
+    assert.equal(before.listCols, 4, `${tag} pre-define list pane-columns`);
+    assert.equal(before.detailCols, 4, `${tag} pre-define detail pane-columns`);
+
+    await page.addScriptTag({ content: js });
+    await page.waitForFunction(() => (window as HarnessWindow).ready === true);
+    await settle(page);
+    const after = await snapBoxesAndRulers();
+    for (const key of ["rail", "top", "bottom", "list", "detail"] as const) {
+      close(after.boxes[key].x, before.boxes[key].x, `${tag} ${key}.x shift`);
+      close(after.boxes[key].y, before.boxes[key].y, `${tag} ${key}.y shift`);
+      close(after.boxes[key].w, before.boxes[key].w, `${tag} ${key}.w shift`);
+      close(after.boxes[key].h, before.boxes[key].h, `${tag} ${key}.h shift`);
+    }
+    await page.close();
+    checked++;
+  }
+
+  // 8. Declarative SSR: first-paint pane-width and dir="rtl" safe-start match upgraded values.
+  for (const dirMode of ["ltr", "attr-rtl"] as const) {
+    const ssr = renderScaffold(
+      { id: "ssr-r", layout: "list-detail", margins: "wide", "safe-areas": true },
+      '<nav slot="leading" id="rail" style="width:96px;height:100%">R</nav><header slot="top" id="top-bar" style="height:64px">T</header><div slot="list" id="l" style="height:100%">L</div><div slot="detail" id="d" style="height:100%">D</div>',
+    );
+    const page = await browser.newPage({ viewport: { width: 1300, height: 600 } });
+    const wrapAttr = dirMode === "attr-rtl" ? 'dir="rtl"' : "";
+    await page.setContent(`<!doctype html><html><head><style>
+      html,body{margin:0}#wrap{width:1200px;height:500px;--mtrl-scaffold-safe-area-top:44px;--mtrl-scaffold-safe-area-bottom:34px;--mtrl-scaffold-safe-area-left:20px;--mtrl-scaffold-safe-area-right:12px}
+    </style></head><body><div id="wrap" ${wrapAttr}>${ssr}</div></body></html>`);
+    const readSsr = () => page.evaluate(() => {
+      const resolveLen = (id: string, prop: string): number => {
+        const node = document.getElementById(id)!;
+        const probe = document.createElement("div");
+        probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:var(${prop})`;
+        node.appendChild(probe);
+        const w = Number.parseFloat(getComputedStyle(probe).width);
+        probe.remove();
+        return Math.round(w * 100) / 100;
+      };
+      return {
+        listW: resolveLen("l", "--mtrl-scaffold-pane-width"),
+        detailW: resolveLen("d", "--mtrl-scaffold-pane-width"),
+        safeStart: resolveLen("l", "--mtrl-scaffold-safe-start"),
+        safeEnd: resolveLen("l", "--mtrl-scaffold-safe-end"),
+      };
+    });
+    const before = await readSsr();
+    const tag = `[${requested} SSR first-paint rulers ${dirMode}]`;
+    // 1200 - 20 - 12 (safe) = 1168px content-box (< 1200 -> expanded, 360px fixed);
+    // pane area = 1168 - 96 (rail) - 64 (wide margins) = 1008; list=360, detail=1008-360-24=624
+    close(before.listW, 360, `${tag} pre-define list --pane-width`);
+    close(before.detailW, 624, `${tag} pre-define detail --pane-width`);
+    close(before.safeStart, dirMode === "attr-rtl" ? 12 : 20, `${tag} pre-define --safe-start`);
+    close(before.safeEnd, dirMode === "attr-rtl" ? 20 : 12, `${tag} pre-define --safe-end`);
+
+    await page.addScriptTag({ content: js });
+    await page.waitForFunction(() => (window as HarnessWindow).ready === true);
+    await settle(page);
+    const after = await readSsr();
+    close(after.listW, before.listW, `${tag} post-define list --pane-width unchanged`);
+    close(after.detailW, before.detailW, `${tag} post-define detail --pane-width unchanged`);
+    close(after.safeStart, before.safeStart, `${tag} post-define --safe-start unchanged`);
+    close(after.safeEnd, before.safeEnd, `${tag} post-define --safe-end unchanged`);
+    await page.close();
+    checked++;
+  }
+
+  // 9. Live CSS direction: rtl flip without resize + non-px (2rem) safe-area unit resolution.
+  {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+    await page.setContent(`<!doctype html><html style="font-size:16px"><head><style>
+      html,body{margin:0}#wrap{width:900px;height:400px;--mtrl-scaffold-safe-area-left:20px;--mtrl-scaffold-safe-area-right:12px}
+    </style></head><body><div id="wrap"><m-scaffold id="s" layout="single-pane" safe-areas><div slot="main" id="m" style="height:100%">M</div></m-scaffold></div></body></html>`);
+    await page.addScriptTag({ content: js });
+    await page.waitForFunction(() => (window as HarnessWindow).ready === true);
+    await settle(page);
+
+    const readLive = () => page.evaluate(() => {
+      const el = document.getElementById("s") as HTMLElement & { rulers: ScaffoldRulers };
+      const m = document.getElementById("m")!;
+      const resolveLen = (prop: string): number => {
+        const probe = document.createElement("div");
+        probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:var(${prop})`;
+        m.appendChild(probe);
+        const w = Number.parseFloat(getComputedStyle(probe).width);
+        probe.remove();
+        return Math.round(w * 100) / 100;
+      };
+      return {
+        rulers: el.rulers,
+        cssSafeStart: resolveLen("--mtrl-scaffold-safe-start"),
+        cssSafeEnd: resolveLen("--mtrl-scaffold-safe-end"),
+        mainLeft: Math.round((m.getBoundingClientRect().left - el.getBoundingClientRect().left) * 100) / 100,
+      };
+    });
+
+    const initial = await readLive();
+    assert.equal(initial.rulers.safeStart, 20, `[${requested} live-dir] initial LTR safeStart`);
+    assert.equal(initial.rulers.safeEnd, 12, `[${requested} live-dir] initial LTR safeEnd`);
+
+    // Flip ancestor to CSS direction: rtl WITHOUT resizing:
+    await page.evaluate(() => { (document.getElementById("wrap") as HTMLElement).style.direction = "rtl"; });
+    await settle(page);
+    const flipped = await readLive();
+    assert.equal(flipped.rulers.safeStart, 12, `[${requested} live-dir] flipped CSS RTL rulers.safeStart`);
+    assert.equal(flipped.rulers.safeEnd, 20, `[${requested} live-dir] flipped CSS RTL rulers.safeEnd`);
+    close(flipped.cssSafeStart, 12, `[${requested} live-dir] flipped CSS RTL --safe-start`);
+    close(flipped.cssSafeEnd, 20, `[${requested} live-dir] flipped CSS RTL --safe-end`);
+
+    // Change left inset to 2rem (32px at 16px root font-size) without resizing:
+    await page.evaluate(() => {
+      const w = document.getElementById("wrap") as HTMLElement;
+      w.style.direction = "ltr";
+      w.style.setProperty("--mtrl-scaffold-safe-area-left", "2rem");
+    });
+    await settle(page);
+    const rem = await readLive();
+    close(rem.rulers.safeLeft, 32, `[${requested} live-rem] 2rem resolved to 32px (not 2)`);
+    close(rem.mainLeft, 32 + 24, `[${requested} live-rem] pane left matches 32px + 24px margin`);
+    await page.close();
+    checked++;
+  }
+
+  // 10. Custom fixed-pane-width & two-pane-min-width: CSS and JS columns + pane-width agree; rail reads frame columns & margin-start.
+  {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 600 } });
+    await page.setContent(`<!doctype html><html><head><style>html,body{margin:0}#w1{width:1200px;height:300px}#w2{width:1000px;height:300px}</style></head><body>
+      <div id="w1"><m-scaffold id="s1" layout="list-detail" fixed-pane-width="400">
+        <nav slot="leading" id="r1" style="width:96px;height:100%">R</nav>
+        <div slot="list" id="l1" style="height:100%">L</div>
+        <div slot="detail" id="d1" style="height:100%">D</div>
+      </m-scaffold></div>
+      <div id="w2"><m-scaffold id="s2" layout="split-pane" two-pane-min-width="650">
+        <div slot="primary" id="p2" style="height:100%">P</div>
+        <div slot="secondary" id="q2" style="height:100%">Q</div>
+      </m-scaffold></div>
+    </body></html>`);
+    await page.addScriptTag({ content: js });
+    await page.waitForFunction(() => (window as HarnessWindow).ready === true);
+    await settle(page);
+    const got = await page.evaluate(() => {
+      const s1 = document.getElementById("s1") as HTMLElement & { rulers: ScaffoldRulers };
+      const s2 = document.getElementById("s2") as HTMLElement & { rulers: ScaffoldRulers };
+      const px = (id: string, prop: string) => Number.parseFloat(getComputedStyle(document.getElementById(id)!).getPropertyValue(prop));
+      const resolveLen = (id: string, prop: string): number => {
+        const node = document.getElementById(id)!;
+        const probe = document.createElement("div");
+        probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:var(${prop})`;
+        node.appendChild(probe);
+        const w = Number.parseFloat(getComputedStyle(probe).width);
+        probe.remove();
+        return Math.round(w * 100) / 100;
+      };
+      return {
+        s1Rulers: s1.rulers,
+        l1Cols: px("l1", "--mtrl-scaffold-pane-columns"),
+        d1Cols: px("d1", "--mtrl-scaffold-pane-columns"),
+        l1W: resolveLen("l1", "--mtrl-scaffold-pane-width"),
+        d1W: resolveLen("d1", "--mtrl-scaffold-pane-width"),
+        r1Cols: px("r1", "--mtrl-scaffold-columns"),
+        r1MarginStart: resolveLen("r1", "--mtrl-scaffold-margin-start"),
+        s2Rulers: s2.rulers,
+        p2Cols: px("p2", "--mtrl-scaffold-pane-columns"),
+        q2Cols: px("q2", "--mtrl-scaffold-pane-columns"),
+      };
+    });
+    assert.equal(got.l1Cols, got.s1Rulers.panes.list?.columns, `[${requested} custom-fixed] list CSS/JS columns agree`);
+    assert.equal(got.d1Cols, got.s1Rulers.panes.detail?.columns, `[${requested} custom-fixed] detail CSS/JS columns agree`);
+    assert.equal(got.l1Cols, 4, `[${requested} custom-fixed] list CSS columns = 4`);
+    assert.equal(got.d1Cols, 8, `[${requested} custom-fixed] detail CSS columns = 8`);
+    close(got.l1W, 400, `[${requested} custom-fixed] list CSS --pane-width = 400`);
+    close(got.d1W, 632, `[${requested} custom-fixed] detail CSS --pane-width = 632`);
+    assert.equal(got.r1Cols, 12, `[${requested} custom-fixed] rail reads frame --columns = 12`);
+    close(got.r1MarginStart, 24, `[${requested} custom-fixed] rail reads --margin-start = 24`);
+    assert.equal(got.p2Cols, got.s2Rulers.panes.primary?.columns, `[${requested} custom-split] primary CSS/JS columns agree`);
+    assert.equal(got.q2Cols, got.s2Rulers.panes.secondary?.columns, `[${requested} custom-split] secondary CSS/JS columns agree`);
+    assert.equal(got.p2Cols, 4, `[${requested} custom-split] primary CSS columns = 4`);
+    assert.equal(got.q2Cols, 4, `[${requested} custom-split] secondary CSS columns = 4`);
+    await page.close();
+    checked++;
+  }
+
+  // 11. Default DOM serialization byte-identity at 1,000px (no inline style attributes on default element or factory).
+  {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 600 } });
+    await page.setContent(`<!doctype html><html><head><style>html,body{margin:0}${css}#w1,#w2{width:1000px;height:300px}</style></head><body>
+      <div id="w1"><m-scaffold id="s" layout="list-detail"><div slot="list">L</div><div slot="detail">D</div></m-scaffold></div>
+      <div id="w2"></div>
+    </body></html>`);
+    await page.addScriptTag({ content: js });
+    await page.waitForFunction(() => (window as HarnessWindow).ready === true);
+    await page.evaluate(() => {
+      const comp = (window as HarnessWindow).createScaffold!({ layout: "list-detail" });
+      document.getElementById("w2")!.appendChild(comp.element);
+    });
+    await settle(page);
+    const ser = await page.evaluate(() => {
+      const el = document.getElementById("s")!;
+      const fac = document.getElementById("w2")!.firstElementChild!;
+      return {
+        shadowHtml: el.shadowRoot!.innerHTML,
+        factoryHtml: fac.outerHTML,
+      };
+    });
+    assert(!ser.shadowHtml.includes("style="), `[${requested} default-dom] element shadow DOM has no inline style: ${ser.shadowHtml}`);
+    assert(!ser.factoryHtml.includes("style="), `[${requested} default-dom] factory DOM has no inline style: ${ser.factoryHtml}`);
+    assert(!ser.shadowHtml.includes("data-margins"), `[${requested} default-dom] element shadow DOM has no data-margins`);
+    assert(!ser.shadowHtml.includes("data-safe-areas"), `[${requested} default-dom] element shadow DOM has no data-safe-areas`);
+    assert(!ser.factoryHtml.includes("data-margins"), `[${requested} default-dom] factory DOM has no data-margins`);
+    assert(!ser.factoryHtml.includes("data-safe-areas"), `[${requested} default-dom] factory DOM has no data-safe-areas`);
+    await page.close();
+    checked++;
+  }
+
   console.log(`scaffold-rulers (${requested}): ${checked} checks passed`);
 } finally {
   await browser.close();

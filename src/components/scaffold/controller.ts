@@ -223,8 +223,8 @@ export const createController = (
     warnDev("Scaffold", `the regions beside the panes leave them ${width}px; under 320px is not supported`);
   };
 
-  const readPx = (style: CSSStyleDeclaration, prop: string, fallback = 0): number => {
-    const val = Number.parseFloat(style.getPropertyValue(prop));
+  const parsePx = (value: string, fallback = 0): number => {
+    const val = Number.parseFloat(value);
     return Number.isFinite(val) ? Math.round(val * 100) / 100 : fallback;
   };
   const paneColsFor = (size: ScaffoldSize, fit: boolean, pane: ScaffoldPane): number => {
@@ -323,21 +323,22 @@ export const createController = (
             const paneName = cellByNode.get(target);
             if (paneName !== undefined && cachedPaneWidths.get(paneName) !== inlineSize) {
               cachedPaneWidths.set(paneName, inlineSize);
-              (target as HTMLElement).style.setProperty(`--${PREFIX}-scaffold-pane-width`, `${inlineSize}px`);
             }
           }
         }
         // Focus and subsequent handlers can run app code. Capture the
         // payload and commit the sampled layout before dispatching any.
         const style = getComputedStyle(state);
+        const areaStyle = panes.parentElement ? getComputedStyle(panes.parentElement) : null;
         const size = readSize(style);
         const fit = readFit(style);
-        cachedMarginStart = readPx(style, `--${PREFIX}-scaffold-margin-start`, size === "compact" ? 16 : 24);
-        cachedMarginEnd = readPx(style, `--${PREFIX}-scaffold-margin-end`, size === "compact" ? 16 : 24);
-        cachedSafeTop = readPx(style, `--${PREFIX}-scaffold-safe-top`, 0);
-        cachedSafeBottom = readPx(style, `--${PREFIX}-scaffold-safe-bottom`, 0);
-        cachedSafeLeft = readPx(style, `--${PREFIX}-scaffold-safe-left`, 0);
-        cachedSafeRight = readPx(style, `--${PREFIX}-scaffold-safe-right`, 0);
+        const fallbackMargin = size === "compact" ? 16 : 24;
+        cachedMarginStart = areaStyle ? parsePx(areaStyle.paddingInlineStart, fallbackMargin) : fallbackMargin;
+        cachedMarginEnd = areaStyle ? parsePx(areaStyle.paddingInlineEnd, fallbackMargin) : fallbackMargin;
+        cachedSafeTop = parsePx(style.borderTopWidth, 0);
+        cachedSafeBottom = parsePx(style.borderBottomWidth, 0);
+        cachedSafeLeft = parsePx(style.borderLeftWidth, 0);
+        cachedSafeRight = parsePx(style.borderRightWidth, 0);
         cachedRtl = style.direction === "rtl";
         cachedColumns = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
         setRootProp(`--${PREFIX}-scaffold-safe-start`, cachedRtl ? `var(--${PREFIX}-scaffold-safe-right)` : null);
@@ -365,7 +366,7 @@ export const createController = (
         }
       })
     : null;
-  observer?.observe(state);
+  observer?.observe(state, { box: "border-box" });
   for (const r of ["top", "bottom", "leading"] as const) {
     if (regionNodes[r]) observer?.observe(regionNodes[r]!);
   }

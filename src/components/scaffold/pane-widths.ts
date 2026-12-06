@@ -40,15 +40,21 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const query = (width: number, rules: string): string => `@container(width>=${width}px){${rules}}`;
   const splitMin = widths.min ?? 600;
   const splitArea = `${scope}[data-layout="split-pane"]${areaPart}`;
-  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid}`;
-  const extraSplitRule = splitMin === min ? "" : query(splitMin, splitDecl);
+  const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid;` +
+    `${P}-pane-cols-split:4;${P}-pane-w-split-sec:calc(50cqw - 12px - var(${P}-margin-trailing,24px));` +
+    `${P}-pane-w-split-pri:calc(100cqi - (50cqw - 12px - var(${P}-margin-trailing,24px)) - 24px)}`;
+  const splitLargeRule = query(Math.max(splitMin, 1200), `${splitArea}{${P}-pane-cols-split:6}`);
+  const extraSplitRule = (splitMin === min ? "" : query(splitMin, splitDecl)) + splitLargeRule;
   if (widths.fixed === undefined) {
     // The stock fit queries still apply. Only the frame's eligibility moves.
     const flags = (width: 360 | 412, on: boolean): string =>
       `${P}-fixed-${width}:${on ? `${width}px` : "initial"};` +
       `${P}-two-${width}:${on ? "block" : "initial"};` +
       `${P}-fits-${width}:${on ? "1px" : "initial"};` +
-      `${P}-still-${width}:${on ? "none" : "initial"}`;
+      `${P}-still-${width}:${on ? "none" : "initial"};` +
+      `${P}-pane-cols-${width}-fixed:${on ? "4" : "initial"};` +
+      `${P}-pane-cols-${width}-flex:${on ? (width === 412 ? "8" : "4") : "initial"};` +
+      `${P}-pane-w-${width}-flex:${on ? `calc(100cqi - ${width}px - 24px)` : "initial"}`;
     const fixedArea = `${scope}:not([data-layout="split-pane"])${areaPart}`;
     return query(min, `${fixedArea}{${flags(360, true)}}${splitMin === min ? splitDecl : ""}`) +
       query(Math.max(min, 1200), `${fixedArea}{${flags(360, false)};${flags(412, true)}}`) +
@@ -63,12 +69,18 @@ export const paneWidthRules = (widths: PaneWidths): string => {
   const fit = `${P}-width-fit`;
   const still = `${P}-width-still`;
   const columns = `${P}-width-columns`;
-  return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${columns}:${COLUMN} var(${width})}` +
+  const colsFixed = `${P}-width-cols-fixed`;
+  const colsFlex = `${P}-width-cols-flex`;
+  const paneFlexW = `${P}-width-pane-flex`;
+  return `${fixedArea}{${width}:initial;${two}:initial;${fit}:initial;${still}:initial;${colsFixed}:initial;${colsFlex}:initial;${paneFlexW}:initial;${columns}:${COLUMN} var(${width})}` +
     `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN}}` +
-    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none}${splitMin === min ? splitDecl : ""}`) +
+    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${fit}:1px;${still}:none;${colsFixed}:4;${colsFlex}:4;${paneFlexW}:calc(100cqi - ${widths.fixed}px - 24px)}${splitMin === min ? splitDecl : ""}`) +
+    query(Math.max(min, 1200), `${fixedArea}{${colsFlex}:8}`) +
     query(widths.fixed + 24 + 320,
       `${grid}{grid-template-columns:var(${columns},${COLUMN})}` +
       `${grid}>.${BLOCK}__pane{display:var(${two},var(${P}-one));${P}-width-motion:var(${still})}` +
+      `${grid}>.${BLOCK}__pane--list,${grid}>.${BLOCK}__pane--supporting{${P}-pane-columns:var(${colsFixed},var(${P}-columns));${P}-pane-width:var(${width},100cqi)}` +
+      `${grid}>.${BLOCK}__pane--detail,${grid}>.${BLOCK}__pane--main{${P}-pane-columns:var(${colsFlex},var(${P}-columns));${P}-pane-width:var(${paneFlexW},100cqi)}` +
       `${grid}>.${BLOCK}__state{${P}-fit:var(${fit},0);block-size:var(${P}-fit)}`) +
     extraSplitRule;
 };
