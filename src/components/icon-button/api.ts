@@ -99,7 +99,7 @@ interface ComponentWithElements {
  * @internal
  */
 export const withAPI =
-  ({ disabled, lifecycle, toggleState }: ApiOptions) =>
+  ({ disabled, lifecycle, toggleState }: ApiOptions, updateTooltip?: (label: string) => void) =>
   (component: ComponentWithElements): IconButtonComponent => {
     const compName = component.componentName || "icon-button";
     const baseClass = component.getClass(compName);
@@ -299,6 +299,7 @@ export const withAPI =
 
       setAriaLabel(label: string) {
         component.element.setAttribute("aria-label", label);
+        updateTooltip?.(label);
         return iconButtonComponent;
       },
 
