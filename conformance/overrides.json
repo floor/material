@@ -1442,15 +1442,6 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/DatePicker.kt#L185"
     }
   },
-  "datepicker/container-height/docked-day/rest": {
-    "reason": "The website illustration includes the confirmation footer. Compose sizes the picker body to its content.",
-    "spec": {
-      "value": "460dp",
-      "url": "https://m3.material.io/components/date-pickers/specs",
-      "section": "Docked picker anatomy",
-      "read": "2026-11-26"
-    }
-  },
   "dialog/body-actions-spacing/basic": {
     "reason": "The pinned default padding below the body is 24dp. Its precision-pointer variant uses 16dp.",
     "spec": {
@@ -3962,6 +3953,15 @@
       "url": "https://m3.material.io/components/divider/specs",
       "section": "Tokens & specs · Divider · Divider color",
       "read": "2026-11-26"
+    }
+  },
+  "datepicker/docked/container-height": {
+    "reason": "The website illustration includes the confirmation footer. Compose sizes the picker body to its content.",
+    "spec": {
+      "value": "456dp",
+      "url": "https://m3.material.io/components/date-pickers/specs",
+      "section": "Tokens & specs · Date picker - Docked · Container · Container height (md.comp.date-picker.docked.container.height)",
+      "read": "2026-12-06"
     }
   }
 }
