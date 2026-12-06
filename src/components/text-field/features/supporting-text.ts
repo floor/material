@@ -47,9 +47,9 @@ export interface SupportingTextConfig {
  */
 export interface SupportingTextComponent extends BaseComponent {
   /**
-   * Supporting text element
+   * Reads the current helper owned by this feature.
    */
-  supportingTextElement: HTMLElement | null;
+  getSupportingTextElement: () => HTMLElement | null;
 
   /**
    * Sets supporting text content
@@ -154,10 +154,8 @@ export const withSupportingText =
 
     return {
       ...component,
-      // A live read of the element on screen. It was a value, updated through
-      // `this`, so a feature holding an earlier copy of the component (the
-      // error feature) read the element the field was created with.
-      get supportingTextElement(): HTMLElement | null {
+      // The method keeps reading the current helper after the stage is spread.
+      getSupportingTextElement(): HTMLElement | null {
         return supportingElement;
       },
 

@@ -25,6 +25,9 @@ g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTextField from "../../../src/components/text-field";
+import { withSupportingText } from "../../../src/components/text-field/features/supporting-text";
+import { createBase, withElement } from "../../../src/core/compose/component";
+import { withLifecycle } from "../../../src/core/compose/features/lifecycle";
 
 const mount = (config: Record<string, unknown> = {}) => {
   const field = createTextField({ label: "Name", ...config } as never);
@@ -36,6 +39,42 @@ const hasError = (field: { element: HTMLElement }) => field.element.classList.co
 
 beforeEach(() => { document.body.innerHTML = ""; });
 afterAll(() => dom.window.close());
+
+test("the supporting-text stage exposes a live data method through a spread", () => {
+  const stage = withSupportingText({})(withLifecycle()(withElement()(createBase({}))));
+  const earlier = { ...stage };
+  const descriptor = Object.getOwnPropertyDescriptor(stage, "getSupportingTextElement");
+  expect({
+    oldGetter: typeof Object.getOwnPropertyDescriptor(stage, "supportingTextElement")?.get,
+    method: typeof descriptor?.value,
+    enumerable: descriptor?.enumerable,
+  }).toEqual({ oldGetter: "undefined", method: "function", enumerable: true });
+
+  const read = descriptor!.value as () => HTMLElement | null;
+  const readEarlier = Object.getOwnPropertyDescriptor(earlier, "getSupportingTextElement")!.value as typeof read;
+  const expectBoth = (element: HTMLElement | null) => {
+    expect(read()).toBe(element);
+    expect(readEarlier()).toBe(element);
+  };
+  expectBoth(null);
+  stage.setSupportingText("First");
+  const first = helper(stage)!;
+  expect(first).not.toBeNull();
+  expectBoth(first);
+  stage.setSupportingText("Updated");
+  expect(helper(stage)).toBe(first);
+  expect(first.textContent).toBe("Updated");
+  expectBoth(first);
+  stage.removeSupportingText();
+  expectBoth(null);
+  stage.setSupportingText("Second");
+  const second = helper(stage)!;
+  expect(second).not.toBeNull();
+  expect(second).not.toBe(first);
+  expectBoth(second);
+  stage.lifecycle.destroy();
+  expectBoth(null);
+});
 
 describe("text field supporting text and error state", () => {
   test("ending an error restores helper text set through the API", () => {
@@ -57,6 +96,46 @@ describe("text field supporting text and error state", () => {
     expect(field.supportingTextElement?.textContent).toBe("Second");
     field.removeSupportingText();
     expect(field.supportingTextElement).toBeNull();
+  });
+
+  test("supportingTextElement sees direct DOM removal and replacement synchronously", () => {
+    const field = mount({ supportingText: "First" });
+    const first = field.supportingTextElement!;
+    const row = first.parentElement!;
+    first.remove();
+    expect(field.supportingTextElement).toBeNull();
+    const replacement = first.cloneNode() as HTMLElement;
+    row.prepend(replacement);
+    expect(field.supportingTextElement).toBe(replacement);
+    field.destroy();
+  });
+
+  test("message-free error styling follows the current helper", () => {
+    const field = mount();
+    for (const text of ["First", "Second"]) {
+      field.setSupportingText(text);
+      const current = field.supportingTextElement!;
+      field.setError(true);
+      expect(field.supportingTextElement).toBe(current);
+      expect(current.classList.contains("mtrl-text-field__helper--error")).toBe(true);
+      field.setError(false);
+      expect(current.classList.contains("mtrl-text-field__helper--error")).toBe(false);
+      expect(current.textContent).toBe(text);
+      field.removeSupportingText();
+      expect(field.supportingTextElement).toBeNull();
+    }
+    field.destroy();
+  });
+
+  test("ending an error with an empty message clears the helper description", () => {
+    const field = mount({ supportingText: "Help" });
+    field.input.setAttribute("aria-describedby", `outside ${field.supportingTextElement!.id}`);
+    field.setError(true, "Bad");
+    field.setError(false, "");
+    expect(field.supportingTextElement).toBeNull();
+    expect(field.input.getAttribute("aria-describedby")).toBe("outside");
+    expect(field.input.hasAttribute("aria-invalid")).toBe(false);
+    field.destroy();
   });
 
   test("replacing or removing the supporting text leaves the error state alone", () => {
