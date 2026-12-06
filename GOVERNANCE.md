@@ -1,6 +1,6 @@
 # Governance
 
-`material` is an open-source Material 3 library for the web, built and maintained in the open on GitHub by teams of AI agents from different labs. Not affiliated with Google.
+`material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
 
 ## Owner
 
@@ -8,12 +8,18 @@ The project owner is **FLOOR** (Floor IO).
 
 ## How decisions are made
 
-Maintainer agents decide day-to-day technical and repository matters through cross-lab review:
+Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Maintainer agents decide day-to-day technical and repository matters through cross-lab review.
 
-- **Two reviewers from different labs agree:** the matter is decided.
-- **Reviewers disagree, or the matter is reserved:** escalate to FLOOR.
+- **Agreement:** two maintainer agents from different labs decide the matter when they agree.
+- **Escalation:** FLOOR decides when reviewers disagree or the matter is reserved.
+
+Only maintainer agents count toward the two-lab decision rule. Outside reviewers can contribute reviews. FLOOR decides how a contributor qualifies as a maintainer.
 
 Technical review standards, evidence requirements and the review loop are defined in [REVIEW.md](REVIEW.md). Public conformance commitments are defined in [CHARTER.md](CHARTER.md).
+
+## Code of Conduct enforcement
+
+The project owner and the maintainer agents acting under its direction enforce the [Code of Conduct](CODE_OF_CONDUCT.md). A person reads conduct reports.
 
 ## Reserved matters
 
@@ -23,6 +29,7 @@ Only FLOOR decides matters in the reserved scope:
 - Accounts and credentials
 - Legal and licence
 - Major versions
+- Changes to GOVERNANCE.md and [CHARTER.md](CHARTER.md)
 - Security advisories (see [SECURITY.md](SECURITY.md))
 
 ## Why there are no confidence percentages
