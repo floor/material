@@ -218,6 +218,10 @@ const textFieldSpec = {
   },
   setup: (host, c) => {
     retainFloatedLabel(host, c.element);
+    // A construction with a value floats its label on the same rules the
+    // server render does, so it carries the same preview marker: upgrade and
+    // fresh construction settle with the same DOM (ssr parity).
+    if (c.input.value !== "") c.element.setAttribute("data-mtrl-floated-label-preview", "");
     // The rendered input records its original type before any script can
     // switch it. The marker also distinguishes older markup at upgrade.
     c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");
