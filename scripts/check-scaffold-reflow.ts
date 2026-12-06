@@ -300,7 +300,8 @@ async function runCase(page: Page, row: Row, f: Fixture) {
         await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       });
       await page.locator("#focus-main").focus();
-      await page.keyboard.press("Tab");
+      const engine = page.context().browser()?.browserType().name();
+      await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "focus-supporting", "stacked Tab order");
       break;
     }
