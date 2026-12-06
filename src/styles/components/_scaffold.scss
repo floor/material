@@ -956,6 +956,7 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         > :is([slot='primary'], [slot='secondary']) {
           display: block;
           flex: 0 0 calc(100% - var(#{$p}-margin-start) - var(#{$p}-margin-end));
+          margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
         }
         > [slot='secondary'] { margin-block-start: var(#{$p}-spacer); }
       }
