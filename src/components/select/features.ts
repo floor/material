@@ -2,7 +2,6 @@
 import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
-import { menuDensityStep } from "../menu/config";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition } from "../menu/types";
 import { MENU } from "../menu/inner";
@@ -10,6 +9,17 @@ import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./ty
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
+
+/**
+ * A density step the menu can apply. Anything else is ignored.
+ * This stays in the select: importing it from the menu would pull the menu
+ * into the select's initial script.
+ */
+const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
+  if (value === undefined || value === null || value === "") return undefined;
+  const step = Number(value);
+  return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
+};
 
 /**
  * Creates a text field for the select component
