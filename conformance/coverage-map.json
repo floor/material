@@ -1035,8 +1035,6 @@
   "icon-button": {
     "FilledIconButtonTokens.kt": {
       "unmeasured": [
-        "Color",
-        "ContainerColor",
         "DisabledColor",
         "DisabledContainerColor",
         "DisabledContainerOpacity",
@@ -1044,13 +1042,9 @@
         "FocusedColor",
         "HoveredColor",
         "PressedColor",
-        "SelectedColor",
-        "SelectedContainerColor",
         "SelectedFocusedColor",
         "SelectedHoveredColor",
         "SelectedPressedColor",
-        "UnselectedColor",
-        "UnselectedContainerColor",
         "UnselectedFocusedColor",
         "UnselectedHoveredColor",
         "UnselectedPressedColor"
@@ -1058,8 +1052,6 @@
     },
     "FilledTonalIconButtonTokens.kt": {
       "unmeasured": [
-        "Color",
-        "ContainerColor",
         "DisabledColor",
         "DisabledContainerColor",
         "DisabledContainerOpacity",
@@ -1067,13 +1059,9 @@
         "FocusedColor",
         "HoveredColor",
         "PressedColor",
-        "SelectedColor",
-        "SelectedContainerColor",
         "SelectedFocusedColor",
         "SelectedHoveredColor",
         "SelectedPressedColor",
-        "UnselectedColor",
-        "UnselectedContainerColor",
         "UnselectedFocusedColor",
         "UnselectedHoveredColor",
         "UnselectedPressedColor"
@@ -1081,115 +1069,43 @@
     },
     "IconButtonTokens.kt": {
       "unmeasured": [
-        "Color",
         "DisabledColor",
         "DisabledOpacity",
         "FocusedColor",
         "HoveredColor",
         "PressedColor",
-        "SelectedColor",
         "SelectedFocusedColor",
         "SelectedHoveredColor",
         "SelectedPressedColor",
-        "UnselectedColor",
         "UnselectedFocusedColor",
         "UnselectedHoveredColor",
         "UnselectedPressedColor"
       ]
     },
-    "LargeIconButtonTokens.kt": {
-      "unmeasured": [
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "UniformLeadingSpace",
-        "UniformTrailingSpace",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
-    "MediumIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
+    "LargeIconButtonTokens.kt": {},
+    "MediumIconButtonTokens.kt": {},
     "OutlinedIconButtonTokens.kt": {
       "unmeasured": [
-        "Color",
         "DisabledColor",
         "DisabledOpacity",
         "DisabledOutlineColor",
         "FocusedColor",
         "HoveredColor",
         "PressedColor",
-        "SelectedColor",
-        "SelectedContainerColor",
         "SelectedDisabledContainerColor",
         "SelectedDisabledContainerOpacity",
         "SelectedFocusedColor",
         "SelectedHoveredColor",
         "SelectedPressedColor",
-        "UnselectedColor",
         "UnselectedDisabledOutlineColor",
         "UnselectedFocusedColor",
         "UnselectedHoveredColor",
-        "UnselectedOutlineColor",
         "UnselectedPressedColor"
       ]
     },
-    "SmallIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
-    "XLargeIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
-    "XSmallIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    }
+    "SmallIconButtonTokens.kt": {},
+    "XLargeIconButtonTokens.kt": {},
+    "XSmallIconButtonTokens.kt": {}
   },
   "list": {
     "ExpandedListTokens.kt": {
