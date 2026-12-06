@@ -385,6 +385,7 @@ export const bindings: FixtureBinding[] = [
   ]),
   fixture("date-picker", "Date picker", [
     ["confirmation-footer/docked-day/rest", "Built-in confirmation footer", "other", "docked/single/day/light", present("confirm")],
+    ["container-height/docked-day/rest", "Docked day picker height", "size", "docked/single/day/light", height("surface")], // md.comp.date-picker.docked.container.height
     ...datePickerCoverageSpecs,
   ], "datepicker"),
   fixture("dialog", "Dialog", [

@@ -3955,7 +3955,7 @@
       "read": "2026-11-26"
     }
   },
-  "datepicker/docked/container-height": {
+  "datepicker/container-height/docked-day/rest": {
     "reason": "The website illustration includes the confirmation footer. Compose sizes the picker body to its content.",
     "spec": {
       "value": "456dp",

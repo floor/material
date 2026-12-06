@@ -9,10 +9,10 @@ const corner = (part: string): Probe => css(part, "borderTopLeftRadius");
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
 
 export const datePickerCoverageSpecs: RowSpec[] = [
-  ["modal/container-width", "Container width", "size", "modal/single/day/light", { part: "surface", box: "width" }, "DatePickerModalTokens.ContainerWidth"], // md.comp.date-picker.modal.container.width
+  ["modal-width", "Container width", "size", "modal/single/day/light", { part: "surface", box: "width" }, "DatePickerModalTokens.ContainerWidth"], // md.comp.date-picker.modal.container.width
   ["modal/container-height", "Container height", "size", "modal/single/day/light", { part: "surface", box: "height" }, "DatePickerModalTokens.ContainerHeight"], // md.comp.date-picker.modal.container.height
-  ["modal/container-corner", "Container shape", "shape", "modal/single/day/light", corner("surface"), "DatePickerModalTokens.ContainerShape"], // md.comp.date-picker.modal.container.shape
-  ["modal/container-colour", "Container color", "colour", "modal/single/day/light", colour("surface"), "DatePickerModalTokens.ContainerColor"], // md.comp.date-picker.modal.container.color
+  ["modal-corner", "Container shape", "shape", "modal/single/day/light", corner("surface"), "DatePickerModalTokens.ContainerShape"], // md.comp.date-picker.modal.container.shape
+  ["modal-colour", "Container color", "colour", "modal/single/day/light", colour("surface"), "DatePickerModalTokens.ContainerColor"], // md.comp.date-picker.modal.container.color
   ["modal/container-elevation", "Container elevation", "elevation", "modal/single/day/light", elevation("surface"), "DatePickerModalTokens.ContainerElevation"], // md.comp.date-picker.modal.container.elevation
   ["modal/header-height", "Header container height", "size", "modal/single/day/light", { part: "header", box: "height" }, "DatePickerModalTokens.HeaderContainerHeight"], // md.comp.date-picker.modal.header.container.height
   ["modal/header-width", "Header container width", "size", "modal/single/day/light", { part: "header", box: "width" }, "DatePickerModalTokens.HeaderContainerWidth"], // md.comp.date-picker.modal.header.container.width
@@ -54,7 +54,7 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["modal/weekdays-label-line-height", "Weekdays label text line height", "typography", "modal/single/day/light", css("weekday", "lineHeight")], // md.comp.date-picker.modal.weekdays.label-text.line-height
   ["modal/weekdays-label-tracking", "Weekdays label text tracking", "typography", "modal/single/day/light", css("weekday", "letterSpacing")], // md.comp.date-picker.modal.weekdays.label-text.tracking
   ["modal/weekdays-label-weight", "Weekdays label text weight", "typography", "modal/single/day/light", css("weekday", "fontWeight")], // md.comp.date-picker.modal.weekdays.label-text.weight
-  ["modal/year-container-width", "Year selection year container width", "size", "modal/single/year/light", { part: "year", box: "width" }, "DatePickerModalTokens.SelectionYearContainerWidth"], // md.comp.date-picker.modal.year-selection.year.container.width
+  ["year-width", "Year selection year container width", "size", "modal/single/year/light", { part: "year", box: "width" }, "DatePickerModalTokens.SelectionYearContainerWidth"], // md.comp.date-picker.modal.year-selection.year.container.width
   ["modal/year-container-height", "Year selection year container height", "size", "modal/single/year/light", { part: "year", box: "height" }, "DatePickerModalTokens.SelectionYearContainerHeight"], // md.comp.date-picker.modal.year-selection.year.container.height
   ["modal/year-selected-container-colour", "Year selection year selected container color", "colour", "modal/single/year/light", colour("selectedYear"), "DatePickerModalTokens.SelectionYearSelectedContainerColor"], // md.comp.date-picker.modal.year-selection.year.selected.container.color
   ["modal/year-selected-label-colour", "Year selection year selected label text color", "colour", "modal/single/year/light", css("selectedYear", "color")], // md.comp.date-picker.modal.year-selection.year.selected.label-text.color
@@ -73,7 +73,6 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["modal/range-container-corner", "Range selection container shape", "shape", "modal/range/day/light", corner("surface"), "DatePickerModalTokens.RangeSelectionContainerShape"], // md.comp.date-picker.modal.range-selection.container.shape
   ["modal/range-in-range-label-colour", "Range selection date in range label text color", "colour", "modal/range/day/light", css("rangeLabel", "color")], // md.comp.date-picker.modal.range-selection.date.in-range.label-text.color
   ["docked/container-width", "Container width", "size", "docked/single/day/light", { part: "surface", box: "width" }], // md.comp.date-picker.docked.container.width
-  ["docked/container-height", "Container height", "size", "docked/single/day/light", { part: "surface", box: "height" }], // md.comp.date-picker.docked.container.height
   ["docked/container-corner", "Container shape", "shape", "docked/single/day/light", corner("surface")], // md.comp.date-picker.docked.container.shape
   ["docked/container-colour", "Container color", "colour", "docked/single/day/light", colour("surface")], // md.comp.date-picker.docked.container.color
   ["docked/container-elevation", "Container elevation", "elevation", "docked/single/day/light", elevation("surface")], // md.comp.date-picker.docked.container.elevation
