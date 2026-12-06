@@ -132,16 +132,107 @@ const PANE_BAR_SLOT_SET = new Set([
   "feed-top", "feed-bottom", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom",
 ]);
 
-/** Collects pane-bar slot names present in light-DOM markup so default SSR emits no unused bar nodes. */
+const VOID_TAGS = new Set([
+  "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
+]);
+const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "title"]);
+
+/**
+ * Collects pane-bar slot names present on the light DOM's direct children, so
+ * default SSR emits no unused bar nodes. A small tag scanner, not a regex over
+ * the markup: only a direct child's `slot` attribute counts, its name compared
+ * case-insensitively (HTML attribute names are), and comments, text, nested
+ * elements and raw-text contents are skipped.
+ */
 const paneBarSlotsIn = (html: string): Set<string> | undefined => {
-  if (!html.includes("slot")) return undefined;
+  if (!/slot/i.test(html)) return undefined;
   let found: Set<string> | undefined;
-  for (const match of html.matchAll(/\bslot\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) {
-    const slot = match[1] ?? match[2] ?? match[3] ?? "";
-    if (PANE_BAR_SLOT_SET.has(slot)) {
-      found ??= new Set();
-      found.add(slot);
+  let depth = 0;
+  let index = 0;
+  const length = html.length;
+  while (index < length) {
+    const lt = html.indexOf("<", index);
+    if (lt === -1) break;
+    if (html.startsWith("<!--", lt)) {
+      const end = html.indexOf("-->", lt + 4);
+      index = end === -1 ? length : end + 3;
+      continue;
     }
+    if (html.startsWith("<!", lt) || html.startsWith("<?", lt)) {
+      const end = html.indexOf(">", lt);
+      index = end === -1 ? length : end + 1;
+      continue;
+    }
+    let cursor = lt + 1;
+    const closing = html[cursor] === "/";
+    if (closing) cursor += 1;
+    const nameStart = cursor;
+    while (cursor < length && /[A-Za-z0-9:-]/.test(html[cursor]!)) cursor += 1;
+    const tagName = html.slice(nameStart, cursor).toLowerCase();
+    if (tagName === "") {
+      index = cursor + 1;
+      continue;
+    }
+    const attributes: { name: string; value: string }[] = [];
+    let selfClosing = false;
+    while (cursor < length) {
+      while (cursor < length && /\s/.test(html[cursor]!)) cursor += 1;
+      if (cursor >= length) break;
+      if (html[cursor] === ">") {
+        cursor += 1;
+        break;
+      }
+      if (html[cursor] === "/" && html[cursor + 1] === ">") {
+        selfClosing = true;
+        cursor += 2;
+        break;
+      }
+      const attributeStart = cursor;
+      while (cursor < length && !/[\s=>/]/.test(html[cursor]!)) cursor += 1;
+      const attributeName = html.slice(attributeStart, cursor);
+      let value = "";
+      const afterName = cursor;
+      while (cursor < length && /\s/.test(html[cursor]!)) cursor += 1;
+      if (html[cursor] === "=") {
+        cursor += 1;
+        while (cursor < length && /\s/.test(html[cursor]!)) cursor += 1;
+        const quote = html[cursor];
+        if (quote === '"' || quote === "'") {
+          const end = html.indexOf(quote, cursor + 1);
+          value = html.slice(cursor + 1, end === -1 ? length : end);
+          cursor = end === -1 ? length : end + 1;
+        } else {
+          const valueStart = cursor;
+          while (cursor < length && !/[\s>]/.test(html[cursor]!)) cursor += 1;
+          value = html.slice(valueStart, cursor);
+        }
+      } else {
+        cursor = afterName;
+      }
+      if (attributeName !== "") attributes.push({ name: attributeName, value });
+    }
+    if (closing) {
+      if (depth > 0) depth -= 1;
+      index = cursor;
+      continue;
+    }
+    if (depth === 0) {
+      const slot = attributes.find((attribute) => attribute.name.toLowerCase() === "slot");
+      if (slot && PANE_BAR_SLOT_SET.has(slot.value)) {
+        found ??= new Set();
+        found.add(slot.value);
+      }
+    }
+    index = cursor;
+    if (selfClosing || VOID_TAGS.has(tagName)) continue;
+    if (RAW_TEXT_TAGS.has(tagName)) {
+      const end = html.toLowerCase().indexOf(`</${tagName}`, cursor);
+      if (end === -1) break;
+      index = html.indexOf(">", end) + 1;
+      if (index === 0) break;
+      continue;
+    }
+    depth += 1;
   }
   return found;
 };
