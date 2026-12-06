@@ -49,6 +49,7 @@ describe("public configure-once Sass", () => {
   // Compact row touch extensions in components/_list.scss move it too.
   // The app bar pre-upgrade rules move the elements entry.
   // The surface tint alias in themes/_base-theme.scss also moves the main entry.
+  // The XS connected inner/outer corner split in components/_button-group.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
