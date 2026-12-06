@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "read": "2026-11-26",
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "updatedPages": [
-    "https://m3.material.io/components/text-fields/specs"
+    "https://m3.material.io/components/bottom-sheets/specs"
   ],
   "pages": {
     "https://m3.material.io/components/app-bars/specs": [
@@ -25,7 +25,16 @@
       "Expanded bottom sheet",
       "Modal bottom sheet",
       "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked container color",
-      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked container shape (top corners)"
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked container shape (top corners)",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked drag handle color",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked drag handle height",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked drag handle width",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked minimized container shape",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked modal container elevation",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom docked standard container elevation",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom focus indicator color",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom focus indicator thickness",
+      "Tokens & specs \u00b7 Sheets - Bottom \u00b7 Sheet bottom focus indicator outer offset"
     ],
     "https://m3.material.io/components/button-groups/specs": [
       "Configurations",
