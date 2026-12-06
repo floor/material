@@ -290,11 +290,11 @@ test('destroy removes a loaded tooltip and releases its listeners', async () => 
     (target === document && ['keydown', 'pointerup', 'pointercancel', 'pointermove'].includes(name)) ||
     (target instanceof HTMLButtonElement && ['mouseenter', 'mouseleave', 'blur'].includes(name));
   try {
-    prototype.addEventListener = function (name, listener, options) {
+    prototype.addEventListener = function (this: EventTarget, name, listener, options) {
       if (listener && watch(this, name)) tracked.set(listener, this);
       add.call(this, name, listener, options);
     };
-    prototype.removeEventListener = function (name, listener, options) {
+    prototype.removeEventListener = function (this: EventTarget, name, listener, options) {
       if (listener && watch(this, name)) tracked.delete(listener);
       remove.call(this, name, listener, options);
     };
