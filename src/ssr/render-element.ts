@@ -182,7 +182,7 @@ interface ScaffoldWriter {
   readonly root: (
     attributes: Readonly<Record<string, string | number | boolean | null | undefined>>,
   ) => string;
-  readonly pageStyle: (prefix: string) => string;
+  readonly pageStyle: (prefix: string, paneBars?: string) => string;
 }
 const scaffoldWriter = (): ScaffoldWriter | undefined => {
   const writer = (globalThis as unknown as Record<symbol, Partial<ScaffoldWriter> | undefined>)[Symbol.for("mtrl.scaffold.ssr")];
@@ -282,9 +282,10 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             ? Array.from(attrs)
             : Array.from(element.attributes, a => [a.name, a.value] as const);
           const content = Array.from(element.childNodes, node => serializeNode(node, expand, depth + 1)).join("");
-          const root = scaffold.root(Object.fromEntries(authored));
+          const attributes = Object.fromEntries(authored);
+          const root = scaffold.root(attributes);
           return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
-            `${scaffold.pageStyle(prefix)}${content}</${element.localName}>`;
+            `${scaffold.pageStyle(prefix, attributes["pane-bars"])}${content}</${element.localName}>`;
         }
         const entry = resolve(element.localName);
         if (!entry) return undefined;

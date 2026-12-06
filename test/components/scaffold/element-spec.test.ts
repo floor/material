@@ -8,7 +8,7 @@ import { describe as suite, test, expect } from "bun:test";
 import { camel, describe, type ComponentSpec } from "../../../src/elements/adapter";
 import { elements } from "../../../src/elements";
 import { PANES } from "../../../src/components/scaffold/controller";
-import { scaffoldSpec, scaffoldTree } from "../../../src/components/scaffold/element";
+import { scaffoldPageRules, scaffoldSpec, scaffoldTree } from "../../../src/components/scaffold/element";
 
 suite("the scaffold's spec, as the adapters read it", () => {
   const read = describe(scaffoldSpec);
@@ -78,6 +78,16 @@ suite("the scaffold's tree, as a server writes it", () => {
 
   test("a name is text, whatever it holds", () => {
     expect(scaffoldTree({ labels: { list: 'a"b<c&d' } })).toContain('aria-label="a&#34;b&#60;c&#38;d"');
+  });
+
+  test("the default page rule retains its bytes and declarations add only the named top bars", () => {
+    const defaultRules = "m-scaffold>m-app-bar[slot=top]::part(top-app-bar),m-scaffold>m-app-bar[slot=top]:not(:defined)," +
+      "m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar::part(top-app-bar),m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar:not(:defined){position:static}";
+    expect(scaffoldPageRules()).toBe(defaultRules);
+    expect(scaffoldPageRules("m", "list-bottom")).toBe(defaultRules);
+    const declared = scaffoldPageRules("m", ["detail-top"]);
+    expect(declared).toContain("[slot=detail-top]");
+    expect(declared).not.toContain("[slot=list-top]");
   });
 
   test("default margins and safe-areas emit no extra attributes; non-default values do", () => {

@@ -40,7 +40,7 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = input => {
     }
     root = ssr(`<template shadowrootmode="open">${writer.root(attributes)}</template>`);
   }
-  const rules = scaffoldPageRules(prefix);
+  const rules = scaffoldPageRules(prefix, input.paneBars);
   const pageStyle = component(Dynamic, { component: "style", children: rules });
   const node = component(Base, mergeProps(rest, snapshot, {
     get defaultPane() {

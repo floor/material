@@ -219,9 +219,9 @@ export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, opti
  * shadow root. It is rendered on the client too, so a framework's hydration
  * compares it.
  */
-export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX): string {
+export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string): string {
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return `<style>${scaffoldPageRules(prefix)}</style>`;
+  return `<style>${scaffoldPageRules(prefix, paneBars)}</style>`;
 }
 
 /**
@@ -236,7 +236,7 @@ export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, childr
   const values = snapshot(attributes);
   const light = throughPolicy(body);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix, values.get(PANE_BARS))}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";

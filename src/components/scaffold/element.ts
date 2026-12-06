@@ -145,6 +145,8 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   return root;
 };
 
+const PANE_TOP_BARS = PANE_NAMES.map((name) => `${name}-top`);
+
 /**
  * The rule that puts an app bar in the `top` region in the flow, so the panes
  * start under it: the bar lies over its container otherwise. It is a rule of
@@ -155,18 +157,19 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
  *
  * The element adopts it into that scope when it connects. A server-rendered
  * page writes it in a `<style>` of the same scope, so the bar is in the flow
- * before any script runs.
+ * before any script runs. A server needs the pane-bar rules only for the
+ * declared slots, while the connected element also supports dynamic bars.
  */
-export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX): string => {
+export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX, paneBars?: string | readonly string[]): string => {
   const scaffold = `${prefix}-scaffold`;
   const bar = `${prefix}-app-bar`;
-  const paneTopSlot = `:is(${PANE_NAMES.map((name) => `[slot=${name}-top]`).join()})`;
-  const hosts = [
-    `${scaffold}>${bar}[slot=top]`,
-    `${scaffold}>:not(${bar})[slot=top]>${bar}`,
-    `${scaffold}>${bar}${paneTopSlot}`,
-    `${scaffold}>:not(${bar})${paneTopSlot}>${bar}`,
-  ];
+  const declared = typeof paneBars === "string" ? declaredPaneBars(paneBars) : new Set(paneBars);
+  const top = PANE_TOP_BARS.filter((name) => declared.has(name));
+  const hosts = [`${scaffold}>${bar}[slot=top]`, `${scaffold}>:not(${bar})[slot=top]>${bar}`];
+  if (top.length) {
+    const slots = `:is(${top.map((name) => `[slot=${name}]`).join()})`;
+    hosts.push(`${scaffold}>${bar}${slots}`, `${scaffold}>:not(${bar})${slots}>${bar}`);
+  }
   return `${hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join()}{position:static}`;
 };
 
@@ -188,7 +191,7 @@ const adoptPageRules = (host: HTMLElement): void => {
       let sheet = sheets.get(prefix);
       if (!sheet) {
         sheet = new Sheet();
-        sheet.replaceSync(scaffoldPageRules(prefix));
+        sheet.replaceSync(scaffoldPageRules(prefix, PANE_TOP_BARS));
         sheets.set(prefix, sheet);
       }
       if (!adopted.includes(sheet)) scope.adoptedStyleSheets = [...adopted, sheet];
@@ -198,7 +201,7 @@ const adoptPageRules = (host: HTMLElement): void => {
     // A scope that refuses constructed sheets can still use the page rule.
   }
   const style = page.createElement("style");
-  style.textContent = scaffoldPageRules(prefix);
+  style.textContent = scaffoldPageRules(prefix, PANE_TOP_BARS);
   (scope === page ? page.head ?? page.documentElement : scope).appendChild(style);
   const prefixes = pageFallbacks.get(scope) ?? new Set<string>();
   prefixes.add(prefix);
