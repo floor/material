@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { decidePreview } from "../../scripts/next-preview";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { decidePreview, previewPublishingEnabled, previewRunFlags } from "../../scripts/next-preview";
 
 const sha = "a".repeat(40);
 const previous = "b".repeat(40);
@@ -62,4 +65,31 @@ test("allow dry runs before 3.17.3 and fail closed on missing publication times"
   expect(decidePreview({ ...options, dryRun: true }).mode).toBe("build");
   delete options.packument.time["3.18.0-next.4"];
   expect(() => decidePreview(options)).toThrow("Missing npm publication time");
+});
+
+
+test.each([
+  ["missing", undefined, false],
+  ["disabled", '{"publish": false}', false],
+  ["enabled", '{"publish": true}', true],
+  ["malformed", '{"publish": true', false],
+  ["non-boolean", '{"publish": "true"}', false],
+] as const)("preview publishing settings treat %s as the expected flag", async (_label, contents, expected) => {
+  const directory = await mkdtemp(join(tmpdir(), "material-preview-settings-"));
+  try {
+    const path = join(directory, "next-previews.json");
+    if (contents !== undefined) await Bun.write(path, contents);
+    expect(await previewPublishingEnabled(path)).toBe(expected);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("disabled schedules skip CI and explicit dispatches can still pack a dry run", () => {
+  expect(previewRunFlags(false, "schedule", false)).toEqual({ skip: true, dryRun: true });
+  expect(previewRunFlags(false, "workflow_dispatch", true)).toEqual({ skip: false, dryRun: true });
+  expect(previewRunFlags(false, "workflow_dispatch", false)).toEqual({ skip: false, dryRun: true });
+  expect(previewRunFlags(true, "schedule", false)).toEqual({ skip: false, dryRun: false });
+  expect(previewRunFlags(true, "workflow_dispatch", true)).toEqual({ skip: false, dryRun: true });
 });

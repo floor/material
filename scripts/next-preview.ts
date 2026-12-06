@@ -106,10 +106,38 @@ function previewNotes(cwd: string, sha: string, previous: string): string {
   return fragments.length ? fragments.join("\n\n") + "\n" : "No new changelog fragments since the previous release.\n";
 }
 
+export async function previewPublishingEnabled(path: string): Promise<boolean> {
+  try {
+    const settings = await Bun.file(path).json() as { publish?: unknown } | null;
+    return settings?.publish === true;
+  } catch {
+    return false;
+  }
+}
+
+export function previewRunFlags(publishingEnabled: boolean, trigger: string, requestedDryRun: boolean) {
+  return {
+    skip: !publishingEnabled && trigger === "schedule",
+    dryRun: !publishingEnabled || requestedDryRun,
+  };
+}
+
 async function main() {
   const { GITHUB_OUTPUT, PREVIEW_SHA: sha, PREVIEW_PREVIOUS: previous, PREVIEW_FORCE, PREVIEW_DRY_RUN } = process.env;
-  if (!sha || !commit.test(sha)) throw new Error("A full PREVIEW_SHA is required");
   const [mode, path] = process.argv.slice(2);
+  if (mode === "flags") {
+    if (!path || !GITHUB_OUTPUT) throw new Error("Expected flags <settings> and GITHUB_OUTPUT");
+    const enabled = await previewPublishingEnabled(path);
+    const { skip, dryRun } = previewRunFlags(
+      enabled, process.env.PREVIEW_TRIGGER ?? "", process.env.REQUESTED_DRY_RUN === "true",
+    );
+    if (!enabled) {
+      console.log(skip ? "Preview publishing disabled. Skipping scheduled preview." : "Preview publishing disabled. Running in dry-run mode.");
+    }
+    await appendFile(GITHUB_OUTPUT, `skip=${skip}\ndry_run=${dryRun}\n`);
+    return;
+  }
+  if (!sha || !commit.test(sha)) throw new Error("A full PREVIEW_SHA is required");
   if (mode === "notes") {
     if (!path || (previous && !commit.test(previous))) throw new Error("Invalid preview notes inputs");
     process.stdout.write(previewNotes(path, sha, previous ?? ""));

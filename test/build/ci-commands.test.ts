@@ -476,6 +476,16 @@ describe("CI (.github/workflows/ci.yml)", () => {
     });
   });
 
+  test("a disabled schedule exits before the registry decision and called CI", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const job = release.jobs["preview-decision"];
+    const flags = job.steps.find(step => step.id === "flags")!;
+    expect(flags.env?.PREVIEW_TRIGGER).toBe("${{ github.event_name }}");
+    expect(job.steps.find(step => step.id === "decision")?.if).toBe("steps.flags.outputs.skip != 'true'");
+    expect(job.outputs?.mode).toBe("${{ steps.flags.outputs.skip == 'true' && 'skip' || steps.decision.outputs.mode }}");
+    expect(release.jobs["preview-ci"].if).toBe("needs.preview-decision.outputs.mode == 'build'");
+  });
+
   test("requires build, package, browsers and comparators for a preview call", () => {
     const gate = workflow.jobs["ci-ok"].steps[0];
     expect(gate.env?.PREVIEW).toBe("${{ inputs.sha != '' }}");

@@ -167,23 +167,10 @@ jobs:
     outputs:
       sha: ${{ steps.decision.outputs.sha }}
       version: ${{ steps.decision.outputs.version }}
-      mode: ${{ steps.decision.outputs.mode }}
+      mode: ${{ steps.flags.outputs.skip == 'true' && 'skip' || steps.decision.outputs.mode }}
       previous: ${{ steps.decision.outputs.previous }}
       dry_run: ${{ steps.flags.outputs.dry_run }}
     steps:
-      - id: flags
-        env:
-          REQUESTED_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-          PUBLISH_ENABLED: ${{ vars.NEXT_PREVIEW_PUBLISH }}
-        run: |
-          # Turn on live runs after the dispatch dry run has been verified.
-          dry_run=true
-          if [ "$PUBLISH_ENABLED" != 1 ]; then
-            echo "Preview publishing disabled. Running in dry-run mode."
-          elif [ "$REQUESTED_DRY_RUN" != true ]; then
-            dry_run=false
-          fi
-          echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.workflow_sha }}
@@ -192,8 +179,14 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
+      - id: flags
+        env:
+          PREVIEW_TRIGGER: ${{ github.event_name }}
+          REQUESTED_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: bun scripts/next-preview.ts flags .github/next-previews.json
       - name: Pin next and decide whether a preview is due
         id: decision
+        if: steps.flags.outputs.skip != 'true'
         env:
           PREVIEW_DRY_RUN: ${{ steps.flags.outputs.dry_run }}
           PREVIEW_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
