@@ -34,3 +34,35 @@ describe("m3-bindings generator", () => {
     expect(refusals.some(r => r.reason.includes("no rule"))).toBe(true);
   });
 });
+
+describe("m3-bindings against every pinned component", () => {
+  const componentIds = ["button", "icon-button", "button-group", "split-button", "segmented-button", "fab", "extended-fab", "fab-menu"];
+
+  for (const component of componentIds) {
+    test(`${component}: every generated row has a case, a probe, a property and a section`, () => {
+      const map: ComponentMap = {
+        fixture: component,
+        id: component,
+        caseFor: (suffix, set) => `${set ?? "missing-set"}/${suffix}`,
+        parts: { root: "root", label: "label", icon: "icon", paint: "paint" },
+      };
+      const { rows, refusals, skippedState } = generate(component, map);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(typeof row.case).toBe("string");
+        expect(row.case.length).toBeGreaterThan(0);
+        expect(row.case).not.toContain("missing-set");
+        expect(row.property.length).toBeGreaterThan(0);
+        expect(row.probe).toBeTruthy();
+        expect(row.spec.url).toBe("https://m3.material.io/components/" + { button: "buttons", "icon-button": "icon-buttons", "button-group": "button-groups", "split-button": "split-button", "segmented-button": "segmented-buttons", fab: "floating-action-button", "extended-fab": "extended-fab", "fab-menu": "fab-menu" }[component] + "/specs");
+        expect(row.spec.section.length).toBeGreaterThan(0);
+        expect(row.spec.read).toBe("2026-12-06");
+      }
+      for (const refusal of refusals) {
+        expect(refusal.token.length).toBeGreaterThan(0);
+        expect(refusal.reason.length).toBeGreaterThan(0);
+      }
+      expect(skippedState.every(token => token.startsWith("md."))).toBe(true);
+    });
+  }
+});
