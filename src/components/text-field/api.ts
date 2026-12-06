@@ -177,9 +177,7 @@ export const withAPI =
       },
 
       // Supporting text management (if present)
-      // A live read, as for the icons: the features before this one spread the
-      // component, so its supportingTextElement is a copy from when it was
-      // spread; the element in the field is the one to report.
+      // Read the element in the field, including direct DOM edits.
       get supportingTextElement(): HTMLElement | null {
         return element.querySelector<HTMLElement>(`.${component.getClass("text-field__helper")}`);
       },

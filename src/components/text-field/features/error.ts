@@ -30,7 +30,7 @@ interface ComponentWithSupportingText extends ElementComponent {
   input?: HTMLInputElement | HTMLTextAreaElement;
   setSupportingText?: (text: string, isError?: boolean) => void;
   removeSupportingText?: () => void;
-  supportingTextElement?: HTMLElement | null;
+  getSupportingTextElement?: () => HTMLElement | null;
 }
 
 /**
@@ -108,7 +108,7 @@ export const withError =
         if (message !== undefined && component.setSupportingText) {
           if (message) {
             if (error && displacedText === null) {
-              displacedText = component.supportingTextElement?.textContent ?? "";
+              displacedText = component.getSupportingTextElement?.()?.textContent ?? "";
             }
             component.setSupportingText(message, error);
           } else if (!error) {
@@ -121,12 +121,9 @@ export const withError =
           if (displacedText) component.setSupportingText(displacedText, false);
           else component.removeSupportingText?.();
           displacedText = null;
-        } else if (
-          component.supportingTextElement &&
-          component.setSupportingText
-        ) {
+        } else if (component.setSupportingText) {
           // If no message but component has existing supporting text, update its error state
-          const currentText = component.supportingTextElement.textContent || "";
+          const currentText = component.getSupportingTextElement?.()?.textContent;
           if (currentText) {
             component.setSupportingText(currentText, error);
           }
