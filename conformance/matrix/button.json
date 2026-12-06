@@ -851,17 +851,17 @@
           }
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerFull",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "20px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "The pinned Compose selected-square token takes precedence for the small toggle.",
+        "note": "The selected Small square follows the Material 3 round shape. The pinned Compose token resolves to 12 dp.",
         "issue": null
       },
       {
@@ -1702,7 +1702,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1205fa31a5ea52a6d00708f6b00feffff3c1468b8269d74e728ea1dc38d70e98",
-    "measurementHash": "c13e09f13ec13e51f5b4129dfd6d7a19d5efb2db900ade421c407604b1ee9289"
+    "inputHash": "3b67cd32d799bb8c7f4d3376f5067395adccd8794ca43b72392d30795d7d2dd3",
+    "measurementHash": "c4154c37bf98429495307b95b7fc2dbc824812de60c67f898faddbfaff0db1a3"
   }
 }

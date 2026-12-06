@@ -49,6 +49,7 @@ describe("public configure-once Sass", () => {
   // Compact row touch extensions in components/_list.scss move it too.
   // The app bar pre-upgrade rules move the elements entry.
   // The select-owned menu cap in components/_select.scss moves the main digest.
+  // The selected Small square uses the round token in components/_button.scss.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
