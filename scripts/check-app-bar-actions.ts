@@ -79,9 +79,10 @@ const server = Bun.serve({
       const gridRule = inFlow
         ? "m-app-bar::part(top-app-bar), m-app-bar:not(:defined) { position: static; }"
         : "";
+      const hostRule = url.searchParams.has("boxed") ? "m-app-bar { display: block; }" : "";
       const followingPlacement = url.searchParams.has("auto") ? "" : ' style="grid-row:2"';
       const body = `<div id="grid" style="position:relative;display:grid;grid-template-rows:auto 1fr;width:400px;height:300px;margin-top:24px">${markup("m-app-bar", type, "single", true, 1)}<div id="following"${followingPlacement}>Next row</div></div>`;
-      return new Response(pageHtml(body, direction.dir, `${direction.css} ${gridRule}`, 400), { headers: { "Content-Type": "text/html" } });
+      return new Response(pageHtml(body, direction.dir, `${direction.css} ${gridRule} ${hostRule}`, 400), { headers: { "Content-Type": "text/html" } });
     }
     const bar = bars[Number(url.searchParams.get("bar"))];
     const direction = directions[Number(url.searchParams.get("dir"))];
@@ -195,12 +196,13 @@ const checkActions = async (page: Page, engine: string) => {
 
 const checkGrid = async (page: Page, engine: string) => {
   await page.setViewportSize({ width: 400, height: 800 });
-  for (const grid of ["in-flow", "overlay", "overlay auto-placement"]) {
-    const inFlow = grid === "in-flow";
+  for (const grid of ["in-flow", "in-flow boxed host", "overlay", "overlay auto-placement"]) {
+    const inFlow = grid.startsWith("in-flow");
     const placement = grid === "overlay auto-placement" ? "&auto=1" : "";
+    const boxed = grid === "in-flow boxed host" ? "&boxed=1" : "";
     for (const type of ["", "center", "medium", "large"]) {
       for (const [dirIndex, direction] of directions.entries()) {
-        const url = `${server.url.href}?grid=1&inflow=${Number(inFlow)}&type=${type}&dir=${dirIndex}${placement}`;
+        const url = `${server.url.href}?grid=1&inflow=${Number(inFlow)}&type=${type}&dir=${dirIndex}${placement}${boxed}`;
         await page.goto(url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
@@ -210,7 +212,7 @@ const checkGrid = async (page: Page, engine: string) => {
         }));
         const after = await measure(page);
         const row = `grid ${grid} m-app-bar ${type || "default"}`;
-        if (inFlow) compare(engine, direction.name, row, "host", before.host, after.host);
+        if (boxed) compare(engine, direction.name, row, "host", before.host, after.host);
         compare(engine, direction.name, row, "surface", before.surface, after.surface);
         compare(engine, direction.name, row, "following content", before.following, after.following);
         assert(before.leading && after.leading && before.title && after.title && before.trailing[0] && after.trailing[0], `${row} children`);
