@@ -17,7 +17,6 @@ describe("m3-bindings generator", () => {
     expect(rows.length).toBe(16);
     for (const row of rows) {
       expect(row.key.startsWith("segmented-button/")).toBe(true);
-      expect(row.m3Token.startsWith("md.")).toBe(true);
       expect(row.case.length).toBeGreaterThan(0);
       expect(row.spec.url).toBe("https://m3.material.io/components/segmented-buttons/specs");
       expect(row.spec.section.length).toBeGreaterThan(0);

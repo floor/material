@@ -169,10 +169,6 @@ export function candidates(suffix: string): string[] {
     const lt2 = v.match(/^label-text\.(selected|unselected|disabled|focused|focus|hovered|hover|pressed)\.(color|opacity)$/);
     if (lt2) set.add(`${lt2[1]}.label-text.${lt2[2]}`);
     if (v.startsWith("uniform.")) set.add(`default.${v.slice("uniform.".length)}`);
-    if (v.startsWith("list-item.")) set.add(`menu-item.${v.slice("list-item.".length)}`);
-    if (v.startsWith("menu-item.")) set.add(`list-item.${v.slice("menu-item.".length)}`);
-    const stateIcon = v.match(/^(selected|unselected|disabled|focused|focus|hovered|hover|pressed)\.icon\.(.+)$/);
-    if (stateIcon) set.add(`${stateIcon[1]}.with-icon.icon.${stateIcon[2]}`);
   }
   return [...set];
 }
@@ -229,12 +225,8 @@ function valueOf(payload: Record<string, unknown> | undefined, sys: Map<string, 
 async function refreshM3(args: string[]) {
   const from = args[args.indexOf("--from") + 1];
   if (!from) throw new Error("--refresh-m3 needs --from <raw-snapshot.json>");
-  const arg = (flag: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
-  const composePath = arg("--compose");
-  const sysCache = arg("--sys-cache");
-  const coveragePath = arg("--coverage");
-  const flutterPath = arg("--flutter");
-  if (!composePath || !coveragePath || !flutterPath) throw new Error("--refresh-m3 needs --compose <compose-tokens.json> --coverage <coverage-map.json> --flutter <flutter-tokens.json>: a pin must carry every field the tests check");
+  const composePath = args.includes("--compose") ? args[args.indexOf("--compose") + 1] : null;
+  const sysCache = args.includes("--sys-cache") ? args[args.indexOf("--sys-cache") + 1] : null;
 
   const sys = sysValues(sysCache);
   const raw = JSON.parse(readFileSync(from, "utf8")) as { carbonVersion?: string; components: RawComponent[] };
@@ -242,30 +234,7 @@ async function refreshM3(args: string[]) {
   const target = join(root, "conformance", `m3-tokens-${carbon}.json`);
   if (existsSync(target)) throw new Error(`${target} already exists: a pin is never overwritten — fetch a newer carbon version or choose a dated name`);
 
-  const composeFiles = (JSON.parse(readFileSync(composePath, "utf8")) as { files: Record<string, Record<string, { value?: unknown }>> }).files;
-  const coverage = JSON.parse(readFileSync(coveragePath, "utf8")) as Record<string, Record<string, { unmeasured?: string[] }>>;
-  const flutter = JSON.parse(readFileSync(flutterPath, "utf8")) as { files: Record<string, Record<string, unknown>>; mapping: { tokens: Record<string, { targets?: string[]; verdict?: string }> } };
-  const flutterValue = new Map<string, unknown>();
-  for (const file of Object.values(flutter.files)) for (const [key, value] of Object.entries(file)) flutterValue.set(key, value);
-  const composeValue = new Map<string, unknown>();
-  for (const [file, tokens] of Object.entries(composeFiles)) for (const [symbol, entry] of Object.entries(tokens)) composeValue.set(`${file.replace(".kt", "")}.${symbol}`, entry?.value);
-
-  const palette: Record<string, string | null> = {};
-  for (const [name, entry] of Object.entries(composeFiles["PaletteTokens.kt"] ?? {})) {
-    const match = /Color\(red = (\d+), green = (\d+), blue = (\d+)/.exec(String(entry?.value ?? ""));
-    palette[name] = match ? `#${[1, 2, 3].map(i => Number(match[i]).toString(16).padStart(2, "0").toUpperCase()).join("")}` : null;
-  }
-  const scheme = (file: string) => {
-    const map = new Map<string, string | null>();
-    for (const [role, entry] of Object.entries(composeFiles[file] ?? {})) {
-      const paletteName = String(entry?.value ?? "").split(".").pop() ?? "";
-      map.set(role.toLowerCase().replace(/[^a-z0-9]/g, ""), palette[paletteName] ?? null);
-    }
-    return map;
-  };
-  const light = scheme("ColorLightTokens.kt");
-  const dark = scheme("ColorDarkTokens.kt");
-
+  const compose = composePath ? (JSON.parse(readFileSync(composePath, "utf8")) as { files: Record<string, Record<string, unknown>> }).files : {};
   const family = (n: string) => n.startsWith("md.comp.") || n.startsWith("md.outlined-icon-button") || n.startsWith("md.fab.");
   const reverse = new Map<string, Set<string>>();
   for (const component of raw.components) {
@@ -273,81 +242,23 @@ async function refreshM3(args: string[]) {
     if (!id) continue;
     const active = new Set(component.tokens.filter(t => family(t.tokenName) && t.deprecated === null).map(t => t.tokenName));
     for (const [file, prefixes] of Object.entries(COMPOSE_PREFIXES[component.displayName] ?? {})) {
-      for (const symbol of Object.keys(composeFiles[file] ?? {})) {
+      for (const symbol of Object.keys(compose[file] ?? {})) {
         const suffix = toSuffix(symbol);
         for (const prefix of prefixes) for (const candidate of candidates(suffix)) {
-          const full = `${prefix}.${candidate}`;
-          if (active.has(full)) {
-            const entry = reverse.get(full) ?? new Set<string>();
+          if (candidate.startsWith(prefix + ".") && active.has(candidate)) {
+            const entry = reverse.get(candidate) ?? new Set<string>();
             entry.add(`${file.replace(".kt", "")}.${symbol}`);
-            reverse.set(full, entry);
+            reverse.set(candidate, entry);
           }
         }
       }
     }
   }
-  // material measured: the tokens a measured Compose token maps onto
-  const measuredByComponent = new Map<string, Set<string>>();
-  for (const component of raw.components) {
-    const id = IDS[component.displayName];
-    if (!id) continue;
-    const active = new Set(component.tokens.filter(t => family(t.tokenName) && t.deprecated === null).map(t => t.tokenName));
-    const hit = new Set<string>();
-    for (const [file, entry] of Object.entries(coverage[id] ?? {})) {
-      const prefixes = COMPOSE_PREFIXES[component.displayName]?.[file] ?? [];
-      if (!prefixes.length) continue;
-      const measured = new Set(Object.keys(composeFiles[file] ?? {}).filter(token => !(entry.unmeasured ?? []).includes(token)));
-      for (const token of measured) {
-        const suffix = toSuffix(token);
-        for (const prefix of prefixes) for (const candidate of candidates(suffix)) {
-          const full = `${prefix}.${candidate}`;
-          if (active.has(full)) hit.add(full);
-        }
-      }
-    }
-    measuredByComponent.set(id, hit);
-  }
-  const SIZES_SET = new Set(["xsmall", "small", "medium", "large", "xlarge"]);
-  const VARIANTS = new Set(["filled", "elevated", "tonal", "outlined", "text", "standard", "connected", "primary", "secondary", "tertiary", "surface", "branded"]);
-  const CORNER: Record<string, string | null> = { cornerExtraSmall: "4dp", cornerSmall: "8dp", cornerMedium: "12dp", cornerLarge: "16dp", cornerExtraLarge: "28dp", cornerFull: null };
-  const pascal = (value: string) => value.split(/[-_. ]/).filter(Boolean).map(part => part[0]!.toUpperCase() + part.slice(1)).join("");
-  const derive = (token: string, tokenSet: string | null) => {
-    const suffix = tokenSet && token.startsWith(tokenSet + ".") ? token.slice(tokenSet.length + 1) : token.split(".").slice(2).join(".");
-    const parts = suffix.split(".");
-    let stateGroup = "enabled"; let toggle = "none";
-    for (const part of parts) {
-      if (part === "disabled") stateGroup = "disabled";
-      else if (["hover", "hovered"].includes(part) && stateGroup === "enabled") stateGroup = "hovered";
-      else if (["focus", "focused"].includes(part) && stateGroup === "enabled") stateGroup = "focused";
-      else if (part === "pressed" && stateGroup === "enabled") stateGroup = "pressed";
-      else if (part === "selected") toggle = "selected";
-      else if (part === "unselected") toggle = "unselected";
-    }
-    const segments = (tokenSet ?? "").split(".").slice(2).filter(Boolean);
-    const size = segments.find(part => SIZES_SET.has(part)) ?? null;
-    const variant = segments.find(part => VARIANTS.has(part)) ?? null;
-    const group = size ? "size" : variant ? "colour" : "common";
-    const last = parts[parts.length - 1];
-    const kind = last === "color" ? "colour"
-      : ["shape", "corner-size"].includes(last) || parts.includes("shape") ? "shape"
-      : ["elevation", "shadow-color"].includes(last) ? "elevation"
-      : ["font", "weight", "tracking", "line-height", "type", "text-style"].includes(last) || suffix.endsWith("label-text") ? "typography"
-      : ["opacity", "multiplier"].includes(last) ? "number"
-      : parts.includes("duration") ? "duration"
-      : parts.includes("easing") || parts.includes("motion") ? "easing" : "dimension";
-    return { suffix, set: { group, name: size ?? variant }, stateGroup, toggle, kind };
-  };
-  const sameValue = (a: unknown, b: string | null) => {
-    if (a === null || a === undefined || b === null) return false;
-    const na = String(a).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const nb = String(b).toLowerCase().replace(/[^a-z0-9]/g, "");
-    return na === nb || na.endsWith(nb) || nb.endsWith(na);
-  };
   const output = {
-    schema: 2, source: "https://m3.material.io design-system database (dsdb)", carbon, read: args[args.indexOf("--date") + 1] ?? new Date().toISOString().slice(0, 10),
+    schema: 1, source: "https://m3.material.io design-system database (dsdb)", carbon, read: args[args.indexOf("--date") + 1] ?? new Date().toISOString().slice(0, 10),
     client: "material-token-reader",
-    licence: "M3 reference values are cited to m3.material.io as the specification; only token ids, resolved values and derived fields needed for measurement are kept here, not the site capture.",
-    note: "ACTIVE md.comp tokens only, keyed by token id. Derived fields come from the id and value, never from page labels. Implementations carry value+status per token. Deprecated tokens are counted per component and not stored.",
+    licence: "M3 reference values are cited to m3.material.io as the specification; no Material source file is redistributed.",
+    note: "Active and deprecated md.comp tokens with their dsdb deprecation pointers, values resolved through md.sys, and Compose citations computed against conformance/compose-tokens-1.5.0.json. Generated by conformance/scripts/reference-pin.ts --refresh-m3; do not hand-edit.",
     components: {} as Record<string, unknown>,
   };
   for (const component of raw.components) {
@@ -356,54 +267,20 @@ async function refreshM3(args: string[]) {
     const active = component.tokens.filter(t => family(t.tokenName) && t.deprecated === null);
     output.components[id] = {
       name: component.displayName, url: PAGES[id], deprecatedCount: component.tokens.filter(t => family(t.tokenName) && t.deprecated !== null).length,
-      tokens: active.map(token => {
-        const fields = derive(token.tokenName, token.tokenSetName);
-        const value = valueOf(token.values[0]?.payload, sys);
-        const payload = token.values[0]?.payload as Record<string, unknown> | undefined;
-        const ref = typeof payload?.tokenName === "string" ? payload.tokenName : null;
-        let colour: { role: string; light: string | null; dark: string | null } | null = null;
-        if (fields.kind === "colour" && ref?.startsWith("md.sys.color.")) {
-          const role = ref.slice("md.sys.color.".length).toLowerCase().replace(/[^a-z0-9]/g, "");
-          colour = { role: ref, light: light.get(role) ?? null, dark: dark.get(role) ?? null };
-        }
-        let shape: { corner: string; size: string | null } | null = null;
-        if (fields.kind === "shape" && ref?.startsWith("md.sys.shape.")) {
-          const corner = pascal(ref.split(".").slice(3).join("."));
-          shape = { corner, size: CORNER[corner[0]!.toLowerCase() + corner.slice(1)] ?? null };
-        }
-        const symbols = [...(reverse.get(token.tokenName) ?? [])].sort();
-        const composeSymbol = symbols[0];
-        const composeVal = composeSymbol ? composeValue.get(composeSymbol) : null;
-        const composeStatus = !composeSymbol ? "no-value" : sameValue(composeVal, value) ? "has-value" : "differs-from-M3";
-        let flutterVal: unknown = null; let flutterStatus = "no-value";
-        for (const [key, mapping] of Object.entries(flutter.mapping.tokens)) {
-          if ((mapping.targets ?? []).includes(token.tokenName)) {
-            flutterVal = flutterValue.get(key) ?? null;
-            flutterStatus = mapping.verdict === "equal" ? "has-value" : "differs-from-M3";
-            break;
-          }
-        }
-        return {
-          token: token.tokenName, tokenSet: token.tokenSetName, set: { component: id, ...fields.set },
-          stateGroup: fields.stateGroup, toggle: fields.toggle, kind: fields.kind, value, colour, shape,
-          page: PAGES[id], read: output.read, compose: symbols,
-          implementations: {
-            material: { value: null, status: (measuredByComponent.get(id) ?? new Set()).has(token.tokenName) ? "measured" : "no-value" },
-            compose: { value: composeVal ?? null, status: composeStatus },
-            flutter: { value: flutterVal, status: flutterStatus },
-          },
-        };
-      }),
+      tokens: active.map(token => ({
+        token: token.tokenName, set: token.tokenSetName, value: valueOf(token.values[0]?.payload, sys),
+        page: PAGES[id], read: output.read, compose: [...(reverse.get(token.tokenName) ?? [])].sort(),
+      })),
     };
   }
   const currentPin = reference.pins.m3 as Pin & { tokens?: number };
   const current = currentPin.file && existsSync(join(root, currentPin.file))
-    ? JSON.parse(readFileSync(join(root, currentPin.file), "utf8")) as { components: Record<string, { tokens: { token: string }[] }> }
+    ? JSON.parse(readFileSync(join(root, currentPin.file), "utf8")) as { components: Record<string, { tokens: { token: string; deprecated: string | null }[] }> }
     : null;
   console.log(`reference-pin: writing NEW pin ${target}`);
   if (current) {
     for (const id of Object.keys(output.components)) {
-      const next = (output.components[id] as { tokens: { token: string }[] }).tokens;
+      const next = (output.components[id] as { tokens: { token: string; deprecated: string | null }[] }).tokens;
       const before = current.components[id]?.tokens ?? [];
       const added = next.filter(t => !before.some(b => b.token === t.token)).length;
       const removed = before.filter(b => !next.some(t => t.token === b.token)).length;
@@ -415,6 +292,7 @@ async function refreshM3(args: string[]) {
   console.log(`reference-pin: wrote ${target}`);
   console.log(`reference-pin: next: set pins.m3.file=${target.replace(root + "/", "")} sha256=${digest} in conformance/reference-pins.json`);
 }
+
 if (process.argv.includes("--refresh-m3")) {
   await refreshM3(process.argv.slice(2));
 }
