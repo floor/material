@@ -25,3 +25,54 @@
     margin-left: auto;
   }
 }
+
+// Keep the host in flow, but put the surface and actions at the bottom of its
+// positioned container. Anchoring each action to the preceding one preserves
+// the gap for a row of controls with unequal widths.
+@supports (anchor-scope: --bottom-app-bar) {
+  @include c.host('bottom-app-bar') {
+    position: static;
+    display: block;
+    isolation: isolate;
+    height: 0;
+    padding: 0;
+    background: transparent;
+    anchor-scope: --bottom-app-bar, --bottom-app-bar-action;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 80px;
+      z-index: -1;
+      background-color: t.color('surface-container');
+      anchor-name: --bottom-app-bar;
+    }
+
+    &:has(> [slot='fab'])::before { height: 72px; }
+
+    > :not([slot]) {
+      position: absolute;
+      anchor-name: --bottom-app-bar-action;
+      // The host is static, so the containing block is the viewport. anchor(start)
+      // follows that block, which stays ltr when direction is set on an ancestor.
+      // self-start follows the action, and lines it up with the upgraded bar.
+      inset-inline-start: calc(anchor(--bottom-app-bar-action self-end, anchor(--bottom-app-bar self-start)) + 4px);
+      top: anchor(--bottom-app-bar center);
+      translate: 0 -50%;
+    }
+
+    > [slot='fab'] {
+      position: absolute;
+      inset-inline-end: 16px;
+      top: anchor(--bottom-app-bar center);
+      translate: 0 -50%;
+    }
+
+    &[fab-position='center'] > [slot='fab'] {
+      left: anchor(--bottom-app-bar center);
+      right: auto;
+      translate: -50% -50%;
+    }
+  }
+}
